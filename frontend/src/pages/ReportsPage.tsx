@@ -19,6 +19,31 @@ import { useKeyboardContext } from '../context/KeyboardContext';
 import { useEscapeKey } from '../hooks/useEscapeKey';
 import { SwipeHandle } from '../components/SwipeHandle';
 
+const REPORT_TYPE_LABELS: Record<string, string> = {
+  FRIDAY_OFFICIAL_CONTEST: 'Friday Contest Result',
+  SATURDAY_BIWEEKLY_CONTEST: 'Saturday Biweekly Contest Result',
+  SUNDAY_LIVE_CONTEST: 'Sunday Live Contest',
+  WEEKLY_CONTEST_INTELLIGENCE: 'Weekly Contest Intelligence',
+  CONTEST_ATTENDANCE_PARTICIPATION: 'Contest Attendance & Participation',
+  CONTEST_PERFORMANCE_RANKING: 'Contest Performance & Ranking',
+  WEEK_ON_WEEK_INTELLIGENCE: 'Week-on-Week Intelligence',
+  HISTORICAL_CONTEST_INTELLIGENCE: 'Historical Contest Intelligence',
+  WEEKLY_STUDENT_PERFORMANCE: 'Weekly Student Performance',
+  STUDENT_PERFORMANCE: 'Weekly Student Performance',
+  FIVE_WEEK_PERFORMANCE_TREND: 'Five-Week Performance Trend',
+  BATCH_PERFORMANCE: 'Five-Week Performance Trend',
+  PROBLEM_DIFFICULTY_INTELLIGENCE: 'Problem Difficulty Intelligence',
+  FACULTY_CONSOLIDATED: 'Faculty Consolidated Performance',
+  FACULTY_COORDINATOR_CONSOLIDATED: 'Faculty Coordinator Consolidated',
+  HOD_DEPARTMENT_INTELLIGENCE: 'HOD Department Intelligence',
+  DEPARTMENT_PERFORMANCE: 'HOD Department Intelligence',
+  WEEKLY_PERFORMANCE: 'Coordinator Weekly Performance',
+  PRINCIPAL_EXECUTIVE: 'Principal Executive Intelligence',
+  COLLEGE_EXECUTIVE: 'Principal Executive Intelligence',
+  MANAGEMENT_EXECUTIVE_SUMMARY: 'Management Executive Summary',
+  '12TH_TNEA_CUTOFF_ANALYSIS': '12th TNEA Cutoff Intelligence',
+};
+
 export const ReportsPage: React.FC = () => {
   const { notify } = useNotification();
   const { user, token } = useAuth();
@@ -438,7 +463,25 @@ export const ReportsPage: React.FC = () => {
 
       setActiveUniversalPreviewData(res.data);
       setActiveUniversalPreviewId(res.data.reportId || res.data.report_id || `rpt_${Date.now()}`);
-      notify.success('Report Ready', 'Universal report generated successfully.', { category: 'REPORTS' });
+
+      const reportKey = String(reportType || '').toUpperCase();
+      const shortLabel =
+        REPORT_TYPE_LABELS[reportKey] ||
+        reportKey.replace(/_/g, ' ').replace(/\b\w/g, (c: string) => c.toUpperCase()) ||
+        'Report';
+      const fullTitle = (res.data?.title || res.data?.reportTitle || shortLabel).trim();
+      const scopeParts = [
+        col && col !== 'ALL' ? col : null,
+        department && department !== 'ALL' && !fullTitle.toUpperCase().includes(String(department).toUpperCase()) ? department : null,
+        year && year !== 'ALL' && !fullTitle.toUpperCase().includes(String(year).toUpperCase()) ? `${year} Year` : null,
+      ].filter(Boolean);
+      const scopeSuffix = scopeParts.length > 0 ? ` (${scopeParts.join(' • ')})` : '';
+
+      notify.success(
+        `${shortLabel} Ready`,
+        `${fullTitle}${scopeSuffix} generated successfully.`,
+        { category: 'REPORTS' }
+      );
     } catch (err: any) {
       const statusCode = err.response?.status;
       const detailMsg = err.response?.data?.detail || err.message;

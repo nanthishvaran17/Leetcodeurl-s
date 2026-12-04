@@ -96,8 +96,9 @@ export const StudentIntelligenceProfileModal: React.FC<StudentIntelligenceProfil
     if (refreshing) return;
     setRefreshing(true);
     const startTime = performance.now();
+    const stLabel = intelData?.student?.name || initialStudent?.name || 'student';
     try {
-      notify.info('Live Sync Triggered', 'Contacting LeetCode for real-time profile synchronization...');
+      notify.info('Live Sync Triggered', `Contacting LeetCode for real-time sync of ${stLabel}...`);
       const res = await api.post(`/hr-candidate-finder/refresh-student/${studentId}`);
       const endTime = performance.now();
       const realDuration = Math.round(endTime - startTime);
@@ -107,14 +108,14 @@ export const StudentIntelligenceProfileModal: React.FC<StudentIntelligenceProfil
       if (res.data && res.data.status === 'success') {
         setIntelData(res.data);
         profileCache.set(studentId, { data: res.data, timestamp: Date.now() });
-        notify.success('Profile Synced', `Student statistics refreshed in ${realDuration} ms.`);
+        notify.success('Profile Synced', `${stLabel}'s statistics refreshed in ${realDuration} ms.`);
         if (onRefreshList) onRefreshList();
       } else {
         await fetchProfile(true);
       }
     } catch (err: any) {
       console.error('Failed to refresh student:', err);
-      notify.error('Sync Error', err.response?.data?.detail || 'Could not refresh profile live.');
+      notify.error('Sync Error', err.response?.data?.detail || `Could not refresh ${stLabel}'s profile live.`);
     } finally {
       setRefreshing(false);
     }

@@ -52,7 +52,7 @@ export const ExportStatus: React.FC<ExportStatusProps> = ({ state, onRetry, onCl
   const title = isFailed
     ? (isConnectionIssue ? 'Server Connection Offline' : isAuthIssue ? 'Access Denied' : 'Generation Interrupted')
     : isCompleted
-    ? 'Report Ready'
+    ? (state.filename ? `${state.filename.replace(/\.[^/.]+$/, '').replace(/_/g, ' ')} Ready` : 'Report Ready')
     : isDownloading
     ? 'Downloading Report...'
     : isPreparing
@@ -247,7 +247,9 @@ export const ExportStatus: React.FC<ExportStatusProps> = ({ state, onRetry, onCl
             {isCompleted && (
               <div className="space-y-1.5">
                 <p className="text-xs text-emerald-700 dark:text-emerald-300 font-semibold leading-relaxed">
-                  Institutional report exported successfully and saved to your downloads.
+                  {state.filename
+                    ? `${state.filename} exported successfully and saved to your downloads.`
+                    : 'Institutional report exported successfully and saved to your downloads.'}
                 </p>
                 {state.filename && (
                   <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 font-mono text-[11px] truncate max-w-full">

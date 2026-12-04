@@ -198,7 +198,7 @@ def get_command_center_summary(
     scope_key = f"global" if is_global_admin else f"user_{uid}"
     eff_section = section.strip().upper() if section and str(section).strip().upper() != "ALL" else None
     sec_key = eff_section or (str(section_id) if section_id else "all")
-    cache_key = f"cmd_center_summary:{scope_key}:d{dept_id or 'all'}:s{staff_id or 'all'}:y{year_level or 'all'}:sec{sec_key}"
+    cache_key = f"cmd_center_summary_v2:{scope_key}:d{dept_id or 'all'}:s{staff_id or 'all'}:y{year_level or 'all'}:sec{sec_key}"
     tags = ["analytics", "dashboard", f"dept_{dept_id}" if dept_id else "global"]
 
     if refresh:
@@ -282,66 +282,18 @@ def get_command_center_summary(
 
 
         # Active staff list for Scope Selector & Performance Table
-        STAFF_MENTOR_ROLES = [
-            "faculty", "staff", "professor", "faculty mentor", "staff mentor",
-            "faculty_mentor", "staff_mentor", "faculty coordinator", "staff coordinator",
-            "faculty_coordinator", "staff_coordinator", "placement coordinator",
-            "placement_coordinator", "student coordinator", "student_coordinator",
-            "coordinator", "academic coordinator",
-            "mentor", "tutor", "proctor", "class advisor", "hod", "department hod", "department_hod"
-        ]
-        assigned_faculty_ids_subq = db.query(FacultyStudentAssignment.faculty_id).filter(
-            FacultyStudentAssignment.is_active == True
-        ).distinct()
-
-        staff_users_q = db.query(User).options(joinedload(User.department)).filter(
-            or_(
-                func.lower(User.role).in_(STAFF_MENTOR_ROLES),
-                User.role.ilike("%Faculty%"),
-                User.role.ilike("%Staff%"),
-                User.role.ilike("%Placement%"),
-                User.role.ilike("%Coordinator%"),
-                User.role.ilike("%Mentor%"),
-                User.role.ilike("%HOD%"),
-                User.id.in_(assigned_faculty_ids_subq)
-            ),
-            ~func.lower(User.role).in_(["admin", "super admin", "super_admin", "administrator", "student"]),
-            ~User.username.ilike("test_%"),
-            ~User.username.ilike("dummy_%"),
-            ~User.username.ilike("sec_test_%"),
-            ~User.username.ilike("hardening_%"),
-            User.is_active == True
-        )
-        if dept_id:
-            staff_users_q = staff_users_q.filter(
-                or_(
-                    User.department_id == dept_id,
-                    User.id.in_(
-                        db.query(FacultyStudentAssignment.faculty_id).join(
-                            Student, FacultyStudentAssignment.student_id == Student.id
-                        ).filter(
-                            FacultyStudentAssignment.is_active == True,
-                            Student.department_id == dept_id
-                        )
-                    )
-                )
-            )
-        else:
-            staff_users_q = staff_users_q.filter(
-                or_(
-                    User.department_id.in_(prod_dept_ids),
-                    User.department_id.is_(None),
-                    User.id.in_(
-                        db.query(FacultyStudentAssignment.faculty_id).join(
-                            Student, FacultyStudentAssignment.student_id == Student.id
-                        ).filter(
-                            FacultyStudentAssignment.is_active == True,
-                            Student.department_id.in_(prod_dept_ids)
-                        )
-                    )
-                )
-            )
-        staff_users = staff_users_q.all()
+        # - Excludes STC (Student Coordinator) everywhere
+        # - Excludes HOD roles when viewer is a departmental HOD; includes HODs for Admin/Principal/Management
+        from backend.services.authorization_service import build_staff_mentors_query, is_hod_only_role
+        staff_users = build_staff_mentors_query(
+            db=db,
+            viewer_user=current_user,
+            dept_id=dept_id,
+            prod_dept_ids=prod_dept_ids,
+            include_hod_for_global=True,
+            include_assigned_fallback=True,
+            eager_department=True,
+        ).all()
         
         # Single efficient aggregation query for all staff assignments
         staff_assigned_stats_q = db.query(
@@ -431,11 +383,14 @@ def get_command_center_summary(
             staff_prog = round((completed_cnt / float(assigned_cnt)) * 100.0, 1) if assigned_cnt > 0 else 0.0
             
             traffic_status = "GREEN" if staff_prog >= 80.0 else ("AMBER" if staff_prog >= 60.0 else "RED")
-            d_code = u.department.code if u.department else (
-                db.query(Department.code).join(Student, Student.department_id == Department.id).join(
-                    FacultyStudentAssignment, FacultyStudentAssignment.student_id == Student.id
-                ).filter(FacultyStudentAssignment.faculty_id == u.id, FacultyStudentAssignment.is_active == True).limit(1).scalar() or dept_code
-            )
+            if dept_obj and is_hod_only_role(u.role) and u.department_id != dept_id:
+                d_code = dept_obj.code
+            else:
+                d_code = u.department.code if u.department else (
+                    db.query(Department.code).join(Student, Student.department_id == Department.id).join(
+                        FacultyStudentAssignment, FacultyStudentAssignment.student_id == Student.id
+                    ).filter(FacultyStudentAssignment.faculty_id == u.id, FacultyStudentAssignment.is_active == True).limit(1).scalar() or dept_code
+                )
 
             sunday_att_cnt = staff_sunday_stats_map.get(u.id, 0)
             sunday_turnout = round((sunday_att_cnt / float(assigned_cnt)) * 100.0) if assigned_cnt > 0 else 0
@@ -468,6 +423,14 @@ def get_command_center_summary(
                 "sunday_contest_session_name": active_sunday_session.contest_name if active_sunday_session else "Sunday Contest",
                 "sunday_contest_session_date": active_sunday_session.session_date if active_sunday_session else ""
             })
+
+        staff_list.sort(
+            key=lambda x: (
+                0 if is_hod_only_role(x.get("role")) else 1,
+                -(x.get("assigned_count") or 0),
+                (x.get("full_name") or x.get("username") or "").lower(),
+            )
+        )
     
         # Unassigned student count in this scope
         unassigned_q = db.query(Student).outerjoin(
@@ -851,87 +814,34 @@ def get_faculty_workload(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_role("hod", "admin", "super_admin", "super admin", "principal", "management", "director", "faculty", "staff"))
 ):
-    STAFF_MENTOR_ROLES = [
-        "faculty", "staff", "professor", "faculty mentor", "staff mentor",
-        "faculty_mentor", "staff_mentor", "faculty coordinator", "staff coordinator",
-        "faculty_coordinator", "staff_coordinator", "placement coordinator",
-        "placement_coordinator", "coordinator", "academic coordinator",
-        "mentor", "tutor", "proctor", "class advisor", "hod"
-    ]
-    assigned_faculty_subq = db.query(FacultyStudentAssignment.faculty_id).filter(
-        FacultyStudentAssignment.is_active == True
-    ).distinct()
-
-    query = db.query(User).options(joinedload(User.department)).filter(
-        User.is_active == True,
-        or_(
-            func.lower(User.role).in_(STAFF_MENTOR_ROLES),
-            User.role.ilike("%Staff%"),
-            User.role.ilike("%Faculty%"),
-            User.role.ilike("%Placement%"),
-            User.role.ilike("%Coordinator%"),
-            User.role.ilike("%HOD%"),
-            User.role.ilike("%Mentor%"),
-            User.id.in_(assigned_faculty_subq)
-        ),
-        ~func.lower(User.role).in_(["admin", "super admin", "super_admin", "administrator", "student"]),
-        ~User.username.ilike("test_%"),
-        ~User.username.ilike("dummy_%"),
-        ~User.username.ilike("sec_test_%"),
-        ~User.username.ilike("hardening_%")
-    )
-    if dept_id:
-        query = query.filter(
-            or_(
-                User.department_id == dept_id,
-                User.id.in_(
-                    db.query(FacultyStudentAssignment.faculty_id).join(
-                        Student, FacultyStudentAssignment.student_id == Student.id
-                    ).filter(
-                        FacultyStudentAssignment.is_active == True,
-                        Student.department_id == dept_id
-                    )
-                )
-            )
-        )
-    # Apply department filtering based on user permissions
+    from backend.services.authorization_service import build_staff_mentors_query, get_hod_authorized_department_ids, is_viewer_departmental_hod
     role_lower = (current_user.role or "").strip().lower()
     is_placement_coord = any(p in role_lower for p in ["placement", "placement coordinator", "placement_coordinator", "placement officer", "placement_officer"])
     is_admin_user = role_lower in ["admin", "super_admin", "super admin", "administrator", "principal", "management", "director"] or is_placement_coord
-    if not is_admin_user and current_user.department_id:
-        from backend.services.authorization_service import get_hod_authorized_department_ids
+
+    prod_dept_ids_for_workload = None
+    eff_dept_id = dept_id
+    if not is_admin_user and (is_viewer_departmental_hod(current_user) or current_user.department_id):
         auth_dept_ids = get_hod_authorized_department_ids(db, current_user)
         if auth_dept_ids:
             if dept_id and dept_id in auth_dept_ids:
-                pass  # Allow explicitly selected authorized dept
+                eff_dept_id = dept_id
+            elif len(auth_dept_ids) == 1:
+                eff_dept_id = auth_dept_ids[0]
             else:
-                query = query.filter(
-                    or_(
-                        User.department_id.in_(auth_dept_ids),
-                        User.id.in_(
-                            db.query(FacultyStudentAssignment.faculty_id).join(
-                                Student, FacultyStudentAssignment.student_id == Student.id
-                            ).filter(
-                                FacultyStudentAssignment.is_active == True,
-                                Student.department_id.in_(auth_dept_ids)
-                            )
-                        )
-                    )
-                )
-        else:
-            query = query.filter(
-                or_(
-                    User.department_id == current_user.department_id,
-                    User.id.in_(
-                        db.query(FacultyStudentAssignment.faculty_id).join(
-                            Student, FacultyStudentAssignment.student_id == Student.id
-                        ).filter(
-                            FacultyStudentAssignment.is_active == True,
-                            Student.department_id == current_user.department_id
-                        )
-                    )
-                )
-            )
+                prod_dept_ids_for_workload = auth_dept_ids
+        elif current_user.department_id:
+            eff_dept_id = current_user.department_id
+
+    query = build_staff_mentors_query(
+        db=db,
+        viewer_user=current_user,
+        dept_id=eff_dept_id,
+        prod_dept_ids=prod_dept_ids_for_workload,
+        include_hod_for_global=True,
+        include_assigned_fallback=True,
+        eager_department=True,
+    )
 
     faculty_list = query.order_by(User.full_name.asc(), User.username.asc()).all()
 
@@ -2064,32 +1974,8 @@ def get_departments(db: Session = Depends(get_db), current_user: User = Depends(
         if dept_id not in hod_by_dept:
             hod_by_dept[dept_id] = user
 
-    STAFF_ROLES = [
-        "Faculty", "faculty", "Staff", "staff", "Professor", "professor",
-        "faculty mentor", "staff mentor", "faculty_mentor", "staff_mentor",
-        "Placement Coordinator", "placement coordinator", "placement_coordinator",
-        "Student Coordinator", "student coordinator", "student_coordinator",
-        "Coordinator", "coordinator", "Academic Coordinator", "academic coordinator"
-    ]
-    faculty_counts_query = db.query(
-        User.department_id, func.count(User.id)
-    ).filter(
-        or_(
-            User.role.in_(STAFF_ROLES),
-            User.role.ilike("%Faculty%"),
-            User.role.ilike("%Staff%"),
-            User.role.ilike("%Placement%"),
-            User.role.ilike("%Coordinator%")
-        ),
-        ~func.lower(User.role).in_(["admin", "super admin", "super_admin", "administrator", "student"]),
-        ~User.username.ilike("test_%"),
-        ~User.username.ilike("dummy_%"),
-        ~User.username.ilike("sec_test_%"),
-        ~User.username.ilike("hardening_%"),
-        ~User.username.ilike("%_p930"),
-        User.is_active == True
-    ).group_by(User.department_id).all()
-    faculty_counts = {dept_id: count for dept_id, count in faculty_counts_query}
+    from backend.services.authorization_service import get_department_faculty_counts_map
+    faculty_counts = get_department_faculty_counts_map(db, viewer_user=current_user)
 
     # Pre-fetch assigned faculty counts from active FacultyStudentAssignment
     from backend.models import FacultyStudentAssignment
@@ -2227,30 +2113,20 @@ def get_department_details(dept_id: int, db: Session = Depends(get_db), current_
         "role": hod_user.role if (hod_user and "hod" in (hod_user.role or "").lower()) else "Department HOD"
     }
 
-    # 2. Staff List & Workload Completion
-    STAFF_ROLES = [
-        "Faculty", "faculty", "Staff", "staff", "Professor", "professor",
-        "faculty mentor", "staff mentor", "faculty_mentor", "staff_mentor",
-        "Placement Coordinator", "placement coordinator", "placement_coordinator",
-        "Student Coordinator", "student coordinator", "student_coordinator",
-        "Coordinator", "coordinator", "Academic Coordinator", "academic coordinator"
-    ]
-    staff_users = db.query(User).filter(
-        User.department_id == dept_id,
-        or_(
-            User.role.in_(STAFF_ROLES),
-            User.role.ilike("%Faculty%"),
-            User.role.ilike("%Staff%"),
-            User.role.ilike("%Placement%"),
-            User.role.ilike("%Coordinator%")
-        ),
-        ~func.lower(User.role).in_(["admin", "super admin", "super_admin", "administrator", "student"]),
-        ~User.username.ilike("test_%"),
-        ~User.username.ilike("dummy_%"),
-        ~User.username.ilike("sec_test_%"),
-        ~User.username.ilike("hardening_%"),
-        ~User.username.ilike("%_p930"),
-        User.is_active == True
+    # 2. Staff List & Workload Completion (excludes STC; excludes HOD when viewer is HOD)
+    from backend.services.authorization_service import (
+        build_staff_mentors_query,
+        is_student_coordinator_role,
+        is_hod_only_role,
+        is_viewer_departmental_hod,
+    )
+    staff_users = build_staff_mentors_query(
+        db=db,
+        viewer_user=current_user,
+        dept_id=dept_id,
+        include_hod_for_global=True,
+        include_assigned_fallback=True,
+        eager_department=False,
     ).all()
 
     # Pre-fetch all assignments for this department's students
@@ -2264,6 +2140,40 @@ def get_department_details(dept_id: int, db: Session = Depends(get_db), current_
         Student.is_active == True
     ).all()
 
+    # Pre-fetch risk profiles for all students in this department
+    dept_risk_rows = db.query(StudentRiskProfile).join(
+        Student, StudentRiskProfile.student_id == Student.id
+    ).filter(
+        Student.department_id == dept_id,
+        Student.is_active == True
+    ).all()
+    risk_map = {r.student_id: r for r in dept_risk_rows}
+
+    # Pre-fetch latest Sunday Contest attendance for all students in this department
+    ATTENDED_STATUSES = ("PUBLIC", "PUBLIC_ATTENDED", "ATTENDED", "OFFICIAL", "PUBLIC_LIVE", "ATTENDED_ZERO", "ATTENDED_SOLVED")
+    active_sunday_session = _get_active_or_latest_sunday_session(db)
+    sunday_session_name = active_sunday_session.contest_name if active_sunday_session else None
+    sunday_map = {}
+    if active_sunday_session:
+        sunday_rows = db.query(WeeklyPublicResult).join(
+            Student, WeeklyPublicResult.student_id == Student.id
+        ).filter(
+            WeeklyPublicResult.session_id == active_sunday_session.id,
+            Student.department_id == dept_id,
+            Student.is_active == True
+        ).all()
+        for wr in sunday_rows:
+            is_att = (
+                (wr.participation_status in ATTENDED_STATUSES)
+                or ((wr.total_contest_solved or 0) > 0)
+                or (wr.contest_rank is not None and wr.contest_rank > 0)
+            )
+            sunday_map[wr.student_id] = {
+                "attended": bool(is_att),
+                "solved": int(wr.total_contest_solved or 0),
+                "rank": wr.contest_rank,
+            }
+
     staff_student_map = {}
     for assign, s, stats in assignments:
         fid = assign.faculty_id
@@ -2271,6 +2181,7 @@ def get_department_details(dept_id: int, db: Session = Depends(get_db), current_
             staff_student_map[fid] = []
         staff_student_map[fid].append((s, stats))
 
+    viewer_is_hod = is_viewer_departmental_hod(current_user)
     staff_list_out = []
     all_faculty_ids = set(u.id for u in staff_users).union(set(staff_student_map.keys()))
     all_fac_users = {u.id: u for u in staff_users}
@@ -2278,26 +2189,56 @@ def get_department_details(dept_id: int, db: Session = Depends(get_db), current_
     if missing_fids:
         extra_users = db.query(User).filter(User.id.in_(missing_fids), User.is_active == True).all()
         for eu in extra_users:
+            if is_student_coordinator_role(eu.role):
+                continue
+            if viewer_is_hod and is_hod_only_role(eu.role):
+                continue
+            if (eu.role or "").strip().lower() in ("admin", "super admin", "super_admin", "administrator", "student", "principal", "management", "director"):
+                continue
             all_fac_users[eu.id] = eu
 
     for fid, u in all_fac_users.items():
         pairs = staff_student_map.get(fid, [])
-        assigned_cnt = len(pairs)
-        active_cnt = sum(1 for s, st in pairs if (st and (st.total_solved or 0) > 0))
-        completed_cnt = sum(1 for s, st in pairs if (st and (st.total_solved or 0) >= 10))
-        tot_solved = sum((st.total_solved or 0) for s, st in pairs if st)
+        # Sort mentees by total_solved desc, then name asc
+        pairs_sorted = sorted(
+            pairs,
+            key=lambda pair: (-(pair[1].total_solved or 0 if pair[1] else 0), (pair[0].name or "").lower())
+        )
+        assigned_cnt = len(pairs_sorted)
+        active_cnt = sum(1 for s, st in pairs_sorted if (st and (st.total_solved or 0) > 0))
+        inactive_cnt = max(0, assigned_cnt - active_cnt)
+        completed_cnt = sum(1 for s, st in pairs_sorted if (st and (st.total_solved or 0) >= 10))
+        tot_solved = sum((st.total_solved or 0) for s, st in pairs_sorted if st)
         avg_solved = round(tot_solved / assigned_cnt, 1) if assigned_cnt > 0 else 0.0
         comp_rate = round((active_cnt / assigned_cnt) * 100.0, 1) if assigned_cnt > 0 else 0.0
+        target_10_rate = round((completed_cnt / assigned_cnt) * 100.0, 1) if assigned_cnt > 0 else 0.0
 
-        st_sample = []
-        for s, st in pairs[:25]:
-            st_sample.append({
+        contest_attended_cnt = sum(1 for s, _ in pairs_sorted if sunday_map.get(s.id, {}).get("attended"))
+        contest_turnout_pct = round((contest_attended_cnt / assigned_cnt) * 100.0, 1) if assigned_cnt > 0 else 0.0
+        at_risk_cnt = sum(
+            1 for s, _ in pairs_sorted
+            if (risk_map.get(s.id) and risk_map[s.id].risk_level in ("HIGH", "CRITICAL"))
+        )
+
+        st_roster = []
+        for s, st in pairs_sorted:
+            sun = sunday_map.get(s.id)
+            rk = risk_map.get(s.id)
+            st_roster.append({
                 "id": s.id,
                 "reg_no": s.reg_no,
                 "name": s.name,
                 "year_level": s.year_level,
-                "total_solved": st.total_solved if st else 0,
-                "contest_rating": round(float(st.contest_rating), 1) if (st and st.contest_rating) else 0.0
+                "leetcode_username": s.username or s.primary_leetcode_id or None,
+                "total_solved": st.total_solved if (st and st.total_solved is not None) else 0,
+                "easy_solved": st.easy_solved if (st and st.easy_solved is not None) else 0,
+                "medium_solved": st.medium_solved if (st and st.medium_solved is not None) else 0,
+                "hard_solved": st.hard_solved if (st and st.hard_solved is not None) else 0,
+                "contest_rating": round(float(st.contest_rating), 1) if (st and st.contest_rating) else 0.0,
+                "contest_attended": bool(sun and sun.get("attended")),
+                "contest_solved": sun.get("solved") if (sun and sun.get("attended")) else None,
+                "risk_level": rk.risk_level if rk else None,
+                "last_updated": st.last_updated.isoformat() if (st and st.last_updated) else None
             })
 
         staff_list_out.append({
@@ -2308,14 +2249,66 @@ def get_department_details(dept_id: int, db: Session = Depends(get_db), current_
             "role": u.role or "Faculty Mentor",
             "assigned_count": assigned_cnt,
             "active_students": active_cnt,
+            "inactive_students": inactive_cnt,
             "completed_students": completed_cnt,
             "completion_rate": comp_rate,
+            "target_10_rate": target_10_rate,
             "total_solved": tot_solved,
             "avg_solved": avg_solved,
-            "students": st_sample
+            "sunday_contest_attended": contest_attended_cnt,
+            "sunday_contest_turnout_pct": contest_turnout_pct,
+            "sunday_contest_session_name": sunday_session_name,
+            "at_risk_count": at_risk_cnt,
+            "students": st_roster
         })
 
     staff_list_out.sort(key=lambda x: (x["assigned_count"], x["completion_rate"]), reverse=True)
+
+    # Department-wide KPIs & Institutional Rank across active production departments
+    dept_kpis_rows = db.query(
+        Department.id,
+        Department.code,
+        func.count(Student.id).label("total_students"),
+        func.sum(case((LeetCodeProfileStats.total_solved > 0, 1), else_=0)).label("active_count"),
+        func.coalesce(func.sum(LeetCodeProfileStats.total_solved), 0).label("total_solved")
+    ).join(
+        Student, Student.department_id == Department.id
+    ).outerjoin(
+        LeetCodeProfileStats, Student.id == LeetCodeProfileStats.student_id
+    ).filter(
+        Student.is_active == True
+    ).group_by(Department.id, Department.code).all()
+
+    dept_rank_list = []
+    this_dept_total = 0
+    this_dept_active = 0
+    this_dept_solved = 0
+    for d_id_row, d_code_row, d_tot, d_act, d_sol in dept_kpis_rows:
+        if d_code_row and ("TEST" in d_code_row.upper() or not _is_real_dept(d_code_row)):
+            continue
+        t_cnt = int(d_tot or 0)
+        if t_cnt <= 0:
+            continue
+        a_cnt = int(d_act or 0)
+        s_cnt = int(d_sol or 0)
+        rate = round((a_cnt / t_cnt) * 100.0, 1)
+        avg_s = round(s_cnt / t_cnt, 1)
+        dept_rank_list.append((d_id_row, rate, avg_s))
+        if d_id_row == dept_id:
+            this_dept_total = t_cnt
+            this_dept_active = a_cnt
+            this_dept_solved = s_cnt
+
+    dept_rank_list.sort(key=lambda item: (item[1], item[2]), reverse=True)
+    dept_rank = next((idx + 1 for idx, item in enumerate(dept_rank_list) if item[0] == dept_id), None)
+    this_dept_rate = round((this_dept_active / this_dept_total) * 100.0, 1) if this_dept_total > 0 else 0.0
+    this_dept_avg = round(this_dept_solved / this_dept_total, 1) if this_dept_total > 0 else 0.0
+    this_dept_health = (
+        "Excellent" if this_dept_rate >= 85.0
+        else "Healthy" if this_dept_rate >= 70.0
+        else "Needs Attention" if this_dept_rate >= 50.0
+        else "Critical"
+    )
 
     # 3. Top Performers (Top 10 by total_solved)
     top_students = db.query(Student, LeetCodeProfileStats).outerjoin(
@@ -2364,8 +2357,15 @@ def get_department_details(dept_id: int, db: Session = Depends(get_db), current_
             "id": dept.id if dept else dept_id,
             "name": dept.name if dept else "Department",
             "code": dept.code if dept else "DEPT",
-            "total_students": len(performers),
-            "total_staff": len(staff_list_out)
+            "total_students": this_dept_total or len(performers),
+            "active_count": this_dept_active,
+            "avg_solved": this_dept_avg,
+            "completion_rate": this_dept_rate,
+            "health_status": this_dept_health,
+            "rank": dept_rank,
+            "total_departments": len(dept_rank_list),
+            "total_staff": len(staff_list_out),
+            "sunday_contest_session_name": sunday_session_name,
         },
         "hod": hod_info,
         "staff_list": staff_list_out,

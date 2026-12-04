@@ -405,20 +405,14 @@ class FacultyAssignmentService:
         Batch-distributes unassigned students in a department to active department faculty
         in an evenly balanced manner without arbitrary capacity limits.
         """
-        faculty_members = db.query(User).filter(
-            User.department_id == department_id,
-            User.is_active == True,
-            or_(
-                User.role.in_([
-                    "Faculty", "faculty", "Staff", "staff", "HOD", "hod",
-                    "Placement Coordinator", "placement coordinator", "placement_coordinator",
-                    "Student Coordinator", "student coordinator", "student_coordinator",
-                    "Coordinator", "coordinator", "Academic Coordinator", "academic coordinator",
-                    "Staff Mentor", "staff mentor", "Faculty Mentor", "faculty mentor", "Professor", "professor"
-                ]),
-                User.role.ilike("%Placement%"),
-                User.role.ilike("%Coordinator%")
-            )
+        from backend.services.authorization_service import build_staff_mentors_query
+        faculty_members = build_staff_mentors_query(
+            db=db,
+            viewer_user=None,
+            dept_id=department_id,
+            include_hod_for_global=False,
+            include_assigned_fallback=False,
+            eager_department=False,
         ).all()
 
         if not faculty_members:
@@ -608,24 +602,15 @@ class FacultyAssignmentService:
         Auto-balances workload across staff members by distributing unassigned students
         evenly up to max capacity 30.
         """
-        query = db.query(User).filter(
-            User.is_active == True,
-            or_(
-                User.role.in_([
-                    "Faculty", "faculty", "Staff", "staff", "HOD", "hod",
-                    "Placement Coordinator", "placement coordinator", "placement_coordinator",
-                    "Student Coordinator", "student coordinator", "student_coordinator",
-                    "Coordinator", "coordinator", "Academic Coordinator", "academic coordinator",
-                    "Staff Mentor", "staff mentor", "Faculty Mentor", "faculty mentor", "Professor", "professor"
-                ]),
-                User.role.ilike("%Placement%"),
-                User.role.ilike("%Coordinator%")
-            )
-        )
-        if department_id:
-            query = query.filter(User.department_id == department_id)
-
-        staff_list = query.all()
+        from backend.services.authorization_service import build_staff_mentors_query
+        staff_list = build_staff_mentors_query(
+            db=db,
+            viewer_user=None,
+            dept_id=department_id,
+            include_hod_for_global=False,
+            include_assigned_fallback=False,
+            eager_department=False,
+        ).all()
         if not staff_list:
             return {"success": False, "message": "No active staff members found to rebalance."}
 

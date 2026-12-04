@@ -1860,6 +1860,9 @@ async def forgot_password_request(req: ForgotPasswordRequest, request: Request, 
     inst_id_clean = (req.institutional_id or "").strip()
     dob_clean = (req.date_of_birth or "").strip()
 
+    if not email_clean or not inst_id_clean:
+        raise HTTPException(status_code=400, detail="Please enter your Institutional ID/Username and Email.")
+
     import datetime as _dt
     dob_parsed = None
     if dob_clean:
@@ -1870,14 +1873,25 @@ async def forgot_password_request(req: ForgotPasswordRequest, request: Request, 
             except ValueError:
                 continue
 
+    if not dob_parsed:
+        raise HTTPException(status_code=400, detail="Please enter a valid Date of Birth (DD/MM/YYYY).")
+
     user = db.query(User).filter(
-        User.email.ilike(email_clean),
-        User.date_of_birth == dob_parsed
+        User.email.ilike(email_clean)
     ).filter(
         (User.institutional_id.ilike(inst_id_clean)) | (User.username.ilike(inst_id_clean))
     ).first()
 
-    if not user:
+    if user and getattr(user, "is_active", True) is False:
+        raise HTTPException(status_code=400, detail="Account is inactive. Please contact your administrator.")
+
+    if user and user.date_of_birth is None:
+        raise HTTPException(
+            status_code=400,
+            detail="Date of Birth is not registered for this account. Please contact your administrator."
+        )
+
+    if not user or user.date_of_birth != dob_parsed:
         # Delay to prevent timing attacks
         import time
         time.sleep(0.5)
@@ -1931,7 +1945,7 @@ async def forgot_password_request(req: ForgotPasswordRequest, request: Request, 
 @router.post("/forgot-password/verify")
 def forgot_password_verify(req: ForgotPasswordVerifyRequest, db: Session = Depends(get_db)):
     email_clean = (req.email or "").strip().lower()
-    (req.institutional_id or "").strip()
+    inst_id_clean = (req.institutional_id or "").strip().lower()
     raw_otp = (req.otp or "").strip()
 
     from backend.models import PasswordResetOTP
@@ -1944,7 +1958,23 @@ def forgot_password_verify(req: ForgotPasswordVerifyRequest, db: Session = Depen
     if not otp_rec:
         raise HTTPException(status_code=400, detail="Invalid request or OTP expired.")
 
-    if otp_rec.expires_at < datetime.datetime.now(datetime.timezone.utc):
+    if inst_id_clean:
+        otp_user = db.query(User).filter(User.id == otp_rec.user_id).first()
+        allowed_ids = {
+            str(otp_rec.institutional_id or "").strip().lower(),
+            str(getattr(otp_user, "institutional_id", "") or "").strip().lower(),
+            str(getattr(otp_user, "username", "") or "").strip().lower(),
+        }
+        allowed_ids.discard("")
+        if allowed_ids and inst_id_clean not in allowed_ids:
+            raise HTTPException(status_code=400, detail="Institutional ID mismatch for this reset request.")
+
+    expires_at = otp_rec.expires_at
+    if expires_at is None:
+        raise HTTPException(status_code=400, detail="Invalid request or OTP expired.")
+    if expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=datetime.timezone.utc)
+    if expires_at < datetime.datetime.now(datetime.timezone.utc):
         raise HTTPException(status_code=400, detail="OTP has expired. Please request a new one.")
 
     if not verify_password(raw_otp, str(otp_rec.otp_hash)):
@@ -2003,8 +2033,8 @@ def forgot_password_reset(req: ResetPasswordSubmitRequest, background_tasks: Bac
     except Exception:
         raise HTTPException(status_code=401, detail="Invalid or expired reset token. Please start over.")
 
-    # Check password strength
-    pwd = req.new_password
+    # Check password strength (trimmed consistently with /login)
+    pwd = (req.new_password or "").strip()
     if len(pwd) < 8:
         raise HTTPException(status_code=400, detail="Password must be at least 8 characters.")
 
@@ -2017,11 +2047,16 @@ def forgot_password_reset(req: ResetPasswordSubmitRequest, background_tasks: Bac
         setattr(user, "hashed_password", get_password_hash(pwd))
         setattr(user, "require_password_change", False)
         
-        # Invalidate all existing sessions
+        # Invalidate all existing sessions and auth cache
         db.query(AdminSession).filter(AdminSession.user_id == user.id).update(
             {"revoked_at": datetime.datetime.now(datetime.timezone.utc)}, synchronize_session=False
         )
         db.commit()
+        try:
+            from backend.cache import cache
+            cache.invalidate_tag(f"user_auth_{user.id}")
+        except Exception:
+            pass
         
         from backend.services.audit_service import log_admin_action
         log_admin_action(

@@ -1042,7 +1042,9 @@ export const AdminStaffAllocationPanel: React.FC = () => {
 
     });
 
-    notify.success('Students Assigned', `Successfully assigned ${selectedStudents.length} students.`);
+    const assignedStaff = staffList.find(s => s.id === Number(targetStaffId));
+    const assignedStaffName = assignedStaff?.full_name || assignedStaff?.username || 'selected mentor';
+    notify.success('Students Assigned', `Successfully assigned ${selectedStudents.length} student(s) to ${assignedStaffName}.`);
 
     setSelectedStudents([]);
 

@@ -633,9 +633,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
     setError('');
     setSuccessMsg('');
 
-    if (newPassword.length < 6) {
+    if (newPassword.trim().length < 8) {
       triggerShake();
-      setError('Password must be at least 6 characters.');
+      setError('Password must be at least 8 characters.');
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -1385,7 +1385,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
                             type={showPassword ? 'text' : 'password'}
                             value={newPassword}
                             onChange={(e) => setNewPassword(e.target.value)}
-                            placeholder="Minimum 6 characters"
+                            placeholder="Minimum 8 characters"
                             required
                             disabled={loading}
                             autoFocus
@@ -1422,7 +1422,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
                       <button
                         className="submit-btn"
                         type="submit"
-                        disabled={loading || newPassword !== confirmPassword || newPassword.length < 6}
+                        disabled={loading || newPassword !== confirmPassword || newPassword.trim().length < 8}
                       >
                         <span>{loading ? 'Updating...' : 'Save Password & Sign In'}</span>
                         {!loading && <ArrowRight size={18} strokeWidth={2.5} className="btn-arrow" />}

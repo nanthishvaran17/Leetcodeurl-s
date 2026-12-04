@@ -428,7 +428,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
         mimeType: 'application/pdf',
       });
       if (res.success) {
-        notify.success('Weekly report downloaded', 'Weekly PDF report generated and downloaded.', { category: 'REPORTS' });
+        notify.success('Weekly PDF Report Ready', `${filename} generated and downloaded.`, { category: 'REPORTS' });
       } else {
         notify.error('Unable to generate report', res.error || 'Please try again later.', { category: 'REPORTS' });
       }
@@ -454,7 +454,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
         mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       });
       if (res.success) {
-        notify.success('Master 10-Sheet Excel Workbook Downloaded', 'Weekly LeetCode Master Workbook downloaded successfully.', { category: 'REPORTS' });
+        notify.success('Master Excel Workbook Ready', `${filename} downloaded successfully.`, { category: 'REPORTS' });
       } else {
         notify.error('Unable to generate report', res.error || 'Please try again.', { category: 'REPORTS' });
       }
@@ -951,18 +951,24 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
               <div
                 key={d.id}
                 onClick={() => {
+                  const rate = d.completion_rate || 0;
+                  const computedHealth = rate >= 85 ? 'Excellent' : rate >= 70 ? 'Healthy' : rate >= 50 ? 'Needs Attention' : 'Critical';
+                  const ranked = [...commandCenterDepts].sort((a, b) => (b.completion_rate || 0) - (a.completion_rate || 0));
+                  const computedRank = ranked.findIndex(item => item.id === d.id) + 1;
                   setSelectedDeptForDrawer({
                     department_id: d.id,
                     department_name: d.name,
                     department_code: d.code,
                     student_count: d.student_count,
-                    active_count: Math.round(d.student_count * ((d.completion_rate || 0) / 100)),
+                    active_count: Math.round(d.student_count * (rate / 100)),
                     avg_rating: 0,
                     avg_solved: d.total_solved ? Math.round(d.total_solved / Math.max(1, d.student_count)) : 0,
-                    participation_rate_pct: d.completion_rate || 0,
-                    health_score: d.completion_rate ? Math.round(d.completion_rate) : 0,
+                    participation_rate_pct: rate,
+                    health_score: Math.round(rate),
+                    health_status: computedHealth,
+                    rank: computedRank > 0 ? computedRank : undefined,
                     growth_rate_pct: '0%',
-                    completion_rate: d.completion_rate || 0
+                    completion_rate: rate
                   });
                 }}
                 className="group relative p-4 sm:p-5 rounded-2xl bg-slate-50/80 dark:bg-navy-900/80 border border-slate-200 dark:border-navy-800 hover:border-indigo-500 dark:hover:border-indigo-400 hover:bg-white dark:hover:bg-navy-900 shadow-xs hover:shadow-xl hover:-translate-y-1 transition-all duration-200 cursor-pointer flex flex-col justify-between gap-4"
@@ -1455,7 +1461,9 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                     stats: res.data.stats,
                   } as any);
                 }
-                notify.success('Profile Synced', res.data?.message || 'Student profile refreshed!', { category: 'SYNC ENGINE' });
+                const targetSt = filteredStudents.find((s: any) => String(s.id) === String(studentId));
+                const stLabel = targetSt?.name ? `${targetSt.name}${targetSt.reg_no ? ` (${targetSt.reg_no})` : ''}` : 'Student';
+                notify.success('Profile Synced', res.data?.message || `${stLabel} profile refreshed!`, { category: 'SYNC ENGINE' });
               } catch (err: any) {
                 notify.error('Sync Failed', err?.response?.data?.detail || err?.message || 'Failed to refresh student stats.', { category: 'SYNC ENGINE' });
               }

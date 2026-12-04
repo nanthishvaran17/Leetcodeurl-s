@@ -130,6 +130,22 @@ def dispatch_import_task(coro):
         t = threading.Thread(target=asyncio.run, args=(coro,), daemon=True)
         t.start()
 
+def _normalize_excel_phone(raw_phone: str) -> Optional[str]:
+    """Normalize Excel cell phone values (including float strings like '9876543210.0') to E.164."""
+    if not raw_phone:
+        return None
+    import re
+    cleaned = re.sub(r"\.0+$", "", str(raw_phone).strip())
+    if not cleaned:
+        return None
+    from backend.services.whatsapp_auth_service import WhatsAppAuthService
+    normalized = WhatsAppAuthService.normalize_phone_number(cleaned)
+    digits = re.sub(r"\D", "", normalized)
+    if 10 <= len(digits) <= 15:
+        return normalized
+    return None
+
+
 def analyze_excel_import(file_bytes: bytes, custom_mapping: Optional[Dict[str, str]] = None) -> Dict[str, Any]:
     """
     Intelligently analyzes uploaded Excel bytes without writing to production DB.
@@ -202,6 +218,8 @@ def analyze_excel_import(file_bytes: bytes, custom_mapping: Optional[Dict[str, s
             raw_dept = _get_val("department")
             raw_year = _get_val("year_level")
             raw_email = _get_val("email")
+            raw_phone = _get_val("phone_number")
+            norm_phone = _normalize_excel_phone(raw_phone)
             raw_lc_url = _get_val("leetcode_url")
             raw_sec_lc = _get_val("sec_leetcode_url")
             raw_section = _get_val("section")
@@ -275,6 +293,7 @@ def analyze_excel_import(file_bytes: bytes, custom_mapping: Optional[Dict[str, s
                 "dept": dept_code,
                 "year": norm_year,
                 "email": raw_email,
+                "phone_number": norm_phone or "",
                 "leetcode_url": lc_url or raw_lc_url,
                 "leetcode_username": lc_username,
                 "section": raw_section or None,
@@ -297,6 +316,8 @@ def analyze_excel_import(file_bytes: bytes, custom_mapping: Optional[Dict[str, s
                     diffs.append(f"Year: '{existing_st.year_level}' → '{norm_year}'")
                 if existing_st.email and raw_email and existing_st.email.strip().lower() != raw_email.lower():
                     diffs.append(f"Email: '{existing_st.email}' → '{raw_email}'")
+                if norm_phone and (existing_st.phone_number or "") != norm_phone:
+                    diffs.append(f"Mobile: '{existing_st.phone_number or 'None'}' → '{norm_phone}'")
                 if existing_st.username and lc_username and existing_st.username.strip().lower() != lc_username.lower():
                     diffs.append(f"LeetCode: '@{existing_st.username}' → '@{lc_username}'")
 
@@ -601,9 +622,13 @@ def commit_smart_excel_import(
         existing_students_username = {
             s.username.lower(): s.reg_no.strip().upper() for s in db.query(Student).all() if s.username
         }
+        existing_students_phone = {
+            s.phone_number: s.reg_no.strip().upper() for s in db.query(Student).all() if getattr(s, "phone_number", None)
+        }
 
         seen_reg_nos = set()
         seen_usernames_in_import = set()
+        seen_phones_in_import = set()
         created_count = 0
         updated_count = 0
         unchanged_count = 0
@@ -625,6 +650,8 @@ def commit_smart_excel_import(
             raw_dept = _get_val("department")
             raw_year = _get_val("year_level")
             raw_email = _get_val("email")
+            raw_phone = _get_val("phone_number")
+            norm_phone = _normalize_excel_phone(raw_phone)
             raw_lc_url = _get_val("leetcode_url")
             raw_sec_lc = _get_val("sec_leetcode_url")
             raw_section = _get_val("section")
@@ -702,6 +729,20 @@ def commit_smart_excel_import(
                     seen_usernames_in_import.add(lc_user_lower)
                     existing_students_username[lc_user_lower] = reg_no
 
+            phone_for_db = norm_phone
+            if norm_phone:
+                existing_phone_owner = existing_students_phone.get(norm_phone)
+                if (existing_phone_owner and existing_phone_owner != reg_no) or (norm_phone in seen_phones_in_import):
+                    warning_rows.append({
+                        "row_num": row_num,
+                        "reg_no": reg_no,
+                        "warning": f"Mobile number '{norm_phone}' is already linked to student '{existing_phone_owner or 'another row'}'. Skipped phone update for this row."
+                    })
+                    phone_for_db = None
+                else:
+                    seen_phones_in_import.add(norm_phone)
+                    existing_students_phone[norm_phone] = reg_no
+
             try:
                 with db.begin_nested():
                     existing_st = existing_students_reg.get(reg_no)
@@ -726,6 +767,7 @@ def commit_smart_excel_import(
                             department_id=dept_id,
                             year_level=norm_year or "I",
                             email=email_val,
+                            phone_number=phone_for_db,
                             username=lc_username_for_db,
                             primary_leetcode_id=lc_username,
                             secondary_leetcode_id=sec_username,
@@ -768,6 +810,9 @@ def commit_smart_excel_import(
                             has_changes = True
                         if raw_email and str(getattr(existing_st, "email", "") or "") != raw_email:
                             setattr(existing_st, "email", raw_email)
+                            has_changes = True
+                        if phone_for_db and str(getattr(existing_st, "phone_number", "") or "") != phone_for_db:
+                            setattr(existing_st, "phone_number", phone_for_db)
                             has_changes = True
                         if lc_username:
                             if lc_username_for_db and str(getattr(existing_st, "username", "") or "") != lc_username_for_db:

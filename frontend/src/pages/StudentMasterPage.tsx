@@ -552,7 +552,9 @@ export const StudentMasterPage: React.FC<StudentMasterPageProps> = ({
           total_solved: res.data.total_solved ?? res.data.stats.total_solved,
         } as any);
       }
-      notify.success('Profile Synced', res.data?.message || 'Student profile synced successfully!', { category: 'SYNC ENGINE' });
+      const targetSt = displayedStudents.find((s: any) => String(s.id) === String(studentId));
+      const stLabel = targetSt?.name ? `${targetSt.name}${targetSt.reg_no ? ` (${targetSt.reg_no})` : ''}` : 'Student';
+      notify.success('Profile Synced', res.data?.message || `${stLabel} profile synced successfully!`, { category: 'SYNC ENGINE' });
       queryClient.invalidateQueries({ queryKey: ['students-master'] });
       queryClient.invalidateQueries({ queryKey: ['students'] });
       refetchStudents();

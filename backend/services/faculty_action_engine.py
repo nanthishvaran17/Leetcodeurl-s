@@ -4,6 +4,119 @@ from sqlalchemy.orm import Session
 from backend.models import FacultyActionQueueItem as FacultyActionItem, Student, User
 from fastapi import HTTPException
 
+def _normalize_year_variants(year_level: Optional[str]) -> Optional[List[str]]:
+    """Map UI/DB year representations (e.g. 'III Year', 'III', '3') to canonical uppercase variants."""
+    if not year_level or not isinstance(year_level, str):
+        return None
+    clean_yl = year_level.strip().upper()
+    if clean_yl in ("", "ALL", "ALL YEARS", "ALL_YEARS"):
+        return None
+    years_map = {
+        "I": ["1", "I", "1ST", "I YEAR", "1 YEAR", "YEAR I", "YEAR 1", "1ST YEAR"],
+        "II": ["2", "II", "2ND", "II YEAR", "2 YEAR", "YEAR II", "YEAR 2", "2ND YEAR"],
+        "III": ["3", "III", "3RD", "III YEAR", "3 YEAR", "YEAR III", "YEAR 3", "3RD YEAR"],
+        "IV": ["4", "IV", "4TH", "IV YEAR", "4 YEAR", "YEAR IV", "YEAR 4", "4TH YEAR"],
+        "1": ["1", "I", "1ST", "I YEAR", "1 YEAR", "YEAR I", "YEAR 1", "1ST YEAR"],
+        "2": ["2", "II", "2ND", "II YEAR", "2 YEAR", "YEAR II", "YEAR 2", "2ND YEAR"],
+        "3": ["3", "III", "3RD", "III YEAR", "3 YEAR", "YEAR III", "YEAR 3", "3RD YEAR"],
+        "4": ["4", "IV", "4TH", "IV YEAR", "4 YEAR", "YEAR IV", "YEAR 4", "4TH YEAR"],
+    }
+    if clean_yl in years_map:
+        return years_map[clean_yl]
+    stripped = clean_yl.replace("YEAR", "").replace("YR", "").strip()
+    return years_map.get(stripped, [clean_yl, stripped] if stripped else [clean_yl])
+
+
+def _apply_action_queue_scope_filters(
+    db: Session,
+    query: Any,
+    department_id: Optional[Union[int, List[int]]] = None,
+    faculty_id: Optional[int] = None,
+    year_level: Optional[str] = None,
+    search: Optional[str] = None,
+    assigned_faculty: Optional[str] = None,
+) -> Any:
+    """Apply shared RBAC, test-record exclusion, department, year, mentor, and search filters."""
+    from backend.models import FacultyActionQueueItem, Student, FacultyStudentAssignment
+    from sqlalchemy import or_, not_, func
+
+    query = query.filter(
+        Student.is_active == True,
+        not_(Student.name.like("%TEST%")),
+        not_(Student.name.like("%SOLVER%")),
+        not_(Student.name.like("STUDENT %")),
+        not_(Student.name.like("RACE %")),
+        not_(Student.reg_no.like("%TEST%")),
+        not_(Student.reg_no.like("%CONCUR%")),
+        not_(Student.reg_no.like("%P930%")),
+    )
+
+    if faculty_id:
+        from backend.services.faculty_assignment_service import FacultyAssignmentService
+        assigned_student_ids = FacultyAssignmentService.get_faculty_assigned_student_ids(db, faculty_id)
+        if assigned_student_ids:
+            query = query.filter(FacultyActionQueueItem.student_id.in_(assigned_student_ids))
+        else:
+            query = query.filter(FacultyActionQueueItem.student_id == -1)
+
+    if department_id:
+        if isinstance(department_id, (list, tuple, set)):
+            query = query.filter(Student.department_id.in_(list(department_id)))
+        else:
+            query = query.filter(Student.department_id == department_id)
+
+    year_variants = _normalize_year_variants(year_level)
+    if year_variants:
+        query = query.filter(func.upper(func.trim(Student.year_level)).in_(year_variants))
+
+    if assigned_faculty and isinstance(assigned_faculty, str) and assigned_faculty.strip():
+        target_fac = assigned_faculty.strip().lower()
+        if target_fac == "unassigned":
+            query = query.filter(
+                or_(
+                    FacultyActionQueueItem.assigned_faculty_name.is_(None),
+                    func.trim(FacultyActionQueueItem.assigned_faculty_name) == "",
+                )
+            )
+        else:
+            assigned_ids_subq = (
+                db.query(FacultyStudentAssignment.student_id)
+                .join(User, FacultyStudentAssignment.faculty_id == User.id)
+                .filter(
+                    FacultyStudentAssignment.is_active == True,
+                    or_(
+                        func.lower(func.trim(User.full_name)) == target_fac,
+                        func.lower(func.trim(User.username)) == target_fac,
+                    ),
+                )
+            )
+            query = query.filter(
+                or_(
+                    func.lower(func.trim(FacultyActionQueueItem.assigned_faculty_name)) == target_fac,
+                    FacultyActionQueueItem.student_id.in_(assigned_ids_subq),
+                )
+            )
+
+    if search and isinstance(search, str) and search.strip():
+        import re
+        raw_s = search.strip()
+        search_str = f"%{raw_s}%"
+        clean_alphanum = re.sub(r"[^a-zA-Z0-9]", "", raw_s)
+        search_clean_str = f"%{clean_alphanum}%" if clean_alphanum else search_str
+        query = query.filter(
+            or_(
+                Student.name.ilike(search_str),
+                Student.reg_no.ilike(search_str),
+                Student.reg_no.ilike(search_clean_str),
+                Student.username.ilike(search_str),
+                Student.primary_leetcode_id.ilike(search_str),
+                FacultyActionQueueItem.assigned_faculty_name.ilike(search_str),
+            )
+        )
+
+    return query
+
+
 class FacultyActionEngine:
     @staticmethod
     def create_action_item(
@@ -66,66 +179,42 @@ class FacultyActionEngine:
     @staticmethod
     def get_faculty_kpis(
         db: Session,
-        department_id: Optional[int] = None,
+        department_id: Optional[Union[int, List[int]]] = None,
         faculty_id: Optional[int] = None,
         year_level: Optional[str] = None,
-        search: Optional[str] = None
+        search: Optional[str] = None,
+        assigned_faculty: Optional[str] = None,
     ) -> dict:
         from backend.models import FacultyActionQueueItem, Student, FacultyStudentAssignment
-        from sqlalchemy import or_, not_
+        from sqlalchemy.orm import joinedload
 
-        query = db.query(FacultyActionQueueItem).join(
+        query = db.query(FacultyActionQueueItem).options(
+            joinedload(FacultyActionQueueItem.student)
+            .joinedload(Student.faculty_assignment)
+            .joinedload(FacultyStudentAssignment.faculty)
+        ).join(
             Student, FacultyActionQueueItem.student_id == Student.id
-        ).filter(
-            Student.is_active == True,
-            not_(Student.name.like("%TEST%")),
-            not_(Student.name.like("%SOLVER%")),
-            not_(Student.name.like("STUDENT %")),
-            not_(Student.name.like("RACE %")),
-            not_(Student.reg_no.like("%TEST%")),
-            not_(Student.reg_no.like("%CONCUR%")),
-            not_(Student.reg_no.like("%P930%"))
+        )
+        query = _apply_action_queue_scope_filters(
+            db,
+            query,
+            department_id=department_id,
+            faculty_id=faculty_id,
+            year_level=year_level,
+            search=search,
+            assigned_faculty=assigned_faculty,
         )
 
-        if faculty_id:
-            from backend.services.faculty_assignment_service import FacultyAssignmentService
-            assigned_student_ids = FacultyAssignmentService.get_faculty_assigned_student_ids(db, faculty_id)
-            if assigned_student_ids:
-                query = query.filter(FacultyActionQueueItem.student_id.in_(assigned_student_ids))
-            else:
-                query = query.filter(FacultyActionQueueItem.student_id == -1)
-
-        if department_id:
-            if isinstance(department_id, (list, tuple, set)):
-                query = query.filter(Student.department_id.in_(list(department_id)))
-            else:
-                query = query.filter(Student.department_id == department_id)
-        if year_level and isinstance(year_level, str) and year_level.upper() not in ["ALL", ""]:
-            query = query.filter(Student.year_level == year_level)
-        if search and isinstance(search, str) and search.strip():
-            import re
-            raw_s = search.strip()
-            search_str = f"%{raw_s}%"
-            clean_alphanum = re.sub(r'[^a-zA-Z0-9]', '', raw_s)
-            search_clean_str = f"%{clean_alphanum}%" if clean_alphanum else search_str
-            query = query.filter(or_(
-                Student.name.ilike(search_str),
-                Student.reg_no.ilike(search_str),
-                Student.reg_no.ilike(search_clean_str),
-                Student.username.ilike(search_str),
-                Student.primary_leetcode_id.ilike(search_str),
-                FacultyActionQueueItem.assigned_faculty_name.ilike(search_str)
-            ))
-
-        items = query.all()
+        # Order newest first so student_status tracks the most recent item
+        items = query.order_by(FacultyActionQueueItem.id.desc()).all()
 
         # Use per-student HIGHEST priority and latest status to avoid double-counting
-        # A student with 2 signals (e.g. LOW_SOLVE_COUNT + PERFORMANCE_DROP) should count as 1 student
-        from collections import defaultdict
         student_priority: dict = {}   # student_id -> highest priority item
         student_status: dict = {}     # student_id -> latest status item
-        student_overdue: dict = {}    # student_id -> True if any item overdue
+        student_overdue: dict = {}    # student_id -> True if any open follow-up is overdue
         student_escalated: dict = {}  # student_id -> True if any item escalated
+        staff_names_set: set = set()
+        today_utc = datetime.now(timezone.utc).date()
 
         PRIORITY_RANK = {"Critical": 4, "High": 3, "Medium": 2, "Low": 1}
 
@@ -137,22 +226,41 @@ class FacultyActionEngine:
             existing_rank = PRIORITY_RANK.get(existing_p, 0)
             if p_rank > existing_rank:
                 student_priority[sid] = {"priority": p_val, "status": item.status}
-            # Track status from the most recent item (highest id = most recently upserted)
+
             if sid not in student_status:
                 student_status[sid] = item.status
-            if getattr(item, "is_overdue_followup", False):
-                student_overdue[sid] = True
+
+            if item.follow_up_date and item.status not in ["Completed", "Resolved"]:
+                f_date = item.follow_up_date.date() if isinstance(item.follow_up_date, datetime) else item.follow_up_date
+                if f_date < today_utc:
+                    student_overdue[sid] = True
+
             if getattr(item, "is_escalated", False):
                 student_escalated[sid] = True
 
-        kpis = {
+            # Collect mentor names in scope for filter dropdown
+            s = item.student
+            fac_name = None
+            if s and getattr(s, "faculty_assignment", None) and getattr(s.faculty_assignment, "is_active", False):
+                f_user = getattr(s.faculty_assignment, "faculty", None)
+                if f_user:
+                    fac_name = f_user.full_name or f_user.username
+            if not fac_name:
+                fac_name = item.assigned_faculty_name
+            if fac_name and fac_name.strip():
+                staff_names_set.add(fac_name.strip())
+
+        kpis: Dict[str, Any] = {
             "Critical": 0, "High": 0, "Medium": 0, "Low": 0,
             "Pending": 0, "In Progress": 0, "Monitoring": 0, "Completed": 0, "Resolved": 0,
             "Overdue": 0, "Escalated": 0, "total": 0,
             "critical_count": 0, "high_count": 0, "medium_count": 0, "low_count": 0,
             "pending_count": 0, "in_progress_count": 0, "monitoring_count": 0, "completed_count": 0, "resolved_count": 0,
-            "overdue_count": 0, "escalated_count": 0, "total_actions": len(items),
-            "immediate_attention_count": 0
+            "overdue_count": 0, "escalated_count": 0,
+            "total_actions": len(items),
+            "distinct_students": len(student_priority),
+            "immediate_attention_count": 0,
+            "staff_options": sorted(staff_names_set),
         }
 
         for sid, pdata in student_priority.items():
@@ -160,19 +268,20 @@ class FacultyActionEngine:
             priority = pdata.get("priority") or "Low"
             status = student_status.get(sid) or "Pending"
 
-            if priority == "Critical":
-                kpis["Critical"] += 1
-                kpis["critical_count"] += 1
-                kpis["immediate_attention_count"] += 1
-            elif priority == "High":
-                kpis["High"] += 1
-                kpis["high_count"] += 1
-            elif priority == "Medium":
-                kpis["Medium"] += 1
-                kpis["medium_count"] += 1
-            elif priority == "Low":
-                kpis["Low"] += 1
-                kpis["low_count"] += 1
+            if status not in ("Completed", "Resolved"):
+                if priority == "Critical":
+                    kpis["Critical"] += 1
+                    kpis["critical_count"] += 1
+                    kpis["immediate_attention_count"] += 1
+                elif priority == "High":
+                    kpis["High"] += 1
+                    kpis["high_count"] += 1
+                elif priority == "Medium":
+                    kpis["Medium"] += 1
+                    kpis["medium_count"] += 1
+                elif priority == "Low":
+                    kpis["Low"] += 1
+                    kpis["low_count"] += 1
 
             if status == "Pending":
                 kpis["Pending"] += 1
@@ -190,12 +299,10 @@ class FacultyActionEngine:
                 kpis["Resolved"] += 1
                 kpis["resolved_count"] += 1
 
-        for sid in student_overdue:
-            kpis["Overdue"] += 1
-            kpis["overdue_count"] += 1
-        for sid in student_escalated:
-            kpis["Escalated"] += 1
-            kpis["escalated_count"] += 1
+        kpis["Overdue"] = len(student_overdue)
+        kpis["overdue_count"] = len(student_overdue)
+        kpis["Escalated"] = len(student_escalated)
+        kpis["escalated_count"] = len(student_escalated)
 
         return kpis
 
@@ -282,7 +389,7 @@ def get_faculty_actions_list(
     db: Session,
     priority: Optional[str] = None,
     status: Optional[str] = None,
-    department_id: Optional[int] = None,
+    department_id: Optional[Union[int, List[int]]] = None,
     year_level: Optional[str] = None,
     search: Optional[str] = None,
     limit: int = 50,
@@ -290,95 +397,98 @@ def get_faculty_actions_list(
     faculty_id: Optional[int] = None,
     is_overdue: Optional[bool] = None,
     is_escalated: Optional[bool] = None,
+    assigned_faculty: Optional[str] = None,
+    sort_by: Optional[str] = "priority_score",
+    sort_dir: Optional[str] = "desc",
+    open_only: Optional[bool] = None,
 ) -> dict:
-    from backend.models import FacultyActionQueueItem, Student, FacultyStudentAssignment, LeetCodeProfileStats
-    from sqlalchemy import or_, not_, case
+    from backend.models import FacultyActionQueueItem, Student, FacultyStudentAssignment
+    from sqlalchemy import case
     from sqlalchemy.orm import joinedload
 
-    query = db.query(FacultyActionQueueItem).options(
+    base_query = db.query(FacultyActionQueueItem).options(
         joinedload(FacultyActionQueueItem.student).joinedload(Student.department),
         joinedload(FacultyActionQueueItem.student).joinedload(Student.stats),
         joinedload(FacultyActionQueueItem.student).joinedload(Student.faculty_assignment).joinedload(FacultyStudentAssignment.faculty)
-    ).join(Student, FacultyActionQueueItem.student_id == Student.id).filter(
-        Student.is_active == True,
-        not_(Student.name.like("%TEST%")),
-        not_(Student.name.like("%SOLVER%")),
-        not_(Student.name.like("STUDENT %")),
-        not_(Student.name.like("RACE %")),
-        not_(Student.reg_no.like("%TEST%")),
-        not_(Student.reg_no.like("%CONCUR%")),
-        not_(Student.reg_no.like("%P930%"))
+    ).join(Student, FacultyActionQueueItem.student_id == Student.id)
+
+    # Base scope for total_count (RBAC + valid active students)
+    scoped_base = _apply_action_queue_scope_filters(db, base_query, faculty_id=faculty_id)
+    total_count = scoped_base.count()
+
+    # Apply interactive filters
+    query = _apply_action_queue_scope_filters(
+        db,
+        base_query,
+        department_id=department_id,
+        faculty_id=faculty_id,
+        year_level=year_level,
+        search=search,
+        assigned_faculty=assigned_faculty,
     )
 
-    if faculty_id:
-        from backend.services.faculty_assignment_service import FacultyAssignmentService
-        assigned_student_ids = FacultyAssignmentService.get_faculty_assigned_student_ids(db, faculty_id)
-        if assigned_student_ids:
-            query = query.filter(FacultyActionQueueItem.student_id.in_(assigned_student_ids))
-        else:
-            query = query.filter(FacultyActionQueueItem.student_id == -1)
-
-    # Base query for total_count
-    total_count = query.count()
-
-    # Apply filters
     if priority and isinstance(priority, str) and priority.upper() not in ["ALL", ""]:
-        query = query.filter(FacultyActionQueueItem.priority == priority)
+        prio_list = [p.strip() for p in priority.split(",") if p.strip()]
+        if len(prio_list) > 1:
+            query = query.filter(FacultyActionQueueItem.priority.in_(prio_list))
+        elif prio_list:
+            query = query.filter(FacultyActionQueueItem.priority == prio_list[0])
     if status and isinstance(status, str) and status.upper() not in ["ALL", ""]:
-        query = query.filter(FacultyActionQueueItem.status == status)
+        status_list = [st.strip() for st in status.split(",") if st.strip()]
+        if len(status_list) > 1:
+            query = query.filter(FacultyActionQueueItem.status.in_(status_list))
+        elif status_list:
+            query = query.filter(FacultyActionQueueItem.status == status_list[0])
     if is_overdue:
         today_utc = datetime.now(timezone.utc)
-        query = query.filter(FacultyActionQueueItem.follow_up_date.isnot(None), FacultyActionQueueItem.follow_up_date < today_utc, FacultyActionQueueItem.status.not_in(["Completed", "Resolved"]))
+        query = query.filter(
+            FacultyActionQueueItem.follow_up_date.isnot(None),
+            FacultyActionQueueItem.follow_up_date < today_utc,
+            FacultyActionQueueItem.status.not_in(["Completed", "Resolved"]),
+        )
     if is_escalated:
         query = query.filter(FacultyActionQueueItem.is_escalated == True)
-    if department_id:
-        if isinstance(department_id, (list, tuple, set)):
-            query = query.filter(Student.department_id.in_(list(department_id)))
-        else:
-            query = query.filter(Student.department_id == department_id)
-    if year_level and isinstance(year_level, str) and year_level.upper() not in ["ALL", ""]:
-        query = query.filter(Student.year_level == year_level)
-    if search and isinstance(search, str) and search.strip():
-        import re
-        raw_s = search.strip()
-        search_str = f"%{raw_s}%"
-        clean_alphanum = re.sub(r'[^a-zA-Z0-9]', '', raw_s)
-        search_clean_str = f"%{clean_alphanum}%" if clean_alphanum else search_str
-        query = query.filter(or_(
-            Student.name.ilike(search_str),
-            Student.reg_no.ilike(search_str),
-            Student.reg_no.ilike(search_clean_str),
-            Student.username.ilike(search_str),
-            Student.primary_leetcode_id.ilike(search_str),
-            FacultyActionQueueItem.assigned_faculty_name.ilike(search_str)
-        ))
+    if open_only:
+        query = query.filter(FacultyActionQueueItem.status.not_in(["Completed", "Resolved"]))
 
     filtered_count = query.count()
     status_order = case(
         (FacultyActionQueueItem.status.in_(["Pending", "In Progress", "Monitoring"]), 0),
         else_=1
     )
-    raw_items = query.order_by(
-        status_order.asc(),
-        FacultyActionQueueItem.priority_score.desc(),
-        FacultyActionQueueItem.created_at.desc()
-    ).offset(offset).limit(limit).all()
-    
+
+    is_asc = (sort_dir or "desc").strip().lower() == "asc"
+    clean_sort = (sort_by or "priority_score").strip().lower()
+    if clean_sort == "student_name":
+        primary_order = Student.name.asc() if is_asc else Student.name.desc()
+        order_clauses = [primary_order, FacultyActionQueueItem.priority_score.desc()]
+    elif clean_sort == "status":
+        primary_order = FacultyActionQueueItem.status.asc() if is_asc else FacultyActionQueueItem.status.desc()
+        order_clauses = [primary_order, FacultyActionQueueItem.priority_score.desc()]
+    elif clean_sort == "created_at":
+        primary_order = FacultyActionQueueItem.created_at.asc() if is_asc else FacultyActionQueueItem.created_at.desc()
+        order_clauses = [primary_order]
+    else:
+        score_order = FacultyActionQueueItem.priority_score.asc() if is_asc else FacultyActionQueueItem.priority_score.desc()
+        order_clauses = [status_order.asc(), score_order, FacultyActionQueueItem.created_at.desc()]
+
+    raw_items = query.order_by(*order_clauses).offset(offset).limit(limit).all()
+
+    now_utc = datetime.now(timezone.utc)
+    today_date = now_utc.date()
     formatted_items = []
     for item in raw_items:
         s = item.student
         stats = getattr(s, "stats", None) if s else None
         dept = getattr(s, "department", None) if s else None
-        
-        # Calculate days overdue for follow-up
+
         is_overdue_val = False
         days_overdue_val = 0
         if item.follow_up_date and item.status not in ["Completed", "Resolved"]:
-            today = datetime.now(timezone.utc).date()
             f_date = item.follow_up_date.date() if isinstance(item.follow_up_date, datetime) else item.follow_up_date
-            if f_date < today:
+            if f_date < today_date:
                 is_overdue_val = True
-                days_overdue_val = (today - f_date).days
+                days_overdue_val = (today_date - f_date).days
 
         assigned_fac = None
         if s and getattr(s, "faculty_assignment", None) and getattr(s.faculty_assignment, "is_active", False):
@@ -389,13 +499,24 @@ def get_faculty_actions_list(
         if not assigned_fac:
             assigned_fac = item.assigned_faculty_name
 
+        last_active_days_ago = 0
+        ref_dt = None
+        if stats:
+            ref_dt = getattr(stats, "last_successful_sync", None) or getattr(stats, "last_updated", None)
+        if not ref_dt and item.updated_at:
+            ref_dt = item.updated_at
+        if ref_dt:
+            if ref_dt.tzinfo is None:
+                ref_dt = ref_dt.replace(tzinfo=timezone.utc)
+            last_active_days_ago = max(0, (now_utc - ref_dt).days)
+
         formatted_items.append({
             "id": item.id,
             "student_id": item.student_id,
             "student_name": s.name if s else "Unknown Student",
             "reg_no": s.reg_no if s else "",
             "phone_number": getattr(s, "phone_number", "") or "",
-            "leetcode_username": getattr(s, "username", "") or getattr(s, "primary_leetcode_id", "") if s else "",
+            "leetcode_username": (getattr(s, "username", "") or getattr(s, "primary_leetcode_id", "")) if s else "",
             "department_name": dept.name if dept else (getattr(s, 'department_name', '') if s else ""),
             "department_code": dept.code if dept else (getattr(s, 'department_code', '') if s else ""),
             "year_level": s.year_level if s else "",
@@ -424,7 +545,8 @@ def get_faculty_actions_list(
             "hard_solved": stats.hard_solved if stats and stats.hard_solved is not None else 0,
             "current_rating": round(float(stats.contest_rating), 1) if stats and stats.contest_rating is not None else 0,
             "contests_attended": stats.attended_contests_count if stats and hasattr(stats, 'attended_contests_count') and stats.attended_contests_count else 0,
-            "last_active_days_ago": 0
+            "max_streak": stats.max_streak if stats and stats.max_streak is not None else 0,
+            "last_active_days_ago": last_active_days_ago,
         })
 
     total_pages = max(1, (filtered_count + limit - 1) // limit) if limit > 0 else 1
@@ -440,16 +562,15 @@ def get_faculty_actions_list(
     }
 
 def detect_and_sync_faculty_signals(db: Session, force: bool = False, faculty_id: Optional[int] = None) -> dict:
-    """Create/update FacultyActionQueueItem signals for students.
-    
-    When faculty_id is provided, only creates signals for that faculty's
-    assigned students — prevents inflation of KPI counts across the institution.
-    When called without faculty_id (e.g. admin Force Sync), processes all students.
-    """
+    """Create/update FacultyActionQueueItem signals for students in bulk (avoids N+1 queries)."""
     from backend.models import Student, FacultyActionQueueItem, LeetCodeProfileStats, FacultyStudentAssignment
     from sqlalchemy import not_
+    from sqlalchemy.orm import joinedload
 
-    student_query = db.query(Student).filter(
+    student_query = db.query(Student).options(
+        joinedload(Student.stats),
+        joinedload(Student.faculty_assignment).joinedload(FacultyStudentAssignment.faculty),
+    ).filter(
         Student.is_active == True,
         not_(Student.name.like("%TEST%")),
         not_(Student.name.like("%SOLVER%")),
@@ -468,32 +589,45 @@ def detect_and_sync_faculty_signals(db: Session, force: bool = False, faculty_id
             return {"status": "success", "created": 0, "updated": 0, "resolved": 0, "note": "No assigned students found"}
 
     students = student_query.all()
+    if not students:
+        return {"status": "success", "created": 0, "updated": 0, "resolved": 0}
+
+    student_ids = [s.id for s in students]
+
+    # Batch-load existing queue items for all scoped students (single query)
+    existing_items = db.query(FacultyActionQueueItem).filter(
+        FacultyActionQueueItem.student_id.in_(student_ids)
+    ).all()
+
+    live_by_student: Dict[int, FacultyActionQueueItem] = {}
+    open_by_student: Dict[int, List[FacultyActionQueueItem]] = {}
+    for q_item in existing_items:
+        if q_item.contest_id == "live" and q_item.student_id not in live_by_student:
+            live_by_student[q_item.student_id] = q_item
+        if q_item.status in ("Pending", "In Progress", "Monitoring"):
+            open_by_student.setdefault(q_item.student_id, []).append(q_item)
+
     created_count = 0
     updated_count = 0
     resolved_count = 0
+    now_utc = datetime.now(timezone.utc)
 
     for student in students:
-        stats = db.query(LeetCodeProfileStats).filter(LeetCodeProfileStats.student_id == student.id).first()
+        stats = getattr(student, "stats", None)
         solved = stats.total_solved if stats and stats.total_solved is not None else 0
 
-        # Assigned faculty name resolution
         assigned_fac_name = None
         if getattr(student, "faculty_assignment", None) and getattr(student.faculty_assignment, "is_active", False):
             f_user = getattr(student.faculty_assignment, "faculty", None)
             if f_user:
                 assigned_fac_name = f_user.full_name or f_user.username
 
-        # If student has solved >= 25, auto-resolve any open intervention items!
         if solved >= 25:
-            prev_open_items = db.query(FacultyActionQueueItem).filter(
-                FacultyActionQueueItem.student_id == student.id,
-                FacultyActionQueueItem.status.in_(["Pending", "In Progress", "Monitoring"])
-            ).all()
-            for prev in prev_open_items:
+            for prev in open_by_student.get(student.id, []):
                 setattr(prev, "status", "Resolved")
                 setattr(prev, "action_taken", f"Target achieved: Student actively solving DSA ({solved} solved).")
-                setattr(prev, "resolved_at", datetime.now(timezone.utc))
-                setattr(prev, "updated_at", datetime.now(timezone.utc))
+                setattr(prev, "resolved_at", now_utc)
+                setattr(prev, "updated_at", now_utc)
                 resolved_count += 1
             continue
 
@@ -516,10 +650,7 @@ def detect_and_sync_faculty_signals(db: Session, force: bool = False, faculty_id
             reason = f"Student {student.name} solved count ({solved}) is below cohort benchmark (25+)."
             rec_action = "Provide structured learning roadmap and conduct bi-weekly progress review."
 
-        existing = db.query(FacultyActionQueueItem).filter(
-            FacultyActionQueueItem.student_id == student.id,
-            FacultyActionQueueItem.contest_id == "live"
-        ).first()
+        existing = live_by_student.get(student.id)
 
         if not existing:
             item = FacultyActionQueueItem(
@@ -533,7 +664,7 @@ def detect_and_sync_faculty_signals(db: Session, force: bool = False, faculty_id
                 assigned_faculty_name=assigned_fac_name,
                 status="Pending",
                 category="PERFORMANCE_DROP",
-                created_at=datetime.now(timezone.utc)
+                created_at=now_utc
             )
             db.add(item)
             created_count += 1
@@ -547,7 +678,7 @@ def detect_and_sync_faculty_signals(db: Session, force: bool = False, faculty_id
                 setattr(existing, "assigned_faculty_name", assigned_fac_name)
             if existing.status == "Resolved":
                 setattr(existing, "status", "Pending")
-            setattr(existing, "updated_at", datetime.now(timezone.utc))
+            setattr(existing, "updated_at", now_utc)
             updated_count += 1
 
     try:
@@ -666,6 +797,7 @@ def get_action_timeline(db: Session, action_id: int) -> list:
     logs = db.query(FacultyActionAuditLog).filter(FacultyActionAuditLog.action_id == action_id).order_by(FacultyActionAuditLog.id.asc()).all()
     timeline = []
     for l in logs:
+        ts = l.created_at.isoformat() if l.created_at else ""
         timeline.append({
             "id": l.id,
             "event_type": l.event_type,
@@ -673,7 +805,8 @@ def get_action_timeline(db: Session, action_id: int) -> list:
             "previous_value": l.previous_value,
             "new_value": l.new_value,
             "reason": l.reason,
-            "created_at": l.created_at.isoformat() if l.created_at else ""
+            "created_at": ts,
+            "timestamp": ts,
         })
     return timeline
 

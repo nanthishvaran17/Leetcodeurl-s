@@ -1,9 +1,16 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import { MessageCircle, X, Send, Copy, Check, Edit3, Globe, Mail } from 'lucide-react';
+import { MessageCircle, X, Copy, Check, Edit3, Mail, Phone, Save, Loader2, ExternalLink, AlertCircle } from 'lucide-react';
 import { useEscapeKey } from '../hooks/useEscapeKey';
 import { FacultyActionItem } from '../services/intelligenceService';
 import { useAuth } from '../context/AuthContext';
+import api, { clearApiCache } from '../services/api';
+import {
+  isValidWhatsAppPhone,
+  formatDisplayPhone,
+  formatE164Phone,
+  buildWhatsAppDirectUrl
+} from '../utils/phoneUtils';
 
 export interface WhatsAppTemplate {
   id: string;
@@ -112,12 +119,14 @@ interface StudentWhatsAppModalProps {
   isOpen: boolean;
   onClose: () => void;
   student: FacultyActionItem | null;
+  onPhoneUpdated?: (studentId: number, phoneNumber: string) => void;
 }
 
 export const StudentWhatsAppModal: React.FC<StudentWhatsAppModalProps> = ({
   isOpen,
   onClose,
-  student
+  student,
+  onPhoneUpdated
 }) => {
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>('practice_nudge');
   const { user } = useAuth();
@@ -143,6 +152,22 @@ export const StudentWhatsAppModal: React.FC<StudentWhatsAppModalProps> = ({
   const [lang, setLang] = useState<'en' | 'ta'>('en');
   const [editableMessage, setEditableMessage] = useState<string>('');
   const [copied, setCopied] = useState<boolean>(false);
+
+  const [savedPhone, setSavedPhone] = useState<string>(student?.phone_number || '');
+  const [phoneInput, setPhoneInput] = useState<string>(student?.phone_number || '');
+  const [isEditingPhone, setIsEditingPhone] = useState<boolean>(!isValidWhatsAppPhone(student?.phone_number));
+  const [savingPhone, setSavingPhone] = useState<boolean>(false);
+  const [phoneError, setPhoneError] = useState<string | null>(null);
+  const [phoneSavedSuccess, setPhoneSavedSuccess] = useState<boolean>(false);
+
+  useEffect(() => {
+    const initialPhone = student?.phone_number || '';
+    setSavedPhone(initialPhone);
+    setPhoneInput(initialPhone);
+    setIsEditingPhone(!isValidWhatsAppPhone(initialPhone));
+    setPhoneError(null);
+    setPhoneSavedSuccess(false);
+  }, [student?.id, student?.student_id, student?.phone_number]);
 
   // When student, template, or language changes, update message
   useEffect(() => {
@@ -182,20 +207,64 @@ export const StudentWhatsAppModal: React.FC<StudentWhatsAppModalProps> = ({
 
   if (!isOpen || !student || typeof document === 'undefined') return null;
 
-  const rawPhone = (student.phone_number || '').replace(/\D/g, '');
-  const cleanPhone = rawPhone.length === 10 ? `91${rawPhone}` : rawPhone;
-  const hasValidPhone = cleanPhone && cleanPhone.length >= 10;
+  const targetStudentId = student.student_id || student.id;
+  const activePhone = isEditingPhone ? phoneInput : savedPhone;
+  const hasValidPhone = isValidWhatsAppPhone(activePhone);
+  const hasSavedPhone = isValidWhatsAppPhone(savedPhone);
 
   // Student institutional or personal email
   const studentEmail = (student as any).email || (student as any).student_email || (student.reg_no ? `${student.reg_no.toLowerCase().trim()}@nandhaengg.org` : '');
 
-  const handleSendWhatsApp = () => {
-    const encoded = encodeURIComponent(editableMessage);
-    if (hasValidPhone) {
-      window.open(`https://wa.me/${cleanPhone}?text=${encoded}`, '_blank');
-    } else {
-      window.open(`https://wa.me/?text=${encoded}`, '_blank');
+  const persistStudentPhone = async (rawVal: string): Promise<string | null> => {
+    if (!isValidWhatsAppPhone(rawVal)) {
+      setPhoneError('Enter a valid 10-digit mobile number (e.g. +91 9876543210).');
+      return null;
     }
+    const e164 = formatE164Phone(rawVal);
+    setSavingPhone(true);
+    setPhoneError(null);
+    try {
+      await api.patch(`/students/${encodeURIComponent(String(targetStudentId))}`, {
+        phone_number: e164
+      });
+      setSavedPhone(e164);
+      setPhoneInput(e164);
+      setIsEditingPhone(false);
+      setPhoneSavedSuccess(true);
+      setTimeout(() => setPhoneSavedSuccess(false), 2500);
+      clearApiCache();
+      window.dispatchEvent(new CustomEvent('student_updated', {
+        detail: { id: targetStudentId, reg_no: student.reg_no, phone_number: e164 }
+      }));
+      onPhoneUpdated?.(targetStudentId, e164);
+      return e164;
+    } catch (err: any) {
+      const detail = err?.response?.data?.detail || 'Could not save mobile number. Please try again.';
+      setPhoneError(typeof detail === 'string' ? detail : JSON.stringify(detail));
+      return null;
+    } finally {
+      setSavingPhone(false);
+    }
+  };
+
+  const handleSendWhatsApp = async () => {
+    if (isEditingPhone || !hasSavedPhone) {
+      if (!isValidWhatsAppPhone(phoneInput)) {
+        setIsEditingPhone(true);
+        setPhoneError(`Please enter ${student.student_name}'s 10-digit WhatsApp mobile number first.`);
+        return;
+      }
+      // Open WhatsApp synchronously to avoid popup blockers, and save number to DB in parallel
+      const targetUrl = buildWhatsAppDirectUrl(phoneInput, editableMessage);
+      window.open(targetUrl, '_blank', 'noopener,noreferrer');
+      if (formatE164Phone(phoneInput) !== formatE164Phone(savedPhone)) {
+        await persistStudentPhone(phoneInput);
+      }
+      return;
+    }
+
+    const targetUrl = buildWhatsAppDirectUrl(savedPhone, editableMessage);
+    window.open(targetUrl, '_blank', 'noopener,noreferrer');
   };
 
   const handleSendEmail = () => {
@@ -298,21 +367,127 @@ Portal: https://leetcode.nandhaengg.org`;
           </button>
         </div>
 
-        {/* Student Quick Pill */}
-        <div className="px-3.5 py-2.5 sm:px-4 sm:py-3 bg-slate-50 dark:bg-navy-900 border-b border-slate-100 dark:border-navy-800 flex items-center justify-between gap-3 shrink-0">
-          <div className="min-w-0">
-            <h4 className="font-black text-sm text-slate-900 dark:text-white truncate">
-              {student.student_name}
-            </h4>
-            <p className="text-[11.5px] font-bold text-slate-500 dark:text-slate-400 font-mono mt-0.5 truncate">
-              {student.reg_no} &bull; {student.department_code} &bull; {student.year_level}
-            </p>
-          </div>
-          <div className="text-right shrink-0">
-            <div className="text-[10px] font-bold uppercase text-slate-400">Total Solved</div>
-            <div className="font-mono font-black text-sm sm:text-base text-emerald-600 dark:text-emerald-400">
-              {student.total_solved || 0}
+        {/* Student Quick Pill & Direct WhatsApp Target Number */}
+        <div className="px-3.5 py-2.5 sm:px-4 sm:py-3 bg-slate-50 dark:bg-navy-900 border-b border-slate-100 dark:border-navy-800 space-y-2.5 shrink-0">
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <h4 className="font-black text-sm text-slate-900 dark:text-white truncate">
+                {student.student_name}
+              </h4>
+              <p className="text-[11.5px] font-bold text-slate-500 dark:text-slate-400 font-mono mt-0.5 truncate">
+                {student.reg_no} &bull; {student.department_code} &bull; {student.year_level}
+              </p>
             </div>
+            <div className="text-right shrink-0">
+              <div className="text-[10px] font-bold uppercase text-slate-400">Total Solved</div>
+              <div className="font-mono font-black text-sm sm:text-base text-emerald-600 dark:text-emerald-400">
+                {student.total_solved || 0}
+              </div>
+            </div>
+          </div>
+
+          {/* Student Direct Mobile Number Bar */}
+          <div className={`p-2.5 rounded-xl border transition-all ${
+            hasSavedPhone && !isEditingPhone
+              ? 'bg-emerald-50/80 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800/60'
+              : 'bg-amber-50/80 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800/60'
+          }`}>
+            {!isEditingPhone && hasSavedPhone ? (
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Phone size={14} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
+                  <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                    Student WhatsApp:
+                  </span>
+                  <span className="font-mono font-black text-xs text-emerald-700 dark:text-emerald-300">
+                    {formatDisplayPhone(savedPhone)}
+                  </span>
+                  {phoneSavedSuccess && (
+                    <span className="text-[10px] font-black text-emerald-600 dark:text-emerald-400 bg-emerald-100 dark:bg-emerald-900/50 px-1.5 py-0.5 rounded">
+                      Saved!
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPhoneInput(savedPhone);
+                      setPhoneError(null);
+                      setIsEditingPhone(true);
+                    }}
+                    className="px-2 py-1 rounded-lg text-[11px] font-bold text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-navy-800 border border-slate-200 dark:border-navy-700 transition cursor-pointer flex items-center gap-1"
+                  >
+                    <Edit3 size={11} />
+                    <span>Edit</span>
+                  </button>
+                  <a
+                    href={buildWhatsAppDirectUrl(savedPhone)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-2 py-1 rounded-lg text-[11px] font-bold text-emerald-700 dark:text-emerald-300 bg-white dark:bg-navy-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 border border-emerald-200 dark:border-emerald-700 transition flex items-center gap-1"
+                    title="Open student WhatsApp chat directly"
+                  >
+                    <ExternalLink size={11} />
+                    <span>Direct Chat</span>
+                  </a>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="text-[11px] font-black text-amber-800 dark:text-amber-300 flex items-center gap-1.5">
+                    <Phone size={12} />
+                    <span>
+                      {hasSavedPhone
+                        ? `Update ${student.student_name}'s WhatsApp Number`
+                        : `Enter ${student.student_name}'s Mobile Number for Direct WhatsApp`}
+                    </span>
+                  </label>
+                  {hasSavedPhone && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPhoneInput(savedPhone);
+                        setPhoneError(null);
+                        setIsEditingPhone(false);
+                      }}
+                      className="text-[10.5px] font-bold text-slate-500 hover:text-slate-800 dark:hover:text-white cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                  )}
+                </div>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="tel"
+                    inputMode="tel"
+                    value={phoneInput}
+                    onChange={(e) => {
+                      setPhoneInput(e.target.value);
+                      if (phoneError) setPhoneError(null);
+                    }}
+                    placeholder="+91 9876543210"
+                    className="flex-1 min-w-0 h-9 px-3 rounded-xl border border-amber-300 dark:border-navy-700 bg-white dark:bg-navy-950 text-xs font-mono font-bold text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  />
+                  <button
+                    type="button"
+                    disabled={savingPhone || !isValidWhatsAppPhone(phoneInput)}
+                    onClick={() => persistStudentPhone(phoneInput)}
+                    className="h-9 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-black flex items-center gap-1.5 transition cursor-pointer shrink-0"
+                  >
+                    {savingPhone ? <Loader2 size={13} className="animate-spin" /> : <Save size={13} />}
+                    <span>Save</span>
+                  </button>
+                </div>
+                {phoneError && (
+                  <p className="text-[11px] font-bold text-rose-600 dark:text-rose-400 flex items-center gap-1">
+                    <AlertCircle size={12} className="shrink-0" />
+                    <span>{phoneError}</span>
+                  </p>
+                )}
+              </div>
+            )}
           </div>
         </div>
 
@@ -438,10 +613,15 @@ Portal: https://leetcode.nandhaengg.org`;
             <button
               type="button"
               onClick={handleSendWhatsApp}
-              className="flex-1 sm:flex-initial min-h-[46px] px-5 sm:px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-black text-xs sm:text-sm shadow-md shadow-emerald-600/30 transition-all flex items-center justify-center gap-2 cursor-pointer touch-manipulation"
+              disabled={savingPhone}
+              className="flex-1 sm:flex-initial min-h-[46px] px-5 sm:px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 active:scale-95 text-white font-black text-xs sm:text-sm shadow-md shadow-emerald-600/30 transition-all flex items-center justify-center gap-2 cursor-pointer touch-manipulation"
             >
               <MessageCircle size={18} className="stroke-[2.5]" />
-              <span>Send via WhatsApp</span>
+              <span>
+                {hasValidPhone
+                  ? `WhatsApp ${formatDisplayPhone(activePhone)}`
+                  : 'Save & Open WhatsApp'}
+              </span>
             </button>
           </div>
         </div>

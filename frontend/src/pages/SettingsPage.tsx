@@ -1053,7 +1053,7 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
 
         {/* SECTION: STAFF MANAGEMENT */}
         {activeSectionFilter === 'staff' && (
-          <div className="glass-card p-5 rounded-2xl border border-slate-200 dark:border-navy-700 animate-fade-in">
+          <div className="sm:bg-white sm:dark:bg-[#0f172a] sm:p-5 sm:rounded-2xl sm:border sm:border-slate-200 sm:dark:border-white/[0.12] sm:shadow-sm animate-fade-in">
             <React.Suspense fallback={<div className="p-8 text-center text-slate-400 animate-pulse">Loading staff management...</div>}>
               <StaffManagement />
             </React.Suspense>
@@ -1074,7 +1074,7 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
           <div className="space-y-6 animate-fade-in">
 
             {/* Live Scheduler Execution & Status Control Header */}
-            <div className="p-6 rounded-3xl bg-gradient-to-r from-brand-900 via-indigo-950 to-navy-950 text-white shadow-2xl border border-brand-500/30 relative overflow-hidden">
+            <div className="p-4 sm:p-6 rounded-2xl sm:rounded-3xl bg-gradient-to-r from-brand-900 via-indigo-950 to-navy-950 text-white shadow-2xl border border-brand-500/30 relative overflow-hidden">
               <div className="absolute top-0 right-0 w-96 h-96 bg-brand-500/10 rounded-full blur-3xl pointer-events-none" />
 
               <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 relative z-10">
@@ -1120,7 +1120,7 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
             </div>
 
             {/* LIVE SCHEDULER TELEMETRY & NEXT-RUN INTELLIGENCE CARD */}
-            <div className="p-5 rounded-3xl bg-slate-900/90 dark:bg-navy-950/90 border border-brand-500/30 text-white shadow-xl backdrop-blur-md relative overflow-hidden space-y-4">
+            <div className="p-3.5 sm:p-5 rounded-2xl sm:rounded-3xl bg-slate-900/90 dark:bg-navy-950/90 border border-brand-500/30 text-white shadow-xl backdrop-blur-md relative overflow-hidden space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-3">
                 <div className="flex items-center space-x-2.5">
                   <span className="p-2 rounded-xl bg-brand-500/20 text-brand-400 border border-brand-500/30">
@@ -1194,7 +1194,7 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
             </div>
 
             {/* Core Schedule Timings Grid */}
-            <div className="p-6 rounded-3xl bg-white dark:bg-navy-950 border border-slate-200 dark:border-navy-700 shadow-xl space-y-6">
+            <div className="p-3.5 sm:p-6 rounded-2xl sm:rounded-3xl bg-white dark:bg-navy-950 border border-slate-200 dark:border-navy-700 shadow-xl space-y-6">
               <div className="flex items-center justify-between border-b pb-3 dark:border-navy-800">
                 <h3 className="font-extrabold text-sm text-slate-900 dark:text-white flex items-center space-x-2 uppercase tracking-wide">
                   <SlidersHorizontal className="w-4 h-4 text-brand-500" />
@@ -1253,7 +1253,7 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
             </div>
 
             {/* Automation Task Pipeline Switches */}
-            <div className="p-6 rounded-3xl bg-white dark:bg-navy-950 border border-slate-200 dark:border-navy-700 shadow-xl space-y-6">
+            <div className="p-3.5 sm:p-6 rounded-2xl sm:rounded-3xl bg-white dark:bg-navy-950 border border-slate-200 dark:border-navy-700 shadow-xl space-y-6">
               <div className="flex items-center justify-between border-b pb-3 dark:border-navy-800">
                 <h3 className="font-extrabold text-sm text-slate-900 dark:text-white flex items-center space-x-2 uppercase tracking-wide">
                   <Layers className="w-4 h-4 text-emerald-500" />
@@ -1475,7 +1475,7 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
             </div>
 
             {/* Live Monitoring & Portal Controls */}
-            <div className="p-6 rounded-3xl bg-white dark:bg-navy-950 border border-slate-200 dark:border-navy-700 shadow-xl space-y-6">
+            <div className="p-3.5 sm:p-6 rounded-2xl sm:rounded-3xl bg-white dark:bg-navy-950 border border-slate-200 dark:border-navy-700 shadow-xl space-y-6">
               <div className="flex items-center justify-between border-b pb-3 dark:border-navy-800">
                 <h3 className="font-extrabold text-sm text-slate-900 dark:text-white flex items-center space-x-2 uppercase tracking-wide">
                   <Activity className="w-4 h-4 text-sky-500" />
@@ -1530,7 +1530,7 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
 
         {/* 5. SECTION II — CONTEST DATA ENGINE */}
         {activeSectionFilter === 'contest' && (
-          <div className="glass-card p-5 sm:p-6 rounded-3xl border border-slate-200/90 dark:border-navy-700 bg-white dark:bg-navy-950/90 space-y-5 animate-fade-in shadow-xl relative overflow-hidden">
+          <div className="glass-card p-3.5 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200/90 dark:border-navy-700 bg-white dark:bg-navy-950/90 space-y-5 animate-fade-in shadow-xl relative overflow-hidden">
             {/* Header */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b pb-3 dark:border-navy-800">
               <div className="flex items-center space-x-2.5">
@@ -1756,7 +1756,7 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
 
         {/* 6. SECTION III — DATA INTEGRITY GUARD */}
         {(activeSectionFilter === 'ALL' || activeSectionFilter === 'integrity') && (
-          <div className="glass-card p-5 sm:p-6 rounded-3xl border-2 border-emerald-500/40 bg-gradient-to-br from-emerald-500/10 via-teal-500/5 to-transparent space-y-5 animate-fade-in shadow-xl relative overflow-hidden">
+          <div className="glass-card p-3.5 sm:p-6 rounded-2xl sm:rounded-3xl border-2 border-emerald-500/40 bg-gradient-to-br from-emerald-500/10 via-teal-500/5 to-transparent space-y-5 animate-fade-in shadow-xl relative overflow-hidden">
             {/* Ambient Background Glow */}
             <div className="absolute top-0 right-0 w-80 h-80 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
 
@@ -1966,7 +1966,7 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
 
         {/* 8. SECTION V — EMAIL DELIVERY & SMTP */}
         {(activeSectionFilter === 'ALL' || activeSectionFilter === 'smtp') && (
-          <div className="glass-card p-5 sm:p-6 rounded-3xl border border-slate-200 dark:border-navy-700 space-y-4 shadow-xl animate-fade-in">
+          <div className="glass-card p-3.5 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-navy-700 space-y-4 shadow-xl animate-fade-in">
             <div className="flex items-center justify-between border-b pb-3 dark:border-navy-700">
               <div className="space-y-1">
                 <h2 className="font-extrabold text-base text-slate-900 dark:text-white flex items-center space-x-2 uppercase tracking-wide">
@@ -2208,7 +2208,7 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
 
         {/* 9. SECTION VI — DATABASE SNAPSHOT & RECOVERY */}
         {(activeSectionFilter === 'ALL' || activeSectionFilter === 'snapshots') && (
-          <div className="glass-card p-5 sm:p-6 rounded-3xl border border-slate-200 dark:border-navy-700 space-y-4 animate-fade-in shadow-xl">
+          <div className="glass-card p-3.5 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-navy-700 space-y-4 animate-fade-in shadow-xl">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b pb-3.5 dark:border-navy-700">
               <div className="space-y-1">
                 <div className="flex items-center space-x-2">
@@ -2378,7 +2378,7 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
 
         {/* 10. SECTION VII — ADMIN SECURITY */}
         {activeSectionFilter === 'security' && (
-          <div className="glass-card p-5 rounded-2xl border border-slate-200 dark:border-navy-700 space-y-3.5 animate-fade-in">
+          <div className="glass-card p-3.5 sm:p-5 rounded-2xl border border-slate-200 dark:border-navy-700 space-y-3.5 animate-fade-in">
             <div className="flex items-center justify-between border-b pb-2.5 dark:border-navy-700">
               <h2 className="font-extrabold text-sm text-slate-900 dark:text-white flex items-center space-x-2 uppercase tracking-wide">
                 <Lock className="w-4 h-4 text-amber-500" />
@@ -2599,7 +2599,7 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
           </div>
 
           {/* 8 Interactive Maintenance Operations Cards */}
-          <div className="glass-card p-6 sm:p-7 rounded-3xl border border-rose-500/30 dark:border-rose-500/20 bg-white/80 dark:bg-navy-950/80 shadow-xl space-y-5">
+          <div className="glass-card p-3.5 sm:p-7 rounded-2xl sm:rounded-3xl border border-rose-500/30 dark:border-rose-500/20 bg-white/80 dark:bg-navy-950/80 shadow-xl space-y-5">
             <div className="flex items-center justify-between border-b border-slate-200 dark:border-navy-800 pb-3">
               <h3 className="font-black text-sm uppercase tracking-wider text-rose-800 dark:text-rose-400 flex items-center gap-2">
                 <AlertTriangle className="w-4 h-4 text-rose-500" />

@@ -1284,10 +1284,11 @@ export const HODCommandCenter: React.FC = () => {
  const { user } = useAuth();
  const { notify } = useNotification();
  const roleClean = useMemo(() => (user?.role || '').trim().toLowerCase(), [user?.role]);
- const isPlacement = useMemo(() => ['placement', 'placement coordinator', 'placement_coordinator', 'placement officer', 'placement_officer'].includes(roleClean), [roleClean]);
+ const isPlacement = useMemo(() => ['placement', 'placement coordinator', 'placement_coordinator', 'placement officer', 'placement_officer'].includes(roleClean) || roleClean.includes('placement'), [roleClean]);
  const isGlobalAdmin = useMemo(() => ['admin', 'administrator', 'super admin', 'super_admin'].includes(roleClean) || isPlacement, [roleClean, isPlacement]);
- const isHod = useMemo(() => ['hod', 'department hod', 'department_hod', 'placement coordinator'].includes(roleClean), [roleClean]);
- const isGlobalRole = useMemo(() => ['admin', 'super admin', 'super_admin', 'administrator', 'principal', 'management', 'director', 'placement', 'placement coordinator', 'placement_coordinator', 'placement officer', 'placement_officer'].includes(roleClean), [roleClean]);
+ const isHod = useMemo(() => (roleClean.includes('hod') || ['department hod', 'department_hod', 'head of department', 'head_of_department', 'placement coordinator'].includes(roleClean)), [roleClean]);
+ const isGlobalRole = useMemo(() => ['admin', 'super admin', 'super_admin', 'administrator', 'principal', 'management', 'director', 'placement', 'placement coordinator', 'placement_coordinator', 'placement officer', 'placement_officer'].includes(roleClean) || isPlacement, [roleClean, isPlacement]);
+ const isDepartmentalHod = useMemo(() => isHod && !isGlobalRole, [isHod, isGlobalRole]);
 
  const defaultDeptValue = useMemo(() => {
    if (isHod && !isGlobalRole) {
@@ -1382,6 +1383,22 @@ export const HODCommandCenter: React.FC = () => {
  }, [filteredDepartments, isGlobalRole, isHod]);
 
  const [staffList, setStaffList] = useState<StaffRecord[]>([]);
+ const visibleStaffList = useMemo(() => {
+   return (staffList || []).filter((s: any) => {
+     const r = (s?.role || '').trim().toLowerCase();
+     const isStc = !r.includes('placement') && (
+       r === 'stc' || r === 'coordinator' || r.includes('student coordinator') || r.includes('student_coordinator')
+     );
+     if (isStc) return false;
+     if (isDepartmentalHod) {
+       const isHodEntry = !r.includes('placement') && !r.includes('faculty') && !r.includes('staff') && (
+         r.includes('hod') || r.includes('head of department') || r.includes('head_of_department')
+       );
+       if (isHodEntry) return false;
+     }
+     return true;
+   });
+ }, [staffList, isDepartmentalHod]);
  const [loading, setLoading] = useState<boolean>(() => {
    try {
      return !sessionStorage.getItem('swr_hod_summary');
@@ -1781,12 +1798,12 @@ export const HODCommandCenter: React.FC = () => {
  const improvingInScope = health?.improving_count || 0;
  const partRateInScope = health?.participation_score || 0;
 
- const scopeStaffName = staffList.find(s => String(s.id) === selectedStaff)?.username || 'All Staff';
+ const scopeStaffName = visibleStaffList.find(s => String(s.id) === selectedStaff)?.username || 'All Staff';
  const scopeDeptCode = departments.find(d => String(d.id) === selectedDept)?.code || 'All Departments';
 
   const staffOptions = [
     { value: 'ALL', label: isGlobalRole ? 'All Campus Faculty Mentors' : isHod ? 'All Department Staff Mentors' : 'All Staff Mentors', pillText: 'ALL' },
-    ...staffList.map(s => ({ value: String(s.id), label: `${s.username} (${s.assigned_count}/20)`, pillText: `${s.assigned_count}/20` }))
+    ...visibleStaffList.map(s => ({ value: String(s.id), label: `${s.username} (${s.assigned_count}/20)`, pillText: `${s.assigned_count}/20` }))
   ];
 
   const yearOptions = [
@@ -1830,8 +1847,8 @@ export const HODCommandCenter: React.FC = () => {
             <span className="uppercase tracking-wide truncate max-w-[220px] xs:max-w-none">
               {['principal', 'management', 'director'].includes((user?.role || '').trim().toLowerCase())
                 ? 'Executive Overview • All Departments'
-                : user?.role?.toLowerCase() === 'hod'
-                ? `Department Leadership • ${departments[0]?.name || 'Loading...'}`
+                : isDepartmentalHod
+                ? `Department Leadership • ${filteredDepartments.map(d => d.code || d.name).join(' / ') || departments[0]?.name || 'Loading...'}`
                 : ['faculty', 'staff', 'professor', 'faculty mentor', 'staff mentor', 'faculty_mentor', 'staff_mentor'].includes((user?.role || '').trim().toLowerCase())
                 ? 'FACULTY PORTAL'
                 : 'Institutional Performance Overview'}
@@ -1848,7 +1865,7 @@ export const HODCommandCenter: React.FC = () => {
             <>
               Faculty <span className="bg-clip-text text-transparent bg-gradient-to-r from-brand-400 via-teal-300 to-indigo-300">Action Center</span>
             </>
-          ) : user?.role?.toLowerCase() === 'hod' ? (
+          ) : isDepartmentalHod ? (
             <>
               Department <span className="bg-clip-text text-transparent bg-gradient-to-r from-brand-400 via-teal-300 to-indigo-300">Leadership</span>
             </>
@@ -1862,7 +1879,7 @@ export const HODCommandCenter: React.FC = () => {
         <p className="hidden sm:block text-xs sm:text-sm text-slate-300 max-w-2xl font-normal leading-relaxed pt-0.5">
           {['principal', 'management', 'director'].includes((user?.role || '').trim().toLowerCase())
             ? 'Campus-wide departmental oversight: Inspect any department HOD process, staff mentoring allocations, student progress, and real-time operational health.'
-            : user?.role?.toLowerCase() === 'hod'
+            : isDepartmentalHod
             ? 'Department-scoped performance analytics, student cohort tracking, and faculty oversight for your HOD scope.'
             : ['faculty', 'staff', 'professor', 'faculty mentor', 'staff mentor', 'faculty_mentor', 'staff_mentor'].includes((user?.role || '').trim().toLowerCase())
             ? 'Track your assigned student cohort progress, submit mentoring actions, and manage student interventions.'
@@ -2252,7 +2269,7 @@ export const HODCommandCenter: React.FC = () => {
       </div>
       <div className="my-1 sm:my-1.5 min-w-0">
         <div className="font-display text-lg sm:text-xl lg:text-2xl font-black text-indigo-600 dark:text-indigo-400 font-mono tracking-tight truncate">
-          {summary?.kpi_summary?.total_staff ?? staffList.length}
+          {staffList.length > 0 ? visibleStaffList.length : (summary?.kpi_summary?.total_staff ?? 0)}
         </div>
       </div>
       <div className="flex items-center justify-between text-[9px] sm:text-[10px] text-slate-500 dark:text-slate-400 font-medium min-w-0 gap-1.5 pt-1.5 border-t border-slate-100 dark:border-white/5">
@@ -2441,7 +2458,7 @@ export const HODCommandCenter: React.FC = () => {
       {/* 5. FACULTY MENTORS PERFORMANCE & PROGRESS MATRIX (PRIMARY HOD VIEW) */}
       <div id="staff-performance-section" className="scroll-mt-20">
         <FacultyMentorMatrixCard
-          staffList={staffList}
+          staffList={visibleStaffList}
           staffWorkloadFilter={staffWorkloadFilter}
           setStaffWorkloadFilter={(f: string) => setStaffWorkloadFilter(f as any)}
           setShowStaffAllocationModal={setShowStaffAllocationModal}
@@ -2722,7 +2739,7 @@ export const HODCommandCenter: React.FC = () => {
  dropdownWidth="w-64"
  options={[
  { value: "", label: "Select Target Staff Mentor..." },
- ...staffList.map((s: any) => ({ value: String(s.id), label: `${s.username} (${s.assigned_count}/20)` }))
+ ...visibleStaffList.map((s: any) => ({ value: String(s.id), label: `${s.username} (${s.assigned_count}/20)` }))
  ]}
  icon={<User className="w-4 h-4" />}
  />
@@ -3445,7 +3462,7 @@ export const HODCommandCenter: React.FC = () => {
  {selectedStudentDetail && (
    <StudentDetailDrawer
      student={selectedStudentDetail}
-     staffList={staffList}
+     staffList={visibleStaffList}
      onClose={() => setSelectedStudentDetail(null)}
      onReassign={handleReassign}
    />

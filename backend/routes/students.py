@@ -27,6 +27,41 @@ from sqlalchemy.orm import joinedload, defer, selectinload
 from backend.cache import cache
 from sqlalchemy import desc, asc, nullslast
 
+
+def _normalize_and_validate_student_phone(
+    db: Session,
+    raw_phone: Optional[str],
+    exclude_student_id: Optional[int] = None
+) -> Optional[str]:
+    """Normalize student mobile number to E.164 (+91XXXXXXXXXX) and enforce uniqueness."""
+    if raw_phone is None:
+        return None
+    stripped = str(raw_phone).strip()
+    if not stripped:
+        return None
+
+    import re
+    from backend.services.whatsapp_auth_service import WhatsAppAuthService
+    normalized = WhatsAppAuthService.normalize_phone_number(stripped)
+    digits = re.sub(r"\D", "", normalized)
+    if len(digits) < 10 or len(digits) > 15:
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid mobile number. Please enter a valid 10-digit mobile number (e.g. +91 9876543210)."
+        )
+
+    variants = WhatsAppAuthService.get_phone_variants(normalized)
+    dup_q = db.query(Student).filter(or_(*[Student.phone_number == v for v in variants]))
+    if exclude_student_id is not None:
+        dup_q = dup_q.filter(Student.id != exclude_student_id)
+    existing_owner = dup_q.first()
+    if existing_owner:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Mobile number '{normalized}' is already assigned to student {existing_owner.reg_no} ({existing_owner.name})."
+        )
+    return normalized
+
 @router.get("/leaderboard-fast")
 async def get_leaderboard_fast(
     request: Request,
@@ -627,6 +662,7 @@ async def get_students(
             # Security Hardening: Redact confidential PII for unauthenticated callers
             if not current_user:
                 st_out.email = None
+                st_out.phone_number = None
                 st_out.institutional_email = None
                 st_out.accommodation = None
                 st_out.allocation = None
@@ -871,8 +907,8 @@ def download_sample_student_excel():
     ws.title = "Students"  # type: ignore
     ws.sheet_view.showGridLines = True  # type: ignore
 
-    headers = ["REG NO", "NAME", "COLLEGE", "DEPT", "YEAR", "BATCH", "ACCOMMODATION", "12TH CUT-OFF", "EMAIL", "PRIMARY LEETCODE LINK", "SECONDARY LEETCODE LINK"]
-    col_widths = [18, 28, 14, 14, 10, 14, 16, 14, 25, 45, 45]
+    headers = ["REG NO", "NAME", "COLLEGE", "DEPT", "YEAR", "BATCH", "ACCOMMODATION", "12TH CUT-OFF", "EMAIL", "MOBILE NUMBER", "PRIMARY LEETCODE LINK", "SECONDARY LEETCODE LINK"]
+    col_widths = [18, 28, 14, 14, 10, 14, 16, 14, 25, 18, 45, 45]
 
     navy_fill = PatternFill(start_color="1B365D", end_color="1B365D", fill_type="solid")
     font_header = Font(name="Times New Roman", size=11, bold=True, color="FFFFFF")
@@ -897,12 +933,12 @@ def download_sample_student_excel():
     ws.row_dimensions[1].height = 26  # type: ignore
 
     sample_rows = [
-        ["732223CS001", "DINESH R", "NEC", "CSE(CS)", "IV Year", "2023-2027", "Hostel", 189.5, "dinesh.cs23@college.edu", "https://leetcode.com/u/dinesh_cs/", ""],
-        ["732224CS002", "AJAY A", "NEC", "CSE(CS)", "III Year", "2024-2028", "Hostel", 182.5, "ajay.cs24@college.edu", "https://leetcode.com/u/ajay_cs/", ""],
-        ["732224CI001", "BHARATH K", "NCT", "CSE(IOT)", "III Year", "2024-2028", "Day Scholar", 188.0, "bharath.iot24@college.edu", "https://leetcode.com/u/bharath_iot/", ""],
-        ["732225IT015", "KAVYA S", "NCT", "IT", "II Year", "2025-2029", "Day Scholar", 176.0, "kavya.it25@college.edu", "https://leetcode.com/u/kavya_it/", ""],
-        ["732226EC008", "MANO B", "NEC", "ECE", "I Year", "2026-2030", "Hostel", 184.0, "mano.ec26@college.edu", "https://leetcode.com/u/mano_ece/", ""],
-        ["732224AI012", "NIVETHA P", "NEC", "AIDS", "III Year", "2024-2028", "Hostel", 191.0, "nivetha.ai24@college.edu", "https://leetcode.com/u/nivetha_ai/", ""],
+        ["732223CS001", "DINESH R", "NEC", "CSE(CS)", "IV Year", "2023-2027", "Hostel", 189.5, "dinesh.cs23@college.edu", "9876543210", "https://leetcode.com/u/dinesh_cs/", ""],
+        ["732224CS002", "AJAY A", "NEC", "CSE(CS)", "III Year", "2024-2028", "Hostel", 182.5, "ajay.cs24@college.edu", "9876543211", "https://leetcode.com/u/ajay_cs/", ""],
+        ["732224CI001", "BHARATH K", "NCT", "CSE(IOT)", "III Year", "2024-2028", "Day Scholar", 188.0, "bharath.iot24@college.edu", "9876543212", "https://leetcode.com/u/bharath_iot/", ""],
+        ["732225IT015", "KAVYA S", "NCT", "IT", "II Year", "2025-2029", "Day Scholar", 176.0, "kavya.it25@college.edu", "9876543213", "https://leetcode.com/u/kavya_it/", ""],
+        ["732226EC008", "MANO B", "NEC", "ECE", "I Year", "2026-2030", "Hostel", 184.0, "mano.ec26@college.edu", "9876543214", "https://leetcode.com/u/mano_ece/", ""],
+        ["732224AI012", "NIVETHA P", "NEC", "AIDS", "III Year", "2024-2028", "Hostel", 191.0, "nivetha.ai24@college.edu", "9876543215", "https://leetcode.com/u/nivetha_ai/", ""],
     ]
 
     for row_idx, r_data in enumerate(sample_rows, start=2):
@@ -971,6 +1007,13 @@ def get_student_detail(student_id: str, request: Request, db: Session = Depends(
     require_staff_student_access(db, current_user, student.id)  # type: ignore
     
     st_out = StudentOut.model_validate(student)
+    if not current_user:
+        st_out.email = None
+        st_out.phone_number = None
+        st_out.institutional_email = None
+        st_out.accommodation = None
+        st_out.allocation = None
+        st_out.twelfth_cutoff = None
     from backend.schemas import SecondaryAccountOut
     sec_accs = [
         SecondaryAccountOut(
@@ -1215,6 +1258,8 @@ def create_student(
     institutional_email = student_in.institutional_email if student_in.institutional_email else email_result.get("email")
     email_status = email_result.get("status", "error")
 
+    clean_phone = _normalize_and_validate_student_phone(db, getattr(student_in, "phone_number", None))
+
     student = Student(
         reg_no=reg_no_upper,
         name=student_in.name,
@@ -1222,6 +1267,7 @@ def create_student(
         year_level=student_in.year_level,
         section_id=student_in.section_id,
         email=student_in.email,
+        phone_number=clean_phone,
         institutional_email=institutional_email,
         email_status=email_status,
         leetcode_url=std_url if std_url else student_in.leetcode_url,
@@ -1683,6 +1729,7 @@ class StudentUpdateSchema(BaseModel):
     section_id: Optional[int] = None
     section: Optional[str] = None
     email: Optional[str] = None
+    phone_number: Optional[str] = None
     leetcode_url: Optional[str] = None
     username: Optional[str] = None
     is_active: Optional[bool] = True
@@ -1754,6 +1801,14 @@ def update_student(
         if student.email != clean_email:
             changes_made['email'] = clean_email or "Removed"
             student.email = clean_email  # type: ignore
+
+    if payload.phone_number is not None:
+        clean_phone = _normalize_and_validate_student_phone(
+            db, payload.phone_number, exclude_student_id=int(student.id)  # type: ignore
+        )
+        if student.phone_number != clean_phone:
+            changes_made['phone_number'] = clean_phone or "Removed"
+            student.phone_number = clean_phone  # type: ignore
 
     if payload.institutional_email is not None:
         clean_inst_email = payload.institutional_email.strip().lower() if payload.institutional_email.strip() else None
@@ -1946,6 +2001,7 @@ def update_student(
         "leetcode_url": student.leetcode_url,
         "profile_url": student.leetcode_url,
         "email": student.email,
+        "phone_number": student.phone_number or "",
         "institutional_email": student.institutional_email,
         "allocation": student.allocation,
         "accommodation": student.accommodation,
@@ -2039,6 +2095,13 @@ def update_student(
     cache.invalidate_tag("leaderboard")
 
     st_out = StudentOut.model_validate(student)
+    if not current_user:
+        st_out.email = None
+        st_out.phone_number = None
+        st_out.institutional_email = None
+        st_out.accommodation = None
+        st_out.allocation = None
+        st_out.twelfth_cutoff = None
     from backend.schemas import SecondaryAccountOut
     sec_accs = [
         SecondaryAccountOut(

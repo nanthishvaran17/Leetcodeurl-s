@@ -240,7 +240,8 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ student,
       return;
     }
     setDownloadingCert(true);
-    notify.info('Generating Certificate', 'Creating official performance certificate PDF...', { category: 'CERTIFICATE ENGINE' });
+    const certStudentLabel = detail?.name || student?.name || 'Student';
+    notify.info('Generating Certificate', `Creating official performance certificate PDF for ${certStudentLabel}...`, { category: 'CERTIFICATE ENGINE' });
     try {
       const cleanReg = (detail?.reg_no || student?.reg_no || '').replace(/[^A-Za-z0-9]+/g, '').toUpperCase();
       const res = await api.post('/certificates/generate', {
@@ -319,7 +320,8 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ student,
     setIsLiveFetching(true);
     setSyncSuccess(false);
     setLiveFetchError(null);
-    notify.info('Live Sync Started', 'Fetching latest data from LeetCode...', { category: 'LIVE SYNC' });
+    const syncStudentLabel = detail?.name || student?.name || 'Student';
+    notify.info('Live Sync Started', `Fetching latest LeetCode data for ${syncStudentLabel}...`, { category: 'LIVE SYNC' });
     try {
       await api.post(`/sync/student/${targetId}`);
       const refreshed = await api.get(`/students/${encodeURIComponent(targetId)}`);
@@ -328,7 +330,7 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ student,
       window.dispatchEvent(new CustomEvent("student_synced", { detail: { studentId: targetId } }));
       window.dispatchEvent(new Event("refresh_dashboard_summary"));
       triggerHaptic('success');
-      notify.success('Sync Complete', 'LeetCode data synced successfully.', { category: 'LIVE SYNC' });
+      notify.success('Sync Complete', `${syncStudentLabel}'s LeetCode data synced successfully.`, { category: 'LIVE SYNC' });
       setTimeout(() => setSyncSuccess(false), 3000);
     } catch (err: any) {
       console.error("Live fetch error:", err);

@@ -181,6 +181,7 @@ def get_my_assigned_students(
             "department": s.department.code if s.department else "CSE",
             "year_level": s.year_level,
             "section": s.section.name if s.section else "A",
+            "phone_number": getattr(s, "phone_number", "") or "",
             "username": s.username,
             "leetcode_url": s.leetcode_url,
             "total_solved": s.stats.total_solved if (s.stats and s.stats.total_solved is not None) else 0,
@@ -264,6 +265,7 @@ def get_faculty_assignments(
                 "name": s.name,
                 "department": s.department.code if s.department else "CSE",
                 "year_level": s.year_level,
+                "phone_number": getattr(s, "phone_number", "") or "",
                 "username": s.username,
                 "total_solved": s.stats.total_solved if s.stats else 0
             }
@@ -403,59 +405,36 @@ def get_faculty_workload_summary(
     """
     Returns faculty workload distribution (e.g. 18/20, 20/20) across a department.
     """
+    from backend.services.authorization_service import build_staff_mentors_query, get_hod_authorized_department_ids, is_viewer_departmental_hod
+
     user_role = (current_user.role or "").strip().lower()
     is_placement_coord = any(p in user_role for p in ["placement", "placement coordinator", "placement_coordinator", "placement officer", "placement_officer"])
     is_admin_user = user_role in ["admin", "super admin", "super_admin", "administrator", "principal", "management", "director"] or is_placement_coord
-    
+
     target_dept_id = dept_id
-    if not is_admin_user and "hod" in user_role:
-        from backend.services.authorization_service import get_hod_authorized_department_ids
+    prod_dept_ids = None
+    if not is_admin_user and (is_viewer_departmental_hod(current_user) or "hod" in user_role):
         auth_dept_ids = get_hod_authorized_department_ids(db, current_user)
         if auth_dept_ids:
             if dept_id and dept_id in auth_dept_ids:
                 target_dept_id = dept_id
+            elif len(auth_dept_ids) == 1:
+                target_dept_id = auth_dept_ids[0]
             else:
-                target_dept_id = auth_dept_ids[0] if len(auth_dept_ids) == 1 else None
+                target_dept_id = None
+                prod_dept_ids = auth_dept_ids
         elif current_user.department_id:
             target_dept_id = current_user.department_id
 
-    assigned_faculty_subq = db.query(FacultyStudentAssignment.faculty_id).filter(
-        FacultyStudentAssignment.is_active == True
-    ).distinct()
-
-    query = db.query(User).options(joinedload(User.department)).filter(
-        User.is_active == True,
-        or_(
-            User.role.in_([
-                "Faculty", "faculty", "Staff", "staff", "HOD", "hod",
-                "Placement Coordinator", "placement coordinator", "placement_coordinator",
-                "Coordinator", "coordinator", "Academic Coordinator", "academic coordinator",
-                "Staff Mentor", "staff mentor", "Faculty Mentor", "faculty mentor", "Professor", "professor"
-            ]),
-            User.role.ilike("%Placement%"),
-            User.role.ilike("%Coordinator%"),
-            User.id.in_(assigned_faculty_subq)
-        ),
-        ~func.lower(User.role).in_(["admin", "super admin", "super_admin", "administrator", "student"]),
-        ~User.username.ilike("test_%"),
-        ~User.username.ilike("dummy_%"),
-        ~User.username.ilike("sec_test_%"),
-        ~User.username.ilike("hardening_%")
+    query = build_staff_mentors_query(
+        db=db,
+        viewer_user=current_user,
+        dept_id=target_dept_id,
+        prod_dept_ids=prod_dept_ids,
+        include_hod_for_global=True,
+        include_assigned_fallback=True,
+        eager_department=True,
     )
-    if target_dept_id:
-        query = query.filter(
-            or_(
-                User.department_id == target_dept_id,
-                User.id.in_(
-                    db.query(FacultyStudentAssignment.faculty_id).join(
-                        Student, FacultyStudentAssignment.student_id == Student.id
-                    ).filter(
-                        FacultyStudentAssignment.is_active == True,
-                        Student.department_id == target_dept_id
-                    )
-                )
-            )
-        )
 
     faculty_list = query.all()
 

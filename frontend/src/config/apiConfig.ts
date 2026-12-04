@@ -6,11 +6,12 @@
 // Primary Production Backend Base URL (Configurable via VITE_API_URL environment variable)
 const RAW_ENV_URL = (import.meta.env.VITE_API_URL || import.meta.env.VITE_API_BASE_URL || '').trim();
 
-export const PRODUCTION_BACKEND_URL = RAW_ENV_URL 
+export const PRODUCTION_BACKEND_URL = RAW_ENV_URL
   ? RAW_ENV_URL.replace(/\/api\/?$/, '').replace(/\/+$/, '')
   : 'https://nandha-leetcode.duckdns.org'; // Primary production backend (HTTPS)
 
 export const FALLBACK_BACKEND_URL = 'http://13.53.231.6'; // Direct AWS EC2 fallback if DuckDNS encounters DNS issues
+
 
 
 /**

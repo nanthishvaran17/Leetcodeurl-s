@@ -327,3 +327,256 @@ def require_staff_student_access(db: Session, user: Optional[User], student_id: 
     raise HTTPException(status_code=403, detail="Role not authorized.")
 
 
+# ─────────────────────────────────────────────────────────────────────────────
+# MENTOR / STAFF VISIBILITY HELPERS (single source of truth)
+# ─────────────────────────────────────────────────────────────────────────────
+
+_CORE_STAFF_MENTOR_ROLES = (
+    "faculty", "staff", "professor", "faculty mentor", "staff mentor",
+    "faculty_mentor", "staff_mentor", "faculty coordinator", "staff coordinator",
+    "faculty_coordinator", "staff_coordinator", "placement coordinator",
+    "placement_coordinator", "placement officer", "placement_officer",
+    "academic coordinator", "mentor", "tutor", "proctor", "class advisor"
+)
+
+_EXCLUDED_NON_MENTOR_ROLES = (
+    "admin", "super admin", "super_admin", "administrator", "student",
+    "principal", "management", "director", "viewer", "deleted_staff",
+    "student coordinator", "student_coordinator", "stc", "coordinator"
+)
+
+
+def is_student_coordinator_role(role: Optional[str]) -> bool:
+    """Returns True for Student Coordinator (STC) roles that must stay excluded from Faculty Mentors."""
+    r = (role or "").strip().lower()
+    if not r or "placement" in r:
+        return False
+    return (
+        r in ("student coordinator", "student_coordinator", "stc", "coordinator")
+        or "student coordinator" in r
+        or "student_coordinator" in r
+    )
+
+
+def is_hod_only_role(role: Optional[str]) -> bool:
+    """Returns True for Departmental HOD roles (excludes Placement/Faculty/Staff coordinators)."""
+    r = (role or "").strip().lower()
+    if not r:
+        return False
+    if any(tok in r for tok in ("placement", "faculty", "staff")):
+        return False
+    return "hod" in r or "head of department" in r or "head_of_department" in r
+
+
+def is_viewer_departmental_hod(user: Optional[User]) -> bool:
+    """
+    Returns True when the authenticated viewer is a departmental HOD
+    (and NOT Admin, Super Admin, Principal, Management, Director, or Placement Coordinator).
+    """
+    if not user:
+        return False
+    r = _normalize_role(user)
+    if r in (
+        "admin", "super admin", "super_admin", "administrator",
+        "principal", "management", "director",
+        "placement", "placement coordinator", "placement_coordinator",
+        "placement officer", "placement_officer",
+    ) or "placement" in r:
+        return False
+    return is_hod_only_role(r)
+
+
+def build_staff_mentors_query(
+    db: Session,
+    viewer_user: Optional[User] = None,
+    dept_id: Optional[int] = None,
+    prod_dept_ids: Optional[List[int]] = None,
+    include_hod_for_global: bool = True,
+    include_assigned_fallback: bool = True,
+    eager_department: bool = True,
+):
+    """
+    Canonical SQLAlchemy query for Faculty Mentors & Staff lists.
+
+    Visibility rules:
+    - Student Coordinator (STC) is ALWAYS excluded.
+    - Admin / Super Admin / Principal / Management / Director see Faculty, Staff,
+      Placement Coordinator, AND Department HODs.
+    - Departmental HOD login sees ONLY Faculty, Staff, and Placement Coordinators
+      (HOD users — including the logged-in HOD — are excluded).
+    """
+    from sqlalchemy import func, or_, and_
+    from sqlalchemy.orm import joinedload
+    from backend.models import FacultyStudentAssignment
+
+    viewer_is_hod = is_viewer_departmental_hod(viewer_user)
+    include_hod = bool(include_hod_for_global and not viewer_is_hod)
+
+    q = db.query(User)
+    if eager_department:
+        q = q.options(joinedload(User.department))
+
+    role_match_clauses = [
+        func.lower(User.role).in_(_CORE_STAFF_MENTOR_ROLES),
+        User.role.ilike("%Faculty%"),
+        User.role.ilike("%Staff%"),
+        User.role.ilike("%Placement%"),
+        User.role.ilike("%Mentor%"),
+        User.role.ilike("%Professor%"),
+        User.role.ilike("%Tutor%"),
+        User.role.ilike("%Proctor%"),
+        User.role.ilike("%Coordinator%"),
+    ]
+    if include_hod:
+        role_match_clauses.extend([
+            User.role.ilike("%HOD%"),
+            User.role.ilike("%Head of Department%"),
+            User.role.ilike("%head_of_department%"),
+        ])
+
+    if include_assigned_fallback:
+        assigned_faculty_ids_subq = db.query(FacultyStudentAssignment.faculty_id).filter(
+            FacultyStudentAssignment.is_active == True
+        ).distinct()
+        role_match_clauses.append(User.id.in_(assigned_faculty_ids_subq))
+
+    filters = [
+        User.is_active == True,
+        or_(*role_match_clauses),
+        ~func.lower(User.role).in_(_EXCLUDED_NON_MENTOR_ROLES),
+        ~User.role.ilike("%Student Coordinator%"),
+        ~User.role.ilike("%student_coordinator%"),
+        ~User.username.ilike("test_%"),
+        ~User.username.ilike("dummy_%"),
+        ~User.username.ilike("sec_test_%"),
+        ~User.username.ilike("hardening_%"),
+        ~User.username.ilike("%_p930"),
+    ]
+
+    if not include_hod:
+        filters.extend([
+            ~and_(User.role.ilike("%HOD%"), ~User.role.ilike("%Placement%")),
+            ~User.role.ilike("%Head of Department%"),
+            ~User.role.ilike("%head_of_department%"),
+        ])
+
+    q = q.filter(*filters)
+
+    if dept_id:
+        dept_conds = [
+            User.department_id == dept_id,
+            User.id.in_(
+                db.query(FacultyStudentAssignment.faculty_id).join(
+                    Student, FacultyStudentAssignment.student_id == Student.id
+                ).filter(
+                    FacultyStudentAssignment.is_active == True,
+                    Student.department_id == dept_id
+                )
+            )
+        ]
+        if include_hod:
+            dept_conds.append(
+                User.id.in_(
+                    db.query(HODDepartmentAllocation.user_id).filter(
+                        HODDepartmentAllocation.department_id == dept_id
+                    )
+                )
+            )
+        q = q.filter(or_(*dept_conds))
+    elif prod_dept_ids is not None:
+        if prod_dept_ids:
+            scope_conds = [
+                User.department_id.in_(prod_dept_ids),
+                User.id.in_(
+                    db.query(FacultyStudentAssignment.faculty_id).join(
+                        Student, FacultyStudentAssignment.student_id == Student.id
+                    ).filter(
+                        FacultyStudentAssignment.is_active == True,
+                        Student.department_id.in_(prod_dept_ids)
+                    )
+                ),
+            ]
+            if include_hod:
+                scope_conds.append(
+                    User.id.in_(
+                        db.query(HODDepartmentAllocation.user_id).filter(
+                            HODDepartmentAllocation.department_id.in_(prod_dept_ids)
+                        )
+                    )
+                )
+            if not viewer_is_hod:
+                scope_conds.append(User.department_id.is_(None))
+            else:
+                scope_conds.append(and_(User.department_id.is_(None), User.role.ilike("%Placement%")))
+            q = q.filter(or_(*scope_conds))
+        else:
+            q = q.filter(User.id == -1)
+
+    return q
+
+
+def get_department_faculty_counts_map(
+    db: Session,
+    viewer_user: Optional[User] = None,
+    prod_dept_ids: Optional[List[int]] = None,
+) -> Dict[int, int]:
+    """
+    Returns {department_id: count} of eligible mentor/staff (plus HOD for non-HOD viewers),
+    excluding STC everywhere and excluding HODs when viewer is a departmental HOD.
+    """
+    from backend.models import FacultyStudentAssignment
+
+    users = build_staff_mentors_query(
+        db=db,
+        viewer_user=viewer_user,
+        dept_id=None,
+        prod_dept_ids=prod_dept_ids,
+        include_hod_for_global=True,
+        include_assigned_fallback=True,
+        eager_department=False,
+    ).all()
+
+    include_hod = not is_viewer_departmental_hod(viewer_user)
+    alloc_map: Dict[int, List[int]] = {}
+    if include_hod and users:
+        hod_ids = [u.id for u in users if is_hod_only_role(u.role)]
+        if hod_ids:
+            for uid, did in db.query(HODDepartmentAllocation.user_id, HODDepartmentAllocation.department_id).filter(
+                HODDepartmentAllocation.user_id.in_(hod_ids)
+            ).all():
+                if did:
+                    alloc_map.setdefault(uid, []).append(did)
+
+    # Pre-fetch first assigned student department for users without direct department_id
+    missing_dept_uids = [u.id for u in users if not u.department_id and u.id not in alloc_map]
+    fallback_dept_map: Dict[int, int] = {}
+    if missing_dept_uids:
+        rows = db.query(FacultyStudentAssignment.faculty_id, Student.department_id).join(
+            Student, FacultyStudentAssignment.student_id == Student.id
+        ).filter(
+            FacultyStudentAssignment.faculty_id.in_(missing_dept_uids),
+            FacultyStudentAssignment.is_active == True,
+            Student.department_id.isnot(None)
+        ).all()
+        for fid, did in rows:
+            if fid not in fallback_dept_map and did:
+                fallback_dept_map[fid] = did
+
+    dept_user_sets: Dict[int, set] = {}
+    for u in users:
+        target_dids: List[int] = []
+        if u.department_id:
+            target_dids.append(int(u.department_id))
+        if u.id in alloc_map:
+            for did in alloc_map[u.id]:
+                if did not in target_dids:
+                    target_dids.append(int(did))
+        if not target_dids and u.id in fallback_dept_map:
+            target_dids.append(int(fallback_dept_map[u.id]))
+        for did in target_dids:
+            dept_user_sets.setdefault(did, set()).add(u.id)
+
+    return {did: len(uids) for did, uids in dept_user_sets.items()}
+
+
+

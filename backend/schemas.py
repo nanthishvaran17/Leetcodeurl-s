@@ -39,6 +39,7 @@ class StudentBase(BaseModel):
     year_level: str
     section_id: Optional[int] = None
     email: Optional[str] = None
+    phone_number: Optional[str] = None
     leetcode_url: Optional[str] = None
     primary_leetcode_id: Optional[str] = None
     secondary_leetcode_id: Optional[str] = None
@@ -63,6 +64,7 @@ class StudentUpdate(BaseModel):
     year_level: Optional[str] = None
     section_id: Optional[int] = None
     email: Optional[str] = None
+    phone_number: Optional[str] = None
     leetcode_url: Optional[str] = None
     codeforces_username: Optional[str] = None
     hackerrank_username: Optional[str] = None

@@ -120,7 +120,8 @@ export const StaffMentoringDetailModal: React.FC<StudentMentoringDetailProps> = 
       });
       setNewNote('');
       fetchNotes();
-      notify.success('Note Logged', 'Mentoring note added successfully.');
+      const studentLabel = currentStudent?.name || student?.name || 'Student';
+      notify.success('Note Logged', `Mentoring note added for ${studentLabel}.`);
       if (onRefresh) onRefresh();
     } catch (err: any) {
       notify.error('Action Failed', err.response?.data?.detail || 'Failed to add note');
@@ -145,7 +146,8 @@ export const StaffMentoringDetailModal: React.FC<StudentMentoringDetailProps> = 
       setFollowUpTitle('');
       setFollowUpNotes('');
       fetchFollowUps();
-      notify.success('Follow-Up Scheduled', 'Mentoring follow-up scheduled.');
+      const studentLabel = currentStudent?.name || student?.name || 'Student';
+      notify.success('Follow-Up Scheduled', `Mentoring follow-up for ${studentLabel} scheduled for ${dueDate}.`);
       if (onRefresh) onRefresh();
     } catch (err: any) {
       notify.error('Action Failed', err.response?.data?.detail || 'Failed to schedule follow-up');

@@ -265,49 +265,9 @@ def get_institutional_benchmarks(
     ).all()
     risk_map = {r.student_id: True for r in risk_profiles}
     
-    # Pre-fetch faculty counts per department (Faculty + Staff roles + Placement Coordinators + Assigned Mentors)
-    from sqlalchemy import or_ as _or_
-    from backend.models import FacultyStudentAssignment
-    assigned_fac_ids_subq = db.query(FacultyStudentAssignment.faculty_id).filter(
-        FacultyStudentAssignment.is_active == True
-    ).distinct()
-
-    STAFF_MENTOR_ROLES = [
-        "faculty", "staff", "professor", "faculty mentor", "staff mentor",
-        "faculty_mentor", "staff_mentor", "faculty coordinator", "staff coordinator",
-        "faculty_coordinator", "staff_coordinator", "placement coordinator",
-        "placement_coordinator", "coordinator", "academic coordinator",
-        "mentor", "tutor", "proctor", "class advisor"
-    ]
-
-    faculty_users = db.query(User).filter(
-        _or_(
-            func.lower(User.role).in_(STAFF_MENTOR_ROLES),
-            User.role.ilike("%Faculty%"),
-            User.role.ilike("%Staff%"),
-            User.role.ilike("%Placement%"),
-            User.role.ilike("%Coordinator%"),
-            User.id.in_(assigned_fac_ids_subq)
-        ),
-        ~func.lower(User.role).in_(["admin", "super admin", "super_admin", "administrator", "student"]),
-        ~User.username.ilike("test_%"),
-        ~User.username.ilike("dummy_%"),
-        ~User.username.ilike("sec_test_%"),
-        ~User.username.ilike("hardening_%"),
-        User.is_active == True
-    ).all()
-    faculty_map = {}
-    for f in faculty_users:
-        target_dept_id = f.department_id
-        if not target_dept_id:
-            target_dept_id = db.query(Student.department_id).join(
-                FacultyStudentAssignment, FacultyStudentAssignment.student_id == Student.id
-            ).filter(
-                FacultyStudentAssignment.faculty_id == f.id,
-                FacultyStudentAssignment.is_active == True
-            ).limit(1).scalar()
-        if target_dept_id:
-            faculty_map[target_dept_id] = faculty_map.get(target_dept_id, 0) + 1
+    # Pre-fetch faculty counts per department (excludes STC; includes HOD for Admin/Principal/Management)
+    from backend.services.authorization_service import get_department_faculty_counts_map
+    faculty_map = get_department_faculty_counts_map(db, viewer_user=current_user)
             
     # Pre-fetch contest participation for completion rate (Latest Sunday Contest)
     from backend.models import PreviousWeekParticipationRecord
@@ -631,67 +591,17 @@ def calculate_department_kpi_summary(
 
     prod_dept_ids = auth_ids if auth_ids else [d.id for d in db.query(Department).all() if _is_real_dept(d.code)]
 
-    # 1. Total Staff in department
-    from backend.models import FacultyStudentAssignment
-    assigned_fac_ids_subq = db.query(FacultyStudentAssignment.faculty_id).filter(
-        FacultyStudentAssignment.is_active == True
-    ).distinct()
-
-    STAFF_MENTOR_ROLES = [
-        "faculty", "staff", "professor", "faculty mentor", "staff mentor",
-        "faculty_mentor", "staff_mentor", "faculty coordinator", "staff coordinator",
-        "faculty_coordinator", "staff_coordinator", "placement coordinator",
-        "placement_coordinator", "coordinator", "academic coordinator",
-        "mentor", "tutor", "proctor", "class advisor", "hod", "department hod", "department_hod"
-    ]
-
-    staff_q = db.query(User).filter(
-        User.is_active == True,
-        or_(
-            func.lower(User.role).in_(STAFF_MENTOR_ROLES),
-            User.role.ilike("%Faculty%"),
-            User.role.ilike("%Staff%"),
-            User.role.ilike("%Placement%"),
-            User.role.ilike("%Coordinator%"),
-            User.role.ilike("%Mentor%"),
-            User.role.ilike("%HOD%"),
-            User.id.in_(assigned_fac_ids_subq)
-        ),
-        ~func.lower(User.role).in_(["admin", "super admin", "super_admin", "administrator", "student"]),
-        ~User.username.ilike("test_%"),
-        ~User.username.ilike("dummy_%"),
-        ~User.username.ilike("sec_test_%"),
-        ~User.username.ilike("hardening_%")
+    # 1. Total Staff in department (matches staff_list rules: excludes STC, excludes HOD for HOD viewers)
+    from backend.services.authorization_service import build_staff_mentors_query
+    staff_q = build_staff_mentors_query(
+        db=db,
+        viewer_user=current_user,
+        dept_id=dept_id,
+        prod_dept_ids=prod_dept_ids,
+        include_hod_for_global=True,
+        include_assigned_fallback=True,
+        eager_department=False,
     )
-    if dept_id:
-        staff_q = staff_q.filter(
-            or_(
-                User.department_id == dept_id,
-                User.id.in_(
-                    db.query(FacultyStudentAssignment.faculty_id).join(
-                        Student, FacultyStudentAssignment.student_id == Student.id
-                    ).filter(
-                        FacultyStudentAssignment.is_active == True,
-                        Student.department_id == dept_id
-                    )
-                )
-            )
-        )
-    else:
-        staff_q = staff_q.filter(
-            or_(
-                User.department_id.in_(prod_dept_ids),
-                User.department_id.is_(None),
-                User.id.in_(
-                    db.query(FacultyStudentAssignment.faculty_id).join(
-                        Student, FacultyStudentAssignment.student_id == Student.id
-                    ).filter(
-                        FacultyStudentAssignment.is_active == True,
-                        Student.department_id.in_(prod_dept_ids)
-                    )
-                )
-            )
-        )
     total_staff = staff_q.count()
 
     # 2. Base Student Query

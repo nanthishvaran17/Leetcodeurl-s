@@ -2008,7 +2008,7 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
       const res = await api.put('/auth/profile', payload);
       if (res.data?.success) {
         setSuccessMessage('Your profile details, qualifications, and security preferences have been updated successfully.');
-        notify.success('Profile updated successfully!', '', { category: 'ADMIN' });
+        notify.success('Profile Updated', `Account details saved for ${fullName || user?.username || 'user'}.`, { category: 'ADMIN' });
         if (toastAudioAlerts) playChimeSound();
         setCurrentPassword('');
         setNewPassword('');

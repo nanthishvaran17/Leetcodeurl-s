@@ -26,13 +26,10 @@ const getStaffRoleBadge = (role?: string) => {
   if (r.includes('placement')) {
     return { label: 'PLC', color: 'bg-cyan-100 text-cyan-800 dark:bg-cyan-500/20 dark:text-cyan-300 border-cyan-200 dark:border-cyan-500/30' };
   }
-  if (r.includes('student coordinator') || r === 'stc') {
-    return { label: 'STC', color: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/30' };
-  }
-  if (r.includes('hod')) {
+  if ((r.includes('hod') || r.includes('head of department') || r.includes('head_of_department')) && !r.includes('faculty') && !r.includes('staff')) {
     return { label: 'HOD', color: 'bg-purple-100 text-purple-800 dark:bg-purple-500/20 dark:text-purple-300 border-purple-200 dark:border-purple-500/30' };
   }
-  if (r.includes('mentor') || r.includes('faculty') || r.includes('staff')) {
+  if (r.includes('mentor') || r.includes('faculty') || r.includes('staff') || r.includes('professor') || r.includes('tutor') || r.includes('proctor') || r.includes('coordinator')) {
     return { label: 'FAC', color: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-500/20 dark:text-indigo-300 border-indigo-200 dark:border-indigo-500/30' };
   }
   return null;
@@ -70,14 +67,16 @@ export const FacultyMentorMatrixCard: React.FC<FacultyMentorMatrixCardProps> = (
     } else if (staffWorkloadFilter === 'PENDING' || staffWorkloadFilter === 'UNALLOCATED') {
       if ((s.assigned_count || 0) > 0) return false;
     }
-    // Search query filter
+    // Search query filter (supports name, username, email, department, and role tag)
     if (searchTerm.trim()) {
       const q = searchTerm.toLowerCase();
       const u = (s.username || '').toLowerCase();
       const fn = ((s as any).full_name || '').toLowerCase();
       const e = (s.email || '').toLowerCase();
       const d = ((s as any).department_code || (s as any).department || '').toLowerCase();
-      return u.includes(q) || fn.includes(q) || e.includes(q) || d.includes(q);
+      const r = (s.role || '').toLowerCase();
+      const badge = (getStaffRoleBadge(s.role)?.label || '').toLowerCase();
+      return u.includes(q) || fn.includes(q) || e.includes(q) || d.includes(q) || r.includes(q) || badge.includes(q);
     }
     return true;
   });
@@ -350,7 +349,9 @@ export const FacultyMentorMatrixCard: React.FC<FacultyMentorMatrixCardProps> = (
                   </div>
 
                   <span className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider border shrink-0 ${assigned === 0
-                      ? 'bg-slate-100 dark:bg-slate-800 text-slate-500 border-slate-200 dark:border-slate-700'
+                      ? (roleBadge?.label === 'HOD'
+                          ? 'bg-purple-500/10 text-purple-700 dark:text-purple-300 border-purple-500/30'
+                          : 'bg-slate-100 dark:bg-slate-800 text-slate-500 border-slate-200 dark:border-slate-700')
                       : sundayAttended === assigned
                         ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'
                         : sundayAttended > 0
@@ -358,7 +359,7 @@ export const FacultyMentorMatrixCard: React.FC<FacultyMentorMatrixCardProps> = (
                           : 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20'
                     }`}>
                     {assigned === 0
-                      ? 'Unallocated'
+                      ? (roleBadge?.label === 'HOD' ? 'Dept Head' : 'Unallocated')
                       : sundayAttended === assigned
                         ? '100% Contest'
                         : `${sundayTurnoutPct}% Contest`}
@@ -608,7 +609,9 @@ export const FacultyMentorMatrixCard: React.FC<FacultyMentorMatrixCardProps> = (
                       <div className="text-center whitespace-nowrap">
                         <span
                           className={`px-2.5 py-1 rounded-lg text-[10.5px] font-black border uppercase tracking-wider whitespace-nowrap inline-block ${assigned === 0
-                              ? 'bg-slate-100 dark:bg-slate-800/80 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700'
+                              ? (roleBadge?.label === 'HOD'
+                                  ? 'bg-purple-500/10 text-purple-700 dark:text-purple-300 border-purple-500/30'
+                                  : 'bg-slate-100 dark:bg-slate-800/80 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700')
                               : sundayAttended === assigned
                                 ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
                                 : sundayTurnoutPct >= 50
@@ -619,7 +622,7 @@ export const FacultyMentorMatrixCard: React.FC<FacultyMentorMatrixCardProps> = (
                             }`}
                         >
                           {assigned === 0
-                            ? 'UNALLOCATED (0)'
+                            ? (roleBadge?.label === 'HOD' ? 'DEPT HEAD' : 'UNALLOCATED (0)')
                             : sundayAttended === assigned
                               ? `100% CONTEST (${assigned})`
                               : sundayAttended > 0

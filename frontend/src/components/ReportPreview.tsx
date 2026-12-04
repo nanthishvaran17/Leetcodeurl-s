@@ -1021,19 +1021,91 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
   // UNIVERSAL SHARE TEXT BUILDER (ALL 17 INSTITUTIONAL REPORTS & 4 FORMATS)
   // =========================================================================
   const getResolvedDeptName = (r: any): string => {
-    const d = String(r?.department_name || r?.department || r?.dept || r?.dept_code || '').trim();
-    if (!d) return 'Computer Science and Engineering (Internet of Things)';
-    if (d.includes('Things') || d.toLowerCase().includes('iot') || d === '2' || d.toUpperCase().includes('CSE(IOT)') || d.toUpperCase().includes('CSE_IOT')) {
-      return 'Computer Science and Engineering (Internet of Things)';
+    const raw = String(
+      r?.department_name ||
+      r?.department ||
+      r?.dept ||
+      r?.dept_code ||
+      r?.deptFilter ||
+      r?.config?.department ||
+      r?.filters?.department ||
+      ''
+    ).trim();
+    if (!raw) return 'ALL';
+    const upper = raw.toUpperCase();
+    if (['ALL', 'ALL DEPARTMENTS', 'ALL DEPT', 'ALL DEPTS', 'COLLEGE', 'COLLEGE-WIDE', 'COLLEGE_WIDE', 'INSTITUTIONAL', 'NONE'].includes(upper)) {
+      return 'ALL';
     }
-    if (d.includes('Cyber') || d.toLowerCase().includes('cyber security') || d === '1' || d.toUpperCase().includes('CSE(CS)') || d.toUpperCase().includes('CSE_CS')) {
+    const stripped = raw.replace(/^Department\s+of\s+/i, '').trim();
+    const sUpper = stripped.toUpperCase();
+    if (stripped === '1' || sUpper === 'CSE(CS)' || sUpper === 'CSE_CS' || sUpper === 'CC' || sUpper.includes('CYBER')) {
       return 'Computer Science and Engineering (Cyber Security)';
     }
-    return d.replace(/^Department\s+of\s+/i, '').trim();
+    if (stripped === '2' || sUpper === 'CSE(IOT)' || sUpper === 'CSE_IOT' || sUpper === 'IOT' || sUpper.includes('THINGS')) {
+      return 'Computer Science and Engineering (Internet of Things)';
+    }
+    if (stripped === '3' || stripped === '10' || sUpper === 'AIDS' || sUpper === 'AI&DS' || sUpper.includes('ARTIFICIAL INTELLIGENCE')) {
+      return 'Artificial Intelligence and Data Science';
+    }
+    if (stripped === '4' || stripped === '7' || sUpper === 'IT' || sUpper.includes('INFORMATION TECH')) {
+      return 'Information Technology';
+    }
+    if (stripped === '8' || sUpper === 'CSE' || sUpper === 'COMPUTER SCIENCE' || sUpper === 'COMPUTER SCIENCE AND ENGINEERING') {
+      return 'Computer Science and Engineering';
+    }
+    if (stripped === '9' || sUpper === 'AGRI' || sUpper.includes('AGRICULTUR')) {
+      return 'Agriculture Engineering';
+    }
+    if (stripped === '11' || sUpper === 'EEE' || sUpper.includes('ELECTRICAL')) {
+      return 'Electrical and Electronics Engineering';
+    }
+    if (stripped === '12' || sUpper === 'ECE' || sUpper.includes('ELECTRONICS AND COMMUNICATION')) {
+      return 'Electronics and Communication Engineering';
+    }
+    if (sUpper === 'MECH' || sUpper.includes('MECHANICAL')) {
+      return 'Mechanical Engineering';
+    }
+    if (sUpper === 'CIVIL') {
+      return 'Civil Engineering';
+    }
+    if (sUpper === 'BME' || sUpper.includes('BIOMEDICAL')) {
+      return 'Biomedical Engineering';
+    }
+    if (sUpper === 'CHEM' || sUpper.includes('CHEMICAL')) {
+      return 'Chemical Engineering';
+    }
+    if (sUpper === 'CSBS' || sUpper.includes('BUSINESS SYSTEMS')) {
+      return 'Computer Science and Business Systems';
+    }
+    return stripped;
+  };
+
+  const getResolvedYearLabel = (r: any): string => {
+    const raw = String(
+      r?.year ||
+      r?.yearFilter ||
+      r?.year_filter ||
+      r?.config?.year ||
+      r?.filters?.year ||
+      r?.batch ||
+      ''
+    ).trim();
+    if (!raw) return '';
+    const u = raw.toUpperCase();
+    if (['ALL', 'ALL YEARS', 'ALL YEAR', 'ALL BATCHES', 'ALL BATCH', 'NONE'].includes(u)) {
+      return '';
+    }
+    const clean = u.replace(/\s*YEAR\s*$/i, '').trim();
+    if (clean === '1' || clean === 'I' || clean === '1ST') return 'I Year';
+    if (clean === '2' || clean === 'II' || clean === '2ND') return 'II Year';
+    if (clean === '3' || clean === 'III' || clean === '3RD') return 'III Year';
+    if (clean === '4' || clean === 'IV' || clean === '4TH' || clean === 'FINAL') return 'IV Year';
+    return raw.toLowerCase().includes('year') ? raw : `${raw} Year`;
   };
 
   const generateShareText = (targetFormat: 'summary' | 'solvers' | 'leaderboard' | 'absentees' = shareFormat): string => {
     const cleanDept = getResolvedDeptName(report);
+    const resolvedYear = getResolvedYearLabel(report);
 
     // 1. Resolve Official Coordinator
     const officialCoordinator = (
@@ -1043,42 +1115,122 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
       ''
     ).trim();
 
-    // 2. Resolve Report Title
+    // 2. Resolve Report Title across all 17+ report types
+    const reportTypeTitleFallback: Record<string, string> = {
+      'FRIDAY_OFFICIAL_CONTEST': 'Friday Contest Result — Student Performance Report',
+      'FRIDAY_OFFICIAL': 'Friday Contest Result — Student Performance Report',
+      'SATURDAY_BIWEEKLY_CONTEST': 'Saturday Biweekly Contest — Student Performance Report',
+      'SUNDAY_LIVE_CONTEST': 'Sunday Live Contest — Student Performance Report',
+      'SUNDAY_LIVE': 'Sunday Live Contest — Student Performance Report',
+      'SUNDAY_CONTEST': 'Sunday Live Contest — Student Performance Report',
+      'WEEKLY_CONTEST_INTELLIGENCE': 'Weekly Contest Intelligence Report',
+      'CONTEST_ATTENDANCE_PARTICIPATION': 'Contest Attendance & Participation Report',
+      'CONTEST_PERFORMANCE_RANKING': 'Contest Performance & Ranking Report',
+      'WEEK_ON_WEEK_INTELLIGENCE': 'Week-on-Week Intelligence Report',
+      'WOW_PERFORMANCE_INTEL': 'Week-on-Week Intelligence Report',
+      'WOW_INTEL': 'Week-on-Week Intelligence Report',
+      'HISTORICAL_CONTEST_INTELLIGENCE': 'Historical Contest Intelligence Report',
+      'HISTORICAL_CONTEST_INTEL': 'Historical Contest Intelligence Report',
+      'WEEKLY_STUDENT_PERFORMANCE': 'Weekly Student Performance Report',
+      'WEEKLY_PERFORMANCE': 'Coordinator Weekly Performance Report',
+      'FIVE_WEEK_PERFORMANCE_TREND': 'Five-Week Performance Trend Report',
+      'FIVE_WEEK_TREND': 'Five-Week Performance Trend Report',
+      'PROBLEM_DIFFICULTY_INTELLIGENCE': 'Problem Difficulty Intelligence Report',
+      'FACULTY_CONSOLIDATED': 'Faculty Consolidated Performance Report',
+      'FACULTY_COORDINATOR_CONSOLIDATED': 'Faculty Coordinator Consolidated Report',
+      'HOD_DEPARTMENT_INTELLIGENCE': 'HOD Department Intelligence Report',
+      'PRINCIPAL_EXECUTIVE': 'Principal Executive Intelligence Report',
+      'MANAGEMENT_EXECUTIVE_SUMMARY': 'Management Executive Summary Report',
+      '12TH_TNEA_CUTOFF_ANALYSIS': '12th TNEA Cutoff Intelligence Report',
+    };
+
     let rawTitle = cleanReportTitle(report?.title || report?.reportTitle || '');
     if (!rawTitle) {
-      if (isWeeklyPerformance) rawTitle = 'Coordinator Weekly Performance Report';
-      else if (isWowIntel) rawTitle = 'Week-on-Week Intelligence Report';
-      else if (isFridayOfficial) rawTitle = 'Friday Official Contest Report';
-      else if (isSundayLive) rawTitle = 'Sunday Live Contest Report';
-      else rawTitle = 'LeetCode Performance Report';
+      rawTitle = reportTypeTitleFallback[rType] || (
+        isWeeklyPerformance ? 'Coordinator Weekly Performance Report'
+          : isWowIntel ? 'Week-on-Week Intelligence Report'
+            : isFridayOfficial ? 'Friday Contest Result — Student Performance Report'
+              : isSundayLive ? 'Sunday Live Contest Report'
+                : 'LeetCode Performance Report'
+      );
     }
 
-    // In WhatsApp, bolding cannot cross newlines: each line must be individually wrapped in *...*
-    // Also remove redundant college name if already present in title string
-    const titleLines = rawTitle
+    const isAllDepts = !cleanDept || ['ALL', 'ALL DEPARTMENTS', 'INSTITUTIONAL', 'ALL DEPTS'].includes(cleanDept.toUpperCase());
+    const deptLabel = isAllDepts ? 'All Departments' : `Department of ${cleanDept}`;
+    const scopeDisplay = resolvedYear ? `${deptLabel} • ${resolvedYear}` : deptLabel;
+
+    const toTitleCaseIfAllCaps = (s: string) =>
+      s === s.toUpperCase()
+        ? s.toLowerCase().replace(/\b\w/g, c => c.toUpperCase())
+        : s;
+
+    // Clean title & extract headline + optional subtitle (avoids repeating college name)
+    const cleanedTitleLines = rawTitle
       .split(/\r?\n/)
       .map(line => line.trim())
-      .filter(line => line.length > 0 && !line.toUpperCase().includes('NANDHA ENGINEERING COLLEGE'))
-      .map(line => `*${line.toUpperCase()}*`);
-    const formattedTitleHeader = titleLines.length > 0 ? `${titleLines.join('\n')}\n` : '';
+      .filter(line => line.length > 0 && !line.toUpperCase().includes('NANDHA ENGINEERING COLLEGE'));
 
-    // Resolve true contest name
-    let resolvedContestName = '';
-    if (report?.current_session?.contest_name) {
-      resolvedContestName = report.current_session.contest_name;
-    } else if (report?.discovered_contests?.current_week_contests_str) {
-      resolvedContestName = report.discovered_contests.current_week_contests_str.split(',')[0].trim();
-    } else if (report?.contest_name && !report.contest_name.toLowerCase().includes('coordinator')) {
-      resolvedContestName = report.contest_name;
-    } else if (report?.contestName && !report.contestName.toLowerCase().includes('coordinator')) {
-      resolvedContestName = report.contestName;
-    } else if (report?.session_date) {
-      resolvedContestName = `Weekly Contest (${report.session_date})`;
-    } else {
-      resolvedContestName = isWowIntel ? 'Week-on-Week Performance' : 'Weekly LeetCode Contest';
+    let headlineTitle = '';
+    let subtitleTitle = '';
+    if (cleanedTitleLines.length > 0) {
+      const firstLine = cleanedTitleLines[0];
+      const dashParts = firstLine.split(/\s+[—–-]\s+/);
+      if (dashParts.length >= 2) {
+        headlineTitle = dashParts[0].trim().toUpperCase();
+        subtitleTitle = toTitleCaseIfAllCaps(dashParts.slice(1).join(' — ').trim());
+      } else {
+        headlineTitle = firstLine.toUpperCase();
+        if (cleanedTitleLines.length > 1) {
+          subtitleTitle = toTitleCaseIfAllCaps(cleanedTitleLines.slice(1).join(' • ').trim());
+        }
+      }
     }
 
-    // Resolve Contest Date cleanly without invalid dates like 33.11.2026
+    // Resolve true contest name (prefer specific contest name over generic labels)
+    const isGenericContestLabel = (val: string) => {
+      const v = val.trim().toLowerCase();
+      return !v ||
+        v === 'friday contest result' ||
+        v === 'friday official contest' ||
+        v === 'weekly contest' ||
+        v === 'weekly leetcode contest' ||
+        v === 'sunday live contest' ||
+        v === 'saturday biweekly contest' ||
+        v === 'contest attendance & participation' ||
+        v === 'contest performance & ranking' ||
+        v === 'weekly contest intelligence' ||
+        v.includes('coordinator');
+    };
+
+    const contestNameCandidates = [
+      report?.current_session?.contest_name,
+      report?.discovered_contests?.current_week_contests_str?.split(',')[0]?.trim(),
+      report?.current_contest_metadata?.contest_name,
+      report?.currentWeek?.contests_str?.split(',')[0]?.trim(),
+      report?.currContest,
+      report?.contestSummary?.contestName,
+      report?.contestSummary?.latestContest,
+      allRows[0]?.contest_name,
+      report?.contest_name,
+      report?.contestName,
+    ]
+      .map(v => (typeof v === 'string' ? v.trim() : ''))
+      .filter(Boolean);
+
+    let resolvedContestName =
+      contestNameCandidates.find(c => !isGenericContestLabel(c)) ||
+      contestNameCandidates.find(c => !c.toLowerCase().includes('coordinator')) ||
+      '';
+
+    if (!resolvedContestName) {
+      if (report?.session_date || report?.contestDate) {
+        resolvedContestName = `Weekly Contest (${report.session_date || report.contestDate})`;
+      } else if (isContestReport || isFridayOfficial || isSundayLive || isWowIntel || isWeeklyPerformance) {
+        resolvedContestName = isWowIntel ? 'Week-on-Week Performance' : 'Weekly LeetCode Contest';
+      }
+    }
+
+    // Resolve Contest / Report Date cleanly (supports timestamps/suffixes without falling back to today)
     const formatDateObjToDDMMYYYY = (d: Date): string => {
       if (isNaN(d.getTime())) return '';
       const day = String(d.getDate()).padStart(2, '0');
@@ -1092,8 +1244,19 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
       const str = String(raw).trim();
       if (!str) return '';
 
-      // Check standard DD.MM.YYYY or DD/MM/YYYY or DD-MM-YYYY
-      const dmyMatch = str.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/);
+      // 1. Check ISO / YYYY-MM-DD at start (even with time suffix like "2026-12-04 08:00:00" or "T...")
+      const ymdMatch = str.match(/^(\d{4})[./-](\d{1,2})[./-](\d{1,2})(?:\b|T|\s|$)/);
+      if (ymdMatch) {
+        const y = parseInt(ymdMatch[1], 10);
+        const m = parseInt(ymdMatch[2], 10);
+        const d = parseInt(ymdMatch[3], 10);
+        if (d >= 1 && d <= 31 && m >= 1 && m <= 12) {
+          return `${String(d).padStart(2, '0')}.${String(m).padStart(2, '0')}.${y}`;
+        }
+      }
+
+      // 2. Check DD.MM.YYYY / DD-MM-YYYY / DD/MM/YYYY at start (even with time or label suffix)
+      const dmyMatch = str.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})(?:\b|\s|$)/);
       if (dmyMatch) {
         const d = parseInt(dmyMatch[1], 10);
         const m = parseInt(dmyMatch[2], 10);
@@ -1103,21 +1266,7 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
         }
       }
 
-      // Check ISO / YYYY-MM-DD
-      if (str.includes('-')) {
-        const datePart = str.split('T')[0];
-        const parts = datePart.split('-');
-        if (parts.length === 3 && parts[0].length === 4) {
-          const y = parseInt(parts[0], 10);
-          const m = parseInt(parts[1], 10);
-          const d = parseInt(parts[2], 10);
-          if (d >= 1 && d <= 31 && m >= 1 && m <= 12) {
-            return `${String(d).padStart(2, '0')}.${String(m).padStart(2, '0')}.${y}`;
-          }
-        }
-      }
-
-      // Check standard parseable date string (avoid parsing pure numbers like "33" as dates!)
+      // 3. Fallback: standard parseable date string (avoid parsing pure numbers like "33" as dates!)
       if (!/^\d+$/.test(str)) {
         const parsed = new Date(str);
         if (!isNaN(parsed.getTime()) && parsed.getFullYear() > 2000 && parsed.getFullYear() < 2100) {
@@ -1129,14 +1278,21 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
     };
 
     let resolvedDate = parseAnyDateString(report?.contest_date) ||
-      parseAnyDateString(report?.session_date) ||
       parseAnyDateString(report?.contestDate) ||
+      parseAnyDateString(report?.session_date) ||
       parseAnyDateString(report?.sessionDate) ||
+      parseAnyDateString(report?.contestSummary?.contestDate) ||
+      parseAnyDateString(report?.current_contest_metadata?.session_date) ||
       parseAnyDateString(report?.current_session?.session_date) ||
+      parseAnyDateString(report?.currentWeek?.date) ||
+      parseAnyDateString(report?.currDate) ||
+      parseAnyDateString(allRows[0]?.contest_date) ||
+      parseAnyDateString(allRows[0]?.session_date) ||
       parseAnyDateString(report?.report_date) ||
       parseAnyDateString(report?.date) ||
       parseAnyDateString(report?.created_at) ||
       parseAnyDateString(report?.generated_at) ||
+      parseAnyDateString(report?.generatedAt) ||
       parseAnyDateString(report?.timestamp) ||
       formatDateObjToDDMMYYYY(new Date());
 
@@ -1176,47 +1332,47 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
       inChargeName = rawName.toLowerCase() === 'admin' ? 'Administrator' : rawName;
     }
 
-    // 4. Metrics Resolution
-    let total = Number(report?.totalStudents ?? report?.total_students ?? report?.cohort_size ?? allRows.length ?? 0);
-    let attended = Number(report?.attendedStudents ?? report?.total_attended ?? report?.active_participants ?? 0);
-    let absent = Number(report?.absentStudents ?? report?.not_attended ?? report?.total_absent ?? 0);
-
-    const isRowAttended = (r: any) => {
-      const att = String(r.attendance ?? r.status ?? '').toUpperCase().trim();
-      if (att === 'ATTENDED' || att === 'PRESENT' || att === 'YES') return true;
-      if (att === 'ABSENT' || att === 'NOT ATTENDED' || att === 'NO') return false;
-      const solv = Number(r.solved ?? r.total_solved ?? r.total_contest_solved ?? 0);
-      const qSum = (Number(r.q1 ? 1 : 0) + Number(r.q2 ? 1 : 0) + Number(r.q3 ? 1 : 0) + Number(r.q4 ? 1 : 0));
-      return solv > 0 || qSum > 0;
-    };
-
+    // 4. Authoritative Metrics & Row Helpers (Aligned 100% with ReportPreview UI)
+    const isRowAttended = (r: any) => getContestSolvedCount(r, true).isAttended;
     const getRowSolved = (r: any) => {
+      const { count, isAttended } = getContestSolvedCount(r, true);
+      if (isAttended && count !== null) return count;
       const qSum = (Number(r.q1 ? 1 : 0) + Number(r.q2 ? 1 : 0) + Number(r.q3 ? 1 : 0) + Number(r.q4 ? 1 : 0));
-      const direct = Number(r.solved ?? r.total_solved ?? r.total_contest_solved ?? 0);
+      const direct = Number(r.contest_solved ?? r.total_contest_solved ?? r.solved ?? 0);
       return Math.max(direct, qSum);
     };
 
     const getCleanName = (r: any) => (r.name || r.student_name || r.full_name || 'Student').trim();
     const getCleanReg = (r: any) => (r.register_number || r.reg_no || r.roll_no || r.register_no || '').trim();
-    const getCleanDept = (r: any) => (r.department || r.dept || '').trim();
+    const getCleanDept = (r: any) => (r.department || r.dept || r.department_code || '').trim();
 
-    if (attended === 0 && allRows.length > 0) {
-      attended = allRows.filter(isRowAttended).length;
-      if (total === 0) total = allRows.length;
-      absent = Math.max(0, total - attended);
-    } else if (total === 0 && (attended > 0 || absent > 0)) {
-      total = attended + absent;
-    } else if (absent === 0 && total > attended) {
-      absent = total - attended;
-    }
+    let total = Number(
+      (isMenteeScoped && allRows.length > 0 ? allRows.length : 0) ||
+      report?.contestSummary?.totalStudents ||
+      report?.totalStudents ||
+      report?.total_students ||
+      report?.metrics?.totalStudents ||
+      report?.college_summary?.total_students ||
+      report?.cohort_size ||
+      totalRosterCount ||
+      allRows.length ||
+      0
+    );
 
-    let q4 = Number(report?.solversCount?.s4 ?? report?.solvers_4 ?? report?.q4 ?? 0);
-    let q3 = Number(report?.solversCount?.s3 ?? report?.solvers_3 ?? report?.q3 ?? 0);
-    let q2 = Number(report?.solversCount?.s2 ?? report?.solvers_2 ?? report?.q2 ?? 0);
-    let q1 = Number(report?.solversCount?.s1 ?? report?.solvers_1 ?? report?.q1 ?? 0);
-    let q0 = Number(report?.solversCount?.s0 ?? report?.solvers_0 ?? report?.q0 ?? 0);
+    let q4 = Number(solveDist?.solved4 ?? report?.solversCount?.s4 ?? report?.metrics?.['4 Q Solved'] ?? report?.solvers_4 ?? report?.q4 ?? 0);
+    let q3 = Number(solveDist?.solved3 ?? report?.solversCount?.s3 ?? report?.metrics?.['3 Q Solved'] ?? report?.solvers_3 ?? report?.q3 ?? 0);
+    let q2 = Number(solveDist?.solved2 ?? report?.solversCount?.s2 ?? report?.metrics?.['2 Q Solved'] ?? report?.solvers_2 ?? report?.q2 ?? 0);
+    let q1 = Number(solveDist?.solved1 ?? report?.solversCount?.s1 ?? report?.metrics?.['1 Q Solved'] ?? report?.solvers_1 ?? report?.q1 ?? 0);
+    let q0 = Number(solveDist?.solved0 ?? report?.solversCount?.s0 ?? report?.metrics?.['0 Q Solved'] ?? report?.solvers_0 ?? report?.q0 ?? 0);
 
-    if (q4 === 0 && q3 === 0 && q2 === 0 && q1 === 0 && allRows.length > 0) {
+    const hasExplicitDist = (
+      solveDist?.solved4 !== undefined ||
+      solveDist?.solved3 !== undefined ||
+      report?.solversCount?.s4 !== undefined ||
+      report?.metrics?.['4 Q Solved'] !== undefined
+    );
+
+    if (!hasExplicitDist && q4 === 0 && q3 === 0 && q2 === 0 && q1 === 0 && q0 === 0 && allRows.length > 0) {
       allRows.forEach((r: any) => {
         if (!isRowAttended(r)) return;
         const s = getRowSolved(r);
@@ -1228,6 +1384,36 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
       });
     }
 
+    const distAttendedSum = q4 + q3 + q2 + q1 + q0;
+    const summaryAttendedSum = Number(report?.contestSummary?.publicAttended || 0) + Number(report?.contestSummary?.virtualAttended || 0);
+    let attended = Number(
+      (isMenteeScoped && allRows.length > 0 ? allRows.filter(isRowAttended).length : 0) ||
+      (summaryAttendedSum > 0 ? summaryAttendedSum : 0) ||
+      (distAttendedSum > 0 ? distAttendedSum : 0) ||
+      report?.attendedStudents ||
+      report?.total_attended ||
+      report?.active_participants ||
+      report?.metrics?.attended ||
+      actualParticipantCount ||
+      0
+    );
+
+    if (attended === 0 && allRows.length > 0) {
+      attended = allRows.filter(isRowAttended).length;
+    }
+
+    let absent = (solveDist?.notParticipated !== undefined && solveDist?.notParticipated !== null && !isMenteeScoped)
+      ? Number(solveDist.notParticipated)
+      : (report?.contestSummary?.notAttended !== undefined && report?.contestSummary?.notAttended !== null && !isMenteeScoped)
+        ? Number(report.contestSummary.notAttended)
+        : Number(report?.absentStudents ?? report?.not_attended ?? report?.total_absent ?? report?.metrics?.notAttended ?? Math.max(0, total - attended));
+
+    if (total === 0 && (attended > 0 || absent > 0)) {
+      total = attended + absent;
+    } else if (absent === 0 && total > attended && (solveDist?.notParticipated === undefined && report?.contestSummary?.notAttended === undefined)) {
+      absent = Math.max(0, total - attended);
+    }
+
     // Weekly contest details
     const currContest = report?.current_contest_metadata || {};
     const lastContest = report?.last_week_contest_metadata || {};
@@ -1236,7 +1422,6 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
     const lastContestTitle = lastContest.contest_name || report?.previous_session?.contest_name || report?.last_week_session?.contest_name || '';
     const lastContestDate = parseAnyDateString(lastContest.session_date || report?.previous_session?.session_date || report?.last_week_session?.session_date);
 
-    const cwMetrics = report?.current_week_metrics || {};
     const lwMetrics = report?.last_week_metrics || {};
     const lw4 = Number(lwMetrics.q4 ?? 0);
     const lw3 = Number(lwMetrics.q3 ?? 0);
@@ -1269,68 +1454,116 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
       });
     }
 
-    // 5. Header Assembly
+    // 5. Header Assembly (Executive, emoji-free, scannable, mobile-friendly)
     let text = `*NANDHA ENGINEERING COLLEGE (AUTONOMOUS)*\n` +
-      `*Department of ${cleanDept}*\n` +
-      `----------------------------------------\n` +
-      formattedTitleHeader;
+      `_${scopeDisplay}_\n\n`;
+
+    if (headlineTitle) {
+      text += `*${headlineTitle}*\n`;
+      if (subtitleTitle) {
+        text += `_${subtitleTitle}_\n`;
+      }
+    }
 
     if (isWeeklyPerformance) {
-      text += `*Current Contest:* ${currContestTitle}${currContestDate ? ` (${currContestDate})` : ''}\n`;
+      text += `Current Contest: *${currContestTitle}*${currContestDate ? ` _(${currContestDate})_` : ''}\n`;
       if (lastContestTitle) {
-        text += `*Last Week Contest:* ${lastContestTitle}${lastContestDate ? ` (${lastContestDate})` : ''}\n`;
+        text += `Previous Contest: ${lastContestTitle}${lastContestDate ? ` _(${lastContestDate})_` : ''}\n`;
+      }
+      if (inChargeName) {
+        text += `${inChargeRole || 'In-Charge'}: *${inChargeName}*\n`;
       }
     } else if (isWowIntel) {
       const pContest = report?.prevContest || `Contest ${report?.wowSummary?.prevContestNum || ''}`;
       const cContest = report?.currContest || resolvedContestName || `Contest ${report?.wowSummary?.currContestNum || ''}`;
       const pDate = report?.prevDate || '';
       const cDate = report?.currDate || resolvedDate || '';
-      text += `*Current Contest:* ${cContest}${cDate ? ` (${cDate})` : ''}\n`;
-      text += `*Previous Contest:* ${pContest}${pDate ? ` (${pDate})` : ''}\n`;
+      text += `Current Contest: *${cContest}*${cDate ? ` _(${cDate})_` : ''}\n`;
+      text += `Previous Contest: ${pContest}${pDate ? ` _(${pDate})_` : ''}\n`;
+      if (inChargeName) {
+        text += `${inChargeRole || 'In-Charge'}: *${inChargeName}*\n`;
+      }
     } else {
-      if (resolvedContestName) text += `*Contest:* ${resolvedContestName}\n`;
-      if (resolvedDate) text += `*Date:* ${resolvedDate}\n`;
+      if (resolvedContestName) {
+        text += `Contest: *${resolvedContestName}*\n`;
+      }
+      if (resolvedDate) {
+        text += `Date: *${resolvedDate}*\n`;
+      }
+      if (inChargeName) {
+        text += `${inChargeRole || 'In-Charge'}: *${inChargeName}*\n`;
+      }
     }
+    text += `──────────────────\n\n`;
 
-    if (inChargeName) {
-      text += `*${inChargeRole}:* ${inChargeName}\n`;
-    }
-    text += `----------------------------------------\n\n`;
+    // 6. Common Metrics Block (Adapts cleanly to Contest vs Executive/Profile/Cutoff/Trend Reports)
+    const attPct = total > 0 ? ((attended / total) * 100).toFixed(1) : '0.0';
+    const absPct = total > 0 ? ((absent / total) * 100).toFixed(1) : '0.0';
+    const isContestCentric = isContestReport || isFridayOfficial || isSundayLive || isWowIntel || rType.includes('CONTEST') || rType.includes('BIWEEKLY');
 
-    // 6. Common Metrics Block
     if (isWeeklyPerformance && lastContestTitle) {
-      text += `*PARTICIPATION COMPARISON*\n` +
-        `- Total Enrolled Students: *${total}*\n` +
-        `- Current Week Attendance: *${attended}* (${total > 0 ? ((attended / total) * 100).toFixed(1) : '0'}%)\n` +
-        `- Last Week Attendance: *${lwAtt}* (${total > 0 ? ((lwAtt / total) * 100).toFixed(1) : '0'}%)\n` +
-        `- Attendance Change: *${attended - lwAtt >= 0 ? '+' : ''}${attended - lwAtt}*\n\n` +
-        `*PROBLEM SOLVERS COMPARISON*\n` +
-        `- 4/4 Solvers: Current *${q4}* | Last Week *${lw4}*\n` +
-        `- 3/4 Solvers: Current *${q3}* | Last Week *${lw3}*\n` +
-        `- 2/4 Solvers: Current *${q2}* | Last Week *${lw2}*\n` +
-        `- 1/4 Solvers: Current *${q1}* | Last Week *${lw1}*\n` +
-        `- 0/4 Solvers: Current *${q0}* | Last Week *${lw0}*\n` +
-        `- Absent: Current *${absent}* | Last Week *${lwAbs}*\n`;
+      const lwPct = total > 0 ? ((lwAtt / total) * 100).toFixed(1) : '0.0';
+      const delta = attended - lwAtt;
+      text += `*PARTICIPATION (WEEK-ON-WEEK)*\n` +
+        `• Total Enrolled: *${total}*\n` +
+        `• This Week: *${attended}* _(${attPct}%)_\n` +
+        `• Last Week: *${lwAtt}* _(${lwPct}%)_\n` +
+        `• Net Change: *${delta >= 0 ? '+' : ''}${delta}*\n\n` +
+        `*PROBLEM SOLVE BREAKDOWN (THIS vs LAST)*\n` +
+        `• 4/4 Questions Solved: *${q4}* _(prev: ${lw4})_\n` +
+        `• 3/4 Questions Solved: *${q3}* _(prev: ${lw3})_\n` +
+        `• 2/4 Questions Solved: *${q2}* _(prev: ${lw2})_\n` +
+        `• 1/4 Questions Solved: *${q1}* _(prev: ${lw1})_\n` +
+        `• 0 Questions Solved: *${q0}* _(prev: ${lw0})_\n` +
+        `• Absent: *${absent}* _(prev: ${lwAbs})_\n`;
+    } else if (!isContestCentric && report?.metrics && (report.metrics.verifiedStudents !== undefined || report.metrics.activeSolvers !== undefined)) {
+      const m = report.metrics;
+      const verified = Number(m.verifiedStudents ?? report?.verified_students ?? 0);
+      const active = Number(m.activeSolvers ?? 0);
+      const totSolved = Number(m.totalSolved ?? 0);
+      const avgSolved = m.averageSolved !== undefined ? m.averageSolved : '0';
+      const verPct = total > 0 ? ((verified / total) * 100).toFixed(1) : '0.0';
+      const actPct = total > 0 ? ((active / total) * 100).toFixed(1) : '0.0';
+
+      text += `*COHORT PERFORMANCE OVERVIEW*\n` +
+        `• Total Enrolled: *${total}*\n` +
+        `• Verified Profiles: *${verified}* _(${verPct}%)_\n` +
+        `• Active Solvers: *${active}* _(${actPct}%)_\n` +
+        `• Total Problems Solved: *${totSolved.toLocaleString()}*\n` +
+        `• Average Solved: *${avgSolved}*\n`;
+
+      if (m.easySolved !== undefined || m.mediumSolved !== undefined || m.hardSolved !== undefined) {
+        text += `• Difficulty Split: Easy *${m.easySolved ?? 0}* | Med *${m.mediumSolved ?? 0}* | Hard *${m.hardSolved ?? 0}*\n`;
+      }
+
+      if (distAttendedSum > 0 || hasExplicitDist) {
+        text += `\n*LATEST CONTEST SOLVE BREAKDOWN*\n` +
+          `• Attended: *${attended}* _(${attPct}%)_  |  Absent: *${absent}* _(${absPct}%)_\n` +
+          `• 4/4 Questions Solved: *${q4}*\n` +
+          `• 3/4 Questions Solved: *${q3}*\n` +
+          `• 2/4 Questions Solved: *${q2}*\n` +
+          `• 1/4 Questions Solved: *${q1}*\n` +
+          `• 0 Questions Solved: *${q0}*\n`;
+      }
     } else {
       text += `*PARTICIPATION OVERVIEW*\n` +
-        `- Total Enrolled Students: *${total}*\n` +
-        `- Total Attended: *${attended}* (${total > 0 ? ((attended / total) * 100).toFixed(1) : '0'}%)\n` +
-        `- Absent / Not Participated: *${absent}* (${total > 0 ? ((absent / total) * 100).toFixed(1) : '0'}%)\n\n` +
+        `• Total Enrolled: *${total}*\n` +
+        `• Attended: *${attended}* _(${attPct}%)_\n` +
+        `• Absent: *${absent}* _(${absPct}%)_\n\n` +
         `*PROBLEM SOLVE BREAKDOWN*\n` +
-        `- 4/4 Questions Solved: *${q4}*\n` +
-        `- 3/4 Questions Solved: *${q3}*\n` +
-        `- 2/4 Questions Solved: *${q2}*\n` +
-        `- 1/4 Questions Solved: *${q1}*\n` +
-        `- 0 Questions Solved: *${q0}*\n`;
+        `• 4/4 Questions Solved: *${q4}*\n` +
+        `• 3/4 Questions Solved: *${q3}*\n` +
+        `• 2/4 Questions Solved: *${q2}*\n` +
+        `• 1/4 Questions Solved: *${q1}*\n` +
+        `• 0 Questions Solved: *${q0}*\n`;
     }
 
     if (batchRatingList.length > 0) {
       text += `\n*RATING > 1500 BENCHMARK*\n`;
       batchRatingList.slice(0, 3).forEach(b => {
-        text += `- ${b.name}: *${b.count}*\n`;
+        text += `• ${b.name}: *${b.count}*\n`;
       });
     }
-    text += `\n`;
 
     // 7. FORMAT-SPECIFIC STUDENT LIST EXPANSIONS
     const solvers4 = allRows.filter((r: any) => isRowAttended(r) && getRowSolved(r) >= 4);
@@ -1339,9 +1572,7 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
     const solvers1 = allRows.filter((r: any) => isRowAttended(r) && getRowSolved(r) === 1);
     const absentRows = allRows.filter((r: any) => !isRowAttended(r));
 
-    const isSingleDept = Boolean(
-      cleanDept && !cleanDept.toUpperCase().includes('ALL')
-    );
+    const isSingleDept = !isAllDepts;
 
     const sortByPerf = (a: any, b: any) => {
       const rA = Number(a.contest_rating || a.rating || 0);
@@ -1354,67 +1585,63 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
 
     // FORMAT 2: SOLVERS DIRECTORY (WITH STUDENT NAMES)
     if (targetFormat === 'solvers') {
-      text += `*STUDENT SOLVERS DIRECTORY*\n` +
-        `----------------------------------------\n`;
+      text += `\n*SOLVERS DIRECTORY*\n` +
+        `──────────────────\n`;
 
       if (solvers4.length > 0) {
-        text += `*4/4 SOLVERS (ALL PROBLEMS SOLVED) - ${solvers4.length} ${solvers4.length === 1 ? 'Student' : 'Students'}:*\n`;
+        text += `*4/4 Questions Solved — ${solvers4.length}*\n`;
         solvers4.forEach((s: any, idx: number) => {
           const reg = getCleanReg(s);
           const dept = getCleanDept(s);
-          const deptSuffix = (!isSingleDept && dept) ? ` - ${dept}` : '';
+          const deptSuffix = (!isSingleDept && dept) ? ` • ${dept}` : '';
           text += `${idx + 1}. ${getCleanName(s)}${reg ? ` (${reg})` : ''}${deptSuffix}\n`;
         });
         text += `\n`;
       } else {
-        text += `*4/4 Solvers:* 0 students\n\n`;
+        text += `• 4/4 Questions Solved: *0*\n`;
       }
 
       if (solvers3.length > 0) {
-        text += `*3/4 SOLVERS - ${solvers3.length} ${solvers3.length === 1 ? 'Student' : 'Students'}:*\n`;
+        text += `*3/4 Questions Solved — ${solvers3.length}*\n`;
         const limit3 = solvers3.slice(0, 25);
         limit3.forEach((s: any, idx: number) => {
           const reg = getCleanReg(s);
           const dept = getCleanDept(s);
-          const deptSuffix = (!isSingleDept && dept) ? ` - ${dept}` : '';
+          const deptSuffix = (!isSingleDept && dept) ? ` • ${dept}` : '';
           text += `${idx + 1}. ${getCleanName(s)}${reg ? ` (${reg})` : ''}${deptSuffix}\n`;
         });
         if (solvers3.length > 25) {
-          text += `... and ${solvers3.length - 25} more solvers (see full list in attached Excel)\n`;
+          text += `_...and ${solvers3.length - 25} more (see Excel report)_\n`;
         }
         text += `\n`;
       } else {
-        text += `*3/4 Solvers:* 0 students\n\n`;
+        text += `• 3/4 Questions Solved: *0*\n`;
       }
 
       if (solvers2.length > 0) {
-        text += `*2/4 SOLVERS - ${solvers2.length} ${solvers2.length === 1 ? 'Student' : 'Students'}:*\n`;
+        text += `*2/4 Questions Solved — ${solvers2.length}*\n`;
         const limit2 = solvers2.slice(0, 15);
         limit2.forEach((s: any, idx: number) => {
           const reg = getCleanReg(s);
           const dept = getCleanDept(s);
-          const deptSuffix = (!isSingleDept && dept) ? ` - ${dept}` : '';
+          const deptSuffix = (!isSingleDept && dept) ? ` • ${dept}` : '';
           text += `${idx + 1}. ${getCleanName(s)}${reg ? ` (${reg})` : ''}${deptSuffix}\n`;
         });
         if (solvers2.length > 15) {
-          text += `... and ${solvers2.length - 15} more solvers (see attached Excel)\n`;
+          text += `_...and ${solvers2.length - 15} more (see Excel report)_\n`;
         }
         text += `\n`;
       } else {
-        text += `*2/4 Solvers:* 0 students\n\n`;
+        text += `• 2/4 Questions Solved: *0*\n`;
       }
 
-      if (solvers1.length > 0) {
-        text += `*1/4 Solvers:* ${solvers1.length} ${solvers1.length === 1 ? 'student' : 'students'} (detailed list in Excel report)\n\n`;
-      } else {
-        text += `*1/4 Solvers:* 0 students\n\n`;
-      }
+      text += `• 1/4 Questions Solved: *${solvers1.length}*${solvers1.length > 0 ? ' _(detailed list in Excel)_' : ''}\n`;
     }
 
     // FORMAT 3: TOP PERFORMERS & LEADERBOARD
     if (targetFormat === 'leaderboard') {
-      text += `*TOP PERFORMERS / LEADERBOARD*\n` +
-        `----------------------------------------\n`;
+      text += `\n*TOP PERFORMERS*\n` +
+        `──────────────────\n`;
       const sourceList = (report?.officialLeaderboard && Array.isArray(report.officialLeaderboard) && report.officialLeaderboard.length > 0)
         ? report.officialLeaderboard
         : ((report?.topStudents && Array.isArray(report.topStudents) && report.topStudents.length > 0)
@@ -1435,24 +1662,21 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
           const solved = getRowSolved(s);
           const rating = s.contest_rating || s.rating;
           const score = s.score !== undefined && s.score !== '-' ? s.score : (solved * 3);
-          text += `${idx + 1}. ${name}${reg ? ` (${reg})` : ''}${dept ? ` [${dept}]` : ''} - *${solved}/4 Solved*${score ? ` | Score: ${score}` : ''}${rating ? ` | Rating: ${rating}` : ''}\n`;
+          text += `${idx + 1}. *${name}*${reg ? ` (${reg})` : ''}${dept ? ` [${dept}]` : ''} — *${solved}/4*${score ? ` • Score: ${score}` : ''}${rating ? ` • Rating: ${rating}` : ''}\n`;
         });
         if (sourceList.length > 20) {
-          text += `... and ${sourceList.length - 20} more students in full official leaderboard\n`;
+          text += `_...and ${sourceList.length - 20} more in full leaderboard_\n`;
         }
       } else {
-        text += `No participant ranking records found for this cohort.\n`;
+        text += `_No participant ranking records found for this cohort._\n`;
       }
-      text += `\n`;
     }
 
     // FORMAT 4: ABSENTEES DIRECTORY (FOR FACULTY MENTOR FOLLOW-UP)
     if (targetFormat === 'absentees') {
-      text += `*ABSENT / NON-PARTICIPATED STUDENTS (FOLLOW-UP)*\n` +
-        `----------------------------------------\n` +
-        `Total Absentees: *${absentRows.length} students*\n\n`;
+      text += `\n*ABSENTEES FOLLOW-UP (${absentRows.length})*\n` +
+        `──────────────────\n`;
       if (absentRows.length > 0) {
-        // Group by department when multiple depts and list is large
         const deptMap = new Map<string, any[]>();
         absentRows.forEach((s: any) => {
           const dept = getCleanDept(s) || 'General';
@@ -1460,10 +1684,9 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
           deptMap.get(dept)!.push(s);
         });
         if (deptMap.size > 1 && absentRows.length > 20) {
-          // Multi-dept: group by department, show all
           let globalIdx = 1;
           deptMap.forEach((students, dept) => {
-            text += `*[${dept}] - ${students.length} students:*\n`;
+            text += `*[${dept}] — ${students.length}*\n`;
             students.forEach((s: any) => {
               const name = getCleanName(s);
               const reg = getCleanReg(s);
@@ -1472,23 +1695,19 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
             text += `\n`;
           });
         } else {
-          // Single dept or small list: flat numbered list (all students, no cap)
           absentRows.forEach((s: any, idx: number) => {
             const name = getCleanName(s);
             const reg = getCleanReg(s);
             const dept = getCleanDept(s);
-            text += `${idx + 1}. ${name}${reg ? ` (${reg})` : ''}${dept ? ` - ${dept}` : ''}\n`;
+            text += `${idx + 1}. ${name}${reg ? ` (${reg})` : ''}${dept ? ` • ${dept}` : ''}\n`;
           });
           text += `\n`;
         }
+        text += `*Action:* _Faculty mentors are requested to follow up with the non-participating students above._\n`;
       } else {
-        text += `100% Attendance achieved! Zero absentees recorded for this session.\n\n`;
+        text += `_100% Attendance achieved. Zero absentees recorded._\n`;
       }
-      text += `*Action Required:* Faculty mentors are requested to follow up with the non-participating students listed above.\n\n`;
     }
-
-    text += `----------------------------------------\n` +
-      `*Official report available on Nandha LeetCode Portal*\n`;
 
     return text.trim();
   };
@@ -1566,7 +1785,7 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
             const file = new File([res.data], filename, { type: mimeType });
             if ((navigator as any).canShare({ files: [file] })) {
               await (navigator as any).share({
-                title: `${cleanDept} LeetCode Performance`,
+                title: `${cleanDept === 'ALL' ? 'Institutional' : cleanDept} LeetCode Performance`,
                 text: fullShareText,
                 files: [file],
               });

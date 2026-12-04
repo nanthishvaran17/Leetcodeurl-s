@@ -1,26 +1,36 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { 
-  X, MessageCircle, Copy, Check, ExternalLink, ArrowRight, ArrowLeft, 
+import {
+  X, MessageCircle, Copy, Check, ExternalLink, ArrowRight, ArrowLeft,
   Download, Users, Sparkles, Smartphone, CheckCircle2, RotateCcw, Edit3,
-  Phone, Send, AlertTriangle, CheckCircle, Search, Mail
+  Phone, Send, AlertTriangle, CheckCircle, Search, Mail, Save, Loader2
 } from 'lucide-react';
 import { FacultyActionItem } from '../services/intelligenceService';
 import { useAuth } from '../context/AuthContext';
 import { triggerHaptic } from '../utils/haptics';
 import { WHATSAPP_TEMPLATES } from './StudentWhatsAppModal';
 import { useEscapeKey } from '../hooks/useEscapeKey';
+import api, { clearApiCache } from '../services/api';
+import {
+  normalizeWhatsAppDigits,
+  isValidWhatsAppPhone,
+  formatDisplayPhone,
+  formatE164Phone,
+  buildWhatsAppDirectUrl
+} from '../utils/phoneUtils';
 
 interface BulkWhatsAppModalProps {
   isOpen: boolean;
   onClose: () => void;
   selectedStudents: FacultyActionItem[];
+  onPhoneUpdated?: (studentId: number, phoneNumber: string) => void;
 }
 
 export const BulkWhatsAppModal: React.FC<BulkWhatsAppModalProps> = ({
   isOpen,
   onClose,
-  selectedStudents
+  selectedStudents,
+  onPhoneUpdated
 }) => {
   const [activeTab, setActiveTab] = useState<'queue' | 'broadcast'>('queue');
   const { user } = useAuth();
@@ -54,6 +64,11 @@ export const BulkWhatsAppModal: React.FC<BulkWhatsAppModalProps> = ({
   const [copiedMessage, setCopiedMessage] = useState<boolean>(false);
   const [copiedEmails, setCopiedEmails] = useState<boolean>(false);
   const [searchTerm, setSearchTerm] = useState<string>('');
+  const [phoneOverrides, setPhoneOverrides] = useState<Record<number, string>>({});
+  const [isEditingCurrentPhone, setIsEditingCurrentPhone] = useState<boolean>(false);
+  const [currentPhoneInput, setCurrentPhoneInput] = useState<string>('');
+  const [savingPhone, setSavingPhone] = useState<boolean>(false);
+  const [phoneError, setPhoneError] = useState<string | null>(null);
 
   // Auto-hide MobileBottomNav while modal is open
   useEffect(() => {
@@ -125,16 +140,28 @@ export const BulkWhatsAppModal: React.FC<BulkWhatsAppModalProps> = ({
       .filter(Boolean) as string[];
   }, [selectedStudents]);
 
+  const getEffectivePhone = (student?: FacultyActionItem | null): string => {
+    if (!student) return '';
+    const stId = student.student_id || student.id;
+    return phoneOverrides[stId] ?? student.phone_number ?? '';
+  };
+
+  useEffect(() => {
+    if (!currentStudent) return;
+    const eff = getEffectivePhone(currentStudent);
+    setCurrentPhoneInput(eff);
+    setIsEditingCurrentPhone(!isValidWhatsAppPhone(eff));
+    setPhoneError(null);
+  }, [currentStudent?.id, currentStudent?.student_id, currentIndex]);
+
   const allPhoneNumbersFormatted = useMemo(() => {
     return selectedStudents
       .map(s => {
-        const raw = (s.phone_number || '').replace(/\D/g, '');
-        if (raw.length === 10) return `91${raw}`;
-        if (raw.length > 10) return raw;
-        return null;
+        const digits = normalizeWhatsAppDigits(getEffectivePhone(s));
+        return digits.length >= 10 && digits.length <= 15 ? digits : null;
       })
       .filter(Boolean) as string[];
-  }, [selectedStudents]);
+  }, [selectedStudents, phoneOverrides]);
 
   // Filtered students for broadcast roster
   const filteredStudents = useMemo(() => {
@@ -149,23 +176,59 @@ export const BulkWhatsAppModal: React.FC<BulkWhatsAppModalProps> = ({
 
   if (!isOpen || typeof document === 'undefined') return null;
 
-  const handleSendCurrentAndNext = () => {
+  const persistBulkStudentPhone = async (student: FacultyActionItem, rawVal: string): Promise<string | null> => {
+    if (!isValidWhatsAppPhone(rawVal)) {
+      setPhoneError('Enter a valid 10-digit mobile number.');
+      return null;
+    }
+    const targetStudentId = student.student_id || student.id;
+    const e164 = formatE164Phone(rawVal);
+    setSavingPhone(true);
+    setPhoneError(null);
+    try {
+      await api.patch(`/students/${encodeURIComponent(String(targetStudentId))}`, {
+        phone_number: e164
+      });
+      setPhoneOverrides(prev => ({ ...prev, [targetStudentId]: e164 }));
+      setCurrentPhoneInput(e164);
+      setIsEditingCurrentPhone(false);
+      clearApiCache();
+      window.dispatchEvent(new CustomEvent('student_updated', {
+        detail: { id: targetStudentId, reg_no: student.reg_no, phone_number: e164 }
+      }));
+      onPhoneUpdated?.(targetStudentId, e164);
+      return e164;
+    } catch (err: any) {
+      const detail = err?.response?.data?.detail || 'Could not save mobile number.';
+      setPhoneError(typeof detail === 'string' ? detail : JSON.stringify(detail));
+      return null;
+    } finally {
+      setSavingPhone(false);
+    }
+  };
+
+  const handleSendCurrentAndNext = async () => {
     if (!currentStudent) return;
     triggerHaptic('success');
-    const rawPhone = (currentStudent.phone_number || '').replace(/\D/g, '');
-    const cleanPhone = rawPhone.length === 10 ? `91${rawPhone}` : rawPhone;
+    const effPhone = getEffectivePhone(currentStudent);
+    const candidatePhone = isEditingCurrentPhone ? currentPhoneInput : effPhone;
     const finalMsg = isEditingMessage && editedCustomMessage ? editedCustomMessage : formatMessageForStudent(currentStudent);
-    const encoded = encodeURIComponent(finalMsg);
+
+    if (!isValidWhatsAppPhone(candidatePhone)) {
+      setIsEditingCurrentPhone(true);
+      setPhoneError(`Please enter ${currentStudent.student_name}'s 10-digit mobile number first.`);
+      return;
+    }
+
+    // Open WhatsApp directly to student's number synchronously
+    window.open(buildWhatsAppDirectUrl(candidatePhone, finalMsg), '_blank', 'noopener,noreferrer');
+
+    if (isEditingCurrentPhone && formatE164Phone(candidatePhone) !== formatE164Phone(effPhone)) {
+      await persistBulkStudentPhone(currentStudent, candidatePhone);
+    }
 
     // Mark current as sent
     setSentStudentIds(prev => new Set(prev).add(currentStudent.id));
-
-    // Open WhatsApp
-    if (cleanPhone && cleanPhone.length >= 10) {
-      window.open(`https://wa.me/${cleanPhone}?text=${encoded}`, '_blank');
-    } else {
-      window.open(`https://wa.me/?text=${encoded}`, '_blank');
-    }
 
     // Auto-advance
     if (currentIndex < totalStudents - 1) {
@@ -176,18 +239,10 @@ export const BulkWhatsAppModal: React.FC<BulkWhatsAppModalProps> = ({
 
   const handleSendIndividualStudent = (student: FacultyActionItem) => {
     triggerHaptic('success');
-    const rawPhone = (student.phone_number || '').replace(/\D/g, '');
-    const cleanPhone = rawPhone.length === 10 ? `91${rawPhone}` : rawPhone;
+    const effPhone = getEffectivePhone(student);
     const finalMsg = formatMessageForStudent(student);
-    const encoded = encodeURIComponent(finalMsg);
-
     setSentStudentIds(prev => new Set(prev).add(student.id));
-
-    if (cleanPhone && cleanPhone.length >= 10) {
-      window.open(`https://wa.me/${cleanPhone}?text=${encoded}`, '_blank');
-    } else {
-      window.open(`https://wa.me/?text=${encoded}`, '_blank');
-    }
+    window.open(buildWhatsAppDirectUrl(effPhone, finalMsg), '_blank', 'noopener,noreferrer');
   };
 
   const handleSendEmailCurrent = () => {
@@ -295,7 +350,7 @@ Portal: https://leetcode.nandhaengg.org`;
       `"${s.department_code || ''}"`,
       `"${s.year_level || ''}"`,
       s.total_solved || 0,
-      `"${s.phone_number || ''}"`,
+      `"${getEffectivePhone(s)}"`,
       `"${s.assigned_faculty_name || 'Unassigned'}"`,
       sentStudentIds.has(s.id) ? '"Sent"' : '"Pending"'
     ]);
@@ -314,9 +369,8 @@ Portal: https://leetcode.nandhaengg.org`;
     ? editedCustomMessage
     : formatMessageForStudent(currentStudent);
 
-  const rawCurrentPhone = (currentStudent?.phone_number || '').replace(/\D/g, '');
-  const cleanCurrentPhone = rawCurrentPhone.length === 10 ? `91${rawCurrentPhone}` : rawCurrentPhone;
-  const hasValidPhone = cleanCurrentPhone && cleanCurrentPhone.length >= 10;
+  const effectiveCurrentPhone = getEffectivePhone(currentStudent);
+  const hasValidPhone = isValidWhatsAppPhone(effectiveCurrentPhone);
 
   return createPortal(
     <div
@@ -503,18 +557,63 @@ Portal: https://leetcode.nandhaengg.org`;
                       <p className="text-xs font-mono font-bold text-slate-500 truncate">
                         {currentStudent.reg_no} &bull; {currentStudent.department_code} &bull; {currentStudent.year_level}
                       </p>
-                      <div className="mt-1 space-y-0.5">
-                        <p className="text-[11.5px] font-bold text-slate-600 dark:text-slate-300 flex items-center gap-1.5 flex-wrap">
-                          <span>Phone:</span>
-                          <strong className="font-mono text-emerald-600 dark:text-emerald-400">
-                            {hasValidPhone ? `+${cleanCurrentPhone}` : (currentStudent.phone_number || 'No Phone on Record')}
-                          </strong>
-                          {!hasValidPhone && (
-                            <span className="text-[10px] text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 px-1.5 py-0.5 rounded border border-amber-200 font-medium">
-                              Share Sheet Fallback
-                            </span>
-                          )}
-                        </p>
+                      <div className="mt-1 space-y-1">
+                        {!isEditingCurrentPhone && hasValidPhone ? (
+                          <div className="text-[11.5px] font-bold text-slate-600 dark:text-slate-300 flex items-center gap-1.5 flex-wrap">
+                            <span>Phone:</span>
+                            <strong className="font-mono text-emerald-600 dark:text-emerald-400">
+                              {formatDisplayPhone(effectiveCurrentPhone)}
+                            </strong>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setCurrentPhoneInput(effectiveCurrentPhone);
+                                setPhoneError(null);
+                                setIsEditingCurrentPhone(true);
+                              }}
+                              className="text-[10px] font-bold text-slate-500 hover:text-emerald-600 underline cursor-pointer"
+                            >
+                              Edit
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="space-y-1">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <input
+                                type="tel"
+                                inputMode="tel"
+                                value={currentPhoneInput}
+                                onChange={(e) => {
+                                  setCurrentPhoneInput(e.target.value);
+                                  if (phoneError) setPhoneError(null);
+                                }}
+                                placeholder="+91 9876543210"
+                                className="h-7 px-2.5 rounded-lg border border-amber-300 dark:border-navy-700 bg-white dark:bg-navy-950 text-[11px] font-mono font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                              />
+                              <button
+                                type="button"
+                                disabled={savingPhone || !isValidWhatsAppPhone(currentPhoneInput)}
+                                onClick={() => currentStudent && persistBulkStudentPhone(currentStudent, currentPhoneInput)}
+                                className="h-7 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-[10.5px] font-black inline-flex items-center gap-1 cursor-pointer"
+                              >
+                                {savingPhone ? <Loader2 size={11} className="animate-spin" /> : <Save size={11} />}
+                                <span>Save</span>
+                              </button>
+                              {hasValidPhone && (
+                                <button
+                                  type="button"
+                                  onClick={() => { setIsEditingCurrentPhone(false); setPhoneError(null); }}
+                                  className="text-[10px] text-slate-500 hover:text-slate-800 cursor-pointer"
+                                >
+                                  Cancel
+                                </button>
+                              )}
+                            </div>
+                            {phoneError && (
+                              <p className="text-[10.5px] font-bold text-rose-600 dark:text-rose-400">{phoneError}</p>
+                            )}
+                          </div>
+                        )}
                         <p className="text-[11.5px] font-bold text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
                           <span>Email:</span>
                           <span className="font-mono text-indigo-600 dark:text-indigo-400 text-xs">
@@ -774,9 +873,9 @@ Portal: https://leetcode.nandhaengg.org`;
 
                   <div className="max-h-44 overflow-y-auto border border-slate-200 dark:border-navy-700 rounded-xl divide-y divide-slate-100 dark:divide-navy-800 custom-scrollbar">
                     {filteredStudents.map((s, idx) => {
-                      const rawPhone = (s.phone_number || '').replace(/\D/g, '');
-                      const cleanPhone = rawPhone.length === 10 ? `91${rawPhone}` : rawPhone;
-                      const hasPhone = cleanPhone && cleanPhone.length >= 10;
+                      const effPhone = getEffectivePhone(s);
+                      const cleanPhone = normalizeWhatsAppDigits(effPhone);
+                      const hasPhone = isValidWhatsAppPhone(effPhone);
                       const isSent = sentStudentIds.has(s.id);
 
                       return (

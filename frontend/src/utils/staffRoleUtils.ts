@@ -52,3 +52,27 @@ export function isRoleEligibleForMentees(role?: string, mentoringRole?: string):
 
   return false;
 }
+
+export function formatStaffName(rawName?: string, rawUsername?: string): string {
+  const name = (rawName || rawUsername || '').trim();
+  if (!name) return 'Staff Member';
+  // Insert space after dot if followed directly by an alphabet without space, e.g. "Dr.C.Siva" -> "Dr. C. Siva"
+  return name.replace(/\.([A-Za-z])/g, '. $1').replace(/\s+/g, ' ').trim();
+}
+
+export function getStaffInitials(name: string): string {
+  if (!name) return 'S';
+  const clean = name.replace(/^(Mr|Mrs|Ms|Dr|Prof)\.?\s*/i, '').trim();
+  const parts = clean.split(/[ ._\-]+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return (parts[0][0] + parts[1][0]).toUpperCase();
+  }
+  if (parts.length === 1 && parts[0].length >= 2) {
+    return parts[0].slice(0, 2).toUpperCase();
+  }
+  const allParts = name.split(/[ ._\-]+/).filter(Boolean);
+  if (allParts.length >= 2) {
+    return (allParts[0][0] + allParts[1][0]).toUpperCase();
+  }
+  return name.slice(0, 2).toUpperCase() || 'S';
+}

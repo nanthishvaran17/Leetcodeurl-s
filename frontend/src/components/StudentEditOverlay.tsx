@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { Edit3, X, CheckCircle, CheckCircle2, XCircle, Loader2, AlertTriangle, WifiOff, Save, Building2, User, Mail, Calendar, Plus, Trash2, ExternalLink, Trophy, RefreshCw, School, ChevronDown, ChevronUp } from 'lucide-react';
+import { Edit3, X, CheckCircle, CheckCircle2, XCircle, Loader2, AlertTriangle, WifiOff, Save, Building2, User, Mail, Phone, Calendar, Plus, Trash2, ExternalLink, Trophy, RefreshCw, School, ChevronDown, ChevronUp } from 'lucide-react';
+import { isValidWhatsAppPhone, formatE164Phone } from '../utils/phoneUtils';
 import { deriveStudentCollege } from '../utils/filterUtils';
 import api, { clearApiCache } from '../services/api';
 import { useQueryClient } from '@tanstack/react-query';
@@ -400,6 +401,7 @@ export const StudentEditOverlay: React.FC<StudentEditOverlayProps> = ({
   const [username, setUsername] = useState('');
   const [leetcodeUrl, setLeetcodeUrl] = useState('');
   const [email, setEmail] = useState('');
+  const [phoneNumber, setPhoneNumber] = useState('');
   const [institutionalEmail, setInstitutionalEmail] = useState('');
   const [emailStatus, setEmailStatus] = useState('');
   const [allocation, setAllocation] = useState('none');
@@ -467,6 +469,7 @@ export const StudentEditOverlay: React.FC<StudentEditOverlayProps> = ({
       initUrl = `https://leetcode.com/u/${initUser}/`;
     }
     const initEmail = stData.email || '';
+    const initPhone = stData.phone_number || '';
     const initInstEmail = stData.institutional_email || (initRegNo ? generateEmailFromRegNo(initRegNo) : '');
     const initEmailStatus = stData.email_status || 'pending';
     const initAlloc = stData.allocation || 'none';
@@ -519,6 +522,7 @@ export const StudentEditOverlay: React.FC<StudentEditOverlayProps> = ({
     setUsername(initUser);
     setLeetcodeUrl(initUrl);
     setEmail(initEmail);
+    setPhoneNumber(initPhone);
     setInstitutionalEmail(initInstEmail);
     setEmailStatus(initEmailStatus);
     setAllocation(initAlloc);
@@ -559,6 +563,7 @@ export const StudentEditOverlay: React.FC<StudentEditOverlayProps> = ({
       username: initUser,
       leetcodeUrl: initUrl,
       email: initEmail,
+      phoneNumber: initPhone,
       institutionalEmail: initInstEmail,
       allocation: initAlloc,
       accommodation: initAccomm,
@@ -612,6 +617,7 @@ export const StudentEditOverlay: React.FC<StudentEditOverlayProps> = ({
       username !== init.username ||
       leetcodeUrl !== init.leetcodeUrl ||
       email !== init.email ||
+      phoneNumber !== init.phoneNumber ||
       institutionalEmail !== init.institutionalEmail ||
       allocation !== init.allocation ||
       accommodation !== init.accommodation ||
@@ -619,7 +625,7 @@ export const StudentEditOverlay: React.FC<StudentEditOverlayProps> = ({
       twelfthCutoff !== init.twelfthCutoff ||
       JSON.stringify(secondaryAccounts) !== init.secondaryAccounts
     );
-  }, [name, regNo, deptId, yearLevel, section, username, leetcodeUrl, email, institutionalEmail, allocation, accommodation, gender, twelfthCutoff, secondaryAccounts]);
+  }, [name, regNo, college, deptId, yearLevel, section, username, leetcodeUrl, email, phoneNumber, institutionalEmail, allocation, accommodation, gender, twelfthCutoff, secondaryAccounts]);
 
 
   const handleAddSecondaryAccount = (e?: React.MouseEvent) => {
@@ -828,6 +834,11 @@ export const StudentEditOverlay: React.FC<StudentEditOverlayProps> = ({
       return;
     }
 
+    if (phoneNumber.trim() && !isValidWhatsAppPhone(phoneNumber.trim())) {
+      setErrorMessage('Please enter a valid 10-digit WhatsApp mobile number (e.g. +91 9876543210).');
+      return;
+    }
+
     setIsSaving(true);
     setErrorMessage(null);
 
@@ -849,6 +860,7 @@ export const StudentEditOverlay: React.FC<StudentEditOverlayProps> = ({
         username: username.trim(),
         leetcode_url: leetcodeUrl.trim(),
         email: email.trim() || undefined,
+        phone_number: phoneNumber.trim() ? formatE164Phone(phoneNumber.trim()) : '',
         institutional_email: institutionalEmail.trim() || undefined,
         allocation: allocation !== 'none' ? allocation : null,
         accommodation: accommodation,
@@ -1053,20 +1065,36 @@ export const StudentEditOverlay: React.FC<StudentEditOverlayProps> = ({
                 </div>
               </div>
 
-              <div className="space-y-1">
-                <label className="text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center justify-between">
-                  <span>Institutional Email <span className="text-rose-500">*</span></span>
-                  {emailStatus === 'generated' && <span className="text-[10px] text-emerald-500 font-bold">ASSIGNED</span>}
-                  {emailStatus === 'needs_verification' && <span className="text-[10px] text-amber-500 font-bold">NEEDS VERIFICATION</span>}
-                </label>
-                <div className="relative flex items-center">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-3.5">
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+                    <Phone className="w-3.5 h-3.5 text-emerald-500" />
+                    <span>WhatsApp / Mobile Number</span>
+                  </label>
                   <input
-                    type="email"
-                    value={institutionalEmail}
-                    readOnly
-                    placeholder="Auto-generated from Register Number"
-                    className="w-full max-w-full box-border h-11 sm:h-10 px-3.5 text-sm sm:text-xs font-mono bg-slate-50 dark:bg-navy-900/60 border border-slate-200 dark:border-navy-700 rounded-xl sm:rounded-2xl text-slate-700 dark:text-slate-300 font-bold outline-none shadow-xs cursor-not-allowed"
+                    type="tel"
+                    inputMode="tel"
+                    value={phoneNumber}
+                    onChange={(e) => { setPhoneNumber(e.target.value); hasUserEditedRef.current = true; }}
+                    placeholder="+91 9876543210"
+                    className="w-full max-w-full box-border h-11 sm:h-10 px-3.5 text-sm sm:text-xs font-mono bg-white dark:bg-navy-950 border border-slate-200 dark:border-navy-700 rounded-xl sm:rounded-2xl text-slate-900 dark:text-white font-bold outline-none focus:ring-2 focus:ring-emerald-500 transition-all shadow-xs"
                   />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center justify-between">
+                    <span>Institutional Email <span className="text-rose-500">*</span></span>
+                    {emailStatus === 'generated' && <span className="text-[10px] text-emerald-500 font-bold">ASSIGNED</span>}
+                    {emailStatus === 'needs_verification' && <span className="text-[10px] text-amber-500 font-bold">NEEDS VERIFICATION</span>}
+                  </label>
+                  <div className="relative flex items-center">
+                    <input
+                      type="email"
+                      value={institutionalEmail}
+                      readOnly
+                      placeholder="Auto-generated from Register Number"
+                      className="w-full max-w-full box-border h-11 sm:h-10 px-3.5 text-sm sm:text-xs font-mono bg-slate-50 dark:bg-navy-900/60 border border-slate-200 dark:border-navy-700 rounded-xl sm:rounded-2xl text-slate-700 dark:text-slate-300 font-bold outline-none shadow-xs cursor-not-allowed"
+                    />
+                  </div>
                 </div>
               </div>
 

@@ -56,15 +56,17 @@ export const FailedSyncModal: React.FC<FailedSyncModalProps> = ({ isOpen, onClos
   }, [isOpen]);
 
   const handleRetryStudent = async (studentId: number) => {
+    const targetSt = failedStudents.find(s => s.student_id === studentId);
+    const stLabel = targetSt ? `${targetSt.name} (${targetSt.reg_no})` : `student #${studentId}`;
     setRetryingId(studentId);
-    notify.info('Retrying Sync', `Re-evaluating student #${studentId}...`, { category: 'SYNC RETRY' });
+    notify.info('Retrying Sync', `Re-evaluating ${stLabel}...`, { category: 'SYNC RETRY' });
     try {
       await api.post(`/sync/student/${studentId}`);
-      notify.success('Sync Retry Succeeded', 'Student profile statistics updated.', { category: 'SYNC RETRY' });
+      notify.success('Sync Retry Succeeded', `${stLabel} profile statistics updated.`, { category: 'SYNC RETRY' });
       await fetchFailedStudents();
     } catch (err) {
       console.error("Retry failed", err);
-      notify.error('Retry Failed', "Failed to sync student. Please check username / link.", { category: 'SYNC RETRY' });
+      notify.error('Retry Failed', `Failed to sync ${stLabel}. Please check username / link.`, { category: 'SYNC RETRY' });
     } finally {
       setRetryingId(null);
     }

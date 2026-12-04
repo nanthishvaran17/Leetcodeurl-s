@@ -583,7 +583,9 @@ const LeaderboardTableComponent: React.FC<LeaderboardTableProps> = ({
             total_solved: res.data.total_solved ?? res.data.stats.total_solved,
           } as any);
         }
-        notify.success('Profile Synced', res.data?.message || 'Student profile refreshed!', { category: 'SYNC ENGINE' });
+        const matchedStudent = students.find((s: any) => String(s.id) === idStr);
+        const studentLabel = matchedStudent?.name ? `${matchedStudent.name}${matchedStudent.reg_no ? ` (${matchedStudent.reg_no})` : ''}` : 'Student';
+        notify.success('Profile Synced', res.data?.message || `${studentLabel} profile refreshed!`, { category: 'SYNC ENGINE' });
         queryClient.invalidateQueries();
       }
     } catch (err: any) {

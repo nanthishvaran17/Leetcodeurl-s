@@ -195,10 +195,12 @@ export interface FacultyActionKPIs {
   completed_count: number;
   resolved_count: number;
   total_actions: number;
+  distinct_students?: number;
   overdue_count: number;
   escalated_count: number;
   immediate_attention_count: number;
-  subtitle: string;
+  staff_options?: string[];
+  subtitle?: string;
 }
 
 export interface FacultyActionItem {
@@ -235,6 +237,7 @@ export interface FacultyActionItem {
   hard_solved?: number;
   current_rating: number;
   contests_attended: number;
+  max_streak?: number;
   last_active_days_ago: number;
   phone_number?: string;
 }
@@ -247,6 +250,7 @@ export interface ActionTimelineEvent {
   new_value: string | null;
   reason: string | null;
   timestamp: string;
+  created_at?: string;
 }
 
 export interface UpdateActionPayload {
@@ -257,11 +261,12 @@ export interface UpdateActionPayload {
   evidence_remarks?: string;
   follow_up_date?: string;
   next_review_date?: string;
+  user_name?: string;
   updated_by_name?: string;
   reason?: string;
 }
 
-export const getFacultyActionKPIs = async (params?: { dept_id?: number; department_id?: number; year_level?: string; search?: string }): Promise<FacultyActionKPIs> => {
+export const getFacultyActionKPIs = async (params?: { dept_id?: number; department_id?: number; year_level?: string; search?: string; assigned_faculty?: string }): Promise<FacultyActionKPIs> => {
   const response = await api.get('/intelligence/faculty/actions/kpis', { params });
   return response.data;
 };
@@ -273,12 +278,14 @@ export const getFacultyActionsList = async (params: {
   department_id?: number;
   year_level?: string;
   search?: string;
+  assigned_faculty?: string;
   sort_by?: string;
   sort_dir?: string;
   page?: number;
   page_size?: number;
   is_overdue?: boolean;
   is_escalated?: boolean;
+  open_only?: boolean;
 }): Promise<{ items: FacultyActionItem[]; total: number; total_count: number; filtered_count: number; total_pages: number; page: number; page_size: number }> => {
   const response = await api.get('/intelligence/faculty/actions', { params });
   return response.data;
@@ -293,7 +300,13 @@ export const updateFacultyAction = async (
   actionId: number,
   payload: UpdateActionPayload
 ): Promise<{ status: string; message: string }> => {
-  const response = await api.put(`/intelligence/faculty/actions/${actionId}`, payload);
+  const cleanPayload: UpdateActionPayload = {
+    ...payload,
+    user_name: payload.user_name || payload.updated_by_name,
+    follow_up_date: payload.follow_up_date?.trim() ? payload.follow_up_date.trim().slice(0, 10) : undefined,
+    next_review_date: payload.next_review_date?.trim() ? payload.next_review_date.trim().slice(0, 10) : undefined,
+  };
+  const response = await api.put(`/intelligence/faculty/actions/${actionId}`, cleanPayload);
   return response.data;
 };
 
@@ -303,7 +316,9 @@ export const assignFacultyAction = async (
   updatedByName?: string
 ): Promise<{ status: string; message: string }> => {
   const response = await api.post(`/intelligence/faculty/actions/${actionId}/assign`, {
+    assigned_faculty_name: facultyName,
     faculty_name: facultyName,
+    user_name: updatedByName,
     updated_by_name: updatedByName,
   });
   return response.data;
@@ -318,6 +333,7 @@ export const updateActionStatus = async (
   const response = await api.post(`/intelligence/faculty/actions/${actionId}/status`, {
     status,
     reason,
+    user_name: updatedByName,
     updated_by_name: updatedByName,
   });
   return response.data;
@@ -332,6 +348,7 @@ export const scheduleActionFollowUp = async (
   const response = await api.post(`/intelligence/faculty/actions/${actionId}/follow-up`, {
     follow_up_date: followUpDate,
     next_review_date: nextReviewDate,
+    user_name: updatedByName,
     updated_by_name: updatedByName,
   });
   return response.data;
@@ -346,6 +363,7 @@ export const escalateAction = async (
   const response = await api.post(`/intelligence/faculty/actions/${actionId}/escalate`, {
     escalated_to: escalatedTo,
     reason,
+    user_name: updatedByName,
     updated_by_name: updatedByName,
   });
   return response.data;

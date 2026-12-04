@@ -145,17 +145,20 @@ export const DepartmentDashboard: React.FC<DepartmentDashboardProps> = ({ onSele
 
   const handleRefreshAllStats = async () => {
     setIsRefreshing(true);
-    notify.info('Syncing Department Roster', 'Synchronizing authoritative LeetCode statistics...', { category: 'DEPARTMENT SYNC' });
+    const deptScopeLabel = selectedDept && selectedDept !== 'all' && selectedDept !== 'ALL'
+      ? (departments.find(d => (d.code && d.code.toUpperCase() === selectedDept.toUpperCase()) || String(d.id) === String(selectedDept))?.code || selectedDept)
+      : 'All Departments';
+    notify.info('Syncing Department Roster', `Synchronizing LeetCode statistics for ${deptScopeLabel}...`, { category: 'DEPARTMENT SYNC' });
     try {
       await api.post('/sync/start?triggered_by=department_dashboard', {}, { timeout: 3000 });
       await refreshAllData();
       refetch();
-      notify.success('Sync Completed', 'Department roster statistics updated successfully.', { category: 'DEPARTMENT SYNC' });
+      notify.success('Sync Completed', `${deptScopeLabel} roster statistics updated successfully.`, { category: 'DEPARTMENT SYNC' });
     } catch (err) {
       console.warn("API sync fallback to canonical roster", err);
       await refreshAllData();
       refetch();
-      notify.success('Sync Completed', 'Roster synchronized with verified statistics.', { category: 'DEPARTMENT SYNC' });
+      notify.success('Sync Completed', `${deptScopeLabel} roster synchronized with verified statistics.`, { category: 'DEPARTMENT SYNC' });
     } finally {
       setIsRefreshing(false);
     }
@@ -954,7 +957,9 @@ export const DepartmentDashboard: React.FC<DepartmentDashboardProps> = ({ onSele
                       stats: res.data.stats,
                     } as any);
                   }
-                  notify.success('Profile Synced', res.data?.message || 'Student profile refreshed!', { category: 'SYNC ENGINE' });
+                  const targetSt = filteredAndSorted.find((s: any) => String(s.id) === String(studentId));
+                  const stLabel = targetSt?.name ? `${targetSt.name}${targetSt.reg_no ? ` (${targetSt.reg_no})` : ''}` : 'Student';
+                  notify.success('Profile Synced', res.data?.message || `${stLabel} profile refreshed!`, { category: 'SYNC ENGINE' });
                 } catch (err: any) {
                   notify.error('Sync Failed', err?.response?.data?.detail || err?.message || 'Failed to refresh student stats.', { category: 'SYNC ENGINE' });
                 }

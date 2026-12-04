@@ -62,25 +62,42 @@ export interface DeptBenchmark {
   health_status?: string;
 }
 
+export interface DepartmentStaffStudent {
+  id: number;
+  reg_no: string;
+  name: string;
+  year_level: string;
+  leetcode_username?: string | null;
+  total_solved: number;
+  easy_solved?: number;
+  medium_solved?: number;
+  hard_solved?: number;
+  contest_rating?: number;
+  contest_attended?: boolean;
+  contest_solved?: number | null;
+  risk_level?: 'LOW' | 'MODERATE' | 'HIGH' | 'CRITICAL' | string | null;
+  last_updated?: string | null;
+}
+
 export interface DepartmentStaffItem {
   id: number;
   name: string;
   username: string;
   email: string;
+  role?: string;
   assigned_count: number;
   active_students: number;
+  inactive_students?: number;
   completed_students: number;
   completion_rate: number;
+  target_10_rate?: number;
   total_solved: number;
   avg_solved: number;
-  students?: Array<{
-    id: number;
-    reg_no: string;
-    name: string;
-    year_level: string;
-    total_solved: number;
-    contest_rating?: number;
-  }>;
+  sunday_contest_attended?: number;
+  sunday_contest_turnout_pct?: number;
+  sunday_contest_session_name?: string | null;
+  at_risk_count?: number;
+  students?: DepartmentStaffStudent[];
 }
 
 export interface DepartmentIntelligenceDetails {
@@ -89,7 +106,14 @@ export interface DepartmentIntelligenceDetails {
     name: string;
     code: string;
     total_students: number;
+    active_count?: number;
+    avg_solved?: number;
+    completion_rate?: number;
+    health_status?: string;
+    rank?: number | null;
+    total_departments?: number;
     total_staff: number;
+    sunday_contest_session_name?: string | null;
   };
   hod?: {
     id: number | null;

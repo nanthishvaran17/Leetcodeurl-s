@@ -2,8 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { SwipeHandle } from '../SwipeHandle';
 import { StaffRecord, StudentRecord, getCommandCenterStudents } from '../../services/commandCenterService';
-import { Users, X, Code, CheckCircle, Clock, Calendar, Mail, Briefcase, Activity, RefreshCw, Gauge, Trophy, Target, Eye, Shield, Building2, Copy, Check } from 'lucide-react';
-import { isRoleEligibleForMentees } from '../../utils/staffRoleUtils';
+import { Users, X, Code, CheckCircle, Clock, Calendar, Mail, Briefcase, Activity, RefreshCw, Gauge, Trophy, Eye, Shield, Building2, Copy, Check, Phone, Edit2 } from 'lucide-react';
+import { isRoleEligibleForMentees, formatStaffName, getStaffInitials } from '../../utils/staffRoleUtils';
+import { formatDisplayPhone, formatE164Phone } from '../../utils/phoneUtils';
 import { copyToClipboard } from '../../utils/clipboard';
 import { useEscapeKey } from '../../hooks/useEscapeKey';
 import { useScrollLock } from '../../hooks/useScrollLock';
@@ -13,15 +14,54 @@ interface StaffDetailDrawerProps {
   studentList: StudentRecord[];
   onClose: () => void;
   onManageAllocation: () => void;
+  onEditStaff?: () => void;
   onSelectStudent?: (student: StudentRecord) => void;
   onFilterDashboard?: (staffId: number) => void;
 }
+
+const formatDrawerDate = (raw?: string | null, includeTime = false): string | null => {
+  if (!raw) return null;
+  const parsed = new Date(raw);
+  if (Number.isNaN(parsed.getTime())) return String(raw);
+  return parsed.toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    ...(includeTime ? { hour: 'numeric', minute: '2-digit' } : {})
+  });
+};
+
+const resolveStaffDepartments = (staff: any): string[] => {
+  if (!staff) return ['INSTITUTIONAL'];
+  if (Array.isArray(staff.departments) && staff.departments.length > 0) {
+    return staff.departments.filter(Boolean);
+  }
+  if (staff.department && (staff.department.includes('/') || staff.department.includes(','))) {
+    const parts = staff.department.split(/[/,]/).map((s: string) => s.trim()).filter(Boolean);
+    if (parts.length > 0) return parts;
+  }
+  if (staff.department) return [staff.department];
+  if (staff.department_code) return [staff.department_code];
+  return ['INSTITUTIONAL'];
+};
+
+const getRoleScopeSubtitle = (role?: string): string => {
+  const r = (role || '').trim().toUpperCase();
+  if (r.includes('HOD')) return 'Department-Level Academic Oversight';
+  if (r.includes('PLACEMENT')) return 'Institution-wide Placement & Recruitment Oversight';
+  if (r.includes('STUDENT')) return 'Student Cohort Coordination & Mentorship';
+  if (r.includes('PRINCIPAL')) return 'Head of Institution & Governance';
+  if (r.includes('MANAGEMENT')) return 'Institutional Executive Governance';
+  if (r.includes('SUPER')) return 'Full System Control & Root Access';
+  return 'Institutional System Administration';
+};
 
 export const StaffDetailDrawer: React.FC<StaffDetailDrawerProps> = ({ 
   staff, 
   studentList, 
   onClose, 
   onManageAllocation,
+  onEditStaff,
   onSelectStudent,
   onFilterDashboard
 }) => {
@@ -49,7 +89,10 @@ export const StaffDetailDrawer: React.FC<StaffDetailDrawerProps> = ({
     let isMounted = true;
     async function loadStaffMentees() {
       if (!staff || !isMenteeEligible) {
-        if (isMounted) setLoadingMentees(false);
+        if (isMounted) {
+          setMentees([]);
+          setLoadingMentees(false);
+        }
         return;
       }
       setLoadingMentees(true);
@@ -79,6 +122,16 @@ export const StaffDetailDrawer: React.FC<StaffDetailDrawerProps> = ({
   }, [staff?.id, studentList, isMenteeEligible]);
 
   if (!staff || typeof document === 'undefined') return null;
+
+  const staffAny = staff as any;
+  const displayName = formatStaffName(staff.full_name, staff.username);
+  const initials = getStaffInitials(displayName);
+  const resolvedDepts = resolveStaffDepartments(staffAny);
+  const scopeLabel = resolvedDepts.join(' / ');
+  const isInstitutionalScope = scopeLabel === 'INSTITUTIONAL';
+  const lastActiveDisplay = staff.last_active || formatDrawerDate(staffAny.last_login, true) || 'Never logged in';
+  const accountCreatedDisplay = staff.joined_date || formatDrawerDate(staffAny.created_at, false) || 'Not recorded';
+  const phoneDisplay = formatDisplayPhone(staffAny.phone_number);
 
   const assignedCount = loadingMentees ? (staff.assigned_count || mentees.length) : mentees.length;
   const activeCount = loadingMentees ? (staff.active_count ?? mentees.filter(m => (m.total_solved || 0) > 0 || m.is_active).length) : mentees.filter(m => (m.total_solved || 0) > 0 || m.is_active).length;
@@ -141,8 +194,8 @@ export const StaffDetailDrawer: React.FC<StaffDetailDrawerProps> = ({
                   className="w-20 h-20 rounded-2xl object-cover border-2 border-white/40 shadow-2xl"
                 />
               ) : (
-                <div className="w-20 h-20 rounded-2xl bg-white/15 backdrop-blur-md text-white font-black flex items-center justify-center text-3xl shadow-2xl border border-white/20">
-                  {staff.username ? staff.username.charAt(0).toUpperCase() : 'S'}
+                <div className="w-20 h-20 rounded-2xl bg-white/15 backdrop-blur-md text-white font-black flex items-center justify-center text-2xl tracking-wider shadow-2xl border border-white/20">
+                  {initials}
                 </div>
               )}
               {staff.is_active && (
@@ -152,17 +205,17 @@ export const StaffDetailDrawer: React.FC<StaffDetailDrawerProps> = ({
 
             <div className="min-w-0 flex-1 pb-1">
               {/* Full name (large) with Copy button */}
-              <div className="flex items-center gap-2">
-                <div className="text-xl font-black text-white leading-tight truncate select-text" title={staff.full_name || staff.username}>
-                  {staff.full_name || staff.username}
+              <div className="flex items-start gap-2">
+                <div className="text-lg sm:text-xl font-black text-white leading-snug break-words select-text" title={displayName}>
+                  {displayName}
                 </div>
                 <button
                   type="button"
-                  onClick={() => handleCopyStaffName(staff.full_name || staff.username)}
-                  className="p-1 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-all cursor-pointer inline-flex items-center shrink-0 active:scale-95"
+                  onClick={() => handleCopyStaffName(displayName)}
+                  className="p-1 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-all cursor-pointer inline-flex items-center shrink-0 active:scale-95 mt-0.5"
                   title="Copy Staff Name"
                 >
-                  {copiedStaffName === (staff.full_name || staff.username) ? (
+                  {copiedStaffName === displayName ? (
                     <Check className="w-3.5 h-3.5 text-emerald-400" />
                   ) : (
                     <Copy className="w-3.5 h-3.5" />
@@ -170,37 +223,24 @@ export const StaffDetailDrawer: React.FC<StaffDetailDrawerProps> = ({
                 </button>
               </div>
               {/* Username */}
-              <div className="text-xs text-slate-300 font-mono truncate mt-0.5 select-text" title={staff.username}>
+              <div className="text-xs text-slate-300 font-mono break-all mt-0.5 select-text" title={staff.username}>
                 @{staff.username}
               </div>
               {/* Email */}
-              <p className="text-[11px] text-slate-400 font-medium flex items-center gap-1 mt-1 truncate" title={staff.email}>
-                <Mail size={11} className="text-brand-400 shrink-0" />
-                <span className="truncate">{staff.email}</span>
+              <p className="text-[11px] text-slate-400 font-medium flex items-start gap-1.5 mt-1" title={staff.email}>
+                <Mail size={11} className="text-brand-400 shrink-0 mt-0.5" />
+                <span className="break-all leading-snug">{staff.email}</span>
               </p>
               {/* Badges row */}
               <div className="flex items-center gap-2 mt-2.5 flex-wrap">
                 <span className="px-2.5 py-0.5 rounded-full bg-white/10 text-slate-200 text-[10px] font-bold border border-white/15">
                   {staff.role || 'Staff Mentor'}
                 </span>
-                {(() => {
-                  const sAny = staff as any;
-                  let depts: string[] = [];
-                  if (Array.isArray(sAny.departments) && sAny.departments.length > 0) {
-                    depts = sAny.departments;
-                  } else if (sAny.department && (sAny.department.includes('/') || sAny.department.includes(','))) {
-                    depts = sAny.department.split(/[/,]/).map((s: string) => s.trim()).filter(Boolean);
-                  } else if (sAny.department || staff.department_code) {
-                    depts = [sAny.department || staff.department_code];
-                  } else {
-                    depts = ['FACULTY'];
-                  }
-                  return depts.map((d: string, i: number) => (
-                    <span key={i} className="px-2.5 py-0.5 rounded-full bg-brand-500/25 text-brand-200 text-[10px] font-bold border border-brand-400/30 uppercase">
-                      {d}
-                    </span>
-                  ));
-                })()}
+                {resolvedDepts.map((d: string, i: number) => (
+                  <span key={i} className="px-2.5 py-0.5 rounded-full bg-brand-500/25 text-brand-200 text-[10px] font-bold border border-brand-400/30 uppercase">
+                    {d}
+                  </span>
+                ))}
                 {staff.is_active ? (
                   <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[10px] font-bold flex items-center gap-1">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" /> Active Status
@@ -225,7 +265,7 @@ export const StaffDetailDrawer: React.FC<StaffDetailDrawerProps> = ({
                   Mentorship Performance Summary
                 </span>
                 <span className="text-[11px] text-slate-500 font-semibold">
-                  Scope: {staff.department_code || 'Dept'}
+                  Scope: {scopeLabel}
                 </span>
               </h4>
               <div className="grid grid-cols-2 sm:grid-cols-2 gap-3">
@@ -319,21 +359,11 @@ export const StaffDetailDrawer: React.FC<StaffDetailDrawerProps> = ({
                 <div className="bg-white dark:bg-navy-900 p-4 rounded-2xl border border-slate-200 dark:border-navy-800 shadow-sm relative overflow-hidden">
                   <Building2 className="absolute -right-2 -top-2 text-purple-50 dark:text-navy-800" size={58} />
                   <div className="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider mb-1">Assigned Role</div>
-                  <div className="text-lg font-black text-slate-900 dark:text-white truncate">
+                  <div className="text-lg font-black text-slate-900 dark:text-white break-words">
                     {staff.role || 'Executive'}
                   </div>
                   <div className="mt-2 text-[10.5px] font-bold text-purple-700 dark:text-purple-300">
-                    {staff.role === 'Department HOD'
-                      ? 'Department-Level Academic Oversight'
-                      : staff.role === 'Placement Coordinator'
-                      ? 'Institution-wide Placement & Recruitment Oversight'
-                      : staff.role === 'Student Coordinator'
-                      ? 'Student Cohort Coordination & Mentorship'
-                      : staff.role === 'Principal'
-                      ? 'Head of Institution & Governance'
-                      : staff.role === 'Management'
-                      ? 'Institutional Executive Governance'
-                      : 'Institutional System Administration'}
+                    {getRoleScopeSubtitle(staff.role)}
                   </div>
                 </div>
 
@@ -341,11 +371,11 @@ export const StaffDetailDrawer: React.FC<StaffDetailDrawerProps> = ({
                 <div className="bg-white dark:bg-navy-900 p-4 rounded-2xl border border-slate-200 dark:border-navy-800 shadow-sm relative overflow-hidden">
                   <Shield className="absolute -right-2 -top-2 text-indigo-50 dark:text-navy-800" size={58} />
                   <div className="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider mb-1">Administrative Scope</div>
-                  <div className="text-lg font-black text-indigo-600 dark:text-indigo-400 truncate">
-                    {staff.department_code || 'INSTITUTIONAL'}
+                  <div className="text-lg font-black text-indigo-600 dark:text-indigo-400 break-words">
+                    {scopeLabel}
                   </div>
                   <div className="mt-2 text-[10.5px] font-bold text-slate-500">
-                    Executive / Leadership Portfolio
+                    {isInstitutionalScope ? 'Executive / Leadership Portfolio' : 'Departmental Academic Portfolio'}
                   </div>
                 </div>
               </div>
@@ -357,25 +387,41 @@ export const StaffDetailDrawer: React.FC<StaffDetailDrawerProps> = ({
             <h4 className="font-display text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
               <Code size={15} className="text-brand-500" /> Activity & Verification Meta
             </h4>
-            <div className="grid grid-cols-2 gap-3 bg-white dark:bg-navy-900 p-4 rounded-2xl border border-slate-200 dark:border-navy-800 shadow-sm">
-              <div className="flex items-center gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-white dark:bg-navy-900 p-4 rounded-2xl border border-slate-200 dark:border-navy-800 shadow-sm">
+              <div className="flex items-center gap-3 min-w-0">
                 <div className="w-10 h-10 rounded-2xl bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-300 flex items-center justify-center shrink-0 border border-purple-200 dark:border-purple-800">
                   <Clock size={16} />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <div className="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase">Staff Last Active</div>
-                  <div className="text-xs font-extrabold text-slate-900 dark:text-white">{staff.last_active || 'N/A'}</div>
+                  <div className="text-xs font-extrabold text-slate-900 dark:text-white break-words">{lastActiveDisplay}</div>
                 </div>
               </div>
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-3 min-w-0">
                 <div className="w-10 h-10 rounded-2xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-300 flex items-center justify-center shrink-0 border border-amber-200 dark:border-amber-800">
                   <Calendar size={16} />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <div className="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase">Account Created</div>
-                  <div className="text-xs font-extrabold text-slate-900 dark:text-white">{staff.joined_date || 'N/A'}</div>
+                  <div className="text-xs font-extrabold text-slate-900 dark:text-white break-words">{accountCreatedDisplay}</div>
                 </div>
               </div>
+              {phoneDisplay && (
+                <div className="flex items-center gap-3 min-w-0 sm:col-span-2 pt-2 border-t border-slate-100 dark:border-navy-800">
+                  <div className="w-10 h-10 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-300 flex items-center justify-center shrink-0 border border-emerald-200 dark:border-emerald-800">
+                    <Phone size={16} />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase">Direct Contact</div>
+                    <a
+                      href={`tel:${formatE164Phone(staffAny.phone_number)}`}
+                      className="text-xs font-extrabold text-emerald-700 dark:text-emerald-300 hover:underline"
+                    >
+                      {phoneDisplay}
+                    </a>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 
@@ -657,7 +703,7 @@ export const StaffDetailDrawer: React.FC<StaffDetailDrawerProps> = ({
             </button>
 
             {/* Primary Action Buttons */}
-            <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto">
+            <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
               {onFilterDashboard && (
                 <button
                   type="button"
@@ -665,7 +711,7 @@ export const StaffDetailDrawer: React.FC<StaffDetailDrawerProps> = ({
                     onFilterDashboard(staff.id);
                     onClose();
                   }}
-                  className="w-full sm:w-auto px-4 py-2.5 bg-brand-50 hover:bg-brand-100 dark:bg-brand-950/80 active:bg-brand-100 text-brand-700 dark:text-brand-300 border border-brand-200 dark:border-brand-800 rounded-xl text-xs font-black transition cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs active:scale-98 touch-manipulation"
+                  className="flex-1 sm:flex-initial px-4 py-2.5 bg-brand-50 hover:bg-brand-100 dark:bg-brand-950/80 active:bg-brand-100 text-brand-700 dark:text-brand-300 border border-brand-200 dark:border-brand-800 rounded-xl text-xs font-black transition cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs active:scale-98 touch-manipulation"
                 >
                   <Eye size={14} className="text-brand-600 dark:text-brand-400" />
                   <span>Filter Dashboard</span>
@@ -675,10 +721,20 @@ export const StaffDetailDrawer: React.FC<StaffDetailDrawerProps> = ({
                 <button 
                   type="button"
                   onClick={onManageAllocation}
-                  className="w-full sm:w-auto px-5 py-2.5 bg-brand-600 hover:bg-brand-700 active:bg-brand-800 text-white rounded-xl text-xs font-extrabold transition shadow-lg shadow-brand-600/25 cursor-pointer flex items-center justify-center gap-1.5 active:scale-98 touch-manipulation"
+                  className="flex-1 sm:flex-initial px-5 py-2.5 bg-brand-600 hover:bg-brand-700 active:bg-brand-800 text-white rounded-xl text-xs font-extrabold transition shadow-lg shadow-brand-600/25 cursor-pointer flex items-center justify-center gap-1.5 active:scale-98 touch-manipulation"
                 >
                   <Users size={14} />
                   <span>Manage Allocation</span>
+                </button>
+              )}
+              {!isMenteeEligible && onEditStaff && (
+                <button
+                  type="button"
+                  onClick={onEditStaff}
+                  className="flex-1 sm:flex-initial px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white rounded-xl text-xs font-extrabold transition shadow-lg shadow-indigo-600/25 cursor-pointer flex items-center justify-center gap-1.5 active:scale-98 touch-manipulation"
+                >
+                  <Edit2 size={14} />
+                  <span>Edit Account &amp; Scope</span>
                 </button>
               )}
             </div>
@@ -707,8 +763,8 @@ export const StaffDetailDrawer: React.FC<StaffDetailDrawerProps> = ({
           >
             <div className="w-full flex items-center justify-between pb-2 border-b border-slate-800">
               <div className="min-w-0 flex-1 pr-2">
-                <h4 className="text-sm font-black text-white truncate">{staff.full_name || staff.username}</h4>
-                <p className="text-[10px] text-slate-400 font-mono">{staff.department_code || 'STAFF'} • {staff.role || 'Faculty'}</p>
+                <h4 className="text-sm font-black text-white truncate">{displayName}</h4>
+                <p className="text-[10px] text-slate-400 font-mono">{scopeLabel} • {staff.role || 'Faculty'}</p>
               </div>
               <button
                 type="button"

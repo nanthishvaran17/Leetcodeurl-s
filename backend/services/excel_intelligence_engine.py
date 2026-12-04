@@ -30,6 +30,11 @@ CANONICAL_FIELDS = {
         "required": True,
         "synonyms": ["email", "mail_id", "email_id", "email_address", "institutional_email", "college_email", "mail"]
     },
+    "phone_number": {
+        "label": "MOBILE / WHATSAPP NUMBER",
+        "required": False,
+        "synonyms": ["phone_number", "phone", "mobile", "mobile_number", "mobile_no", "phone_no", "whatsapp", "whatsapp_number", "whatsapp_no", "contact", "contact_number", "contact_no", "student_mobile", "student_phone"]
+    },
     "leetcode_url": {
         "label": "PRIMARY LEETCODE LINK",
         "required": True,
