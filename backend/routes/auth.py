@@ -1904,7 +1904,7 @@ def _resolve_and_verify_dob(clean_ident: str, dob_clean: str, db: Session):
 
     # 3. Check or record Date of Birth
     is_admin_or_privileged = (
-        (user and str(getattr(user, "role", "") or "").lower() in ("admin", "superadmin", "faculty", "staff", "hod", "principal"))
+        (user is not None and str(getattr(user, "role", "") or "").strip().lower() != "student")
         or clean_ident in ("admin", "nanthishvaran17", "nanthishvaran17@gmail.com")
     )
 

@@ -1882,7 +1882,7 @@ def update_student(
     from backend.cache import cache
     cache.invalidate_tag("students")
     cache.invalidate_tag("leaderboard")
-    from backend.services.connection_manager import connection_manager
+    from backend.websocket_manager import connection_manager
     connection_manager.broadcast_sync({
         'type': 'STUDENT_UPDATED',
         'student_id': student.id,

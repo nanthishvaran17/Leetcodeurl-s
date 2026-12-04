@@ -1585,6 +1585,11 @@ def preview_batch_delete(
     current_user=Depends(require_security_access(resource_name="Preview Batch Delete", required_roles=["admin", "super admin", "hod"]))
 ):
     role = (getattr(current_user, "role", "") or "").strip().lower()
+    if not req.soft_delete and role not in ["admin", "administrator", "super admin", "super_admin"]:
+        raise HTTPException(
+            status_code=403,
+            detail="Access restricted: Only Administrators can permanently delete student records. Use soft delete (Recycle Bin) instead."
+        )
     if role == "hod" and getattr(current_user, "department_id", None):
         req.department_id = current_user.department_id
 
@@ -1652,6 +1657,11 @@ def delete_students_by_dept_year(
     current_user=Depends(require_security_access(resource_name="Delete Students by Dept and Year", required_roles=["admin", "super admin", "hod"]))
 ):
     role = (getattr(current_user, "role", "") or "").strip().lower()
+    if not req.soft_delete and role not in ["admin", "administrator", "super admin", "super_admin"]:
+        raise HTTPException(
+            status_code=403,
+            detail="Access restricted: Only Administrators can permanently delete student records. Use soft delete (Recycle Bin) instead."
+        )
     if role == "hod" and getattr(current_user, "department_id", None):
         req.department_id = current_user.department_id
 
@@ -2211,6 +2221,13 @@ def delete_student(
         raise HTTPException(status_code=404, detail="Student record not found.")
 
     require_staff_student_access(db, current_user, student.id)  # type: ignore
+    if not soft_delete:
+        role_clean = (getattr(current_user, "role", "") or "").strip().lower()
+        if role_clean not in ["admin", "administrator", "super admin", "super_admin"]:
+            raise HTTPException(
+                status_code=403,
+                detail="Access restricted: Only Administrators can permanently delete student records."
+            )
     student_id = student.id  # type: ignore
 
     reg_no = student.reg_no
@@ -2476,6 +2493,13 @@ async def refresh_single_student(
         raise HTTPException(status_code=404, detail="Student record not found.")
 
     require_staff_student_access(db, current_user, student.id)  # type: ignore
+    if not soft_delete:
+        role_clean = (getattr(current_user, "role", "") or "").strip().lower()
+        if role_clean not in ["admin", "administrator", "super admin", "super_admin"]:
+            raise HTTPException(
+                status_code=403,
+                detail="Access restricted: Only Administrators can permanently delete student records."
+            )
     student_id = student.id  # type: ignore
 
     try:

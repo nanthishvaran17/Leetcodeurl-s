@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { SwipeHandle } from '../SwipeHandle';
 import { StaffRecord, StudentRecord, getCommandCenterStudents } from '../../services/commandCenterService';
-import { Users, X, Code, CheckCircle, Clock, Calendar, Mail, Briefcase, Activity, RefreshCw, Gauge, Trophy, Eye, Shield, Building2, Copy, Check, Phone, Edit2 } from 'lucide-react';
+import { Users, X, Code, CheckCircle, Clock, Calendar, Mail, Briefcase, Activity, RefreshCw, Gauge, Trophy, Eye, Shield, Copy, Check, Phone, Edit2 } from 'lucide-react';
 import { isRoleEligibleForMentees, formatStaffName, getStaffInitials } from '../../utils/staffRoleUtils';
 import { formatDisplayPhone, formatE164Phone } from '../../utils/phoneUtils';
 import { copyToClipboard } from '../../utils/clipboard';
@@ -173,27 +173,27 @@ export const StaffDetailDrawer: React.FC<StaffDetailDrawerProps> = ({
       >
 
         {/* Hero Header Profile Section */}
-        <div className="relative bg-gradient-to-br from-slate-950 via-blue-950 to-brand-900 text-white overflow-hidden shrink-0 border-b border-white/10 rounded-t-3xl sm:rounded-none">
+        <div className="relative bg-gradient-to-br from-slate-950 via-blue-950 to-brand-900 text-white overflow-hidden shrink-0 border-b border-white/10">
           <div className="absolute inset-0 opacity-20 pointer-events-none [background-image:linear-gradient(120deg,transparent_0%,rgba(255,255,255,0.16)_48%,transparent_49%),linear-gradient(30deg,transparent_0%,rgba(56,189,248,0.18)_48%,transparent_49%)] [background-size:180px_180px]" />
 
           {/* Mobile Swipe / Drag Handle Indicator inside dark header */}
-          <SwipeHandle onClose={onClose} className="pt-1.5 pb-0 relative z-30" pillClassName="bg-white/40 hover:bg-white/60" />
+          <SwipeHandle onClose={onClose} className="pt-2 pb-1 relative z-30" pillClassName="bg-white/40 hover:bg-white/60" />
 
           {/* Close button top right */}
-          <div className="absolute top-2.5 sm:top-3.5 right-3 sm:right-4 z-20">
+          <div className="absolute top-3 sm:top-4 right-3.5 sm:right-4 z-20">
             <button
               onClick={onClose}
-              className="w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center bg-white/10 hover:bg-white/20 active:bg-white/30 text-white rounded-xl backdrop-blur-md transition-all cursor-pointer border border-white/15 shadow-sm active:scale-95 touch-manipulation"
+              className="!min-h-0 w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center bg-white/10 hover:bg-white/20 active:bg-white/30 text-white rounded-xl backdrop-blur-md transition-all cursor-pointer border border-white/15 shadow-sm active:scale-95 touch-manipulation"
               title="Close drawer"
             >
               <X size={16} />
             </button>
           </div>
 
-          {/* Avatar + Info (Compact Hero Header) */}
-          <div className="flex items-start gap-3 sm:gap-3.5 px-3.5 sm:px-5 pt-2 sm:pt-4 pb-3 sm:pb-4 relative z-10 pr-12 sm:pr-14">
+          {/* Avatar + Info (Cleanly Spaced & Aligned Hero Header) */}
+          <div className="flex items-center gap-3.5 px-4 sm:px-6 pt-2 sm:pt-4 pb-4 sm:pb-5 relative z-10 pr-14 sm:pr-16">
             <div
-              className={`relative shrink-0 mt-0.5 ${staff.profile_photo ? 'cursor-pointer active:scale-95 hover:scale-105 transition-transform' : ''}`}
+              className={`relative shrink-0 ${staff.profile_photo ? 'cursor-pointer active:scale-95 hover:scale-105 transition-transform' : ''}`}
               onClick={() => { if (staff.profile_photo) setShowPhotoZoom(true); }}
               title={staff.profile_photo ? 'Tap to view enlarged photo' : ''}
             >
@@ -201,61 +201,61 @@ export const StaffDetailDrawer: React.FC<StaffDetailDrawerProps> = ({
                 <img
                   src={staff.profile_photo}
                   alt={displayName}
-                  className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl object-cover border-2 border-white/40 shadow-lg"
+                  className="w-14 h-14 rounded-2xl object-cover border-2 border-white/40 shadow-lg"
                 />
               ) : (
-                <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-white/15 backdrop-blur-md text-white font-black flex items-center justify-center text-base sm:text-lg tracking-wider shadow-lg border border-white/20">
+                <div className="w-14 h-14 rounded-2xl bg-white/15 backdrop-blur-md text-white font-black flex items-center justify-center text-lg tracking-wider shadow-lg border border-white/20">
                   {initials}
                 </div>
               )}
               {staff.is_active && (
-                <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-400 border-2 border-[#0a1628] shadow" />
+                <span className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-emerald-400 border-2 border-[#0a1628] shadow" />
               )}
             </div>
 
             <div className="min-w-0 flex-1">
-              {/* Full name with inline Copy button */}
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <div className="text-sm sm:text-lg font-black text-white leading-tight break-words select-text" title={displayName}>
+              {/* Full name with compact inline Copy button */}
+              <div className="flex items-center gap-2 flex-wrap">
+                <div className="text-base sm:text-lg font-black text-white leading-tight break-words select-text" title={displayName}>
                   {displayName}
                 </div>
                 <button
                   type="button"
                   onClick={() => handleCopyStaffName(displayName)}
-                  className="p-1 rounded-md bg-white/10 hover:bg-white/20 text-white transition-all cursor-pointer inline-flex items-center shrink-0 active:scale-95"
+                  className="!min-h-0 w-6 h-6 rounded-md bg-white/10 hover:bg-white/20 text-white transition-all cursor-pointer inline-flex items-center justify-center shrink-0 active:scale-95"
                   title="Copy Staff Name"
                 >
                   {copiedStaffName === displayName ? (
-                    <Check className="w-3 h-3 text-emerald-400" />
+                    <Check className="w-3.5 h-3.5 text-emerald-400" />
                   ) : (
-                    <Copy className="w-3 h-3" />
+                    <Copy className="w-3.5 h-3.5" />
                   )}
                 </button>
               </div>
               {/* Username + Email */}
-              <div className="text-[11px] text-slate-300 font-mono break-all mt-0.5 select-text leading-tight" title={staff.username}>
+              <div className="text-[11px] text-slate-300 font-mono break-all mt-1 select-text leading-snug" title={staff.username}>
                 @{staff.username}
               </div>
-              <p className="text-[11px] text-slate-300/90 font-medium flex items-start gap-1 mt-0.5 break-all leading-tight" title={staff.email}>
-                <Mail size={10} className="text-brand-400 shrink-0 mt-0.5" />
+              <p className="text-[11px] text-slate-300/90 font-medium flex items-center gap-1.5 mt-0.5 break-all leading-snug" title={staff.email}>
+                <Mail size={11} className="text-brand-400 shrink-0" />
                 <span className="break-all">{staff.email}</span>
               </p>
               {/* Badges row */}
-              <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">
-                <span className="px-2 py-0.5 rounded-full bg-white/10 text-slate-200 text-[9.5px] font-bold border border-white/15">
+              <div className="flex items-center gap-1.5 mt-2 flex-wrap">
+                <span className="px-2 py-0.5 rounded-full bg-white/10 text-slate-200 text-[10px] font-bold border border-white/15">
                   {staff.role || 'Staff Mentor'}
                 </span>
                 {resolvedDepts.map((d: string, i: number) => (
-                  <span key={i} className="px-2 py-0.5 rounded-full bg-brand-500/25 text-brand-200 text-[9.5px] font-bold border border-brand-400/30 uppercase">
+                  <span key={i} className="px-2 py-0.5 rounded-full bg-brand-500/25 text-brand-200 text-[10px] font-bold border border-brand-400/30 uppercase">
                     {d}
                   </span>
                 ))}
                 {staff.is_active ? (
-                  <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[9.5px] font-bold flex items-center gap-1">
+                  <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[10px] font-bold flex items-center gap-1">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" /> Active
                   </span>
                 ) : (
-                  <span className="px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40 text-[9.5px] font-bold">
+                  <span className="px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40 text-[10px] font-bold">
                     Inactive
                   </span>
                 )}
@@ -349,28 +349,26 @@ export const StaffDetailDrawer: React.FC<StaffDetailDrawerProps> = ({
                   {(staff as any).institutional_id || 'EXECUTIVE'}
                 </span>
               </h4>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-2.5">
                 {/* Role Scope */}
-                <div className="bg-white dark:bg-navy-900 p-4 rounded-2xl border border-slate-200 dark:border-navy-800 shadow-sm relative overflow-hidden">
-                  <Building2 className="absolute -right-2 -top-2 text-purple-50 dark:text-navy-800" size={58} />
-                  <div className="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider mb-1">Assigned Role</div>
-                  <div className="text-lg font-black text-slate-900 dark:text-white break-words">
+                <div className="bg-white dark:bg-navy-900 p-3 rounded-2xl border border-slate-200 dark:border-navy-800 shadow-sm">
+                  <div className="text-[9.5px] text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider mb-0.5">Assigned Role</div>
+                  <div className="text-base sm:text-lg font-black text-slate-900 dark:text-white break-words">
                     {staff.role || 'Executive'}
                   </div>
-                  <div className="mt-2 text-[10.5px] font-bold text-purple-700 dark:text-purple-300">
+                  <div className="mt-1.5 text-[10px] font-bold text-purple-700 dark:text-purple-300 leading-snug">
                     {getRoleScopeSubtitle(staff.role)}
                   </div>
                 </div>
 
                 {/* Jurisdiction / Department */}
-                <div className="bg-white dark:bg-navy-900 p-4 rounded-2xl border border-slate-200 dark:border-navy-800 shadow-sm relative overflow-hidden">
-                  <Shield className="absolute -right-2 -top-2 text-indigo-50 dark:text-navy-800" size={58} />
-                  <div className="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider mb-1">Administrative Scope</div>
-                  <div className="text-lg font-black text-indigo-600 dark:text-indigo-400 break-words">
+                <div className="bg-white dark:bg-navy-900 p-3 rounded-2xl border border-slate-200 dark:border-navy-800 shadow-sm">
+                  <div className="text-[9.5px] text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider mb-0.5">Admin Scope</div>
+                  <div className="text-base sm:text-lg font-black text-indigo-600 dark:text-indigo-400 break-words">
                     {scopeLabel}
                   </div>
-                  <div className="mt-2 text-[10.5px] font-bold text-slate-500">
-                    {isInstitutionalScope ? 'Executive / Leadership Portfolio' : 'Departmental Academic Portfolio'}
+                  <div className="mt-1.5 text-[10px] font-bold text-slate-500 leading-snug">
+                    {isInstitutionalScope ? 'Executive Portfolio' : 'Departmental Portfolio'}
                   </div>
                 </div>
               </div>
@@ -378,36 +376,36 @@ export const StaffDetailDrawer: React.FC<StaffDetailDrawerProps> = ({
           )}
 
           {/* Mentee Activity Summary */}
-          <div className="space-y-3">
+          <div className="space-y-2.5">
             <h4 className="font-display text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
               <Code size={15} className="text-brand-500" /> Activity & Verification Meta
             </h4>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-white dark:bg-navy-900 p-4 rounded-2xl border border-slate-200 dark:border-navy-800 shadow-sm">
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="w-10 h-10 rounded-2xl bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-300 flex items-center justify-center shrink-0 border border-purple-200 dark:border-purple-800">
-                  <Clock size={16} />
+            <div className="grid grid-cols-2 gap-2.5 bg-white dark:bg-navy-900 p-3 rounded-2xl border border-slate-200 dark:border-navy-800 shadow-sm">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-9 h-9 rounded-xl bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-300 flex items-center justify-center shrink-0 border border-purple-200 dark:border-purple-800">
+                  <Clock size={15} />
                 </div>
                 <div className="min-w-0">
-                  <div className="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase">Staff Last Active</div>
-                  <div className="text-xs font-extrabold text-slate-900 dark:text-white break-words">{lastActiveDisplay}</div>
+                  <div className="text-[9.5px] text-slate-500 dark:text-slate-400 font-bold uppercase leading-tight">Last Active</div>
+                  <div className="text-[11px] font-extrabold text-slate-900 dark:text-white break-words leading-snug mt-0.5">{lastActiveDisplay}</div>
                 </div>
               </div>
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="w-10 h-10 rounded-2xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-300 flex items-center justify-center shrink-0 border border-amber-200 dark:border-amber-800">
-                  <Calendar size={16} />
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-300 flex items-center justify-center shrink-0 border border-amber-200 dark:border-amber-800">
+                  <Calendar size={15} />
                 </div>
                 <div className="min-w-0">
-                  <div className="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase">Account Created</div>
-                  <div className="text-xs font-extrabold text-slate-900 dark:text-white break-words">{accountCreatedDisplay}</div>
+                  <div className="text-[9.5px] text-slate-500 dark:text-slate-400 font-bold uppercase leading-tight">Created</div>
+                  <div className="text-[11px] font-extrabold text-slate-900 dark:text-white break-words leading-snug mt-0.5">{accountCreatedDisplay}</div>
                 </div>
               </div>
               {phoneDisplay && (
-                <div className="flex items-center gap-3 min-w-0 sm:col-span-2 pt-2 border-t border-slate-100 dark:border-navy-800">
-                  <div className="w-10 h-10 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-300 flex items-center justify-center shrink-0 border border-emerald-200 dark:border-emerald-800">
-                    <Phone size={16} />
+                <div className="flex items-center gap-2.5 min-w-0 col-span-2 pt-2 border-t border-slate-100 dark:border-navy-800">
+                  <div className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-300 flex items-center justify-center shrink-0 border border-emerald-200 dark:border-emerald-800">
+                    <Phone size={15} />
                   </div>
                   <div className="min-w-0">
-                    <div className="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase">Direct Contact</div>
+                    <div className="text-[9.5px] text-slate-500 dark:text-slate-400 font-bold uppercase leading-tight">Direct Contact</div>
                     <a
                       href={`tel:${formatE164Phone(staffAny.phone_number)}`}
                       className="text-xs font-extrabold text-emerald-700 dark:text-emerald-300 hover:underline"

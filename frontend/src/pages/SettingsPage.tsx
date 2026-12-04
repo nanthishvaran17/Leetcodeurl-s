@@ -12,6 +12,7 @@ import {
 import api from '../services/api';
 const SecurityActivitySection = React.lazy(() => import('../components/SecurityActivitySection').then(m => ({ default: m.SecurityActivitySection })));
 const StaffManagement = React.lazy(() => import('../components/admin/StaffManagement').then(m => ({ default: m.StaffManagement })));
+const RecycleBinSection = React.lazy(() => import('../components/admin/RecycleBinSection').then(m => ({ default: m.RecycleBinSection })));
 const AdminStaffAllocationPanel = React.lazy(() => import('../components/AdminStaffAllocationPanel').then(m => ({ default: m.AdminStaffAllocationPanel })));
 const StaffVerificationSection = React.lazy(() => import('../components/StaffVerificationSection').then(m => ({ default: m.StaffVerificationSection })));
 const NotificationPreferencesSection = React.lazy(() => import('../components/NotificationPreferencesSection').then(m => ({ default: m.NotificationPreferencesSection })));
@@ -148,12 +149,29 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ initialSection }) =>
     }
   }, [initialSection]);
 
+  // Listen for cross-component navigation into a specific Settings section (e.g. Recycle Bin)
+  useEffect(() => {
+    const handleOpenSection = (e: Event) => {
+      const target = (e as CustomEvent<string>)?.detail;
+      if (target && typeof target === 'string') {
+        if (target === 'recycle_bin' && !isAdmin) return;
+        setActiveSectionFilter(target);
+      }
+    };
+    window.addEventListener('nec_open_settings_section', handleOpenSection);
+    return () => window.removeEventListener('nec_open_settings_section', handleOpenSection);
+  }, [isAdmin]);
+
   // Auto-switch away from admin-only tabs if non-admin user
   useEffect(() => {
+    if (currentUser && !isAdmin && activeSectionFilter === 'recycle_bin') {
+      setActiveSectionFilter('profile');
+      return;
+    }
     if (currentUser && !isSettingsAllowed && !['profile', 'notifications', 'security'].includes(activeSectionFilter)) {
       setActiveSectionFilter('profile');
     }
-  }, [currentUser, isSettingsAllowed, activeSectionFilter]);
+  }, [currentUser, isAdmin, isSettingsAllowed, activeSectionFilter]);
 
   const configFileInputRef = useRef<HTMLInputElement>(null);
 
@@ -987,6 +1005,7 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
             { id: 'staff', label: 'Staff Management', icon: Shield },
             { id: 'staff_verification', label: 'Staff Verification', icon: UserCheck },
             { id: 'allocation', label: 'Student Allocation', icon: Layers },
+            ...(isAdmin ? [{ id: 'recycle_bin', label: 'Recycle Bin', icon: Trash2 }] : []),
             { id: 'automation', label: 'Weekly Automation', icon: Clock },
             { id: 'contest', label: 'Contest Engine', icon: RefreshCw },
             { id: 'integrity', label: 'Data Integrity Guard', icon: ShieldCheck },
@@ -1067,6 +1086,13 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
               <AdminStaffAllocationPanel />
             </React.Suspense>
           </div>
+        )}
+
+        {/* SECTION: ADMIN-ONLY RECYCLE BIN */}
+        {activeSectionFilter === 'recycle_bin' && isAdmin && (
+          <React.Suspense fallback={<div className="p-8 text-center text-slate-400 animate-pulse">Loading Admin Recycle Bin...</div>}>
+            <RecycleBinSection />
+          </React.Suspense>
         )}
 
         {/* 4. SECTION I — WEEKLY AUTOMATION & SCHEDULING SUITE */}

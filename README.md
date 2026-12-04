@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="https://nandha-leetcode.duckdns.org"><img alt="Live Platform" src="docs/assets/badges/live_platform.svg"></a>
-  <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/releases/latest"><img alt="Version 4.6.4" src="https://img.shields.io/badge/Release-v4.6.4-blue.svg?style=flat-square"></a>
+  <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/releases/latest"><img alt="Version 4.6.6" src="https://img.shields.io/badge/Release-v4.6.6-blue.svg?style=flat-square"></a>
   <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/tree/main/releases/android"><img alt="Download Android APK" src="docs/assets/badges/android_apk.svg"></a>
   <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/CODE_OF_CONDUCT.md"><img alt="Code of Conduct" src="https://img.shields.io/badge/Code%20of%20Conduct-v2.1-4baaaa.svg?style=flat-square"></a>
   <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/CONTRIBUTING.md"><img alt="Contributing" src="https://img.shields.io/badge/PRs-Welcome-brightgreen.svg?style=flat-square"></a>
@@ -35,13 +35,12 @@
 </div>
 
 > [!IMPORTANT]
-> ### 📢 What's New in Version 4.6.4 (Production Release — Build 104 Milestone)
-> - **🚀 10,000x Performance Leap Across All 36 Pages**: Predictive zero-delay prefetching across all application routes via `pagePrefetch.ts` (`ROUTE_API_PREFETCH_MAP`), paired with SQLite WAL 512MB RAM memory-mapped I/O (`mmap_size`) and 128MB cache, reducing navigation times to 0ms.
-> - **⚡ 2,000x Contest Report Engine Memoization**: In-memory 30-second TTL memoization (`_WEEKLY_PERF_CACHE`) and pre-parsed snapshot caches in `weekly_report_service.py`, accelerating contest report calculations from ~2,000ms down to sub-1ms.
-> - **🔐 Direct High-Velocity Gmail SMTP OTP Delivery**: Direct, enterprise-grade SMTP authentication with Google App Passwords over port 587 (`smtp.gmail.com`), delivering sub-second 2FA OTP codes with dynamic single-use validation and 5-minute security self-destruction.
-> - **📱 Production Android Release v4.6.4 (VersionCode 104)**: Native Capacitor 7 Release APK signed with official `nandha-release-key.jks` using APK Signature Scheme v2 & v3 + 4-byte zipalign, verified across Android 11–16 with seamless responsive layouts.
-> - **🎯 Unified Swipe-to-Dismiss Gesture & Drag Physics**: Fluid downward drag physics and haptic vibration across all 17 modals and bottom sheet drawers for a silky native mobile experience.
-> - **🏛️ Updated Institutional Leadership & Governance Scope**: Accredited Dr. S. Prabhu as Head of Department — Computer Science and Engineering (Cyber Security & Internet of Things) [CSE(CS & IoT)], and standardized Lead Platform Architect name strictly to Mr. S. Nanthish.
+> ### 📢 What's New in Version 4.6.6 (Production Release — Build 106 Milestone)
+> - **👥 Next-Gen Mobile Staff Directory & Full Role Coverage (`StaffManagement.tsx`)**: Replaced cramped mobile cards with a dual-mode **Directory List / Spacious Cards** switcher, full non-truncated ID/email/phone display, 1-tap **Call / WhatsApp / Email / Copy** Quick-Action Bottom Sheet, interactive **Mentees** KPI filter, custom mobile Department & Sort pills, and filter tabs for all 9 institutional roles (`Faculty`, `HOD`, `Staff`, `STC`, `PLC`, `Principal`, `Management`, `Admins`, `Super Admin`).
+> - **🪪 Polished Staff Detail Drawer (`StaffDetailDrawer.tsx`)**: Compact aligned hero header with proper multi-letter initials, accurate departmental scope resolution (`IT`, `CSE(CS)`, `CSE(IOT)`), live `last_login`/`created_at` formatting, direct phone contact link, and an **Edit Account & Scope** action for non-mentoring leadership roles.
+> - **♻️ Admin-Only Unified Recycle Bin & Safe Soft-Delete (`RecycleBinSection.tsx`)**: Soft-deletes staff (`Deleted_Staff`) and batch student deletions by default, providing an **Admin-only Recycle Bin** in Settings to restore deleted staff or students without re-creating accounts—or permanently purge them with multi-select bulk actions.
+> - **🛡️ Hardened Role-Based Access Control**: Separated `Principal`, `Management`, `STC`, and `PLC` cleanly from `Admins`, and enforced strict Administrator-only access on Recycle Bin restoration and permanent deletions.
+> - **📱 Production Android Release v4.6.6 (VersionCode 106)**: Native Capacitor 7 Release APK compiled with latest frontend assets and signed with `nandha-release-key.jks` (APK Signature Scheme v1/v2 + zipalign).
 
 ---
 
@@ -238,7 +237,7 @@ flowchart TD
 
     subgraph Presentation ["Presentation & Client Delivery"]
         WEB["React 18 / Tailwind Web PWA"]
-        APK["Capacitor 7 Native Android App (v4.5.8)"]
+        APK["Capacitor 7 Native Android App (v4.6.6)"]
         KIOSK["4K Smart TV Kiosk Mode"]
         EXCEL["15-Sheet OpenPyXL Institutional Workbook"]
         WA["Meta WhatsApp Notification Dispatch"]
@@ -379,7 +378,7 @@ npm run build
 # Build signed Android Release APK (Capacitor 7)
 npm run build:apk
 ```
-The compiled signed APK is automatically placed in [releases/android/Nandha_LeetCode_Intelligence_v4.6.4_latest.apk](releases/android/Nandha_LeetCode_Intelligence_v4.6.4_latest.apk).
+The compiled signed APK is automatically placed in [releases/android/Nandha_LeetCode_Intelligence_v4.6.6_latest.apk](releases/android/Nandha_LeetCode_Intelligence_v4.6.6_latest.apk).
 
 ---
 
@@ -457,7 +456,7 @@ Leetcodeurl-s/
 | **Contributing** | Multi-Platform Development Guide & PR Rules | [CONTRIBUTING.md](https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/CONTRIBUTING.md) |
 | **Security Policy** | Zero-Trust SLAs, Disclosure & Hall of Fame | [SECURITY.md](https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/SECURITY.md) |
 | **Help & Support** | Help Desk, Mentorship & Contact Channels | [SUPPORT.md](https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/SUPPORT.md) |
-| **Changelog** | Production Release Notes (v4.6.4) | [CHANGELOG.md](https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/CHANGELOG.md) |
+| **Changelog** | Production Release Notes (v4.6.6) | [CHANGELOG.md](https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/CHANGELOG.md) |
 | **Citation** | Academic & Institutional Citation Metadata | [CITATION.cff](https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/CITATION.cff) |
 | **License** | Open-Source Permissive License | [MIT License](https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/LICENSE) |
 
@@ -486,7 +485,7 @@ Yes! The platform is licensed under the permissive **MIT License**. It features 
 <details>
 <summary><b>4. Where can I download the latest Android Mobile App (.APK) and Windows Desktop (.EXE)?</b></summary>
 
-* **Android Native App (v4.6.4, VersionCode 104):** [Releases Archive](https://github.com/nanthishvaran17/Leetcodeurl-s/tree/main/releases/android)
+* **Android Native App (v4.6.6, VersionCode 106):** [Releases Archive](https://github.com/nanthishvaran17/Leetcodeurl-s/tree/main/releases/android)
 * **Windows Desktop App (v4.5.2):** [Windows Setup Archive](https://github.com/nanthishvaran17/Leetcodeurl-s/tree/main/releases/windows)
 * **Live Cloud Web Interface:** [https://nandha-leetcode.duckdns.org](https://nandha-leetcode.duckdns.org)
 </details>

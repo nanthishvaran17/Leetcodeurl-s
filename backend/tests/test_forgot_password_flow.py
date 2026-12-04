@@ -1,19 +1,15 @@
 import datetime
-import sys
-from types import SimpleNamespace
+from unittest.mock import patch
 
 import pytest
-from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 from backend.database import Base, get_db
+from backend.main import app
 from backend.models import AdminSession, PasswordResetOTP, User
-from backend.routes.auth import get_password_hash, router as auth_router
-
-_app = FastAPI()
-_app.include_router(auth_router, prefix="/api")
+from backend.routes.auth import get_password_hash
 
 
 @pytest.fixture()
@@ -33,9 +29,18 @@ def isolated_client(tmp_path):
         finally:
             db.close()
 
-    _app.dependency_overrides[get_db] = _override_get_db
+    app.dependency_overrides[get_db] = _override_get_db
 
     db = TestingSessionLocal()
+    admin_user = User(
+        username="admin.tester",
+        institutional_id="NEC-ADM-TEST-01",
+        email="admin.tester@nandhaengg.org",
+        full_name="Admin Tester",
+        role="Admin",
+        hashed_password=get_password_hash("AdminPass@123"),
+        is_active=True,
+    )
     staff_with_dob = User(
         username="faculty.test",
         institutional_id="NEC-FAC-TEST-01",
@@ -52,12 +57,12 @@ def isolated_client(tmp_path):
         institutional_id="NEC-FAC-TEST-02",
         email="faculty.nodob@nandhaengg.org",
         full_name="Faculty No DOB",
-        role="Faculty",
+        role="Faculty Mentor",
         hashed_password=get_password_hash("OldPass@123"),
         date_of_birth=None,
         is_active=True,
     )
-    db.add_all([staff_with_dob, staff_without_dob])
+    db.add_all([admin_user, staff_with_dob, staff_without_dob])
     db.commit()
     db.refresh(staff_with_dob)
 
@@ -71,14 +76,14 @@ def isolated_client(tmp_path):
     db.commit()
     db.close()
 
-    with TestClient(_app) as client:
+    with TestClient(app) as client:
         yield client, TestingSessionLocal
 
-    _app.dependency_overrides.clear()
+    app.dependency_overrides.clear()
     engine.dispose()
 
 
-def test_forgot_password_all_stages_end_to_end(isolated_client, monkeypatch):
+def test_forgot_password_all_stages_end_to_end(isolated_client):
     client, SessionMaker = isolated_client
     captured = {}
 
@@ -87,27 +92,6 @@ def test_forgot_password_all_stages_end_to_end(isolated_client, monkeypatch):
         captured["otp"] = otp
         captured["purpose"] = purpose
         return True, "SMTP_ACCEPTED", "msg-test-1"
-
-    monkeypatch.setattr(
-        "backend.routes.auth._get_user_dept_scope",
-        lambda db, user: {
-            "authorized_department_ids": [],
-            "authorized_department_codes": [],
-            "staff_verification_status": "NOT_SUBMITTED",
-            "institutional_id": getattr(user, "institutional_id", None),
-            "designation": getattr(user, "designation", None),
-        },
-    )
-    monkeypatch.setitem(
-        sys.modules,
-        "backend.services.email_service",
-        SimpleNamespace(send_fast_otp_email=_fake_send_otp),
-    )
-    monkeypatch.setitem(
-        sys.modules,
-        "backend.services.email_notifications",
-        SimpleNamespace(notify_password_changed=lambda **kwargs: None),
-    )
 
     # Stage 1 negative checks
     bad_fmt = client.post(
@@ -141,15 +125,16 @@ def test_forgot_password_all_stages_end_to_end(isolated_client, monkeypatch):
     )
     assert wrong_dob.status_code == 400
 
-    # Stage 1 success (using username + DD/MM/YYYY format like LoginPage)
-    req_res = client.post(
-        "/api/auth/forgot-password/request",
-        json={
-            "institutional_id": "faculty.test",
-            "email": "faculty.test@nandhaengg.org",
-            "date_of_birth": "1995-06-15",
-        },
-    )
+    # Stage 1 success (using username + YYYY-MM-DD sent by frontend)
+    with patch("backend.services.email_service.send_fast_otp_email", side_effect=_fake_send_otp):
+        req_res = client.post(
+            "/api/auth/forgot-password/request",
+            json={
+                "institutional_id": "faculty.test",
+                "email": "faculty.test@nandhaengg.org",
+                "date_of_birth": "1995-06-15",
+            },
+        )
     assert req_res.status_code == 200, req_res.text
     assert req_res.json()["success"] is True
     assert len(captured["otp"]) == 6
@@ -211,15 +196,16 @@ def test_forgot_password_all_stages_end_to_end(isolated_client, monkeypatch):
     )
     assert same_pw_res.status_code == 400
 
-    reset_res = client.post(
-        "/api/auth/forgot-password/reset",
-        json={
-            "institutional_id": "faculty.test",
-            "email": "faculty.test@nandhaengg.org",
-            "otp": reset_token,
-            "new_password": "NewSecurePass@2026",
-        },
-    )
+    with patch("backend.services.email_notifications.notify_password_changed"):
+        reset_res = client.post(
+            "/api/auth/forgot-password/reset",
+            json={
+                "institutional_id": "faculty.test",
+                "email": "faculty.test@nandhaengg.org",
+                "otp": reset_token,
+                "new_password": "NewSecurePass@2026",
+            },
+        )
     assert reset_res.status_code == 200, reset_res.text
     assert reset_res.json()["success"] is True
 
@@ -246,25 +232,10 @@ def test_forgot_password_all_stages_end_to_end(isolated_client, monkeypatch):
     assert "access_token" in new_login.json()
 
 
-def test_forgot_password_verify_dob_flow_end_to_end(isolated_client, monkeypatch):
+def test_new_staff_created_and_forgot_password_flow(isolated_client):
     client, _ = isolated_client
-    monkeypatch.setattr(
-        "backend.routes.auth._get_user_dept_scope",
-        lambda db, user: {
-            "authorized_department_ids": [],
-            "authorized_department_codes": [],
-            "staff_verification_status": "NOT_SUBMITTED",
-            "institutional_id": getattr(user, "institutional_id", None),
-            "designation": getattr(user, "designation", None),
-        },
-    )
-    monkeypatch.setitem(
-        sys.modules,
-        "backend.services.email_notifications",
-        SimpleNamespace(notify_password_changed=lambda **kwargs: None),
-    )
 
-    # Privileged user without DOB is rejected cleanly (403)
+    # Staff without DOB (including Faculty Mentor) cannot self-seed DOB
     no_dob = client.post(
         "/api/auth/forgot-password/verify-dob",
         json={
@@ -274,46 +245,69 @@ def test_forgot_password_verify_dob_flow_end_to_end(isolated_client, monkeypatch
     )
     assert no_dob.status_code == 403
 
-    # Wrong DOB is rejected (400)
-    wrong_dob = client.post(
-        "/api/auth/forgot-password/verify-dob",
-        json={
-            "identifier": "NEC-FAC-TEST-01",
-            "date_of_birth": "1995-06-16",
-        },
+    # Log in as Admin and create a brand-new staff member with DOB
+    adm_login = client.post(
+        "/api/auth/login",
+        json={"username": "admin.tester", "password": "AdminPass@123"},
     )
-    assert wrong_dob.status_code == 400
+    assert adm_login.status_code == 200, adm_login.text
+    adm_token = adm_login.json()["access_token"]
 
-    # Stage 1: Verify Staff ID / Email + DOB -> returns reset_token
+    with patch("backend.services.email_service.send_email", return_value=True):
+        create_res = client.post(
+            "/api/admin/staff",
+            headers={"Authorization": f"Bearer {adm_token}"},
+            json={
+                "institutional_id": "NEC-NEW-STF-77",
+                "full_name": "New Staff Member",
+                "username": "new.staff77",
+                "email": "new.staff77@nandhaengg.org",
+                "phone_number": "9876543210",
+                "role": "Faculty Mentor",
+                "date_of_birth": "1992-04-21",
+                "password": "InitStaffPass@1",
+                "is_active": True,
+            },
+        )
+    assert create_res.status_code == 200, create_res.text
+
+    # Stage 1: New staff verifies Staff ID / Email + DOB via LoginPage endpoint
     verify_dob_res = client.post(
         "/api/auth/forgot-password/verify-dob",
         json={
-            "identifier": "faculty.test@nandhaengg.org",
-            "name": "faculty.test@nandhaengg.org",
-            "date_of_birth": "1995-06-15",
+            "identifier": "new.staff77@nandhaengg.org",
+            "name": "new.staff77@nandhaengg.org",
+            "date_of_birth": "1992-04-21",
         },
     )
     assert verify_dob_res.status_code == 200, verify_dob_res.text
     reset_token = verify_dob_res.json()["reset_token"]
     assert reset_token
 
-    # Stage 2: Reset password with token
-    reset_res = client.post(
-        "/api/auth/forgot-password/reset",
-        json={
-            "identifier": "faculty.test@nandhaengg.org",
-            "otp": reset_token,
-            "reset_token": reset_token,
-            "new_password": "DobResetPass@2026",
-        },
-    )
+    # Stage 2: New staff sets a new password
+    with patch("backend.services.email_notifications.notify_password_changed"):
+        reset_res = client.post(
+            "/api/auth/forgot-password/reset",
+            json={
+                "identifier": "new.staff77@nandhaengg.org",
+                "otp": reset_token,
+                "reset_token": reset_token,
+                "new_password": "FreshStaffPass@2026",
+            },
+        )
     assert reset_res.status_code == 200, reset_res.text
     assert reset_res.json()["success"] is True
 
-    # Stage 3: Sign in with new password
+    # Stage 3: New staff logs in with the new password (old password rejected)
+    old_try = client.post(
+        "/api/auth/login",
+        json={"username": "NEC-NEW-STF-77", "password": "InitStaffPass@1"},
+    )
+    assert old_try.status_code == 401
+
     login_res = client.post(
         "/api/auth/login",
-        json={"username": "faculty.test", "password": "DobResetPass@2026"},
+        json={"username": "new.staff77", "password": "FreshStaffPass@2026"},
     )
     assert login_res.status_code == 200, login_res.text
     assert "access_token" in login_res.json()

@@ -45,6 +45,23 @@ def get_admin_user_or_default(request: Request, db: Session = Depends(get_db)) -
         )
     return user
 
+
+def require_strict_admin(request: Request, db: Session = Depends(get_db)) -> User:
+    """Strictly restricts access to Admin / Administrator / Super Admin only."""
+    user = get_current_user_from_request(request, db)
+    if not user:
+        raise HTTPException(
+            status_code=401,
+            detail="Authentication required. Please log in as an administrator."
+        )
+    user_role_clean = (user.role or "").strip().lower()
+    if user_role_clean not in ["admin", "administrator", "super admin", "super_admin"]:
+        raise HTTPException(
+            status_code=403,
+            detail="Access restricted: Only Administrators can access the Recycle Bin and restore or purge deleted accounts."
+        )
+    return user
+
 # Schema definitions
 class RecipientSchema(BaseModel):
     name: str
@@ -1654,39 +1671,21 @@ def get_staff_audit_log(
         ]
     }
 
-@router.delete("/staff/{staff_id}")
-def delete_staff_user(
-    staff_id: int,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_admin_user_or_default)
-):
-    """Admin: Permanently deletes a staff/faculty account and unassigns students."""
+def _permanent_delete_staff_cascade(db: Session, staff_user: User) -> str:
+    """Permanently deletes a staff User record and cleans up all dependent references."""
     from backend.models import (
         FacultyStudentAssignment, StudentAssignmentHistory,
         FacultyActionAuditLog, FacultyIntervention, MentorNote,
         AdminSession, StaffFollowUp, StaffAlert, PasswordResetOTP,
         FacultyActionQueueItem, EmailCampaign
     )
-    
-    if current_user.role.lower() not in ["super admin", "admin"]:
-        raise HTTPException(status_code=403, detail="Only Admins can delete staff accounts.")
 
-    staff_user = db.query(User).filter(User.id == staff_id).first()
-    if not staff_user:
-        raise HTTPException(status_code=404, detail="Staff member not found.")
+    staff_id = int(cast(Any, staff_user.id))
+    username = str(staff_user.username)
 
-    if staff_user.id == current_user.id:
-        raise HTTPException(status_code=400, detail="You cannot delete your own logged-in account.")
-
-    # 1. Safely return assigned students to the queue by removing the assignment mapping
     db.query(FacultyStudentAssignment).filter(
         FacultyStudentAssignment.faculty_id == staff_id
     ).delete(synchronize_session=False)
-
-    # 2. Hard-delete the staff account to fully wipe their footprint as requested by the user
-    username = staff_user.username
-    
-    # Cascade delete all dependent records manually to prevent IntegrityErrors
     db.query(AdminSession).filter(AdminSession.user_id == staff_id).delete(synchronize_session=False)
     db.query(PasswordResetOTP).filter(PasswordResetOTP.user_id == staff_id).delete(synchronize_session=False)
     db.query(StudentAssignmentHistory).filter(
@@ -1700,7 +1699,6 @@ def delete_staff_user(
     db.query(StaffFollowUp).filter(StaffFollowUp.staff_id == staff_id).delete(synchronize_session=False)
     db.query(StaffAlert).filter(StaffAlert.staff_id == staff_id).delete(synchronize_session=False)
 
-    # Nullify references in action queues, email campaigns, and student assignments
     db.query(FacultyActionQueueItem).filter(FacultyActionQueueItem.faculty_id == staff_id).update({
         FacultyActionQueueItem.faculty_id: None,
         FacultyActionQueueItem.assigned_faculty_name: None
@@ -1716,19 +1714,81 @@ def delete_staff_user(
 
     db.delete(staff_user)
     db.commit()
+    return username
+
+
+@router.delete("/staff/{staff_id}")
+def delete_staff_user(
+    staff_id: int,
+    permanent: bool = Query(False),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_strict_admin)
+):
+    """Admin: Soft-deletes (moves to Recycle Bin) by default, or permanently deletes when permanent=True."""
+    from backend.models import FacultyStudentAssignment, AdminSession
+
+    staff_user = db.query(User).filter(User.id == staff_id).first()
+    if not staff_user:
+        raise HTTPException(status_code=404, detail="Staff member not found.")
+
+    if staff_user.id == current_user.id:
+        raise HTTPException(status_code=400, detail="You cannot delete your own logged-in account.")
+
+    assert_not_protected_super_admin(staff_user, action_desc="delete")
+
+    username = str(staff_user.username)
+
+    if not permanent:
+        # Soft-delete: unassign active mentees, revoke active sessions, preserve previous_role in metadata
+        unassigned_count = db.query(FacultyStudentAssignment).filter(
+            FacultyStudentAssignment.faculty_id == staff_id
+        ).delete(synchronize_session=False)
+        db.query(AdminSession).filter(AdminSession.user_id == staff_id).delete(synchronize_session=False)
+
+        meta = dict(staff_user.profile_metadata or {})
+        if (staff_user.role or "").strip().lower() != "deleted_staff":
+            meta["previous_role"] = staff_user.role or "Faculty Mentor"
+        meta["deleted_at"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
+        meta["deleted_by_id"] = int(cast(Any, current_user.id))
+        meta["deleted_by_name"] = str(current_user.full_name or current_user.username)
+        meta["unassigned_mentee_count"] = int(unassigned_count or 0)
+
+        staff_user.profile_metadata = meta  # type: ignore
+        staff_user.role = "Deleted_Staff"  # type: ignore
+        staff_user.is_active = False  # type: ignore
+        db.commit()
+
+        from backend.cache import cache
+        cache.clear()
+
+        log_admin_action(
+            db, action="SOFT_DELETE_STAFF_ACCOUNT", action_type="USER_MANAGEMENT",
+            description=f"Moved staff account '{username}' (previous role: {meta.get('previous_role')}) to Recycle Bin",
+            current_user=current_user, target_type="User", target_id=str(staff_id)
+        )
+
+        return {
+            "success": True,
+            "soft_deleted": True,
+            "message": f"Staff account '{username}' moved to Recycle Bin. An admin can restore or permanently delete it anytime."
+        }
+
+    # Permanent hard delete
+    _permanent_delete_staff_cascade(db, staff_user)
 
     from backend.cache import cache
     cache.clear()
 
     log_admin_action(
         db, action="DELETE_STAFF_ACCOUNT", action_type="USER_MANAGEMENT",
-        description=f"Deleted staff account {username} (ID: {staff_id})",
+        description=f"Permanently deleted staff account {username} (ID: {staff_id})",
         current_user=current_user, target_type="User", target_id=str(staff_id)
     )
 
     return {
         "success": True,
-        "message": f"Staff account '{username}' deleted successfully."
+        "soft_deleted": False,
+        "message": f"Staff account '{username}' permanently deleted."
     }
 
 @router.get("/staff-list")
@@ -2141,3 +2201,356 @@ def remove_hod_allocation(
         pass
 
     return {"success": True, "message": f"Department {dept_id} removed from HOD allocation for user {user_id}."}
+
+
+# ==============================================================================
+# ADMIN-ONLY UNIFIED RECYCLE BIN (SOFT-DELETED STAFF & STUDENTS)
+# ==============================================================================
+
+class RestoreStaffPayload(BaseModel):
+    role: Optional[str] = None
+
+
+class RecycleBinBulkActionRequest(BaseModel):
+    entity_type: str  # "staff" | "student"
+    ids: List[int]
+    action: str  # "restore" | "permanent_delete"
+
+
+@router.get("/recycle-bin")
+def get_admin_recycle_bin(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_strict_admin)
+):
+    """Admin-only: Lists all soft-deleted staff (Deleted_Staff) and soft-deleted students (is_active=False)."""
+    from backend.models import Student, Department, HODDepartmentAllocation
+    from sqlalchemy.orm import joinedload
+
+    dept_lookup = {d.id: d.code for d in db.query(Department).all()}
+
+    deleted_staff_rows = (
+        db.query(User)
+        .options(joinedload(User.department))
+        .filter(User.role.ilike("Deleted_Staff"))
+        .order_by(User.id.desc())
+        .all()
+    )
+
+    staff_ids = [s.id for s in deleted_staff_rows]
+    hod_alloc_map = {sid: [] for sid in staff_ids}
+    if staff_ids:
+        try:
+            for alloc in db.query(HODDepartmentAllocation).filter(HODDepartmentAllocation.user_id.in_(staff_ids)).all():
+                hod_alloc_map[alloc.user_id].append(alloc.department_id)
+        except Exception:
+            pass
+
+    staff_items = []
+    for s in deleted_staff_rows:
+        meta = dict(s.profile_metadata or {})
+        alloc_ids = hod_alloc_map.get(s.id, [])
+        alloc_codes = [dept_lookup.get(did, f"DEPT-{did}") for did in alloc_ids if did]
+        if alloc_codes:
+            dept_display = " / ".join(alloc_codes)
+        elif s.department:
+            dept_display = s.department.code
+        elif s.department_id and s.department_id in dept_lookup:
+            dept_display = dept_lookup[s.department_id]
+        else:
+            dept_display = "INSTITUTIONAL"
+
+        staff_items.append({
+            "id": s.id,
+            "entity_type": "staff",
+            "institutional_id": s.institutional_id or f"NEC-STAFF-{s.id:03d}",
+            "full_name": s.full_name or s.username,
+            "username": s.username,
+            "email": s.email,
+            "phone_number": s.phone_number or "",
+            "department": dept_display,
+            "previous_role": meta.get("previous_role") or "Faculty Mentor",
+            "deleted_at": meta.get("deleted_at"),
+            "deleted_by": meta.get("deleted_by_name") or "Administrator",
+            "unassigned_mentee_count": meta.get("unassigned_mentee_count", 0),
+            "profile_photo": getattr(s, "profile_photo", None) or "",
+        })
+
+    deleted_student_rows = (
+        db.query(Student)
+        .options(joinedload(Student.department), joinedload(Student.stats))
+        .filter(Student.is_active == False)
+        .order_by(Student.id.desc())
+        .all()
+    )
+
+    student_items = []
+    for st in deleted_student_rows:
+        dept_code = st.department.code if st.department else dept_lookup.get(st.department_id, "DEPT")
+        student_items.append({
+            "id": st.id,
+            "entity_type": "student",
+            "reg_no": st.reg_no,
+            "name": st.name,
+            "email": st.email or st.institutional_email or "",
+            "phone_number": st.phone_number or "",
+            "department": dept_code,
+            "year_level": st.year_level,
+            "college": st.college or "NEC",
+            "username": st.username or "",
+            "total_solved": st.stats.total_solved if st.stats and st.stats.total_solved is not None else 0,
+            "created_at": st.created_at.isoformat() if st.created_at else None,
+        })
+
+    return {
+        "staff": staff_items,
+        "students": student_items,
+        "counts": {
+            "staff": len(staff_items),
+            "students": len(student_items),
+            "total": len(staff_items) + len(student_items),
+        },
+    }
+
+
+def _restore_single_staff(db: Session, staff_user: User, override_role: Optional[str] = None) -> str:
+    meta = dict(staff_user.profile_metadata or {})
+    restored_role = (override_role or "").strip() or meta.get("previous_role") or "Faculty Mentor"
+    if restored_role.lower() == "deleted_staff":
+        restored_role = "Faculty Mentor"
+
+    for k in ("deleted_at", "deleted_by_id", "deleted_by_name", "previous_role", "unassigned_mentee_count"):
+        meta.pop(k, None)
+
+    staff_user.role = restored_role  # type: ignore
+    staff_user.is_active = True  # type: ignore
+    staff_user.profile_metadata = meta  # type: ignore
+    return restored_role
+
+
+@router.post("/recycle-bin/staff/{staff_id}/restore")
+def restore_deleted_staff(
+    staff_id: int,
+    payload: Optional[RestoreStaffPayload] = None,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_strict_admin)
+):
+    """Admin-only: Restores a soft-deleted staff account back into active Staff Management."""
+    staff_user = db.query(User).filter(User.id == staff_id).first()
+    if not staff_user:
+        raise HTTPException(status_code=404, detail="Staff account not found.")
+
+    restored_role = _restore_single_staff(db, staff_user, payload.role if payload else None)
+    db.commit()
+
+    from backend.cache import cache
+    cache.clear()
+
+    log_admin_action(
+        db, action="RESTORE_STAFF_ACCOUNT", action_type="USER_MANAGEMENT",
+        description=f"Restored staff account '{staff_user.username}' with role '{restored_role}'",
+        current_user=current_user, target_type="User", target_id=str(staff_id)
+    )
+
+    return {
+        "success": True,
+        "message": f"Staff account '{staff_user.username}' restored as '{restored_role}'.",
+        "restored_role": restored_role,
+    }
+
+
+@router.delete("/recycle-bin/staff/{staff_id}/permanent")
+def permanently_delete_staff_from_bin(
+    staff_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_strict_admin)
+):
+    """Admin-only: Permanently deletes a staff account from the Recycle Bin."""
+    staff_user = db.query(User).filter(User.id == staff_id).first()
+    if not staff_user:
+        raise HTTPException(status_code=404, detail="Staff account not found.")
+    if staff_user.id == current_user.id:
+        raise HTTPException(status_code=400, detail="You cannot delete your own logged-in account.")
+    assert_not_protected_super_admin(staff_user, action_desc="permanently delete")
+
+    username = _permanent_delete_staff_cascade(db, staff_user)
+
+    from backend.cache import cache
+    cache.clear()
+
+    log_admin_action(
+        db, action="PERMANENT_DELETE_STAFF_ACCOUNT", action_type="USER_MANAGEMENT",
+        description=f"Permanently purged staff account '{username}' (ID: {staff_id}) from Recycle Bin",
+        current_user=current_user, target_type="User", target_id=str(staff_id)
+    )
+
+    return {"success": True, "message": f"Staff account '{username}' permanently deleted."}
+
+
+def _restore_students_by_ids(db: Session, student_ids: List[int], current_user: User) -> int:
+    from backend.models import Student, AuditLog
+    from backend.cache import cache
+    from backend.websocket_manager import connection_manager
+
+    if not student_ids:
+        return 0
+
+    students = db.query(Student).filter(Student.id.in_(student_ids)).all()
+    if not students:
+        return 0
+
+    db.query(Student).filter(Student.id.in_([s.id for s in students])).update(
+        {"is_active": True}, synchronize_session=False
+    )
+    db.commit()
+
+    for s in students:
+        try:
+            from backend.services.firestore_service import update_firestore_doc
+            if s.reg_no:
+                update_firestore_doc("students", str(s.reg_no), {"is_active": True})
+        except Exception:
+            pass
+        try:
+            connection_manager.broadcast_sync({
+                "type": "STUDENT_UPDATED",
+                "student_id": s.id,
+                "version": 999
+            })
+        except Exception:
+            pass
+
+    reg_preview = ", ".join(str(s.reg_no) for s in students[:5])
+    if len(students) > 5:
+        reg_preview += f" (+{len(students) - 5} more)"
+
+    db.add(AuditLog(
+        user_id=current_user.id,
+        user_name=current_user.username,
+        action="RESTORE_STUDENT_ACCOUNT",
+        details=f"Restored {len(students)} student record(s) from Recycle Bin: {reg_preview}"
+    ))
+    db.commit()
+
+    try:
+        from backend.ranking import trigger_debounced_ranking_update
+        trigger_debounced_ranking_update()
+    except Exception:
+        pass
+    cache.invalidate_tag("students")
+    return len(students)
+
+
+@router.post("/recycle-bin/students/{student_id}/restore")
+def restore_deleted_student(
+    student_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_strict_admin)
+):
+    """Admin-only: Restores a soft-deleted (inactive) student back to active roster."""
+    from backend.models import Student
+
+    student = db.query(Student).filter(Student.id == student_id).first()
+    if not student:
+        raise HTTPException(status_code=404, detail="Student record not found.")
+
+    _restore_students_by_ids(db, [student_id], current_user)
+    log_admin_action(
+        db, action="RESTORE_STUDENT_ACCOUNT", action_type="USER_MANAGEMENT",
+        description=f"Restored student {student.reg_no} ({student.name}) from Recycle Bin",
+        current_user=current_user, target_type="Student", target_id=str(student_id)
+    )
+
+    return {"success": True, "message": f"Student {student.reg_no} ({student.name}) restored successfully."}
+
+
+@router.delete("/recycle-bin/students/{student_id}/permanent")
+def permanently_delete_student_from_bin(
+    student_id: int,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_strict_admin)
+):
+    """Admin-only: Permanently purges a soft-deleted student record and all cascading data."""
+    from backend.routes.students import _perform_bulk_delete_students
+
+    res = _perform_bulk_delete_students(
+        student_ids=[student_id],
+        soft_delete=False,
+        db=db,
+        current_user=current_user,
+        background_tasks=background_tasks,
+        action_name="PERMANENT_DELETE_STUDENT",
+        custom_msg=f"Permanently deleted student ID {student_id} from Admin Recycle Bin"
+    )
+    return {"success": True, "message": res.get("message", "Student permanently deleted.")}
+
+
+@router.post("/recycle-bin/bulk-action")
+def recycle_bin_bulk_action(
+    req: RecycleBinBulkActionRequest,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_strict_admin)
+):
+    """Admin-only: Bulk restore or permanently purge deleted staff or students."""
+    if not req.ids:
+        raise HTTPException(status_code=400, detail="No records selected.")
+
+    etype = (req.entity_type or "").strip().lower()
+    action = (req.action or "").strip().lower()
+    if etype not in ("staff", "student") or action not in ("restore", "permanent_delete"):
+        raise HTTPException(status_code=400, detail="Invalid entity_type or action.")
+
+    if etype == "student":
+        if action == "restore":
+            count = _restore_students_by_ids(db, req.ids, current_user)
+            log_admin_action(
+                db, action="BULK_RESTORE_STUDENTS", action_type="USER_MANAGEMENT",
+                description=f"Bulk restored {count} student(s) from Recycle Bin",
+                current_user=current_user, target_type="Student", target_id=",".join(map(str, req.ids[:10]))
+            )
+            return {"success": True, "count": count, "message": f"Restored {count} student(s) successfully."}
+        else:
+            from backend.routes.students import _perform_bulk_delete_students
+            res = _perform_bulk_delete_students(
+                student_ids=req.ids,
+                soft_delete=False,
+                db=db,
+                current_user=current_user,
+                background_tasks=background_tasks,
+                action_name="BULK_PERMANENT_DELETE_STUDENTS",
+                custom_msg=f"Permanently deleted {len(req.ids)} student(s) from Recycle Bin"
+            )
+            return {"success": True, "count": res.get("count", len(req.ids)), "message": res.get("message")}
+
+    # etype == "staff"
+    staff_rows = db.query(User).filter(User.id.in_(req.ids)).all()
+    processed = 0
+    if action == "restore":
+        for s in staff_rows:
+            _restore_single_staff(db, s)
+            processed += 1
+        db.commit()
+        from backend.cache import cache
+        cache.clear()
+        log_admin_action(
+            db, action="BULK_RESTORE_STAFF", action_type="USER_MANAGEMENT",
+            description=f"Bulk restored {processed} staff account(s) from Recycle Bin",
+            current_user=current_user, target_type="User", target_id=",".join(map(str, req.ids[:10]))
+        )
+        return {"success": True, "count": processed, "message": f"Restored {processed} staff account(s) successfully."}
+
+    for s in staff_rows:
+        if s.id == current_user.id or is_protected_super_admin(s.email):
+            continue
+        _permanent_delete_staff_cascade(db, s)
+        processed += 1
+
+    from backend.cache import cache
+    cache.clear()
+    log_admin_action(
+        db, action="BULK_PERMANENT_DELETE_STAFF", action_type="USER_MANAGEMENT",
+        description=f"Bulk permanently deleted {processed} staff account(s) from Recycle Bin",
+        current_user=current_user, target_type="User", target_id=",".join(map(str, req.ids[:10]))
+    )
+    return {"success": True, "count": processed, "message": f"Permanently deleted {processed} staff account(s)."}

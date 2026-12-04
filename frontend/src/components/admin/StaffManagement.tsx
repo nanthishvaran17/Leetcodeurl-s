@@ -29,7 +29,16 @@ let cachedStaffList: any[] | null = null;
 
 const MOBILE_VIEW_STORAGE_KEY = 'nec_staff_mgmt_mobile_view';
 
-type RoleCategory = 'FACULTY' | 'HOD' | 'STAFF' | 'ADMIN';
+type RoleCategory =
+  | 'FACULTY'
+  | 'STAFF'
+  | 'HOD'
+  | 'STC'
+  | 'PLC'
+  | 'PRINCIPAL'
+  | 'MANAGEMENT'
+  | 'ADMIN'
+  | 'SUPER_ADMIN';
 type RoleFilter = 'ALL' | RoleCategory;
 type StatusFilter = 'ALL' | 'ACTIVE' | 'SUSPENDED';
 type SortMode = 'NAME_ASC' | 'MENTEES_DESC' | 'ROLE_PRIORITY';
@@ -37,47 +46,78 @@ type MobileViewMode = 'list' | 'cards';
 
 const getRoleCategory = (role?: string): RoleCategory => {
   const r = (role || '').trim().toUpperCase();
+  if (r.includes('SUPER')) return 'SUPER_ADMIN';
+  if (r.includes('ADMIN')) return 'ADMIN';
+  if (r.includes('PRINCIPAL')) return 'PRINCIPAL';
+  if (r.includes('MANAGEMENT') || r.includes('DIRECTOR') || r.includes('DEAN')) return 'MANAGEMENT';
   if (r.includes('HOD')) return 'HOD';
-  if (r.includes('SUPER') || r.includes('ADMIN') || r.includes('PRINCIPAL') || r.includes('MANAGEMENT')) return 'ADMIN';
+  if (r.includes('PLACEMENT') || r === 'PLC') return 'PLC';
+  if (r.includes('STUDENT') || r === 'STC') return 'STC';
   if (r.includes('FAC')) return 'FACULTY';
   return 'STAFF';
 };
 
 const getRolePriority = (role?: string): number => {
-  const r = (role || '').trim().toUpperCase();
-  if (r.includes('SUPER')) return 1;
-  if (r.includes('PRINCIPAL') || r.includes('MANAGEMENT')) return 2;
-  if (r.includes('ADMIN')) return 3;
-  if (r.includes('HOD')) return 4;
-  if (r.includes('FAC')) return 5;
-  return 6;
+  const cat = getRoleCategory(role);
+  const order: Record<RoleCategory, number> = {
+    SUPER_ADMIN: 1,
+    PRINCIPAL: 2,
+    MANAGEMENT: 3,
+    ADMIN: 4,
+    HOD: 5,
+    PLC: 6,
+    STC: 7,
+    FACULTY: 8,
+    STAFF: 9
+  };
+  return order[cat] ?? 10;
 };
 
 const getRoleBadgeClasses = (roleName: string, variant: 'compact' | 'table' = 'compact'): string => {
-  const r = roleName.toUpperCase();
-  if (r.includes('SUPER')) {
+  const cat = getRoleCategory(roleName);
+  if (cat === 'SUPER_ADMIN') {
     return variant === 'table'
       ? 'bg-rose-100 text-rose-800 border-rose-300 dark:bg-rose-950/70 dark:text-rose-300 dark:border-rose-800'
       : 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20';
   }
-  if (r.includes('ADMIN') || r.includes('PRINCIPAL') || r.includes('MANAGEMENT')) {
+  if (cat === 'PRINCIPAL') {
+    return variant === 'table'
+      ? 'bg-blue-100 text-blue-800 border-blue-300 dark:bg-blue-950/70 dark:text-blue-300 dark:border-blue-800'
+      : 'bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/20';
+  }
+  if (cat === 'MANAGEMENT') {
+    return variant === 'table'
+      ? 'bg-slate-200 text-slate-800 border-slate-300 dark:bg-slate-700 dark:text-slate-200 dark:border-slate-600'
+      : 'bg-slate-500/10 text-slate-700 dark:text-slate-300 border-slate-500/25';
+  }
+  if (cat === 'ADMIN') {
     return variant === 'table'
       ? 'bg-amber-100 text-amber-900 border-amber-300 dark:bg-amber-950/70 dark:text-amber-300 dark:border-amber-800'
       : 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/25';
   }
-  if (r.includes('HOD')) {
+  if (cat === 'HOD') {
     return variant === 'table'
       ? 'bg-purple-100 text-purple-800 border-purple-300 dark:bg-purple-950/70 dark:text-purple-300 dark:border-purple-800'
       : 'bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20';
   }
-  if (r.includes('FAC')) {
+  if (cat === 'STC') {
+    return variant === 'table'
+      ? 'bg-emerald-100 text-emerald-800 border-emerald-300 dark:bg-emerald-950/70 dark:text-emerald-300 dark:border-emerald-800'
+      : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20';
+  }
+  if (cat === 'PLC') {
+    return variant === 'table'
+      ? 'bg-cyan-100 text-cyan-800 border-cyan-300 dark:bg-cyan-950/70 dark:text-cyan-300 dark:border-cyan-800'
+      : 'bg-cyan-500/10 text-cyan-700 dark:text-cyan-400 border-cyan-500/20';
+  }
+  if (cat === 'FACULTY') {
     return variant === 'table'
       ? 'bg-indigo-100 text-indigo-800 border-indigo-300 dark:bg-indigo-950/70 dark:text-indigo-300 dark:border-indigo-800'
       : 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20';
   }
   return variant === 'table'
-    ? 'bg-cyan-100 text-cyan-800 border-cyan-300 dark:bg-cyan-950/70 dark:text-cyan-300 dark:border-cyan-800'
-    : 'bg-cyan-500/10 text-cyan-700 dark:text-cyan-400 border-cyan-500/20';
+    ? 'bg-sky-100 text-sky-800 border-sky-300 dark:bg-sky-950/70 dark:text-sky-300 dark:border-sky-800'
+    : 'bg-sky-500/10 text-sky-700 dark:text-sky-400 border-sky-500/20';
 };
 
 const getDeptBadgeClasses = (deptCode: string): string => {
@@ -256,7 +296,17 @@ export const StaffManagement: React.FC = () => {
 
   // Summary counts & dynamic department options
   const summaryStats = useMemo(() => {
-    const roleCounts: Record<RoleCategory, number> = { FACULTY: 0, HOD: 0, STAFF: 0, ADMIN: 0 };
+    const roleCounts: Record<RoleCategory, number> = {
+      FACULTY: 0,
+      STAFF: 0,
+      HOD: 0,
+      STC: 0,
+      PLC: 0,
+      PRINCIPAL: 0,
+      MANAGEMENT: 0,
+      ADMIN: 0,
+      SUPER_ADMIN: 0
+    };
     let activeCount = 0;
     let suspendedCount = 0;
     let totalMentees = 0;
@@ -265,7 +315,8 @@ export const StaffManagement: React.FC = () => {
     const deptSet = new Set<string>();
 
     staffList.forEach((s) => {
-      roleCounts[getRoleCategory(s.role)] += 1;
+      const cat = getRoleCategory(s.role);
+      roleCounts[cat] += 1;
       if (s.is_active) activeCount += 1;
       else suspendedCount += 1;
 
@@ -403,9 +454,13 @@ export const StaffManagement: React.FC = () => {
     if (!deletingStaff) return;
     setIsDeleting(true);
     try {
-      await api.delete(`/admin/staff/${deletingStaff.id}`);
+      const res = await api.delete(`/admin/staff/${deletingStaff.id}`);
       setStaffList(prev => prev.filter(staff => staff.id !== deletingStaff.id));
-      notify.success(`Staff account '${deletingStaff.username}' deleted successfully.`, '', { category: 'ADMIN' });
+      notify.success(
+        'Moved to Recycle Bin',
+        res.data?.message || `Staff account '${deletingStaff.username}' moved to Recycle Bin.`,
+        { category: 'ADMIN' }
+      );
       setDeletingStaff(null);
       window.dispatchEvent(new CustomEvent('nec_staff_updated'));
     } catch (err: any) {
@@ -476,6 +531,17 @@ export const StaffManagement: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-2 self-stretch sm:self-auto">
+          {canDeleteStaff && (
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new CustomEvent('nec_open_settings_section', { detail: 'recycle_bin' }))}
+              className="h-10 px-3 rounded-xl border border-rose-200 dark:border-rose-800/70 bg-rose-50/80 dark:bg-rose-950/30 text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-950/50 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-95"
+              title="Open Admin Recycle Bin (Restore or Permanently Delete)"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Recycle Bin</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={() => fetchStaff(true)}
@@ -576,22 +642,28 @@ export const StaffManagement: React.FC = () => {
 
       {/* Unified Filter, Search & View Switcher Toolbar */}
       <div className="space-y-2.5 p-2.5 sm:p-3.5 bg-slate-50/90 dark:bg-navy-950/60 rounded-2xl border border-slate-200/80 dark:border-navy-700">
-        {/* Role Pills (Wrap cleanly so no pill is clipped on mobile) */}
+        {/* Role Pills (All Institutional Roles, Wrap Cleanly on Mobile) */}
         <div className="flex flex-wrap items-center gap-1.5">
           {[
-            { id: 'ALL' as RoleFilter, label: 'All', count: summaryStats.total },
-            { id: 'FACULTY' as RoleFilter, label: 'Faculty', count: summaryStats.roleCounts.FACULTY },
-            { id: 'HOD' as RoleFilter, label: 'HOD', count: summaryStats.roleCounts.HOD },
-            { id: 'STAFF' as RoleFilter, label: 'Staff', count: summaryStats.roleCounts.STAFF },
-            { id: 'ADMIN' as RoleFilter, label: 'Admins', count: summaryStats.roleCounts.ADMIN }
+            { id: 'ALL' as RoleFilter, label: 'All', count: summaryStats.total, title: 'All Staff Accounts' },
+            { id: 'FACULTY' as RoleFilter, label: 'Faculty', count: summaryStats.roleCounts.FACULTY, title: 'Faculty Mentors' },
+            { id: 'HOD' as RoleFilter, label: 'HOD', count: summaryStats.roleCounts.HOD, title: 'Department HODs' },
+            { id: 'STAFF' as RoleFilter, label: 'Staff', count: summaryStats.roleCounts.STAFF, title: 'Staff Mentors' },
+            { id: 'STC' as RoleFilter, label: 'STC', count: summaryStats.roleCounts.STC, title: 'Student Coordinators' },
+            { id: 'PLC' as RoleFilter, label: 'PLC', count: summaryStats.roleCounts.PLC, title: 'Placement Coordinators' },
+            { id: 'PRINCIPAL' as RoleFilter, label: 'Principal', count: summaryStats.roleCounts.PRINCIPAL, title: 'Principal' },
+            { id: 'MANAGEMENT' as RoleFilter, label: 'Management', count: summaryStats.roleCounts.MANAGEMENT, title: 'Institution Management' },
+            { id: 'ADMIN' as RoleFilter, label: 'Admins', count: summaryStats.roleCounts.ADMIN, title: 'Administrators' },
+            { id: 'SUPER_ADMIN' as RoleFilter, label: 'Super Admin', count: summaryStats.roleCounts.SUPER_ADMIN, title: 'Super Admins (Root)' }
           ].map((tab) => {
             const active = roleFilter === tab.id;
             return (
               <button
                 key={tab.id}
                 type="button"
+                title={tab.title}
                 onClick={() => setRoleFilter(tab.id)}
-                className={`px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-black transition-all cursor-pointer shrink-0 inline-flex items-center gap-1.5 active:scale-95 ${
+                className={`!min-h-0 px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-black transition-all cursor-pointer shrink-0 inline-flex items-center gap-1.5 active:scale-95 ${
                   active
                     ? 'bg-brand-600 text-white shadow-sm shadow-brand-500/25'
                     : 'bg-white dark:bg-navy-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-navy-700 border border-slate-200/80 dark:border-navy-700'
@@ -988,7 +1060,7 @@ export const StaffManagement: React.FC = () => {
                                   <button
                                     type="button"
                                     onClick={(e) => handleCopyValue(instId, `id:${staff.id}`, 'Staff ID', e)}
-                                    className="inline-flex items-center gap-1 font-mono font-bold text-[10px] text-indigo-700 dark:text-indigo-300 bg-indigo-50/80 dark:bg-indigo-950/50 px-1.5 py-0.5 rounded border border-indigo-200/60 dark:border-indigo-800/60 active:scale-95 cursor-pointer"
+                                    className="!min-h-0 inline-flex items-center gap-1 font-mono font-bold text-[10px] text-indigo-700 dark:text-indigo-300 bg-indigo-50/80 dark:bg-indigo-950/50 px-1.5 py-0.5 rounded border border-indigo-200/60 dark:border-indigo-800/60 active:scale-95 cursor-pointer"
                                     title="Tap to copy Institutional ID"
                                   >
                                     <span>{instId}</span>
@@ -1003,7 +1075,7 @@ export const StaffManagement: React.FC = () => {
                                     <a
                                       href={`tel:${formatE164Phone(staff.phone_number)}`}
                                       onClick={(e) => e.stopPropagation()}
-                                      className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50/80 dark:bg-emerald-950/40 px-1.5 py-0.5 rounded border border-emerald-200/70 dark:border-emerald-800/60"
+                                      className="!min-h-0 inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50/80 dark:bg-emerald-950/40 px-1.5 py-0.5 rounded border border-emerald-200/70 dark:border-emerald-800/60"
                                     >
                                       <Phone className="w-2.5 h-2.5" />
                                       <span>{phoneDisplay}</span>
@@ -1092,7 +1164,7 @@ export const StaffManagement: React.FC = () => {
                                   <button
                                     type="button"
                                     onClick={(e) => handleCopyValue(displayName, `name:${staff.id}`, 'Staff Name', e)}
-                                    className="p-1 rounded-md text-slate-400 hover:text-indigo-600 hover:bg-slate-100 dark:hover:bg-navy-800 cursor-pointer shrink-0"
+                                    className="!min-h-0 p-1 rounded-md text-slate-400 hover:text-indigo-600 hover:bg-slate-100 dark:hover:bg-navy-800 cursor-pointer shrink-0"
                                     title="Copy Staff Name"
                                   >
                                     {copiedKey === `name:${staff.id}` ? (
@@ -1756,9 +1828,9 @@ export const StaffManagement: React.FC = () => {
                   </div>
 
                   <div className="space-y-2">
-                    <h3 className="text-xl font-black text-slate-900 dark:text-white tracking-tight">Delete Staff Account?</h3>
+                    <h3 className="text-xl font-black text-slate-900 dark:text-white tracking-tight">Move Staff to Recycle Bin?</h3>
                     <p className="text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 leading-relaxed">
-                      You are about to permanently remove this institutional staff account from the system.
+                      This account will be deactivated and moved to the <span className="text-rose-600 dark:text-rose-400 font-black">Admin Recycle Bin</span>. An Administrator can restore it anytime without recreating it, or delete it permanently later.
                     </p>
                   </div>
 
@@ -1804,7 +1876,7 @@ export const StaffManagement: React.FC = () => {
                       ) : (
                         <>
                           <Trash2 className="w-3.5 h-3.5" />
-                          <span>Delete Account</span>
+                          <span>Move to Recycle Bin</span>
                         </>
                       )}
                     </button>

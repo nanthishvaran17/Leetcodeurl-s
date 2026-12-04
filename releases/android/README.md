@@ -1,17 +1,27 @@
 # Android Release Archive
 
-Latest Release: **v4.6.4 (VersionCode 104)**  
-**Authoritative Live Sync:** November 22, 2026 (Fully Synchronized & Play Store Ready)  
+Latest Release: **v4.6.6 (VersionCode 106)**  
+**Authoritative Live Sync:** December 4, 2026 (Fully Synchronized & Play Store Ready)  
 
 ### Production Build Outputs:
 - **Play Store Bundle (AAB):** `Nandha-LeetCode-PlayStore-Release.aab`
 - **Signed Release APK:** `Nandha-LeetCode-Intelligence-release.apk`
 - **Direct Repository APKs:**
-  - [Nandha_LeetCode_Intelligence_v4.6.4_latest.apk](./Nandha_LeetCode_Intelligence_v4.6.4_latest.apk)
+  - [Nandha_LeetCode_Intelligence_v4.6.6_latest.apk](./Nandha_LeetCode_Intelligence_v4.6.6_latest.apk)
   - [Nandha-LeetCode-Tracker-Latest.apk](./Nandha-LeetCode-Tracker-Latest.apk)
   - [nandha-leetcode.apk](./nandha-leetcode.apk)
 
-### Changelog v4.6.4 (Latest Production — Build 104 Milestone)
+### Changelog v4.6.6 (Latest Production — Build 106 Milestone)
+- **👥 Mobile Staff Directory & Full 9-Role Coverage (`StaffManagement.tsx`)**:
+  - Dual-mode mobile Directory List & Cards view with full non-truncated ID/email/phone display, 1-tap Quick-Action Bottom Sheet, custom Department & Sort pill controls, interactive `Mentees` KPI filter, and filter pills for all 9 roles (`Faculty`, `HOD`, `Staff`, `STC`, `PLC`, `Principal`, `Management`, `Admins`, `Super Admin`).
+- **♻️ Admin-Only Unified Recycle Bin (`RecycleBinSection.tsx`)**:
+  - Safe soft-delete defaults for staff (`Deleted_Staff`) and batch student deletions with single/bulk Restore and Admin-only permanent purge controls.
+- **🪪 Staff Detail Drawer Polish (`StaffDetailDrawer.tsx`)**:
+  - Compact aligned hero header, accurate department scope (`IT`, `CSE(CS)`, `CSE(IOT)`), proper multi-letter initials, and `last_login`/`created_at` formatting.
+- **📱 Production APK v4.6.6 (Build 106)**:
+  - Compiled via Gradle release build (`assembleRelease`) and signed with `nandha-release-key.jks`.
+
+### Changelog v4.6.4 (Build 104 Milestone)
 - **🚀 10,000x Route Navigation Speed & Predictive Prefetch**:
   - Embedded predictive prefetch engines across all 36 application pages for zero-latency instant transitions.
   - SQLite 512MB RAM MMAP and 2,000x contest report calculation cache for instant dashboard updates.

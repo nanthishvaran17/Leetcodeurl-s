@@ -1621,17 +1621,17 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
       const wPrevAbs = Math.max(0, wTotal - wPrev);
       text += `*PARTICIPATION (WEEK-ON-WEEK)*\n` +
         `• Total Enrolled: *${wTotal}*\n` +
-        `• This Week Attended: *${wCurr}* _(${wCurrPct}%)_\n` +
+        `• Current Week Attended: *${wCurr}* _(${wCurrPct}%)_\n` +
         `• Last Week Attended: *${wPrev}* _(${wPrevPct}%)_\n` +
         `• Attendance Change: *${wDelta >= 0 ? '+' : ''}${wDelta}*\n` +
         `• Trajectory: *${ws.improved ?? 0}* Improved | *${ws.declined ?? 0}* Declined | *${ws.stable ?? 0}* Stable\n\n` +
-        `*PROBLEM SOLVE BREAKDOWN (THIS vs LAST)*\n` +
-        `• 4/4 Questions Solved — This: *${c4}* | Last: *${p4}*\n` +
-        `• 3/4 Questions Solved — This: *${c3}* | Last: *${p3}*\n` +
-        `• 2/4 Questions Solved — This: *${c2}* | Last: *${p2}*\n` +
-        `• 1/4 Questions Solved — This: *${c1}* | Last: *${p1}*\n` +
-        `• 0 Questions Solved — This: *${c0}* | Last: *${p0}*\n` +
-        `• Absent — This: *${wCurrAbs}* | Last: *${wPrevAbs}*\n`;
+        `*PROBLEM SOLVE BREAKDOWN (CURRENT WEEK vs LAST WEEK)*\n` +
+        `• 4/4 Questions Solved — Current Week: *${c4}* | Last Week: *${p4}*\n` +
+        `• 3/4 Questions Solved — Current Week: *${c3}* | Last Week: *${p3}*\n` +
+        `• 2/4 Questions Solved — Current Week: *${c2}* | Last Week: *${p2}*\n` +
+        `• 1/4 Questions Solved — Current Week: *${c1}* | Last Week: *${p1}*\n` +
+        `• 0 Questions Solved — Current Week: *${c0}* | Last Week: *${p0}*\n` +
+        `• Absent — Current Week: *${wCurrAbs}* | Last Week: *${wPrevAbs}*\n`;
     } else if (isHistIntel && report?.histSummary) {
       const hs = report.histSummary;
       const sessions: any[] = Array.isArray(hs.sessionParticipation) ? hs.sessionParticipation : [];
@@ -1661,16 +1661,16 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
       const delta = attended - lwAtt;
       text += `*PARTICIPATION (WEEK-ON-WEEK)*\n` +
         `• Total Enrolled: *${total}*\n` +
-        `• This Week: *${attended}* _(${attPct}%)_\n` +
+        `• Current Week: *${attended}* _(${attPct}%)_\n` +
         `• Last Week: *${lwAtt}* _(${lwPct}%)_\n` +
         `• Net Change: *${delta >= 0 ? '+' : ''}${delta}*\n\n` +
-        `*PROBLEM SOLVE BREAKDOWN (THIS vs LAST)*\n` +
-        `• 4/4 Questions Solved — This: *${q4}* | Last: *${lw4}*\n` +
-        `• 3/4 Questions Solved — This: *${q3}* | Last: *${lw3}*\n` +
-        `• 2/4 Questions Solved — This: *${q2}* | Last: *${lw2}*\n` +
-        `• 1/4 Questions Solved — This: *${q1}* | Last: *${lw1}*\n` +
-        `• 0 Questions Solved — This: *${q0}* | Last: *${lw0}*\n` +
-        `• Absent — This: *${absent}* | Last: *${lwAbs}*\n`;
+        `*PROBLEM SOLVE BREAKDOWN (CURRENT WEEK vs LAST WEEK)*\n` +
+        `• 4/4 Questions Solved — Current Week: *${q4}* | Last Week: *${lw4}*\n` +
+        `• 3/4 Questions Solved — Current Week: *${q3}* | Last Week: *${lw3}*\n` +
+        `• 2/4 Questions Solved — Current Week: *${q2}* | Last Week: *${lw2}*\n` +
+        `• 1/4 Questions Solved — Current Week: *${q1}* | Last Week: *${lw1}*\n` +
+        `• 0 Questions Solved — Current Week: *${q0}* | Last Week: *${lw0}*\n` +
+        `• Absent — Current Week: *${absent}* | Last Week: *${lwAbs}*\n`;
     } else if (!isContestCentric && report?.metrics && (report.metrics.verifiedStudents !== undefined || report.metrics.activeSolvers !== undefined)) {
       const m = report.metrics;
       const verified = Number(m.verifiedStudents ?? report?.verified_students ?? 0);

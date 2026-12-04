@@ -83,7 +83,7 @@ export const BatchDeleteModal: React.FC<BatchDeleteModalProps> = ({
   const [selectedCollege, setSelectedCollege] = useState<'ALL' | 'NEC' | 'NCT'>(
     (initialCollege as 'ALL' | 'NEC' | 'NCT') || 'ALL'
   );
-  const [isSoftDelete, setIsSoftDelete] = useState<boolean>(false);
+  const [isSoftDelete, setIsSoftDelete] = useState<boolean>(true);
   const [confirmChecked, setConfirmChecked] = useState<boolean>(false);
 
   const [preview, setPreview] = useState<PreviewResponse | null>(null);
@@ -104,6 +104,7 @@ export const BatchDeleteModal: React.FC<BatchDeleteModalProps> = ({
       setSelectedDept(normalizeInputDept(initialDepartment, departments as any));
       setSelectedYear(normalizeInputYear(initialAcademicYear));
       setSelectedCollege((initialCollege as 'ALL' | 'NEC' | 'NCT') || 'ALL');
+      setIsSoftDelete(true);
       setConfirmChecked(false);
       setErrorMsg(null);
       setSelectedStudentIds(new Set());
