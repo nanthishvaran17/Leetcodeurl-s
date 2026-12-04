@@ -1,10 +1,10 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence, Variants, useReducedMotion } from 'framer-motion';
 import '../styles/login.css';
 import '../styles/login-updates.css';
 import {
   Lock, Mail, User, Eye, EyeOff, CheckCircle2, AlertCircle,
-  ArrowRight, RefreshCw, HelpCircle, ShieldCheck,
+  ArrowRight, ArrowLeft, RefreshCw, HelpCircle, ShieldCheck,
   KeyRound, X, Check, Calendar, Building2, Shield,
   Cpu, Layers, CheckCircle, ChevronRight, Loader2,
   Download, Smartphone, Monitor
@@ -12,6 +12,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 
 import { CollegeLogo } from '../components/CollegeLogo';
+import { SupportContactModal } from '../components/SupportContactModal';
 import api from '../services/api';
 import { isCapacitorNative } from '../config/apiConfig';
 
@@ -159,6 +160,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
 
   // Forgot Password Real Flow States
   const [forgotStep, setForgotStep] = useState<'dob' | 'send_otp' | 'verify_otp' | 'reset_password' | 'success'>('dob');
+  const [forgotIdentifier, setForgotIdentifier] = useState('');
   const [forgotInstId, setForgotInstId] = useState('');
   const [forgotEmail, setForgotEmail] = useState('');
   const [forgotDob, setForgotDob] = useState('');
@@ -173,6 +175,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
   const [isShaking, setIsShaking] = useState(false);
+
+  // Institutional Support Contact Modal States
+  const [isSupportModalOpen, setIsSupportModalOpen] = useState(false);
+  const [supportModalCategory, setSupportModalCategory] = useState<'otp' | 'credentials' | 'general'>('otp');
 
   // Sanitizes technical raw socket/proxy exceptions (e.g. ECONNREFUSED) into friendly actionable alerts
   const extractCleanErrorMessage = (err: any, fallback: string): string => {
@@ -201,7 +207,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
         const parsed = JSON.parse(stored);
         if (parsed && Number(parsed.totalStudents) > 0) return parsed;
       }
-    } catch (e) {}
+    } catch (e) { }
     return {
       totalStudents: 0,
       verifiedStudents: 0,
@@ -266,7 +272,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
             setLiveStats(newStats);
             try {
               sessionStorage.setItem('nec_live_stats', JSON.stringify(newStats));
-            } catch (e) {}
+            } catch (e) { }
           }
         }
       } catch {
@@ -311,7 +317,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
       const savedPass = localStorage.getItem('nec_remembered_password');
       if (savedUser) setUsername(savedUser);
       if (savedPass) setPassword(savedPass);
-    } catch (e) {}
+    } catch (e) { }
   }, []);
 
 
@@ -372,7 +378,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
         // Silently enroll device biometric key for 1-tap subsequent unlock
         api.post('/auth/biometric/device-enroll').then(r => {
           if (r.data?.device_key) localStorage.setItem('nec_device_biometric_key', r.data.device_key);
-        }).catch(() => {});
+        }).catch(() => { });
         onSuccess();
       }
     } catch (err: any) {
@@ -552,22 +558,17 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
     setError('');
     setSuccessMsg('');
 
-    const cleanInstId = forgotInstId.trim();
-    const cleanEmail = forgotEmail.trim().toLowerCase();
+    const cleanId = forgotIdentifier.trim();
     const cleanDob = forgotDob.trim();
 
-    if (!cleanInstId) {
+    if (!cleanId) {
       triggerShake();
-      setError('Please enter your Institutional ID (Username).');
+      setError('Please enter your Staff ID or registered institutional email.');
       return;
     }
-    if (!cleanEmail || !cleanEmail.includes('@')) {
-      triggerShake();
-      setError('Please enter a valid registered institutional email.');
-      return;
-    }
+
     const dobParts = cleanDob.split('/');
-    if (dobParts.length !== 3 || dobParts[2].length !== 4) {
+    if (dobParts.length !== 3 || dobParts[0].length !== 2 || dobParts[1].length !== 2 || dobParts[2].length !== 4) {
       triggerShake();
       setError('Please enter a valid Date of Birth (DD/MM/YYYY).');
       return;
@@ -575,19 +576,21 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
     const backendDob = `${dobParts[2]}-${dobParts[1]}-${dobParts[0]}`;
 
     setLoading(true);
-    setAuthStatusText('Verifying identity & dispatching OTP...');
+    setAuthStatusText('Verifying identity & Date of Birth...');
     try {
-      await api.post('/auth/forgot-password/request', {
-        institutional_id: cleanInstId,
-        email: cleanEmail,
+      const res = await api.post('/auth/forgot-password/verify-dob', {
+        identifier: cleanId,
+        name: cleanId,
         date_of_birth: backendDob
       });
-      setSuccessMsg(`Identity verified! Reset code sent to ${maskEmail(cleanEmail)}.`);
-      setForgotStep('verify_otp');
-      setForgotResetToken('');
+      if (res.data?.reset_token) {
+        setForgotResetToken(res.data.reset_token);
+      }
+      setForgotStep('reset_password');
+      setSuccessMsg('Identity verified! Please set your new password.');
     } catch (err: any) {
       triggerShake();
-      setError(extractCleanErrorMessage(err, 'Identity verification failed. Please check your Institutional ID, Email and Date of Birth.'));
+      setError(extractCleanErrorMessage(err, 'Identity verification failed. Please check your Staff ID / Email and Date of Birth.'));
     } finally {
       setLoading(false);
       setAuthStatusText('');
@@ -600,9 +603,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
     setSuccessMsg('');
 
     const rawOtp = forgotResetToken.trim();
-    if (rawOtp.length !== 6) {
+    if (rawOtp.length < 6) {
       triggerShake();
-      setError('Please enter the 6-digit verification code sent to your email.');
+      setError('Please enter the 6-digit verification code.');
       return;
     }
 
@@ -610,8 +613,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
     setAuthStatusText('Validating reset code...');
     try {
       const res = await api.post('/auth/forgot-password/verify', {
-        institutional_id: forgotInstId.trim(),
-        email: forgotEmail.trim().toLowerCase(),
+        identifier: forgotIdentifier.trim(),
         otp: rawOtp
       });
       if (res.data && res.data.reset_token) {
@@ -648,9 +650,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
     setAuthStatusText('Updating password credentials...');
     try {
       await api.post('/auth/forgot-password/reset', {
-        institutional_id: forgotInstId.trim(),
-        email: forgotEmail.trim().toLowerCase(),
+        identifier: forgotIdentifier.trim(),
         otp: forgotResetToken.trim(),
+        reset_token: forgotResetToken.trim(),
         new_password: newPassword
       });
       setForgotStep('success');
@@ -663,6 +665,68 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
       setAuthStatusText('');
     }
   };
+
+  const handleNavigateBack = useCallback((): boolean => {
+    if (currentView === 'forgot_password') {
+      if (forgotStep === 'reset_password' || forgotStep === 'verify_otp') {
+        setForgotStep('dob');
+        setNewPassword('');
+        setConfirmPassword('');
+        setError('');
+        setSuccessMsg('');
+        return true;
+      } else {
+        setCurrentView('login');
+        setAuthMode('password');
+        setForgotStep('dob');
+        setForgotIdentifier('');
+        setForgotDob('');
+        setError('');
+        setSuccessMsg('');
+        return true;
+      }
+    } else if (currentView === 'help') {
+      setCurrentView('login');
+      setError('');
+      setSuccessMsg('');
+      return true;
+    } else if (authMode !== 'password' || twoFactorPending) {
+      setAuthMode('password');
+      setTwoFactorPending(false);
+      setTwoFactorDigits(['', '', '', '', '', '']);
+      setOtpDigits(['', '', '', '', '', '']);
+      setError('');
+      setSuccessMsg('');
+      return true;
+    }
+    return false;
+  }, [currentView, forgotStep, authMode, twoFactorPending]);
+
+  // Sync back button handler for Android Hardware Back & Capacitor
+  useEffect(() => {
+    (window as any).__login_page_go_back__ = handleNavigateBack;
+    return () => {
+      delete (window as any).__login_page_go_back__;
+    };
+  }, [handleNavigateBack]);
+
+  // Handle browser popstate / back gestures
+  useEffect(() => {
+    const handlePopState = () => {
+      handleNavigateBack();
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+    };
+  }, [handleNavigateBack]);
+
+  // Push history state when navigating sub-views so browser back works
+  useEffect(() => {
+    if (currentView !== 'login') {
+      window.history.pushState({ view: currentView, step: forgotStep }, '');
+    }
+  }, [currentView, forgotStep]);
 
   return (
     <div className={`login-page-container ${isCapacitorNative() ? 'is-capacitor' : ''}`}>
@@ -847,18 +911,35 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
           <div className="login-content-wrapper">
             <div className="form-head">
               <div className="form-head-title-row">
-                <h2>
-                  {currentView === 'help'
-                    ? 'Institutional Help Desk'
-                    : (currentView === 'forgot_password' ? 'Reset Workspace Password' : 'Sign in to your workspace')}
-                </h2>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.625rem', flex: 1, minWidth: 0 }}>
+                  {(currentView !== 'login' || authMode !== 'password' || twoFactorPending) && (
+                    <button
+                      type="button"
+                      onClick={() => handleNavigateBack()}
+                      className="login-back-btn"
+                      aria-label="Back"
+                      title="Back"
+                    >
+                      <ArrowLeft size={18} strokeWidth={2.5} />
+                    </button>
+                  )}
+                  <h2>
+                    {currentView === 'help'
+                      ? 'Institutional Help Desk'
+                      : (currentView === 'forgot_password'
+                        ? (forgotStep === 'reset_password' ? 'Set New Password' : 'Reset Staff Password')
+                        : 'Sign in to your workspace')}
+                  </h2>
+                </div>
               </div>
               <p>
                 {currentView === 'help'
-                  ? 'Support for authorized personnel, faculty, and enrolled students.'
+                  ? 'Support for authorized personnel, faculty, and department staff.'
                   : (currentView === 'forgot_password'
-                    ? 'Verify your identity to reset your institutional credentials.'
-                    : 'Use your institutional email to authenticate.')}
+                    ? (forgotStep === 'reset_password'
+                      ? 'Identity verified. Enter and confirm your new secure password.'
+                      : 'Verify your identity with your Staff ID / Email and Date of Birth.')
+                    : 'Use your institutional credentials to authenticate.')}
               </p>
             </div>
 
@@ -1035,87 +1116,87 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
                         </div>
                       </form>
                     ) : (
-                    <form onSubmit={handlePasswordLogin} noValidate>
-                      <motion.div className="field" variants={shouldAnimateMobileEntrance ? mobileFormStagger : undefined}>
-                        <label htmlFor="userId">Institutional Email or User ID</label>
-                        <div className="input-wrap">
-                          <Mail className="input-icon" size={19} aria-hidden="true" />
-                          <input
-                            id="userId"
-                            type="text"
-                            value={username}
-                            onChange={(e) => setUsername(e.target.value)}
-                            placeholder="username or email"
-                            autoComplete="username"
-                            autoCapitalize="none"
-                            spellCheck={false}
-                            required
-                            disabled={loading}
-                          />
-                        </div>
-                      </motion.div>
+                      <form onSubmit={handlePasswordLogin} noValidate>
+                        <motion.div className="field" variants={shouldAnimateMobileEntrance ? mobileFormStagger : undefined}>
+                          <label htmlFor="userId">Institutional Email or User ID</label>
+                          <div className="input-wrap">
+                            <Mail className="input-icon" size={19} aria-hidden="true" />
+                            <input
+                              id="userId"
+                              type="text"
+                              value={username}
+                              onChange={(e) => setUsername(e.target.value)}
+                              placeholder="username or email"
+                              autoComplete="username"
+                              autoCapitalize="none"
+                              spellCheck={false}
+                              required
+                              disabled={loading}
+                            />
+                          </div>
+                        </motion.div>
 
-                      <motion.div className="field" variants={shouldAnimateMobileEntrance ? mobileFormStagger : undefined}>
-                        <label htmlFor="password">Password</label>
-                        <div className="input-wrap">
-                          <Lock className="input-icon" size={19} aria-hidden="true" />
-                          <input
-                            id="password"
-                            type={showPassword ? "text" : "password"}
-                            value={password}
-                            onChange={(e) => setPassword(e.target.value)}
-                            placeholder="••••••••"
-                            autoComplete="current-password"
-                            required
-                            disabled={loading}
-                          />
+                        <motion.div className="field" variants={shouldAnimateMobileEntrance ? mobileFormStagger : undefined}>
+                          <label htmlFor="password">Password</label>
+                          <div className="input-wrap">
+                            <Lock className="input-icon" size={19} aria-hidden="true" />
+                            <input
+                              id="password"
+                              type={showPassword ? "text" : "password"}
+                              value={password}
+                              onChange={(e) => setPassword(e.target.value)}
+                              placeholder="••••••••"
+                              autoComplete="current-password"
+                              required
+                              disabled={loading}
+                            />
+                            <button
+                              type="button"
+                              className="toggle-visibility cursor-pointer z-10"
+                              onMouseDown={(e) => e.preventDefault()}
+                              onClick={(e) => {
+                                e.preventDefault();
+                                setShowPassword(prev => !prev);
+                              }}
+                              aria-label={showPassword ? "Hide password" : "Show password"}
+                            >
+                              {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
+                            </button>
+                          </div>
+                        </motion.div>
+
+                        <motion.div className="row-between" variants={shouldAnimateMobileEntrance ? mobileFormStagger : undefined}>
+                          <label className="remember">
+                            <input
+                              type="checkbox"
+                              checked={rememberMe}
+                              onChange={(e) => setRememberMe(e.target.checked)}
+                            />
+                            <span>Remember me</span>
+                          </label>
                           <button
                             type="button"
-                            className="toggle-visibility cursor-pointer z-10"
-                            onMouseDown={(e) => e.preventDefault()}
-                            onClick={(e) => {
-                              e.preventDefault();
-                              setShowPassword(prev => !prev);
-                            }}
-                            aria-label={showPassword ? "Hide password" : "Show password"}
+                            onClick={() => { setCurrentView('forgot_password'); setForgotStep('dob'); setError(''); setSuccessMsg(''); }}
+                            className="forgot"
                           >
-                            {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
+                            Forgot password?
                           </button>
-                        </div>
-                      </motion.div>
+                        </motion.div>
 
-                      <motion.div className="row-between" variants={shouldAnimateMobileEntrance ? mobileFormStagger : undefined}>
-                        <label className="remember">
-                          <input
-                            type="checkbox"
-                            checked={rememberMe}
-                            onChange={(e) => setRememberMe(e.target.checked)}
-                          />
-                          <span>Remember me</span>
-                        </label>
-                        <button
-                          type="button"
-                          onClick={() => { setCurrentView('forgot_password'); setForgotStep('dob'); setError(''); setSuccessMsg(''); }}
-                          className="forgot"
-                        >
-                          Forgot password?
-                        </button>
-                      </motion.div>
-
-                      <motion.button className="submit-btn" type="submit" disabled={loading} variants={shouldAnimateMobileEntrance ? mobileFormStagger : undefined}>
-                        {loading ? (
-                          <>
-                            <Loader2 className="w-4 h-4 animate-spin shrink-0" size={18} />
-                            <span>{authStatusText || 'Signing in...'}</span>
-                          </>
-                        ) : (
-                          <>
-                            <span>Sign In</span>
-                            <ArrowRight size={18} strokeWidth={2.5} className="btn-arrow" />
-                          </>
-                        )}
-                      </motion.button>
-                    </form>
+                        <motion.button className="submit-btn" type="submit" disabled={loading} variants={shouldAnimateMobileEntrance ? mobileFormStagger : undefined}>
+                          {loading ? (
+                            <>
+                              <Loader2 className="w-4 h-4 animate-spin shrink-0" size={18} />
+                              <span>{authStatusText || 'Signing in...'}</span>
+                            </>
+                          ) : (
+                            <>
+                              <span>Sign In</span>
+                              <ArrowRight size={18} strokeWidth={2.5} className="btn-arrow" />
+                            </>
+                          )}
+                        </motion.button>
+                      </form>
                     )
                   ) : (
                     /* OTP Form */
@@ -1182,6 +1263,19 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
                               {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : 'Resend Code'}
                             </button>
                           </div>
+                          <div className="text-center pt-2">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSupportModalCategory('otp');
+                                setIsSupportModalOpen(true);
+                              }}
+                              className="text-[11px] font-bold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer inline-flex items-center gap-1.5"
+                            >
+                              <Mail size={12} />
+                              <span>Facing OTP delivery issues? Contact Support Desk</span>
+                            </button>
+                          </div>
                         </div>
                       )}
 
@@ -1231,55 +1325,40 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
                 >
                   {/* Step Indicator */}
                   <div className="steps-indicator">
-                    {(['dob', 'verify_otp', 'reset_password', 'success'] as const).map((step, i) => {
-                      const stepIdx = ['dob', 'verify_otp', 'reset_password', 'success'].indexOf(forgotStep);
+                    {(['dob', 'reset_password', 'success'] as const).map((step, i) => {
+                      const stepIdx = ['dob', 'reset_password', 'success'].indexOf(forgotStep as any);
                       const done = i < stepIdx;
                       const active = step === forgotStep;
                       return (
                         <div key={step} className="step-item">
                           <div className={`step-dot ${done ? 'done' : ''} ${active ? 'active' : ''}`}>
-                            {done ? '' : i + 1}
+                            {done ? '✓' : i + 1}
                           </div>
-                          {i < 3 && <div className={`step-line ${done ? 'done' : ''}`} />}
+                          {i < 2 && <div className={`step-line ${done ? 'done' : ''}`} />}
                         </div>
                       );
                     })}
                   </div>
 
-                  {/* STEP 1: Identity Verification */}
+                  {/* STEP 1: Staff Identity Verification */}
                   {forgotStep === 'dob' && (
                     <form onSubmit={handleForgotVerifyDob} noValidate>
                       <p className="step-desc">
-                        Enter your <strong>Institutional ID / Username</strong>, email, and Date of Birth to receive a password reset code.
+                        Enter your <strong>Staff ID or Institutional Email</strong> and <strong>Date of Birth</strong> to verify your credentials and set a new password.
                       </p>
                       <div className="field">
-                        <label htmlFor="forgotId">Username / Institutional ID</label>
+                        <label htmlFor="forgotIdentifier">Staff ID or Institutional Email</label>
                         <div className="input-wrap">
                           <User className="input-icon" size={19} />
                           <input
-                            id="forgotId"
+                            id="forgotIdentifier"
                             type="text"
-                            value={forgotInstId}
-                            onChange={(e) => setForgotInstId(e.target.value)}
-                            placeholder="staff username"
+                            value={forgotIdentifier}
+                            onChange={(e) => setForgotIdentifier(e.target.value)}
+                            placeholder="e.g. staff username or faculty@nandhaengg.org"
                             required
                             disabled={loading}
                             autoFocus
-                          />
-                        </div>
-                      </div>
-                      <div className="field">
-                        <label htmlFor="forgotEmail">Registered Email</label>
-                        <div className="input-wrap">
-                          <Mail className="input-icon" size={19} />
-                          <input
-                            id="forgotEmail"
-                            type="email"
-                            value={forgotEmail}
-                            onChange={(e) => setForgotEmail(e.target.value)}
-                            placeholder="faculty@nandhaengg.org"
-                            required
-                            disabled={loading}
                           />
                         </div>
                       </div>
@@ -1310,23 +1389,25 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
                           onClick={() => { setCurrentView('login'); setAuthMode('password'); setError(''); setSuccessMsg(''); }}
                           className="forgot"
                         >
-                          ← Back to Sign In
+                          <span className="inline-flex items-center gap-1.5">
+                            <ArrowLeft size={15} strokeWidth={2.4} className="shrink-0" />
+                            <span>Back to Sign In</span>
+                          </span>
                         </button>
                       </div>
                       <button className="submit-btn" type="submit" disabled={loading}>
-                        <span>{loading ? 'Verifying...' : 'Send OTP to Email'}</span>
+                        <span>{loading ? 'Verifying...' : 'Verify & Continue'}</span>
                         {!loading && <ArrowRight size={18} strokeWidth={2.5} className="btn-arrow" />}
                       </button>
                     </form>
                   )}
 
-                  {/* STEP 2: Enter OTP */}
+                  {/* STEP 2 (Optional Fallback): Enter OTP */}
                   {forgotStep === 'verify_otp' && (
                     <form onSubmit={handleForgotVerifyOtp} noValidate>
                       <div className="text-center" style={{ textAlign: 'center', marginBottom: '16px' }}>
                         <p className="step-desc">
-                          A 6-digit verification code was sent to<br />
-                          <strong>{forgotEmail}</strong>.
+                          Enter the 6-digit reset code to verify your identity.
                         </p>
                       </div>
                       <div className="field">
@@ -1352,15 +1433,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
                           onClick={() => { setForgotStep('dob'); setForgotResetToken(''); setError(''); setSuccessMsg(''); }}
                           className="forgot"
                         >
-                          ← Change Details
-                        </button>
-                        <button
-                          type="button"
-                          onClick={handleForgotVerifyDob}
-                          disabled={loading}
-                          className="forgot"
-                        >
-                          Resend Code
+                          <span className="inline-flex items-center gap-1.5">
+                            <ArrowLeft size={15} strokeWidth={2.4} className="shrink-0" />
+                            <span>Change Details</span>
+                          </span>
                         </button>
                       </div>
                       <button className="submit-btn" type="submit" disabled={loading || forgotResetToken.length !== 6}>
@@ -1419,6 +1495,35 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
                           />
                         </div>
                       </div>
+                      <div className="row-between" style={{ marginTop: '-8px', marginBottom: '16px' }}>
+                        <button
+                          type="button"
+                          onClick={() => handleNavigateBack()}
+                          className="forgot cursor-pointer"
+                        >
+                          <span className="inline-flex items-center gap-1.5">
+                            <ArrowLeft size={15} strokeWidth={2.4} className="shrink-0" />
+                            <span>Change Details</span>
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCurrentView('login');
+                            setAuthMode('password');
+                            setForgotStep('dob');
+                            setForgotIdentifier('');
+                            setForgotDob('');
+                            setNewPassword('');
+                            setConfirmPassword('');
+                            setError('');
+                            setSuccessMsg('');
+                          }}
+                          className="forgot cursor-pointer"
+                        >
+                          Cancel & Sign In
+                        </button>
+                      </div>
                       <button
                         className="submit-btn"
                         type="submit"
@@ -1446,12 +1551,16 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
                         onClick={() => {
                           setCurrentView('login');
                           setAuthMode('password');
+                          if (forgotIdentifier) {
+                            setUsername(forgotIdentifier.trim());
+                          }
+                          setPassword('');
                           setError('');
-                          setSuccessMsg('');
-                          setForgotInstId('');
-                          setForgotEmail('');
+                          setSuccessMsg('Password updated! Please sign in with your new password.');
+                          setForgotIdentifier('');
                           setForgotDob('');
                           setForgotResetToken('');
+                          setForgotStep('dob');
                           setNewPassword('');
                           setConfirmPassword('');
                         }}
@@ -1476,16 +1585,49 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
                 >
                   <div className="help-list">
                     <div className="help-list-item">
-                      <div className="help-list-title">Student & Faculty Login Inquiries</div>
-                      <div className="help-list-desc">Use your institutional register number or faculty ID to sign in. In case of handle changes, contact your department HOD.</div>
+                      <div className="help-list-title">Faculty & Staff Login Inquiries</div>
+                      <div className="help-list-desc">Use your institutional faculty ID or staff username to sign in. In case of handle changes, contact your department HOD or system admin.</div>
                     </div>
                     <div className="help-list-item">
                       <div className="help-list-title">OTP Delivery & Account Recovery</div>
-                      <div className="help-list-desc">OTP codes are sent to your registered college email. If not received, verify your spam folder or use password reset.</div>
+                      <div className="help-list-desc">OTP codes are sent to your registered institutional email. If not received, verify your spam folder, use password reset, or contact support desk.</div>
                     </div>
-                    <div className="help-list-item highlight">
-                      <div className="help-list-title">Institution Support Desk</div>
-                      <div className="help-list-desc">Email: nanthishvaran17@gmail.com · Nandha Engineering College (Autonomous)</div>
+                    <div
+                      className="help-list-item highlight cursor-pointer group hover:border-blue-400 dark:hover:border-blue-400 transition-all active:scale-[0.99] select-none text-left p-3.5 sm:p-4 rounded-xl border border-blue-200/80 dark:border-blue-800/60"
+                      onClick={() => {
+                        setSupportModalCategory('otp');
+                        setIsSupportModalOpen(true);
+                      }}
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setSupportModalCategory('otp');
+                          setIsSupportModalOpen(true);
+                        }
+                      }}
+                    >
+                      {/* Top Header Row: Title & Action Pill */}
+                      <div className="flex items-center justify-between gap-2 mb-1.5">
+                        <span className="font-bold text-[13px] sm:text-[14px] text-blue-950 dark:text-blue-100 tracking-tight leading-snug">
+                          Institution Support Desk
+                        </span>
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-blue-200/90 dark:bg-blue-800/80 text-blue-900 dark:text-blue-100 text-[10px] font-black uppercase tracking-wider shrink-0 whitespace-nowrap shadow-2xs group-hover:bg-blue-300/90 dark:group-hover:bg-blue-700/90 transition-colors">
+                          <span>Tap to compose</span>
+                          <ChevronRight size={12} className="text-blue-700 dark:text-blue-200 group-hover:translate-x-0.5 transition-transform shrink-0" />
+                        </span>
+                      </div>
+
+                      <div className="text-xs text-blue-950/85 dark:text-blue-100/90 leading-relaxed font-medium">
+                        Email: <strong className="font-bold text-blue-900 dark:text-blue-200">nanthishvaran17@gmail.com</strong>
+                        <span className="text-blue-900/70 dark:text-blue-300/70"> · Nandha Engineering College (Autonomous)</span>
+                      </div>
+
+                      <div className="text-[11px] font-semibold text-blue-700 dark:text-blue-300 mt-2 flex items-center gap-1.5">
+                        <Mail size={13} className="shrink-0 text-blue-600 dark:text-blue-400" />
+                        <span>Click to open editable email draft for OTP or login issues</span>
+                      </div>
                     </div>
                   </div>
                   <button
@@ -1505,7 +1647,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
                 {/* Android App Download */}
                 <a
                   href="/nandha-leetcode.apk"
-                  download="Nandha_LeetCode_Intelligence_v4.5.6_latest.apk"
+                  download="Nandha_LeetCode_Intelligence_v4.6.5_latest.apk"
                   className="p-2.5 rounded-2xl bg-gradient-to-r from-indigo-500/10 via-purple-500/10 to-pink-500/10 hover:from-indigo-500/20 hover:to-purple-500/20 border border-indigo-500/25 flex items-center justify-between text-left transition-all active:scale-[0.98] group cursor-pointer shadow-xs"
                   title="Download Nandha LeetCode Android App (APK)"
                 >
@@ -1516,9 +1658,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
                     <div className="min-w-0">
                       <div className="flex items-center gap-1">
                         <span className="text-[11.5px] font-black text-slate-900 dark:text-white truncate">Android (.APK)</span>
-                        <span className="text-[8.5px] font-black px-1 py-0.1 rounded bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30">v4.5.6</span>
+                        <span className="text-[8.5px] font-black px-1 py-0.1 rounded bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30">v4.6.5</span>
                       </div>
-                      <p className="text-[10px] text-slate-500 dark:text-slate-400 font-medium truncate">Direct APK • 18 MB</p>
+                      <p className="text-[10px] text-slate-500 dark:text-slate-400 font-medium truncate">Direct APK • 15 MB</p>
                     </div>
                   </div>
                   <div className="p-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-400 group-hover:translate-x-0.5 transition-transform shrink-0">
@@ -1528,8 +1670,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
 
                 {/* Windows Desktop App (.EXE) */}
                 <a
-                  href="https://github.com/nanthishvaran17/Leetcodeurl-s/releases/download/v4.5.6/Nandha_LeetCode_Intelligence_v4.5.6_Setup.exe"
-                  download="Nandha_LeetCode_Intelligence_v4.5.6_Setup.exe"
+                  href="https://github.com/nanthishvaran17/Leetcodeurl-s/releases/download/v4.6.5/Nandha_LeetCode_Intelligence_v4.6.5_Setup.exe"
+                  download="Nandha_LeetCode_Intelligence_v4.6.5_Setup.exe"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="p-2.5 rounded-2xl bg-gradient-to-r from-blue-500/10 via-cyan-500/10 to-emerald-500/10 hover:from-blue-500/20 hover:to-cyan-500/20 border border-blue-500/25 flex items-center justify-between text-left transition-all active:scale-[0.98] group cursor-pointer shadow-xs"
@@ -1583,6 +1725,15 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
           LEARN | SERVE | SUCCEED
         </p>
       </footer>
+
+      {/* Institutional Support Contact Modal */}
+      <SupportContactModal
+        isOpen={isSupportModalOpen}
+        onClose={() => setIsSupportModalOpen(false)}
+        initialCategory={supportModalCategory}
+        userIdentifier={otpEmail || username || forgotIdentifier}
+        supportEmail="nanthishvaran17@gmail.com"
+      />
 
 
 

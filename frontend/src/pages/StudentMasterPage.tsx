@@ -22,6 +22,7 @@ import { useScrollLock } from '../hooks/useScrollLock';
 import { useEscapeKey } from '../hooks/useEscapeKey';
 const MobileFilterDrawer = React.lazy(() => import('../components/MobileFilterDrawer').then(m => ({ default: m.MobileFilterDrawer })));
 import { normalizeDepartment, normalizeAcademicYear } from '../utils/filterUtils';
+import { isGlobalAccessRole } from '../services/auth/authTypes';
 import { ModernSearchInput } from '../components/ui/ModernSearchInput';
 import { BatchDeleteModal } from '../components/BatchDeleteModal';
 
@@ -311,22 +312,68 @@ export const StudentMasterPage: React.FC<StudentMasterPageProps> = ({
 
 
 
+  const isGlobalUser = useMemo(() => {
+    try {
+      const raw = localStorage.getItem('user');
+      return raw ? isGlobalAccessRole(JSON.parse(raw)) : false;
+    } catch {
+      return false;
+    }
+  }, []);
+
   // Load departments via context / global data
   useEffect(() => {
     const list = ctxDepts.length > 0 ? ctxDepts : globalDepts;
     if (list && list.length > 0) {
-      const mapped = list.map((d: any) => ({
+      let mapped = list.map((d: any) => ({
         id: d.id || d.department_id,
         name: d.name || d.department_name,
         code: d.code || d.department_code
       }));
+
+      // Strictly restrict scoped users (HOD / Staff) to their authorized departments only
+      if (!isGlobalUser) {
+        try {
+          const raw = localStorage.getItem('user');
+          if (raw) {
+            const u = JSON.parse(raw);
+            const authCodes: string[] = Array.isArray(u.authorized_department_codes) ? u.authorized_department_codes : [];
+            const authIds: number[] = Array.isArray(u.authorized_department_ids) ? u.authorized_department_ids.map(Number) : [];
+            const uDeptCode = u.department_code || (typeof u.department === 'string' ? u.department : u.department?.code);
+            const uDeptId = u.department_id || (typeof u.department === 'object' ? u.department?.id : undefined);
+
+            const authKeys = new Set<string>();
+            if (uDeptCode) authKeys.add(normalizeDepartment(uDeptCode));
+            if (uDeptId) authKeys.add(normalizeDepartment(uDeptId));
+            authCodes.forEach((c) => authKeys.add(normalizeDepartment(c)));
+            authIds.forEach((id) => authKeys.add(normalizeDepartment(id)));
+
+            if (authKeys.size > 0) {
+              const scopedList = mapped.filter((d: any) => 
+                authKeys.has(normalizeDepartment(d.code)) || 
+                (d.id && authKeys.has(normalizeDepartment(d.id)))
+              );
+              if (scopedList.length > 0) {
+                mapped = scopedList;
+              }
+            }
+          }
+        } catch (_) {}
+      }
+
       setDepartments(mapped);
-      if (!deptId) setDeptId(mapped[0].id);
+      if (!deptId && mapped.length > 0) setDeptId(mapped[0].id);
+      if (!isGlobalUser && mapped.length > 0 && filters.department === 'ALL') {
+        filters.setDepartment(mapped[0].code);
+      }
     }
-  }, [ctxDepts, globalDepts, deptId]);
+  }, [ctxDepts, globalDepts, deptId, isGlobalUser, filters]);
 
   const deptFilterOptions = useMemo<GlobalFilterOption[]>(() => {
-    const opts: GlobalFilterOption[] = [{ value: 'ALL', label: 'All Depts', pillText: 'ALL' }];
+    const opts: GlobalFilterOption[] = [];
+    if (isGlobalUser) {
+      opts.push({ value: 'ALL', label: 'All Depts', pillText: 'ALL' });
+    }
     departments.forEach((d: any) => {
       opts.push({
         value: d.code,
@@ -335,7 +382,7 @@ export const StudentMasterPage: React.FC<StudentMasterPageProps> = ({
       });
     });
     return opts;
-  }, [departments]);
+  }, [departments, isGlobalUser]);
 
   const yearFilterOptions = useMemo<GlobalFilterOption[]>(() => [
     { value: 'ALL', label: 'All Years', pillText: 'ALL' },
@@ -346,12 +393,15 @@ export const StudentMasterPage: React.FC<StudentMasterPageProps> = ({
   ], []);
 
   const quickDepts = useMemo(() => {
-    const defaultDepts = ['ALL', 'CSE(CS)', 'CSE(IOT)', 'IT', 'EEE'];
+    if (!isGlobalUser) {
+      return departments.map((d: any) => d.code).filter(Boolean);
+    }
+    const defaultDepts = ['ALL', 'CSE(CS)', 'CSE(IOT)', 'IT', 'AIDS', 'ECE', 'EEE'];
     if (!departments || departments.length === 0) return defaultDepts;
     const dbCodes = departments.map((d: any) => d.code).filter(Boolean);
     const combined = Array.from(new Set([...defaultDepts, ...dbCodes]));
     return combined;
-  }, [departments]);
+  }, [departments, isGlobalUser]);
 
   const quickYears = useMemo(() => [
     { value: 'ALL', label: 'All Years', short: 'All' },
@@ -736,15 +786,15 @@ export const StudentMasterPage: React.FC<StudentMasterPageProps> = ({
 
         {/* Results Counter & Active Filter Pills */}
         <div className="pt-2 border-t border-slate-100 dark:border-navy-800/80 space-y-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
-          {/* Top Line: Showing count & Quick Reset */}
+          {/* Top Line: Showing count & Polished Quick Reset Pill */}
           <div className="flex items-center justify-between gap-2 px-0.5">
             <div className="min-w-0 text-xs">
               {filters.isFilteringActive ? (
-                <span>
+                <span className="text-slate-600 dark:text-slate-300">
                   Showing <span className="text-slate-900 dark:text-white font-bold">{displayedStudents.length}</span> of <span className="text-slate-900 dark:text-white font-bold">{serverTotalCount}</span> students
                 </span>
               ) : (
-                <span>Showing all <span className="text-slate-900 dark:text-white font-bold">{serverTotalCount}</span> students</span>
+                <span className="text-slate-600 dark:text-slate-300">Showing all <span className="text-slate-900 dark:text-white font-bold">{serverTotalCount}</span> students</span>
               )}
             </div>
 
@@ -755,16 +805,16 @@ export const StudentMasterPage: React.FC<StudentMasterPageProps> = ({
                   setLocalSearch('');
                   filters.resetFilters();
                 }}
-                className="shrink-0 text-xs text-rose-600 dark:text-rose-400 font-bold hover:underline cursor-pointer inline-flex items-center gap-1 active:scale-95 transition-all"
+                className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold text-rose-600 dark:text-rose-400 bg-rose-50/90 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-900/50 border border-rose-200/80 dark:border-rose-900/60 shadow-xs transition-all active:scale-95 cursor-pointer"
                 title="Reset all filters and search"
               >
-                <RotateCcw className="w-3 h-3" />
+                <RotateCcw className="w-3 h-3 text-rose-500" />
                 <span>Reset Filters</span>
               </button>
             )}
           </div>
 
-          {/* Active Filter Tags & Delete Filtered Action */}
+          {/* Active Filter Tags */}
           {((filters.college !== 'ALL') || (filters.department !== 'ALL') || (filters.academicYear !== 'ALL')) && (
             <div className="flex flex-wrap items-center gap-1.5 px-0.5 pt-0.5">
               {/* Active College Tag */}
@@ -792,19 +842,6 @@ export const StudentMasterPage: React.FC<StudentMasterPageProps> = ({
                   Year: {filters.academicYear}
                   <button type="button" onClick={() => filters.setAcademicYear('ALL')} className="hover:text-rose-500 ml-0.5 cursor-pointer">✕</button>
                 </span>
-              )}
-
-              {/* Delete Filtered Dept/Year Button */}
-              {filters.isFilteringActive && (filters.department !== 'ALL' || filters.academicYear !== 'ALL') && (
-                <button
-                  type="button"
-                  onClick={() => setShowBatchDeleteModal(true)}
-                  className="inline-flex items-center gap-1 text-[11px] text-rose-600 dark:text-rose-400 font-bold hover:bg-rose-100 dark:hover:bg-rose-900/40 cursor-pointer border border-rose-200 dark:border-rose-900/60 bg-rose-50/80 dark:bg-rose-950/50 px-2.5 py-1 rounded-lg transition-all active:scale-95 shadow-xs"
-                  title="Batch delete students matching current department and year filters"
-                >
-                  <Trash2 className="w-3 h-3 text-rose-500 shrink-0" />
-                  <span>Delete by Department & Year</span>
-                </button>
               )}
             </div>
           )}

@@ -963,9 +963,7 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
         filename,
       });
 
-      if (res.success) {
-        notify.success('Report Downloaded', `${filename} generated successfully.`, { category: 'DOWNLOAD COMPLETED' });
-      } else {
+      if (!res.success) {
         notify.error('Download Failed', res.error || 'Failed to download report.', { category: 'REPORTS' });
       }
     } catch (err: any) {
@@ -1173,11 +1171,18 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
     let headlineTitle = '';
     let subtitleTitle = '';
     if (cleanedTitleLines.length > 0) {
-      const firstLine = cleanedTitleLines[0];
-      const dashParts = firstLine.split(/\s+[—–-]\s+/);
-      if (dashParts.length >= 2) {
-        headlineTitle = dashParts[0].trim().toUpperCase();
-        subtitleTitle = toTitleCaseIfAllCaps(dashParts.slice(1).join(' — ').trim());
+      let firstLine = cleanedTitleLines[0];
+      // Strip redundant dept prefix (e.g. "CSE(CS) - ...") and year suffix (e.g. "... (III Year)") already shown in scopeDisplay
+      if (!isAllDepts) {
+        firstLine = firstLine.replace(/^[A-Za-z0-9()_&\s]{2,25}\s+-\s+/, '').trim();
+      }
+      if (resolvedYear) {
+        firstLine = firstLine.replace(/\s*\((?:I|II|III|IV|V|1st|2nd|3rd|4th)\s+Year\)\s*$/i, '').trim();
+      }
+      const emDashParts = firstLine.split(/\s+[—–]\s+/);
+      if (emDashParts.length >= 2) {
+        headlineTitle = emDashParts[0].trim().toUpperCase();
+        subtitleTitle = toTitleCaseIfAllCaps(emDashParts.slice(1).join(' — ').trim());
       } else {
         headlineTitle = firstLine.toUpperCase();
         if (cleanedTitleLines.length > 1) {
@@ -1333,8 +1338,22 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
     }
 
     // 4. Authoritative Metrics & Row Helpers (Aligned 100% with ReportPreview UI)
-    const isRowAttended = (r: any) => getContestSolvedCount(r, true).isAttended;
+    const isRowAttended = (r: any) => {
+      if (isWowIntel && r.curr_status !== undefined) {
+        return String(r.curr_status).toUpperCase().trim() === 'ATTENDED';
+      }
+      if (isHistIntel && (r.totalAttended !== undefined || r.total_attended !== undefined || r.contests_attended !== undefined)) {
+        return Number(r.totalAttended ?? r.total_attended ?? r.contests_attended ?? 0) > 0;
+      }
+      return getContestSolvedCount(r, true).isAttended;
+    };
     const getRowSolved = (r: any) => {
+      if (isWowIntel && r.curr_solved !== undefined) {
+        return Number(r.curr_solved ?? 0);
+      }
+      if (isHistIntel && (r.totalSolved !== undefined || r.total_solved !== undefined)) {
+        return Number(r.totalSolved ?? r.total_solved ?? 0);
+      }
       const { count, isAttended } = getContestSolvedCount(r, true);
       if (isAttended && count !== null) return count;
       const qSum = (Number(r.q1 ? 1 : 0) + Number(r.q2 ? 1 : 0) + Number(r.q3 ? 1 : 0) + Number(r.q4 ? 1 : 0));
@@ -1414,20 +1433,76 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
       absent = Math.max(0, total - attended);
     }
 
-    // Weekly contest details
+    // Weekly contest details (supports both legacy & weekly_report_service shapes)
     const currContest = report?.current_contest_metadata || {};
     const lastContest = report?.last_week_contest_metadata || {};
-    const currContestTitle = currContest.contest_name || report?.current_session?.contest_name || resolvedContestName || 'Current Contest';
-    const currContestDate = parseAnyDateString(currContest.session_date || report?.current_session?.session_date) || resolvedDate;
-    const lastContestTitle = lastContest.contest_name || report?.previous_session?.contest_name || report?.last_week_session?.contest_name || '';
-    const lastContestDate = parseAnyDateString(lastContest.session_date || report?.previous_session?.session_date || report?.last_week_session?.session_date);
+    const currContestTitle =
+      currContest.contest_name ||
+      report?.current_session?.contest_name ||
+      report?.currentWeek?.contests_str?.split(',')[0]?.trim() ||
+      report?.discovered_contests?.current_week_contests_str?.split(',')[0]?.trim() ||
+      resolvedContestName ||
+      'Current Contest';
+    const currContestDate =
+      parseAnyDateString(
+        currContest.session_date ||
+        report?.current_session?.session_date ||
+        report?.currentWeek?.date
+      ) || resolvedDate;
+    const lastContestTitle =
+      lastContest.contest_name ||
+      report?.last_session?.contest_name ||
+      report?.lastWeek?.contests_str?.split(',')[0]?.trim() ||
+      report?.discovered_contests?.last_week_contests_str?.split(',')[0]?.trim() ||
+      report?.previous_session?.contest_name ||
+      report?.last_week_session?.contest_name ||
+      '';
+    const lastContestDate = parseAnyDateString(
+      lastContest.session_date ||
+      report?.last_session?.session_date ||
+      report?.lastWeek?.date ||
+      report?.previous_session?.session_date ||
+      report?.last_week_session?.session_date
+    );
 
-    const lwMetrics = report?.last_week_metrics || {};
-    const lw4 = Number(lwMetrics.q4 ?? 0);
-    const lw3 = Number(lwMetrics.q3 ?? 0);
-    const lw2 = Number(lwMetrics.q2 ?? 0);
-    const lw1 = Number(lwMetrics.q1 ?? 0);
-    const lw0 = Number(lwMetrics.q0 ?? 0);
+    const cwMetrics =
+      report?.current_week_metrics ||
+      report?.college_summary?.metrics?.current_week ||
+      report?.current_week ||
+      {};
+    if (isWeeklyPerformance && (cwMetrics.q4 !== undefined || cwMetrics.q3 !== undefined) && !hasExplicitDist && q4 === 0 && q3 === 0 && q2 === 0 && q1 === 0) {
+      q4 = Number(cwMetrics.q4 ?? 0);
+      q3 = Number(cwMetrics.q3 ?? 0);
+      q2 = Number(cwMetrics.q2 ?? 0);
+      q1 = Number(cwMetrics.q1 ?? 0);
+      q0 = Number(cwMetrics.q0 ?? 0);
+      attended = q4 + q3 + q2 + q1 + q0;
+      absent = Number(cwMetrics.not_participated ?? Math.max(0, total - attended));
+    }
+
+    const lwMetrics =
+      report?.last_week_metrics ||
+      report?.college_summary?.metrics?.last_week ||
+      report?.last_week ||
+      {};
+    let lw4 = Number(lwMetrics.q4 ?? 0);
+    let lw3 = Number(lwMetrics.q3 ?? 0);
+    let lw2 = Number(lwMetrics.q2 ?? 0);
+    let lw1 = Number(lwMetrics.q1 ?? 0);
+    let lw0 = Number(lwMetrics.q0 ?? 0);
+
+    const lastWeekRows = report?.all_students_last_week || report?.rosters?.all_last_week || [];
+    if (lwMetrics.q4 === undefined && lwMetrics.q3 === undefined && Array.isArray(lastWeekRows) && lastWeekRows.length > 0) {
+      lastWeekRows.forEach((r: any) => {
+        if (!isRowAttended(r)) return;
+        const s = getRowSolved(r);
+        if (s >= 4) lw4++;
+        else if (s === 3) lw3++;
+        else if (s === 2) lw2++;
+        else if (s === 1) lw1++;
+        else lw0++;
+      });
+    }
     const lwAtt = lw4 + lw3 + lw2 + lw1 + lw0;
     const lwAbs = Number(lwMetrics.not_participated ?? (total > lwAtt ? total - lwAtt : 0));
 
@@ -1476,10 +1551,21 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
     } else if (isWowIntel) {
       const pContest = report?.prevContest || `Contest ${report?.wowSummary?.prevContestNum || ''}`;
       const cContest = report?.currContest || resolvedContestName || `Contest ${report?.wowSummary?.currContestNum || ''}`;
-      const pDate = report?.prevDate || '';
-      const cDate = report?.currDate || resolvedDate || '';
+      const pDate = parseAnyDateString(report?.prevDate) || report?.prevDate || '';
+      const cDate = parseAnyDateString(report?.currDate) || report?.currDate || resolvedDate || '';
       text += `Current Contest: *${cContest}*${cDate ? ` _(${cDate})_` : ''}\n`;
-      text += `Previous Contest: ${pContest}${pDate ? ` _(${pDate})_` : ''}\n`;
+      text += `Previous Contest: *${pContest}*${pDate ? ` _(${pDate})_` : ''}\n`;
+      if (inChargeName) {
+        text += `${inChargeRole || 'In-Charge'}: *${inChargeName}*\n`;
+      }
+    } else if (isHistIntel) {
+      const numSess = report?.histSummary?.numSessions || report?.histSummary?.sessionParticipation?.length || 0;
+      if (numSess > 0) {
+        text += `Contests Analyzed: *${numSess} Sessions*\n`;
+      }
+      if (resolvedDate) {
+        text += `Latest Session Date: *${resolvedDate}*\n`;
+      }
       if (inChargeName) {
         text += `${inChargeRole || 'In-Charge'}: *${inChargeName}*\n`;
       }
@@ -1501,7 +1587,76 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
     const absPct = total > 0 ? ((absent / total) * 100).toFixed(1) : '0.0';
     const isContestCentric = isContestReport || isFridayOfficial || isSundayLive || isWowIntel || rType.includes('CONTEST') || rType.includes('BIWEEKLY');
 
-    if (isWeeklyPerformance && lastContestTitle) {
+    if (isWowIntel && report?.wowSummary) {
+      const ws = report.wowSummary;
+      const wTotal = Number(ws.totalStudents ?? total);
+      const wCurr = Number(ws.currAttendance ?? attended);
+      const wPrev = Number(ws.prevAttendance ?? 0);
+      const wDelta = Number(ws.attendanceDelta ?? (wCurr - wPrev));
+      const wCurrPct = wTotal > 0 ? ((wCurr / wTotal) * 100).toFixed(1) : '0.0';
+      const wPrevPct = wTotal > 0 ? ((wPrev / wTotal) * 100).toFixed(1) : '0.0';
+
+      let c4 = 0, c3 = 0, c2 = 0, c1 = 0, c0 = 0;
+      let p4 = 0, p3 = 0, p2 = 0, p1 = 0, p0 = 0;
+      allRows.forEach((r: any) => {
+        if (String(r.curr_status || '').toUpperCase().trim() === 'ATTENDED') {
+          const cs = Number(r.curr_solved ?? 0);
+          if (cs >= 4) c4++;
+          else if (cs === 3) c3++;
+          else if (cs === 2) c2++;
+          else if (cs === 1) c1++;
+          else c0++;
+        }
+        if (String(r.prev_status || '').toUpperCase().trim() === 'ATTENDED') {
+          const ps = Number(r.prev_solved ?? 0);
+          if (ps >= 4) p4++;
+          else if (ps === 3) p3++;
+          else if (ps === 2) p2++;
+          else if (ps === 1) p1++;
+          else p0++;
+        }
+      });
+
+      const wCurrAbs = Math.max(0, wTotal - wCurr);
+      const wPrevAbs = Math.max(0, wTotal - wPrev);
+      text += `*PARTICIPATION (WEEK-ON-WEEK)*\n` +
+        `• Total Enrolled: *${wTotal}*\n` +
+        `• This Week Attended: *${wCurr}* _(${wCurrPct}%)_\n` +
+        `• Last Week Attended: *${wPrev}* _(${wPrevPct}%)_\n` +
+        `• Attendance Change: *${wDelta >= 0 ? '+' : ''}${wDelta}*\n` +
+        `• Trajectory: *${ws.improved ?? 0}* Improved | *${ws.declined ?? 0}* Declined | *${ws.stable ?? 0}* Stable\n\n` +
+        `*PROBLEM SOLVE BREAKDOWN (THIS vs LAST)*\n` +
+        `• 4/4 Questions Solved — This: *${c4}* | Last: *${p4}*\n` +
+        `• 3/4 Questions Solved — This: *${c3}* | Last: *${p3}*\n` +
+        `• 2/4 Questions Solved — This: *${c2}* | Last: *${p2}*\n` +
+        `• 1/4 Questions Solved — This: *${c1}* | Last: *${p1}*\n` +
+        `• 0 Questions Solved — This: *${c0}* | Last: *${p0}*\n` +
+        `• Absent — This: *${wCurrAbs}* | Last: *${wPrevAbs}*\n`;
+    } else if (isHistIntel && report?.histSummary) {
+      const hs = report.histSummary;
+      const sessions: any[] = Array.isArray(hs.sessionParticipation) ? hs.sessionParticipation : [];
+      const hTotal = Number(total || allRows.length || 0);
+      const numSess = Number(hs.numSessions ?? sessions.length ?? 0);
+      const highCons = allRows.filter((r: any) => Number(r.consistencyPct ?? 0) >= 75).length;
+      const zeroAtt = allRows.filter((r: any) => Number(r.totalAttended ?? r.total_attended ?? r.contests_attended ?? 0) === 0).length;
+      const highConsPct = hTotal > 0 ? ((highCons / hTotal) * 100).toFixed(1) : '0.0';
+      const zeroAttPct = hTotal > 0 ? ((zeroAtt / hTotal) * 100).toFixed(1) : '0.0';
+
+      text += `*HISTORICAL COHORT SUMMARY*\n` +
+        `• Total Enrolled: *${hTotal}*\n` +
+        `• Contests Analyzed: *${numSess}*\n` +
+        `• High Consistency (>=75%): *${highCons}* _(${highConsPct}%)_\n` +
+        `• Zero Participation (0/${numSess}): *${zeroAtt}* _(${zeroAttPct}%)_\n`;
+
+      if (sessions.length > 0) {
+        text += `\n*SESSION-WISE PARTICIPATION*\n`;
+        sessions.slice(-6).forEach((sp: any) => {
+          const spDate = parseAnyDateString(sp.date) || sp.date || '';
+          const spRate = sp.rate ? ` _(${sp.rate})_` : '';
+          text += `• Contest ${sp.contestNum}${spDate ? ` _(${spDate})_` : ''}: *${sp.attended ?? 0}*${spRate}\n`;
+        });
+      }
+    } else if (isWeeklyPerformance && lastContestTitle) {
       const lwPct = total > 0 ? ((lwAtt / total) * 100).toFixed(1) : '0.0';
       const delta = attended - lwAtt;
       text += `*PARTICIPATION (WEEK-ON-WEEK)*\n` +
@@ -1510,12 +1665,12 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
         `• Last Week: *${lwAtt}* _(${lwPct}%)_\n` +
         `• Net Change: *${delta >= 0 ? '+' : ''}${delta}*\n\n` +
         `*PROBLEM SOLVE BREAKDOWN (THIS vs LAST)*\n` +
-        `• 4/4 Questions Solved: *${q4}* _(prev: ${lw4})_\n` +
-        `• 3/4 Questions Solved: *${q3}* _(prev: ${lw3})_\n` +
-        `• 2/4 Questions Solved: *${q2}* _(prev: ${lw2})_\n` +
-        `• 1/4 Questions Solved: *${q1}* _(prev: ${lw1})_\n` +
-        `• 0 Questions Solved: *${q0}* _(prev: ${lw0})_\n` +
-        `• Absent: *${absent}* _(prev: ${lwAbs})_\n`;
+        `• 4/4 Questions Solved — This: *${q4}* | Last: *${lw4}*\n` +
+        `• 3/4 Questions Solved — This: *${q3}* | Last: *${lw3}*\n` +
+        `• 2/4 Questions Solved — This: *${q2}* | Last: *${lw2}*\n` +
+        `• 1/4 Questions Solved — This: *${q1}* | Last: *${lw1}*\n` +
+        `• 0 Questions Solved — This: *${q0}* | Last: *${lw0}*\n` +
+        `• Absent — This: *${absent}* | Last: *${lwAbs}*\n`;
     } else if (!isContestCentric && report?.metrics && (report.metrics.verifiedStudents !== undefined || report.metrics.activeSolvers !== undefined)) {
       const m = report.metrics;
       const verified = Number(m.verifiedStudents ?? report?.verified_students ?? 0);

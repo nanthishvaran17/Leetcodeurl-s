@@ -8,13 +8,16 @@ import datetime
 import json
 import hashlib
 import uuid
+import copy
+import time
 from typing import Dict, Any, List, Optional, Tuple
 from collections import defaultdict
+from sqlalchemy import or_, and_, desc, func
 from sqlalchemy.orm import Session, joinedload
 
 from backend.models import (
     Student, Department, WeeklySession, WeeklyPublicResult, WeeklyVirtualResult,
-    WeeklyStudentSnapshot, WeeklyReportAudit, LeetCodeProfileStats
+    WeeklyStudentSnapshot, WeeklyReportAudit, LeetCodeProfileStats, User
 )
 from backend.config.report_config import (
     BATCH_CONFIG,
@@ -255,6 +258,16 @@ def _aggregate_cohort_metrics(student_list: List[Dict[str, Any]]) -> Dict[str, A
     }
 
 
+_WEEKLY_PERF_CACHE: Dict[str, Tuple[float, Dict[str, Any]]] = {}
+_WEEKLY_PERF_CACHE_TTL = 30.0  # 30-second high-speed RAM memoization
+
+
+def clear_weekly_perf_cache():
+    """Flushes cached weekly performance datasets across all scopes."""
+    global _WEEKLY_PERF_CACHE
+    _WEEKLY_PERF_CACHE.clear()
+
+
 def generate_weekly_performance_data(
     db: Session,
     last_week_contest: Optional[int] = None,
@@ -270,11 +283,19 @@ def generate_weekly_performance_data(
     """
     CANONICAL WEEKLY PERFORMANCE DATASET GENERATOR
     """
-    if dept_filter and dept_filter.strip().isdigit():
+    # High-speed RAM cache check for read queries
+    cache_key = None
+    if not save_snapshot:
+        cache_key = f"{last_week_contest}:{current_week_contest}:{report_date}:{dept_filter}:{year_filter}:{batch_filter}:{session_id}:{getattr(current_user, 'id', None)}"
+        cached_entry = _WEEKLY_PERF_CACHE.get(cache_key)
+        if cached_entry and (time.time() - cached_entry[0] < _WEEKLY_PERF_CACHE_TTL):
+            return copy.deepcopy(cached_entry[1])
+    if dept_filter and str(dept_filter).upper() not in ("ALL", "", "NONE", "MY_DEPARTMENTS", "ALL_MY_DEPARTMENTS", "COMBINED"):
         try:
-            d_rec = db.query(Department).filter(Department.id == int(dept_filter)).first()
-            if d_rec and d_rec.code:
-                dept_filter = str(d_rec.code)
+            from backend.services.authorization_service import normalize_department_to_code
+            norm_code = normalize_department_to_code(db, dept_filter)
+            if norm_code and norm_code != "ALL":
+                dept_filter = norm_code
         except Exception:
             pass
 
@@ -440,23 +461,43 @@ def generate_weekly_performance_data(
 
     # Step 5: Load Historical Snapshots if Available
     last_snapshots_by_pid: Dict[str, WeeklyStudentSnapshot] = {}
+    last_snap_cdata_by_pid: Dict[str, Dict[str, Any]] = {}
     db_snaps_last = db.query(WeeklyStudentSnapshot).filter(WeeklyStudentSnapshot.reporting_period_id == prev_period_id).all()
     for snap in db_snaps_last:
-        last_snapshots_by_pid[str(snap.people_id)] = snap
+        pid_k = str(snap.people_id)
+        last_snapshots_by_pid[pid_k] = snap
+        if snap.contest_data:
+            try:
+                last_snap_cdata_by_pid[pid_k] = json.loads(str(snap.contest_data))
+            except Exception:
+                pass
 
     curr_snapshots_by_pid: Dict[str, WeeklyStudentSnapshot] = {}
+    curr_snap_cdata_by_pid: Dict[str, Dict[str, Any]] = {}
     db_snaps_curr = db.query(WeeklyStudentSnapshot).filter(WeeklyStudentSnapshot.reporting_period_id == curr_period_id).all()
     for snap in db_snaps_curr:
-        curr_snapshots_by_pid[str(snap.people_id)] = snap
+        pid_k = str(snap.people_id)
+        curr_snapshots_by_pid[pid_k] = snap
+        if snap.contest_data:
+            try:
+                curr_snap_cdata_by_pid[pid_k] = json.loads(str(snap.contest_data))
+            except Exception:
+                pass
 
     curr_contest_history_map = {}
     last_contest_history_map = {}
     from backend.models import LeetCodeContestRatingHistory
-    if curr_contest_num:
-        for r in db.query(LeetCodeContestRatingHistory).filter(LeetCodeContestRatingHistory.contest_name == f"Weekly Contest {curr_contest_num}").all():
+    if curr_contest_num and student_ids:
+        for r in db.query(LeetCodeContestRatingHistory).filter(
+            LeetCodeContestRatingHistory.contest_name == f"Weekly Contest {curr_contest_num}",
+            LeetCodeContestRatingHistory.student_id.in_(student_ids)
+        ).all():
             curr_contest_history_map[r.student_id] = r
-    if last_contest_num:
-        for r in db.query(LeetCodeContestRatingHistory).filter(LeetCodeContestRatingHistory.contest_name == f"Weekly Contest {last_contest_num}").all():
+    if last_contest_num and student_ids:
+        for r in db.query(LeetCodeContestRatingHistory).filter(
+            LeetCodeContestRatingHistory.contest_name == f"Weekly Contest {last_contest_num}",
+            LeetCodeContestRatingHistory.student_id.in_(student_ids)
+        ).all():
             last_contest_history_map[r.student_id] = r
 
     # Step 6: Process Students & Deduplicate by People ID
@@ -530,25 +571,19 @@ def generate_weekly_performance_data(
         hist_snap = last_snapshots_by_pid.get(str(pid))
         curr_snap = curr_snapshots_by_pid.get(str(pid))
 
-        if curr_pub_outcome in ("NOT_ATTENDED", "DATA_ERROR", "PENDING", None) and curr_snap and curr_snap.contest_data:
-            try:
-                cdata = json.loads(str(curr_snap.contest_data))
-                if isinstance(cdata, dict) and cdata.get("public"):
-                    curr_pub_outcome = cdata.get("public")
-                if isinstance(cdata, dict) and cdata.get("virtual"):
-                    curr_vir_outcome = cdata.get("virtual")
-            except Exception:
-                pass
+        curr_cdata = curr_snap_cdata_by_pid.get(str(pid))
+        if curr_pub_outcome in ("NOT_ATTENDED", "DATA_ERROR", "PENDING", None) and curr_cdata:
+            if isinstance(curr_cdata, dict) and curr_cdata.get("public"):
+                curr_pub_outcome = curr_cdata.get("public")
+            if isinstance(curr_cdata, dict) and curr_cdata.get("virtual"):
+                curr_vir_outcome = curr_cdata.get("virtual")
 
-        if last_pub_outcome in ("NOT_ATTENDED", "DATA_ERROR", "PENDING", None) and hist_snap and hist_snap.contest_data:
-            try:
-                cdata = json.loads(str(hist_snap.contest_data))
-                if isinstance(cdata, dict) and cdata.get("public"):
-                    last_pub_outcome = cdata.get("public")
-                if isinstance(cdata, dict) and cdata.get("virtual"):
-                    last_vir_outcome = cdata.get("virtual")
-            except Exception:
-                pass
+        last_cdata = last_snap_cdata_by_pid.get(str(pid))
+        if last_pub_outcome in ("NOT_ATTENDED", "DATA_ERROR", "PENDING", None) and last_cdata:
+            if isinstance(last_cdata, dict) and last_cdata.get("public"):
+                last_pub_outcome = last_cdata.get("public")
+            if isinstance(last_cdata, dict) and last_cdata.get("virtual"):
+                last_vir_outcome = last_cdata.get("virtual")
 
         curr_tot = curr_snap.primary_solved_count if (curr_snap and target_ws) else tot
         curr_category_name = curr_snap.solved_bucket if (curr_snap and target_ws) else category_name
@@ -749,8 +784,7 @@ def generate_weekly_performance_data(
         })
 
     # Batch Summaries (Across College or filtered Department)
-    # Strictly the 3 institutional cohorts: IV (2023-2027), III (2024-2028), II (2025-2029)
-    REQUIRED_BATCH_KEYS = ["2023_2027", "2024_2028", "2025_2029"]
+    REQUIRED_BATCH_KEYS = ["2026_2030", "2025_2029", "2024_2028", "2023_2027"]
     batch_summaries = []
     for b_cfg in BATCH_CONFIG:
         if b_cfg["key"] not in REQUIRED_BATCH_KEYS:
@@ -834,9 +868,16 @@ def generate_weekly_performance_data(
     dept_code = (dept_filter or "ALL").upper().strip()
     target_dept = None
     if dept_filter and dept_filter != "ALL":
-        target_dept = db.query(Department).filter(
-            or_(Department.code == dept_filter, Department.name == dept_filter, Department.id == (int(dept_filter) if dept_filter.isdigit() else -1))
-        ).first()
+        from backend.services.authorization_service import resolve_department_alias_to_id
+        resolved_id = resolve_department_alias_to_id(db, dept_filter)
+        if resolved_id:
+            target_dept = db.query(Department).filter(Department.id == resolved_id).first()
+        else:
+            dept_str = str(dept_filter).strip()
+            dept_id_val = int(dept_str) if dept_str.isdigit() else -1
+            target_dept = db.query(Department).filter(
+                or_(Department.code == dept_str, Department.name == dept_str, Department.id == dept_id_val)
+            ).first()
 
     if target_dept:
         dept_display = f"Department of {target_dept.name}"
@@ -946,6 +987,12 @@ def generate_weekly_performance_data(
             "fetch_errors": fetch_errors
         }
     }
+
+    if cache_key and not save_snapshot:
+        _WEEKLY_PERF_CACHE[cache_key] = (time.time(), copy.deepcopy(canonical_dataset))
+        if len(_WEEKLY_PERF_CACHE) > 60:
+            oldest_k = min(_WEEKLY_PERF_CACHE.keys(), key=lambda k: _WEEKLY_PERF_CACHE[k][0])
+            _WEEKLY_PERF_CACHE.pop(oldest_k, None)
 
     return canonical_dataset
 

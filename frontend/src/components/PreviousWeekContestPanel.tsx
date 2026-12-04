@@ -581,6 +581,25 @@ export const PreviousWeekContestPanel: React.FC<PreviousWeekContestPanelProps> =
   const [page, setPage] = useState<number>(1);
   const [pageSize, setPageSize] = useState<number>(() => typeof window !== 'undefined' && window.innerWidth < 768 ? 10 : 25);
   const [selectedForensicRecord, setSelectedForensicRecord] = useState<ParticipationRecord | null>(null);
+  const pollTimersRef = useRef<NodeJS.Timeout[]>([]);
+  const lastWsSyncCompletedRef = useRef<number>(0);
+
+  // Safety timer: ensure syncing button never stays stuck on "Syncing..."
+  useEffect(() => {
+    if (syncing) {
+      const timer = setTimeout(() => {
+        setSyncing(false);
+      }, 8000);
+      return () => clearTimeout(timer);
+    }
+  }, [syncing]);
+
+  useEffect(() => {
+    return () => {
+      pollTimersRef.current.forEach(t => clearTimeout(t));
+      pollTimersRef.current = [];
+    };
+  }, []);
 
   useEffect(() => {
     setPage(1);
@@ -670,8 +689,12 @@ export const PreviousWeekContestPanel: React.FC<PreviousWeekContestPanelProps> =
       });
     },
     onSyncCompleted: () => {
-      // Background silent refresh when a full sync cycle finishes
-      fetchPreviousWeekData(false, true);
+      // Debounced background silent refresh when a full sync cycle finishes
+      const now = Date.now();
+      if (now - lastWsSyncCompletedRef.current > 5000) {
+        lastWsSyncCompletedRef.current = now;
+        fetchPreviousWeekData(false, true);
+      }
     }
   });
 
@@ -785,11 +808,15 @@ export const PreviousWeekContestPanel: React.FC<PreviousWeekContestPanelProps> =
         await api.post(`/contests/sessions/${latestSessionId}/sync`, null, { params: syncParams });
         // Trigger automated real code and solve timing sync for this filtered slice
         api.post(`/contests/sessions/${latestSessionId}/sync-codes`, null, { params: syncParams }).catch(() => {});
-        // Fast targeted polling for filtered slice (3-12s) or progressive polling for all
+
+        // Clear existing poll timers and schedule streamlined re-fetch
+        pollTimersRef.current.forEach(t => clearTimeout(t));
+        pollTimersRef.current = [];
         const isTargeted = Boolean(syncParams.dept || syncParams.year);
-        const pollDelays = isTargeted ? [1500, 3500, 7000, 12000] : [2000, 5000, 10000, 20000, 35000, 48000];
+        const pollDelays = isTargeted ? [2000, 4500] : [2500, 6000];
         pollDelays.forEach(delay => {
-          setTimeout(() => fetchPreviousWeekData(false, true), delay);
+          const t = setTimeout(() => fetchPreviousWeekData(false, true), delay);
+          pollTimersRef.current.push(t);
         });
       }
 
@@ -1055,6 +1082,8 @@ export const PreviousWeekContestPanel: React.FC<PreviousWeekContestPanelProps> =
     } finally {
       if (!silent) {
         setLoading(false);
+      }
+      if (forceSync) {
         setSyncing(false);
       }
     }
@@ -1702,7 +1731,7 @@ export const PreviousWeekContestPanel: React.FC<PreviousWeekContestPanelProps> =
                       setDeptDropdownOpen(false);
                       setYearDropdownOpen(false);
                     }}
-                    className={`w-full sm:w-auto min-h-[42px] flex items-center justify-between sm:justify-start gap-1.5 sm:gap-2 px-2 sm:px-3 py-2 rounded-xl border shadow-xs text-left transition-all active:scale-[0.97] focus:outline-none cursor-pointer ${
+                    className={`w-full sm:w-44 sm:min-w-[170px] h-10 min-h-[40px] flex items-center justify-between sm:justify-start gap-1.5 sm:gap-2 px-2.5 py-1.5 rounded-xl border shadow-xs text-left transition-all active:scale-[0.97] focus:outline-none cursor-pointer ${
                       collegeDropdownOpen
                         ? 'border-brand-500 ring-2 ring-brand-500/20 bg-brand-50/70 dark:bg-brand-950/50'
                         : isCollegeActive
@@ -1786,7 +1815,7 @@ export const PreviousWeekContestPanel: React.FC<PreviousWeekContestPanelProps> =
                       setYearDropdownOpen(false);
                       setCollegeDropdownOpen(false);
                     }}
-                    className={`w-full sm:w-auto min-h-[42px] flex items-center justify-between sm:justify-start gap-1.5 sm:gap-2 px-2 sm:px-3 py-2 rounded-xl border shadow-xs text-left transition-all active:scale-[0.97] focus:outline-none cursor-pointer ${
+                    className={`w-full sm:w-44 sm:min-w-[170px] h-10 min-h-[40px] flex items-center justify-between sm:justify-start gap-1.5 sm:gap-2 px-2.5 py-1.5 rounded-xl border shadow-xs text-left transition-all active:scale-[0.97] focus:outline-none cursor-pointer ${
                       deptDropdownOpen
                         ? 'border-indigo-500 ring-2 ring-indigo-500/20 bg-indigo-50/70 dark:bg-indigo-950/50'
                         : isDeptActive
@@ -1867,7 +1896,7 @@ export const PreviousWeekContestPanel: React.FC<PreviousWeekContestPanelProps> =
                       setDeptDropdownOpen(false);
                       setCollegeDropdownOpen(false);
                     }}
-                    className={`w-full sm:w-auto min-h-[42px] flex items-center justify-between sm:justify-start gap-1.5 sm:gap-2 px-2 sm:px-3 py-2 rounded-xl border shadow-xs text-left transition-all active:scale-[0.97] focus:outline-none cursor-pointer ${
+                    className={`w-full sm:w-44 sm:min-w-[170px] h-10 min-h-[40px] flex items-center justify-between sm:justify-start gap-1.5 sm:gap-2 px-2.5 py-1.5 rounded-xl border shadow-xs text-left transition-all active:scale-[0.97] focus:outline-none cursor-pointer ${
                       yearDropdownOpen
                         ? 'border-purple-500 ring-2 ring-purple-500/20 bg-purple-50/70 dark:bg-purple-950/50'
                         : isYearActive
@@ -2435,14 +2464,17 @@ export const PreviousWeekContestPanel: React.FC<PreviousWeekContestPanelProps> =
               <button
                 type="button"
                 onClick={() => {
+                  triggerHaptic('warning');
                   setSelectedTypeFilter('ALL');
                   setSelectedDeptFilter('ALL');
                   setSelectedYearFilter('ALL');
                   setSearchTerm('');
                 }}
-                className="text-[10.5px] font-black text-rose-500 hover:text-rose-600 dark:text-rose-400 underline decoration-dotted ml-1 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/70 dark:hover:bg-rose-900/80 text-rose-600 dark:text-rose-300 border border-rose-200/90 dark:border-rose-800/80 text-[11px] font-black uppercase tracking-wider shadow-2xs hover:shadow-xs active:scale-95 transition-all touch-manipulation cursor-pointer ml-auto shrink-0"
+                title="Reset all active filters"
               >
-                Reset All
+                <RotateCcw className="w-3 h-3 text-rose-500 dark:text-rose-400 stroke-[2.5]" />
+                <span>Reset All</span>
               </button>
             )}
           </div>

@@ -10,6 +10,7 @@ import {
 import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend
 } from 'recharts';
+import { SwipeHandle } from '../SwipeHandle';
 
 interface ContestRecord {
   id: number;
@@ -64,7 +65,7 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
   const [dropdownSearch, setDropdownSearch] = useState('');
   const dropdownRef = useRef<HTMLDivElement>(null);
   const [isMobile, setIsMobile] = useState(() => typeof window !== 'undefined' && window.innerWidth < 768);
-  const touchStartY = useRef<number | null>(null);
+
 
   useEffect(() => {
     const handleResize = () => setIsMobile(window.innerWidth < 768);
@@ -82,21 +83,7 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
     }
   }, [isMobile, isDropdownOpen]);
 
-  const handleTouchStart = (e: React.TouchEvent) => {
-    touchStartY.current = e.touches[0].clientY;
-  };
-  const handleTouchMove = (e: React.TouchEvent) => {
-    if (touchStartY.current !== null) {
-      const diffY = e.touches[0].clientY - touchStartY.current;
-      if (diffY > 60) {
-        setIsDropdownOpen(false);
-        touchStartY.current = null;
-      }
-    }
-  };
-  const handleTouchEnd = () => {
-    touchStartY.current = null;
-  };
+
 
   // Close custom dropdown on outside click for desktop
   useEffect(() => {
@@ -478,14 +465,11 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
                 className="relative z-10 w-full max-h-[85dvh] bg-white dark:bg-navy-950 rounded-t-[32px] border-t border-slate-200/90 dark:border-navy-800 shadow-[0_-12px_45px_rgba(0,0,0,0.35)] flex flex-col animate-slide-up-drawer overflow-hidden"
                 style={{ paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom, 20px))' }}
               >
-                <div 
-                  onTouchStart={handleTouchStart}
-                  onTouchMove={handleTouchMove}
-                  onTouchEnd={handleTouchEnd}
-                  className="pt-3 pb-1 flex flex-col items-center cursor-grab active:cursor-grabbing select-none shrink-0"
-                >
-                  <div className="w-12 h-1.5 rounded-full bg-slate-300 dark:bg-navy-700" />
-                </div>
+                <SwipeHandle
+                  onClose={() => setIsDropdownOpen(false)}
+                  className="pt-3 pb-1 shrink-0"
+                  pillClassName="bg-slate-300 dark:bg-navy-700 hover:bg-slate-400"
+                />
 
                 <div className="flex items-center justify-between px-5 py-3 border-b border-slate-100 dark:border-navy-800/80 shrink-0">
                   <div className="flex items-center gap-3 min-w-0">
@@ -619,20 +603,20 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
       {selectedContest ? (
         /* SINGLE WEEK VIEW (8 Detailed Metric Cards) */
         <div className="space-y-3.5">
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-3.5">
             {/* 1. Contest Rating */}
-            <div className="bg-white dark:bg-navy-900 p-4 rounded-2xl border border-slate-200 dark:border-navy-700 shadow-sm flex items-center">
-              <div className="p-3 bg-amber-50 dark:bg-amber-950/40 text-amber-500 rounded-xl mr-3 shrink-0">
-                <Zap className="w-5 h-5" />
+            <div className="bg-white dark:bg-navy-900 p-3 sm:p-4 rounded-2xl border border-slate-200 dark:border-navy-700 shadow-sm flex items-center">
+              <div className="p-2 sm:p-2.5 bg-amber-50 dark:bg-amber-950/40 text-amber-500 rounded-xl mr-2.5 sm:mr-3 shrink-0">
+                <Zap className="w-4 h-4 sm:w-5 sm:h-5" />
               </div>
-              <div className="min-w-0">
-                <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">Rating</p>
-                <div className="flex items-baseline gap-1.5 mt-0.5">
-                  <span className="text-xl sm:text-2xl font-display font-bold text-slate-900 dark:text-white truncate">
+              <div className="min-w-0 flex-1">
+                <p className="text-[10px] sm:text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">Rating</p>
+                <div className="flex items-baseline flex-wrap gap-x-1.5 gap-y-0.5 mt-0.5">
+                  <span className="text-lg sm:text-2xl font-display font-bold text-slate-900 dark:text-white whitespace-nowrap shrink-0">
                     {selectedContest.rating_after ? Math.round(selectedContest.rating_after).toLocaleString('en-US') : 'Unrated'}
                   </span>
                   {selectedContest.rating_change !== null && selectedContest.rating_change !== undefined && (
-                    <span className={`text-[11px] font-black ${selectedContest.rating_change >= 0 ? 'text-emerald-500' : 'text-rose-500'}`}>
+                    <span className={`text-[10px] sm:text-[11px] font-black whitespace-nowrap shrink-0 ${selectedContest.rating_change >= 0 ? 'text-emerald-500' : 'text-rose-500'}`}>
                       {selectedContest.rating_change >= 0 ? `+${selectedContest.rating_change}` : selectedContest.rating_change}
                     </span>
                   )}
@@ -641,40 +625,40 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
             </div>
 
             {/* 2. Contest Rank */}
-            <div className="bg-white dark:bg-navy-900 p-4 rounded-2xl border border-slate-200 dark:border-navy-700 shadow-sm flex items-center">
-              <div className="p-3 bg-indigo-50 dark:bg-indigo-900/20 text-indigo-600 dark:text-indigo-400 rounded-xl mr-3 shrink-0">
-                <Target className="w-5 h-5" />
+            <div className="bg-white dark:bg-navy-900 p-3 sm:p-4 rounded-2xl border border-slate-200 dark:border-navy-700 shadow-sm flex items-center">
+              <div className="p-2 sm:p-2.5 bg-indigo-50 dark:bg-indigo-900/20 text-indigo-600 dark:text-indigo-400 rounded-xl mr-2.5 sm:mr-3 shrink-0">
+                <Target className="w-4 h-4 sm:w-5 sm:h-5" />
               </div>
-              <div className="min-w-0">
-                <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">Global Rank</p>
-                <p className="text-xl sm:text-2xl font-display font-bold text-slate-900 dark:text-white mt-0.5 truncate">
+              <div className="min-w-0 flex-1">
+                <p className="text-[10px] sm:text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">Global Rank</p>
+                <p className="text-lg sm:text-2xl font-display font-bold text-slate-900 dark:text-white mt-0.5 whitespace-nowrap">
                   {selectedContest.contest_rank && selectedContest.contest_rank > 0 ? `#${selectedContest.contest_rank.toLocaleString('en-US')}` : '—'}
                 </p>
               </div>
             </div>
 
             {/* 3. Contest Score */}
-            <div className="bg-white dark:bg-navy-900 p-4 rounded-2xl border border-slate-200 dark:border-navy-700 shadow-sm flex items-center">
-              <div className="p-3 bg-purple-50 dark:bg-purple-900/20 text-purple-600 dark:text-purple-400 rounded-xl mr-3 shrink-0">
-                <Flame className="w-5 h-5" />
+            <div className="bg-white dark:bg-navy-900 p-3 sm:p-4 rounded-2xl border border-slate-200 dark:border-navy-700 shadow-sm flex items-center">
+              <div className="p-2 sm:p-2.5 bg-purple-50 dark:bg-purple-900/20 text-purple-600 dark:text-purple-400 rounded-xl mr-2.5 sm:mr-3 shrink-0">
+                <Flame className="w-4 h-4 sm:w-5 sm:h-5" />
               </div>
-              <div className="min-w-0">
-                <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">Contest Score</p>
-                <p className="text-xl sm:text-2xl font-display font-bold text-purple-600 dark:text-purple-400 mt-0.5 truncate">
-                  {selectedContest.score ?? (selectedContest.problems_solved * 4)} <span className="text-xs text-slate-400 font-medium">/ 18 pts</span>
+              <div className="min-w-0 flex-1">
+                <p className="text-[10px] sm:text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">Contest Score</p>
+                <p className="text-lg sm:text-2xl font-display font-bold text-purple-600 dark:text-purple-400 mt-0.5 whitespace-nowrap">
+                  {selectedContest.score ?? (selectedContest.problems_solved * 4)} <span className="text-[11px] sm:text-xs text-slate-400 font-medium">/ 18 pts</span>
                 </p>
               </div>
             </div>
 
             {/* 4. Solved Total */}
-            <div className="bg-white dark:bg-navy-900 p-4 rounded-2xl border border-slate-200 dark:border-navy-700 shadow-sm flex items-center">
-              <div className="p-3 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 rounded-xl mr-3 shrink-0">
-                <CheckCircle2 className="w-5 h-5" />
+            <div className="bg-white dark:bg-navy-900 p-3 sm:p-4 rounded-2xl border border-slate-200 dark:border-navy-700 shadow-sm flex items-center">
+              <div className="p-2 sm:p-2.5 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 rounded-xl mr-2.5 sm:mr-3 shrink-0">
+                <CheckCircle2 className="w-4 h-4 sm:w-5 sm:h-5" />
               </div>
-              <div className="min-w-0">
-                <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">Solved</p>
-                <p className="text-xl sm:text-2xl font-display font-bold text-slate-900 dark:text-white mt-0.5 truncate">
-                  {selectedContest.problems_solved || 0} <span className="text-xs text-slate-400 font-medium">/ {selectedContest.total_problems || 4}</span>
+              <div className="min-w-0 flex-1">
+                <p className="text-[10px] sm:text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">Solved</p>
+                <p className="text-lg sm:text-2xl font-display font-bold text-slate-900 dark:text-white mt-0.5 whitespace-nowrap">
+                  {selectedContest.problems_solved || 0} <span className="text-[11px] sm:text-xs text-slate-400 font-medium">/ {selectedContest.total_problems || 4}</span>
                 </p>
               </div>
             </div>
@@ -722,7 +706,7 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
                   </div>
                   <div className="flex items-center gap-2">
                     {isQ2Solved ? (
-                      <CheckCircle2 className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0" />
+                      <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                     ) : (
                       <Minus className="w-5 h-5 text-slate-400 shrink-0" />
                     )}
@@ -747,7 +731,7 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
                   </div>
                   <div className="flex items-center gap-2">
                     {isQ3Solved ? (
-                      <CheckCircle2 className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0" />
+                      <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                     ) : (
                       <Minus className="w-5 h-5 text-slate-400 shrink-0" />
                     )}
@@ -772,7 +756,7 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
                   </div>
                   <div className="flex items-center gap-2">
                     {isQ4Solved ? (
-                      <CheckCircle2 className="w-5 h-5 text-rose-600 dark:text-rose-400 shrink-0" />
+                      <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                     ) : (
                       <Minus className="w-5 h-5 text-slate-400 shrink-0" />
                     )}
@@ -785,81 +769,81 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
         </div>
       ) : (
         /* ALL CONTESTS (TOTAL WEEKS OVERVIEW - 6 Focused KPI Cards) */
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5 sm:gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
           {/* 1. Rating */}
-          <div className="bg-white dark:bg-navy-900 p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-navy-700 shadow-sm flex items-center">
-            <div className="p-3 bg-amber-50 dark:bg-amber-950/40 text-amber-500 rounded-xl mr-3.5 shrink-0">
-              <Zap className="w-5 h-5 sm:w-6 sm:h-6" />
+          <div className="bg-white dark:bg-navy-900 p-3 sm:p-5 rounded-2xl border border-slate-200 dark:border-navy-700 shadow-sm flex items-center">
+            <div className="p-2 sm:p-3 bg-amber-50 dark:bg-amber-950/40 text-amber-500 rounded-xl mr-2.5 sm:mr-3.5 shrink-0">
+              <Zap className="w-4 h-4 sm:w-6 sm:h-6" />
             </div>
-            <div className="min-w-0">
-              <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">Rating</p>
-              <p className="text-xl sm:text-2xl font-display font-bold text-slate-900 dark:text-white mt-0.5 truncate">
+            <div className="min-w-0 flex-1">
+              <p className="text-[10px] sm:text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">Rating</p>
+              <p className="text-lg sm:text-2xl font-display font-bold text-slate-900 dark:text-white mt-0.5 whitespace-nowrap">
                 {currentRating && Number(currentRating) > 0 ? Math.round(Number(currentRating)).toLocaleString('en-US') : 'Unrated'}
               </p>
             </div>
           </div>
 
           {/* 2. Total Contests */}
-          <div className="bg-white dark:bg-navy-900 p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-navy-700 shadow-sm flex items-center">
-            <div className="p-3 bg-brand-50 dark:bg-brand-900/20 text-brand-600 dark:text-brand-400 rounded-xl mr-3.5 shrink-0">
-              <Trophy className="w-5 h-5 sm:w-6 sm:h-6" />
+          <div className="bg-white dark:bg-navy-900 p-3 sm:p-5 rounded-2xl border border-slate-200 dark:border-navy-700 shadow-sm flex items-center">
+            <div className="p-2 sm:p-3 bg-brand-50 dark:bg-brand-900/20 text-brand-600 dark:text-brand-400 rounded-xl mr-2.5 sm:mr-3.5 shrink-0">
+              <Trophy className="w-4 h-4 sm:w-6 sm:h-6" />
             </div>
-            <div className="min-w-0">
-              <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">Total Contests</p>
-              <p className="text-xl sm:text-2xl font-display font-bold text-slate-900 dark:text-white mt-0.5 truncate">
+            <div className="min-w-0 flex-1">
+              <p className="text-[10px] sm:text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">Total Contests</p>
+              <p className="text-lg sm:text-2xl font-display font-bold text-slate-900 dark:text-white mt-0.5 whitespace-nowrap">
                 {summary.total_contests ? Number(summary.total_contests).toLocaleString('en-US') : '0'}
               </p>
             </div>
           </div>
 
           {/* 3. Avg Score */}
-          <div className="bg-white dark:bg-navy-900 p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-navy-700 shadow-sm flex items-center">
-            <div className="p-3 bg-purple-50 dark:bg-purple-900/20 text-purple-600 dark:text-purple-400 rounded-xl mr-3.5 shrink-0">
-              <Flame className="w-5 h-5 sm:w-6 sm:h-6" />
+          <div className="bg-white dark:bg-navy-900 p-3 sm:p-5 rounded-2xl border border-slate-200 dark:border-navy-700 shadow-sm flex items-center">
+            <div className="p-2 sm:p-3 bg-purple-50 dark:bg-purple-900/20 text-purple-600 dark:text-purple-400 rounded-xl mr-2.5 sm:mr-3.5 shrink-0">
+              <Flame className="w-4 h-4 sm:w-6 sm:h-6" />
             </div>
-            <div className="min-w-0">
-              <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">Avg Score</p>
-              <p className="text-xl sm:text-2xl font-display font-bold text-purple-600 dark:text-purple-400 mt-0.5 truncate">
-                {summary.avg_score != null ? Number(summary.avg_score).toFixed(1) : (Number(summary.avg_solved || 0) * 4).toFixed(1)} <span className="text-xs text-slate-400 font-medium">/ 18</span>
+            <div className="min-w-0 flex-1">
+              <p className="text-[10px] sm:text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">Avg Score</p>
+              <p className="text-lg sm:text-2xl font-display font-bold text-purple-600 dark:text-purple-400 mt-0.5 whitespace-nowrap">
+                {summary.avg_score != null ? Number(summary.avg_score).toFixed(1) : (Number(summary.avg_solved || 0) * 4).toFixed(1)} <span className="text-[11px] sm:text-xs text-slate-400 font-medium">/ 18</span>
               </p>
             </div>
           </div>
 
           {/* 4. Easy Solved Breakdown */}
-          <div className="bg-white dark:bg-navy-900 p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-navy-700 shadow-sm flex items-center">
-            <div className="p-3 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 rounded-xl mr-3.5 shrink-0">
-              <Check className="w-5 h-5 sm:w-6 sm:h-6" />
+          <div className="bg-white dark:bg-navy-900 p-3 sm:p-5 rounded-2xl border border-slate-200 dark:border-navy-700 shadow-sm flex items-center">
+            <div className="p-2 sm:p-3 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 rounded-xl mr-2.5 sm:mr-3.5 shrink-0">
+              <Check className="w-4 h-4 sm:w-6 sm:h-6" />
             </div>
-            <div className="min-w-0">
-              <p className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider truncate">Easy Solved</p>
-              <p className="text-xl sm:text-2xl font-display font-bold text-slate-900 dark:text-white mt-0.5 truncate">
-                {summary.total_easy ?? 0} <span className="text-xs text-slate-400 font-medium">({summary.avg_easy != null ? Number(summary.avg_easy).toFixed(1) : 0}/c)</span>
+            <div className="min-w-0 flex-1">
+              <p className="text-[10px] sm:text-[11px] font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider truncate">Easy Solved</p>
+              <p className="text-lg sm:text-2xl font-display font-bold text-slate-900 dark:text-white mt-0.5 whitespace-nowrap">
+                {summary.total_easy ?? 0} <span className="text-[11px] sm:text-xs text-slate-400 font-medium">({summary.avg_easy != null ? Number(summary.avg_easy).toFixed(1) : 0}/c)</span>
               </p>
             </div>
           </div>
 
           {/* 5. Medium Solved Breakdown */}
-          <div className="bg-white dark:bg-navy-900 p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-navy-700 shadow-sm flex items-center">
-            <div className="p-3 bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 rounded-xl mr-3.5 shrink-0">
-              <Layers className="w-5 h-5 sm:w-6 sm:h-6" />
+          <div className="bg-white dark:bg-navy-900 p-3 sm:p-5 rounded-2xl border border-slate-200 dark:border-navy-700 shadow-sm flex items-center">
+            <div className="p-2 sm:p-3 bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 rounded-xl mr-2.5 sm:mr-3.5 shrink-0">
+              <Layers className="w-4 h-4 sm:w-6 sm:h-6" />
             </div>
-            <div className="min-w-0">
-              <p className="text-[11px] font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider truncate">Medium Solved</p>
-              <p className="text-xl sm:text-2xl font-display font-bold text-slate-900 dark:text-white mt-0.5 truncate">
-                {summary.total_medium ?? 0} <span className="text-xs text-slate-400 font-medium">({summary.avg_medium != null ? Number(summary.avg_medium).toFixed(1) : 0}/c)</span>
+            <div className="min-w-0 flex-1">
+              <p className="text-[10px] sm:text-[11px] font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider truncate">Medium Solved</p>
+              <p className="text-lg sm:text-2xl font-display font-bold text-slate-900 dark:text-white mt-0.5 whitespace-nowrap">
+                {summary.total_medium ?? 0} <span className="text-[11px] sm:text-xs text-slate-400 font-medium">({summary.avg_medium != null ? Number(summary.avg_medium).toFixed(1) : 0}/c)</span>
               </p>
             </div>
           </div>
 
           {/* 6. Hard Solved Breakdown */}
-          <div className="bg-white dark:bg-navy-900 p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-navy-700 shadow-sm flex items-center">
-            <div className="p-3 bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 rounded-xl mr-3.5 shrink-0">
-              <Sparkles className="w-5 h-5 sm:w-6 sm:h-6" />
+          <div className="bg-white dark:bg-navy-900 p-3 sm:p-5 rounded-2xl border border-slate-200 dark:border-navy-700 shadow-sm flex items-center">
+            <div className="p-2 sm:p-3 bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 rounded-xl mr-2.5 sm:mr-3.5 shrink-0">
+              <Sparkles className="w-4 h-4 sm:w-6 sm:h-6" />
             </div>
-            <div className="min-w-0">
-              <p className="text-[11px] font-bold text-rose-600 dark:text-rose-400 uppercase tracking-wider truncate">Hard Solved</p>
-              <p className="text-xl sm:text-2xl font-display font-bold text-slate-900 dark:text-white mt-0.5 truncate">
-                {summary.total_hard ?? 0} <span className="text-xs text-slate-400 font-medium">({summary.avg_hard != null ? Number(summary.avg_hard).toFixed(1) : 0}/c)</span>
+            <div className="min-w-0 flex-1">
+              <p className="text-[10px] sm:text-[11px] font-bold text-rose-600 dark:text-rose-400 uppercase tracking-wider truncate">Hard Solved</p>
+              <p className="text-lg sm:text-2xl font-display font-bold text-slate-900 dark:text-white mt-0.5 whitespace-nowrap">
+                {summary.total_hard ?? 0} <span className="text-[11px] sm:text-xs text-slate-400 font-medium">({summary.avg_hard != null ? Number(summary.avg_hard).toFixed(1) : 0}/c)</span>
               </p>
             </div>
           </div>
@@ -1254,16 +1238,17 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
                         <div className="flex items-center gap-1.5">
                           <div className="flex items-center gap-0.5">
                             {[
-                              { num: 1, diff: 'Easy', pts: 3, isSolved: (c.q1 ?? (solved >= 1 ? 1 : 0)) === 1, color: 'bg-emerald-500' },
-                              { num: 2, diff: 'Med', pts: 4, isSolved: (c.q2 ?? (solved >= 2 ? 1 : 0)) === 1, color: 'bg-amber-500' },
-                              { num: 3, diff: 'Med', pts: 5, isSolved: (c.q3 ?? (solved >= 3 ? 1 : 0)) === 1, color: 'bg-amber-500' },
-                              { num: 4, diff: 'Hard', pts: 6, isSolved: (c.q4 ?? (solved >= 4 ? 1 : 0)) === 1, color: 'bg-rose-500' }
+                              { num: 1, diff: 'Easy', pts: 3, isSolved: (c.q1 ?? (solved >= 1 ? 1 : 0)) === 1 },
+                              { num: 2, diff: 'Med', pts: 4, isSolved: (c.q2 ?? (solved >= 2 ? 1 : 0)) === 1 },
+                              { num: 3, diff: 'Med', pts: 5, isSolved: (c.q3 ?? (solved >= 3 ? 1 : 0)) === 1 },
+                              { num: 4, diff: 'Hard', pts: 6, isSolved: (c.q4 ?? (solved >= 4 ? 1 : 0)) === 1 }
                             ].map((q) => (
                               <div
                                 key={q.num}
-                                className={`w-3.5 h-3.5 rounded flex items-center justify-center text-[8px] font-bold ${
+                                title={`Q${q.num} (${q.diff} • ${q.pts} pts): ${q.isSolved ? 'Solved' : 'Unsolved'}`}
+                                className={`w-3.5 h-3.5 rounded-full flex items-center justify-center text-[8px] font-black ${
                                   q.isSolved
-                                    ? `${q.color} text-white shadow-2xs`
+                                    ? 'bg-emerald-500 text-white shadow-2xs'
                                     : 'bg-slate-200 dark:bg-navy-700 text-slate-400 dark:text-slate-500'
                                 }`}
                               >
@@ -1309,164 +1294,166 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
                 })}
               </div>
 
-              {/* Desktop Table View (hidden sm:block) */}
-              <div className="hidden sm:block w-full overflow-x-auto">
-                <table className="w-full text-left border-collapse table-auto sm:table-fixed">
-                  <thead>
-                    <tr className="border-b border-slate-200 dark:border-navy-700 bg-slate-50/70 dark:bg-navy-800/40 text-[10px] sm:text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                      <th className="py-2.5 px-2.5 sm:px-3 rounded-l-lg w-[36%] sm:w-[35%]">Contest & Date</th>
-                      <th className="py-2.5 px-1.5 sm:px-2 text-center w-[20%] sm:w-[19%]">Solved</th>
-                      <th className="py-2.5 px-1.5 sm:px-2 text-center w-[14%] sm:w-[13%]">Score</th>
-                      <th className="py-2.5 px-2 sm:px-3 text-right w-[15%] sm:w-[17%]">Rating</th>
-                      <th className="py-2.5 px-2.5 sm:px-3 text-right rounded-r-lg w-[15%] sm:w-[16%]">Rank</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-navy-800">
-                    {paginatedContests.map((c) => {
-                      const solved = c.problems_solved || 0;
-                      const total = c.total_problems || 4;
-                      const ratingDelta = c.rating_change;
-                      const contestScore = c.score ?? (solved * 4);
-                      const isSelected = selectedContestId === c.id;
+              {/* Desktop Table View (hidden sm:block) - Fully contained framed box */}
+              <div className="hidden sm:block w-full rounded-2xl border border-slate-200/90 dark:border-navy-700/80 bg-white dark:bg-navy-950 overflow-hidden shadow-2xs">
+                <div className="w-full overflow-x-auto">
+                  <table className="w-full text-left border-collapse table-auto">
+                    <thead>
+                      <tr className="border-b border-slate-200 dark:border-navy-700 bg-slate-50/80 dark:bg-navy-900/60 text-[10px] sm:text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider sticky top-0 z-10">
+                        <th className="py-3 px-3 sm:px-4">Contest & Date</th>
+                        <th className="py-3 px-2 text-center">Solved</th>
+                        <th className="py-3 px-2 text-center">Score</th>
+                        <th className="py-3 px-3 text-right">Rating</th>
+                        <th className="py-3 px-3 sm:px-4 text-right">Rank</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 dark:divide-navy-800">
+                      {paginatedContests.map((c) => {
+                        const solved = c.problems_solved || 0;
+                        const total = c.total_problems || 4;
+                        const ratingDelta = c.rating_change;
+                        const contestScore = c.score ?? (solved * 4);
+                        const isSelected = selectedContestId === c.id;
 
-                      return (
-                        <tr 
-                          key={c.id || c.contest_name} 
-                          onClick={() => setSelectedContestId(selectedContestId === c.id ? 'ALL' : c.id)}
-                          className={`cursor-pointer transition-all ${
-                            isSelected 
-                              ? 'bg-brand-50/80 dark:bg-brand-950/40 ring-2 ring-brand-500/80 shadow-xs' 
-                              : c.is_best_rank 
-                                ? 'bg-amber-50/40 dark:bg-amber-950/20 hover:bg-amber-50/80 dark:hover:bg-amber-950/40' 
-                                : 'hover:bg-slate-50/80 dark:hover:bg-navy-800/50'
-                          }`}
-                          title="Click to view detailed metrics for this week"
-                        >
-                          {/* 1. Contest & Date */}
-                          <td className="py-2.5 sm:py-3 px-2.5 sm:px-3">
-                            <div className="flex flex-col">
-                              <div className="flex flex-wrap items-center gap-1.5">
-                                <span className="font-bold text-slate-900 dark:text-white text-xs sm:text-sm">
-                                  {c.contest_name}
-                                </span>
-                                <span className={`px-1.5 py-0.2 text-[9px] sm:text-[10px] font-bold rounded uppercase tracking-wider ${
-                                  c.contest_type === 'Biweekly' 
-                                    ? 'bg-purple-50 text-purple-600 dark:bg-purple-950/50 dark:text-purple-400 border border-purple-200/50 dark:border-purple-800/30' 
-                                    : 'bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-400 border border-blue-200/50 dark:border-blue-800/30'
-                                }`}>
-                                  {c.contest_type}
-                                </span>
-                                {isSelected && (
-                                  <span className="px-1.5 py-0.2 text-[8px] font-black uppercase rounded bg-brand-500 text-white">
-                                    Selected
+                        return (
+                          <tr 
+                            key={c.id || c.contest_name} 
+                            onClick={() => setSelectedContestId(selectedContestId === c.id ? 'ALL' : c.id)}
+                            className={`cursor-pointer transition-all ${
+                              isSelected 
+                                ? 'bg-brand-50/90 dark:bg-brand-950/50' 
+                                : c.is_best_rank 
+                                  ? 'bg-amber-50/40 dark:bg-amber-950/20 hover:bg-amber-50/80 dark:hover:bg-amber-950/40' 
+                                  : 'hover:bg-slate-50/80 dark:hover:bg-navy-800/50'
+                            }`}
+                            title="Click to view detailed metrics for this week"
+                          >
+                            {/* 1. Contest & Date */}
+                            <td className={`py-2.5 sm:py-3 px-3 sm:px-4 transition-all ${isSelected ? 'border-l-4 border-l-brand-500' : 'border-l-4 border-l-transparent'}`}>
+                              <div className="flex flex-col">
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <span className="font-bold text-slate-900 dark:text-white text-xs sm:text-sm">
+                                    {c.contest_name}
                                   </span>
-                                )}
-                              </div>
-
-                              <div className="flex flex-wrap items-center gap-2 mt-0.5 text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400">
-                                <span className="flex items-center gap-1">
-                                  <Calendar className="w-3 h-3 text-slate-400" />
-                                  {c.formatted_date || c.date || '-'}
-                                </span>
-                                {c.finish_time && (
-                                  <span className="flex items-center gap-0.5 font-mono text-[10px] text-slate-400">
-                                    <Clock className="w-2.5 h-2.5" />
-                                    {c.finish_time}
-                                  </span>
-                                )}
-                              </div>
-                            </div>
-                          </td>
-
-                          {/* 2. Questions Solved with 4 visual blocks */}
-                          <td className="py-2.5 sm:py-3 px-1.5 sm:px-2 text-center">
-                            <div className="flex flex-col items-center justify-center">
-                              <div className="flex items-center gap-0.5 sm:gap-1 mb-0.5">
-                                {[
-                                  { num: 1, diff: 'Easy', pts: 3, isSolved: (c.q1 ?? (solved >= 1 ? 1 : 0)) === 1, color: 'bg-emerald-500' },
-                                  { num: 2, diff: 'Med', pts: 4, isSolved: (c.q2 ?? (solved >= 2 ? 1 : 0)) === 1, color: 'bg-amber-500' },
-                                  { num: 3, diff: 'Med', pts: 5, isSolved: (c.q3 ?? (solved >= 3 ? 1 : 0)) === 1, color: 'bg-amber-500' },
-                                  { num: 4, diff: 'Hard', pts: 6, isSolved: (c.q4 ?? (solved >= 4 ? 1 : 0)) === 1, color: 'bg-rose-500' }
-                                ].map((q) => {
-                                  return (
-                                    <div
-                                      key={q.num}
-                                      title={`Q${q.num} (${q.diff} • ${q.pts} pts): ${q.isSolved ? 'Solved' : 'Unsolved'}`}
-                                      className={`w-3.5 h-3.5 rounded flex items-center justify-center text-[8px] font-bold ${
-                                        q.isSolved
-                                          ? `${q.color} text-white shadow-2xs`
-                                          : 'bg-slate-200 dark:bg-navy-700 text-slate-400 dark:text-slate-500'
-                                      }`}
-                                    >
-                                      {q.isSolved ? '✓' : q.num}
-                                    </div>
-                                  );
-                                })}
-                              </div>
-                              <span className="text-[10px] sm:text-[11px] font-semibold text-slate-600 dark:text-slate-300">
-                                <span className="font-bold text-slate-900 dark:text-white">{solved}</span> / {total}
-                              </span>
-                            </div>
-                          </td>
-
-                          {/* 3. Contest Score */}
-                          <td className="py-2.5 sm:py-3 px-1.5 sm:px-2 text-center">
-                            <span className="inline-flex items-center gap-1 font-mono font-bold text-xs text-purple-600 dark:text-purple-400 bg-purple-50 dark:bg-purple-950/40 px-2 py-0.5 rounded-lg border border-purple-200/50 dark:border-purple-800/30">
-                              <Flame className="w-3 h-3 text-purple-500" />
-                              {contestScore} pts
-                            </span>
-                          </td>
-
-                          {/* 4. Contest Rating & Delta */}
-                          <td className="py-2.5 sm:py-3 px-2 sm:px-3 text-right">
-                            {c.rating_after ? (
-                              <div className="flex flex-col items-end">
-                                <span className="font-bold text-slate-900 dark:text-white text-xs sm:text-sm">
-                                  {Math.round(c.rating_after).toLocaleString('en-US')}
-                                </span>
-                                {ratingDelta !== null && ratingDelta !== undefined && (
-                                  <span className={`inline-flex items-center gap-0.5 px-1 py-0.2 rounded text-[9px] sm:text-[10px] font-bold mt-0.5 ${
-                                    ratingDelta > 0 
-                                      ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400' 
-                                      : ratingDelta < 0 
-                                        ? 'bg-rose-50 text-rose-600 dark:bg-rose-950/40 dark:text-rose-400'
-                                        : 'bg-slate-100 text-slate-500 dark:bg-navy-800 dark:text-slate-400'
+                                  <span className={`px-1.5 py-0.2 text-[9px] sm:text-[10px] font-bold rounded uppercase tracking-wider ${
+                                    c.contest_type === 'Biweekly' 
+                                      ? 'bg-purple-50 text-purple-600 dark:bg-purple-950/50 dark:text-purple-400 border border-purple-200/50 dark:border-purple-800/30' 
+                                      : 'bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-400 border border-blue-200/50 dark:border-blue-800/30'
                                   }`}>
-                                    {ratingDelta > 0 && <TrendingUp className="w-2.5 h-2.5" />}
-                                    {ratingDelta < 0 && <TrendingDown className="w-2.5 h-2.5" />}
-                                    {ratingDelta === 0 && <Minus className="w-2.5 h-2.5" />}
-                                    {ratingDelta > 0 ? `+${ratingDelta}` : ratingDelta}
+                                    {c.contest_type}
+                                  </span>
+                                  {isSelected && (
+                                    <span className="px-1.5 py-0.2 text-[8px] font-black uppercase rounded bg-brand-500 text-white">
+                                      Selected
+                                    </span>
+                                  )}
+                                </div>
+
+                                <div className="flex flex-wrap items-center gap-2 mt-0.5 text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400">
+                                  <span className="flex items-center gap-1">
+                                    <Calendar className="w-3 h-3 text-slate-400" />
+                                    {c.formatted_date || c.date || '-'}
+                                  </span>
+                                  {c.finish_time && (
+                                    <span className="flex items-center gap-0.5 font-mono text-[10px] text-slate-400">
+                                      <Clock className="w-2.5 h-2.5" />
+                                      {c.finish_time}
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                            </td>
+
+                            {/* 2. Questions Solved with 4 visual blocks */}
+                            <td className="py-2.5 sm:py-3 px-2 text-center">
+                              <div className="flex flex-col items-center justify-center">
+                                <div className="flex items-center gap-0.5 sm:gap-1 mb-0.5">
+                                  {[
+                                    { num: 1, diff: 'Easy', pts: 3, isSolved: (c.q1 ?? (solved >= 1 ? 1 : 0)) === 1 },
+                                    { num: 2, diff: 'Med', pts: 4, isSolved: (c.q2 ?? (solved >= 2 ? 1 : 0)) === 1 },
+                                    { num: 3, diff: 'Med', pts: 5, isSolved: (c.q3 ?? (solved >= 3 ? 1 : 0)) === 1 },
+                                    { num: 4, diff: 'Hard', pts: 6, isSolved: (c.q4 ?? (solved >= 4 ? 1 : 0)) === 1 }
+                                  ].map((q) => {
+                                    return (
+                                      <div
+                                        key={q.num}
+                                        title={`Q${q.num} (${q.diff} • ${q.pts} pts): ${q.isSolved ? 'Solved' : 'Unsolved'}`}
+                                        className={`w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full flex items-center justify-center text-[8px] sm:text-[9px] font-black transition-all ${
+                                          q.isSolved
+                                            ? 'bg-emerald-500 text-white shadow-2xs'
+                                            : 'bg-slate-200 dark:bg-navy-700 text-slate-400 dark:text-slate-500'
+                                        }`}
+                                      >
+                                        {q.isSolved ? '✓' : q.num}
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                                <span className="text-[10px] sm:text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                                  <span className="font-bold text-slate-900 dark:text-white">{solved}</span> / {total}
+                                </span>
+                              </div>
+                            </td>
+
+                            {/* 3. Contest Score */}
+                            <td className="py-2.5 sm:py-3 px-2 text-center">
+                              <span className="inline-flex items-center gap-1 font-mono font-bold text-xs text-purple-600 dark:text-purple-400 bg-purple-50 dark:bg-purple-950/40 px-2 py-0.5 rounded-lg border border-purple-200/50 dark:border-purple-800/30">
+                                <Flame className="w-3 h-3 text-purple-500" />
+                                {contestScore} pts
+                              </span>
+                            </td>
+
+                            {/* 4. Contest Rating & Delta */}
+                            <td className="py-2.5 sm:py-3 px-3 text-right">
+                              {c.rating_after ? (
+                                <div className="flex flex-col items-end">
+                                  <span className="font-bold text-slate-900 dark:text-white text-xs sm:text-sm">
+                                    {Math.round(c.rating_after).toLocaleString('en-US')}
+                                  </span>
+                                  {ratingDelta !== null && ratingDelta !== undefined && (
+                                    <span className={`inline-flex items-center gap-0.5 px-1 py-0.2 rounded text-[9px] sm:text-[10px] font-bold mt-0.5 ${
+                                      ratingDelta > 0 
+                                        ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400' 
+                                        : ratingDelta < 0 
+                                          ? 'bg-rose-50 text-rose-600 dark:bg-rose-950/40 dark:text-rose-400'
+                                          : 'bg-slate-100 text-slate-500 dark:bg-navy-800 dark:text-slate-400'
+                                    }`}>
+                                      {ratingDelta > 0 && <TrendingUp className="w-2.5 h-2.5" />}
+                                      {ratingDelta < 0 && <TrendingDown className="w-2.5 h-2.5" />}
+                                      {ratingDelta === 0 && <Minus className="w-2.5 h-2.5" />}
+                                      {ratingDelta > 0 ? `+${ratingDelta}` : ratingDelta}
+                                    </span>
+                                  )}
+                                </div>
+                              ) : (
+                                <span className="text-slate-400 text-xs">Unrated</span>
+                              )}
+                            </td>
+
+                            {/* 5. Global Rank */}
+                            <td className="py-2.5 sm:py-3 px-3 sm:px-4 text-right">
+                              <div className="flex flex-col items-end">
+                                {c.contest_rank && c.contest_rank > 0 ? (
+                                  <span className={`font-mono font-bold text-xs sm:text-sm ${c.is_best_rank ? 'text-amber-500 font-extrabold' : 'text-slate-700 dark:text-slate-200'}`}>
+                                    #{Number(c.contest_rank).toLocaleString('en-US')}
+                                  </span>
+                                ) : (
+                                  <span className="text-slate-400 text-xs">—</span>
+                                )}
+                                {c.is_best_rank && (
+                                  <span className="inline-flex items-center gap-0.5 text-[9px] font-black text-amber-600 dark:text-amber-400 mt-0.5">
+                                    <Trophy className="w-2.5 h-2.5 text-amber-500" />
+                                    Best
                                   </span>
                                 )}
                               </div>
-                            ) : (
-                              <span className="text-slate-400 text-xs">Unrated</span>
-                            )}
-                          </td>
-
-                          {/* 5. Global Rank */}
-                          <td className="py-2.5 sm:py-3 px-2.5 sm:px-3 text-right">
-                            <div className="flex flex-col items-end">
-                              {c.contest_rank && c.contest_rank > 0 ? (
-                                <span className={`font-mono font-bold text-xs sm:text-sm ${c.is_best_rank ? 'text-amber-500 font-extrabold' : 'text-slate-700 dark:text-slate-200'}`}>
-                                  #{Number(c.contest_rank).toLocaleString('en-US')}
-                                </span>
-                              ) : (
-                                <span className="text-slate-400 text-xs">—</span>
-                              )}
-                              {c.is_best_rank && (
-                                <span className="inline-flex items-center gap-0.5 text-[9px] font-black text-amber-600 dark:text-amber-400 mt-0.5">
-                                  <Trophy className="w-2.5 h-2.5 text-amber-500" />
-                                  Best
-                                </span>
-                              )}
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             </div>
           )}

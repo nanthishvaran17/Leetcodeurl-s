@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { X, ExternalLink, RefreshCw, FileText, Award, Target, Brain, ArrowLeft, Activity, Edit3, ShieldCheck, CheckCircle, Database, CheckCircle2, Calendar } from 'lucide-react';
 import { StudentEditOverlay } from './StudentEditOverlay';
+import { SwipeHandle } from './SwipeHandle';
 import {
   ResponsiveContainer,
   PieChart,
@@ -510,19 +511,24 @@ export const StudentIntelligenceProfileModal: React.FC<StudentIntelligenceProfil
     ? createPortal(
         <div
           id="modal-scroll-container"
-          className="fixed inset-0 z-[999999] bg-slate-900/60 backdrop-blur-sm animate-fade-in text-slate-900 font-sans p-0 sm:p-4 md:p-6 flex flex-col items-center justify-end sm:justify-center overflow-y-auto print:static print:bg-white print:p-0"
+          role="dialog"
+          aria-modal="true"
+          data-modal-active="true"
+          className="fixed inset-0 z-[999999] bg-slate-900/60 backdrop-blur-sm animate-fade-in text-slate-900 font-sans p-0 sm:p-4 md:p-6 flex flex-col items-center justify-end sm:justify-center overflow-y-auto overscroll-contain touch-pan-y print:static print:bg-white print:p-0"
           onClick={(e) => {
             if (e.target === e.currentTarget) onClose();
           }}
         >
           <div
-            className="w-full max-w-4xl lg:max-w-5xl my-0 sm:my-auto mx-auto bg-white dark:bg-[#070A14] text-slate-900 dark:text-slate-100 shadow-2xl dark:shadow-[0_25px_60px_rgba(0,0,0,0.9)] border border-slate-200/80 dark:border-white/15 rounded-t-[28px] sm:rounded-3xl sm:rounded-[32px] overflow-hidden flex flex-col max-h-[92vh] sm:max-h-[90vh] transition-all duration-300 shrink-0 print:max-h-none print:overflow-visible print:border-none print:shadow-none print:rounded-none animate-slide-up sm:animate-scale-in"
+            className="w-full max-w-4xl lg:max-w-5xl my-0 sm:my-auto mx-auto bg-white dark:bg-[#070A14] text-slate-900 dark:text-slate-100 shadow-2xl dark:shadow-[0_25px_60px_rgba(0,0,0,0.9)] border border-slate-200/80 dark:border-white/15 rounded-t-[28px] sm:rounded-3xl sm:rounded-[32px] overflow-hidden flex flex-col max-h-[92vh] sm:max-h-[90vh] transition-all duration-300 shrink-0 print:max-h-none print:overflow-visible print:border-none print:shadow-none print:rounded-none animate-slide-up sm:animate-scale-in overscroll-contain"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Native iOS-style Drag Pill Handle for Mobile */}
-            <div className="sm:hidden w-full flex items-center justify-center pt-2.5 pb-1 bg-gradient-to-r from-slate-900 via-navy-950 to-indigo-950">
-              <div className="w-12 h-1.5 rounded-full bg-white/35" />
-            </div>
+            <SwipeHandle
+              onClose={onClose}
+              className="sm:hidden pt-2.5 pb-1 bg-gradient-to-r from-slate-900 via-navy-950 to-indigo-950 shrink-0"
+              pillClassName="bg-white/40 hover:bg-white/60"
+            />
 
             {/* 1. TOP HERO HEADER & IDENTITY - ELEGANT PERFECTLY ALIGNED HEADER */}
             <div className="bg-gradient-to-r from-slate-900 via-navy-950 to-indigo-950 text-white px-3.5 sm:px-6 py-3 sm:py-4 border-b border-indigo-500/20 shrink-0 relative z-10 shadow-lg">
@@ -589,7 +595,7 @@ export const StudentIntelligenceProfileModal: React.FC<StudentIntelligenceProfil
                 </div>
 
                 {/* Header Action Buttons */}
-                <div className="flex items-center gap-1 sm:gap-2 shrink-0 self-start sm:self-center">
+                <div className="flex items-center gap-2 sm:gap-3 shrink-0 self-start sm:self-center">
                   {st.leetcode_url && (
                     <a
                       href={st.leetcode_url}
@@ -669,7 +675,7 @@ export const StudentIntelligenceProfileModal: React.FC<StudentIntelligenceProfil
             {/* 2. MAIN CONTENT BODY (SEAMLESS LIGHT & DARK THEME) */}
             <div
               id="modal-content-body"
-              className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 bg-slate-50/70 dark:bg-[#070A14] text-slate-900 dark:text-slate-100 flex flex-col gap-6 pb-[max(6rem,env(safe-area-inset-bottom,24px))] scroll-smooth custom-scrollbar print:max-h-none print:overflow-visible print:bg-white print:p-0 print:pb-0"
+              className="flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y p-4 sm:p-6 bg-slate-50/70 dark:bg-[#070A14] text-slate-900 dark:text-slate-100 flex flex-col gap-6 pb-[max(6rem,env(safe-area-inset-bottom,24px))] scroll-smooth custom-scrollbar print:max-h-none print:overflow-visible print:bg-white print:p-0 print:pb-0"
             >
               {loading ? (
                 <div className="py-24 flex flex-col items-center justify-center gap-3">
@@ -1612,31 +1618,7 @@ export const StudentIntelligenceProfileModal: React.FC<StudentIntelligenceProfil
               )}
             </div>
 
-            {/* 3. ELEGANT MODAL FOOTER */}
-            <div className="px-4 sm:px-6 pt-3.5 pb-[max(1rem,env(safe-area-inset-bottom,16px))] bg-white dark:bg-[#070A14] border-t border-slate-200 dark:border-white/10 flex items-center justify-between shrink-0 text-xs flex-wrap gap-2.5 rounded-b-[28px] sm:rounded-b-[32px]">
-              <div className="flex items-center gap-3 text-slate-700 dark:text-slate-300 font-bold text-[11px]">
-                <span className="px-3 py-1 rounded-full bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 font-mono text-slate-800 dark:text-slate-200 font-bold">
-                  Student ID: <strong className="text-slate-950 dark:text-white font-black">{st.id || studentId}</strong>
-                </span>
-                <span className="text-slate-400">•</span>
-                <span className="font-extrabold text-slate-700 dark:text-slate-300">Institutional Intelligence Ledger</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => setShowEditOverlay(true)}
-                  className="px-4 py-2 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-black text-xs transition-all cursor-pointer shadow-sm hover:scale-105 active:scale-95 flex items-center gap-1.5"
-                >
-                  <Edit3 className="w-3.5 h-3.5" />
-                  <span>Edit Details</span>
-                </button>
-                <button
-                  onClick={onClose}
-                  className="px-5 py-2 rounded-full bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 dark:hover:bg-slate-700 text-white font-black text-xs transition-all cursor-pointer shadow-sm hover:scale-105 active:scale-95 border border-transparent dark:border-white/10"
-                >
-                  Close Profile
-                </button>
-              </div>
-            </div>
+
           </div>
 
           {showEditOverlay && (
