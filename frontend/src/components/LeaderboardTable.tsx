@@ -972,7 +972,7 @@ const LeaderboardTableComponent: React.FC<LeaderboardTableProps> = ({
                 {/* Name + meta */}
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2 mb-1">
-                    <h2 className="text-base sm:text-xl font-black text-white leading-tight truncate uppercase">
+                    <h2 className="text-base sm:text-xl font-black text-white leading-tight break-words uppercase">
                       {(viewingStudent.name || '').toUpperCase()}
                     </h2>
                     {viewingStudent.college_rank && (
@@ -981,7 +981,7 @@ const LeaderboardTableComponent: React.FC<LeaderboardTableProps> = ({
                       </span>
                     )}
                   </div>
-                  <p className="text-[11px] sm:text-xs text-brand-200 font-mono font-bold truncate">
+                  <p className="text-[11px] sm:text-xs text-brand-200 font-mono font-bold break-all">
                     {viewingStudent.reg_no}
                     {' • '}
                     <span className="text-white font-bold">
@@ -1014,7 +1014,7 @@ const LeaderboardTableComponent: React.FC<LeaderboardTableProps> = ({
                   <div className="shrink-0 p-2 rounded-xl bg-amber-500 text-white font-black text-xs">LC</div>
                   <div className="min-w-0">
                     <span className="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400 block">LeetCode Username</span>
-                    <p className="font-mono font-bold text-sm text-brand-600 dark:text-brand-400 truncate">
+                    <p className="font-mono font-bold text-sm text-brand-600 dark:text-brand-400 break-all">
                       {viewingStudent.username || viewingStudent.canonical_username || 'Not Linked'}
                     </p>
                   </div>
@@ -1065,7 +1065,7 @@ const LeaderboardTableComponent: React.FC<LeaderboardTableProps> = ({
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center space-x-2 min-w-0">
                     <Award className="w-4 h-4 sm:w-5 sm:h-5 text-amber-500 shrink-0" />
-                    <h4 className="text-sm font-black text-slate-900 dark:text-white truncate">
+                    <h4 className="text-sm font-black text-slate-900 dark:text-white break-words">
                       {viewingStudent.contest_name || viewingStudent.public_contest_result?.contest_name || viewingStudent.stats?.recent_contest_name || 'Weekly Contest'}
                     </h4>
                   </div>

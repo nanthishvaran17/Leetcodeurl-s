@@ -295,7 +295,7 @@ export const ConversationList: React.FC<Props> = ({
         <div className="relative group mb-2.5 flex items-center">
           <input 
             type="text" 
-            placeholder="Search messages, users, depts..." 
+            placeholder="Search messages or users..." 
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
             autoComplete="off"

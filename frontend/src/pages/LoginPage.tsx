@@ -1355,7 +1355,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
                             type="text"
                             value={forgotIdentifier}
                             onChange={(e) => setForgotIdentifier(e.target.value)}
-                            placeholder="e.g. staff username or faculty@nandhaengg.org"
+                            placeholder="Username or official email..."
                             required
                             disabled={loading}
                             autoFocus

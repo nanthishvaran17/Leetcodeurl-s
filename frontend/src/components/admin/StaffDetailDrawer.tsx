@@ -316,7 +316,7 @@ export const StaffDetailDrawer: React.FC<StaffDetailDrawerProps> = ({
                 <Trophy className="absolute -right-2 -top-2 text-amber-50 dark:text-navy-800 pointer-events-none" size={48} />
                 <div className="text-[9.5px] text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider mb-0.5 flex items-center justify-between gap-2 relative z-10">
                   <span>Sunday Contest</span>
-                  <span className="text-[9px] font-mono lowercase text-slate-400 truncate max-w-[120px]">
+                  <span className="text-[9px] font-mono lowercase text-slate-400 break-words text-center">
                     {staff.sunday_contest_session_name || 'verified live'}
                   </span>
                 </div>
@@ -485,7 +485,7 @@ export const StaffDetailDrawer: React.FC<StaffDetailDrawerProps> = ({
                           {/* Row 1: Student Name, Reg No & Status */}
                           <div className="flex items-start justify-between gap-2">
                             <div className="min-w-0 flex-1">
-                              <div className="font-extrabold text-slate-900 dark:text-white text-xs leading-snug truncate" title={s.name}>
+                              <div className="font-extrabold text-slate-900 dark:text-white text-xs leading-snug break-words" title={s.name}>
                                 {s.name}
                               </div>
                               <div className="text-[10.5px] font-mono font-bold text-amber-600 dark:text-amber-400 mt-0.5">
@@ -523,11 +523,11 @@ export const StaffDetailDrawer: React.FC<StaffDetailDrawerProps> = ({
                             {/* Year & Dept */}
                             <div className="p-2 rounded-xl bg-slate-50 dark:bg-navy-950/60 border border-slate-200/70 dark:border-navy-800 flex flex-col justify-center">
                               <span className="text-[9px] uppercase font-bold text-slate-500 dark:text-slate-400 tracking-wider">Cohort</span>
-                              <span className="text-[11px] font-black text-slate-800 dark:text-slate-200 truncate mt-0.5">
+                              <span className="text-[11px] font-black text-slate-800 dark:text-slate-200 break-words mt-0.5">
                                 {s.year_level || 'N/A'}
                               </span>
                               {s.department_code && (
-                                <span className="text-[9px] font-mono font-bold text-slate-500 dark:text-slate-400 truncate">
+                                <span className="text-[9px] font-mono font-bold text-slate-500 dark:text-slate-400 break-words">
                                   {s.department_code}
                                 </span>
                               )}
@@ -540,7 +540,7 @@ export const StaffDetailDrawer: React.FC<StaffDetailDrawerProps> = ({
                                 {s.total_solved || 0}
                               </span>
                               {s.easy_solved !== undefined && (
-                                <span className="text-[8.5px] font-mono font-medium text-slate-500 dark:text-slate-400 truncate">
+                                <span className="text-[8.5px] font-mono font-medium text-slate-500 dark:text-slate-400 whitespace-nowrap">
                                   {s.easy_solved}E/{s.medium_solved || 0}M/{s.hard_solved || 0}H
                                 </span>
                               )}
@@ -588,10 +588,10 @@ export const StaffDetailDrawer: React.FC<StaffDetailDrawerProps> = ({
                             <tr key={s.id} className="hover:bg-slate-50 dark:hover:bg-navy-800/80 transition-colors">
                               {/* Student Info */}
                               <td className="py-2.5 px-3 min-w-0">
-                                <div className="font-extrabold text-slate-900 dark:text-white text-[11px] leading-tight truncate max-w-[140px] sm:max-w-[170px]" title={s.name}>
+                                <div className="font-extrabold text-slate-900 dark:text-white text-[11px] leading-tight break-words min-w-[120px]" title={s.name}>
                                   {s.name}
                                 </div>
-                                <div className="text-[9.5px] font-mono font-bold text-amber-600 dark:text-amber-400 mt-0.5 tracking-tight truncate">
+                                <div className="text-[9.5px] font-mono font-bold text-amber-600 dark:text-amber-400 mt-0.5 tracking-tight break-all">
                                   {s.reg_no}
                                 </div>
                               </td>
@@ -756,7 +756,7 @@ export const StaffDetailDrawer: React.FC<StaffDetailDrawerProps> = ({
           >
             <div className="w-full flex items-center justify-between pb-2 border-b border-slate-800">
               <div className="min-w-0 flex-1 pr-2">
-                <h4 className="text-sm font-black text-white truncate">{displayName}</h4>
+                <h4 className="text-sm font-black text-white break-words leading-snug">{displayName}</h4>
                 <p className="text-[10px] text-slate-400 font-mono">{scopeLabel} • {staff.role || 'Faculty'}</p>
               </div>
               <button

@@ -573,7 +573,7 @@ export const ComparePage: React.FC = () => {
                 <Search className="w-4 h-4 absolute left-3.5 text-purple-600 dark:text-purple-400 pointer-events-none stroke-[2.5]" />
                 <input
                   type="text"
-                  placeholder="Search Student A by Name, Reg No..."
+                  placeholder="Search Student A..."
                   value={searchA}
                   onChange={(e) => setSearchA(e.target.value)}
                   className="w-full pl-10 pr-9 py-2.5 rounded-2xl text-xs font-bold bg-transparent text-slate-900 dark:text-white placeholder:text-slate-400 outline-none"
@@ -605,7 +605,7 @@ export const ComparePage: React.FC = () => {
                           <span className="px-2 py-0.5 rounded-md bg-brand-500/10 text-brand-600 dark:text-brand-300 font-mono font-black text-[10px] shrink-0">
                             #{studentA.college_rank || '—'}
                           </span>
-                          <span className="text-xs font-black text-slate-900 dark:text-white truncate">{studentA.name}</span>
+                          <span className="text-xs font-black text-slate-900 dark:text-white break-words">{studentA.name}</span>
                           <span className="text-[10px] text-slate-400 font-mono shrink-0">({studentA.reg_no})</span>
                         </div>
                         <div className="shrink-0 self-start sm:self-auto">
@@ -641,7 +641,7 @@ export const ComparePage: React.FC = () => {
                               #{s.college_rank || '—'}
                             </span>
                             <div className="min-w-0 flex-1">
-                              <p className={`text-xs truncate ${studentAId === s.id ? 'font-black text-brand-700 dark:text-brand-300' : 'font-bold text-slate-900 dark:text-white'}`}>
+                              <p className={`text-xs break-words ${studentAId === s.id ? 'font-black text-brand-700 dark:text-brand-300' : 'font-bold text-slate-900 dark:text-white'}`}>
                                 {s.name}
                               </p>
                               <p className="text-[10px] text-slate-400 font-mono truncate">
@@ -707,7 +707,7 @@ export const ComparePage: React.FC = () => {
                             type="text"
                             value={searchA}
                             onChange={(e) => setSearchA(e.target.value)}
-                            placeholder="Search Student A by name or reg no..."
+                            placeholder="Search Student A..."
                             className="w-full pl-9 pr-8 py-2.5 text-xs font-semibold rounded-2xl bg-slate-100 dark:bg-navy-900 border border-slate-200 dark:border-navy-800 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-hidden focus:border-brand-500"
                           />
                           {searchA && (
@@ -744,7 +744,7 @@ export const ComparePage: React.FC = () => {
                                     #{s.college_rank || '—'}
                                   </span>
                                   <div className="min-w-0 text-left">
-                                    <p className="truncate font-extrabold text-xs">{s.name}</p>
+                                    <p className="break-words font-extrabold text-xs">{s.name}</p>
                                     <p className={`text-[10px] font-mono ${isSelected ? 'text-brand-100' : 'text-slate-400'}`}>
                                       {s.reg_no} • {s.department?.code || 'DEPT'}
                                     </p>
@@ -801,7 +801,7 @@ export const ComparePage: React.FC = () => {
                 <Search className="w-4 h-4 absolute left-3.5 text-purple-600 dark:text-purple-400 pointer-events-none stroke-[2.5]" />
                 <input
                   type="text"
-                  placeholder="Search Student B by Name, Reg No..."
+                  placeholder="Search Student B..."
                   value={searchB}
                   onChange={(e) => setSearchB(e.target.value)}
                   className="w-full pl-10 pr-9 py-2.5 rounded-2xl text-xs font-bold bg-transparent text-slate-900 dark:text-white placeholder:text-slate-400 outline-none"
@@ -833,7 +833,7 @@ export const ComparePage: React.FC = () => {
                           <span className="px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 font-mono font-black text-[10px] shrink-0">
                             #{studentB.college_rank || '—'}
                           </span>
-                          <span className="text-xs font-black text-slate-900 dark:text-white truncate">{studentB.name}</span>
+                          <span className="text-xs font-black text-slate-900 dark:text-white break-words">{studentB.name}</span>
                           <span className="text-[10px] text-slate-400 font-mono shrink-0">({studentB.reg_no})</span>
                         </div>
                         <div className="shrink-0 self-start sm:self-auto">
@@ -869,7 +869,7 @@ export const ComparePage: React.FC = () => {
                               #{s.college_rank || '—'}
                             </span>
                             <div className="min-w-0 flex-1">
-                              <p className={`text-xs truncate ${studentBId === s.id ? 'font-black text-indigo-700 dark:text-indigo-300' : 'font-bold text-slate-900 dark:text-white'}`}>
+                              <p className={`text-xs break-words ${studentBId === s.id ? 'font-black text-indigo-700 dark:text-indigo-300' : 'font-bold text-slate-900 dark:text-white'}`}>
                                 {s.name}
                               </p>
                               <p className="text-[10px] text-slate-400 font-mono truncate">
@@ -935,7 +935,7 @@ export const ComparePage: React.FC = () => {
                             type="text"
                             value={searchB}
                             onChange={(e) => setSearchB(e.target.value)}
-                            placeholder="Search Student B by name or reg no..."
+                            placeholder="Search Student B..."
                             className="w-full pl-9 pr-8 py-2.5 text-xs font-semibold rounded-2xl bg-slate-100 dark:bg-navy-900 border border-slate-200 dark:border-navy-800 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-hidden focus:border-indigo-500"
                           />
                           {searchB && (
@@ -972,7 +972,7 @@ export const ComparePage: React.FC = () => {
                                     #{s.college_rank || '—'}
                                   </span>
                                   <div className="min-w-0 text-left">
-                                    <p className="truncate font-extrabold text-xs">{s.name}</p>
+                                    <p className="break-words font-extrabold text-xs">{s.name}</p>
                                     <p className={`text-[10px] font-mono ${isSelected ? 'text-indigo-100' : 'text-slate-400'}`}>
                                       {s.reg_no} • {s.department?.code || 'DEPT'}
                                     </p>
@@ -1047,7 +1047,7 @@ export const ComparePage: React.FC = () => {
                         {studentA.name.split(' ').map(n => n[0]).join('').slice(0, 2)}
                       </div>
                       <div className="min-w-0 flex-1">
-                        <p className="font-extrabold text-xs text-slate-900 dark:text-white truncate">{studentA.name}</p>
+                        <p className="font-extrabold text-xs text-slate-900 dark:text-white break-words leading-snug">{studentA.name}</p>
                         <span className="text-[10px] text-slate-400 font-mono block truncate">#{studentA.college_rank || '—'} · {studentA.department?.code}</span>
                       </div>
                     </div>
@@ -1063,7 +1063,7 @@ export const ComparePage: React.FC = () => {
                         : 'bg-slate-50 dark:bg-navy-900 border border-slate-200/60 dark:border-white/5'
                       }`}>
                       <div className="min-w-0 flex-1 text-right">
-                        <p className="font-extrabold text-xs text-slate-900 dark:text-white truncate">{studentB.name}</p>
+                        <p className="font-extrabold text-xs text-slate-900 dark:text-white break-words leading-snug">{studentB.name}</p>
                         <span className="text-[10px] text-slate-400 font-mono block truncate">#{studentB.college_rank || '—'} · {studentB.department?.code}</span>
                       </div>
                       <div className={`w-8 h-8 rounded-lg flex items-center justify-center font-black text-xs text-white shrink-0 shadow-xs ${battleResult?.winner === 'B' ? 'bg-gradient-to-tr from-amber-500 to-orange-500' : 'bg-indigo-600'
@@ -1223,7 +1223,7 @@ export const ComparePage: React.FC = () => {
                           {studentA.name.split(' ').map(n => n[0]).join('').slice(0, 2)}
                         </div>
                         <div>
-                          <h3 className="font-black text-lg text-slate-900 dark:text-white truncate max-w-[260px] mx-auto">
+                          <h3 className="font-black text-lg text-slate-900 dark:text-white break-words max-w-[260px] mx-auto">
                             {studentA.name}
                           </h3>
                           <p className="text-xs text-brand-600 dark:text-brand-400 font-mono font-bold mt-0.5">
@@ -1279,7 +1279,7 @@ export const ComparePage: React.FC = () => {
                           {studentB.name.split(' ').map(n => n[0]).join('').slice(0, 2)}
                         </div>
                         <div>
-                          <h3 className="font-black text-lg text-slate-900 dark:text-white truncate max-w-[260px] mx-auto">
+                          <h3 className="font-black text-lg text-slate-900 dark:text-white break-words max-w-[260px] mx-auto">
                             {studentB.name}
                           </h3>
                           <p className="text-xs text-indigo-600 dark:text-indigo-400 font-mono font-bold mt-0.5">
@@ -1349,7 +1349,7 @@ export const ComparePage: React.FC = () => {
                         </div>
                       </div>
                       <div>
-                        <h3 className="font-black text-xl text-slate-900 dark:text-white truncate max-w-[280px] mx-auto tracking-tight">
+                        <h3 className="font-black text-xl text-slate-900 dark:text-white break-words max-w-[280px] mx-auto tracking-tight">
                           {studentA.name}
                         </h3>
                         <p className="text-xs text-brand-600 dark:text-brand-400 font-mono font-bold mt-1">
@@ -1460,7 +1460,7 @@ export const ComparePage: React.FC = () => {
                         </div>
                       </div>
                       <div>
-                        <h3 className="font-black text-xl text-slate-900 dark:text-white truncate max-w-[280px] mx-auto tracking-tight">
+                        <h3 className="font-black text-xl text-slate-900 dark:text-white break-words max-w-[280px] mx-auto tracking-tight">
                           {studentB.name}
                         </h3>
                         <p className="text-xs text-indigo-600 dark:text-indigo-400 font-mono font-bold mt-1">

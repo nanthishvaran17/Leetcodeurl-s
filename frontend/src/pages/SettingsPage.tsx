@@ -753,7 +753,7 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
           {/* Top Row: Pill Badge + Role / Status Tag */}
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <div className="inline-flex items-center space-x-1.5 px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full bg-brand-500/20 border border-brand-400/30 text-brand-300 text-[10px] sm:text-xs font-black uppercase tracking-wider max-w-full">
-              <span className="truncate">
+              <span className="break-words">
                 {isAdmin ? 'System Control Center | NEC' : 'Account Management'}
               </span>
             </div>
@@ -847,7 +847,7 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <h3 className="text-xs sm:text-sm font-black uppercase tracking-wider text-slate-950 dark:text-white truncate">
+                  <h3 className="text-xs sm:text-sm font-black uppercase tracking-wider text-slate-950 dark:text-white leading-snug">
                     Live Subsystem Health Probes
                   </h3>
                   <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold font-mono ${
@@ -862,11 +862,11 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
                   </span>
                 </div>
                 {lastProbed && !isProbing ? (
-                  <p className="text-[10px] font-mono text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                  <p className="text-[10px] font-mono text-slate-500 dark:text-slate-400 leading-snug mt-0.5">
                     Last probed: {lastProbed.toLocaleTimeString()}
                   </p>
                 ) : (
-                  <p className="text-[10px] text-slate-400 truncate mt-0.5">
+                  <p className="text-[10px] text-slate-400 leading-snug mt-0.5">
                     {isProbing ? 'Running telemetry diagnostic checks...' : 'Click to view / hide all 8 subsystem probes'}
                   </p>
                 )}
@@ -944,7 +944,7 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
                         animation: probeKey > 0 ? `card-pop 0.35s cubic-bezier(0.4,0,0.2,1) ${idx * 40}ms both` : 'none'
                       }}
                     >
-                      <span className="text-[10px] uppercase font-black text-slate-900 dark:text-white tracking-wider truncate w-full text-center">{item.label}</span>
+                      <span className="text-[10px] uppercase font-black text-slate-900 dark:text-white tracking-wider leading-tight break-words w-full text-center">{item.label}</span>
                       <span className={`font-black text-[9.5px] mt-1.5 px-2 py-0.5 rounded-full inline-flex items-center gap-1 ${isChecking
                           ? 'bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/30 animate-pulse'
                           : isHealthy
@@ -1000,7 +1000,7 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
         </div>
 
         {/* Responsive Section Buttons - Grid Layout for Uniform Box Alignment */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
           {[
             { id: 'staff', label: 'Staff Management', icon: Shield },
             { id: 'staff_verification', label: 'Staff Verification', icon: UserCheck },
@@ -1031,7 +1031,7 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
                   title={tab.label}
                 >
                   <Icon className={`w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0 ${isActive ? 'text-white' : 'text-brand-500'}`} />
-                  <span className="truncate">{tab.label}</span>
+                  <span className="leading-snug break-words">{tab.label}</span>
                 </button>
               );
             })}
@@ -2147,7 +2147,7 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
                       <Mail className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
                       <span className="text-indigo-600 dark:text-indigo-400 text-[10px] uppercase font-sans font-black tracking-wider">Admin Recipient</span>
                     </div>
-                    <div className="font-mono font-black text-xs text-slate-900 dark:text-white truncate">
+                    <div className="font-mono font-black text-xs text-slate-900 dark:text-white break-all">
                       {emailDiag?.adminRecipientMasked || 'n******7@gmail.com'}
                     </div>
                   </div>
@@ -2158,7 +2158,7 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
                       <UserCheck className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
                       <span className="text-purple-600 dark:text-purple-400 text-[10px] uppercase font-sans font-black tracking-wider">Sender Account</span>
                     </div>
-                    <div className="font-mono font-black text-xs text-slate-900 dark:text-white truncate">
+                    <div className="font-mono font-black text-xs text-slate-900 dark:text-white break-all">
                       {emailDiag?.senderMasked || 'n******7@gmail.com'}
                     </div>
                   </div>
@@ -2169,7 +2169,7 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
                       <Server className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
                       <span className="text-blue-600 dark:text-blue-400 text-[10px] uppercase font-sans font-black tracking-wider">SMTP Provider</span>
                     </div>
-                    <div className="font-mono font-black text-xs text-blue-700 dark:text-blue-300 truncate">
+                    <div className="font-mono font-black text-xs text-blue-700 dark:text-blue-300 break-all">
                       {emailDiag?.smtpHost || 'smtp.gmail.com'}:{emailDiag?.smtpPort || 587}
                     </div>
                   </div>
@@ -2180,7 +2180,7 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
                       <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                       <span className="text-emerald-600 dark:text-emerald-400 text-[10px] uppercase font-sans font-black tracking-wider">Last SMTP Result</span>
                     </div>
-                    <div className="font-mono font-black text-xs text-emerald-700 dark:text-emerald-300 truncate flex items-center gap-1.5">
+                    <div className="font-mono font-black text-xs text-emerald-700 dark:text-emerald-300 break-words flex items-center gap-1.5">
                       <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block animate-pulse"></span>
                       <span>{lastOtpTestResult?.status || 'ACCEPTED'}</span>
                     </div>
@@ -2261,7 +2261,7 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
                   type="text"
                   value={customSnapshotTag}
                   onChange={(e) => setCustomSnapshotTag(e.target.value)}
-                  placeholder="Custom snapshot label (optional)..."
+                  placeholder="Snapshot label (optional)"
                   className="px-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-navy-700 bg-white dark:bg-navy-950 font-bold text-slate-900 dark:text-white w-full sm:w-60 shadow-xs"
                 />
                 <button
@@ -2304,7 +2304,7 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
                   value={backupSearch}
                   onChange={(e) => setBackupSearch(e.target.value)}
                   autoComplete="off"
-                  placeholder="Search snapshot files by name, date or hash..."
+                  placeholder="Search name, date, hash..."
                   className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-navy-700 bg-white dark:bg-navy-950 font-bold text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-brand-500 text-left transition-all"
                 />
                 <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 z-10 text-slate-500 dark:text-slate-400">
@@ -2880,7 +2880,7 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
                       STRICT PRODUCTION BLOCK
                     </span>
                   </div>
-                  <h3 className="font-black text-lg text-slate-900 dark:text-white truncate pt-0.5">
+                  <h3 className="font-black text-lg text-slate-900 dark:text-white leading-snug pt-0.5">
                     {selectedIntegrityRule.label}
                   </h3>
                   <div className="flex items-center gap-2 pt-1">
@@ -3153,7 +3153,7 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
                   PENDING SAVE
                 </span>
               </div>
-              <p className="text-[11px] text-slate-300 truncate max-w-md">
+              <p className="text-[11px] text-slate-300 break-words max-w-md">
                 {changedKeys.slice(0, 4).join(', ')}{changedKeys.length > 4 ? ` +${changedKeys.length - 4} more` : ''}
               </p>
             </div>

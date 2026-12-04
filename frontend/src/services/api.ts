@@ -106,6 +106,21 @@ export const clearApiCache = () => {
   } catch (_e) {}
 };
 
+const CASCADE_MUTATION_RESOURCES = ['students', 'sync', 'contests', 'sessions', 'data-issues', 'departments'];
+const CASCADE_INVALIDATION_PATHS = [
+  '/students',
+  '/intelligence',
+  '/command-center',
+  '/leaderboard',
+  '/analytics',
+  '/contests',
+  '/sessions',
+  '/departments',
+  '/reports',
+  '/growth',
+  '/public',
+];
+
 export const invalidateApiCache = (urlOrPattern?: string) => {
   if (!urlOrPattern) {
     clearApiCache();
@@ -114,15 +129,23 @@ export const invalidateApiCache = (urlOrPattern?: string) => {
   const cleanUrl = urlOrPattern.split('?')[0];
   const segments = cleanUrl.split('/').filter(Boolean);
   const resourceKey = segments.length > 0 ? segments[0] : '';
+  const isCascade = CASCADE_MUTATION_RESOURCES.includes(resourceKey);
+
+  const matchesKey = (key: string) => {
+    if (key.includes(cleanUrl) || (resourceKey && key.includes(`/${resourceKey}`))) {
+      return true;
+    }
+    return isCascade && CASCADE_INVALIDATION_PATHS.some(prefix => key.includes(prefix));
+  };
 
   for (const key of Array.from(responseCache.keys())) {
-    if (key.includes(cleanUrl) || (resourceKey && key.includes(`/${resourceKey}`))) {
+    if (matchesKey(key)) {
       responseCache.delete(key);
     }
   }
   try {
     Object.keys(sessionStorage).forEach(k => {
-      if (k.startsWith('swr_') && (k.includes(cleanUrl) || (resourceKey && k.includes(`/${resourceKey}`)))) {
+      if (k.startsWith('swr_') && matchesKey(k)) {
         sessionStorage.removeItem(k);
       }
     });

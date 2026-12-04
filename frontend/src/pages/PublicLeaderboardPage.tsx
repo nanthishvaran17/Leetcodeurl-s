@@ -207,8 +207,8 @@ export const PublicLeaderboardPage: React.FC<PublicLeaderboardPageProps> = ({ on
 
                   {/* Info */}
                   <div className="text-center space-y-1 w-full px-1">
-                    <div className="text-sm sm:text-base font-black text-slate-900 dark:text-white truncate w-full mx-auto" title={s.name}>{s.name}</div>
-                    <div className="text-xs text-slate-600 dark:text-slate-300 font-mono font-bold truncate">{s.reg_no}</div>
+                    <div className="text-sm sm:text-base font-black text-slate-900 dark:text-white break-words leading-snug w-full mx-auto" title={s.name}>{s.name}</div>
+                    <div className="text-xs text-slate-600 dark:text-slate-300 font-mono font-bold break-all">{s.reg_no}</div>
                     <div className="pt-1 flex justify-center w-full">
                       {(() => {
                         const derivedYear = deriveYearLevelFromRegNo(s.reg_no, s.year_level);
@@ -231,10 +231,10 @@ export const PublicLeaderboardPage: React.FC<PublicLeaderboardPageProps> = ({ on
                           href={`https://leetcode.com/u/${s.username}/`}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center space-x-1 text-xs text-brand-500 hover:text-brand-600 font-mono truncate max-w-full font-bold"
+                          className="inline-flex items-center space-x-1 text-xs text-brand-500 hover:text-brand-600 font-mono max-w-full font-bold"
                           onClick={e => e.stopPropagation()}
                         >
-                          <span className="truncate">@{s.username}</span>
+                          <span className="break-all">@{s.username}</span>
                           <ExternalLink className="w-3 h-3 shrink-0" />
                         </a>
                       </div>
@@ -290,10 +290,10 @@ export const PublicLeaderboardPage: React.FC<PublicLeaderboardPageProps> = ({ on
                           {deptCode} • {derivedYear} Yr
                         </span>
                       </div>
-                      <h4 className="font-extrabold text-sm text-slate-900 dark:text-white truncate mt-0.5" title={s.name}>
+                      <h4 className="font-extrabold text-sm text-slate-900 dark:text-white break-words leading-snug mt-0.5" title={s.name}>
                         {s.name}
                       </h4>
-                      <p className="text-[11px] font-mono text-slate-500 dark:text-slate-400 font-bold truncate">
+                      <p className="text-[11px] font-mono text-slate-500 dark:text-slate-400 font-bold break-all">
                         {s.reg_no}
                       </p>
                     </div>
@@ -308,7 +308,7 @@ export const PublicLeaderboardPage: React.FC<PublicLeaderboardPageProps> = ({ on
                       Solved
                     </span>
                     {s.username && (
-                      <span className="text-[10px] font-mono font-bold text-brand-500 truncate max-w-[90px] block mt-0.5">
+                      <span className="text-[10px] font-mono font-bold text-brand-500 break-all block mt-0.5">
                         @{s.username}
                       </span>
                     )}
@@ -326,7 +326,7 @@ export const PublicLeaderboardPage: React.FC<PublicLeaderboardPageProps> = ({ on
           {/* Search */}
           <div className="flex-1 w-full min-w-0">
             <ModernSearchInput
-              placeholder="Search by name, reg no, or username..."
+              placeholder="Search name, reg no..."
               value={filters.searchQuery}
               onChange={val => filters.setSearchQuery(val)}
               onSelectStudent={onSelectStudent}

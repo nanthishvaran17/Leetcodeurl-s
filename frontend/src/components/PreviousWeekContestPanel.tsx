@@ -2169,7 +2169,7 @@ export const PreviousWeekContestPanel: React.FC<PreviousWeekContestPanelProps> =
                         <div className="relative flex items-center">
                           <input
                             type="text"
-                            placeholder="Search department name or code..."
+                            placeholder="Search dept name or code..."
                             value={deptSearchText}
                             onChange={(e) => setDeptSearchText(e.target.value)}
                             autoComplete="off"

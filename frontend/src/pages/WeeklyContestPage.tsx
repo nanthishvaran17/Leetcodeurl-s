@@ -4210,7 +4210,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                                 type="text"
                                 value={deptSearchQuery}
                                 onChange={(e) => setDeptSearchQuery(e.target.value)}
-                                placeholder="Search department name or code..."
+                                placeholder="Search dept name or code..."
                                 className="w-full pl-9 pr-8 py-2.5 rounded-xl bg-slate-50 dark:bg-white/[0.04] border border-slate-200 dark:border-white/10 text-xs font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-purple-500"
                               />
                               {deptSearchQuery && (
@@ -6694,7 +6694,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                         type="email"
                         value={testEmailInput}
                         onChange={(e) => setTestEmailInput(e.target.value)}
-                        placeholder="Enter test recipient email (e.g. admin@nandha.edu.in)"
+                        placeholder="Enter email (admin@nandha.edu.in)"
                         className="flex-1 px-3 py-1.5 text-xs bg-white dark:bg-navy-950 border border-amber-300 dark:border-amber-700 rounded-lg text-slate-900 dark:text-white outline-none"
                       />
                       <button

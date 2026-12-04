@@ -3829,7 +3829,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
             {/* Profile Credentials */}
             <div className="min-w-0 flex-1 space-y-1">
               <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white tracking-tight truncate select-text">
+                <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white tracking-tight break-words select-text">
                   {fullName || user?.username || 'nanthishvaran17'}
                 </h2>
                 <button
@@ -3849,12 +3849,12 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                 </span>
               </div>
 
-              <div className="flex items-center gap-1.5 text-xs font-bold text-slate-600 dark:text-slate-300 truncate">
-                <User className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-                <span className="truncate">{designation || roleName || 'Admin'} &bull; {institutionalId}</span>
+              <div className="flex items-start gap-1.5 text-xs font-bold text-slate-600 dark:text-slate-300">
+                <User className="w-3.5 h-3.5 text-amber-500 shrink-0 mt-0.5" />
+                <span className="break-words">{designation || roleName || 'Admin'} &bull; {institutionalId}</span>
               </div>
 
-              <div className="text-xs text-slate-600 dark:text-slate-300 font-medium truncate">
+              <div className="text-xs text-slate-600 dark:text-slate-300 font-medium break-all">
                 {user?.email || 'nanthishvaran17@gmail.com'}
               </div>
 
@@ -3918,7 +3918,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                     <div className="text-sm font-black text-slate-900 dark:text-white group-hover:text-purple-600 dark:group-hover:text-purple-400 transition-colors">
                       Account &amp; Profile
                     </div>
-                    <div className="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">
+                    <div className="text-xs font-medium text-slate-500 dark:text-slate-400 leading-snug">
                       Personal details, contact info, photo
                     </div>
                   </div>
@@ -3943,7 +3943,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                         PVC BADGE
                       </span>
                     </div>
-                    <div className="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">
+                    <div className="text-xs font-medium text-slate-500 dark:text-slate-400 leading-snug">
                       Official PVC identity badge, QR code &amp; NFC
                     </div>
                   </div>
@@ -3969,7 +3969,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                           FACULTY
                         </span>
                       </div>
-                      <div className="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">
+                      <div className="text-xs font-medium text-slate-500 dark:text-slate-400 leading-snug">
                         Assigned students, reviews &amp; progress
                       </div>
                     </div>
@@ -4000,7 +4000,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                     <div className="text-sm font-black text-slate-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
                       Security &amp; Login
                     </div>
-                    <div className="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">
+                    <div className="text-xs font-medium text-slate-500 dark:text-slate-400 leading-snug">
                       Password, two-step verification, devices
                     </div>
                   </div>
@@ -4022,7 +4022,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                     <div className="text-sm font-black text-slate-900 dark:text-white group-hover:text-pink-600 dark:group-hover:text-pink-400 transition-colors">
                       Privacy &amp; Permissions
                     </div>
-                    <div className="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">
+                    <div className="text-xs font-medium text-slate-500 dark:text-slate-400 leading-snug">
                       Visibility, data access, blocked users
                     </div>
                   </div>
@@ -4044,7 +4044,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                     <div className="text-sm font-black text-slate-900 dark:text-white group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors">
                       Notifications
                     </div>
-                    <div className="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">
+                    <div className="text-xs font-medium text-slate-500 dark:text-slate-400 leading-snug">
                       Push, email and WhatsApp alerts
                     </div>
                   </div>
@@ -4066,7 +4066,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                     <div className="text-sm font-black text-slate-900 dark:text-white group-hover:text-sky-600 dark:group-hover:text-sky-400 transition-colors">
                       App Preferences
                     </div>
-                    <div className="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">
+                    <div className="text-xs font-medium text-slate-500 dark:text-slate-400 leading-snug">
                       Language, theme, display density
                     </div>
                   </div>
@@ -4096,7 +4096,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                     <div className="text-sm font-black text-slate-900 dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors">
                       Help &amp; Support
                     </div>
-                    <div className="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">
+                    <div className="text-xs font-medium text-slate-500 dark:text-slate-400 leading-snug">
                       FAQs, contact support, send feedback
                     </div>
                   </div>
@@ -4118,7 +4118,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                     <div className="text-sm font-black text-rose-600 dark:text-rose-400">
                       Log out
                     </div>
-                    <div className="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">
+                    <div className="text-xs font-medium text-slate-500 dark:text-slate-400 leading-snug">
                       Sign out from your account
                     </div>
                   </div>
@@ -4234,7 +4234,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
 
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <h2 className="text-base font-black text-slate-900 dark:text-white tracking-tight truncate select-text">
+                      <h2 className="text-base font-black text-slate-900 dark:text-white tracking-tight break-words select-text">
                         {fullName || user?.username || 'nanthishvaran17'}
                       </h2>
                       <button
@@ -4256,7 +4256,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                       </span>
                       <span className="text-slate-400">&bull; {institutionalId}</span>
                     </div>
-                    <div className="text-[11px] text-slate-600 dark:text-slate-300 font-mono truncate mt-1">
+                    <div className="text-[11px] text-slate-600 dark:text-slate-300 font-mono break-all mt-1">
                       {user?.email || 'nanthishvaran17@gmail.com'}
                     </div>
                   </div>
@@ -4838,7 +4838,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                                       type="text"
                                       value={designation}
                                       onChange={e => setDesignation(e.target.value)}
-                                      placeholder="e.g. Director & Chief Administrator, Lead System Architect, HOD"
+                                      placeholder="e.g. HOD / Director / Lead Architect"
                                       className="w-full bg-transparent text-sm sm:text-base font-bold text-slate-900 dark:text-white placeholder-slate-400 outline-none pt-0.5"
                                     />
                                   </div>
@@ -5127,7 +5127,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                                       type="text"
                                       value={highestDegree}
                                       onChange={e => setHighestDegree(e.target.value)}
-                                      placeholder="e.g. M.E. Computer Science & Engineering • Anna University"
+                                      placeholder="e.g. M.E. CSE • Anna University"
                                       className="w-full bg-transparent text-sm sm:text-base font-bold text-slate-900 dark:text-white placeholder-slate-400 outline-none pt-0.5"
                                     />
                                   </div>
@@ -5148,7 +5148,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                                       type="text"
                                       value={specialization}
                                       onChange={e => setSpecialization(e.target.value)}
-                                      placeholder="e.g. Algorithms, Distributed Cloud Systems, Deep Learning"
+                                      placeholder="e.g. Algorithms, Cloud, Deep Learning"
                                       className="w-full bg-transparent text-sm sm:text-base font-bold text-slate-900 dark:text-white placeholder-slate-400 outline-none pt-0.5"
                                     />
                                   </div>
@@ -5169,7 +5169,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                                       type="text"
                                       value={coursesTaught}
                                       onChange={e => setCoursesTaught(e.target.value)}
-                                      placeholder="e.g. CS8451 Design & Analysis of Algorithms, Data Structures Lab"
+                                      placeholder="e.g. CS8451 Algorithms, DS Lab"
                                       className="w-full bg-transparent text-sm sm:text-base font-bold text-slate-900 dark:text-white placeholder-slate-400 outline-none pt-0.5"
                                     />
                                   </div>
@@ -5193,7 +5193,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                                   rows={3}
                                   value={facultyBio}
                                   onChange={e => setFacultyBio(e.target.value)}
-                                  placeholder="Write a brief professional summary about your teaching journey..."
+                                  placeholder="Write a brief teaching summary..."
                                   className="w-full bg-transparent text-xs sm:text-sm font-bold text-slate-900 dark:text-white placeholder-slate-400 outline-none resize-none pt-1"
                                 />
                                 <div className="text-right text-[10px] text-slate-400 font-bold">{facultyBio.length} characters</div>
@@ -5261,11 +5261,11 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                                   </span>
                                 </div>
 
-                                <div className="p-3 sm:p-3.5 flex items-center justify-between gap-3">
-                                  <span className="text-xs font-black text-slate-600 dark:text-slate-400 flex items-center gap-2">
+                                <div className="p-3 sm:p-3.5 flex items-start justify-between gap-3">
+                                  <span className="text-xs font-black text-slate-600 dark:text-slate-400 flex items-center gap-2 shrink-0">
                                     <Mail className="w-4 h-4 text-brand-500 shrink-0" /> Official Email
                                   </span>
-                                  <span className="text-xs sm:text-sm font-black text-slate-900 dark:text-white truncate max-w-[170px] sm:max-w-none">
+                                  <span className="text-xs sm:text-sm font-black text-slate-900 dark:text-white break-all text-right">
                                     {user?.email}
                                   </span>
                                 </div>
@@ -5675,7 +5675,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                                 type={showNewPassword ? 'text' : 'password'}
                                 value={newPassword}
                                 onChange={e => setNewPassword(e.target.value)}
-                                placeholder="Min 8 characters (letters, numbers, symbols)"
+                                placeholder="Min 8 chars (A-Z, 0-9, symbols)"
                                 className="w-full h-12 pl-10 pr-11 rounded-2xl border border-slate-300 dark:border-navy-700 bg-white dark:bg-navy-950 text-xs sm:text-sm font-bold text-slate-900 dark:text-white focus:border-violet-500 focus:ring-4 focus:ring-violet-500/15 outline-none transition-all shadow-2xs"
                               />
                               <button
@@ -6250,11 +6250,11 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                                       </div>
                                       <div className="space-y-0.5 min-w-0">
                                         <div className="flex items-center gap-2">
-                                          <span className="text-xs sm:text-sm font-black text-slate-900 dark:text-white truncate">
+                                          <span className="text-xs sm:text-sm font-black text-slate-900 dark:text-white break-words">
                                             {lh.method ? `Sign-in via ${lh.method}` : 'Sign-in Session'}
                                           </span>
                                         </div>
-                                        <p className="text-[11px] font-bold text-slate-600 dark:text-slate-300 truncate">
+                                        <p className="text-[11px] font-bold text-slate-600 dark:text-slate-300 break-words">
                                           {parsed.deviceName}
                                         </p>
                                         <div className="text-[10px] text-slate-600 dark:text-slate-300 font-bold flex items-center gap-1.5 flex-wrap">
@@ -7344,7 +7344,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                           value={newPlannerInput}
                           onChange={e => setNewPlannerInput(e.target.value)}
                           onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleAddTask(); } }}
-                          placeholder="Add custom institutional action item..."
+                          placeholder="Add custom action item..."
                           className="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-navy-700 bg-slate-50 dark:bg-navy-950 text-xs font-bold text-slate-900 dark:text-white outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
                         />
                         <button
@@ -7372,7 +7372,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                             rows={3}
                             value={facultyNotes}
                             onChange={e => handleFacultyNotesChange(e.target.value)}
-                            placeholder="Quick notes, contest reminders, or student observations..."
+                            placeholder="Quick notes or observations..."
                             className="w-full p-3 pb-9 rounded-xl border border-slate-300 dark:border-navy-700 bg-slate-50 dark:bg-navy-950 text-xs font-medium text-slate-900 dark:text-white outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 resize-none font-mono"
                           />
                           <div className="absolute bottom-2 right-2 flex items-center gap-1">
@@ -8557,7 +8557,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                   <div className="flex flex-col items-center justify-center p-3 rounded-2xl bg-slate-50 dark:bg-navy-900 border border-slate-100 dark:border-navy-800">
                     <Building2 className="w-5 h-5 text-emerald-500 mb-1.5" />
                     <span className="text-[10px] uppercase font-black text-slate-400">Department</span>
-                    <span className="text-xs font-bold text-slate-800 dark:text-slate-200 truncate w-full text-center">{departmentName || 'Not Assigned'}</span>
+                    <span className="text-xs font-bold text-slate-800 dark:text-slate-200 break-words w-full text-center">{departmentName || 'Not Assigned'}</span>
                   </div>
                   <div className="flex flex-col items-center justify-center p-3 rounded-2xl bg-slate-50 dark:bg-navy-900 border border-slate-100 dark:border-navy-800">
                     <Lock className="w-5 h-5 text-brand-500 mb-1.5" />

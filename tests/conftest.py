@@ -12,10 +12,11 @@ from backend.main import app
 
 @pytest.fixture(scope="session", autouse=True)
 def setup_database():
-    """Ensure the database schema is fully created before any tests run in the session."""
-    from backend.database import engine
+    """Ensure the database schema and migrations/triggers are fully initialized before any tests run."""
+    from backend.database import engine, run_migrations
     from backend.models import Base
     Base.metadata.create_all(bind=engine)
+    run_migrations()
     yield
 
 @pytest.fixture(scope="function")

@@ -284,7 +284,7 @@ export const FastStudentRow = memo(({
             {/* Row 1: Student Name + Rank Badge + Expand Chevron */}
             <div className="flex items-center justify-between gap-1.5 min-w-0">
               <div className="flex items-center gap-1.5 min-w-0 flex-1 pr-1">
-                <span className="font-black text-sm text-slate-900 dark:text-white truncate uppercase tracking-tight">
+                <span className="font-black text-sm text-slate-900 dark:text-white break-words leading-snug uppercase tracking-tight">
                   {(student.name || '').toUpperCase()}
                 </span>
                 <div className="shrink-0">
@@ -321,7 +321,7 @@ export const FastStudentRow = memo(({
             <div className="flex items-center justify-between gap-2 min-w-0 pt-0.5">
               <div className="flex items-center min-w-0 flex-1">
                 {student.username ? (
-                  <span className="text-[11px] font-semibold text-brand-600 dark:text-brand-400 truncate">
+                  <span className="text-[11px] font-semibold text-brand-600 dark:text-brand-400 break-all">
                     @{student.username}
                   </span>
                 ) : (
@@ -464,8 +464,8 @@ export const FastStudentRow = memo(({
             <div className="shrink-0 w-8 h-8 rounded-xl bg-gradient-to-br from-brand-500 to-indigo-600 text-white font-black text-xs flex items-center justify-center shadow-sm">
               {student.name.charAt(0).toUpperCase()}
             </div>
-            <div className="min-w-0 flex-1 truncate">
-              <p className="font-black text-sm text-slate-900 dark:text-white truncate uppercase group-hover/btn:text-brand-600 dark:group-hover/btn:text-brand-400 transition-colors">
+            <div className="min-w-0 flex-1">
+              <p className="font-black text-sm text-slate-900 dark:text-white break-words leading-snug uppercase group-hover/btn:text-brand-600 dark:group-hover/btn:text-brand-400 transition-colors">
                 {(student.name || '').toUpperCase()}
               </p>
             </div>
@@ -489,10 +489,10 @@ export const FastStudentRow = memo(({
         {/* 6. LeetCode Handle */}
         <div className="px-3 flex flex-col justify-center self-center my-auto overflow-hidden min-w-0">
           {student.username ? (
-            <a href={`https://leetcode.com/u/${student.username}`} target="_blank" rel="noopener noreferrer" className="font-mono text-xs font-bold text-brand-600 dark:text-brand-400 hover:underline inline-flex items-center leading-normal truncate" onClick={(e) => e.stopPropagation()}>
+            <a href={`https://leetcode.com/u/${student.username}`} target="_blank" rel="noopener noreferrer" className="font-mono text-xs font-bold text-brand-600 dark:text-brand-400 hover:underline inline-flex items-center leading-normal break-all" onClick={(e) => e.stopPropagation()}>
               @{student.username}
             </a>
-          ) : <span className="text-slate-500 dark:text-slate-400 text-[11px] font-medium inline-flex items-center leading-normal truncate">Not Linked</span>}
+          ) : <span className="text-slate-500 dark:text-slate-400 text-[11px] font-medium inline-flex items-center leading-normal whitespace-nowrap">Not Linked</span>}
           {(() => {
             const secUser = student.secondary_leetcode_id || student.secondary_accounts?.[0]?.username || student.leetcode_accounts?.[0]?.username;
             if (!secUser) return null;

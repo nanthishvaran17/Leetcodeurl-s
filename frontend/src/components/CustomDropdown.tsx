@@ -285,7 +285,7 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
                       <HeaderIcon className="w-3.5 h-3.5" />
                     </div>
                   )}
-                  <span className="text-sm font-black text-slate-900 dark:text-white tracking-wide truncate">
+                  <span className="text-sm font-black text-slate-900 dark:text-white tracking-wide break-words">
                     {label || placeholder || 'Select Option'}
                   </span>
                 </div>
@@ -340,11 +340,11 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
                           </span>
                         )}
                         <div className="flex flex-col min-w-0 flex-1">
-                          <span className={`text-sm truncate ${isSelected ? 'font-black text-indigo-950 dark:text-white' : 'font-bold text-slate-800 dark:text-slate-200'}`}>
+                          <span className={`text-sm break-words leading-snug ${isSelected ? 'font-black text-indigo-950 dark:text-white' : 'font-bold text-slate-800 dark:text-slate-200'}`}>
                             {opt.label}
                           </span>
                           {opt.sublabel && (
-                            <span className={`text-xs truncate ${isSelected ? 'text-indigo-600 dark:text-indigo-300 font-semibold' : 'text-slate-500 dark:text-slate-400 font-normal'}`}>
+                            <span className={`text-xs break-words leading-snug ${isSelected ? 'text-indigo-600 dark:text-indigo-300 font-semibold' : 'text-slate-500 dark:text-slate-400 font-normal'}`}>
                               {opt.sublabel}
                             </span>
                           )}
@@ -446,11 +446,11 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
                       )}
 
                       <div className="flex flex-col min-w-0 w-full">
-                        <span className={`truncate text-xs text-left ${isSelected ? 'font-black text-white' : 'font-extrabold text-slate-900 dark:text-slate-100 group-hover:text-brand-600'}`}>
+                        <span className={`break-words leading-snug text-xs text-left ${isSelected ? 'font-black text-white' : 'font-extrabold text-slate-900 dark:text-slate-100 group-hover:text-brand-600'}`}>
                           {opt.label}
                         </span>
                         {opt.sublabel && (
-                          <span className={`text-[10px] font-bold truncate text-left ${
+                          <span className={`text-[10px] font-bold break-words leading-snug text-left ${
                             isSelected ? 'text-indigo-100' : 'text-slate-700 dark:text-slate-200'
                           }`}>
                             {opt.sublabel}

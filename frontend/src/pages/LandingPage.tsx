@@ -1307,7 +1307,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   </span>
                 </div>
                 <div>
-                  <h4 className="text-lg sm:text-2xl font-black text-amber-500 truncate leading-tight font-display" title={activeCohort.length > 0 ? activeCohort[0].name : (summaryData?.top_college_ranker || 'Top Ranker')}>
+                  <h4 className="text-lg sm:text-2xl font-black text-amber-500 break-words leading-tight font-display" title={activeCohort.length > 0 ? activeCohort[0].name : (summaryData?.top_college_ranker || 'Top Ranker')}>
                     {activeCohort.length > 0 ? activeCohort[0].name : (summaryData?.top_college_ranker || 'Top Ranker')}
                   </h4>
                   <p className="text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 mt-1">
@@ -1370,7 +1370,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           }}
           students={students}
           onSelectStudent={onSelectStudent}
-          placeholder="Search name, reg no (e.g. 732224CC031)..."
+          placeholder="Search name or reg no..."
         />
 
         {/* Mobile View: Dedicated Sleek Filter Control Bar */}

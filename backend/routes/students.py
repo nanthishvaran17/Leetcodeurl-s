@@ -1760,7 +1760,7 @@ def update_student(
     payload: StudentUpdateSchema,
     background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
-    current_user=Depends(require_security_access(resource_name="Update Student", required_roles=["admin", "super admin", "hod", "faculty", "staff"]))
+    current_user=Depends(require_security_access(resource_name="Update Student", required_roles=["admin", "super admin", "principal", "management", "director", "hod", "faculty", "staff"]))
 ):
     import re
     student = None
@@ -1794,7 +1794,7 @@ def update_student(
         if not clean_reg_no:
             raise HTTPException(status_code=400, detail="Register number cannot be empty.")
         if student.reg_no != clean_reg_no:
-            existing = db.query(Student).filter(Student.reg_no == clean_reg_no, Student.id != student_id).first()
+            existing = db.query(Student).filter(Student.reg_no == clean_reg_no, Student.id != student.id).first()
             if existing:
                 raise HTTPException(status_code=400, detail=f"Student with Register No '{clean_reg_no}' already exists.")
             changes_made['reg_no'] = clean_reg_no
@@ -1825,7 +1825,7 @@ def update_student(
         if clean_inst_email:
             if not re.match(EMAIL_REGEX, clean_inst_email):
                 raise HTTPException(status_code=400, detail=f"Invalid institutional email format: '{clean_inst_email}'.")
-            existing_inst = db.query(Student).filter(Student.institutional_email == clean_inst_email, Student.id != student_id).first()
+            existing_inst = db.query(Student).filter(Student.institutional_email == clean_inst_email, Student.id != student.id).first()
             if existing_inst:
                 raise HTTPException(status_code=400, detail=f"Student with institutional email '{clean_inst_email}' already exists.")
         if student.institutional_email != clean_inst_email:
@@ -2078,6 +2078,7 @@ def update_student(
         "username": student.username,
         "leetcode_url": student.leetcode_url,
         "year_level": student.year_level,
+        "phone_number": student.phone_number or "",
         "is_active": student.is_active,
         "updated_at": datetime.datetime.now(datetime.timezone.utc).isoformat() + "Z"
     }
@@ -2103,6 +2104,7 @@ def update_student(
     background_tasks.add_task(_bg_post_update_processing)
     cache.invalidate_tag("students")
     cache.invalidate_tag("leaderboard")
+    cache.invalidate_tag("intelligence")
 
     st_out = StudentOut.model_validate(student)
     if not current_user:

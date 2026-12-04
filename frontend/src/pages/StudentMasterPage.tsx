@@ -709,7 +709,7 @@ export const StudentMasterPage: React.FC<StudentMasterPageProps> = ({
               onChange={(val) => setLocalSearch(val)}
               onClear={() => filters.setSearchQuery('')}
               onSelectStudent={onSelectStudent}
-              placeholder="Search name, reg no, username..."
+              placeholder="Search name, reg no..."
               className="flex-1 min-w-0"
             />
 
@@ -1176,7 +1176,7 @@ export const StudentMasterPage: React.FC<StudentMasterPageProps> = ({
                         type="email"
                         value={institutionalEmail}
                         onChange={(e) => setInstitutionalEmail(e.target.value)}
-                        placeholder="e.g. 732224CC001@nandhaengg.org"
+                        placeholder="732224CC001@nandhaengg.org"
                         className="w-full h-11 px-4 rounded-xl border-2 border-slate-300 hover:border-slate-400 dark:border-slate-700 dark:hover:border-slate-600 bg-white dark:bg-slate-900 text-sm font-bold text-slate-900 dark:text-white placeholder-slate-500 focus:outline-none focus:bg-white dark:focus:bg-slate-900 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 transition-all shadow-sm"
                       />
                     </div>
@@ -1241,7 +1241,7 @@ export const StudentMasterPage: React.FC<StudentMasterPageProps> = ({
                       id="add-student-leetcode-url"
                       value={leetcodeUrl}
                       onChange={(e) => handleLcUrlChange(e.target.value)}
-                      placeholder="e.g. https://leetcode.com/u/ajay_a/"
+                      placeholder="leetcode.com/u/ajay_a"
                       className={`w-full h-11 px-4 pr-10 rounded-xl border-2 bg-white dark:bg-slate-900 text-sm font-bold text-slate-900 dark:text-white placeholder-slate-500 focus:bg-white dark:focus:bg-slate-900 transition-all shadow-sm ${lcValidation.status === 'valid'
                           ? 'border-emerald-500 focus:ring-4 focus:ring-emerald-500/10'
                           : lcValidation.status === 'not_found' || lcValidation.status === 'identity_mismatch' || lcValidation.status === 'invalid_format'

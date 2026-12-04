@@ -764,7 +764,7 @@ export const CertificateManagementModal: React.FC<{
                           <Search className="w-4.5 h-4.5 absolute left-3.5 top-3.5 text-purple-600 dark:text-purple-400 stroke-[2.5]" />
                           <input
                             type="text"
-                            placeholder="Search by Name, Register No, or LeetCode username..."
+                            placeholder="Search name, reg no, user..."
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                             className="w-full pl-10 pr-10 py-3 bg-white dark:bg-navy-950 border border-purple-200/90 hover:border-purple-400 dark:border-purple-500/30 rounded-2xl text-xs sm:text-sm text-slate-950 dark:text-white placeholder-slate-400 font-bold focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 shadow-[0_2px_12px_rgba(168,85,247,0.06)] transition-all"
@@ -1731,7 +1731,7 @@ export const CertificateManagementModal: React.FC<{
                     <Search className="w-4 h-4 absolute left-3.5 top-3.5 text-amber-400" />
                     <input
                       type="text"
-                      placeholder="Search by ID, student name, or reg no..."
+                      placeholder="Search ID, name, or reg no..."
                       value={registrySearch}
                       onChange={(e) => setRegistrySearch(e.target.value)}
                       className="w-full pl-10 pr-3 py-2.5 bg-slate-50 dark:bg-navy-900 border border-slate-300 dark:border-navy-600 rounded-xl text-xs sm:text-sm text-slate-950 dark:text-white placeholder-slate-400 font-bold focus:ring-2 focus:ring-amber-500 shadow-inner"

@@ -221,11 +221,24 @@ export const BulkWhatsAppModal: React.FC<BulkWhatsAppModalProps> = ({
       return;
     }
 
-    // Open WhatsApp directly to student's number synchronously
-    window.open(buildWhatsAppDirectUrl(candidatePhone, finalMsg), '_blank', 'noopener,noreferrer');
+    // Persist to database FIRST so mobile WebView/browser focus switches never abort the save
+    let resolvedPhone = candidatePhone;
+    if (formatE164Phone(candidatePhone) !== formatE164Phone(effPhone)) {
+      const saved = await persistBulkStudentPhone(currentStudent, candidatePhone);
+      if (!saved) return;
+      resolvedPhone = saved;
+    }
 
-    if (isEditingCurrentPhone && formatE164Phone(candidatePhone) !== formatE164Phone(effPhone)) {
-      await persistBulkStudentPhone(currentStudent, candidatePhone);
+    const targetUrl = buildWhatsAppDirectUrl(resolvedPhone, finalMsg);
+    const win = window.open(targetUrl, '_blank', 'noopener,noreferrer');
+    if (!win) {
+      const a = document.createElement('a');
+      a.href = targetUrl;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
     }
 
     // Mark current as sent

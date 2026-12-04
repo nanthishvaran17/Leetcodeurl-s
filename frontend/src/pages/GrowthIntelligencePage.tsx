@@ -502,7 +502,7 @@ export const GrowthIntelligencePage: React.FC = () => {
           <div className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-slate-900 dark:text-white font-mono">
             {collegeDelta?.delta_total ?? 0}
           </div>
-          <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400 truncate">Problems solved in selected period</p>
+          <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400 leading-snug">Problems solved in selected period</p>
         </div>
 
         {/* 2. Easy Solved */}
@@ -516,7 +516,7 @@ export const GrowthIntelligencePage: React.FC = () => {
           <div className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-emerald-600 dark:text-emerald-400 font-mono">
             {collegeDelta?.easy_solved ?? 0}
           </div>
-          <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400 truncate">Foundation skill building</p>
+          <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400 leading-snug">Foundation skill building</p>
         </div>
 
         {/* 3. Medium Solved */}
@@ -530,7 +530,7 @@ export const GrowthIntelligencePage: React.FC = () => {
           <div className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-amber-600 dark:text-amber-400 font-mono">
             {collegeDelta?.medium_solved ?? 0}
           </div>
-          <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400 truncate">Interview readiness problems</p>
+          <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400 leading-snug">Interview readiness problems</p>
         </div>
 
         {/* 4. Hard Solved */}
@@ -544,7 +544,7 @@ export const GrowthIntelligencePage: React.FC = () => {
           <div className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-rose-600 dark:text-rose-400 font-mono">
             {collegeDelta?.hard_solved ?? 0}
           </div>
-          <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400 truncate">Advanced DSA mastery</p>
+          <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400 leading-snug">Advanced DSA mastery</p>
         </div>
 
       </div>
@@ -574,7 +574,7 @@ export const GrowthIntelligencePage: React.FC = () => {
               <ModernSearchInput
                 value={leaderboardSearch}
                 onChange={(val) => setLeaderboardSearch(val)}
-                placeholder="Search solver, reg no, username..."
+                placeholder="Search name, reg no..."
                 size="sm"
               />
             </div>
@@ -724,7 +724,7 @@ export const GrowthIntelligencePage: React.FC = () => {
                         {/* Name & Academic Meta */}
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-1">
-                            <h4 className="font-black text-xs sm:text-sm text-slate-900 dark:text-white truncate">
+                            <h4 className="font-black text-xs sm:text-sm text-slate-900 dark:text-white break-words leading-snug">
                               {imp.name}
                             </h4>
                             {imp.profile_url && (
@@ -740,18 +740,18 @@ export const GrowthIntelligencePage: React.FC = () => {
                               </a>
                             )}
                           </div>
-                          <div className="flex items-center gap-1.5 text-[10px] text-slate-500 dark:text-slate-400 font-medium truncate mt-0.5">
+                          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[10px] text-slate-500 dark:text-slate-400 font-medium mt-0.5">
                             <span className="font-mono font-bold text-brand-600 dark:text-brand-400">
                               {imp.reg_no}
                             </span>
                             <span>•</span>
-                            <span className="truncate">
+                            <span className="break-words">
                               {imp.department_code} ({imp.year_level}{!imp.year_level.toLowerCase().includes('year') ? ' Yr' : ''})
                             </span>
                             {imp.username && (
                               <>
                                 <span>•</span>
-                                <span className="font-mono text-slate-400 truncate">@{imp.username}</span>
+                                <span className="font-mono text-slate-400 break-all">@{imp.username}</span>
                               </>
                             )}
                           </div>

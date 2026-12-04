@@ -372,7 +372,7 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
                 <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5 pointer-events-none" />
                 <input
                   type="text"
-                  placeholder="Filter contest (e.g. 525, 194, Biweekly)..."
+                  placeholder="Filter contest (e.g. 525)..."
                   value={dropdownSearch}
                   onChange={(e) => setDropdownSearch(e.target.value)}
                   className="w-full pl-8 pr-3 py-1.5 text-xs rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-800 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-brand-500"
@@ -501,7 +501,7 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
                       type="text"
                       value={dropdownSearch}
                       onChange={(e) => setDropdownSearch(e.target.value)}
-                      placeholder="Search contest (e.g. 525, Biweekly)..."
+                      placeholder="Search contest (e.g. 525)..."
                       className="w-full pl-9 pr-8 py-2.5 text-xs font-semibold rounded-2xl bg-slate-100 dark:bg-navy-900 border border-slate-200 dark:border-navy-800 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-hidden focus:border-brand-500"
                     />
                     {dropdownSearch && (
@@ -1141,7 +1141,7 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
               <Search className="w-4 h-4 text-slate-400 shrink-0 mr-2.5" />
               <input
                 type="text"
-                placeholder="Search contest (e.g. 192, Weekly)..."
+                placeholder="Search contest (e.g. 192)..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full bg-transparent text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none"

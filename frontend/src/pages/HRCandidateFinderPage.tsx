@@ -2752,7 +2752,7 @@ export const HRCandidateFinderPage: React.FC = () => {
                     value={tableSearch}
                     onChange={setTableSearch}
                     onClear={() => setTableSearch('')}
-                    placeholder="Search candidate name, reg no, username..."
+                    placeholder="Search name, reg no..."
                     students={allCandidates}
                     onSelectStudent={(cand) => {
                       setTableSearch(cand.reg_no || cand.name || '');

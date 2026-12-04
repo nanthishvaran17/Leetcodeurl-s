@@ -944,7 +944,7 @@ export const ReportsPage: React.FC = () => {
                                       type="text"
                                       value={rptSearch}
                                       onChange={(e) => setRptSearch(e.target.value)}
-                                      placeholder="Filter reports by name (e.g. contest, hod, faculty)..."
+                                      placeholder="Search reports..."
                                       className="w-full bg-transparent text-xs text-white placeholder-slate-400 outline-none font-medium"
                                       autoFocus
                                     />

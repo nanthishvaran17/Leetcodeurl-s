@@ -878,7 +878,7 @@ NEC LeetCode Intelligence Portal`;
               >
                 <div className="space-y-2.5">
                   <div className="flex items-start justify-between gap-2">
-                    <span className="font-black text-sm text-slate-900 dark:text-white truncate" title={st.name}>
+                    <span className="font-black text-sm text-slate-900 dark:text-white break-words leading-snug" title={st.name}>
                       {st.name}
                     </span>
                     <span className="px-2 py-0.5 rounded text-[10px] font-black bg-rose-100 text-rose-800 dark:bg-rose-950/80 dark:text-rose-300 border border-rose-300 dark:border-rose-800 whitespace-nowrap shrink-0">
@@ -984,7 +984,7 @@ NEC LeetCode Intelligence Portal`;
 
                       {selectedStudentObj ? (
                         <div className="flex items-center gap-1.5 min-w-0 flex-1">
-                          <span className="text-xs font-black text-slate-900 dark:text-white truncate">
+                          <span className="text-xs font-black text-slate-900 dark:text-white break-words">
                             {selectedStudentObj.name}
                           </span>
                           <span className="text-[10px] font-mono font-extrabold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-navy-800 text-slate-600 dark:text-slate-300 shrink-0">
@@ -1133,7 +1133,7 @@ NEC LeetCode Intelligence Portal`;
                                   </div>
 
                                   <div className="min-w-0 flex-1">
-                                    <p className={`text-xs truncate ${isSelected ? 'font-black text-brand-700 dark:text-brand-300' : 'font-bold text-slate-800 dark:text-slate-200'}`}>
+                                    <p className={`text-xs break-words ${isSelected ? 'font-black text-brand-700 dark:text-brand-300' : 'font-bold text-slate-800 dark:text-slate-200'}`}>
                                       {st.name}
                                     </p>
                                     <p className="text-[10px] text-slate-400 font-mono font-medium truncate">
@@ -1199,7 +1199,7 @@ NEC LeetCode Intelligence Portal`;
                               type="text"
                               value={studentSelectSearch}
                               onChange={(e) => setStudentSelectSearch(e.target.value)}
-                              placeholder="Search student by name or reg no..."
+                              placeholder="Search name or reg no..."
                               className="w-full pl-9 pr-8 py-2.5 text-xs font-semibold rounded-2xl bg-slate-100 dark:bg-navy-900 border border-slate-200 dark:border-navy-800 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-hidden focus:border-indigo-500"
                             />
                             {studentSelectSearch && (
@@ -1266,7 +1266,7 @@ NEC LeetCode Intelligence Portal`;
                                     {initials}
                                   </div>
                                   <div className="min-w-0 text-left">
-                                    <p className="truncate font-extrabold text-xs">{st.name}</p>
+                                    <p className="break-words font-extrabold text-xs">{st.name}</p>
                                     <p className={`text-[10px] font-mono ${isSelected ? 'text-indigo-100' : 'text-slate-400'}`}>
                                       {st.reg_no} • {solved} solved
                                     </p>

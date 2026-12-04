@@ -284,35 +284,38 @@ export const RecycleBinSection: React.FC = () => {
   };
 
   return (
-    <div className="space-y-4 pb-32 md:pb-8 sm:bg-white sm:dark:bg-[#0f172a] sm:p-5 sm:rounded-2xl sm:border sm:border-slate-200 sm:dark:border-white/[0.12] sm:shadow-sm animate-fade-in">
+    <div className="space-y-4 pb-40 md:pb-8 sm:bg-white sm:dark:bg-[#0f172a] sm:p-5 sm:rounded-2xl sm:border sm:border-slate-200 sm:dark:border-white/[0.12] sm:shadow-sm animate-fade-in">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
-            <h2 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white flex items-center gap-2">
+      <div className="space-y-1.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 flex-wrap min-w-0">
+            <h2 className="text-base sm:text-xl font-black text-slate-900 dark:text-white flex items-center gap-2 leading-tight">
               <span className="w-8 h-8 rounded-xl bg-rose-500/10 dark:bg-rose-500/20 border border-rose-500/20 flex items-center justify-center shrink-0">
                 <Trash2 className="w-4 h-4 text-rose-600 dark:text-rose-400" />
               </span>
               <span>Admin Recycle Bin</span>
             </h2>
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+            <span className="px-2 py-0.5 rounded-full text-[9.5px] sm:text-[10px] font-black uppercase tracking-wider bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 whitespace-nowrap">
               Admin Only
             </span>
           </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Deleted staff and students are safely archived here. Restore accounts without re-creating them, or permanently purge them.
-          </p>
+
+          <button
+            type="button"
+            onClick={() => fetchRecycleBin(true)}
+            disabled={loading || refreshing}
+            className="!min-h-0 h-9 px-3 rounded-xl border border-slate-200 dark:border-navy-700 bg-white dark:bg-navy-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-navy-800 text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0 active:scale-95 disabled:opacity-50"
+            title="Refresh Recycle Bin"
+          >
+            <RefreshCcw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin text-indigo-500' : ''}`} />
+            <span className="hidden xs:inline sm:inline">Refresh Bin</span>
+            <span className="xs:hidden">Refresh</span>
+          </button>
         </div>
 
-        <button
-          type="button"
-          onClick={() => fetchRecycleBin(true)}
-          disabled={loading || refreshing}
-          className="h-10 px-3.5 rounded-xl border border-slate-200 dark:border-navy-700 bg-white dark:bg-navy-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer self-start sm:self-auto active:scale-95 disabled:opacity-50"
-        >
-          <RefreshCcw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin text-indigo-500' : ''}`} />
-          <span>Refresh Bin</span>
-        </button>
+        <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+          Deleted staff and students are safely archived here. Restore accounts without re-creating them, or permanently purge them.
+        </p>
       </div>
 
       {/* KPI Strip */}
@@ -320,31 +323,31 @@ export const RecycleBinSection: React.FC = () => {
         <button
           type="button"
           onClick={() => setActiveTab('ALL')}
-          className={`text-center flex flex-col items-center justify-center py-2.5 px-2 rounded-xl sm:rounded-2xl border transition-all cursor-pointer ${
+          className={`!min-h-0 min-h-[68px] sm:min-h-[76px] text-center flex flex-col items-center justify-center py-2.5 px-1.5 sm:px-3 rounded-xl sm:rounded-2xl border transition-all cursor-pointer ${
             activeTab === 'ALL'
               ? 'bg-indigo-50 dark:bg-indigo-950/40 border-indigo-400 dark:border-indigo-700 ring-2 ring-indigo-500/20'
               : 'bg-white dark:bg-navy-900 border-slate-200 dark:border-navy-700'
           }`}
         >
-          <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-wider leading-tight text-slate-500 dark:text-slate-400 break-words">
             Total Archived
           </span>
-          <span className="text-base sm:text-lg font-black text-slate-900 dark:text-white mt-0.5">{totalCount}</span>
+          <span className="text-base sm:text-lg font-black text-slate-900 dark:text-white mt-0.5 leading-none">{totalCount}</span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab('STAFF')}
-          className={`text-center flex flex-col items-center justify-center py-2.5 px-2 rounded-xl sm:rounded-2xl border transition-all cursor-pointer ${
+          className={`!min-h-0 min-h-[68px] sm:min-h-[76px] text-center flex flex-col items-center justify-center py-2.5 px-1.5 sm:px-3 rounded-xl sm:rounded-2xl border transition-all cursor-pointer ${
             activeTab === 'STAFF'
               ? 'bg-purple-50 dark:bg-purple-950/40 border-purple-400 dark:border-purple-700 ring-2 ring-purple-500/20'
               : 'bg-white dark:bg-navy-900 border-slate-200 dark:border-navy-700'
           }`}
         >
-          <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-wider text-purple-600 dark:text-purple-400">
+          <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-wider leading-tight text-purple-600 dark:text-purple-400 break-words">
             Deleted Staff
           </span>
-          <span className="text-base sm:text-lg font-black text-purple-700 dark:text-purple-300 mt-0.5">
+          <span className="text-base sm:text-lg font-black text-purple-700 dark:text-purple-300 mt-0.5 leading-none">
             {staffItems.length}
           </span>
         </button>
@@ -352,28 +355,28 @@ export const RecycleBinSection: React.FC = () => {
         <button
           type="button"
           onClick={() => setActiveTab('STUDENTS')}
-          className={`text-center flex flex-col items-center justify-center py-2.5 px-2 rounded-xl sm:rounded-2xl border transition-all cursor-pointer ${
+          className={`!min-h-0 min-h-[68px] sm:min-h-[76px] text-center flex flex-col items-center justify-center py-2.5 px-1.5 sm:px-3 rounded-xl sm:rounded-2xl border transition-all cursor-pointer ${
             activeTab === 'STUDENTS'
               ? 'bg-sky-50 dark:bg-sky-950/40 border-sky-400 dark:border-sky-700 ring-2 ring-sky-500/20'
               : 'bg-white dark:bg-navy-900 border-slate-200 dark:border-navy-700'
           }`}
         >
-          <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-wider text-sky-600 dark:text-sky-400">
+          <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-wider leading-tight text-sky-600 dark:text-sky-400 break-words">
             Deleted Students
           </span>
-          <span className="text-base sm:text-lg font-black text-sky-700 dark:text-sky-300 mt-0.5">
+          <span className="text-base sm:text-lg font-black text-sky-700 dark:text-sky-300 mt-0.5 leading-none">
             {studentItems.length}
           </span>
         </button>
       </div>
 
       {/* Filter & Search Toolbar */}
-      <div className="space-y-2.5 p-2.5 sm:p-3.5 bg-slate-50/90 dark:bg-navy-950/60 rounded-2xl border border-slate-200/80 dark:border-navy-700">
-        <div className="flex flex-wrap items-center gap-1.5">
+      <div className="space-y-2.5 p-3 sm:p-3.5 bg-slate-50/90 dark:bg-navy-950/60 rounded-2xl border border-slate-200/80 dark:border-navy-700">
+        <div className="grid grid-cols-3 sm:inline-flex items-center gap-1.5 w-full sm:w-auto">
           {[
-            { id: 'ALL' as BinTab, label: 'All Deleted', count: totalCount },
-            { id: 'STAFF' as BinTab, label: 'Staff Accounts', count: staffItems.length },
-            { id: 'STUDENTS' as BinTab, label: 'Students', count: studentItems.length }
+            { id: 'ALL' as BinTab, label: 'All', fullLabel: 'All Deleted', count: totalCount },
+            { id: 'STAFF' as BinTab, label: 'Staff', fullLabel: 'Staff Accounts', count: staffItems.length },
+            { id: 'STUDENTS' as BinTab, label: 'Students', fullLabel: 'Students', count: studentItems.length }
           ].map((tab) => {
             const active = activeTab === tab.id;
             return (
@@ -381,16 +384,17 @@ export const RecycleBinSection: React.FC = () => {
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`!min-h-0 px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-black transition-all cursor-pointer inline-flex items-center gap-1.5 ${
+                className={`!min-h-0 h-9 px-2 sm:px-3.5 rounded-xl text-[11px] sm:text-xs font-black transition-all cursor-pointer inline-flex items-center justify-center gap-1.5 whitespace-nowrap ${
                   active
                     ? 'bg-brand-600 text-white shadow-sm'
-                    : 'bg-white dark:bg-navy-800 text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-navy-700'
+                    : 'bg-white dark:bg-navy-800 text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-navy-700 hover:bg-slate-100 dark:hover:bg-navy-700'
                 }`}
               >
-                <span>{tab.label}</span>
+                <span className="sm:hidden">{tab.label}</span>
+                <span className="hidden sm:inline">{tab.fullLabel}</span>
                 <span
-                  className={`px-1.5 py-0.2 rounded-md text-[10px] font-black ${
-                    active ? 'bg-white/20 text-white' : 'bg-slate-100 dark:bg-navy-900 text-slate-500'
+                  className={`px-1.5 py-0.5 rounded-md text-[10px] font-black leading-none ${
+                    active ? 'bg-white/20 text-white' : 'bg-slate-100 dark:bg-navy-900 text-slate-500 dark:text-slate-400'
                   }`}
                 >
                   {tab.count}
@@ -405,15 +409,20 @@ export const RecycleBinSection: React.FC = () => {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search deleted name, reg no, ID, email, dept..."
-            className="w-full h-10 pl-9 pr-8 text-xs font-bold rounded-xl border border-slate-200 dark:border-navy-700 bg-white dark:bg-navy-900 text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
+            placeholder="Search name, reg no, ID..."
+            autoComplete="off"
+            spellCheck={false}
+            className="w-full h-11 sm:h-10 pl-10 pr-9 text-sm sm:text-xs font-semibold rounded-xl border border-slate-200 dark:border-navy-700 bg-white dark:bg-navy-900 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 placeholder:font-medium focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none shadow-2xs"
           />
-          <Search className="w-4 h-4 text-indigo-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-indigo-500">
+            <Search className="w-4 h-4 stroke-[2.2]" />
+          </div>
           {searchQuery && (
             <button
               type="button"
               onClick={() => setSearchQuery('')}
-              className="!min-h-0 absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-500 cursor-pointer"
+              className="!min-h-0 absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-slate-100 dark:hover:bg-navy-800 cursor-pointer transition-colors"
+              aria-label="Clear search"
             >
               <X className="w-4 h-4" />
             </button>
@@ -423,29 +432,29 @@ export const RecycleBinSection: React.FC = () => {
 
       {/* Loading / Error / Empty */}
       {loading ? (
-        <div className="bg-white dark:bg-navy-900 rounded-2xl border border-slate-200 dark:border-navy-700 p-12 text-center space-y-2">
+        <div className="bg-white dark:bg-navy-900 rounded-2xl border border-slate-200 dark:border-navy-700 py-8 px-5 sm:p-12 text-center space-y-2">
           <RefreshCcw className="w-7 h-7 text-indigo-500 animate-spin mx-auto" />
           <p className="text-xs font-bold text-slate-500">Loading deleted records...</p>
         </div>
       ) : errorMsg ? (
-        <div className="bg-white dark:bg-navy-900 rounded-2xl border border-rose-200 dark:border-rose-800 p-10 text-center space-y-3">
+        <div className="bg-white dark:bg-navy-900 rounded-2xl border border-rose-200 dark:border-rose-800 py-8 px-5 sm:p-10 text-center space-y-3">
           <AlertTriangle className="w-7 h-7 text-rose-500 mx-auto" />
-          <p className="text-xs font-bold text-rose-600 dark:text-rose-400">{errorMsg}</p>
+          <p className="text-xs font-bold text-rose-600 dark:text-rose-400 break-words">{errorMsg}</p>
           <button
             type="button"
             onClick={() => fetchRecycleBin()}
-            className="px-4 py-2 rounded-xl bg-brand-600 text-white text-xs font-bold cursor-pointer"
+            className="!min-h-0 h-9 px-4 rounded-xl bg-brand-600 text-white text-xs font-bold cursor-pointer"
           >
             Retry
           </button>
         </div>
       ) : visibleTotal === 0 ? (
-        <div className="bg-white dark:bg-navy-900 rounded-2xl border border-slate-200 dark:border-navy-700 p-12 text-center space-y-2">
-          <div className="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 flex items-center justify-center mx-auto">
-            <Check className="w-6 h-6" />
+        <div className="bg-white dark:bg-navy-900 rounded-2xl border border-slate-200 dark:border-navy-700 py-8 px-5 sm:p-12 text-center space-y-2">
+          <div className="w-11 h-11 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 flex items-center justify-center mx-auto">
+            <Check className="w-5 h-5" />
           </div>
           <h3 className="text-sm font-black text-slate-900 dark:text-white">Recycle Bin is Empty</h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+          <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed max-w-md mx-auto">
             {searchQuery.trim()
               ? 'No deleted staff or students match your search.'
               : 'Any staff or student records you delete will appear here for safe restoration or permanent removal.'}
@@ -547,13 +556,13 @@ export const RecycleBinSection: React.FC = () => {
                             <span className="font-extrabold text-[13px] text-slate-900 dark:text-white break-words">
                               {displayName}
                             </span>
-                            <span className="px-1.5 py-0.2 rounded text-[8.5px] font-black uppercase bg-purple-100 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300 border border-purple-200 dark:border-purple-800">
+                            <span className="px-1.5 py-0.5 rounded text-[8.5px] font-black uppercase bg-purple-100 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300 border border-purple-200 dark:border-purple-800">
                               Staff
                             </span>
-                            <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+                            <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
                               Prev: {item.previous_role}
                             </span>
-                            <span className="px-1.5 py-0.2 rounded text-[9px] font-black uppercase bg-slate-100 dark:bg-navy-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-navy-700">
+                            <span className="px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-slate-100 dark:bg-navy-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-navy-700">
                               {item.department}
                             </span>
                           </div>
@@ -700,13 +709,13 @@ export const RecycleBinSection: React.FC = () => {
                             <span className="font-extrabold text-[13px] text-slate-900 dark:text-white break-words">
                               {st.name}
                             </span>
-                            <span className="px-1.5 py-0.2 rounded text-[8.5px] font-black uppercase bg-sky-100 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300 border border-sky-200 dark:border-sky-800">
+                            <span className="px-1.5 py-0.5 rounded text-[8.5px] font-black uppercase bg-sky-100 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300 border border-sky-200 dark:border-sky-800">
                               Student
                             </span>
-                            <span className="px-1.5 py-0.2 rounded text-[9px] font-black uppercase bg-slate-100 dark:bg-navy-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-navy-700">
+                            <span className="px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-slate-100 dark:bg-navy-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-navy-700">
                               {st.year_level} &bull; {st.department}
                             </span>
-                            <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+                            <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
                               {st.total_solved ?? 0} Solved
                             </span>
                           </div>
@@ -777,8 +786,8 @@ export const RecycleBinSection: React.FC = () => {
               <AlertTriangle className="w-8 h-8" />
             </div>
             <div className="space-y-1.5">
-              <h3 className="text-xl font-black text-slate-900 dark:text-white">{confirmPurge.title}</h3>
-              <p className="text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300 leading-relaxed">
+              <h3 className="text-xl font-black text-slate-900 dark:text-white break-words leading-snug">{confirmPurge.title}</h3>
+              <p className="text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300 leading-relaxed break-words">
                 {confirmPurge.subtitle}
               </p>
             </div>

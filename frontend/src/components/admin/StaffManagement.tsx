@@ -531,17 +531,6 @@ export const StaffManagement: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-2 self-stretch sm:self-auto">
-          {canDeleteStaff && (
-            <button
-              type="button"
-              onClick={() => window.dispatchEvent(new CustomEvent('nec_open_settings_section', { detail: 'recycle_bin' }))}
-              className="h-10 px-3 rounded-xl border border-rose-200 dark:border-rose-800/70 bg-rose-50/80 dark:bg-rose-950/30 text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-950/50 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-95"
-              title="Open Admin Recycle Bin (Restore or Permanently Delete)"
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Recycle Bin</span>
-            </button>
-          )}
           <button
             type="button"
             onClick={() => fetchStaff(true)}
@@ -1385,8 +1374,8 @@ export const StaffManagement: React.FC = () => {
                                         </span>
                                       )}
                                     </div>
-                                    <div className="text-xs font-semibold text-slate-600 dark:text-slate-300 mt-0.5 flex items-center gap-2">
-                                      <span className="truncate">{staff.email || `@${staff.username}`}</span>
+                                    <div className="text-xs font-semibold text-slate-600 dark:text-slate-300 mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                                      <span className="break-all">{staff.email || `@${staff.username}`}</span>
                                       {phoneDisplay && (
                                         <a
                                           href={`tel:${formatE164Phone(staff.phone_number)}`}
@@ -1767,8 +1756,8 @@ export const StaffManagement: React.FC = () => {
 
                   <div className="p-3.5 bg-slate-50 dark:bg-navy-900 rounded-2xl border border-slate-200/80 dark:border-navy-800 text-left space-y-1.5 text-xs">
                     <div className="flex justify-between items-center gap-2">
-                      <span className="text-slate-500 font-bold">Staff:</span>
-                      <span className="font-extrabold text-slate-900 dark:text-white truncate">
+                      <span className="text-slate-500 font-bold shrink-0">Staff:</span>
+                      <span className="font-extrabold text-slate-900 dark:text-white break-words text-right">
                         {formatStaffName(togglingStatusStaff.full_name, togglingStatusStaff.username)}
                       </span>
                     </div>
@@ -1835,15 +1824,15 @@ export const StaffManagement: React.FC = () => {
                   </div>
 
                   <div className="p-4 bg-rose-50/70 dark:bg-rose-950/40 rounded-2xl border border-rose-200/80 dark:border-rose-900/50 text-left space-y-2.5">
-                    <div className="flex justify-between items-center text-xs gap-2">
-                      <span className="text-slate-700 dark:text-slate-300 font-bold">Staff:</span>
-                      <span className="font-extrabold text-slate-900 dark:text-white truncate">
+                    <div className="flex justify-between items-start text-xs gap-2">
+                      <span className="text-slate-700 dark:text-slate-300 font-bold shrink-0">Staff:</span>
+                      <span className="font-extrabold text-slate-900 dark:text-white break-words text-right">
                         {formatStaffName(deletingStaff.full_name, deletingStaff.username)}
                       </span>
                     </div>
-                    <div className="flex justify-between items-center text-xs gap-2">
-                      <span className="text-slate-700 dark:text-slate-300 font-bold">Official Email:</span>
-                      <span className="font-extrabold text-slate-900 dark:text-white truncate">{deletingStaff.email}</span>
+                    <div className="flex justify-between items-start text-xs gap-2">
+                      <span className="text-slate-700 dark:text-slate-300 font-bold shrink-0">Official Email:</span>
+                      <span className="font-extrabold text-slate-900 dark:text-white break-all text-right">{deletingStaff.email}</span>
                     </div>
                     <div className="flex justify-between items-center text-xs gap-2">
                       <span className="text-slate-700 dark:text-slate-300 font-bold">Role:</span>
@@ -1933,7 +1922,7 @@ export const StaffManagement: React.FC = () => {
                         <div className="flex flex-col items-center justify-center p-3 rounded-2xl bg-slate-50 dark:bg-navy-900 border border-slate-100 dark:border-navy-800">
                           <Building2 className="w-5 h-5 text-emerald-500 mb-1.5" />
                           <span className="text-[10px] uppercase font-black text-slate-400">Institutional</span>
-                          <span className="text-xs font-bold text-slate-800 dark:text-slate-200 truncate w-full text-center">
+                          <span className="text-xs font-bold text-slate-800 dark:text-slate-200 leading-tight break-words w-full text-center">
                             Verified Staff
                           </span>
                         </div>

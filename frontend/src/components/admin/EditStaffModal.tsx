@@ -548,7 +548,7 @@ export const EditStaffModal: React.FC<EditStaffModalProps> = ({
               {/* Title & Badges Row */}
               <div className="flex flex-col sm:flex-row sm:items-center gap-0.5 sm:gap-2.5">
                 <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-                  <h2 className="text-sm sm:text-2xl font-black text-white tracking-tight truncate">
+                  <h2 className="text-sm sm:text-2xl font-black text-white tracking-tight leading-snug">
                     Edit Staff Member
                   </h2>
                   <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-indigo-500/20 text-indigo-300 border border-indigo-400/30 font-mono font-bold text-[9px] sm:text-xs backdrop-blur-md">
@@ -647,10 +647,10 @@ export const EditStaffModal: React.FC<EditStaffModalProps> = ({
                 {(formData.full_name || staff.username || 'S').slice(0, 2).toUpperCase()}
               </div>
               <div className="min-w-0 flex-1">
-                <div className="text-xs font-black text-slate-900 dark:text-white truncate">
+                <div className="text-xs font-black text-slate-900 dark:text-white break-words">
                   {formData.full_name || staff.username}
                 </div>
-                <div className="text-[10px] text-slate-500 dark:text-slate-400 font-mono truncate">
+                <div className="text-[10px] text-slate-500 dark:text-slate-400 font-mono break-all">
                   {formData.email}
                 </div>
               </div>
@@ -662,37 +662,37 @@ export const EditStaffModal: React.FC<EditStaffModalProps> = ({
             {/* DESKTOP STAFF SUMMARY OVERVIEW BAR */}
             <div className="hidden sm:grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 p-3.5 sm:p-4 bg-white dark:bg-navy-900 rounded-2xl border border-slate-200 dark:border-navy-700 shadow-sm">
               <div className="bg-slate-50/90 dark:bg-navy-950/70 rounded-xl p-3 sm:p-3.5 border border-slate-200/80 dark:border-navy-800/80 flex flex-col justify-center min-w-0 transition-all">
-                <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 flex items-center gap-1.5 mb-1 truncate">
+                <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 flex items-center gap-1.5 mb-1">
                   <User className="w-3.5 h-3.5 text-brand-500 shrink-0" /> Full Name
                 </span>
-                <span className="font-extrabold text-xs sm:text-sm text-slate-900 dark:text-white truncate block" title={formData.full_name || staff.username}>
+                <span className="font-extrabold text-xs sm:text-sm text-slate-900 dark:text-white break-words block" title={formData.full_name || staff.username}>
                   {formData.full_name || staff.username}
                 </span>
               </div>
 
               <div className="bg-slate-50/90 dark:bg-navy-950/70 rounded-xl p-3 sm:p-3.5 border border-slate-200/80 dark:border-navy-800/80 flex flex-col justify-center min-w-0 transition-all">
-                <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 flex items-center gap-1.5 mb-1 truncate">
+                <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 flex items-center gap-1.5 mb-1">
                   <Mail className="w-3.5 h-3.5 text-indigo-500 shrink-0" /> Official Email
                 </span>
-                <span className="font-bold text-xs sm:text-sm text-slate-900 dark:text-slate-100 truncate block" title={formData.email}>
+                <span className="font-bold text-xs sm:text-sm text-slate-900 dark:text-slate-100 break-all block" title={formData.email}>
                   {formData.email}
                 </span>
               </div>
 
               <div className="bg-slate-50/90 dark:bg-navy-950/70 rounded-xl p-3 sm:p-3.5 border border-slate-200/80 dark:border-navy-800/80 flex flex-col justify-center min-w-0 transition-all">
-                <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 flex items-center gap-1.5 mb-1 truncate">
+                <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 flex items-center gap-1.5 mb-1">
                   <Briefcase className="w-3.5 h-3.5 text-emerald-500 shrink-0" /> Assigned Role
                 </span>
-                <span className="font-extrabold text-xs sm:text-sm text-indigo-600 dark:text-indigo-400 truncate block">
+                <span className="font-extrabold text-xs sm:text-sm text-indigo-600 dark:text-indigo-400 break-words block">
                   {formData.role}
                 </span>
               </div>
 
               <div className="bg-slate-50/90 dark:bg-navy-950/70 rounded-xl p-3 sm:p-3.5 border border-slate-200/80 dark:border-navy-800/80 flex flex-col justify-center min-w-0 transition-all">
-                <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 flex items-center gap-1.5 mb-1 truncate">
+                <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 flex items-center gap-1.5 mb-1">
                   <Clock className="w-3.5 h-3.5 text-amber-500 shrink-0" /> Last Updated
                 </span>
-                <span className="font-mono font-bold text-xs text-slate-800 dark:text-slate-200 truncate block">
+                <span className="font-mono font-bold text-xs text-slate-800 dark:text-slate-200 break-words block">
                   {lastUpdatedAt
                     ? lastUpdatedAt.toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true })
                     : 'Account Active'}
@@ -888,7 +888,7 @@ export const EditStaffModal: React.FC<EditStaffModalProps> = ({
                             label=""
                             value={formData.role}
                             onChange={(val) => setFormData(prev => ({ ...prev, role: val }))}
-                            placeholder="Select Institutional Role..."
+                            placeholder="Select role..."
                             icon={RoleIcon}
                             triggerClassName={`w-full h-11 min-h-[44px] py-2 px-3.5 rounded-2xl border transition-all text-xs font-black shadow-2xs ${rc.bgColor} ${rc.borderColor} hover:border-brand-500/60`}
                           />
@@ -932,7 +932,7 @@ export const EditStaffModal: React.FC<EditStaffModalProps> = ({
                             });
                           }}
                           icon={Building2}
-                          placeholder="Select Departments or All..."
+                          placeholder="Select departments..."
                           colorTheme="indigo"
                           triggerClassName="flex items-center justify-between w-full h-11 min-h-[44px] py-2 px-3.5 rounded-2xl border bg-indigo-50 dark:bg-indigo-900/30 border-indigo-200 dark:border-indigo-700/50 hover:border-indigo-300 dark:hover:border-indigo-500/50 hover:bg-indigo-100/60 dark:hover:bg-indigo-900/50 text-indigo-900 dark:text-indigo-100 font-black cursor-pointer shadow-2xs"
                         />
@@ -967,7 +967,7 @@ export const EditStaffModal: React.FC<EditStaffModalProps> = ({
                         type="text"
                         value={assignedSections}
                         onChange={(e) => setAssignedSections(e.target.value)}
-                        placeholder="e.g. A, B, C (Global Access if empty)"
+                        placeholder="e.g. A, B, C (All if empty)"
                         className="w-full h-11 px-4 rounded-2xl border border-slate-300 dark:border-navy-700 bg-white dark:bg-navy-950 text-xs font-extrabold text-slate-900 dark:text-white focus:ring-2 focus:ring-brand-500/20 outline-none transition-all shadow-2xs"
                       />
                     </div>
@@ -994,7 +994,7 @@ export const EditStaffModal: React.FC<EditStaffModalProps> = ({
                             reporting_manager: vals.length > 0 ? vals[0] : 'none'
                           });
                         }}
-                        placeholder="Select Reporting Manager(s) (HOD / Admin)..."
+                        placeholder="Select HOD / Admin..."
                         icon={User}
                       />
                     </div>
@@ -1142,7 +1142,7 @@ export const EditStaffModal: React.FC<EditStaffModalProps> = ({
                                 <span className="text-indigo-600 dark:text-indigo-400 font-bold">(IP: {lastLoginIp})</span>
                               </div>
                                 {lastLoginDevice && lastLoginDevice !== 'Web Browser' && (
-                                  <p className="text-[10px] text-slate-500 dark:text-slate-400 truncate mt-0.5" title={lastLoginDevice}>
+                                  <p className="text-[10px] text-slate-500 dark:text-slate-400 break-words mt-0.5" title={lastLoginDevice}>
                                     {lastLoginDevice}
                                   </p>
                                 )}
@@ -1455,7 +1455,7 @@ export const EditStaffModal: React.FC<EditStaffModalProps> = ({
           <GlobalModalBackdrop isOpen={true} className="flex items-center justify-center p-4 z-[99999]" onClose={() => setShowPhotoZoom(false)}>
             <div className="bg-slate-950/95 p-3 sm:p-4 rounded-3xl border border-slate-700 shadow-2xl max-w-md w-full flex flex-col items-center space-y-3 relative">
               <div className="w-full flex items-center justify-between pb-2 border-b border-slate-800">
-                <span className="text-xs font-bold text-slate-200 truncate">{formData.full_name || staff.username} — Profile Photo</span>
+                <span className="text-xs font-bold text-slate-200 break-words pr-2">{formData.full_name || staff.username} — Profile Photo</span>
                 <button
                   type="button"
                   onClick={() => setShowPhotoZoom(false)}

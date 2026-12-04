@@ -9,7 +9,7 @@ from backend.services.token_bucket_limiter import (
     SourceUnavailableError,
     SourceMalformedResponseError
 )
-from backend.database import SessionLocal, engine
+from backend.database import SessionLocal, engine, run_migrations
 from backend.models import OfficialWeeklySnapshot, WeeklySession, WeeklyPublicResult, Student
 from backend.services.weekly_session_manager import (
     snapshot_supersedes,
@@ -74,6 +74,7 @@ def test_database_trigger_prevents_snapshot_in_place_mutation():
     """
     Verifies the SQLite database trigger aborts any in-place UPDATE to a finalized snapshot.
     """
+    run_migrations()
     db = SessionLocal()
     temp_session = None
     snap = None

@@ -447,7 +447,7 @@ export const DepartmentDetailDrawer: React.FC<DepartmentDetailDrawerProps> = ({ 
                           type="text"
                           value={staffSearch}
                           onChange={(e) => setStaffSearch(e.target.value)}
-                          placeholder="Search faculty or student name / reg no..."
+                          placeholder="Search name or reg no..."
                           className="w-full pl-9 pr-8 py-2 rounded-xl text-xs bg-slate-50 dark:bg-navy-900 border border-slate-200 dark:border-navy-700 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500"
                         />
                         {staffSearch && (
@@ -590,7 +590,7 @@ export const DepartmentDetailDrawer: React.FC<DepartmentDetailDrawerProps> = ({ 
                                   #{p.rank}
                                 </td>
                                 <td className="py-2.5 px-2 sm:px-3 min-w-0">
-                                  <div className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white truncate">
+                                  <div className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white break-words leading-snug">
                                     {p.name}
                                   </div>
                                   <div className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 font-mono flex items-center gap-1.5 flex-wrap">
@@ -635,7 +635,7 @@ export const DepartmentDetailDrawer: React.FC<DepartmentDetailDrawerProps> = ({ 
                             <div key={r.student_id} className="p-3.5 rounded-2xl bg-slate-50/90 dark:bg-navy-900/90 border border-slate-200 dark:border-navy-700 space-y-2 transition-all active:scale-[0.98] touch-manipulation">
                               <div className="flex items-start justify-between gap-2">
                                 <div className="min-w-0 flex-1">
-                                  <div className="font-bold text-xs text-slate-900 dark:text-white truncate">
+                                  <div className="font-bold text-xs text-slate-900 dark:text-white break-words leading-snug">
                                     {r.name}
                                   </div>
                                   <div className="text-[10px] text-slate-500 dark:text-slate-400 font-mono">
@@ -848,14 +848,14 @@ const StaffMentorCard: React.FC<StaffMentorCardProps> = ({
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5 flex-wrap">
-                <h4 className="font-display font-black text-sm text-slate-900 dark:text-white truncate max-w-full">
+                <h4 className="font-display font-black text-sm text-slate-900 dark:text-white break-words max-w-full">
                   {staff.name}
                 </h4>
                 <span className={`px-1.5 py-0.5 rounded-md font-mono text-[9px] font-black border shrink-0 ${roleBadge.cls}`}>
                   {roleBadge.label}
                 </span>
               </div>
-              <p className="text-xs text-slate-500 font-mono truncate mt-0.5">
+              <p className="text-xs text-slate-500 font-mono break-all mt-0.5">
                 {staff.email || `@${staff.username}`}
               </p>
 
@@ -1079,7 +1079,7 @@ const StaffMentorCard: React.FC<StaffMentorCardProps> = ({
                     type="text"
                     value={menteeSearch}
                     onChange={(e) => setMenteeSearch(e.target.value)}
-                    placeholder="Filter mentees by name, reg no, handle..."
+                    placeholder="Search name, reg no, handle..."
                     className="w-full pl-8 pr-7 py-1.5 rounded-lg text-[11px] bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-700 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500"
                   />
                   {menteeSearch && (
@@ -1146,7 +1146,7 @@ const StaffMentorCard: React.FC<StaffMentorCardProps> = ({
                           <div className="flex items-start justify-between gap-2">
                             <div className="min-w-0 flex-1">
                               <div className="flex items-center gap-1.5 flex-wrap">
-                                <span className="font-bold text-xs text-slate-900 dark:text-white truncate">{st.name}</span>
+                                <span className="font-bold text-xs text-slate-900 dark:text-white break-words leading-snug">{st.name}</span>
                                 {isHighRisk && (
                                   <span className="px-1.5 py-0.2 rounded text-[8.5px] font-black uppercase bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
                                     {st.risk_level}
@@ -1243,7 +1243,7 @@ const StaffMentorCard: React.FC<StaffMentorCardProps> = ({
                             >
                               <td className="py-2 px-3 min-w-0">
                                 <div className="flex items-center gap-1.5 min-w-0">
-                                  <span className="font-bold text-slate-900 dark:text-white truncate" title={st.name}>
+                                  <span className="font-bold text-slate-900 dark:text-white break-words leading-snug" title={st.name}>
                                     {st.name}
                                   </span>
                                   {isHighRisk && (
@@ -1266,7 +1266,7 @@ const StaffMentorCard: React.FC<StaffMentorCardProps> = ({
                                 <button
                                   type="button"
                                   onClick={() => handleCopy(`tbl-reg-${st.id}`, st.reg_no)}
-                                  className="text-[10px] text-slate-500 hover:text-indigo-600 font-mono truncate flex items-center gap-1 cursor-pointer"
+                                  className="text-[10px] text-slate-500 hover:text-indigo-600 font-mono break-all flex items-center gap-1 cursor-pointer"
                                   title="Click to copy register number"
                                 >
                                   <span>{st.reg_no}</span>

@@ -389,7 +389,7 @@ export const StaffVerificationSection: React.FC = () => {
               <ShieldCheck className="w-5 h-5 sm:w-6 sm:h-6" />
             </div>
             <div className="min-w-0">
-              <h2 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white tracking-tight truncate">Staff Verification</h2>
+              <h2 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white tracking-tight leading-snug">Staff Verification</h2>
               <p className="text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5">
                 Verify your institutional staff identity and reporting role.
               </p>
@@ -475,7 +475,7 @@ export const StaffVerificationSection: React.FC = () => {
                 required
                 value={officialEmail}
                 onChange={(e) => setOfficialEmail(e.target.value)}
-                placeholder="e.g. staff.name@nandhaengg.org"
+                placeholder="staff.name@nandhaengg.org"
                 className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-navy-950 text-xs font-bold text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-500 outline-none"
               />
             </div>
@@ -515,7 +515,7 @@ export const StaffVerificationSection: React.FC = () => {
                 value={reportingToUserId}
                 onChange={(val) => setReportingToUserId(val)}
                 options={reportsToOptions}
-                placeholder="Select Reporting Manager / HOD..."
+                placeholder="Select HOD / Manager..."
               />
             </div>
           </div>
@@ -570,7 +570,7 @@ export const StaffVerificationSection: React.FC = () => {
                   {/* File Metadata */}
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center space-x-2">
-                      <p className="text-xs sm:text-sm font-black text-slate-900 dark:text-white truncate">
+                      <p className="text-xs sm:text-sm font-black text-slate-900 dark:text-white break-all">
                         {selectedFile.name}
                       </p>
                       <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-500/30 shrink-0">
@@ -626,7 +626,7 @@ export const StaffVerificationSection: React.FC = () => {
 
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center space-x-2">
-                      <p className="text-xs sm:text-sm font-black text-slate-900 dark:text-white truncate">
+                      <p className="text-xs sm:text-sm font-black text-slate-900 dark:text-white break-all">
                         {verificationState.document_original_name || 'Staff_ID_Proof.pdf'}
                       </p>
                       <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-500/30 shrink-0">
@@ -776,7 +776,7 @@ export const StaffVerificationSection: React.FC = () => {
                         : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-navy-800'
                     }`}
                   >
-                    <span className="truncate">{tab.label}</span>
+                    <span className="leading-snug">{tab.label}</span>
                     <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-black shrink-0 ${
                       isActive
                         ? 'bg-white/25 text-white'
@@ -994,7 +994,7 @@ export const StaffVerificationSection: React.FC = () => {
                       {previewDoc.isPdf ? 'PDF Document' : 'Image File'}
                     </span>
                   </div>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 font-medium truncate mt-0.5">
+                  <p className="text-xs text-slate-500 dark:text-slate-400 font-medium break-all mt-0.5">
                     {previewDoc.name}
                   </p>
                 </div>
@@ -1094,7 +1094,7 @@ export const StaffVerificationSection: React.FC = () => {
               rows={3}
               value={rejectionReason}
               onChange={(e) => setRejectionReason(e.target.value)}
-              placeholder="e.g. Employee ID does not match institutional registry records."
+              placeholder="e.g. ID mismatch with records."
               className="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-navy-900 text-xs font-semibold text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-rose-500"
             />
 

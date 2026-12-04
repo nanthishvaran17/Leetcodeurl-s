@@ -145,22 +145,22 @@ export const SecurityActivitySection: React.FC = () => {
 
                 {/* User & Action Box */}
                 <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-navy-950/60 border border-slate-100 dark:border-navy-800 space-y-1 text-xs">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[10px] font-bold text-slate-400 uppercase">User / Role:</span>
-                    <span className="font-bold text-slate-900 dark:text-white truncate">
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="text-[10px] font-bold text-slate-400 uppercase shrink-0">User / Role:</span>
+                    <span className="font-bold text-slate-900 dark:text-white break-words text-right">
                       {item.user} <span className="text-[10px] font-normal text-slate-400">({item.role})</span>
                     </span>
                   </div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[10px] font-bold text-slate-400 uppercase">Action:</span>
-                    <span className="font-bold text-indigo-600 dark:text-indigo-400 font-mono truncate">
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="text-[10px] font-bold text-slate-400 uppercase shrink-0">Action:</span>
+                    <span className="font-bold text-indigo-600 dark:text-indigo-400 font-mono break-all text-right">
                       {item.action}
                     </span>
                   </div>
                   {item.resource && (
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[10px] font-bold text-slate-400 uppercase">Resource:</span>
-                      <span className="text-slate-700 dark:text-slate-300 truncate font-mono text-[11px]">
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="text-[10px] font-bold text-slate-400 uppercase shrink-0">Resource:</span>
+                      <span className="text-slate-700 dark:text-slate-300 break-all text-right font-mono text-[11px]">
                         {item.resource}
                       </span>
                     </div>
@@ -207,7 +207,7 @@ export const SecurityActivitySection: React.FC = () => {
                     </td>
                     <td className="py-3 px-4 font-medium">
                       <div className="text-slate-900 dark:text-slate-100">{item.action}</div>
-                      <div className="text-[10px] text-slate-400 truncate max-w-[180px]">{item.resource}</div>
+                      <div className="text-[10px] text-slate-400 break-all max-w-[220px]">{item.resource}</div>
                     </td>
                     <td className="py-3 px-4 text-slate-600 dark:text-slate-300 font-mono">
                       {item.contest || 'N/A'}
@@ -215,7 +215,7 @@ export const SecurityActivitySection: React.FC = () => {
                     <td className="py-3 px-4 whitespace-nowrap">
                       {getStatusBadge(item.result)}
                     </td>
-                    <td className="py-3 px-4 text-slate-500 dark:text-slate-400 max-w-[200px] truncate" title={item.denial_reason}>
+                    <td className="py-3 px-4 text-slate-500 dark:text-slate-400 max-w-[240px] break-words leading-snug" title={item.denial_reason}>
                       {item.denial_reason || 'Access Authorized'}
                     </td>
                     <td className="py-3 px-4 font-mono text-[10px] text-slate-400 whitespace-nowrap">

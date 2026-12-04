@@ -107,7 +107,7 @@ export const RecipientSelector: React.FC<Props> = ({ onClose, onSelect }) => {
               autoFocus
               autoComplete="off"
               spellCheck={false}
-              placeholder="Search by name, role, or department..."
+              placeholder="Search name, role, dept..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full pl-9 pr-4 py-2 bg-slate-100 dark:bg-slate-800 border-none rounded-lg text-sm text-slate-900 dark:text-slate-100 placeholder-gray-500 focus:ring-2 focus:ring-brand-500 text-left"

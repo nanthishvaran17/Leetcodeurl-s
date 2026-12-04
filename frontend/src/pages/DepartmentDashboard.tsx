@@ -381,7 +381,7 @@ export const DepartmentDashboard: React.FC<DepartmentDashboardProps> = ({ onSele
               <Filter className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-brand-500 shrink-0" />
               <span className="truncate">Department Analytics Filtering</span>
             </h3>
-            <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 truncate">
+            <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 leading-snug">
               Select department and academic year criteria to analyze student metrics
             </p>
           </div>
@@ -559,7 +559,7 @@ export const DepartmentDashboard: React.FC<DepartmentDashboardProps> = ({ onSele
               setDisplayCount(32);
             }}
             onSelectStudent={onSelectStudent}
-            placeholder="Search by name, reg no, username..."
+            placeholder="Search name, reg no, user..."
           />
 
           <div className="grid grid-cols-2 gap-2">

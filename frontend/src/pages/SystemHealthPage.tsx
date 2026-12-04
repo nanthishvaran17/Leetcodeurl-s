@@ -1002,10 +1002,10 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
                   <Icon className="w-4 h-4" />
                 </div>
                 <div className="min-w-0 leading-snug">
-                  <div className={`font-black text-sm tracking-tight truncate ${isActive ? 'text-white' : 'text-slate-900 dark:text-white'}`}>
+                  <div className={`font-black text-sm tracking-tight leading-snug ${isActive ? 'text-white' : 'text-slate-900 dark:text-white'}`}>
                     {tab.label}
                   </div>
-                  <div className={`text-[11px] font-bold truncate mt-0.5 ${isActive ? 'text-blue-100/90' : 'text-slate-500 dark:text-slate-400'}`}>
+                  <div className={`text-[11px] font-bold leading-snug mt-0.5 ${isActive ? 'text-blue-100/90' : 'text-slate-500 dark:text-slate-400'}`}>
                     {tab.desc}
                   </div>
                 </div>
@@ -1128,10 +1128,10 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
                       {audit.timestamp}
                     </span>
                     <div className="min-w-0">
-                      <p className="text-slate-900 dark:text-white font-black text-[11px] uppercase tracking-wide truncate">
+                      <p className="text-slate-900 dark:text-white font-black text-[11px] uppercase tracking-wide break-words">
                         {audit.action}
                       </p>
-                      <p className="text-[11px] text-slate-600 dark:text-slate-400 font-medium mt-0.5 truncate">
+                      <p className="text-[11px] text-slate-600 dark:text-slate-400 font-medium mt-0.5 break-words">
                         {audit.description || audit.user}
                       </p>
                     </div>
@@ -1273,7 +1273,7 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
                   }}
                   autoComplete="off"
                   spellCheck={false}
-                  placeholder="Search student by name, register number, or LeetCode username..."
+                  placeholder="Search name, reg no, user..."
                   className="w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 shadow-inner text-left"
                 />
                 <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 z-10 text-slate-500 dark:text-slate-400">
@@ -1450,12 +1450,12 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
                     <User className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400" />
                     <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-navy-300">Student Identity</span>
                   </div>
-                  <p className="text-sm font-black text-slate-900 dark:text-white truncate" title={forensicResult.student.name}>{forensicResult.student.name}</p>
+                  <p className="text-sm font-black text-slate-900 dark:text-white break-words leading-snug" title={forensicResult.student.name}>{forensicResult.student.name}</p>
                   <div className="flex items-center gap-1.5 flex-wrap">
                     <span className="px-1.5 py-0.5 rounded-md bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 text-[10px] font-black border border-indigo-200 dark:border-indigo-800/50">
                       {forensicResult.student.reg_no}
                     </span>
-                    <span className="text-[10px] text-slate-500 dark:text-slate-400 font-bold truncate">@{forensicResult.student.username}</span>
+                    <span className="text-[10px] text-slate-500 dark:text-slate-400 font-bold break-all">@{forensicResult.student.username}</span>
                   </div>
                 </div>
 
@@ -1465,7 +1465,7 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
                     <Calendar className="w-3.5 h-3.5 text-brand-500 dark:text-brand-400" />
                     <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-navy-300">Contest & State</span>
                   </div>
-                  <p className="text-sm font-black text-slate-900 dark:text-white truncate" title={forensicResult.contest.contestName}>{forensicResult.contest.contestName}</p>
+                  <p className="text-sm font-black text-slate-900 dark:text-white break-words leading-snug" title={forensicResult.contest.contestName}>{forensicResult.contest.contestName}</p>
                   <div>
                     <span
                       className={`inline-flex items-center px-2 py-0.5 text-[9.5px] font-black uppercase tracking-wider rounded-md border ${
@@ -2113,18 +2113,18 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
                         <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-navy-950/60 border border-slate-200 dark:border-navy-800 space-y-1 text-xs">
                           <div className="flex items-center justify-between gap-2">
                             <span className="text-[10px] font-extrabold text-slate-700 dark:text-slate-300 uppercase">Administrator:</span>
-                            <span className="font-bold text-slate-900 dark:text-white truncate">
+                            <span className="font-bold text-slate-900 dark:text-white break-words">
                               {audit.admin_name || audit.user || 'System'} <span className="text-[10px] font-bold text-slate-600 dark:text-slate-400">({audit.admin_role || 'ADMIN'})</span>
                             </span>
                           </div>
                           <div className="flex items-center justify-between gap-2">
                             <span className="text-[10px] font-extrabold text-slate-700 dark:text-slate-300 uppercase">Action:</span>
-                            <span className="font-extrabold text-indigo-600 dark:text-indigo-400 font-mono text-[11px] truncate">
+                            <span className="font-extrabold text-indigo-600 dark:text-indigo-400 font-mono text-[11px] break-all">
                               {audit.action}
                             </span>
                           </div>
                           {(audit.route || audit.target_id || audit.description) && (
-                            <div className="pt-1 border-t border-slate-200 dark:border-navy-800/80 text-[10.5px] font-mono text-slate-800 dark:text-slate-200 font-bold truncate">
+                            <div className="pt-1 border-t border-slate-200 dark:border-navy-800/80 text-[10.5px] font-mono text-slate-800 dark:text-slate-200 font-bold break-all">
                               {audit.route || audit.target_id || audit.description}
                             </div>
                           )}
@@ -2802,7 +2802,7 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
                 autoFocus
                 value={paletteQuery}
                 onChange={(e) => setPaletteQuery(e.target.value)}
-                placeholder="Type an operational command or navigate (e.g. sync, forensic, backup, copilot)..."
+                placeholder="Type command (sync, backup)..."
                 className="w-full bg-transparent text-xs font-bold text-slate-900 dark:text-white focus:outline-none"
               />
               <span className="text-[10px] text-slate-400 font-mono">ESC</span>

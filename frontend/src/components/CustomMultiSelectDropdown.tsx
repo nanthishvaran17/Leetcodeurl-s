@@ -303,7 +303,7 @@ export const CustomMultiSelectDropdown: React.FC<CustomMultiSelectDropdownProps>
                           <Icon className="w-3.5 h-3.5" />
                         </div>
                       )}
-                      <span className="text-sm font-black text-slate-900 dark:text-white tracking-wide truncate">
+                      <span className="text-sm font-black text-slate-900 dark:text-white tracking-wide break-words">
                         {label || placeholder || 'Select Options'}
                       </span>
                     </div>
@@ -382,9 +382,9 @@ export const CustomMultiSelectDropdown: React.FC<CustomMultiSelectDropdownProps>
                                 </span>
                               )}
                               <div className="flex flex-col min-w-0 flex-1">
-                                <span className="text-xs font-black truncate">{opt.label}</span>
+                                <span className="text-xs font-black break-words leading-snug">{opt.label}</span>
                                 {opt.sublabel && (
-                                  <span className="text-[10px] opacity-70 truncate">{opt.sublabel}</span>
+                                  <span className="text-[10px] opacity-70 break-words leading-snug">{opt.sublabel}</span>
                                 )}
                               </div>
                             </div>
@@ -493,14 +493,14 @@ export const CustomMultiSelectDropdown: React.FC<CustomMultiSelectDropdownProps>
                             )}
                             <div className="flex flex-col min-w-0 flex-1">
                               <span
-                                className={`text-[11px] leading-snug font-black truncate ${
+                                className={`text-[11px] leading-snug font-black break-words ${
                                   isSel ? theme.activeText : 'text-slate-700 dark:text-slate-300'
                                 }`}
                               >
                                 {opt.label}
                               </span>
                               {opt.sublabel && (
-                                <span className="text-[9px] text-slate-400 dark:text-slate-500 truncate">
+                                <span className="text-[9px] text-slate-400 dark:text-slate-500 break-words leading-tight">
                                   {opt.sublabel}
                                 </span>
                               )}

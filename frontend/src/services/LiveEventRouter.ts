@@ -227,6 +227,12 @@ export class LiveEventRouter {
             // Without this, SYNC_COMPLETE reconcile would overwrite WS updates with stale RQ data
             this.patchCanonicalStudent(effectiveId, patchData, version);
 
+            if (typeof window !== 'undefined' && patchData.phone_number !== undefined) {
+              window.dispatchEvent(new CustomEvent('student_updated', {
+                detail: { id: effectiveId, ...patchData }
+              }));
+            }
+
             shouldInvalidateDashboards = true;
             if (student && student.department_id) {
               affectedDepartments.add(student.department_id);

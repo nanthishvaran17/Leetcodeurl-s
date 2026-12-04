@@ -248,6 +248,19 @@ export const StudentWhatsAppModal: React.FC<StudentWhatsAppModalProps> = ({
     }
   };
 
+  const openWhatsAppSafely = (targetUrl: string) => {
+    const win = window.open(targetUrl, '_blank', 'noopener,noreferrer');
+    if (!win) {
+      const a = document.createElement('a');
+      a.href = targetUrl;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+  };
+
   const handleSendWhatsApp = async () => {
     if (isEditingPhone || !hasSavedPhone) {
       if (!isValidWhatsAppPhone(phoneInput)) {
@@ -255,17 +268,20 @@ export const StudentWhatsAppModal: React.FC<StudentWhatsAppModalProps> = ({
         setPhoneError(`Please enter ${student.student_name}'s 10-digit WhatsApp mobile number first.`);
         return;
       }
-      // Open WhatsApp synchronously to avoid popup blockers, and save number to DB in parallel
-      const targetUrl = buildWhatsAppDirectUrl(phoneInput, editableMessage);
-      window.open(targetUrl, '_blank', 'noopener,noreferrer');
+      // Persist to database FIRST so mobile WebView/browser focus switches never abort the save
+      let resolvedPhone = savedPhone;
       if (formatE164Phone(phoneInput) !== formatE164Phone(savedPhone)) {
-        await persistStudentPhone(phoneInput);
+        const saved = await persistStudentPhone(phoneInput);
+        if (!saved) return;
+        resolvedPhone = saved;
       }
+      const targetUrl = buildWhatsAppDirectUrl(resolvedPhone || phoneInput, editableMessage);
+      openWhatsAppSafely(targetUrl);
       return;
     }
 
     const targetUrl = buildWhatsAppDirectUrl(savedPhone, editableMessage);
-    window.open(targetUrl, '_blank', 'noopener,noreferrer');
+    openWhatsAppSafely(targetUrl);
   };
 
   const handleSendEmail = () => {
@@ -623,7 +639,9 @@ Portal: https://leetcode.nandhaengg.org`;
             >
               <MessageCircle size={18} className="stroke-[2.5]" />
               <span>
-                {hasValidPhone
+                {savingPhone
+                  ? 'Saving Mobile...'
+                  : hasValidPhone
                   ? `WhatsApp ${formatDisplayPhone(activePhone)}`
                   : 'Save & Open WhatsApp'}
               </span>

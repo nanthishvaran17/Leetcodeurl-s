@@ -629,7 +629,7 @@ export const CreateStaffModal: React.FC<CreateStaffModalProps> = ({
                 <span className="text-[9px] text-slate-500">•</span>
                 <span className="text-[9px] font-bold text-emerald-400">Step {activeStep} of 5</span>
               </div>
-              <h2 className="text-sm sm:text-xl font-black text-white tracking-tight truncate">
+              <h2 className="text-sm sm:text-xl font-black text-white tracking-tight leading-snug">
                 Create Institutional Account
               </h2>
             </div>
@@ -883,7 +883,7 @@ export const CreateStaffModal: React.FC<CreateStaffModalProps> = ({
                   <span className="text-[10px] font-mono font-black uppercase tracking-wider px-2 py-0.5 rounded-md bg-brand-100 dark:bg-brand-500/20 text-brand-700 dark:text-brand-300 shrink-0">
                     Step {activeStep} of 5
                   </span>
-                  <span className="text-xs font-black text-slate-900 dark:text-white truncate">
+                  <span className="text-xs font-black text-slate-900 dark:text-white leading-snug">
                     {stepsList[activeStep - 1]?.title}
                   </span>
                 </div>
@@ -956,7 +956,7 @@ export const CreateStaffModal: React.FC<CreateStaffModalProps> = ({
                               label=""
                               value={formData.role}
                               onChange={handleRoleChange}
-                              placeholder="Select Institutional Role..."
+                              placeholder="Select role..."
                               icon={RoleIcon}
                               triggerClassName={`w-full h-11 min-h-[44px] py-2 px-3.5 rounded-2xl border transition-all text-xs font-black shadow-2xs ${rc.bgColor} ${rc.borderColor} hover:border-brand-500/60`}
                             />
@@ -988,7 +988,7 @@ export const CreateStaffModal: React.FC<CreateStaffModalProps> = ({
                             if (formErrors.department) setFormErrors(prev => ({ ...prev, department: '' }));
                           }}
                           icon={Building2}
-                          placeholder="Select Departments or All..."
+                          placeholder="Select departments..."
                           colorTheme="indigo"
                           triggerClassName="flex items-center justify-between w-full h-11 min-h-[44px] py-2 px-3.5 rounded-2xl border bg-indigo-50 dark:bg-indigo-900/30 border-indigo-200 dark:border-indigo-700/50 hover:border-indigo-300 dark:hover:border-indigo-500/50 hover:bg-indigo-100/60 dark:hover:bg-indigo-900/50 text-indigo-900 dark:text-indigo-100 font-black cursor-pointer shadow-2xs"
                         />
@@ -1014,7 +1014,7 @@ export const CreateStaffModal: React.FC<CreateStaffModalProps> = ({
                             if (formErrors.academic_year) setFormErrors(prev => ({ ...prev, academic_year: '' }));
                           }}
                           icon={GraduationCap}
-                          placeholder="Select Academic Year or All..."
+                          placeholder="Select year..."
                           colorTheme="emerald"
                           triggerClassName="flex items-center justify-between w-full h-11 min-h-[44px] py-2 px-3.5 rounded-2xl border bg-emerald-50 dark:bg-emerald-900/30 border-emerald-200 dark:border-emerald-700/50 hover:border-emerald-300 dark:hover:border-emerald-500/50 hover:bg-emerald-100/60 dark:hover:bg-emerald-900/50 text-emerald-900 dark:text-emerald-100 font-black cursor-pointer shadow-2xs"
                         />
@@ -1028,7 +1028,7 @@ export const CreateStaffModal: React.FC<CreateStaffModalProps> = ({
                           type="text"
                           value={formData.designation}
                           onChange={e => setFormData({ ...formData, designation: e.target.value })}
-                          placeholder="e.g. Assistant Professor / DEPT"
+                          placeholder="e.g. Asst. Professor"
                           className="w-full h-12 px-4 rounded-2xl border border-slate-300 dark:border-navy-700 bg-white dark:bg-navy-950 text-xs font-extrabold text-slate-900 dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 outline-none transition-all"
                         />
                       </div>
@@ -1119,9 +1119,9 @@ export const CreateStaffModal: React.FC<CreateStaffModalProps> = ({
                           if (takenStaff) {
                             return (
                               <div className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-700 dark:text-rose-300 text-[11px] font-extrabold flex items-center justify-between gap-2 mt-1.5 animate-scale-in select-text" onClick={(e) => e.stopPropagation()}>
-                                <span className="flex items-center gap-1.5 min-w-0 truncate select-text">
-                                  <AlertCircle className="w-3.5 h-3.5 shrink-0 text-rose-500" />
-                                  <span className="truncate select-text">Username '@{formData.username}' is already allocated to <strong className="select-text font-black">{takenStaff.full_name || takenStaff.username}</strong></span>
+                                <span className="flex items-start gap-1.5 min-w-0 select-text leading-snug">
+                                  <AlertCircle className="w-3.5 h-3.5 shrink-0 text-rose-500 mt-0.5" />
+                                  <span className="break-words select-text">Username '@{formData.username}' is already allocated to <strong className="select-text font-black">{takenStaff.full_name || takenStaff.username}</strong></span>
                                 </span>
                                 <button
                                   type="button"
@@ -1281,7 +1281,7 @@ export const CreateStaffModal: React.FC<CreateStaffModalProps> = ({
                           type="email"
                           value={formData.email}
                           onChange={e => setFormData({ ...formData, email: e.target.value })}
-                          placeholder="faculty@nandhaengg.org or name@gmail.com"
+                          placeholder="faculty@nandhaengg.org"
                           className={`w-full h-12 px-4 rounded-2xl border ${formErrors.email ? 'border-rose-500 ring-2 ring-rose-500/10' : 'border-slate-300 dark:border-navy-700 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20'} bg-white dark:bg-navy-950 text-xs font-extrabold text-slate-900 dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400 outline-none transition-all`}
                         />
                         {formErrors.email && <p className="text-[10px] text-rose-500 font-bold ml-1">{formErrors.email}</p>}
@@ -1497,7 +1497,7 @@ export const CreateStaffModal: React.FC<CreateStaffModalProps> = ({
                               reporting_manager: vals.length > 0 ? vals[0] : 'none'
                             });
                           }}
-                          placeholder="Select Reporting Manager(s) (HOD / Admin)..."
+                          placeholder="Select HOD / Admin..."
                           icon={User}
                         />
                       </div>

@@ -593,8 +593,14 @@ export const StudentEditOverlay: React.FC<StudentEditOverlayProps> = ({
         let isMounted = true;
         api.get(`/students/${encodeURIComponent(targetId)}`)
           .then(res => {
-            if (isMounted && res.data && !hasUserEditedRef.current) {
+            if (!isMounted || !res.data) return;
+            if (!hasUserEditedRef.current) {
               populateFromStudentData(res.data);
+            } else if (res.data.phone_number && !initialRef.current?.phoneNumber && !phoneNumber.trim()) {
+              setPhoneNumber(res.data.phone_number);
+              if (initialRef.current) {
+                initialRef.current.phoneNumber = res.data.phone_number;
+              }
             }
           })
           .catch(err => {
@@ -861,7 +867,9 @@ export const StudentEditOverlay: React.FC<StudentEditOverlayProps> = ({
         username: username.trim(),
         leetcode_url: leetcodeUrl.trim(),
         email: email.trim() || undefined,
-        phone_number: phoneNumber.trim() ? formatE164Phone(phoneNumber.trim()) : '',
+        phone_number: phoneNumber.trim()
+          ? formatE164Phone(phoneNumber.trim())
+          : (initialRef.current?.phoneNumber ? '' : undefined),
         institutional_email: institutionalEmail.trim() || undefined,
         allocation: allocation !== 'none' ? allocation : null,
         accommodation: accommodation,

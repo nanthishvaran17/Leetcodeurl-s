@@ -143,10 +143,10 @@ export const AllocationConfirmationModal: React.FC<AllocationConfirmationModalPr
                     <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block">
                       Target Mentor
                     </span>
-                    <h4 className="text-sm font-black text-slate-900 dark:text-white truncate">
+                    <h4 className="text-sm font-black text-slate-900 dark:text-white break-words">
                       {targetStaff.username}
                     </h4>
-                    <p className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 truncate">
+                    <p className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 break-words">
                       {roleDisplay} {targetStaff.department ? `• ${targetStaff.department}` : ''}
                     </p>
                   </div>

@@ -228,7 +228,7 @@ export const FacultyMentorMatrixCard: React.FC<FacultyMentorMatrixCardProps> = (
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search faculty mentor by name, email, or department..."
+            placeholder="Search mentor, email, dept..."
             className="w-full pl-10 pr-4 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-900/80 border border-slate-300/80 dark:border-slate-700 text-slate-900 dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 transition-all font-medium"
           />
         </div>
@@ -274,22 +274,22 @@ export const FacultyMentorMatrixCard: React.FC<FacultyMentorMatrixCardProps> = (
                       {initial}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <h4 className="font-extrabold text-xs sm:text-sm text-slate-900 dark:text-white truncate flex items-center gap-1.5">
-                        <span className="truncate">{s.full_name || s.username}</span>
+                      <h4 className="font-extrabold text-xs sm:text-sm text-slate-900 dark:text-white leading-snug flex flex-wrap items-center gap-1.5">
+                        <span className="break-words">{s.full_name || s.username}</span>
                         {isSelected && (
                           <span className="px-1.5 py-0.2 rounded-full bg-emerald-500 text-white text-[9px] font-black uppercase shrink-0">
                             Active
                           </span>
                         )}
                       </h4>
-                      <div className="flex items-center gap-1.5 text-[11px] text-slate-600 dark:text-slate-300 font-mono truncate font-medium">
+                      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-slate-600 dark:text-slate-300 font-mono font-medium mt-0.5">
                         {s.full_name && s.full_name !== s.username && (
                           <>
-                            <span className="text-slate-600 dark:text-slate-300 font-semibold">@{s.username}</span>
+                            <span className="text-slate-600 dark:text-slate-300 font-semibold break-all">@{s.username}</span>
                             <span className="text-slate-400 dark:text-slate-600">•</span>
                           </>
                         )}
-                        <span className="truncate text-slate-600 dark:text-slate-300">{s.email}</span>
+                        <span className="break-all text-slate-600 dark:text-slate-300">{s.email}</span>
                       </div>
                     </div>
                   </div>
@@ -485,22 +485,22 @@ export const FacultyMentorMatrixCard: React.FC<FacultyMentorMatrixCardProps> = (
                           {initial}
                         </div>
                         <div className="min-w-0">
-                          <div className="font-extrabold text-slate-900 dark:text-white text-[13px] flex items-center gap-1.5 truncate leading-snug">
-                            <span>{s.full_name || s.username}</span>
+                          <div className="font-extrabold text-slate-900 dark:text-white text-[13px] flex flex-wrap items-center gap-1.5 leading-snug">
+                            <span className="break-words">{s.full_name || s.username}</span>
                             {isSelected && (
                               <span className="px-1.5 py-0.5 rounded-full bg-emerald-500 text-white text-[9px] font-black uppercase tracking-wider shrink-0">
                                 Active Filter
                               </span>
                             )}
                           </div>
-                          <div className="text-[11px] text-slate-500 dark:text-slate-400 font-medium truncate flex items-center gap-1.5 leading-tight mt-0.5">
+                          <div className="text-[11px] text-slate-500 dark:text-slate-400 font-medium flex flex-wrap items-center gap-x-1.5 gap-y-0.5 leading-tight mt-0.5">
                             {s.full_name && s.full_name !== s.username && (
                               <>
-                                <span className="font-mono text-slate-600 dark:text-slate-300">@{s.username}</span>
+                                <span className="font-mono text-slate-600 dark:text-slate-300 break-all">@{s.username}</span>
                                 <span className="text-slate-300 dark:text-slate-600">•</span>
                               </>
                             )}
-                            <span className="truncate">{s.email}</span>
+                            <span className="break-all">{s.email}</span>
                           </div>
                         </div>
                       </div>
@@ -826,14 +826,14 @@ export const FacultyMentorMatrixCard: React.FC<FacultyMentorMatrixCardProps> = (
                             </div>
                             <div className="min-w-0">
                               <div className="flex items-center gap-2 flex-wrap">
-                                <span className="font-extrabold text-slate-900 dark:text-white text-xs sm:text-sm truncate">
+                                <span className="font-extrabold text-slate-900 dark:text-white text-xs sm:text-sm break-words">
                                   {s.username}
                                 </span>
                                 <span className={`px-2 py-0.5 rounded-md font-mono text-[10px] font-extrabold border ${getDeptBadgeStyle(deptCode)}`}>
                                   {deptCode}
                                 </span>
                               </div>
-                              <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono truncate">
+                              <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono break-all">
                                 {s.email}
                               </div>
                             </div>

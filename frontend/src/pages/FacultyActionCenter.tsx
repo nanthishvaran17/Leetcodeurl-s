@@ -813,19 +813,19 @@ const ActionKPICard: React.FC<ActionKPICardProps> = ({ label, value, subtitle, i
     <button
       type="button"
       onClick={onClick}
-      className={`relative flex flex-col justify-between p-2.5 sm:p-3.5 md:p-4 rounded-xl sm:rounded-2xl border-2 transition-all duration-200 text-left cursor-pointer active:scale-[0.98] shadow-xs hover:shadow-md overflow-hidden ${
+      className={`relative flex flex-col justify-between p-3.5 sm:p-4 md:p-5 rounded-2xl border-2 transition-all duration-200 text-left cursor-pointer active:scale-[0.98] shadow-xs hover:shadow-md overflow-hidden ${
         active ? cls.active : cls.base
       }`}
     >
       {active && <div className={`absolute left-0 top-1.5 bottom-1.5 w-1.5 ${cls.bar} rounded-r-full`} />}
-      <div className={`flex items-center gap-1.5 text-[10px] sm:text-[11px] font-black uppercase tracking-wider ${cls.title}`}>
+      <div className={`flex items-center gap-1.5 text-[11px] sm:text-xs font-black uppercase tracking-wider ${cls.title}`}>
         {icon}
         <span className="truncate">{label}</span>
       </div>
-      <div className={`text-xl sm:text-2xl md:text-3xl font-black font-mono tabular-nums leading-tight my-0.5 sm:my-1 ${cls.num}`}>
+      <div className={`text-2xl sm:text-3xl font-black font-mono tabular-nums leading-tight my-1 sm:my-1.5 ${cls.num}`}>
         {value}
       </div>
-      <div className={`text-[10px] sm:text-[11px] font-bold truncate ${cls.sub}`}>
+      <div className={`text-[11px] sm:text-xs font-bold truncate ${cls.sub}`}>
         {subtitle}
       </div>
     </button>
@@ -880,7 +880,7 @@ const StudentViewModal: React.FC<{
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center flex-wrap gap-1.5 sm:gap-2">
-                <h3 className="text-base sm:text-xl font-black text-slate-900 dark:text-white truncate tracking-tight">{item.student_name}</h3>
+                <h3 className="text-base sm:text-xl font-black text-slate-900 dark:text-white break-words tracking-tight">{item.student_name}</h3>
                 <span className="shrink-0 px-2 py-0.5 rounded-md text-[10px] font-black bg-brand-50 dark:bg-brand-500/20 text-brand-600 dark:text-brand-400 border border-brand-200 dark:border-brand-500/30">
                   {item.year_level?.replace(/\s*year\b/gi, '').trim() || item.year_level} Year
                 </span>
@@ -890,7 +890,7 @@ const StudentViewModal: React.FC<{
                 <span className="text-slate-300 dark:text-slate-600">•</span>
                 <span className="truncate">{item.department_code}</span>
                 <span className="text-slate-300 dark:text-slate-600">•</span>
-                <span className="text-brand-600 dark:text-brand-400 font-bold truncate">@{item.leetcode_username}</span>
+                <span className="text-brand-600 dark:text-brand-400 font-bold break-all">@{item.leetcode_username}</span>
               </div>
             </div>
           </div>
@@ -1141,7 +1141,7 @@ const UpdateModal: React.FC<{
                     )}
                   </div>
 
-                  <h3 className="text-lg sm:text-2xl font-black text-white tracking-tight leading-snug truncate" title={item.student_name}>
+                  <h3 className="text-lg sm:text-2xl font-black text-white tracking-tight leading-snug break-words" title={item.student_name}>
                     {item.student_name}
                   </h3>
 
@@ -1152,7 +1152,7 @@ const UpdateModal: React.FC<{
                     <span className="text-slate-500">•</span>
                     <span className="px-1.5 py-0.5 rounded-md bg-white/10 text-white font-sans text-[10px] font-black">{item.year_level} Year</span>
                     <span className="text-slate-500">•</span>
-                    <span className="text-brand-300 font-bold truncate max-w-full" title={`@${item.leetcode_username}`}>@{item.leetcode_username}</span>
+                    <span className="text-brand-300 font-bold break-all max-w-full" title={`@${item.leetcode_username}`}>@{item.leetcode_username}</span>
                   </p>
 
                   {/* Quick Metrics Bar */}
@@ -1584,12 +1584,12 @@ export const FacultyActionCenter: React.FC = () => {
 
   const handleStudentPhoneUpdated = useCallback((studentId: number, phoneNumber: string) => {
     setItems(prev => prev.map(it =>
-      (it.student_id === studentId || it.id === studentId)
+      (it.student_id === studentId || (!it.student_id && it.id === studentId))
         ? { ...it, phone_number: phoneNumber }
         : it
     ));
     setWhatsAppStudent(prev =>
-      prev && (prev.student_id === studentId || prev.id === studentId)
+      prev && (prev.student_id === studentId || (!prev.student_id && prev.id === studentId))
         ? { ...prev, phone_number: phoneNumber }
         : prev
     );
@@ -1770,18 +1770,21 @@ export const FacultyActionCenter: React.FC = () => {
   return (
     <div className="w-full max-w-full min-w-0 overflow-x-hidden space-y-3 sm:space-y-5 pb-36 sm:pb-16 animate-fade-in font-sans">
       {/* Executive Header Banner */}
-      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl p-3.5 sm:p-6 md:p-7 shadow-2xl border border-indigo-500/30 bg-gradient-to-br from-[#070a14] via-[#0d1424] to-[#121128] text-white flex flex-col justify-center">
+      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl p-5 sm:p-7 md:p-8 shadow-2xl border border-indigo-500/30 bg-gradient-to-br from-[#070a14] via-[#0d1424] to-[#121128] text-white flex flex-col justify-center">
         <div className="absolute top-0 right-0 w-80 h-80 bg-brand-500/15 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute bottom-0 left-1/4 w-52 h-52 bg-indigo-500/15 rounded-full blur-3xl pointer-events-none" />
 
-        <div className="relative z-10 flex items-start justify-between gap-2.5 sm:gap-6">
-          <div className="space-y-1 sm:space-y-1.5 max-w-xl flex-1 min-w-0">
-            <h1 className="text-lg sm:text-3xl xl:text-4xl font-black tracking-tight leading-tight text-white drop-shadow-sm">
+        <div className="relative z-10 flex items-start sm:items-center justify-between gap-3 sm:gap-6">
+          <div className="space-y-1.5 sm:space-y-2.5 max-w-2xl flex-1 min-w-0">
+            <div className="inline-flex items-center space-x-1.5 px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full bg-brand-500/20 border border-brand-400/30 text-brand-300 text-[10px] sm:text-xs font-black uppercase tracking-wide">
+              <span>Faculty Intervention Hub</span>
+            </div>
+            <h1 className="text-2xl sm:text-3xl md:text-4xl font-black tracking-tight leading-tight text-white drop-shadow-sm">
               <span className="text-white">Faculty </span>
               <span className="bg-clip-text text-transparent bg-gradient-to-r from-rose-400 via-amber-300 to-brand-300">Action Center</span>
             </h1>
 
-            <p className="text-[11px] sm:text-sm text-slate-200/90 font-medium leading-snug sm:leading-relaxed">
+            <p className="text-xs sm:text-sm text-slate-200/90 font-medium leading-relaxed">
               {kpis?.subtitle || 'Real-time student intervention & mentoring management · Detect, Prioritize, Assign, Resolve'}
             </p>
 
@@ -1802,10 +1805,10 @@ export const FacultyActionCenter: React.FC = () => {
               onClick={handleSync}
               disabled={syncing}
               title="Resync live student signals and refresh queue"
-              className="group inline-flex items-center gap-1.5 sm:gap-2 px-2.5 py-1.5 sm:px-4 sm:py-2.5 rounded-xl sm:rounded-2xl bg-white/10 hover:bg-white/15 active:bg-white/20 border border-white/15 hover:border-white/30 backdrop-blur-md text-white text-xs font-bold transition-all duration-200 cursor-pointer disabled:opacity-50 shadow-sm active:scale-95 touch-manipulation"
+              className="group inline-flex items-center gap-1.5 sm:gap-2 px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-xl sm:rounded-2xl bg-white/10 hover:bg-white/15 active:bg-white/20 border border-white/15 hover:border-white/30 backdrop-blur-md text-white text-xs sm:text-sm font-bold transition-all duration-200 cursor-pointer disabled:opacity-50 shadow-sm active:scale-95 touch-manipulation"
             >
-              <RefreshCw size={13} className={`text-amber-300 transition-transform duration-500 ${syncing ? 'animate-spin' : 'group-hover:rotate-180'}`} />
-              <span className="text-xs font-semibold tracking-wide">
+              <RefreshCw size={14} className={`text-amber-300 transition-transform duration-500 ${syncing ? 'animate-spin' : 'group-hover:rotate-180'}`} />
+              <span className="font-semibold tracking-wide">
                 {syncing ? 'Syncing...' : 'Sync'}
               </span>
             </button>
@@ -1815,7 +1818,7 @@ export const FacultyActionCenter: React.FC = () => {
 
       {/* Action Matrix — 4 Compact Stat Boxes */}
       {kpis && (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3.5 md:gap-4 min-w-0 max-w-full">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5 md:gap-4 min-w-0 max-w-full">
           <ActionKPICard
             label="Critical"
             value={kpis.critical_count}
@@ -1865,7 +1868,7 @@ export const FacultyActionCenter: React.FC = () => {
               onChange={val => { setSearch(val); setPage(1); }}
               onSelectStudent={student => { setSearch(student.reg_no || student.name); setPage(1); }}
               onClear={() => { setSearch(''); setPage(1); }}
-              placeholder="Search reg no, name, username..."
+              placeholder="Search reg no, name..."
               className="flex-1 min-w-0"
             />
 
@@ -2350,11 +2353,11 @@ export const FacultyActionCenter: React.FC = () => {
                 <div
                   key={item.id}
                   onClick={() => setExpandedRow(isExpanded ? null : item.id)}
-                  className={`rounded-2xl transition-all duration-200 p-3.5 space-y-3 border touch-manipulation cursor-pointer ${isSelected
+                  className={`rounded-2xl transition-all duration-200 p-4 space-y-3.5 border touch-manipulation cursor-pointer ${isSelected
                       ? 'bg-emerald-50/40 dark:bg-emerald-950/20 border-emerald-500 ring-2 ring-emerald-500/20 shadow-sm'
                       : isExpanded
                       ? 'bg-indigo-50/20 dark:bg-navy-800/80 border-indigo-300 dark:border-indigo-800 shadow-sm'
-                      : 'bg-white dark:bg-navy-900 border-slate-200/90 dark:border-navy-800 shadow-2xs hover:border-slate-300'
+                      : 'bg-white dark:bg-navy-900 border-slate-200/90 dark:border-navy-800 shadow-xs hover:border-slate-300'
                     }`}
                 >
                   {/* Card Header: Checkbox + Avatar + Name & RegNo + Priority & Status */}
@@ -2364,26 +2367,26 @@ export const FacultyActionCenter: React.FC = () => {
                       <button
                         type="button"
                         onClick={(e) => { e.stopPropagation(); toggleSelectStudent(item.id); }}
-                        className={`w-8 h-8 rounded-xl border flex items-center justify-center transition-all cursor-pointer shrink-0 mt-0.5 touch-manipulation active:scale-90 ${isSelected
+                        className={`w-9 h-9 rounded-xl border flex items-center justify-center transition-all cursor-pointer shrink-0 mt-0.5 touch-manipulation active:scale-90 ${isSelected
                             ? 'bg-emerald-500 text-white border-emerald-600 shadow-xs'
                             : 'bg-slate-50 dark:bg-navy-800 text-slate-400 border-slate-300 dark:border-navy-700 hover:text-slate-600'
                           }`}
                         aria-label={isSelected ? "Deselect student" : "Select student for bulk outreach"}
                       >
-                        {isSelected ? <CheckSquare size={16} /> : <Square size={16} />}
+                        {isSelected ? <CheckSquare size={17} /> : <Square size={17} />}
                       </button>
 
                       {/* Student Avatar */}
-                      <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 text-white font-black text-xs flex items-center justify-center shrink-0 shadow-2xs mt-0.5">
+                      <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 text-white font-black text-xs flex items-center justify-center shrink-0 shadow-2xs mt-0.5">
                         {initials}
                       </div>
 
                       {/* Name & Metadata */}
                       <div className="min-w-0 flex-1">
-                        <h4 className="font-black text-sm text-slate-900 dark:text-white truncate tracking-tight">
+                        <h4 className="font-black text-[15px] text-slate-900 dark:text-white break-words leading-snug tracking-tight">
                           {item.student_name}
                         </h4>
-                        <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                        <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold text-slate-500 dark:text-slate-400 mt-0.5">
                           <span className="font-mono text-slate-700 dark:text-slate-300">{item.reg_no}</span>
                           <span>&bull;</span>
                           <span className="text-brand-600 dark:text-brand-400">{item.department_code}</span>
@@ -2396,17 +2399,17 @@ export const FacultyActionCenter: React.FC = () => {
                     {/* Status & Priority Pills */}
                     <div className="flex flex-col items-end gap-1 shrink-0" onClick={e => e.stopPropagation()}>
                       <PriorityBadge priority={item.priority} score={item.priority_score} reason={item.priority_score_reason} />
-                      <span className={`text-[9.5px] font-bold px-2 py-0.5 rounded-full ${statusCls}`}>
+                      <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${statusCls}`}>
                         {item.status}
                       </span>
                     </div>
                   </div>
 
                   {/* Signal Alert Banner (Why this student needs intervention) */}
-                  <div className="flex items-center justify-between gap-2 p-2 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-900/50 text-xs">
-                    <div className="flex items-center gap-1.5 min-w-0 text-amber-800 dark:text-amber-300 font-bold text-[11.5px] truncate">
-                      <AlertTriangle size={13} className="text-amber-600 shrink-0" />
-                      <span className="truncate">{formatSignalLabel(item.signal_type)}</span>
+                  <div className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-900/50 text-xs">
+                    <div className="flex items-center gap-1.5 min-w-0 text-amber-800 dark:text-amber-300 font-bold text-xs">
+                      <AlertTriangle size={14} className="text-amber-600 shrink-0" />
+                      <span className="break-words">{formatSignalLabel(item.signal_type)}</span>
                     </div>
                     {item.is_escalated && (
                       <span className="px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300 border border-purple-200 shrink-0">
@@ -2416,22 +2419,22 @@ export const FacultyActionCenter: React.FC = () => {
                   </div>
 
                   {/* Coding Metrics Capsule Row */}
-                  <div className="grid grid-cols-3 gap-2 text-center">
-                    <div className="p-2 rounded-xl bg-slate-50 dark:bg-navy-950/60 border border-slate-100 dark:border-navy-800">
-                      <div className="text-[9.5px] uppercase font-bold text-slate-400">Solved</div>
-                      <div className="font-mono font-black text-emerald-600 dark:text-emerald-400 text-xs mt-0.5">
+                  <div className="grid grid-cols-3 gap-2.5 text-center">
+                    <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-navy-950/60 border border-slate-100 dark:border-navy-800">
+                      <div className="text-[10px] uppercase font-bold text-slate-400">Solved</div>
+                      <div className="font-mono font-black text-emerald-600 dark:text-emerald-400 text-sm mt-0.5">
                         {item.total_solved}
                       </div>
                     </div>
-                    <div className="p-2 rounded-xl bg-slate-50 dark:bg-navy-950/60 border border-slate-100 dark:border-navy-800">
-                      <div className="text-[9.5px] uppercase font-bold text-slate-400">Rating</div>
-                      <div className="font-mono font-black text-indigo-600 dark:text-indigo-400 text-xs mt-0.5">
+                    <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-navy-950/60 border border-slate-100 dark:border-navy-800">
+                      <div className="text-[10px] uppercase font-bold text-slate-400">Rating</div>
+                      <div className="font-mono font-black text-indigo-600 dark:text-indigo-400 text-sm mt-0.5">
                         {Math.round(Number(item.current_rating || 0))}
                       </div>
                     </div>
-                    <div className="p-2 rounded-xl bg-slate-50 dark:bg-navy-950/60 border border-slate-100 dark:border-navy-800">
-                      <div className="text-[9.5px] uppercase font-bold text-slate-400">Breakdown</div>
-                      <div className="font-mono font-bold text-[10px] mt-0.5 truncate">
+                    <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-navy-950/60 border border-slate-100 dark:border-navy-800">
+                      <div className="text-[10px] uppercase font-bold text-slate-400">Breakdown</div>
+                      <div className="font-mono font-bold text-[11px] mt-1 truncate">
                         <span className="text-emerald-600 dark:text-emerald-400 font-bold">E:{item.easy_solved || 0}</span>
                         <span className="text-slate-300 dark:text-slate-600 mx-0.5">·</span>
                         <span className="text-amber-600 dark:text-amber-400 font-bold">M:{item.medium_solved || 0}</span>
@@ -2443,9 +2446,9 @@ export const FacultyActionCenter: React.FC = () => {
 
                   {/* Mentor & Student Mobile Row */}
                   <div className="flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400 px-0.5 flex-wrap">
-                    <div className="flex items-center gap-1.5 min-w-0 truncate">
+                    <div className="flex items-center gap-1.5 min-w-0">
                       <User size={12} className="text-slate-400 shrink-0" />
-                      <span className="text-[11px] font-bold text-slate-700 dark:text-slate-300 truncate">
+                      <span className="text-[11px] font-bold text-slate-700 dark:text-slate-300 break-words">
                         Mentor: {item.assigned_faculty_name || 'Unassigned'}
                       </span>
                     </div>
@@ -2623,8 +2626,8 @@ export const FacultyActionCenter: React.FC = () => {
 
                         {/* Student */}
                         <td className={tdCls}>
-                          <div className="font-bold text-sm text-slate-800 dark:text-white truncate">{item.student_name}</div>
-                          <div className="text-[11.5px] font-bold text-slate-600 dark:text-slate-400 truncate mt-0.5">
+                          <div className="font-bold text-sm text-slate-800 dark:text-white break-words leading-snug">{item.student_name}</div>
+                          <div className="text-[11.5px] font-bold text-slate-600 dark:text-slate-400 break-words mt-0.5">
                             <span className="font-mono text-slate-700 dark:text-slate-300">{item.reg_no}</span> · {item.department_code} · {formatYearLevel(item.year_level)}
                           </div>
                           <div className="mt-1" onClick={e => e.stopPropagation()}>
@@ -2675,7 +2678,7 @@ export const FacultyActionCenter: React.FC = () => {
                         <td className={tdCls}>
                           <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100/90 dark:bg-navy-900 border border-slate-200/80 dark:border-navy-700 text-xs font-semibold text-slate-700 dark:text-slate-300">
                             <Activity size={12} className="text-brand-500 shrink-0" />
-                            <span className="truncate max-w-[160px]">{formatSignalLabel(item.signal_type)}</span>
+                            <span className="break-words">{formatSignalLabel(item.signal_type)}</span>
                           </div>
                           <div className="flex gap-1.5 flex-wrap mt-1">
                             {item.is_escalated && <span className="text-[9.5px] px-1.5 py-0.5 rounded bg-purple-100 dark:bg-purple-950/80 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800 font-bold">ESC</span>}
@@ -2690,9 +2693,9 @@ export const FacultyActionCenter: React.FC = () => {
 
                         {/* Faculty */}
                         <td className={tdCls}>
-                          <div className="flex items-center gap-1.5 text-xs text-slate-900 dark:text-white font-bold truncate">
+                          <div className="flex items-center gap-1.5 text-xs text-slate-900 dark:text-white font-bold">
                             <User size={12} className="text-slate-600 dark:text-slate-400 shrink-0" />
-                            <span className="truncate">{item.assigned_faculty_name || 'Unassigned'}</span>
+                            <span className="break-words">{item.assigned_faculty_name || 'Unassigned'}</span>
                           </div>
                         </td>
 

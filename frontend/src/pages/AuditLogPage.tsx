@@ -651,7 +651,7 @@ export const AuditLogPage: React.FC = () => {
           <input
             id="audit-search-input"
             type="text"
-            placeholder="Search by Audit ID, Admin, Email, Action..."
+            placeholder="Search ID, Admin, Action..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             onKeyDown={(e) => {
@@ -935,7 +935,7 @@ export const AuditLogPage: React.FC = () => {
                       </td>
 
                       <td className="py-3.5 px-4 max-w-xs">
-                        <div className="font-bold text-slate-700 dark:text-slate-200 truncate text-[11px]">{log.description || '—'}</div>
+                        <div className="font-bold text-slate-700 dark:text-slate-200 break-words leading-snug text-[11px]">{log.description || '—'}</div>
                         {log.ip_address && (
                           <div className="text-[10px] font-mono font-semibold text-slate-600 dark:text-slate-300 mt-0.5">IP: {log.ip_address}</div>
                         )}
@@ -1051,9 +1051,9 @@ export const AuditLogPage: React.FC = () => {
                         <div className="w-6 h-6 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 flex items-center justify-center shrink-0">
                           <User className="w-3 h-3" />
                         </div>
-                        <div className="min-w-0 truncate">
-                          <span className="font-black text-slate-900 dark:text-white truncate block">{log.admin_name}</span>
-                          <span className="text-[10px] font-mono text-slate-400 truncate block">{log.admin_email}</span>
+                        <div className="min-w-0">
+                          <span className="font-black text-slate-900 dark:text-white break-words block">{log.admin_name}</span>
+                          <span className="text-[10px] font-mono text-slate-400 break-all block">{log.admin_email}</span>
                         </div>
                       </div>
                       <span className="font-mono font-bold text-slate-500 dark:text-slate-400 text-[10px] bg-slate-100 dark:bg-navy-800 px-2 py-1 rounded-lg shrink-0 border border-slate-200/60 dark:border-navy-700">
@@ -1198,7 +1198,7 @@ export const AuditLogPage: React.FC = () => {
                     {Object.entries(selectedLog.metadata).map(([key, val]) => (
                       <div key={key} className="p-2.5 rounded-xl bg-white dark:bg-navy-950 border border-slate-200 dark:border-navy-800 flex flex-col justify-center">
                         <span className="text-[9px] font-bold uppercase text-slate-700 dark:text-slate-300 font-mono tracking-wider">{key}</span>
-                        <span className="font-mono font-bold text-slate-800 dark:text-slate-200 truncate mt-0.5">
+                        <span className="font-mono font-bold text-slate-800 dark:text-slate-200 break-all mt-0.5">
                           {typeof val === 'object' ? JSON.stringify(val) : String(val)}
                         </span>
                       </div>

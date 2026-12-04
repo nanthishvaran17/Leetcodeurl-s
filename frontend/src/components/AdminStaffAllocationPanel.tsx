@@ -1728,7 +1728,7 @@ export const AdminStaffAllocationPanel: React.FC = () => {
 
                           <div className="flex items-center gap-1.5 flex-wrap">
 
-                            <h4 className="font-black text-sm sm:text-base text-slate-900 dark:text-white leading-tight truncate select-text cursor-text" title={st.username}>
+                            <h4 className="font-black text-sm sm:text-base text-slate-900 dark:text-white leading-tight break-words select-text cursor-text" title={st.username}>
 
                               {st.username}
 
@@ -1760,11 +1760,11 @@ export const AdminStaffAllocationPanel: React.FC = () => {
 
                           </div>
 
-                          <div className="flex items-center gap-1 text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 font-mono mt-0.5 truncate" title={st.email}>
+                          <div className="flex items-start gap-1 text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 font-mono mt-0.5" title={st.email}>
 
-                            <Mail className="w-3 h-3 text-indigo-500 shrink-0" />
+                            <Mail className="w-3 h-3 text-indigo-500 shrink-0 mt-0.5" />
 
-                            <span className="truncate">{st.email || 'No email'}</span>
+                            <span className="break-all">{st.email || 'No email'}</span>
 
                           </div>
 
@@ -1812,11 +1812,11 @@ export const AdminStaffAllocationPanel: React.FC = () => {
 
                       <div className="min-w-0 flex-1">
 
-                        <span className="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-lg sm:rounded-xl bg-slate-100/90 dark:bg-slate-800/90 text-slate-700 dark:text-slate-300 text-[9px] sm:text-[10px] font-black border border-slate-200/60 dark:border-slate-700/60 uppercase tracking-wider truncate max-w-full">
+                        <span className="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-lg sm:rounded-xl bg-slate-100/90 dark:bg-slate-800/90 text-slate-700 dark:text-slate-300 text-[9px] sm:text-[10px] font-black border border-slate-200/60 dark:border-slate-700/60 uppercase tracking-wider max-w-full">
 
                           <Building2 className="w-3 h-3 text-indigo-500 shrink-0" />
 
-                          <span className="truncate">{st.department || 'GENERAL'}</span>
+                          <span className="break-words">{st.department || 'GENERAL'}</span>
 
                         </span>
 
@@ -2696,7 +2696,7 @@ export const AdminStaffAllocationPanel: React.FC = () => {
 
                           </div>
 
-                          <span className="font-black text-xs text-slate-900 dark:text-white truncate">
+                          <span className="font-black text-xs text-slate-900 dark:text-white break-words">
 
                             {st.name}
 
@@ -2738,7 +2738,7 @@ export const AdminStaffAllocationPanel: React.FC = () => {
 
                         {st.username && (
 
-                          <span className="px-1.5 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-mono font-bold border border-indigo-200 dark:border-indigo-800/60 truncate max-w-[140px]">
+                          <span className="px-1.5 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-mono font-bold border border-indigo-200 dark:border-indigo-800/60 break-all">
 
                             @{st.username}
 
@@ -3066,7 +3066,7 @@ export const AdminStaffAllocationPanel: React.FC = () => {
 
                               </div>
 
-                              <span className="font-black text-xs text-slate-900 dark:text-white truncate">
+                              <span className="font-black text-xs text-slate-900 dark:text-white break-words">
 
                                 {s.name}
 
@@ -3130,7 +3130,7 @@ export const AdminStaffAllocationPanel: React.FC = () => {
 
                             {s.username && (
 
-                              <span className="px-1.5 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-mono font-bold border border-indigo-200 dark:border-indigo-800/60 truncate max-w-[140px]">
+                              <span className="px-1.5 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-mono font-bold border border-indigo-200 dark:border-indigo-800/60 break-all">
 
                                 @{s.username}
 
@@ -3244,7 +3244,7 @@ export const AdminStaffAllocationPanel: React.FC = () => {
 
                               <td className="p-3 font-bold text-slate-800 dark:text-slate-200">
 
-                                <span className="truncate max-w-[150px] font-mono font-extrabold text-indigo-600 dark:text-indigo-300">
+                                <span className="break-all font-mono font-extrabold text-indigo-600 dark:text-indigo-300">
 
                                   {s.username || '—'}
 

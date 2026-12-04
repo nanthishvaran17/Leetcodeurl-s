@@ -870,7 +870,7 @@ export const StudentDataIssuesPage: React.FC = () => {
             <ModernSearchInput
               value={searchQuery}
               onChange={(val) => setSearchQuery(val)}
-              placeholder="Search Name, Reg No (732224CC031)..."
+              placeholder="Search name or reg no..."
             />
           </div>
 
@@ -1201,7 +1201,7 @@ export const StudentDataIssuesPage: React.FC = () => {
 
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-1.5 flex-wrap">
-                            <h4 className="font-display font-bold text-slate-900 dark:text-white text-xs sm:text-sm tracking-tight truncate leading-tight">
+                            <h4 className="font-display font-bold text-slate-900 dark:text-white text-xs sm:text-sm tracking-tight break-words leading-tight">
                               {student.name}
                             </h4>
                             <span className="font-mono font-bold text-brand-600 dark:text-brand-300 bg-brand-500/10 dark:bg-brand-500/15 px-1.5 py-0.5 rounded text-[10px] shrink-0 border border-brand-500/20">
@@ -1233,10 +1233,10 @@ export const StudentDataIssuesPage: React.FC = () => {
 
                     {/* Metadata Strip: Handle, URL Status & Sync Time */}
                     <div className="px-2.5 py-1.5 rounded-xl bg-slate-50/90 dark:bg-white/[0.03] border border-slate-200/70 dark:border-white/5 flex items-center justify-between gap-2 text-[11px] font-mono">
-                      <div className="min-w-0 truncate flex items-center gap-1.5">
+                      <div className="min-w-0 flex flex-wrap items-center gap-1.5">
                         <span className="text-slate-400 text-[10px] font-bold">Handle:</span>
                         {student.username ? (
-                          <span className="font-bold text-sky-600 dark:text-sky-400 truncate bg-sky-500/10 dark:bg-sky-500/15 px-1.5 py-0.5 rounded border border-sky-400/25">
+                          <span className="font-bold text-sky-600 dark:text-sky-400 break-all bg-sky-500/10 dark:bg-sky-500/15 px-1.5 py-0.5 rounded border border-sky-400/25">
                             @{student.username}
                           </span>
                         ) : (
@@ -1285,7 +1285,7 @@ export const StudentDataIssuesPage: React.FC = () => {
                             <AlertCircle className="w-2.5 h-2.5 text-amber-500" />
                             ACTION
                           </span>
-                          <span className="font-medium text-slate-600 dark:text-slate-300 truncate">
+                          <span className="font-medium text-slate-600 dark:text-slate-300 break-words leading-snug">
                             {student.recommended_action}
                           </span>
                         </div>
@@ -1668,7 +1668,7 @@ export const StudentDataIssuesPage: React.FC = () => {
                 <div className="flex items-center space-x-2">
                   <input
                     type="text"
-                    placeholder="e.g. johndoe or https://leetcode.com/u/johndoe/"
+                    placeholder="johndoe or profile URL"
                     value={newUsernameInput}
                     onChange={(e) => { setNewUsernameInput(e.target.value); setVerifyResult(null); }}
                     className="flex-1 px-3.5 py-2.5 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white font-mono placeholder-slate-400 dark:placeholder-slate-500 focus:ring-2 focus:ring-brand-500 outline-none"
@@ -1790,7 +1790,7 @@ export const StudentDataIssuesPage: React.FC = () => {
                   <label className="text-xs font-bold text-slate-700 dark:text-slate-300">Preset View Name:</label>
                   <input
                     type="text"
-                    placeholder="e.g. III Year Cyber Security Sync Failures"
+                    placeholder="e.g. III Year Cyber Issues"
                     value={newViewName}
                     onChange={(e) => setNewViewName(e.target.value)}
                     className="w-full px-3.5 py-2.5 bg-white dark:bg-navy-900 border border-slate-300 dark:border-navy-700 rounded-xl text-xs text-slate-900 dark:text-white font-bold placeholder-slate-400 focus:ring-2 focus:ring-brand-500"

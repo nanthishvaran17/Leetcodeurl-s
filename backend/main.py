@@ -12,6 +12,7 @@ if hasattr(time, "tzset"):
 import base64
 import json
 import asyncio
+import inspect
 import secrets
 import string
 from functools import lru_cache
@@ -270,12 +271,18 @@ async def lifespan(app: FastAPI):
     logger.info("[SHUTDOWN] Graceful shutdown complete.")
 
 
+_fastapi_kwargs = {}
+if "telemetry" in inspect.signature(FastAPI.__init__).parameters:
+    # Guard against opentelemetry-api>=1.46.0 breaking FastAPI's _logs.get_logger call
+    _fastapi_kwargs["telemetry"] = {"logs": False}
+
 app = FastAPI(
     title="College LeetCode Weekly Tracker API",
     description="Backend API for LeetCode weekly tracking, analytics, leaderboards, Excel/PDF reporting and notifications.",
     version="2.2.0",
     default_response_class=ORJSONResponse,
-    lifespan=lifespan
+    lifespan=lifespan,
+    **_fastapi_kwargs,
 )
 
 # Note: Primary GZipMiddleware and Security Headers are registered at line 974+
@@ -1044,6 +1051,7 @@ _NON_MUTATING_POST_PATHS = (
 )
 _DASHBOARD_CASCADE_PREFIXES = (
     "/api/students",
+    "/api/intelligence",
     "/api/sync",
     "/api/contests",
     "/api/sessions",

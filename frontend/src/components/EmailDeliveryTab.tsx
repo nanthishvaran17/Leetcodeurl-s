@@ -1479,7 +1479,7 @@ export const EmailDeliveryTab: React.FC<{ defaultSection?: 'manual' | 'automated
                     type="text"
                     value={recipientSearchQuery}
                     onChange={(e) => setRecipientSearchQuery(e.target.value)}
-                    placeholder="Filter recipients by name, email, role, or department..."
+                    placeholder="Filter by name, email, dept..."
                     className="w-full !pl-10 pr-4 py-3 min-h-[44px] bg-white dark:bg-[#0a1120] border border-slate-200 dark:border-white/10 rounded-xl text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 font-medium transition-all"
                     style={{ paddingLeft: '2.6rem' }}
                   />
@@ -1876,7 +1876,7 @@ export const EmailDeliveryTab: React.FC<{ defaultSection?: 'manual' | 'automated
                 onChange={(e) => setLogSearchQuery(e.target.value)}
                 autoComplete="off"
                 spellCheck={false}
-                placeholder="Search recipient, subject, or message ID..."
+                placeholder="Search recipient, subject..."
                 className="w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 rounded-2xl text-xs font-medium text-slate-900 dark:text-white text-left"
               />
               <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 z-10 text-slate-500 dark:text-slate-400">
