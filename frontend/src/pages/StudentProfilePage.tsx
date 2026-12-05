@@ -396,56 +396,71 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ student,
     { name: 'Hard', value: hard, color: '#EF4444' },
   ];
 
+  const headerRegNo = detail?.reg_no || student?.reg_no;
+  const headerDeptCode =
+    formatDepartmentCode(detail?.department?.code || detail?.department?.name || student?.department?.code || student?.department || student?.dept) ||
+    deriveDepartmentFromRegNo(headerRegNo) ||
+    (detail?.department?.code || student?.department?.code || student?.dept || 'DEPT');
+  const headerYearText = `${deriveYearLevelFromRegNo(headerRegNo, detail?.year_level || student?.year_level || student?.year)} Year`;
+
+  const identityBadges = (
+    <>
+      {headerRegNo && (
+        <span className="px-2 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-400/35 text-emerald-200 font-mono text-[10px] font-bold shrink-0">
+          {headerRegNo}
+        </span>
+      )}
+      <span className="px-2 py-0.5 rounded-md bg-indigo-500/20 border border-indigo-400/35 text-indigo-200 text-[10px] font-bold whitespace-nowrap shrink-0">
+        {headerDeptCode}
+      </span>
+      <span className="px-2 py-0.5 rounded-md bg-white/[0.12] border border-white/15 text-slate-100 text-[10px] font-bold whitespace-nowrap shrink-0">
+        {headerYearText}
+      </span>
+    </>
+  );
+
   return (
-    <div className="h-full flex flex-col overflow-hidden bg-white dark:bg-navy-950 rounded-2xl sm:rounded-3xl isolate">
+    <div className="h-full min-h-0 flex-1 flex flex-col overflow-hidden bg-white dark:bg-navy-950 rounded-none sm:rounded-3xl isolate">
       
       {/* Header Bar — Sleek 2026 Mobile App Header */}
-      <div className="relative px-3 py-2.5 sm:p-4 md:p-5 bg-gradient-to-br from-[#0a0f1d] via-[#0f172a] to-[#070b14] text-white flex items-center justify-between gap-2 sm:gap-4 border-b border-white/[0.08] shrink-0 shadow-xl overflow-hidden">
+      <div className="relative px-3.5 py-3 sm:p-4 md:p-5 bg-gradient-to-br from-[#0a0f1d] via-[#0f172a] to-[#070b14] text-white border-b border-white/[0.08] shrink-0 shadow-xl overflow-hidden">
         {/* Ambient Radial Mesh Glow */}
         <div className="absolute inset-0 overflow-hidden pointer-events-none">
           <div className="absolute top-0 right-1/4 -mt-16 w-80 h-80 rounded-full bg-brand-500/15 blur-3xl" />
           <div className="absolute bottom-0 right-0 -mb-16 w-64 h-64 rounded-full bg-indigo-500/10 blur-3xl" />
         </div>
 
-        {/* Left: Back (Desktop) + Student Avatar & Identity */}
-        <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0 flex-1 relative z-10">
-          <button
-            type="button"
-            onClick={() => onBack()}
-            className="hidden sm:flex min-h-[40px] px-3.5 py-2 rounded-xl bg-white/[0.08] hover:bg-white/[0.16] active:bg-white/[0.05] text-white border border-white/10 transition-all cursor-pointer items-center justify-center space-x-1.5 text-xs font-bold shadow-md active:scale-95 shrink-0 backdrop-blur-md touch-manipulation"
-            title="Back"
-          >
-            <ArrowLeft className="w-4 h-4 text-white shrink-0" />
-            <span className="font-bold text-white">Back</span>
-          </button>
-          
-          {/* Student Avatar */}
-          <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-indigo-500 via-brand-600 to-purple-600 text-white font-black text-sm sm:text-base flex items-center justify-center shadow-lg shadow-indigo-600/25 shrink-0 border border-white/20 font-display">
-            {(detail?.name || student?.name || 'S').charAt(0).toUpperCase()}
-          </div>
+        <div className="relative z-10 flex items-center justify-between gap-2 sm:gap-4">
+          {/* Left: Back (Desktop) + Student Avatar & Identity */}
+          <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0 flex-1">
+            <button
+              type="button"
+              onClick={() => onBack()}
+              className="hidden sm:flex min-h-[40px] px-3.5 py-2 rounded-xl bg-white/[0.08] hover:bg-white/[0.16] active:bg-white/[0.05] text-white border border-white/10 transition-all cursor-pointer items-center justify-center space-x-1.5 text-xs font-bold shadow-md active:scale-95 shrink-0 backdrop-blur-md touch-manipulation"
+              title="Back"
+            >
+              <ArrowLeft className="w-4 h-4 text-white shrink-0" />
+              <span className="font-bold text-white">Back</span>
+            </button>
+            
+            {/* Student Avatar */}
+            <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-indigo-500 via-brand-600 to-purple-600 text-white font-black text-sm sm:text-base flex items-center justify-center shadow-lg shadow-indigo-600/25 shrink-0 border border-white/20 font-display">
+              {(detail?.name || student?.name || 'S').charAt(0).toUpperCase()}
+            </div>
 
-          <div className="flex-1 min-w-0">
-            <h2 className="text-[14px] sm:text-lg md:text-xl font-black text-white font-display tracking-tight leading-tight truncate">
-              {detail?.name || student?.name || student?.student_name || "Unknown Student"}
-            </h2>
-            <div className="flex items-center gap-1 sm:gap-1.5 mt-1 overflow-x-auto no-scrollbar">
-              <span className="px-1.5 sm:px-2 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-400/35 text-emerald-200 font-mono text-[9.5px] sm:text-[10px] font-bold shrink-0">
-                {detail?.reg_no || student?.reg_no}
-              </span>
-              <span className="px-1.5 sm:px-2 py-0.5 rounded-md bg-indigo-500/20 border border-indigo-400/35 text-indigo-200 text-[9.5px] sm:text-[10px] font-bold whitespace-nowrap shrink-0">
-                {formatDepartmentCode(detail?.department?.code || detail?.department?.name || student?.department?.code || student?.department || student?.dept) ||
-                  deriveDepartmentFromRegNo(detail?.reg_no || student?.reg_no) ||
-                  (detail?.department?.code || student?.department?.code || student?.dept || 'DEPT')}
-              </span>
-              <span className="px-1.5 sm:px-2 py-0.5 rounded-md bg-white/[0.12] border border-white/15 text-slate-100 text-[9.5px] sm:text-[10px] font-bold whitespace-nowrap shrink-0">
-                {deriveYearLevelFromRegNo(detail?.reg_no || student?.reg_no, detail?.year_level || student?.year_level || student?.year)} Year
-              </span>
+            <div className="flex-1 min-w-0">
+              <h2 className="text-[15px] sm:text-lg md:text-xl font-black text-white font-display tracking-tight leading-tight truncate">
+                {detail?.name || student?.name || student?.student_name || "Unknown Student"}
+              </h2>
+              {/* Desktop inline pills */}
+              <div className="hidden sm:flex items-center flex-wrap gap-1.5 mt-1">
+                {identityBadges}
+              </div>
             </div>
           </div>
-        </div>
 
-        {/* Right: Action Buttons Group */}
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 relative z-20">
+          {/* Right: Action Buttons Group */}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 relative z-20">
           {/* SYNC LIVE (High-frequency primary action) */}
           <button
             type="button"
@@ -543,6 +558,12 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ student,
           >
             <X className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
           </button>
+          </div>
+        </div>
+
+        {/* Mobile Full-Width Identity Pills — ensures RegNo, Dept, and Year never clip */}
+        <div className="relative z-10 flex sm:hidden flex-wrap items-center gap-1.5 mt-2.5 pt-2 border-t border-white/[0.08]">
+          {identityBadges}
         </div>
 
           {/* Portaled Bottom Sheet — renders outside clipping overflow-hidden header */}
@@ -674,7 +695,7 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ student,
                 onClick={() => startTransition(() => setActiveTab(tab.id as TabId))}
                 className={`flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 px-1 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[10px] sm:text-xs font-extrabold transition-all outline-none text-center cursor-pointer min-w-0 min-h-[42px] sm:min-h-[38px] touch-manipulation active:scale-95 select-none ${
                   isActive
-                    ? 'bg-white dark:bg-indigo-600 text-indigo-700 dark:text-white shadow-[0_2px_8px_-2px_rgba(79,70,229,0.22)] ring-1 ring-slate-900/[0.05] dark:ring-white/10'
+                    ? 'bg-white dark:bg-indigo-600 text-indigo-700 dark:text-white shadow-[0_2px_8px_-2px_rgba(79,70,229,0.22)] dark:shadow-[0_2px_12px_-2px_rgba(99,102,241,0.45)] ring-1 ring-slate-900/[0.05] dark:ring-indigo-400/50'
                     : 'text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white hover:bg-white/60 dark:hover:bg-white/[0.06]'
                 }`}
               >

@@ -174,6 +174,7 @@ export function warmupPriorityRoutes(userRole?: string): void {
     'students',
     'weekly-contest',
     'departments',
+    'account-settings',
     ...(isStaffOrFaculty ? ['staff-dashboard'] : []),
     'hod-command-center',
     'faculty-action-center',
@@ -185,6 +186,7 @@ export function warmupPriorityRoutes(userRole?: string): void {
     'hr-candidate-finder',
     'messages',
     'system-health',
+    'settings',
     'public'
   ];
   const priorityDataRoutes = [

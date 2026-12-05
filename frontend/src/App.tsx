@@ -1,5 +1,5 @@
 // million-ignore
-import React, { useState, useEffect, lazy, Suspense, useCallback, useMemo, useRef, startTransition } from 'react';
+import React, { useState, useEffect, lazy, Suspense, useCallback, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { App as CapacitorApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
@@ -26,7 +26,7 @@ import { PullToRefresh } from './components/PullToRefresh';
 import { SwipeHandle } from './components/SwipeHandle';
 import { triggerHaptic } from './utils/haptics';
 import { OfflineIndicatorBanner } from './components/OfflineIndicatorBanner';
-import { warmupPriorityRoutes } from './utils/pagePrefetch';
+import { warmupPriorityRoutes, prefetchRoute } from './utils/pagePrefetch';
 import { AnimatedAppSplashScreen } from './components/AnimatedAppSplashScreen';
 import { useEscapeKey } from './hooks/useEscapeKey';
 import { ExitAppConfirmModal, ExitBackHintToast } from './components/ExitAppConfirmModal';
@@ -266,8 +266,7 @@ const MainAppContent: React.FC = () => {
 
   useEffect(() => {
     setIsNavigating(true);
-    forceUnlockScroll();
-    const timer = setTimeout(() => setIsNavigating(false), 350);
+    const timer = setTimeout(() => setIsNavigating(false), 260);
     return () => clearTimeout(timer);
   }, [activeTab]);
   const [selectedStudent, setSelectedStudent] = useState<StudentData | null>(null);
@@ -489,9 +488,7 @@ const MainAppContent: React.FC = () => {
             setActiveTab('dev-studio');
             return;
           }
-          startTransition(() => {
-            setActiveTab(tab);
-          });
+          setActiveTab(tab);
         }
       } else if (isAdminPortal) {
         setActiveTab('dev-studio');
@@ -957,9 +954,9 @@ const MainAppContent: React.FC = () => {
     if (tab !== 'profile' && selectedStudent) {
       setSelectedStudent(null);
     }
-    startTransition(() => {
-      setActiveTab(tab);
-    });
+    // Warm target route chunk immediately on navigation intent so lazy Suspense resolves fast
+    prefetchRoute(tab);
+    setActiveTab(tab);
     try {
       if (window.history && window.history.replaceState) {
         window.history.replaceState(null, '', `#/${tab}`);
@@ -1569,11 +1566,12 @@ const MainAppContent: React.FC = () => {
                 role="dialog"
                 aria-modal="true"
                 aria-label={`Student profile for ${selectedStudent.name}`}
-                className="w-full max-w-6xl rounded-t-[28px] sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden h-[96dvh] sm:h-[88vh] max-h-[96dvh] sm:max-h-[88vh] text-slate-900 dark:text-slate-100 animate-modal-content isolate bg-[#0a0f1d] dark:bg-navy-950 border-t sm:border border-slate-800/80 dark:border-white/10"
+                className="w-full max-w-6xl rounded-t-[24px] sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden h-[94dvh] sm:h-[88vh] max-h-[94dvh] sm:max-h-[88vh] text-slate-900 dark:text-slate-100 animate-modal-content isolate bg-[#0a0f1d] dark:bg-navy-950 border-t sm:border border-slate-800/80 dark:border-white/10"
               >
                 <SwipeHandle onClose={() => setSelectedStudent(null)} className="pt-2.5 pb-1 block sm:hidden shrink-0 bg-[#0a0f1d]" pillClassName="bg-white/30 hover:bg-white/50" />
                 <Suspense fallback={<StudentProfileSkeleton studentName={selectedStudent.name} />}>
                   <PullToRefresh
+                    fitParent
                     onRefresh={async () => {
                       clearApiCache();
                       window.dispatchEvent(new CustomEvent('pull_to_refresh'));

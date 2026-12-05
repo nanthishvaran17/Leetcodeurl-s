@@ -1773,16 +1773,33 @@ export const FacultyActionCenter: React.FC = () => {
   return (
     <div className="w-full max-w-full min-w-0 overflow-x-hidden space-y-3 sm:space-y-5 pb-36 sm:pb-16 animate-fade-in font-sans">
       {/* Executive Header Banner */}
-      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl p-5 sm:p-7 md:p-8 shadow-2xl border border-indigo-500/30 bg-gradient-to-br from-[#070a14] via-[#0d1424] to-[#121128] text-white flex flex-col justify-center">
+      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl p-4 sm:p-7 md:p-8 shadow-2xl border border-indigo-500/30 bg-gradient-to-br from-[#070a14] via-[#0d1424] to-[#121128] text-white flex flex-col justify-center">
         <div className="absolute top-0 right-0 w-80 h-80 bg-brand-500/15 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute bottom-0 left-1/4 w-52 h-52 bg-indigo-500/15 rounded-full blur-3xl pointer-events-none" />
 
-        <div className="relative z-10 flex items-start sm:items-center justify-between gap-3 sm:gap-6">
-          <div className="space-y-1.5 sm:space-y-2.5 max-w-2xl flex-1 min-w-0">
-            <div className="inline-flex items-center space-x-1.5 px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full bg-brand-500/20 border border-brand-400/30 text-brand-300 text-[10px] sm:text-xs font-black uppercase tracking-wide">
-              <span>Faculty Intervention Hub</span>
+        <div className="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-6">
+          <div className="space-y-1.5 sm:space-y-2.5 w-full sm:max-w-2xl flex-1 min-w-0">
+            <div className="flex items-center justify-between gap-2">
+              <div className="inline-flex items-center space-x-1.5 px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full bg-brand-500/20 border border-brand-400/30 text-brand-300 text-[10px] sm:text-xs font-black uppercase tracking-wide shrink-0">
+                <span>Faculty Intervention Hub</span>
+              </div>
+
+              {/* Mobile Compact Sync Control on top row so H1 spans full width */}
+              <button
+                type="button"
+                onClick={handleSync}
+                disabled={syncing}
+                title="Resync live student signals and refresh queue"
+                className="sm:hidden group inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 active:bg-white/20 border border-white/15 hover:border-white/30 backdrop-blur-md text-white text-xs font-bold transition-all duration-200 cursor-pointer disabled:opacity-50 shadow-sm active:scale-95 touch-manipulation shrink-0"
+              >
+                <RefreshCw size={13} className={`text-amber-300 transition-transform duration-500 ${syncing ? 'animate-spin' : 'group-hover:rotate-180'}`} />
+                <span className="font-semibold tracking-wide">
+                  {syncing ? 'Syncing...' : 'Sync'}
+                </span>
+              </button>
             </div>
-            <h1 className="text-2xl sm:text-3xl md:text-4xl font-black tracking-tight leading-tight text-white drop-shadow-sm">
+
+            <h1 className="text-[clamp(1.32rem,6vw,1.65rem)] sm:text-3xl md:text-4xl font-black tracking-tight leading-tight text-white drop-shadow-sm whitespace-nowrap">
               <span className="text-white">Faculty </span>
               <span className="bg-clip-text text-transparent bg-gradient-to-r from-rose-400 via-amber-300 to-brand-300">Action Center</span>
             </h1>
@@ -1801,14 +1818,14 @@ export const FacultyActionCenter: React.FC = () => {
             )}
           </div>
 
-          {/* Frosted Glass Sync Control */}
-          <div className="shrink-0">
+          {/* Desktop/Tablet Frosted Glass Sync Control */}
+          <div className="hidden sm:block shrink-0">
             <button
               type="button"
               onClick={handleSync}
               disabled={syncing}
               title="Resync live student signals and refresh queue"
-              className="group inline-flex items-center gap-1.5 sm:gap-2 px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-xl sm:rounded-2xl bg-white/10 hover:bg-white/15 active:bg-white/20 border border-white/15 hover:border-white/30 backdrop-blur-md text-white text-xs sm:text-sm font-bold transition-all duration-200 cursor-pointer disabled:opacity-50 shadow-sm active:scale-95 touch-manipulation"
+              className="group inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-white/10 hover:bg-white/15 active:bg-white/20 border border-white/15 hover:border-white/30 backdrop-blur-md text-white text-sm font-bold transition-all duration-200 cursor-pointer disabled:opacity-50 shadow-sm active:scale-95 touch-manipulation"
             >
               <RefreshCw size={14} className={`text-amber-300 transition-transform duration-500 ${syncing ? 'animate-spin' : 'group-hover:rotate-180'}`} />
               <span className="font-semibold tracking-wide">

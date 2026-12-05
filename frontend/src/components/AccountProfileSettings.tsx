@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { motion, AnimatePresence } from 'framer-motion';
 import {
   User, Mail, Phone, Calendar, KeyRound, Shield, CheckCircle,
   Camera, Trash2, Save, Loader2, Eye, EyeOff, Building2,
@@ -755,6 +754,25 @@ const DeleteAccountPanel: React.FC<{ notify: any }> = ({ notify }) => {
   );
 };
 
+const LiveTimeClock: React.FC<{ timeZonePref: string }> = React.memo(({ timeZonePref }) => {
+  const [clock, setClock] = useState<string>(() =>
+    formatTimeInUserTimeZone(new Date(), { hour: '2-digit', minute: '2-digit', hour12: true }, 'en-US', false, timeZonePref)
+  );
+
+  useEffect(() => {
+    const updateClock = () => {
+      setClock(
+        formatTimeInUserTimeZone(new Date(), { hour: '2-digit', minute: '2-digit', hour12: true }, 'en-US', false, timeZonePref)
+      );
+    };
+    updateClock();
+    const timer = setInterval(updateClock, 15000);
+    return () => clearInterval(timer);
+  }, [timeZonePref]);
+
+  return <>{clock}</>;
+});
+
 export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
   useEscapeKey(onBack, Boolean(onBack));
   const { user, logout } = useAuth();
@@ -775,24 +793,38 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
 
   // Master Tabs: 'menu' (Default Native Hub matching mockup) + 5 Primary Categories + Specialized Modules
   const [activeTab, setActiveTab] = useState<'menu' | 'profile' | 'security' | 'privacy' | 'notifications' | 'preferences' | 'id_card' | 'mentorship' | 'help'>('menu');
+  const [isDesktopViewport, setIsDesktopViewport] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
+  );
 
-  // Auto-hide MobileBottomNav on mobile when entering settings details (subpages), restore on menu or unmount
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const sync = () => setIsDesktopViewport(mq.matches);
+    sync();
+    if (mq.addEventListener) {
+      mq.addEventListener('change', sync);
+      return () => mq.removeEventListener('change', sync);
+    }
+    mq.addListener(sync);
+    return () => mq.removeListener(sync);
+  }, []);
+
+  // Auto-hide MobileBottomNav on mobile only when entering/leaving settings subpages (prevents double DOM thrash on tab switch)
+  const isMobileSubpage = !isDesktopViewport && activeTab !== 'menu';
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const isMobileView = window.innerWidth < 1024;
-    if (isMobileView && activeTab !== 'menu') {
+    if (isMobileSubpage) {
       document.body.classList.add('hide-mobile-bottom-nav');
       window.dispatchEvent(new CustomEvent('hide_mobile_bottom_nav'));
-    } else {
-      document.body.classList.remove('hide-mobile-bottom-nav');
-      window.dispatchEvent(new CustomEvent('show_mobile_bottom_nav'));
+      return () => {
+        document.body.classList.remove('hide-mobile-bottom-nav');
+        window.dispatchEvent(new CustomEvent('show_mobile_bottom_nav'));
+      };
     }
-
-    return () => {
-      document.body.classList.remove('hide-mobile-bottom-nav');
-      window.dispatchEvent(new CustomEvent('show_mobile_bottom_nav'));
-    };
-  }, [activeTab]);
+    document.body.classList.remove('hide-mobile-bottom-nav');
+    window.dispatchEvent(new CustomEvent('show_mobile_bottom_nav'));
+  }, [isMobileSubpage]);
   const effectiveTab = activeTab === 'menu' ? 'profile' : activeTab;
   const [showHelpModal, setShowHelpModal] = useState<boolean>(false);
   const [showLogoutConfirmModal, setShowLogoutConfirmModal] = useState<boolean>(false);
@@ -803,9 +835,6 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
   const [isTimezoneDropdownOpen, setIsTimezoneDropdownOpen] = useState<boolean>(false);
   const [timezoneSearchQuery, setTimezoneSearchQuery] = useState<string>('');
   const [isSavingTimezone, setIsSavingTimezone] = useState<boolean>(false);
-  const [liveTimezoneClock, setLiveTimezoneClock] = useState<string>(() =>
-    formatTimeInUserTimeZone(new Date(), { hour: '2-digit', minute: '2-digit', hour12: true }, 'en-US')
-  );
 
   const [selectedNotificationTone, setSelectedNotificationTone] = useState<string>(() => {
     try {
@@ -883,16 +912,7 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
     }
   }, [user]);
 
-  useEffect(() => {
-    const updateClock = () => {
-      setLiveTimezoneClock(
-        formatTimeInUserTimeZone(new Date(), { hour: '2-digit', minute: '2-digit', hour12: true }, 'en-US', false, userTimeZonePref)
-      );
-    };
-    updateClock();
-    const timer = setInterval(updateClock, 15000);
-    return () => clearInterval(timer);
-  }, [userTimeZonePref]);
+  // Clock state isolated in <LiveTimeClock /> so 15s tick never re-renders AccountProfileSettings
 
   useEffect(() => {
     if (!isTimezoneDropdownOpen) return;
@@ -1574,8 +1594,12 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
     }
   }, []);
 
-  // Fetch updated profile info on mount
+  const securityLoadedForUserRef = useRef<string>('');
+  const userSyncKey = String(user?.id || (user as any)?.uid || user?.username || user?.email || '');
+
+  // Fetch updated profile info once per signed-in identity
   useEffect(() => {
+    if (!userSyncKey) return;
     const fetchMe = async () => {
       try {
         const res = await api.get('/auth/me');
@@ -1668,9 +1692,9 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
       }
     };
     fetchMe();
-  }, [user]);
+  }, [userSyncKey]);
 
-  // Fetch Mentees (Only executed for staff/faculty mentors)
+  // Fetch Mentees (Only executed for staff/faculty mentors when Mentorship tab is opened or on desktop idle)
   useEffect(() => {
     const fetchMentees = async () => {
       setMenteesLoading(true);
@@ -1685,10 +1709,10 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
         setMenteesLoading(false);
       }
     };
-    if (user && isStaffMentor) {
+    if (userSyncKey && isStaffMentor) {
       fetchMentees();
     }
-  }, [user, isStaffMentor]);
+  }, [userSyncKey, isStaffMentor]);
 
   const fetchSessions = async () => {
     setSessionsLoading(true);
@@ -1715,15 +1739,30 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
     }
   };
 
+  // Fetch active sessions & login history eagerly only on Security tab, otherwise gently after initial render
   useEffect(() => {
-    if (user) {
+    if (!userSyncKey) return;
+    if (securityLoadedForUserRef.current === userSyncKey) return;
+
+    if (effectiveTab === 'security') {
+      securityLoadedForUserRef.current = userSyncKey;
       fetchSessions();
       fetchLoginHistory();
+      return;
     }
-  }, [user]);
 
-  // Load notification preferences from server on mount
+    const timer = window.setTimeout(() => {
+      if (securityLoadedForUserRef.current === userSyncKey) return;
+      securityLoadedForUserRef.current = userSyncKey;
+      fetchSessions();
+      fetchLoginHistory();
+    }, 650);
+    return () => window.clearTimeout(timer);
+  }, [userSyncKey, effectiveTab]);
+
+  // Load notification preferences from server gently without blocking initial mount frame
   useEffect(() => {
+    if (!userSyncKey) return;
     const fetchPrefs = async () => {
       try {
         const res = await api.get('/notifications/preferences');
@@ -1746,10 +1785,9 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
         // Fall back to local preferences gracefully
       }
     };
-    if (user) {
-      fetchPrefs();
-    }
-  }, [user]);
+    const timer = window.setTimeout(fetchPrefs, 250);
+    return () => window.clearTimeout(timer);
+  }, [userSyncKey]);
 
   // Listen for native Pull-to-Refresh events to refresh profile, mentees, and sessions
   useEffect(() => {
@@ -4003,7 +4041,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
       {/* ========================================================================= */}
       {/* 1. MASTER SETTINGS HUB (Mockup "After: New Professional UI") - MOBILE ONLY */}
       {/* ========================================================================= */}
-      {activeTab === 'menu' && (
+      {!isDesktopViewport && activeTab === 'menu' && (
         <div className="lg:hidden space-y-4 w-full max-w-2xl mx-auto animate-fade-in pb-44 sm:pb-28">
           {/* Header Bar: Left arrow, Settings, Subtitle */}
           <div className="flex items-center gap-3 pt-1 pb-1">
@@ -4369,7 +4407,8 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
       {/* ========================================================================= */}
       {/* 2. RESPONSIVE SETTINGS WORKSPACE (Mobile Subview + Desktop 2-Column Hub) */}
       {/* ========================================================================= */}
-      <div className={`${activeTab === 'menu' ? 'hidden lg:block' : 'block'} w-full`}>
+      {(isDesktopViewport || activeTab !== 'menu') && (
+      <div className="w-full">
         {/* DESKTOP CONTAINER: Aligns Top Header and 2-Column Body to the exact same width with zero clipping */}
         <div className="w-full max-w-[1360px] mx-auto px-0 sm:px-6 lg:px-8">
 
@@ -4377,17 +4416,15 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
           <div className="hidden lg:flex items-center justify-between pb-5 mb-6 border-b border-slate-200/90 dark:border-navy-800/80">
             <div className="flex items-center gap-4">
               {onBack && (
-                <motion.button
-                  whileHover={{ scale: 1.02, x: -2 }}
-                  whileTap={{ scale: 0.98 }}
+                <button
                   type="button"
                   onClick={onBack}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-black bg-white dark:bg-navy-900 text-slate-800 dark:text-slate-200 border border-slate-200/90 dark:border-navy-700 shadow-xs hover:shadow transition-all cursor-pointer"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-black bg-white dark:bg-navy-900 text-slate-800 dark:text-slate-200 border border-slate-200/90 dark:border-navy-700 shadow-xs hover:shadow hover:-translate-x-0.5 active:scale-[0.98] transition-all cursor-pointer"
                   title="Back to Dashboard"
                 >
                   <ArrowLeft className="w-4 h-4 stroke-[2.5] text-brand-600 dark:text-brand-400" />
                   <span>Dashboard</span>
-                </motion.button>
+                </button>
               )}
               <div>
                 <div className="flex items-center gap-2.5">
@@ -4407,26 +4444,22 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
 
             {/* Quick Desktop Actions (Export Backup, Restore) */}
             <div className="flex items-center gap-2.5">
-              <motion.button
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
+              <button
                 type="button"
                 onClick={() => setShowExportModal(true)}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-black border border-slate-200 dark:border-navy-700 bg-white dark:bg-navy-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-navy-800 transition-all cursor-pointer shadow-xs"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-black border border-slate-200 dark:border-navy-700 bg-white dark:bg-navy-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-navy-800 active:scale-[0.98] transition-all cursor-pointer shadow-xs"
               >
                 <Download className="w-3.5 h-3.5 text-emerald-600" />
                 <span>Export Backup</span>
-              </motion.button>
-              <motion.button
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
+              </button>
+              <button
                 type="button"
                 onClick={() => setShowRestoreModal(true)}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-black border border-slate-200 dark:border-navy-700 bg-white dark:bg-navy-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-navy-800 transition-all cursor-pointer shadow-xs"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-black border border-slate-200 dark:border-navy-700 bg-white dark:bg-navy-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-navy-800 active:scale-[0.98] transition-all cursor-pointer shadow-xs"
               >
                 <UploadCloud className="w-3.5 h-3.5 text-indigo-600" />
                 <span>Restore Data</span>
-              </motion.button>
+              </button>
             </div>
           </div>
 
@@ -4522,13 +4555,11 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                   const isActive = effectiveTab === item.id;
                   const Icon = item.icon;
                   return (
-                    <motion.button
+                    <button
                       key={item.id}
-                      whileHover={{ x: 2 }}
-                      whileTap={{ scale: 0.98 }}
                       type="button"
                       onClick={() => setActiveTab(item.id as any)}
-                      className={`w-full flex items-center justify-between p-3 rounded-2xl transition-all text-left cursor-pointer group select-none ${isActive
+                      className={`w-full flex items-center justify-between p-3 rounded-2xl transition-colors transition-transform duration-150 hover:translate-x-0.5 active:scale-[0.98] text-left cursor-pointer group select-none ${isActive
                         ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-sm font-black'
                         : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-navy-800/60 font-bold'
                         }`}
@@ -4558,17 +4589,15 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                         </div>
                       </div>
                       <ChevronRight className={`w-4 h-4 shrink-0 transition-transform ${isActive ? 'translate-x-0.5 text-white dark:text-slate-900' : 'text-slate-400 group-hover:translate-x-0.5'}`} />
-                    </motion.button>
+                    </button>
                   );
                 })}
 
                 <div className="pt-1 border-t border-slate-100 dark:border-navy-800">
-                  <motion.button
-                    whileHover={{ x: 2 }}
-                    whileTap={{ scale: 0.98 }}
+                  <button
                     type="button"
                     onClick={() => setShowLogoutConfirmModal(true)}
-                    className="w-full flex items-center justify-between p-3 rounded-2xl hover:bg-rose-50 dark:hover:bg-rose-950/30 text-rose-600 dark:text-rose-400 transition-colors text-left cursor-pointer group"
+                    className="w-full flex items-center justify-between p-3 rounded-2xl hover:bg-rose-50 dark:hover:bg-rose-950/30 text-rose-600 dark:text-rose-400 transition-colors transition-transform duration-150 hover:translate-x-0.5 active:scale-[0.98] text-left cursor-pointer group"
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <div className="w-9 h-9 rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0 border border-rose-200/60 dark:border-rose-900/60">
@@ -4580,7 +4609,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                       </div>
                     </div>
                     <ChevronRight className="w-4 h-4 text-rose-400 group-hover:translate-x-0.5 transition-transform shrink-0" />
-                  </motion.button>
+                  </button>
                 </div>
               </div>
 
@@ -6773,7 +6802,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                               Nandha LeetCode Tracker
                             </h3>
                             <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                              v4.6.8 • Live
+                              v4.6.9 • Live
                             </span>
                           </div>
                           <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
@@ -6806,7 +6835,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                               {getTimeZoneBadgeText(userTimeZonePref)}
                             </span>
                             <span className="hidden md:inline-flex items-center px-1.5 py-0.5 rounded-md bg-white dark:bg-navy-900 border border-slate-200/80 dark:border-navy-700 text-[10px] font-mono font-bold text-brand-600 dark:text-brand-400 shrink-0">
-                              {liveTimezoneClock}
+                              <LiveTimeClock timeZonePref={userTimeZonePref} />
                             </span>
                           </div>
                           <ChevronDown className={`w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform duration-200 ${isTimezoneDropdownOpen ? 'rotate-180 text-brand-500' : ''}`} />
@@ -6820,7 +6849,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                                   Select Timezone
                                 </p>
                                 <p className="text-[10px] font-mono text-slate-500 dark:text-slate-400 truncate">
-                                  Now: {liveTimezoneClock} ({getTimeZoneOffsetLabel(userTimeZonePref)})
+                                  Now: <LiveTimeClock timeZonePref={userTimeZonePref} /> ({getTimeZoneOffsetLabel(userTimeZonePref)})
                                 </p>
                               </div>
                               {userTimeZonePref !== 'Asia/Kolkata' && (
@@ -9111,7 +9140,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                   <>
                     {/* 1. Mobile Fixed Bottom Action Bar (Portaled directly to document.body so it is immune to parent transforms/scrolling in mobile APK/browser) */}
                     {activeTab !== 'menu' && typeof document !== 'undefined' && createPortal(
-                      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-[9999] bg-white/95 dark:bg-navy-950/95 backdrop-blur-2xl border-t border-slate-200/90 dark:border-navy-800 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_30px_rgba(0,0,0,0.15)] flex items-center justify-between gap-3 animate-fade-in">
+                      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-[9999] bg-white/95 dark:bg-navy-950/95 backdrop-blur-sm border-t border-slate-200/90 dark:border-navy-800 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_30px_rgba(0,0,0,0.15)] flex items-center justify-between gap-3 animate-fade-in">
                         <button
                           type="button"
                           onClick={handleResetForm}
@@ -9134,7 +9163,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                     )}
 
                     {/* 2. Desktop-only in-form bottom save banner */}
-                    <div className="hidden lg:flex sticky bottom-3 z-30 flex-col sm:flex-row items-stretch sm:items-center justify-between p-3.5 sm:p-4 bg-white/95 dark:bg-navy-900/95 backdrop-blur-xl rounded-2xl sm:rounded-3xl border border-slate-200/90 dark:border-navy-800 shadow-2xl shadow-slate-900/15 dark:shadow-black/50 gap-3">
+                    <div className="hidden lg:flex sticky bottom-3 z-30 flex-col sm:flex-row items-stretch sm:items-center justify-between p-3.5 sm:p-4 bg-white/95 dark:bg-navy-900/95 backdrop-blur-sm rounded-2xl sm:rounded-3xl border border-slate-200/90 dark:border-navy-800 shadow-2xl shadow-slate-900/15 dark:shadow-black/50 gap-3">
                       <div className="flex items-center gap-2.5 text-xs font-bold text-slate-600 dark:text-slate-300">
                         <span className="relative flex h-2.5 w-2.5 shrink-0">
                           <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
@@ -9170,6 +9199,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
           </div>
         </div>
       </div>
+      )}
       {/* MODAL: MENTEE PROFILE */}
       {selectedMentee && (
         <GlobalModalBackdrop isOpen={!!selectedMentee} onClose={() => setSelectedMentee(null)} className="flex items-center justify-center p-4">

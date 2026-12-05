@@ -7,8 +7,8 @@ android {
         applicationId "org.nandhaengg.leetcodesync"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 108
-        versionName "4.6.8"
+        versionCode 109
+        versionName "4.6.9"
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {

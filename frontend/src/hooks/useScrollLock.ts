@@ -43,6 +43,18 @@ export function applyLock() {
  */
 export function applyUnlock() {
   if (typeof document === 'undefined') return;
+  const isLocked =
+    document.body.classList.contains('global-scroll-lock') ||
+    document.documentElement.classList.contains('global-scroll-lock') ||
+    document.body.style.position === 'fixed' ||
+    document.body.style.overflow === 'hidden' ||
+    document.documentElement.style.overflow === 'hidden';
+
+  if (!isLocked) {
+    preservedScrollY = 0;
+    return;
+  }
+
   const previousTop = document.body.style.top;
 
   document.body.classList.remove('global-scroll-lock');
@@ -59,15 +71,6 @@ export function applyUnlock() {
   document.documentElement.style.removeProperty('overflow');
   document.documentElement.style.removeProperty('overflow-y');
 
-  document.body.style.position = '';
-  document.body.style.top = '';
-  document.body.style.left = '';
-  document.body.style.right = '';
-  document.body.style.width = '';
-  document.body.style.overflow = '';
-  document.documentElement.style.overflow = '';
-  document.body.style.touchAction = '';
-
   // Restore previous scroll position without abrupt jumping
   if (previousTop) {
     const scrollY = -parseInt(previousTop, 10);
@@ -77,6 +80,7 @@ export function applyUnlock() {
   } else if (preservedScrollY > 0) {
     window.scrollTo(0, preservedScrollY);
   }
+  preservedScrollY = 0;
 }
 
 /**

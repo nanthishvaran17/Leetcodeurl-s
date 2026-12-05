@@ -5,6 +5,7 @@ interface PullToRefreshProps {
   onRefresh?: () => Promise<void> | void;
   children: React.ReactNode;
   disabled?: boolean;
+  fitParent?: boolean;
 }
 
 const PULL_THRESHOLD = 64;
@@ -39,7 +40,8 @@ function isScrolledDown(target: EventTarget | null): boolean {
 export const PullToRefresh: React.FC<PullToRefreshProps> = ({
   onRefresh,
   children,
-  disabled = false
+  disabled = false,
+  fitParent = false
 }) => {
   const [pullDistance, setPullDistance] = useState<number>(0);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
@@ -50,6 +52,7 @@ export const PullToRefresh: React.FC<PullToRefreshProps> = ({
   const startXRef = useRef<number>(0);
   const isPullingRef = useRef<boolean>(false);
   const reachedThresholdRef = useRef<boolean>(false);
+  const lastRoundedPullRef = useRef<number>(0);
   const safetyTimeoutRef = useRef<any>(null);
   const touchMoveListenerRef = useRef<((e: TouchEvent) => void) | null>(null);
 
@@ -90,6 +93,7 @@ export const PullToRefresh: React.FC<PullToRefreshProps> = ({
       isPullingRef.current = false;
       reachedThresholdRef.current = false;
       setIsThresholdReached(false);
+      lastRoundedPullRef.current = 0;
       setPullDistance(0);
       detachTouchMove();
       return;
@@ -100,6 +104,7 @@ export const PullToRefresh: React.FC<PullToRefreshProps> = ({
       isPullingRef.current = false;
       reachedThresholdRef.current = false;
       setIsThresholdReached(false);
+      lastRoundedPullRef.current = 0;
       setPullDistance(0);
       detachTouchMove();
       return;
@@ -111,9 +116,13 @@ export const PullToRefresh: React.FC<PullToRefreshProps> = ({
         e.preventDefault();
       }
 
-      // Smooth rubberband dampening curve
+      // Smooth rubberband dampening curve (skip sub-pixel React re-renders)
       const damped = Math.min((deltaY - 8) * 0.44, MAX_PULL_DISTANCE);
-      setPullDistance(damped);
+      const roundedDamped = Math.round(damped);
+      if (roundedDamped !== lastRoundedPullRef.current) {
+        lastRoundedPullRef.current = roundedDamped;
+        setPullDistance(roundedDamped);
+      }
 
       if (damped >= PULL_THRESHOLD && !reachedThresholdRef.current) {
         reachedThresholdRef.current = true;
@@ -180,6 +189,7 @@ export const PullToRefresh: React.FC<PullToRefreshProps> = ({
       setIsRefreshing(false);
       setIsThresholdReached(false);
       setIsSuccess(false);
+      lastRoundedPullRef.current = 0;
       setPullDistance(0);
     }, 4500);
 
@@ -208,7 +218,8 @@ export const PullToRefresh: React.FC<PullToRefreshProps> = ({
         setIsRefreshing(false);
         setIsThresholdReached(false);
         setIsSuccess(false);
-        setPullDistance(0);
+        lastRoundedPullRef.current = 0;
+      setPullDistance(0);
       }, 150);
     }
   }, [onRefresh]);
@@ -224,6 +235,7 @@ export const PullToRefresh: React.FC<PullToRefreshProps> = ({
     if (shouldRefresh) {
       await executeRefresh();
     } else {
+      lastRoundedPullRef.current = 0;
       setPullDistance(0);
       setIsThresholdReached(false);
     }
@@ -239,6 +251,7 @@ export const PullToRefresh: React.FC<PullToRefreshProps> = ({
       isPullingRef.current = false;
       reachedThresholdRef.current = false;
       setIsThresholdReached(false);
+      lastRoundedPullRef.current = 0;
       setPullDistance(0);
       detachTouchMove();
     };
@@ -258,7 +271,7 @@ export const PullToRefresh: React.FC<PullToRefreshProps> = ({
   const rotation = Math.min((pullDistance / PULL_THRESHOLD) * 360, 360);
 
   return (
-    <div className="relative w-full max-w-full min-w-0 min-h-full flex-1 flex flex-col overflow-x-clip box-border">
+    <div className={`relative w-full max-w-full min-w-0 ${fitParent ? 'h-full min-h-0 overflow-hidden' : 'min-h-full'} flex-1 flex flex-col overflow-x-clip box-border`}>
       {/* Floating Refresh Indicator Capsule (Smooth Spring Below Top Navbar) */}
       {(pullDistance > 6 || isRefreshing) && (
         <div
@@ -317,7 +330,7 @@ export const PullToRefresh: React.FC<PullToRefreshProps> = ({
 
       {/* Page Content with Native Elastic Pull Feedback on Touch */}
       <div
-        className={`w-full max-w-full min-w-0 min-h-full flex-1 flex flex-col ${(pullDistance > 0 || isRefreshing) ? 'will-change-transform' : ''} overflow-x-clip box-border`}
+        className={`w-full max-w-full min-w-0 ${fitParent ? 'h-full min-h-0 overflow-hidden' : 'min-h-full'} flex-1 flex flex-col ${(pullDistance > 0 || isRefreshing) ? 'will-change-transform' : ''} overflow-x-clip box-border`}
         style={{
           transform: (pullDistance > 0 || isRefreshing)
             ? `translate3d(0, ${isRefreshing ? 44 : Math.round(pullDistance * 0.42)}px, 0)`

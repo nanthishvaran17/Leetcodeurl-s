@@ -103,21 +103,28 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
     window.addEventListener('hide_mobile_bottom_nav', handleHide);
     window.addEventListener('show_mobile_bottom_nav', handleShow);
 
-    // Watch for DOM changes (modals mounting/unmounting) with animation-frame throttling
+    // Watch for modal mounts/unmounts & explicit body class changes without scanning on every UI class toggle
     let mutationRaf: number | null = null;
-    const observer = new MutationObserver(() => {
+    const scheduleCheck = () => {
       if (mutationRaf !== null) return;
       mutationRaf = window.requestAnimationFrame(() => {
         checkModals();
         mutationRaf = null;
       });
+    };
+
+    const observer = new MutationObserver(scheduleCheck);
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['data-modal-active', 'role', 'aria-modal']
     });
 
-    observer.observe(document.body, { 
-      childList: true, 
-      subtree: true, 
-      attributes: true, 
-      attributeFilter: ['class', 'data-modal-active', 'role'] 
+    const bodyClassObserver = new MutationObserver(scheduleCheck);
+    bodyClassObserver.observe(document.body, {
+      attributes: true,
+      attributeFilter: ['class']
     });
 
     return () => {
@@ -125,6 +132,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
       window.removeEventListener('show_mobile_bottom_nav', handleShow);
       if (mutationRaf !== null) window.cancelAnimationFrame(mutationRaf);
       observer.disconnect();
+      bodyClassObserver.disconnect();
     };
   }, []);
 
@@ -211,7 +219,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
         shouldShow ? 'translate-y-0 opacity-100' : 'translate-y-24 opacity-0 pointer-events-none'
       }`}
     >
-      <div className="mobile-bottom-nav-island relative h-[62px] rounded-full bg-white/95 dark:bg-[#070A14]/92 backdrop-blur-xl transform-gpu will-change-transform border border-slate-200/95 dark:border-white/[0.12] shadow-[0_12px_36px_rgba(15,23,42,0.14)] dark:shadow-[0_18px_50px_rgba(0,0,0,0.8),inset_0_1px_0_rgba(255,255,255,0.15)] px-2 py-1 flex items-center justify-around ring-1 ring-slate-900/5 dark:ring-white/10">
+      <div className="mobile-bottom-nav-island relative h-[64px] rounded-full bg-white/95 dark:bg-[#0B1222]/95 backdrop-blur-xl transform-gpu will-change-transform border border-slate-200/95 dark:border-white/15 shadow-[0_12px_36px_rgba(15,23,42,0.14)] dark:shadow-[0_18px_48px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.14)] px-2.5 py-1.5 flex items-center justify-around ring-1 ring-slate-900/5 dark:ring-white/10">
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const isActive = 
@@ -232,34 +240,29 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
               onClick={() => handleTabClick(tab.id)}
               className={`relative flex flex-col items-center justify-center flex-1 h-full py-1 px-1 rounded-full transition-all duration-200 active:scale-90 active-spring select-none cursor-pointer touch-manipulation ${
                 isActive 
-                  ? 'text-brand-600 dark:text-brand-400 font-black' 
-                  : 'text-slate-700 dark:text-slate-300 hover:text-brand-600 dark:hover:text-white'
+                  ? 'text-brand-600 dark:text-brand-300 font-black' 
+                  : 'text-slate-600 dark:text-slate-400 hover:text-brand-600 dark:hover:text-slate-100'
               }`}
             >
               <div
-                className={`relative px-2.5 py-1 rounded-full transition-all duration-200 flex items-center justify-center ${
+                className={`relative px-3.5 py-1 rounded-full transition-all duration-200 flex items-center justify-center ${
                   isActive
-                    ? 'bg-brand-500/15 dark:bg-brand-400/20 text-brand-600 dark:text-brand-300 scale-105'
+                    ? 'bg-brand-500/15 dark:bg-brand-500/25 text-brand-600 dark:text-brand-300 ring-1 ring-brand-500/20 dark:ring-brand-400/35 shadow-[0_2px_10px_rgba(99,102,241,0.16)] dark:shadow-[0_0_16px_rgba(99,102,241,0.32)]'
                     : 'bg-transparent'
                 }`}
               >
                 <Icon
-                  className={`w-5 h-5 transition-transform duration-200 ${
+                  className={`w-[19px] h-[19px] transition-transform duration-200 ${
                     isActive ? 'stroke-[2.4px] scale-105' : 'stroke-[1.8px]'
                   }`}
                 />
-
-                {/* Subtle active glowing bottom dot */}
-                {isActive && (
-                  <span className="absolute -bottom-0.5 left-1/2 -translate-x-1/2 w-3 h-1 rounded-full bg-brand-500 dark:bg-brand-400 shadow-[0_0_8px_rgba(59,130,246,0.8)]" />
-                )}
               </div>
 
               <span
-                className={`text-[9.5px] font-extrabold tracking-tight mt-0.5 leading-none transition-all ${
+                className={`text-[10px] tracking-tight mt-1 leading-none transition-all ${
                   isActive
-                    ? 'scale-105 text-brand-700 dark:text-white'
-                    : 'text-slate-700 dark:text-slate-300'
+                    ? 'font-black text-brand-700 dark:text-white'
+                    : 'font-bold text-slate-600 dark:text-slate-400'
                 }`}
               >
                 {tab.label}
