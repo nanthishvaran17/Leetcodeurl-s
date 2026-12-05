@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Clock } from 'lucide-react';
+import { Clock, Calendar } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 interface CountdownTimerProps {
@@ -182,56 +182,77 @@ export const CountdownTimer: React.FC<CountdownTimerProps> = ({ targetSeconds: _
   };
 
   const time = formatTime(secondsLeft);
+  const timeUnits = [
+    { label: 'DAYS', value: time.days, accent: false },
+    { label: 'HRS', value: time.hours, accent: false },
+    { label: 'MINS', value: time.minutes, accent: false },
+    { label: 'SECS', value: time.seconds, accent: true },
+  ];
 
   return (
     <motion.div
-      whileHover={{ scale: 1.002 }}
-      transition={{ type: "spring", stiffness: 350, damping: 25 }}
-      className="relative overflow-hidden rounded-2xl border-[1.5px] border-indigo-200/95 dark:border-indigo-500/30 ring-1 ring-slate-900/[0.04] dark:ring-white/[0.06] bg-gradient-to-br from-white via-slate-50/70 to-indigo-50/60 dark:from-navy-900 dark:via-navy-900/95 dark:to-indigo-950/40 shadow-[0_6px_22px_-6px_rgba(79,70,229,0.14)] dark:shadow-[0_14px_34px_-8px_rgba(0,0,0,0.6)] transition-all duration-300"
+      whileHover={{ y: -1 }}
+      transition={{ type: 'spring', stiffness: 360, damping: 28 }}
+      className="relative overflow-hidden rounded-[22px] sm:rounded-3xl border border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#0d1425] shadow-[0_10px_30px_-12px_rgba(79,70,229,0.12),0_2px_6px_-2px_rgba(15,23,42,0.04)] dark:shadow-[0_16px_38px_-12px_rgba(0,0,0,0.62)] transition-all duration-300"
     >
-      {/* Crisp Top Accent Strip */}
-      <div className="h-[3px] w-full bg-gradient-to-r from-brand-500 via-indigo-500 to-purple-500" />
+      {/* Subtle Ambient Corner Glow (no hard border lines) */}
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none absolute -top-16 -right-16 w-48 h-48 rounded-full blur-3xl ${
+          isSessionLive
+            ? 'bg-amber-400/15 dark:bg-amber-500/15'
+            : 'bg-indigo-500/[0.08] dark:bg-indigo-500/[0.16]'
+        }`}
+      />
 
-      <div className="p-3.5 sm:p-5 flex flex-col lg:flex-row justify-between items-stretch lg:items-center gap-3.5 sm:gap-5 w-full relative z-10">
-        {/* Left Section: Compact Icon Badge, Title & Motivation */}
-        <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
-          <div className="relative flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
+      <div className="relative z-10 p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 sm:gap-5">
+        {/* Left Section: Icon, Title, Status & Schedule Meta */}
+        <div className="flex items-start gap-3 sm:gap-3.5 min-w-0 flex-1">
+          <div className="relative shrink-0">
             {isSessionLive && (
-              <span className="absolute -inset-1 rounded-xl bg-amber-400/30 blur-sm animate-pulse opacity-70" />
+              <span className="absolute -inset-1 rounded-2xl bg-amber-400/35 blur-md animate-pulse" />
             )}
-            <div className="relative w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-gradient-to-br from-brand-500 via-indigo-600 to-indigo-700 text-white shadow-sm shadow-indigo-500/25 border border-indigo-400/40 flex items-center justify-center">
-              <Clock className="w-5 h-5 text-white stroke-[2.25]" />
+            <div
+              className={`relative w-11 h-11 sm:w-12 sm:h-12 rounded-2xl flex items-center justify-center text-white shadow-md ${
+                isSessionLive
+                  ? 'bg-gradient-to-br from-amber-500 to-orange-600 shadow-amber-500/25'
+                  : 'bg-gradient-to-br from-brand-500 via-indigo-600 to-violet-600 shadow-indigo-500/25'
+              }`}
+            >
+              <Clock className="w-5 h-5 sm:w-[22px] sm:h-[22px] text-white stroke-[2.2]" />
             </div>
           </div>
 
-          <div className="min-w-0 flex-1 space-y-1">
+          <div className="min-w-0 flex-1 space-y-1.5">
             <div className="flex items-center justify-between gap-2 flex-wrap">
-              <h4 className="font-extrabold text-sm sm:text-lg tracking-tight text-slate-900 dark:text-white truncate">
+              <h4 className="font-display font-extrabold text-[15px] sm:text-[18px] tracking-tight text-slate-900 dark:text-white truncate">
                 {timing.headerTitle}
               </h4>
 
-              {isSessionLive ? (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-black uppercase tracking-wider bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-300/80 dark:border-amber-500/35 shrink-0">
-                  <span className="relative flex h-1.5 w-1.5">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-500 opacity-75"></span>
-                    <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-amber-600"></span>
+              <div className="flex items-center gap-1.5 shrink-0">
+                {isSessionLive ? (
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/25">
+                    <span className="relative flex h-1.5 w-1.5">
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-500 opacity-75" />
+                      <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-amber-600 dark:bg-amber-400" />
+                    </span>
+                    Live Now
                   </span>
-                  <span>LIVE NOW</span>
-                </span>
-              ) : timing.phase === 'COUNTDOWN_TODAY' ? (
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-black uppercase tracking-wider bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-300/80 dark:border-amber-500/35 shrink-0">
-                  <Clock className="w-3 h-3 text-amber-600 dark:text-amber-400" />
-                  <span>TODAY</span>
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-black uppercase tracking-wider bg-brand-50 dark:bg-brand-500/15 text-brand-700 dark:text-brand-300 border border-brand-200 dark:border-brand-500/35 shrink-0">
-                  <Clock className="w-3 h-3 text-brand-600 dark:text-brand-400" />
-                  <span>COUNTDOWN</span>
-                </span>
-              )}
+                ) : timing.phase === 'COUNTDOWN_TODAY' ? (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/25">
+                    <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
+                    Today
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-400/25">
+                    <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 animate-pulse" />
+                    Upcoming
+                  </span>
+                )}
+              </div>
             </div>
 
-            <div className="text-[11px] sm:text-xs font-medium text-slate-600 dark:text-slate-300 leading-snug">
+            <div className="text-[12px] sm:text-[13px] font-medium text-slate-600 dark:text-slate-300 leading-snug">
               {timing.phase === 'NEXT_WEEK' && !isSessionLive ? (
                 <AnimatePresence mode="wait">
                   <motion.span
@@ -240,72 +261,61 @@ export const CountdownTimer: React.FC<CountdownTimerProps> = ({ targetSeconds: _
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -2 }}
                     transition={{ duration: 0.25 }}
-                    className="inline-block text-slate-700 dark:text-slate-200 font-semibold"
+                    className="inline-block"
                   >
                     {MOTIVATIONAL_HOOKS[quoteIndex](displayName)}
                   </motion.span>
                 </AnimatePresence>
               ) : (
-                <span className="font-semibold text-slate-700 dark:text-slate-200">{timing.subTitle}</span>
+                <span>{timing.subTitle}</span>
               )}
+            </div>
+
+            <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400 pt-0.5">
+              <Calendar className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400 shrink-0" />
+              <span>Every Sunday • 08:00 – 09:30 AM IST</span>
             </div>
           </div>
         </div>
 
-        {/* Right Section: Compact Crisp Digit Cards */}
-        <div className="grid grid-cols-[1fr_auto_1fr_auto_1fr_auto_1fr] lg:flex items-center gap-1.5 sm:gap-2.5 font-mono w-full lg:w-auto pt-2.5 lg:pt-0 border-t lg:border-t-0 border-slate-200/80 dark:border-white/[0.08]">
-          {/* Days Box */}
-          <div className="flex flex-col items-center">
-            <div className="w-full lg:w-[58px] py-1.5 sm:py-2 px-2 rounded-xl bg-white dark:bg-navy-950/90 border border-slate-300/90 dark:border-slate-700 shadow-2xs text-center">
-              <span className="text-lg sm:text-2xl font-mono font-black text-slate-900 dark:text-white leading-none">
-                {time.days}
-              </span>
-            </div>
-            <span className="text-[9px] font-mono font-extrabold mt-1 uppercase tracking-widest text-slate-500 dark:text-slate-400">
-              DAYS
-            </span>
-          </div>
+        {/* Right / Bottom Section: Recessed Bento Precision Timer Tray */}
+        <div className="w-full lg:w-auto lg:min-w-[310px] rounded-2xl bg-slate-50/95 dark:bg-white/[0.035] border border-slate-200/75 dark:border-white/[0.07] p-2 sm:p-2.5">
+          <div className="grid grid-cols-[1fr_auto_1fr_auto_1fr_auto_1fr] items-center gap-1 sm:gap-1.5">
+            {timeUnits.map((unit, idx) => (
+              <React.Fragment key={unit.label}>
+                <div
+                  className={`flex flex-col items-center justify-center rounded-xl py-2 sm:py-2.5 px-1.5 transition-colors ${
+                    unit.accent
+                      ? isSessionLive
+                        ? 'bg-gradient-to-b from-amber-500 to-orange-600 text-white shadow-sm shadow-amber-500/25'
+                        : 'bg-gradient-to-b from-brand-600 to-indigo-600 text-white shadow-sm shadow-indigo-500/25'
+                      : 'bg-white dark:bg-[#141d33] border border-slate-200/80 dark:border-white/[0.07] shadow-[0_2px_6px_-2px_rgba(15,23,42,0.06)]'
+                  }`}
+                >
+                  <span
+                    className={`font-mono text-[20px] sm:text-2xl font-black leading-none tabular-nums tracking-tight ${
+                      unit.accent ? 'text-white' : 'text-slate-900 dark:text-white'
+                    }`}
+                  >
+                    {unit.value}
+                  </span>
+                  <span
+                    className={`mt-1 font-mono text-[8.5px] sm:text-[9px] font-bold uppercase tracking-[0.14em] leading-none ${
+                      unit.accent ? 'text-indigo-100' : 'text-slate-400 dark:text-slate-500'
+                    }`}
+                  >
+                    {unit.label}
+                  </span>
+                </div>
 
-          <span className="text-base sm:text-xl font-mono font-black text-slate-400 dark:text-slate-600 mb-3.5">:</span>
-
-          {/* Hours Box */}
-          <div className="flex flex-col items-center">
-            <div className="w-full lg:w-[58px] py-1.5 sm:py-2 px-2 rounded-xl bg-white dark:bg-navy-950/90 border border-slate-300/90 dark:border-slate-700 shadow-2xs text-center">
-              <span className="text-lg sm:text-2xl font-mono font-black text-slate-900 dark:text-white leading-none">
-                {time.hours}
-              </span>
-            </div>
-            <span className="text-[9px] font-mono font-extrabold mt-1 uppercase tracking-widest text-slate-500 dark:text-slate-400">
-              HRS
-            </span>
-          </div>
-
-          <span className="text-base sm:text-xl font-mono font-black text-slate-400 dark:text-slate-600 mb-3.5">:</span>
-
-          {/* Minutes Box */}
-          <div className="flex flex-col items-center">
-            <div className="w-full lg:w-[58px] py-1.5 sm:py-2 px-2 rounded-xl bg-white dark:bg-navy-950/90 border border-slate-300/90 dark:border-slate-700 shadow-2xs text-center">
-              <span className="text-lg sm:text-2xl font-mono font-black text-slate-900 dark:text-white leading-none">
-                {time.minutes}
-              </span>
-            </div>
-            <span className="text-[9px] font-mono font-extrabold mt-1 uppercase tracking-widest text-slate-500 dark:text-slate-400">
-              MINS
-            </span>
-          </div>
-
-          <span className="text-base sm:text-xl font-mono font-black text-slate-400 dark:text-slate-600 mb-3.5">:</span>
-
-          {/* Seconds Box */}
-          <div className="flex flex-col items-center">
-            <div className="w-full lg:w-[58px] py-1.5 sm:py-2 px-2 rounded-xl bg-gradient-to-b from-brand-50 to-indigo-100/70 dark:from-navy-800 dark:to-indigo-950/70 border-[1.5px] border-brand-400/90 dark:border-brand-500/50 shadow-2xs text-center">
-              <span className="text-lg sm:text-2xl font-mono font-black text-brand-600 dark:text-brand-400 leading-none">
-                {time.seconds}
-              </span>
-            </div>
-            <span className="text-[9px] font-mono font-extrabold mt-1 uppercase tracking-widest text-brand-600 dark:text-brand-400">
-              SECS
-            </span>
+                {idx < timeUnits.length - 1 && (
+                  <div aria-hidden="true" className="flex flex-col items-center justify-center gap-1 px-0.5">
+                    <span className="w-1 h-1 rounded-full bg-slate-300 dark:bg-slate-600" />
+                    <span className="w-1 h-1 rounded-full bg-slate-300 dark:bg-slate-600" />
+                  </div>
+                )}
+              </React.Fragment>
+            ))}
           </div>
         </div>
       </div>
