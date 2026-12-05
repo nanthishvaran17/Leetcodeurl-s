@@ -421,6 +421,7 @@ export const StudentEditOverlay: React.FC<StudentEditOverlayProps> = ({
 
   const initialRef = useRef<any>(null);
   const hasUserEditedRef = useRef(false);
+  const hasPhoneEditedRef = useRef(false);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -470,7 +471,7 @@ export const StudentEditOverlay: React.FC<StudentEditOverlayProps> = ({
       initUrl = `https://leetcode.com/u/${initUser}/`;
     }
     const initEmail = stData.email || '';
-    const initPhone = stData.phone_number || '';
+    const initPhone = stData.phone_number || stData.mobile_number || stData.phone || '';
     const initInstEmail = stData.institutional_email || (initRegNo ? generateEmailFromRegNo(initRegNo) : '');
     const initEmailStatus = stData.email_status || 'pending';
     const initAlloc = stData.allocation || 'none';
@@ -578,6 +579,7 @@ export const StudentEditOverlay: React.FC<StudentEditOverlayProps> = ({
   useEffect(() => {
     if (isOpen && student) {
       hasUserEditedRef.current = false;
+      hasPhoneEditedRef.current = false;
       populateFromStudentData(student);
       setErrorMessage(null);
       setShowUnsavedPrompt(false);
@@ -598,8 +600,8 @@ export const StudentEditOverlay: React.FC<StudentEditOverlayProps> = ({
             if (!isMounted || !res.data) return;
             if (!hasUserEditedRef.current) {
               populateFromStudentData(res.data);
-            } else if (res.data.phone_number && !initialRef.current?.phoneNumber && !phoneNumber.trim()) {
-              setPhoneNumber(res.data.phone_number);
+            } else if (res.data.phone_number && !initialRef.current?.phoneNumber && !hasPhoneEditedRef.current) {
+              setPhoneNumber(prev => (prev.trim() ? prev : res.data.phone_number));
               if (initialRef.current) {
                 initialRef.current.phoneNumber = res.data.phone_number;
               }
@@ -1090,7 +1092,7 @@ export const StudentEditOverlay: React.FC<StudentEditOverlayProps> = ({
                     type="tel"
                     inputMode="tel"
                     value={phoneNumber}
-                    onChange={(e) => { setPhoneNumber(e.target.value); hasUserEditedRef.current = true; }}
+                    onChange={(e) => { setPhoneNumber(e.target.value); hasUserEditedRef.current = true; hasPhoneEditedRef.current = true; }}
                     placeholder="+91 9876543210"
                     className="w-full max-w-full box-border h-11 sm:h-10 px-3.5 text-sm sm:text-xs font-mono bg-white dark:bg-navy-950 border border-slate-200 dark:border-navy-700 rounded-xl sm:rounded-2xl text-slate-900 dark:text-white font-bold outline-none focus:ring-2 focus:ring-emerald-500 transition-all shadow-xs"
                   />

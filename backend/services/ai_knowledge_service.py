@@ -241,7 +241,7 @@ class AIKnowledgeEngine:
             from backend.services.report_models import ReportConfig
             from backend.exporters.excel_exporter import export_excel_from_dataset
             from backend.exporters.pdf_exporter import export_pdf_from_dataset
-            from backend.services.email_service import send_email_via_brevo, mask_email_str
+            from backend.services.email_service import send_email, get_active_email_provider, mask_email_str
             from backend.config import settings
             import os
 
@@ -302,18 +302,14 @@ class AIKnowledgeEngine:
                 </div>
                 """
 
-                brevo_key = os.environ.get("BREVO_API_KEY", "").strip() or getattr(settings, "BREVO_API_KEY", "").strip()
-                brevo_sender = (os.environ.get("BREVO_SENDER_EMAIL") or getattr(settings, "BREVO_SENDER_EMAIL", "nanthishvaran0106@gmail.com")).strip()
-                
-                email_ok, msg_id = send_email_via_brevo(
-                    api_key=brevo_key,
-                    from_email=brevo_sender,
+                provider_info = get_active_email_provider()
+                provider_label = provider_info.get("provider", "EMAIL_API")
+                email_ok, msg_id = send_email(
                     recipient=auth_admin,
                     subject=subject,
                     html_body=html_body,
                     attachments=attachments,
                     text_body=f"HOD Weekly Summary for {contest_name} ({sess_date}). Attached: Excel and PDF reports.",
-                    max_retries=2
                 )
 
                 if email_ok:
@@ -327,15 +323,15 @@ class AIKnowledgeEngine:
                             f"• Reporting Period: {sess_date} ({contest_name})\n"
                             f"• Total Enrolled: {total_enrolled} students ({official_att} attended)\n"
                             f"• Attachments: 4-Sheet Excel Workbook + Landscape PDF Report\n\n"
-                            "**IMPORTANT INSIGHT**: Email delivery confirmed via Brevo HTTPS API service.\n\n"
+                            f"**IMPORTANT INSIGHT**: Email delivery confirmed via `{provider_label}` HTTPS/SMTP transport.\n\n"
                             "**NEXT ACTION**: You can review the sent logs in System Health or trigger a PDF download."
                         ),
                         "why": f"Compiled and dispatched official email package to {masked_admin}.",
-                        "evidence": f"Brevo Message ID: {msg_id} • Snapshot {snapshot_id}",
+                        "evidence": f"Message ID: {msg_id} • Provider: {provider_label} • Snapshot {snapshot_id}",
                         "confidence": "VERIFIED",
                         "actionLabel": "Open System Health",
                         "actionTab": "system-health",
-                        "source": "Brevo Email Dispatch Engine",
+                        "source": f"Email Dispatch Engine ({provider_label})",
                         "dataStatus": "VERIFIED",
                         "requestId": req_id
                     }
@@ -343,10 +339,10 @@ class AIKnowledgeEngine:
                     return {
                         "success": False,
                         "answer": f"Report was generated from snapshot `{snapshot_id}`, but email dispatch failed: {msg_id}",
-                        "why": "Brevo API returned error during dispatch.",
+                        "why": "Configured email provider returned an error during dispatch.",
                         "evidence": msg_id,
                         "confidence": "FAILED",
-                        "source": "Brevo Email Service",
+                        "source": f"Email Service ({provider_label})",
                         "dataStatus": "ERROR",
                         "requestId": req_id
                     }

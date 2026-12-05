@@ -227,7 +227,7 @@ def analyze_excel_import(file_bytes: bytes, custom_mapping: Optional[Dict[str, s
             raw_college = _get_val("college")
             if raw_college:
                 norm_college = raw_college.strip().upper()
-            elif (reg_no and (reg_no.startswith("7321") or "NCT" in reg_no.upper())) or (email and "@nct" in email.lower()):
+            elif (reg_no and (reg_no.startswith("7321") or "NCT" in reg_no.upper())) or (raw_email and "@nct" in raw_email.lower()):
                 norm_college = "NCT"
             else:
                 norm_college = "NEC"
@@ -316,7 +316,11 @@ def analyze_excel_import(file_bytes: bytes, custom_mapping: Optional[Dict[str, s
                     diffs.append(f"Year: '{existing_st.year_level}' → '{norm_year}'")
                 if existing_st.email and raw_email and existing_st.email.strip().lower() != raw_email.lower():
                     diffs.append(f"Email: '{existing_st.email}' → '{raw_email}'")
-                if norm_phone and (existing_st.phone_number or "") != norm_phone:
+                existing_phone_norm = (
+                    _normalize_excel_phone(existing_st.phone_number or "")
+                    or (existing_st.phone_number or "")
+                )
+                if norm_phone and existing_phone_norm != norm_phone:
                     diffs.append(f"Mobile: '{existing_st.phone_number or 'None'}' → '{norm_phone}'")
                 if existing_st.username and lc_username and existing_st.username.strip().lower() != lc_username.lower():
                     diffs.append(f"LeetCode: '@{existing_st.username}' → '@{lc_username}'")
@@ -622,9 +626,15 @@ def commit_smart_excel_import(
         existing_students_username = {
             s.username.lower(): s.reg_no.strip().upper() for s in db.query(Student).all() if s.username
         }
-        existing_students_phone = {
-            s.phone_number: s.reg_no.strip().upper() for s in db.query(Student).all() if getattr(s, "phone_number", None)
-        }
+        existing_students_phone = {}
+        for s in db.query(Student).all():
+            raw_existing_phone = getattr(s, "phone_number", None)
+            if raw_existing_phone and s.reg_no:
+                owner_reg = s.reg_no.strip().upper()
+                existing_students_phone[raw_existing_phone] = owner_reg
+                norm_existing_phone = _normalize_excel_phone(raw_existing_phone)
+                if norm_existing_phone:
+                    existing_students_phone[norm_existing_phone] = owner_reg
 
         seen_reg_nos = set()
         seen_usernames_in_import = set()
@@ -656,6 +666,13 @@ def commit_smart_excel_import(
             raw_sec_lc = _get_val("sec_leetcode_url")
             raw_section = _get_val("section")
             raw_batch = _get_val("batch")
+            raw_college = _get_val("college")
+            if raw_college:
+                norm_college = raw_college.strip().upper()
+            elif (reg_no and (reg_no.startswith("7321") or "NCT" in reg_no.upper())) or (raw_email and "@nct" in raw_email.lower()):
+                norm_college = "NCT"
+            else:
+                norm_college = "NEC"
             raw_cutoff = _get_val("twelfth_cutoff") or _get_val("cutoff")
             norm_cutoff = None
             if raw_cutoff:
@@ -811,7 +828,14 @@ def commit_smart_excel_import(
                         if raw_email and str(getattr(existing_st, "email", "") or "") != raw_email:
                             setattr(existing_st, "email", raw_email)
                             has_changes = True
-                        if phone_for_db and str(getattr(existing_st, "phone_number", "") or "") != phone_for_db:
+                        existing_phone_norm = (
+                            _normalize_excel_phone(str(getattr(existing_st, "phone_number", "") or ""))
+                            or str(getattr(existing_st, "phone_number", "") or "")
+                        )
+                        if phone_for_db and (
+                            existing_phone_norm != phone_for_db
+                            or str(getattr(existing_st, "phone_number", "") or "") != phone_for_db
+                        ):
                             setattr(existing_st, "phone_number", phone_for_db)
                             has_changes = True
                         if lc_username:

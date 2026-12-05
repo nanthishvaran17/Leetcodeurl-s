@@ -3887,8 +3887,8 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
 
                 <button
                   type="button"
-                  onClick={() => {
-                    toggleTheme();
+                  onClick={(e) => {
+                    toggleTheme({ x: e.clientX, y: e.clientY });
                     triggerHaptic('light');
                   }}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border border-slate-200 dark:border-navy-700 text-slate-700 dark:text-slate-200 bg-slate-100/80 dark:bg-navy-800/80 hover:bg-slate-200 dark:hover:bg-navy-700 transition-all cursor-pointer active:scale-95 shadow-2xs"
@@ -3901,7 +3901,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                     </>
                   ) : (
                     <>
-                      <Moon className="w-3.5 h-3.5 text-indigo-500" />
+                      <Moon className="w-3.5 h-3.5 text-brand-500" />
                       <span>Dark</span>
                     </>
                   )}
@@ -6902,72 +6902,139 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                         </div>
                       </div>
 
-                      {/* 3-Segment Theme Switcher */}
-                      <div className="p-1 rounded-2xl bg-slate-100 dark:bg-navy-950 border border-slate-200/80 dark:border-navy-800 grid grid-cols-3 gap-1">
+                      {/* Interactive Live Preview Theme Switcher */}
+                      <div className="grid grid-cols-3 gap-2.5">
+                        {/* Light Mode Card */}
                         <button
                           type="button"
-                          onClick={() => {
+                          onClick={(e) => {
                             lastLocalAppearanceEditRef.current = Date.now();
-                            setTheme('light');
+                            setTheme('light', { x: e.clientX, y: e.clientY });
                             triggerHaptic('selection');
                             try { api.put('/auth/profile', { theme: 'light', profile_metadata: { theme: 'light' } }).catch(() => { }); } catch { }
                           }}
-                          className={`py-2.5 px-2 rounded-xl text-xs font-semibold cursor-pointer flex items-center justify-center gap-1.5 active:scale-95 select-none ${themeMode === 'light'
-                              ? 'bg-white text-slate-900 shadow-sm border border-brand-300/80 ring-1 ring-brand-500/20'
-                              : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+                          className={`group p-2 sm:p-2.5 rounded-2xl border text-left cursor-pointer active:scale-[0.98] transition-transform select-none ${themeMode === 'light'
+                              ? 'border-brand-500 bg-brand-50/50 dark:bg-brand-950/30 ring-2 ring-brand-500/25 shadow-sm'
+                              : 'border-slate-200/90 dark:border-navy-800 bg-slate-50/70 dark:bg-navy-950/50 hover:border-slate-300 dark:hover:border-navy-700'
                             }`}
                         >
-                          <Sun className={`w-4 h-4 ${themeMode === 'light' ? 'text-amber-500 stroke-[2.5]' : ''}`} />
-                          <span>Light</span>
+                          <div className="h-12 sm:h-14 rounded-xl bg-slate-100 border border-slate-200/90 p-1.5 flex flex-col justify-between overflow-hidden mb-2 shadow-2xs">
+                            <div className="flex items-center justify-between">
+                              <div className="flex items-center gap-1">
+                                <span className="w-1.5 h-1.5 rounded-full bg-rose-400" />
+                                <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
+                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                              </div>
+                              <span className="w-5 h-1.5 rounded-full bg-brand-500/80" />
+                            </div>
+                            <div className="bg-white rounded-md p-1 border border-slate-200/80 space-y-1">
+                              <div className="w-3/4 h-1 rounded-full bg-slate-300" />
+                              <div className="w-1/2 h-1 rounded-full bg-brand-500/40" />
+                            </div>
+                          </div>
+                          <div className="flex items-center justify-between gap-1 px-0.5">
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              <Sun className={`w-3.5 h-3.5 shrink-0 ${themeMode === 'light' ? 'text-amber-500 stroke-[2.5]' : 'text-slate-500 dark:text-slate-400'}`} />
+                              <span className="text-xs font-bold text-slate-900 dark:text-white truncate">Light</span>
+                            </div>
+                            {themeMode === 'light' && <Check className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400 stroke-[3] shrink-0" />}
+                          </div>
                         </button>
 
+                        {/* Dark Mode Card */}
                         <button
                           type="button"
-                          onClick={() => {
+                          onClick={(e) => {
                             lastLocalAppearanceEditRef.current = Date.now();
-                            setTheme('dark');
+                            setTheme('dark', { x: e.clientX, y: e.clientY });
                             triggerHaptic('selection');
                             try { api.put('/auth/profile', { theme: 'dark', profile_metadata: { theme: 'dark' } }).catch(() => { }); } catch { }
                           }}
-                          className={`py-2.5 px-2 rounded-xl text-xs font-semibold cursor-pointer flex items-center justify-center gap-1.5 active:scale-95 select-none ${themeMode === 'dark'
-                              ? 'bg-navy-900 text-white shadow-sm border border-brand-500/50 ring-1 ring-brand-500/25'
-                              : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+                          className={`group p-2 sm:p-2.5 rounded-2xl border text-left cursor-pointer active:scale-[0.98] transition-transform select-none ${themeMode === 'dark'
+                              ? 'border-brand-500 bg-brand-50/50 dark:bg-brand-950/30 ring-2 ring-brand-500/25 shadow-sm'
+                              : 'border-slate-200/90 dark:border-navy-800 bg-slate-50/70 dark:bg-navy-950/50 hover:border-slate-300 dark:hover:border-navy-700'
                             }`}
                         >
-                          <Moon className={`w-4 h-4 ${themeMode === 'dark' ? 'text-brand-400 stroke-[2.5]' : ''}`} />
-                          <span>Dark</span>
+                          <div className="h-12 sm:h-14 rounded-xl bg-[#070a12] border border-slate-800 p-1.5 flex flex-col justify-between overflow-hidden mb-2 shadow-2xs">
+                            <div className="flex items-center justify-between">
+                              <div className="flex items-center gap-1">
+                                <span className="w-1.5 h-1.5 rounded-full bg-rose-500/80" />
+                                <span className="w-1.5 h-1.5 rounded-full bg-amber-500/80" />
+                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500/80" />
+                              </div>
+                              <span className="w-5 h-1.5 rounded-full bg-brand-400" />
+                            </div>
+                            <div className="bg-[#0f172a] rounded-md p-1 border border-slate-800/90 space-y-1">
+                              <div className="w-3/4 h-1 rounded-full bg-slate-600" />
+                              <div className="w-1/2 h-1 rounded-full bg-brand-400/70" />
+                            </div>
+                          </div>
+                          <div className="flex items-center justify-between gap-1 px-0.5">
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              <Moon className={`w-3.5 h-3.5 shrink-0 ${themeMode === 'dark' ? 'text-brand-400 stroke-[2.5]' : 'text-slate-500 dark:text-slate-400'}`} />
+                              <span className="text-xs font-bold text-slate-900 dark:text-white truncate">Dark</span>
+                            </div>
+                            {themeMode === 'dark' && <Check className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400 stroke-[3] shrink-0" />}
+                          </div>
                         </button>
 
+                        {/* System Mode Card */}
                         <button
                           type="button"
-                          onClick={() => {
+                          onClick={(e) => {
                             lastLocalAppearanceEditRef.current = Date.now();
-                            setSystemTheme();
+                            setSystemTheme({ x: e.clientX, y: e.clientY });
                             triggerHaptic('selection');
                             try { api.put('/auth/profile', { theme: 'system', profile_metadata: { theme: 'system' } }).catch(() => { }); } catch { }
                           }}
-                          className={`py-2.5 px-2 rounded-xl text-xs font-semibold cursor-pointer flex items-center justify-center gap-1.5 active:scale-95 select-none ${themeMode === 'system'
-                              ? 'bg-white dark:bg-navy-900 text-slate-900 dark:text-white shadow-sm border border-brand-300/80 dark:border-brand-500/50 ring-1 ring-brand-500/20'
-                              : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+                          className={`group p-2 sm:p-2.5 rounded-2xl border text-left cursor-pointer active:scale-[0.98] transition-transform select-none ${themeMode === 'system'
+                              ? 'border-brand-500 bg-brand-50/50 dark:bg-brand-950/30 ring-2 ring-brand-500/25 shadow-sm'
+                              : 'border-slate-200/90 dark:border-navy-800 bg-slate-50/70 dark:bg-navy-950/50 hover:border-slate-300 dark:hover:border-navy-700'
                             }`}
                         >
-                          <Monitor className={`w-4 h-4 ${themeMode === 'system' ? 'text-brand-500 stroke-[2.5]' : ''}`} />
-                          <span>System</span>
+                          <div className="h-12 sm:h-14 rounded-xl border border-slate-300/80 dark:border-slate-700 overflow-hidden mb-2 grid grid-cols-2 shadow-2xs">
+                            <div className="bg-slate-100 p-1.5 flex flex-col justify-between">
+                              <span className="w-3 h-1 rounded-full bg-brand-500/70" />
+                              <div className="bg-white rounded-sm p-1 space-y-1 border border-slate-200">
+                                <div className="w-full h-1 rounded-full bg-slate-300" />
+                                <div className="w-2/3 h-1 rounded-full bg-brand-500/40" />
+                              </div>
+                            </div>
+                            <div className="bg-[#070a12] p-1.5 flex flex-col justify-between">
+                              <span className="w-3 h-1 rounded-full bg-brand-400 self-end" />
+                              <div className="bg-[#0f172a] rounded-sm p-1 space-y-1 border border-slate-800">
+                                <div className="w-full h-1 rounded-full bg-slate-600" />
+                                <div className="w-2/3 h-1 rounded-full bg-brand-400/70" />
+                              </div>
+                            </div>
+                          </div>
+                          <div className="flex items-center justify-between gap-1 px-0.5">
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              <Monitor className={`w-3.5 h-3.5 shrink-0 ${themeMode === 'system' ? 'text-brand-500 stroke-[2.5]' : 'text-slate-500 dark:text-slate-400'}`} />
+                              <span className="text-xs font-bold text-slate-900 dark:text-white truncate">System</span>
+                            </div>
+                            {themeMode === 'system' && <Check className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400 stroke-[3] shrink-0" />}
+                          </div>
                         </button>
                       </div>
 
                       {/* Accent Color Palette Selector */}
                       <div className="pt-2">
-                        <div className="flex items-center justify-between mb-2">
-                          <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                            Accent Color Theme
-                          </span>
+                        <div className="flex items-center justify-between mb-2.5">
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                              Accent Color Theme
+                            </span>
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-brand-500/10 text-brand-600 dark:text-brand-400 border border-brand-500/20 capitalize">
+                              {accentColor}
+                            </span>
+                          </div>
                           {accentColor !== 'indigo' && (
                             <button
                               type="button"
-                              onClick={() => {
+                              onClick={(e) => {
                                 lastLocalAppearanceEditRef.current = Date.now();
-                                setAccentColor('indigo');
+                                setAccentColor('indigo', { x: e.clientX, y: e.clientY });
                                 triggerHaptic('selection');
                                 try {
                                   api.put('/auth/profile', { accent_color: 'indigo', profile_metadata: { accent_color: 'indigo' } }).catch(() => { });
@@ -6979,39 +7046,51 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                             </button>
                           )}
                         </div>
-                        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+                        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
                           {[
-                            { id: 'indigo', label: 'Indigo', sub: 'Default', hex: '#4F46E5' },
-                            { id: 'cyan', label: 'Cyan', sub: 'Cyber', hex: '#06B6D4' },
-                            { id: 'emerald', label: 'Emerald', sub: 'Mint', hex: '#10B981' },
-                            { id: 'violet', label: 'Violet', sub: 'Prestige', hex: '#8B5CF6' },
-                            { id: 'amber', label: 'Amber', sub: 'Gold', hex: '#F59E0B' },
-                            { id: 'rose', label: 'Rose', sub: 'Ruby', hex: '#F43F5E' },
+                            { id: 'indigo', label: 'Indigo', sub: 'Default', hex: '#4F46E5', glow: 'rgba(79,70,229,0.28)' },
+                            { id: 'cyan', label: 'Cyan', sub: 'Cyber', hex: '#06B6D4', glow: 'rgba(6,182,212,0.28)' },
+                            { id: 'emerald', label: 'Emerald', sub: 'Mint', hex: '#10B981', glow: 'rgba(16,185,129,0.28)' },
+                            { id: 'violet', label: 'Violet', sub: 'Prestige', hex: '#8B5CF6', glow: 'rgba(139,92,246,0.28)' },
+                            { id: 'amber', label: 'Amber', sub: 'Gold', hex: '#F59E0B', glow: 'rgba(245,158,11,0.28)' },
+                            { id: 'rose', label: 'Rose', sub: 'Ruby', hex: '#F43F5E', glow: 'rgba(244,63,94,0.28)' },
                           ].map(acc => {
                             const isSelected = accentColor === acc.id;
                             return (
                               <button
                                 key={acc.id}
                                 type="button"
-                                onClick={() => {
+                                onClick={(e) => {
                                   lastLocalAppearanceEditRef.current = Date.now();
-                                  setAccentColor(acc.id);
+                                  setAccentColor(acc.id, { x: e.clientX, y: e.clientY });
                                   triggerHaptic('selection');
                                   try {
                                     api.put('/auth/profile', { accent_color: acc.id, profile_metadata: { accent_color: acc.id } }).catch(() => { });
                                   } catch { }
                                 }}
-                                className={`p-2.5 rounded-2xl border text-left cursor-pointer active:scale-95 ${isSelected
-                                    ? 'border-brand-500 bg-brand-50/50 dark:bg-brand-950/40 ring-2 ring-brand-500/25 shadow-sm'
-                                    : 'border-slate-200 dark:border-navy-800 bg-slate-50/50 dark:bg-navy-950/50 hover:border-slate-300 dark:hover:border-navy-700'
+                                style={isSelected ? { boxShadow: `0 8px 20px -6px ${acc.glow}` } : undefined}
+                                className={`p-2.5 rounded-2xl border text-left cursor-pointer active:scale-95 transition-transform ${isSelected
+                                    ? 'border-brand-500 bg-brand-50/60 dark:bg-brand-950/40 ring-2 ring-brand-500/25'
+                                    : 'border-slate-200 dark:border-navy-800 bg-slate-50/60 dark:bg-navy-950/50 hover:border-slate-300 dark:hover:border-navy-700'
                                   }`}
                               >
-                                <div className="flex items-center justify-between mb-1.5">
+                                <div className="flex items-center justify-between mb-2">
                                   <span
-                                    className="w-4 h-4 rounded-full shrink-0 shadow-xs ring-2 ring-white dark:ring-navy-900"
-                                    style={{ backgroundColor: acc.hex }}
+                                    className="w-5 h-5 rounded-full shrink-0 ring-2 ring-white dark:ring-navy-900 shadow-sm"
+                                    style={{
+                                      backgroundColor: acc.hex,
+                                      boxShadow: `0 0 12px ${acc.glow}`,
+                                    }}
                                   />
-                                  {isSelected && <Check className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400 stroke-[3]" />}
+                                  {isSelected ? (
+                                    <span className="w-4 h-4 rounded-full bg-brand-600 text-white flex items-center justify-center shadow-2xs">
+                                      <Check className="w-2.5 h-2.5 stroke-[3]" />
+                                    </span>
+                                  ) : (
+                                    <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                                      {acc.sub}
+                                    </span>
+                                  )}
                                 </div>
                                 <div className="text-xs font-bold text-slate-900 dark:text-white truncate">{acc.label}</div>
                                 <div className="text-[10px] font-mono text-slate-500 dark:text-slate-400 truncate">{acc.hex}</div>

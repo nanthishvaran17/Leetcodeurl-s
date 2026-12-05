@@ -78,6 +78,28 @@ def test_student_profile_edit_flow():
         assert res_patch_reg.status_code == 200, f"PATCH by reg_no failed: {res_patch_reg.text}"
         assert res_patch_reg.json()["name"] == orig_name
 
+        # 6. Test PATCH student mobile number and verify GET returns normalized +91 format
+        orig_phone = student.phone_number
+        try:
+            test_phone = "9876543998"
+            res_patch_phone = client.patch(
+                f"/api/students/{student.id}",
+                json={"phone_number": test_phone},
+                headers=headers
+            )
+            assert res_patch_phone.status_code == 200, f"PATCH phone failed: {res_patch_phone.text}"
+            assert res_patch_phone.json()["phone_number"] == "+919876543998"
+
+            res_get_phone = client.get(f"/api/students/{student.id}", headers=headers)
+            assert res_get_phone.status_code == 200
+            assert res_get_phone.json()["phone_number"] == "+919876543998"
+        finally:
+            client.patch(
+                f"/api/students/{student.id}",
+                json={"phone_number": orig_phone or ""},
+                headers=headers
+            )
+
         print("SUCCESS: Student Profile edit endpoints verified cleanly!")
     finally:
         db.close()

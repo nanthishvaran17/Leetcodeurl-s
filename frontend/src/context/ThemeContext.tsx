@@ -1,16 +1,39 @@
-import React, { createContext, useContext, useEffect, useLayoutEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 
 export type Theme = 'dark' | 'light';
 export type ThemeMode = 'dark' | 'light' | 'system';
 
+export type ThemeTransitionOrigin =
+  | { x: number; y: number }
+  | { clientX: number; clientY: number };
+
+function resolveOrigin(
+  origin: ThemeTransitionOrigin | undefined,
+  fallback: { x: number; y: number } | null
+): { x: number; y: number } {
+  if (origin) {
+    if ('clientX' in origin && typeof origin.clientX === 'number') {
+      return { x: origin.clientX, y: origin.clientY };
+    }
+    if ('x' in origin && typeof origin.x === 'number') {
+      return { x: origin.x, y: origin.y };
+    }
+  }
+  return fallback || {
+    x: typeof window !== 'undefined' ? window.innerWidth / 2 : 0,
+    y: typeof window !== 'undefined' ? window.innerHeight / 2 : 0,
+  };
+}
+
 interface ThemeContextType {
   theme: Theme;
   themeMode: ThemeMode;
-  toggleTheme: () => void;
-  setTheme: (theme: Theme) => void;
-  setSystemTheme: () => void;
+  toggleTheme: (origin?: ThemeTransitionOrigin) => void;
+  setTheme: (theme: Theme, origin?: ThemeTransitionOrigin) => void;
+  setSystemTheme: (origin?: ThemeTransitionOrigin) => void;
   accentColor: string;
-  setAccentColor: (color: string) => void;
+  setAccentColor: (color: string, origin?: ThemeTransitionOrigin) => void;
 }
 
 const ACCENT_PALETTES: Record<string, Record<string, string>> = {
@@ -172,6 +195,88 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [themeMode, setThemeMode] = useState<ThemeMode>(getInitialThemeMode);
   const [theme, setTheme] = useState<Theme>(getInitialTheme);
   const [accentColor, setAccentColor] = useState<string>(getInitialAccentColor);
+  const lastPointerRef = useRef<{ x: number; y: number } | null>(null);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const capturePointer = (e: PointerEvent) => {
+      if (e.clientX || e.clientY) {
+        lastPointerRef.current = { x: e.clientX, y: e.clientY };
+      }
+    };
+    window.addEventListener('pointerdown', capturePointer, { passive: true, capture: true });
+    return () => window.removeEventListener('pointerdown', capturePointer, { capture: true });
+  }, []);
+
+  const runRadialThemeTransition = (
+    applyDomFn: () => void,
+    commitStateFn: () => void,
+    origin?: ThemeTransitionOrigin
+  ) => {
+    if (typeof window === 'undefined') {
+      commitStateFn();
+      return;
+    }
+
+    const prefersReducedMotion =
+      window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const startVT = (document as any).startViewTransition;
+
+    if (typeof startVT !== 'function' || prefersReducedMotion) {
+      withInstantPaint(() => {
+        applyDomFn();
+        commitStateFn();
+      });
+      return;
+    }
+
+    const pt = resolveOrigin(origin, lastPointerRef.current);
+    const endRadius = Math.hypot(
+      Math.max(pt.x, window.innerWidth - pt.x),
+      Math.max(pt.y, window.innerHeight - pt.y)
+    );
+
+    const root = window.document.documentElement;
+    root.classList.add('theme-switching');
+
+    try {
+      const transition = startVT.call(document, () => {
+        flushSync(() => {
+          applyDomFn();
+          commitStateFn();
+        });
+      });
+
+      transition.ready
+        .then(() => {
+          root.animate(
+            {
+              clipPath: [
+                `circle(0px at ${pt.x}px ${pt.y}px)`,
+                `circle(${endRadius}px at ${pt.x}px ${pt.y}px)`,
+              ],
+            },
+            {
+              duration: 440,
+              easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+              pseudoElement: '::view-transition-new(root)',
+            }
+          );
+        })
+        .catch(() => {});
+
+      transition.finished
+        .catch(() => {})
+        .finally(() => {
+          root.classList.remove('theme-switching');
+        });
+    } catch (_) {
+      withInstantPaint(() => {
+        applyDomFn();
+        commitStateFn();
+      });
+    }
+  };
 
   // Synchronous DOM applier for instant zero-delay theme & accent switching
   const applyThemeToDOM = (newTheme: Theme) => {
@@ -253,45 +358,65 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   }, []);
 
-  const toggleTheme = () => {
+  const toggleTheme = (origin?: ThemeTransitionOrigin) => {
     const next: Theme = theme === 'dark' ? 'light' : 'dark';
-    withInstantPaint(() => applyThemeToDOM(next));
-    setThemeMode(next);
-    setTheme(next);
+    runRadialThemeTransition(
+      () => applyThemeToDOM(next),
+      () => {
+        setThemeMode(next);
+        setTheme(next);
+      },
+      origin
+    );
     try {
       localStorage.setItem('theme', next);
       localStorage.setItem('theme_user_set', 'true');
     } catch (_) {}
   };
 
-  const handleSetTheme = (newTheme: Theme) => {
-    withInstantPaint(() => applyThemeToDOM(newTheme));
-    setThemeMode(newTheme);
-    setTheme(newTheme);
+  const handleSetTheme = (newTheme: Theme, origin?: ThemeTransitionOrigin) => {
+    runRadialThemeTransition(
+      () => applyThemeToDOM(newTheme),
+      () => {
+        setThemeMode(newTheme);
+        setTheme(newTheme);
+      },
+      origin
+    );
     try {
       localStorage.setItem('theme', newTheme);
       localStorage.setItem('theme_user_set', 'true');
     } catch (_) {}
   };
 
-  const handleSetSystemTheme = () => {
+  const handleSetSystemTheme = (origin?: ThemeTransitionOrigin) => {
     try {
       localStorage.removeItem('theme_user_set');
     } catch (_) {}
     const isDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
     const sysTheme: Theme = isDark ? 'dark' : 'light';
-    withInstantPaint(() => applyThemeToDOM(sysTheme));
-    setThemeMode('system');
-    setTheme(sysTheme);
+    runRadialThemeTransition(
+      () => applyThemeToDOM(sysTheme),
+      () => {
+        setThemeMode('system');
+        setTheme(sysTheme);
+      },
+      origin
+    );
     try {
       localStorage.setItem('theme', sysTheme);
     } catch (_) {}
   };
 
-  const handleSetAccentColor = (color: string) => {
+  const handleSetAccentColor = (color: string, origin?: ThemeTransitionOrigin) => {
     const safeColor = ACCENT_PALETTES[color] ? color : 'indigo';
-    withInstantPaint(() => applyAccentToDOM(safeColor));
-    setAccentColor(safeColor);
+    runRadialThemeTransition(
+      () => applyAccentToDOM(safeColor),
+      () => {
+        setAccentColor(safeColor);
+      },
+      origin
+    );
     if (typeof window !== 'undefined') {
       try {
         localStorage.setItem('nec_accent_color', safeColor);

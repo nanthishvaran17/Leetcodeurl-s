@@ -115,6 +115,7 @@ export const ReportsPage: React.FC = () => {
   const [downloadState, setDownloadState] = useState<DownloadState | null>(null);
 
   const [rptYearOpen, setRptYearOpen] = useState<boolean>(false);
+  const [rptCollegeOpen, setRptCollegeOpen] = useState<boolean>(false);
   const [rptScopeOpen, setRptScopeOpen] = useState<boolean>(false);
   const [rptTypeOpen, setRptTypeOpen] = useState<boolean>(false);
   const [rptSessionOpen, setRptSessionOpen] = useState<boolean>(false);
@@ -596,7 +597,7 @@ export const ReportsPage: React.FC = () => {
         <>
 
           {/* Universal Institutional Reports Section — Clean Solid Architecture */}
-          <div className={`p-4 sm:p-6 rounded-3xl border border-slate-200/90 dark:border-white/10 shadow-2xl shadow-indigo-950/20 space-y-5 bg-white dark:bg-[#0b101e] relative mt-2 ${rptTypeOpen || rptYearOpen || rptScopeOpen || rptSessionOpen ? 'z-50' : 'z-10'}`}>
+          <div className={`p-4 sm:p-6 rounded-3xl border border-slate-200/90 dark:border-white/10 shadow-2xl shadow-indigo-950/20 space-y-5 bg-white dark:bg-[#0b101e] relative mt-2 ${rptTypeOpen || rptCollegeOpen || rptYearOpen || rptScopeOpen || rptSessionOpen ? 'z-50' : 'z-10'}`}>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200/80 dark:border-white/[0.08] pb-4">
               <div className="flex items-center gap-3.5 min-w-0 flex-1">
                 <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-brand-600 to-brand-700 text-white flex items-center justify-center shrink-0 shadow-lg shadow-brand-600/25 border border-white/20">
@@ -794,7 +795,7 @@ export const ReportsPage: React.FC = () => {
                         {/* Trigger Button */}
                         <button
                           type="button"
-                          onClick={() => { setRptTypeOpen(p => !p); setRptYearOpen(false); setRptScopeOpen(false); setRptSessionOpen(false); }}
+                          onClick={() => { setRptTypeOpen(p => !p); setRptCollegeOpen(false); setRptYearOpen(false); setRptScopeOpen(false); setRptSessionOpen(false); }}
                           className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 h-12 min-h-[48px] rounded-2xl bg-white dark:bg-navy-950 border-2 text-left transition-all duration-200 focus:outline-none cursor-pointer ${rptTypeOpen
                             ? 'border-brand-500 ring-4 ring-brand-500/15 shadow-lg shadow-brand-500/10'
                             : 'border-slate-200 dark:border-slate-700 hover:border-brand-400 dark:hover:border-brand-500 shadow-sm hover:shadow-md'
@@ -1015,30 +1016,138 @@ export const ReportsPage: React.FC = () => {
                 </div>
               </div>
 
-              {/* College Campus — Admin & Management only */}
-              {isGlobalAccess && (
-                <div className="flex flex-col space-y-1.5 min-w-0 w-full z-[10]">
-                  <span className="block text-xs font-black uppercase text-slate-600 dark:text-slate-400 tracking-wider truncate">College Campus</span>
-                  <div className="flex items-center bg-white dark:bg-navy-950 p-1.5 h-12 min-h-[48px] rounded-2xl border-2 border-slate-200 dark:border-slate-700 shadow-sm">
-                    {(['ALL', 'NEC', 'NCT'] as const).map((col) => {
-                      const isSelected = selectedCollege === col;
-                      return (
-                        <button
-                          key={col}
-                          type="button"
-                          onClick={() => setSelectedCollege(col)}
-                          className={`flex-1 py-2 text-xs font-black rounded-xl transition-all cursor-pointer ${isSelected
-                            ? 'bg-brand-600 text-white shadow-xs'
-                            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                            }`}
-                        >
-                          {col === 'ALL' ? 'All' : col}
-                        </button>
-                      );
-                    })}
+              {/* College Campus — Admin & Management only (Matching Premium Pill Dropdown) */}
+              {isGlobalAccess && (() => {
+                const campusOptions = [
+                  { value: 'ALL' as const, code: 'ALL', label: 'All Campuses', pillColor: 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700' },
+                  { value: 'NEC' as const, code: 'NEC', label: 'Nandha Engineering College (NEC)', pillColor: 'bg-indigo-100 text-indigo-700 border-indigo-300 dark:bg-indigo-900/60 dark:text-indigo-200 dark:border-indigo-700' },
+                  { value: 'NCT' as const, code: 'NCT', label: 'Nandha College of Technology (NCT)', pillColor: 'bg-emerald-100 text-emerald-700 border-emerald-300 dark:bg-emerald-900/60 dark:text-emerald-200 dark:border-emerald-700' },
+                ];
+                const currentCampus = campusOptions.find(c => c.value === selectedCollege) || campusOptions[0];
+                return (
+                  <div className={`flex flex-col space-y-1.5 min-w-0 w-full relative transition-all ${rptCollegeOpen ? 'z-[100]' : 'z-[10]'}`}>
+                    <span className="block text-xs font-black uppercase text-slate-600 dark:text-slate-400 tracking-wider truncate">College Campus</span>
+                    <div className={`relative ${rptCollegeOpen ? 'z-30' : 'z-10'}`}>
+                      <button
+                        type="button"
+                        onClick={() => { setRptCollegeOpen(p => !p); setRptTypeOpen(false); setRptYearOpen(false); setRptScopeOpen(false); setRptSessionOpen(false); }}
+                        className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 h-12 min-h-[48px] rounded-2xl bg-white dark:bg-navy-950 border-2 text-left transition-all duration-200 focus:outline-none cursor-pointer ${rptCollegeOpen
+                          ? 'border-brand-500 ring-4 ring-brand-500/15 shadow-lg shadow-brand-500/10'
+                          : 'border-slate-200 dark:border-slate-700 hover:border-brand-400 dark:hover:border-brand-500 shadow-sm hover:shadow-md'
+                          }`}
+                      >
+                        <div className={`p-1.5 rounded-xl transition-all duration-200 shrink-0 ${rptCollegeOpen ? 'bg-brand-500 text-white' : 'bg-brand-500/10 text-brand-600 dark:text-brand-400'}`}>
+                          <Building2 className="w-4 h-4" />
+                        </div>
+                        <span className={`text-[10px] font-black px-2 py-0.5 rounded-md shrink-0 border ${currentCampus.pillColor}`}>
+                          {currentCampus.code}
+                        </span>
+                        <span className="text-xs font-bold text-slate-900 dark:text-white truncate flex-1">
+                          {currentCampus.label}
+                        </span>
+                        <ChevronDown className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-300 shrink-0 ${rptCollegeOpen ? 'rotate-180 text-brand-500' : ''}`} />
+                      </button>
+
+                      {rptCollegeOpen && (
+                        isMobile ? (
+                          createPortal(
+                            <div className="fixed inset-0 z-[99999] flex flex-col justify-end">
+                              <div
+                                className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs transition-opacity"
+                                onClick={() => setRptCollegeOpen(false)}
+                              />
+                              <div className="relative z-10 w-full max-h-[75vh] flex flex-col bg-white dark:bg-slate-900 rounded-t-[28px] border-t border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden pb-8">
+                                <SwipeHandle
+                                  onClose={() => setRptCollegeOpen(false)}
+                                  className="pt-2 pb-1 shrink-0"
+                                  pillClassName="bg-slate-300 dark:bg-slate-700 hover:bg-slate-400"
+                                />
+                                <div className="flex items-center justify-between px-5 py-2.5 border-b border-slate-100 dark:border-slate-800 shrink-0">
+                                  <div className="flex items-center gap-2.5">
+                                    <div className="w-7 h-7 rounded-xl bg-brand-500/15 border border-brand-400/30 flex items-center justify-center text-brand-500">
+                                      <Building2 className="w-3.5 h-3.5" />
+                                    </div>
+                                    <span className="text-sm font-black text-slate-900 dark:text-white tracking-wide">
+                                      Select College Campus
+                                    </span>
+                                  </div>
+                                  <div className="flex items-center gap-2 shrink-0">
+                                    <span className="text-[10px] font-bold text-brand-600 dark:text-brand-300 bg-brand-50 dark:bg-brand-950/60 border border-brand-200 dark:border-brand-800 px-2 py-0.5 rounded-full">
+                                      {campusOptions.length} Campuses
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={() => setRptCollegeOpen(false)}
+                                      className="p-1.5 rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                                    >
+                                      <X className="w-4 h-4" />
+                                    </button>
+                                  </div>
+                                </div>
+                                <div className="p-3.5 space-y-2 overflow-y-auto">
+                                  {campusOptions.map(opt => {
+                                    const isSelected = selectedCollege === opt.value;
+                                    return (
+                                      <button
+                                        key={opt.value}
+                                        type="button"
+                                        onClick={() => { setSelectedCollege(opt.value); setRptCollegeOpen(false); }}
+                                        className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl text-left transition-all active:scale-[0.98] ${isSelected
+                                          ? 'bg-indigo-50 dark:bg-indigo-950/70 border-2 border-indigo-500/80 text-indigo-950 dark:text-indigo-200 shadow-xs'
+                                          : 'bg-slate-50 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-800 text-slate-800 dark:text-slate-200 active:bg-slate-100'
+                                          }`}
+                                      >
+                                        <div className="flex items-center gap-3 min-w-0">
+                                          <span className={`w-12 text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md text-center shrink-0 border ${isSelected ? 'bg-indigo-600 text-white border-indigo-600' : opt.pillColor}`}>
+                                            {opt.code}
+                                          </span>
+                                          <span className={`text-sm truncate ${isSelected ? 'font-black text-indigo-950 dark:text-white' : 'font-bold text-slate-800 dark:text-slate-200'}`}>
+                                            {opt.label}
+                                          </span>
+                                        </div>
+                                        {isSelected && (
+                                          <div className="w-6 h-6 rounded-full bg-indigo-600 flex items-center justify-center text-white shrink-0 shadow-xs">
+                                            <Check className="w-3.5 h-3.5 stroke-[3]" />
+                                          </div>
+                                        )}
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+                            </div>,
+                            document.body
+                          )
+                        ) : (
+                          <>
+                            <div
+                              className="fixed inset-0 z-[190] bg-transparent"
+                              onClick={() => setRptCollegeOpen(false)}
+                            />
+                            <div className="absolute z-[200] top-full left-0 right-0 mt-2 bg-white dark:bg-navy-950 border border-slate-200 dark:border-slate-700 rounded-3xl shadow-2xl max-h-64 overflow-y-auto p-2 space-y-1">
+                              {campusOptions.map(opt => {
+                                const isSelected = selectedCollege === opt.value;
+                                return (
+                                  <button
+                                    key={opt.value}
+                                    type="button"
+                                    onClick={() => { setSelectedCollege(opt.value); setRptCollegeOpen(false); }}
+                                    className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-left transition-all cursor-pointer ${isSelected ? 'bg-indigo-600 text-white font-black shadow-md shadow-indigo-500/20' : 'hover:bg-slate-100 dark:hover:bg-navy-800'}`}
+                                  >
+                                    <span className={`w-12 text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md text-center shrink-0 border ${isSelected ? 'bg-white/20 text-white border-white/30' : opt.pillColor}`}>{opt.code}</span>
+                                    <span className={`text-xs truncate flex-1 ${isSelected ? 'font-black text-white' : 'font-semibold text-slate-700 dark:text-slate-200'}`}>{opt.label}</span>
+                                    {isSelected && <Check className="w-4 h-4 text-white shrink-0" strokeWidth={3} />}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </>
+                        )
+                      )}
+                    </div>
                   </div>
-                </div>
-              )}
+                );
+              })()}
 
               {/* 2. Department — Premium Dropdown for Admin/HOD, locked for Staff */}
               {!isStaffUser ? (
@@ -1069,7 +1178,7 @@ export const ReportsPage: React.FC = () => {
                 <div className={`relative ${rptYearOpen ? 'z-30' : 'z-10'}`}>
                   <button
                     type="button"
-                    onClick={() => { setRptYearOpen(p => !p); setRptTypeOpen(false); setRptScopeOpen(false); setRptSessionOpen(false); }}
+                    onClick={() => { setRptYearOpen(p => !p); setRptCollegeOpen(false); setRptTypeOpen(false); setRptScopeOpen(false); setRptSessionOpen(false); }}
                     className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 h-12 min-h-[48px] rounded-2xl bg-white dark:bg-navy-950 border-2 text-left transition-all duration-200 focus:outline-none cursor-pointer ${rptYearOpen
                       ? 'border-brand-500 ring-4 ring-brand-500/15 shadow-lg shadow-brand-500/10'
                       : 'border-slate-200 dark:border-slate-700 hover:border-brand-400 dark:hover:border-brand-500 shadow-sm hover:shadow-md'
@@ -1208,7 +1317,7 @@ export const ReportsPage: React.FC = () => {
                 <div className={`relative ${rptSessionOpen ? 'z-50' : 'z-10'}`}>
                   <button
                     type="button"
-                    onClick={() => { setRptSessionOpen(p => !p); setRptYearOpen(false); setRptTypeOpen(false); setRptScopeOpen(false); }}
+                    onClick={() => { setRptSessionOpen(p => !p); setRptCollegeOpen(false); setRptYearOpen(false); setRptTypeOpen(false); setRptScopeOpen(false); }}
                     className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 h-12 min-h-[48px] rounded-2xl bg-white dark:bg-navy-950 border-2 text-left transition-all duration-200 focus:outline-none cursor-pointer ${rptSessionOpen
                       ? 'border-brand-500 ring-4 ring-brand-500/15 shadow-lg shadow-brand-500/10'
                       : 'border-slate-200 dark:border-slate-700 hover:border-brand-400 dark:hover:border-brand-500 shadow-sm hover:shadow-md'

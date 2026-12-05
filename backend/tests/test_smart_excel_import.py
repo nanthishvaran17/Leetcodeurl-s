@@ -197,3 +197,118 @@ def test_analyze_and_commit_import_flow():
 
     finally:
         db.close()
+
+
+def test_mobile_number_detection_and_excel_persistence():
+    """Verify mobile number column auto-detection (without Reg No collision), import persistence, and edit save."""
+    # 1. Column placed BEFORE Reg No with pure 10-digit numbers must detect as phone_number, not reg_no
+    df_cols = pd.DataFrame([
+        {
+            "Contact": "9876543210",
+            "Register No": "732225IT046",
+            "Student Name": "Dinesh Kumar",
+            "Department": "IT",
+            "Year": "II",
+            "Email": "dinesh@nandha.edu.in",
+            "LeetCode Link": "https://leetcode.com/u/dineshkumar_test/"
+        },
+        {
+            "Contact": "9876543211",
+            "Register No": "732225IT047",
+            "Student Name": "Priya S",
+            "Department": "IT",
+            "Year": "II",
+            "Email": "priya@nandha.edu.in",
+            "LeetCode Link": "https://leetcode.com/u/priyas_test/"
+        }
+    ])
+    mapped, _, _ = detect_column_headers(list(df_cols.columns), df=df_cols)
+    assert mapped["Contact"] == "phone_number"
+    assert mapped["Register No"] == "reg_no"
+
+    # Header variations (Mob No, Ph.No, WhatsApp)
+    mapped_var, _, _ = detect_column_headers(["REG NO", "NAME", "DEPT", "YEAR", "EMAIL", "Mob No", "LEETCODE URL"])
+    assert mapped_var["Mob No"] == "phone_number"
+
+    # 2. Full analyze -> commit -> update -> StudentUpdate persist flow
+    db = SessionLocal()
+    try:
+        import sqlalchemy
+        def _cleanup():
+            db.execute(sqlalchemy.text("PRAGMA foreign_keys=OFF"))
+            sts = db.query(Student).filter(Student.reg_no.in_(["TESTMOB01", "TESTMOB02"])).all()
+            if sts:
+                db.query(Student).filter(Student.id.in_([s.id for s in sts])).delete(synchronize_session=False)
+            db.commit()
+            db.execute(sqlalchemy.text("PRAGMA foreign_keys=ON"))
+
+        _cleanup()
+
+        df_import = pd.DataFrame([
+            {
+                "REG NO": "TESTMOB01",
+                "NAME": "Mobile Test One",
+                "DEPT": "CSE",
+                "YEAR": "II",
+                "EMAIL": "mob01@nandha.edu.in",
+                "MOBILE NUMBER": "9876500001.0",
+                "PRIMARY LEETCODE LINK": "https://leetcode.com/u/mobtest01/"
+            },
+            {
+                "REG NO": "TESTMOB02",
+                "NAME": "Mobile Test Two",
+                "DEPT": "CSE",
+                "YEAR": "II",
+                "EMAIL": "mob02@nandha.edu.in",
+                "MOBILE NUMBER": "9876500002",
+                "PRIMARY LEETCODE LINK": "https://leetcode.com/u/mobtest02/"
+            }
+        ])
+        buf = io.BytesIO()
+        df_import.to_excel(buf, index=False)
+        excel_bytes = buf.getvalue()
+
+        analysis = analyze_excel_import(excel_bytes)
+        assert analysis["success"] is True
+        assert analysis["detected_mapping"].get("MOBILE NUMBER") == "phone_number"
+        assert analysis["preview_data"]["create"][0]["phone_number"] == "+919876500001"
+
+        commit_res = commit_smart_excel_import(excel_bytes)
+        assert commit_res["success"] is True
+        assert commit_res["summary"]["new_students"] == 2
+
+        db.expire_all()
+        s1 = db.query(Student).filter(Student.reg_no == "TESTMOB01").first()
+        s2 = db.query(Student).filter(Student.reg_no == "TESTMOB02").first()
+        assert s1 is not None and s1.phone_number == "+919876500001"
+        assert s2 is not None and s2.phone_number == "+919876500002"
+
+        # Verify update via Excel changes phone_number and diff shows Mobile change
+        df_update = pd.DataFrame([
+            {
+                "REG NO": "TESTMOB01",
+                "NAME": "Mobile Test One",
+                "DEPT": "CSE",
+                "YEAR": "II",
+                "EMAIL": "mob01@nandha.edu.in",
+                "MOBILE NUMBER": "9876500099",
+                "PRIMARY LEETCODE LINK": "https://leetcode.com/u/mobtest01/"
+            }
+        ])
+        buf2 = io.BytesIO()
+        df_update.to_excel(buf2, index=False)
+        analysis_up = analyze_excel_import(buf2.getvalue())
+        assert analysis_up["success"] is True
+        assert analysis_up["summary"]["update_count"] == 1
+        assert any("Mobile:" in d for d in analysis_up["preview_data"]["update"][0]["diffs"])
+
+        commit_up = commit_smart_excel_import(buf2.getvalue())
+        assert commit_up["success"] is True
+        assert commit_up["summary"]["existing_updated"] == 1
+        db.expire_all()
+        s1_refreshed = db.query(Student).filter(Student.reg_no == "TESTMOB01").first()
+        assert s1_refreshed is not None and s1_refreshed.phone_number == "+919876500099"
+
+        _cleanup()
+    finally:
+        db.close()

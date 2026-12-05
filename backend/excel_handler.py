@@ -193,6 +193,14 @@ def run_high_speed_excel_import(db: Session, file_bytes: bytes, job_id: str, tra
         hackerrank = str(row.get("HACKERRANK", row.get("HACKERRANK USERNAME", ""))).strip() if ("HACKERRANK" in df.columns and pd.notna(row.get("HACKERRANK"))) or ("HACKERRANK USERNAME" in df.columns and pd.notna(row.get("HACKERRANK USERNAME"))) else ""  # type: ignore
         email = str(row.get("EMAIL", row.get("STUDENT EMAIL", ""))).strip() if ("EMAIL" in df.columns and pd.notna(row.get("EMAIL"))) or ("STUDENT EMAIL" in df.columns and pd.notna(row.get("STUDENT EMAIL"))) else None  # type: ignore
 
+        raw_phone = None
+        for col_cand in ["MOBILE NUMBER", "MOBILE", "MOBILE NO", "PHONE NUMBER", "PHONE", "PHONE NO", "WHATSAPP", "WHATSAPP NUMBER", "WHATSAPP NO", "CONTACT", "CONTACT NUMBER", "CONTACT NO", "STUDENT MOBILE", "STUDENT PHONE"]:
+            if col_cand in df.columns and pd.notna(row.get(col_cand)):  # type: ignore
+                raw_phone = str(row.get(col_cand)).strip()
+                break
+        from backend.services.excel_import_service import _normalize_excel_phone
+        phone_val = _normalize_excel_phone(raw_phone) if raw_phone else None
+
         # --- Accommodation Extraction & Validation ---
         acc_raw = None
         for col_cand in ["ACCOMMODATION", "HOSTEL/DAY SCHOLAR", "HOSTEL OR DAY SCHOLAR", "LODGING", "ACCOMMODATION TYPE"]:
@@ -271,6 +279,7 @@ def run_high_speed_excel_import(db: Session, file_bytes: bytes, job_id: str, tra
                 department_id=dept_id,
                 year_level=year_str,
                 email=email,
+                phone_number=phone_val,
                 leetcode_url=std_url if std_url else url,
                 username=username,
                 codeforces_username=codeforces if codeforces else None,
@@ -297,6 +306,10 @@ def run_high_speed_excel_import(db: Session, file_bytes: bytes, job_id: str, tra
             if year_str: student.year_level = year_str
             if college_raw: student.college = college_val
             if email: student.email = email
+            if phone_val and (getattr(student, "phone_number", None) or "") != phone_val:
+                existing_phone_owner = db.query(Student).filter(Student.phone_number == phone_val, Student.id != student.id).first()
+                if not existing_phone_owner:
+                    student.phone_number = phone_val
             if batch_str: student.batch = batch_str
             if accommodation_val is not None: student.accommodation = accommodation_val
             if twelfth_cutoff_val is not None: student.twelfth_cutoff = twelfth_cutoff_val

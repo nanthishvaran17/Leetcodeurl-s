@@ -2625,6 +2625,20 @@ html.theme-switching *::after {
   animation-duration: 0s !important;
 }
 
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 9999;
+}
+
 :root {
   --color-brand-50: 238 242 255;
   --color-brand-100: 224 231 255;

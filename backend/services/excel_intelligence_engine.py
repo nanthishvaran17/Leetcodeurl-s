@@ -33,7 +33,13 @@ CANONICAL_FIELDS = {
     "phone_number": {
         "label": "MOBILE / WHATSAPP NUMBER",
         "required": False,
-        "synonyms": ["phone_number", "phone", "mobile", "mobile_number", "mobile_no", "phone_no", "whatsapp", "whatsapp_number", "whatsapp_no", "contact", "contact_number", "contact_no", "student_mobile", "student_phone"]
+        "synonyms": [
+            "phone_number", "phone", "phone_no", "phone_num", "ph", "ph_no", "phno",
+            "mobile", "mobile_number", "mobile_no", "mobile_num", "mob", "mob_no", "mob_number",
+            "whatsapp", "whatsapp_number", "whatsapp_no", "whatsapp_num",
+            "contact", "contact_number", "contact_no", "cell", "cell_no", "telephone", "tel",
+            "student_mobile", "student_mobile_no", "student_phone", "student_phone_no"
+        ]
     },
     "leetcode_url": {
         "label": "PRIMARY LEETCODE LINK",
@@ -316,8 +322,28 @@ def detect_column_headers(raw_headers: List[str], df: Optional[pd.DataFrame] = N
                     confidence_map[h] = "HIGH"
                     continue
 
+                # Mobile / WhatsApp Phone Numbers (10-digit Indian mobiles, 0-prefixed, or +91/91-prefixed)
+                if "phone_number" not in used_canonicals and clean_h not in CANONICAL_FIELDS["reg_no"]["synonyms"]:
+                    def _is_phone_sample(val: str) -> bool:
+                        s_val = re.sub(r'\.0+$', '', val.strip())
+                        if s_val.lower().startswith("whatsapp:"):
+                            s_val = s_val[9:].strip()
+                        digits_only = re.sub(r'\D', '', s_val)
+                        return bool(re.match(r'^(?:91|0)?[6-9]\d{9}$', digits_only))
+
+                    phone_matches = sum(1 for v in sample_vals if _is_phone_sample(v))
+                    if phone_matches / len(sample_vals) >= 0.5:
+                        mapped_columns[h] = "phone_number"
+                        confidence_map[h] = "HIGH"
+                        used_canonicals.add("phone_number")
+                        continue
+
                 # Roll / Register numbers (e.g. 23CC001, 732223CS001, 24IT021)
-                reg_matches = sum(1 for v in sample_vals if re.match(r'^(?:7322)?\d{2}[A-Z0-9]{3,8}$', v.upper()))
+                reg_matches = sum(
+                    1 for v in sample_vals
+                    if re.match(r'^(?:7322)?\d{2}[A-Z0-9]{3,8}$', v.upper())
+                    and not re.match(r'^[6-9]\d{9}$', v)
+                )
                 if reg_matches / len(sample_vals) >= 0.5 and "reg_no" not in used_canonicals:
                     mapped_columns[h] = "reg_no"
                     confidence_map[h] = "HIGH"
@@ -431,7 +457,7 @@ def find_best_header_row_and_dataframe(file_bytes: bytes) -> Tuple[pd.DataFrame,
         "name", "student", "candidate", "full_name",
         "dept", "department", "branch", "stream",
         "year", "academic_year", "class", "yr",
-        "email", "mail", "leetcode", "link", "handle", "profile",
+        "email", "mail", "phone", "mobile", "whatsapp", "contact", "leetcode", "link", "handle", "profile",
         "section", "sec", "batch", "s_no", "sl_no", "rank", "solved", "score"
     }
 

@@ -93,6 +93,10 @@ class Settings(BaseSettings):
     BREVO_API_KEY_4: str = os.environ.get("BREVO_API_KEY_4", "").strip()
     BREVO_SENDER_EMAIL: str = os.environ.get("BREVO_SENDER_EMAIL", "nanthishvaran0106@gmail.com").strip()
     RESEND_API_KEY: str = os.environ.get("RESEND_API_KEY", "").strip()
+    RESEND_FROM_EMAIL: str = os.environ.get("RESEND_FROM_EMAIL", "").strip()
+    APPS_SCRIPT_EMAIL_URL: str = os.environ.get("APPS_SCRIPT_EMAIL_URL", "").strip()
+    APPS_SCRIPT_EMAIL_SECRET: str = os.environ.get("APPS_SCRIPT_EMAIL_SECRET", "").strip()
+    APPS_SCRIPT_SENDER_EMAIL: str = os.environ.get("APPS_SCRIPT_SENDER_EMAIL", "").strip()
 
     # Report recipients — comma-separated email list
     REPORT_RECIPIENT_EMAILS: str = os.environ.get("REPORT_RECIPIENT_EMAILS", "").strip()

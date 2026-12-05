@@ -81,7 +81,13 @@ def send_provider_test_email(payload: TestEmailSchema):
         raise HTTPException(status_code=400, detail="Invalid test email recipient address.")
 
     provider_info = get_active_email_provider()
-    provider_name = "Brevo Official API (Port 443 HTTPS)" if provider_info["provider"] == "BREVO_API" else "Gmail SMTP"
+    provider_labels = {
+        "APPS_SCRIPT_GMAIL": "Google Apps Script Gmail Relay (Lifetime Free HTTPS)",
+        "RESEND_API": "Resend Official API (Port 443 HTTPS)",
+        "BREVO_API": "Brevo Official API (Port 443 HTTPS)",
+        "GMAIL_SMTP": "Gmail SMTP",
+    }
+    provider_name = provider_labels.get(provider_info["provider"], provider_info["provider"])
 
     subject = f"Nandha Engineering College — Email Provider Test ({provider_info['provider']})"
     title = "Email Delivery Verification"

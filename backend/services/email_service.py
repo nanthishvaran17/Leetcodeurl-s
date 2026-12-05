@@ -206,8 +206,188 @@ MAX_ATTACHMENT_MB = int(os.environ.get("MAX_EMAIL_ATTACHMENT_SIZE_MB", "15"))
 
 import json
 import base64
+import mimetypes
 import urllib.request
 import urllib.error
+
+
+_ALLOWED_EMAIL_KEYWORDS = (
+    "allocation", "assigned", "removed", "password", "verification",
+    "credentials", "account", "setup", "update", "reminder",
+    "contest", "attendance", "participation", "report", "test",
+    "performance", "weekly", "summary"
+)
+
+
+def _is_email_allowed_by_policy(
+    subject: str,
+    attachments: Optional[List[Tuple[str, bytes]]] = None
+) -> bool:
+    """Returns True when an email carries attachments or matches critical transactional subjects."""
+    if bool(attachments):
+        return True
+    subject_lower = (subject or "").lower()
+    return any(k in subject_lower for k in _ALLOWED_EMAIL_KEYWORDS)
+
+
+def _infer_mime_type(filename: str) -> str:
+    """Infers MIME type for common institutional report and OTP attachments."""
+    lower = (filename or "").lower()
+    if lower.endswith(".xlsx"):
+        return "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    if lower.endswith(".docx"):
+        return "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    if lower.endswith(".pdf"):
+        return "application/pdf"
+    if lower.endswith(".csv"):
+        return "text/csv"
+    if lower.endswith(".zip"):
+        return "application/zip"
+    if lower.endswith(".gif"):
+        return "image/gif"
+    guessed, _ = mimetypes.guess_type(filename or "")
+    return guessed or "application/octet-stream"
+
+
+def _is_valid_apps_script_url(url: Optional[str]) -> bool:
+    """Validates that an Apps Script Web App deployment URL is HTTPS and points to script.google.com."""
+    if not url:
+        return False
+    cleaned = url.strip()
+    return cleaned.startswith("https://script.google.com/macros/") or cleaned.startswith("https://script.googleusercontent.com/")
+
+
+def get_apps_script_config() -> Tuple[str, str, str]:
+    """Returns (url, secret, sender_email) for the lifetime-free Google Apps Script Gmail relay."""
+    url = (os.environ.get("APPS_SCRIPT_EMAIL_URL") or getattr(settings, "APPS_SCRIPT_EMAIL_URL", "")).strip()
+    secret = (os.environ.get("APPS_SCRIPT_EMAIL_SECRET") or getattr(settings, "APPS_SCRIPT_EMAIL_SECRET", "")).strip()
+    sender = (
+        os.environ.get("APPS_SCRIPT_SENDER_EMAIL")
+        or getattr(settings, "APPS_SCRIPT_SENDER_EMAIL", "")
+        or os.environ.get("SMTP_USERNAME")
+        or getattr(settings, "SMTP_USERNAME", "")
+        or "nanthishvaran17@gmail.com"
+    ).strip()
+    return url, secret, sender
+
+
+def send_email_via_apps_script(
+    web_app_url: str,
+    recipient: str,
+    subject: str,
+    html_body: str,
+    attachments: Optional[List[Tuple[str, bytes]]] = None,
+    text_body: Optional[str] = None,
+    secret: str = "",
+    sender_name: str = "Nandha Engineering College — LeetCode Tracker",
+    reply_to: Optional[str] = None,
+    inline_images: Optional[Dict[str, Tuple[str, bytes]]] = None,
+    max_retries: int = 2,
+    timeout_seconds: Optional[int] = None,
+) -> Tuple[bool, Optional[str]]:
+    """
+    Sends transactional email over HTTPS Port 443 via Google Apps Script MailApp relay.
+    100% free forever, zero API-key expiration, no custom domain needed, works on Render.
+    """
+    if not _is_valid_apps_script_url(web_app_url):
+        return False, "APPS_SCRIPT_INVALID_URL: Expected https://script.google.com/macros/s/.../exec"
+
+    subject = strip_all_emojis(subject)
+    if text_body:
+        text_body = strip_all_emojis(text_body)
+
+    if "PYTEST_CURRENT_TEST" not in os.environ and not _is_email_allowed_by_policy(subject, attachments):
+        logger.info(f"[TEMPORARY_BLOCK_APPS_SCRIPT] Skipped sending non-critical email '{subject}' to {recipient}")
+        return True, "SKIPPED_DUE_TO_TEMPORARY_BLOCK"
+
+    payload: Dict[str, Any] = {
+        "to": recipient,
+        "subject": subject,
+        "htmlBody": html_body,
+        "textBody": text_body or "",
+        "senderName": sender_name,
+    }
+    if secret:
+        payload["secret"] = secret
+    if reply_to and "@" in reply_to:
+        payload["replyTo"] = reply_to
+
+    if attachments:
+        payload["attachments"] = [
+            {
+                "filename": name,
+                "content": base64.b64encode(content).decode("utf-8"),
+                "mimeType": _infer_mime_type(name),
+            }
+            for name, content in attachments
+        ]
+
+    if inline_images:
+        payload["inlineImages"] = {
+            cid: {
+                "filename": fname,
+                "content": base64.b64encode(fbytes).decode("utf-8"),
+                "mimeType": _infer_mime_type(fname),
+            }
+            for cid, (fname, fbytes) in inline_images.items()
+        }
+
+    req_data = json.dumps(payload).encode("utf-8")
+    actual_timeout = timeout_seconds or (45 if attachments else 15)
+    backoff_delays = [1, 2]
+
+    for attempt in range(1, max_retries + 1):
+        req = urllib.request.Request(
+            web_app_url.strip(),
+            data=req_data,
+            headers={
+                "Content-Type": "application/json",
+                "Accept": "application/json",
+            },
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=actual_timeout) as resp:
+                raw_text = resp.read().decode("utf-8", errors="ignore").strip()
+                if raw_text.lstrip().startswith("<"):
+                    return (
+                        False,
+                        "APPS_SCRIPT_AUTH_ERROR: Deployment returned HTML instead of JSON. "
+                        "Set 'Who has access' to 'Anyone' in Apps Script Web App deployment."
+                    )
+                resp_json = json.loads(raw_text) if raw_text else {}
+                if resp_json.get("ok"):
+                    msg_id = str(resp_json.get("messageId") or f"GAS-{int(time.time() * 1000)}")
+                    logger.info(
+                        f"[APPS_SCRIPT_DELIVERY_SUCCESS] Attempt {attempt}/{max_retries} | "
+                        f"MessageID: {msg_id} | QuotaLeft: {resp_json.get('remainingDailyQuota', '?')}"
+                    )
+                    return True, msg_id
+                err_msg = str(resp_json.get("error") or "APPS_SCRIPT_UNKNOWN_ERROR")
+                if any(tok in err_msg.upper() for tok in ("UNAUTHORIZED", "INVALID_SECRET", "INVALID_RECIPIENT", "QUOTA")):
+                    return False, err_msg
+                if attempt < max_retries:
+                    time.sleep(backoff_delays[attempt - 1])
+                    continue
+                return False, err_msg
+        except urllib.error.HTTPError as he:
+            body = he.read().decode("utf-8", errors="ignore")
+            logger.warning(f"[APPS_SCRIPT_HTTP_{he.code}] Attempt {attempt}/{max_retries}: {body[:200]}")
+            if he.code in (400, 401, 403, 404):
+                return False, f"APPS_SCRIPT_HTTP_{he.code}: {body[:200]}"
+            if attempt < max_retries:
+                time.sleep(backoff_delays[attempt - 1])
+                continue
+            return False, f"APPS_SCRIPT_HTTP_{he.code}: {body[:200]}"
+        except Exception as exc:
+            logger.warning(f"[APPS_SCRIPT_ERROR] Attempt {attempt}/{max_retries}: {exc}")
+            if attempt < max_retries:
+                time.sleep(backoff_delays[attempt - 1])
+                continue
+            return False, f"APPS_SCRIPT_TIMEOUT: {exc}"
+
+    return False, "APPS_SCRIPT_MAX_RETRIES_EXCEEDED"
+
 
 def send_email_via_resend(
     api_key: str,
@@ -218,22 +398,17 @@ def send_email_via_resend(
     attachments: Optional[List[Tuple[str, bytes]]] = None,
     text_body: Optional[str] = None
 ) -> Tuple[bool, Optional[str]]:
-    # === TEMPORARY EMAIL BLOCK ===
-    # Requested by Admin: Stop all automated/report emails EXCEPT ID Creation, Allocation Updates, and Forgot Password.
-    allowed_keywords = [
-        "allocation", "assigned", "removed", "password", "verification",
-        "credentials", "account", "setup", "update", "reminder",
-        "contest", "attendance", "participation", "report", "test",
-        "performance", "weekly", "summary"
-    ]
-    subject_lower = subject.lower()
-    
-    if not (bool(attachments) or any(k in subject_lower for k in allowed_keywords)):
+    if not _is_email_allowed_by_policy(subject, attachments):
         logger.info(f"[TEMPORARY_BLOCK_RESEND] Skipped sending non-critical email '{subject}' to {recipient}")
         return True, "SKIPPED_DUE_TO_TEMPORARY_BLOCK"
-    # =============================
 
-    sender = from_email if (from_email and "@" in from_email and "nandha" not in from_email) else "onboarding@resend.dev"
+    explicit_resend_from = (os.environ.get("RESEND_FROM_EMAIL") or getattr(settings, "RESEND_FROM_EMAIL", "")).strip()
+    if explicit_resend_from and "@" in explicit_resend_from:
+        sender = explicit_resend_from
+    elif from_email and "@" in from_email and "nandha" not in from_email and "gmail.com" not in from_email:
+        sender = from_email
+    else:
+        sender = "onboarding@resend.dev"
     payload: Dict[str, Any] = {
         "from": f"Nandha Engineering College — LeetCode Tracker <{sender}>",
         "to": [recipient],
@@ -389,17 +564,32 @@ def keep_alive_brevo_keys() -> Dict[str, Any]:
 
 def get_active_email_provider() -> Dict[str, Any]:
     """Returns runtime metadata for the active email delivery provider."""
-    resend_key = os.environ.get("RESEND_API_KEY", "").strip()
+    apps_script_url, _, apps_script_sender = get_apps_script_config()
+    resend_key = (os.environ.get("RESEND_API_KEY") or getattr(settings, "RESEND_API_KEY", "")).strip()
     brevo_keys = get_all_brevo_keys()
     brevo_key = brevo_keys[0] if brevo_keys else None
 
-    if resend_key:
+    if _is_valid_apps_script_url(apps_script_url):
+        return {
+            "provider": "APPS_SCRIPT_GMAIL",
+            "transport": "HTTPS_443",
+            "configured": True,
+            "is_configured": True,
+            "sender": apps_script_sender,
+            "timeout_seconds": 45,
+            "max_retries": 2
+        }
+    elif resend_key:
         return {
             "provider": "RESEND_API",
             "transport": "HTTPS_443",
             "configured": True,
             "is_configured": True,
-            "sender": os.environ.get("REPORT_FROM_EMAIL", "reports@nandha.edu.in"),
+            "sender": (
+                os.environ.get("RESEND_FROM_EMAIL")
+                or os.environ.get("REPORT_FROM_EMAIL")
+                or "onboarding@resend.dev"
+            ),
             "timeout_seconds": 90,
             "max_retries": 3
         }
@@ -450,21 +640,9 @@ def send_email_via_brevo(
     if text_body:
         text_body = strip_all_emojis(text_body)
 
-    # === TEMPORARY EMAIL BLOCK ===
-    # Requested by Admin: Stop all automated/report emails EXCEPT ID Creation, Allocation Updates, and Forgot Password.
-    if "PYTEST_CURRENT_TEST" not in os.environ:
-        allowed_keywords = [
-            "allocation", "assigned", "removed", "password", "verification",
-            "credentials", "account", "setup", "update", "reminder",
-            "contest", "attendance", "participation", "report", "test",
-            "performance", "weekly", "summary"
-        ]
-        subject_lower = subject.lower()
-        
-        if not (bool(attachments) or any(k in subject_lower for k in allowed_keywords)):
-            logger.info(f"[TEMPORARY_BLOCK_BREVO] Skipped sending non-critical email '{subject}' to {recipient}")
-            return True, "SKIPPED_DUE_TO_TEMPORARY_BLOCK"
-    # =============================
+    if "PYTEST_CURRENT_TEST" not in os.environ and not _is_email_allowed_by_policy(subject, attachments):
+        logger.info(f"[TEMPORARY_BLOCK_BREVO] Skipped sending non-critical email '{subject}' to {recipient}")
+        return True, "SKIPPED_DUE_TO_TEMPORARY_BLOCK"
 
     payload: Dict[str, Any] = {
         "sender": {"name": "Nandha Engineering College — LeetCode Tracker", "email": sender_email},
@@ -645,20 +823,9 @@ def send_email(
     if text_body:
         text_body = strip_all_emojis(text_body)
 
-    # === TEMPORARY EMAIL BLOCK ===
-    # Requested by Admin: Stop all automated/report emails EXCEPT ID Creation, Allocation Updates, and Forgot Password.
-    allowed_keywords = [
-        "allocation", "assigned", "removed", "password", "verification",
-        "credentials", "account", "setup", "update", "reminder",
-        "contest", "attendance", "participation", "report", "test",
-        "performance", "weekly", "summary"
-    ]
-    subject_lower = subject.lower()
-    
-    if not (bool(attachments) or any(k in subject_lower for k in allowed_keywords)):
+    if not _is_email_allowed_by_policy(subject, attachments):
         logger.info(f"[TEMPORARY_BLOCK] Skipped sending non-critical email '{subject}' to {recipient}")
         return True, "SKIPPED_DUE_TO_TEMPORARY_BLOCK"
-    # =============================
 
     # Step 1: Pre-flight recipient validation
     is_valid, status_code, val_err = validate_recipient_email(recipient)
@@ -682,9 +849,39 @@ def send_email(
 
     last_error = None
     generated_msg_id = f"MSG-AUTO-{uuid.uuid4().hex[:12].upper()}"
-    
-    # Priority 1: Direct Gmail SMTP (Port 587) for instant delivery
-    if smtp_user and smtp_pass:
+    is_cloud_render = bool(os.environ.get("RENDER") or os.environ.get("RENDER_SERVICE_ID"))
+
+    # Priority 1: Lifetime-Free Google Apps Script HTTPS Relay (Port 443 — Never Expires, Render-Safe)
+    apps_script_url, apps_script_secret, _ = get_apps_script_config()
+    if _is_valid_apps_script_url(apps_script_url):
+        ok, gas_res = send_email_via_apps_script(
+            web_app_url=apps_script_url,
+            recipient=recipient,
+            subject=subject,
+            html_body=html_body,
+            attachments=attachments,
+            text_body=text_body,
+            secret=apps_script_secret,
+            reply_to=from_email,
+        )
+        if ok:
+            record_email_delivery_diagnostic(
+                recipient=recipient,
+                smtp_server="APPS_SCRIPT_HTTPS_API",
+                smtp_response=f"200 OK Accepted by Apps Script Relay (ID: {gas_res})",
+                delivery_status=STATUS_SMTP_ACCEPTED,
+                error_code=None,
+                is_permanent=False
+            )
+            _log_to_db(generated_msg_id, recipient, subject, "SENT", gas_res, None, "APPS_SCRIPT", "AUTOMATED")
+            return True, gas_res
+        logger.warning(f"[APPS_SCRIPT_FAILED] Falling back to secondary providers: {gas_res}")
+        last_error = gas_res
+
+    def _try_direct_smtp() -> Optional[Tuple[bool, Optional[str]]]:
+        nonlocal last_error
+        if not (smtp_user and smtp_pass):
+            return None
         try:
             msg = MIMEMultipart('alternative')
             msg['From'] = f"Nandha Engineering College — LeetCode Tracker <{from_email}>"
@@ -705,7 +902,7 @@ def send_email(
                     encoders.encode_base64(part)
                     part.add_header('Content-Disposition', f'attachment; filename="{fname}"')
                     msg.attach(part)
-            
+
             msg['Message-ID'] = f"<{generated_msg_id}@leetcoder.nandha.edu.in>"
             msg['Date'] = email.utils.formatdate(localtime=True)
 
@@ -735,12 +932,18 @@ def send_email(
             _log_to_db(generated_msg_id, recipient, subject, "SENT", None, None, "SMTP", "AUTOMATED")
             return True, generated_msg_id
         except Exception as smtp_local_err:
-            logger.warning(f"[GMAIL_SMTP_LOCAL_FAILED] Falling back to Brevo HTTPS API: {smtp_local_err}")
+            logger.warning(f"[GMAIL_SMTP_LOCAL_FAILED] Falling back to HTTPS APIs: {smtp_local_err}")
             last_error = str(smtp_local_err)
+            return None
 
-    # Priority 2: BREVO_API_KEY (HTTPS Port 443)
+    # Local dev path: try Direct Gmail SMTP before Brevo/Resend when not on Render
+    if not is_cloud_render:
+        smtp_res = _try_direct_smtp()
+        if smtp_res is not None:
+            return smtp_res
+
+    # Priority 2: BREVO_API_KEY (HTTPS Port 443 with multi-key failover rotation)
     brevo_keys = get_all_brevo_keys()
-
     if brevo_keys:
         for b_key in brevo_keys:
             ok, err = send_email_via_brevo(b_key, from_email, recipient, subject, html_body, attachments, text_body)
@@ -755,15 +958,35 @@ def send_email(
                 )
                 _log_to_db(generated_msg_id, recipient, subject, "SENT", err, None, "BREVO", "AUTOMATED")
                 return True, err
-            
-            # If error is quota, rate limit, or unauthorized/expired key (401/402/403/429), try next key
+
             last_error = err
             if _is_brevo_rotatable_error(err):
                 logger.warning(f"[BREVO_QUOTA_OR_AUTH] Key ***{b_key[-6:]} failed/exhausted. Trying next key if available.")
                 continue
-                
-            # If it's another error (like invalid email), do not retry next keys
             break
+
+    # Priority 3: RESEND_API_KEY (HTTPS Port 443 failover)
+    resend_key = (os.environ.get("RESEND_API_KEY") or getattr(settings, "RESEND_API_KEY", "")).strip()
+    if resend_key:
+        ok, resend_err = send_email_via_resend(resend_key, from_email, recipient, subject, html_body, attachments, text_body)
+        if ok:
+            record_email_delivery_diagnostic(
+                recipient=recipient,
+                smtp_server="RESEND_HTTPS_API",
+                smtp_response="200 OK Accepted by Resend API",
+                delivery_status=STATUS_SMTP_ACCEPTED,
+                error_code=None,
+                is_permanent=False
+            )
+            _log_to_db(generated_msg_id, recipient, subject, "SENT", resend_err, None, "RESEND", "AUTOMATED")
+            return True, resend_err
+        last_error = resend_err
+
+    # Cloud fallback: try SMTP last if HTTPS providers failed or weren't configured
+    if is_cloud_render:
+        smtp_res = _try_direct_smtp()
+        if smtp_res is not None:
+            return smtp_res
 
     record_email_delivery_diagnostic(
         recipient=recipient,
@@ -1205,15 +1428,53 @@ def send_fast_otp_email(recipient: str, otp: str, request_id: Optional[str] = No
     
     generated_msg_id = f"<{uuid.uuid4().hex}.otp@{smtp_host}>"
 
-    # Resolve Brevo API keys once for both paths
+    # Resolve Brevo API keys and Apps Script relay config once for all paths
     brevo_keys = get_all_brevo_keys()
+    apps_script_url, apps_script_secret, _ = get_apps_script_config()
 
     # ================================================================
-    # DUAL HIGH-RELIABILITY TRANSPORT ENGINE
-    # 1. Brevo HTTPS API (Port 443 — Ultra-fast <1s delivery, no SMTP handshake lag)
-    # 2. Direct Gmail SMTP (Port 587 TLS Fallback)
+    # MULTI-PROVIDER HIGH-RELIABILITY TRANSPORT ENGINE (HTTPS 443 FIRST)
+    # 1. Google Apps Script Gmail Relay (Lifetime Free, Never Expires)
+    # 2. Brevo HTTPS API (Port 443 with multi-key rotation)
+    # 3. Resend HTTPS API (Port 443)
+    # 4. Direct Gmail SMTP (Port 587 TLS Fallback)
     # ================================================================
-    
+
+    # Priority 0: Google Apps Script Gmail Relay (HTTPS Port 443 — Lifetime Free, Zero Expiration)
+    if _is_valid_apps_script_url(apps_script_url):
+        try:
+            t_gas_start = time.time()
+            inline_imgs = {"otp_animation.gif": ("otp_animation.gif", gif_bytes)} if gif_bytes else None
+            ok, msg_id_or_err = send_email_via_apps_script(
+                web_app_url=apps_script_url,
+                recipient=clean_rec,
+                subject=subject,
+                html_body=html_body,
+                attachments=None,
+                text_body=text_body,
+                secret=apps_script_secret,
+                reply_to=from_email,
+                inline_images=inline_imgs,
+                max_retries=1,
+                timeout_seconds=12,
+            )
+            dur = (time.time() - t_gas_start) * 1000
+            now_iso = datetime.datetime.now(datetime.timezone.utc).strftime("%H:%M:%S.%f")[:-3]
+            if ok:
+                logger.info(f"[{now_iso}] [OTP] stage=apps_script_accepted messageId={msg_id_or_err} in {dur:.0f}ms")
+                record_email_delivery_diagnostic(
+                    recipient=clean_rec,
+                    smtp_server="APPS_SCRIPT_HTTPS_API",
+                    smtp_response=f"200 OK Accepted by Apps Script Relay (ID: {msg_id_or_err})",
+                    delivery_status=STATUS_SMTP_ACCEPTED,
+                    error_code=None,
+                    is_permanent=False
+                )
+                return True, STATUS_SMTP_ACCEPTED, msg_id_or_err
+            logger.warning(f"[{now_iso}] [OTP] Apps Script error: {msg_id_or_err}")
+        except Exception as exc:
+            logger.warning(f"[{now_iso}] [OTP] Apps Script exception: {exc}")
+
     # Priority 1: Brevo HTTPS API (Port 443 — Instant ~800ms delivery)
     if brevo_keys:
         brevo_sender = (os.environ.get("BREVO_SENDER_EMAIL") or getattr(settings, "BREVO_SENDER_EMAIL", "nanthishvaran0106@gmail.com")).strip()
@@ -1761,24 +2022,44 @@ def _process_email_queue_worker():
             excel_part['Content-Disposition'] = 'attachment; filename="Nandha_Weekly_Report.xlsx"'
             msg.attach(excel_part)
 
-            resend_key = os.environ.get("RESEND_API_KEY", "").strip()
+            apps_script_url, apps_script_secret, _ = get_apps_script_config()
+            resend_key = (os.environ.get("RESEND_API_KEY") or getattr(settings, "RESEND_API_KEY", "")).strip()
             brevo_keys = get_all_brevo_keys()
-            brevo_key = brevo_keys[0] if brevo_keys else ""
+            report_attachments = [
+                ("Nandha_Weekly_Report.pdf", report_files['pdf']),
+                ("Nandha_Weekly_Report.xlsx", report_files['excel']),
+            ]
 
             delivered = False
             err_details = None
 
-            if resend_key:
+            if _is_valid_apps_script_url(apps_script_url):
+                delivered, err_details = send_email_via_apps_script(
+                    web_app_url=apps_script_url,
+                    recipient=str(log.recipient),
+                    subject=str(log.subject),
+                    html_body=body_html,
+                    attachments=report_attachments,
+                    secret=apps_script_secret,
+                    reply_to=from_email,
+                )
+
+            if not delivered and resend_key:
                 delivered, err_details = send_email_via_resend(
                     resend_key, from_email, str(log.recipient), str(log.subject), body_html,
-                    [("Nandha_Weekly_Report.pdf", report_files['pdf']), ("Nandha_Weekly_Report.xlsx", report_files['excel'])]
+                    report_attachments
                 )
-            elif brevo_key:
-                delivered, err_details = send_email_via_brevo(
-                    brevo_key, from_email, str(log.recipient), str(log.subject), body_html,
-                    [("Nandha_Weekly_Report.pdf", report_files['pdf']), ("Nandha_Weekly_Report.xlsx", report_files['excel'])]
-                )
-            elif smtp_user and smtp_pass:
+
+            if not delivered and brevo_keys:
+                for b_key in brevo_keys:
+                    delivered, err_details = send_email_via_brevo(
+                        b_key, from_email, str(log.recipient), str(log.subject), body_html,
+                        report_attachments
+                    )
+                    if delivered or not _is_brevo_rotatable_error(err_details):
+                        break
+
+            if not delivered and smtp_user and smtp_pass:
                 try:
                     server = connect_and_login_smtp(smtp_host, smtp_port, smtp_user, smtp_pass, timeout=15)
                     try:
@@ -1789,10 +2070,11 @@ def _process_email_queue_worker():
                         except Exception:
                             pass
                     delivered = True
+                    err_details = None
                 except Exception as exc:
                     err_details = str(exc)
                     if "timed out" in err_details.lower():
-                        err_details += " | Render Free Tier blocks outbound SMTP ports 587/465. Set RESEND_API_KEY or BREVO_API_KEY in Render env vars."
+                        err_details += " | Render Free Tier blocks outbound SMTP ports 587/465. Set APPS_SCRIPT_EMAIL_URL, RESEND_API_KEY, or BREVO_API_KEY."
 
             if delivered:
                 log.status = "SENT"  # type: ignore

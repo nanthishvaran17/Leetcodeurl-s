@@ -3,9 +3,10 @@ import { createPortal } from 'react-dom';
 import { 
   X, UploadCloud, CheckCircle2, AlertTriangle, FileSpreadsheet, Loader2, 
   RefreshCw, ShieldCheck, Terminal, ArrowRight, Check, ChevronRight, ChevronLeft, 
-  Info, Building2, User, Mail, Link, Layers, Calendar, XCircle, HelpCircle, AlertCircle 
+  Info, Building2, User, Mail, Phone, Link, Layers, Calendar, XCircle, HelpCircle, AlertCircle 
 } from 'lucide-react';
-import api from '../services/api';
+import api, { clearApiCache } from '../services/api';
+import { useQueryClient } from '@tanstack/react-query';
 import { useNotification } from '../context/NotificationContext';
 import { useLiveLeaderboard } from '../hooks/useLiveLeaderboard';
 import { useGlobalData } from '../context/GlobalDataContext';
@@ -85,6 +86,14 @@ const MAPPING_DROPDOWN_OPTIONS: DropdownOption[] = [
     icon: Mail
   },
   {
+    value: 'phone_number',
+    label: 'MOBILE / WHATSAPP NUMBER',
+    sublabel: 'Student mobile number (Optional)',
+    badge: 'OPTIONAL',
+    badgeColor: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
+    icon: Phone
+  },
+  {
     value: 'leetcode_url',
     label: 'PRIMARY LEETCODE LINK',
     sublabel: 'LeetCode profile URL (Required)',
@@ -146,6 +155,7 @@ export const ImportModal: React.FC<ImportModalProps> = ({ isOpen, onClose, onSuc
   useScrollLock(isOpen);
   const { notify } = useNotification();
   const { refreshAllData } = useGlobalData();
+  const queryClient = useQueryClient();
   const [step, setStep] = useState<number>(1); // 1: Upload, 2: Mapping, 3: Preview, 4: Progress/Summary
   const [file, setFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
@@ -204,6 +214,11 @@ export const ImportModal: React.FC<ImportModalProps> = ({ isOpen, onClose, onSuc
           setIsCompleted(true);
           setLoading(false);
           if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
+          clearApiCache();
+          localStorage.removeItem('nec_leetcode_students_cache');
+          queryClient.invalidateQueries({ queryKey: ['students'] });
+          queryClient.invalidateQueries({ queryKey: ['students-master'] });
+          queryClient.invalidateQueries({ queryKey: ['student'] });
           refreshAllData();
           onSuccess();
         }
@@ -310,6 +325,11 @@ export const ImportModal: React.FC<ImportModalProps> = ({ isOpen, onClose, onSuc
       if (res.data && res.data.success) {
         setCommitSummary(res.data.summary);
         setIsCompleted(true);
+        clearApiCache();
+        localStorage.removeItem('nec_leetcode_students_cache');
+        queryClient.invalidateQueries({ queryKey: ['students'] });
+        queryClient.invalidateQueries({ queryKey: ['students-master'] });
+        queryClient.invalidateQueries({ queryKey: ['student'] });
         refreshAllData();
         notify.success('Import Successful', `Created ${res.data.summary.new_students}, updated ${res.data.summary.existing_updated} student records.`, { category: 'EXCEL IMPORT' });
         onSuccess();
@@ -677,6 +697,7 @@ export const ImportModal: React.FC<ImportModalProps> = ({ isOpen, onClose, onSuc
                         <th className="p-3 whitespace-nowrap min-w-[150px]">Name</th>
                         <th className="p-3 whitespace-nowrap min-w-[90px]">Dept</th>
                         <th className="p-3 whitespace-nowrap min-w-[85px]">Year</th>
+                        <th className="p-3 whitespace-nowrap min-w-[125px]">Mobile</th>
                         <th className="p-3 min-w-[280px]">Action / Field Diffs</th>
                       </tr>
                     </thead>
@@ -689,6 +710,7 @@ export const ImportModal: React.FC<ImportModalProps> = ({ isOpen, onClose, onSuc
                           <td className="p-3 font-semibold text-slate-900 dark:text-white whitespace-nowrap">{r.name}</td>
                           <td className="p-3 whitespace-nowrap font-medium">{r.dept}</td>
                           <td className="p-3 whitespace-nowrap font-medium">{r.year}</td>
+                          <td className="p-3 whitespace-nowrap font-mono text-slate-600 dark:text-slate-300">{r.phone_number || '—'}</td>
                           <td className="p-3 font-bold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">
                             <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-[10px] font-black uppercase">
                                CREATE NEW
@@ -705,6 +727,7 @@ export const ImportModal: React.FC<ImportModalProps> = ({ isOpen, onClose, onSuc
                           <td className="p-3 font-semibold text-slate-900 dark:text-white whitespace-nowrap">{r.name}</td>
                           <td className="p-3 whitespace-nowrap font-medium">{r.dept}</td>
                           <td className="p-3 whitespace-nowrap font-medium">{r.year}</td>
+                          <td className="p-3 whitespace-nowrap font-mono text-slate-600 dark:text-slate-300">{r.phone_number || '—'}</td>
                           <td className="p-3">
                             <div className="flex flex-wrap items-center gap-1.5">
                               <span className="px-2 py-0.5 rounded-md bg-brand-500/10 text-brand-600 dark:text-brand-400 border border-brand-500/20 text-[10px] font-black uppercase shrink-0">
@@ -728,6 +751,7 @@ export const ImportModal: React.FC<ImportModalProps> = ({ isOpen, onClose, onSuc
                           <td className="p-3 font-medium whitespace-nowrap">{r.name}</td>
                           <td className="p-3 whitespace-nowrap font-medium">{r.dept}</td>
                           <td className="p-3 whitespace-nowrap font-medium">{r.year}</td>
+                          <td className="p-3 whitespace-nowrap font-mono text-slate-600 dark:text-slate-300">{r.phone_number || '—'}</td>
                           <td className="p-3 font-bold text-slate-500 font-mono whitespace-nowrap text-[11px]">
                             = UNCHANGED
                           </td>
@@ -740,7 +764,7 @@ export const ImportModal: React.FC<ImportModalProps> = ({ isOpen, onClose, onSuc
                           <td className="p-3 whitespace-nowrap">{r.row_num}</td>
                           <td className="p-3 font-bold whitespace-nowrap">{r.reg_no}</td>
                           <td className="p-3 font-medium whitespace-nowrap">{r.name}</td>
-                          <td className="p-3" colSpan={3}>
+                          <td className="p-3" colSpan={4}>
                             <span className="inline-flex items-center text-rose-700 dark:text-rose-300 font-bold">
                               <XCircle className="w-3.5 h-3.5 mr-1 shrink-0 text-rose-500" />
                               <span>{r.error}</span>
