@@ -497,7 +497,7 @@ const LeaderboardTableComponent: React.FC<LeaderboardTableProps> = ({
       notify.success('Student Deactivated', `Student record for ${deletingStudent.name} deactivated.`, { category: 'STUDENT DEACTIVATION' });
       if (onDeleteStudent) onDeleteStudent(deletingStudent);
       setDeletingStudent(null);
-      if (onRefreshStudent) onRefreshStudent(Number(deletingStudent.id));
+      if (onRefreshStudent) onRefreshStudent(0);
     } catch (err: any) {
       notify.error('Deactivation Failed', err?.response?.data?.detail || err.message || 'Failed to deactivate student.', { category: 'STUDENT DEACTIVATION' });
     } finally {

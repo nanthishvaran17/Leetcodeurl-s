@@ -2591,8 +2591,8 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
               </span>
               {!isLive && activeSessionObj?.status && (
                 <>
-                  <span className="text-slate-500">•</span>
-                  <span className="text-slate-400">
+                  <span className="text-slate-300">•</span>
+                  <span className="text-slate-200">
                     Last synced: {sessionMetrics?.last_synced || sessionMetrics?.generatedAtIST || sessionMetrics?.lastUpdated || activeSessionObj?.sessionDate || 'Live'}
                   </span>
                   {solverDelta && (
@@ -4071,8 +4071,8 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                           type="button"
                           onClick={() => setFilterDrawerTab('year')}
                           className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black transition-all shrink-0 cursor-pointer ${filterDrawerTab === 'year'
-                              ? 'bg-purple-600 text-white shadow-xs'
-                              : 'bg-white dark:bg-white/[0.06] text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-white/10 hover:bg-slate-100'
+                            ? 'bg-purple-600 text-white shadow-xs'
+                            : 'bg-white dark:bg-white/[0.06] text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-white/10 hover:bg-slate-100'
                             }`}
                         >
                           <GraduationCap className="w-3.5 h-3.5" />
@@ -4086,8 +4086,8 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                           type="button"
                           onClick={() => setFilterDrawerTab('dept')}
                           className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black transition-all shrink-0 cursor-pointer ${filterDrawerTab === 'dept'
-                              ? 'bg-purple-600 text-white shadow-xs'
-                              : 'bg-white dark:bg-white/[0.06] text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-white/10 hover:bg-slate-100'
+                            ? 'bg-purple-600 text-white shadow-xs'
+                            : 'bg-white dark:bg-white/[0.06] text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-white/10 hover:bg-slate-100'
                             }`}
                         >
                           <Building2 className="w-3.5 h-3.5" />
@@ -4102,8 +4102,8 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                             type="button"
                             onClick={() => setFilterDrawerTab('college')}
                             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black transition-all shrink-0 cursor-pointer ${filterDrawerTab === 'college'
-                                ? 'bg-purple-600 text-white shadow-xs'
-                                : 'bg-white dark:bg-white/[0.06] text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-white/10 hover:bg-slate-100'
+                              ? 'bg-purple-600 text-white shadow-xs'
+                              : 'bg-white dark:bg-white/[0.06] text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-white/10 hover:bg-slate-100'
                               }`}
                           >
                             <Building className="w-3.5 h-3.5" />
@@ -4118,8 +4118,8 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                           type="button"
                           onClick={() => setFilterDrawerTab('att')}
                           className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black transition-all shrink-0 cursor-pointer ${filterDrawerTab === 'att'
-                              ? 'bg-purple-600 text-white shadow-xs'
-                              : 'bg-white dark:bg-white/[0.06] text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-white/10 hover:bg-slate-100'
+                            ? 'bg-purple-600 text-white shadow-xs'
+                            : 'bg-white dark:bg-white/[0.06] text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-white/10 hover:bg-slate-100'
                             }`}
                         >
                           <CheckCircle2 className="w-3.5 h-3.5" />
@@ -4153,14 +4153,14 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                                     setSelectedYearFilter(opt.value);
                                   }}
                                   className={`w-full min-h-[52px] px-3.5 py-2.5 rounded-2xl flex items-center justify-between text-left transition-all active:scale-[0.98] cursor-pointer ${isSelected
-                                      ? 'bg-purple-50/90 dark:bg-purple-950/60 border-2 border-purple-500 dark:border-purple-500/80 shadow-xs'
-                                      : 'bg-slate-50/70 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/[0.06] hover:bg-slate-100 dark:hover:bg-white/[0.06]'
+                                    ? 'bg-purple-50/90 dark:bg-purple-950/60 border-2 border-purple-500 dark:border-purple-500/80 shadow-xs'
+                                    : 'bg-slate-50/70 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/[0.06] hover:bg-slate-100 dark:hover:bg-white/[0.06]'
                                     }`}
                                 >
                                   <div className="flex items-center gap-3 min-w-0 flex-1 pr-2">
                                     <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${isSelected
-                                        ? 'bg-purple-600 text-white'
-                                        : 'bg-slate-200/70 dark:bg-white/10 text-slate-600 dark:text-slate-300'
+                                      ? 'bg-purple-600 text-white'
+                                      : 'bg-slate-200/70 dark:bg-white/10 text-slate-600 dark:text-slate-300'
                                       }`}>
                                       <GraduationCap className="w-4 h-4" />
                                     </div>
@@ -4231,14 +4231,14 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                                         setSelectedDeptFilter(dept.value);
                                       }}
                                       className={`w-full min-h-[50px] px-3.5 py-2.5 rounded-2xl flex items-center justify-between text-left transition-all active:scale-[0.98] cursor-pointer ${isSelected
-                                          ? 'bg-purple-50/90 dark:bg-purple-950/60 border-2 border-purple-500 dark:border-purple-500/80 shadow-xs'
-                                          : 'bg-slate-50/70 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/[0.06] hover:bg-slate-100 dark:hover:bg-white/[0.06]'
+                                        ? 'bg-purple-50/90 dark:bg-purple-950/60 border-2 border-purple-500 dark:border-purple-500/80 shadow-xs'
+                                        : 'bg-slate-50/70 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/[0.06] hover:bg-slate-100 dark:hover:bg-white/[0.06]'
                                         }`}
                                     >
                                       <div className="flex items-center gap-3 min-w-0 flex-1 pr-2">
                                         <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${isSelected
-                                            ? 'bg-purple-600 text-white'
-                                            : 'bg-slate-200/70 dark:bg-white/10 text-slate-600 dark:text-slate-300'
+                                          ? 'bg-purple-600 text-white'
+                                          : 'bg-slate-200/70 dark:bg-white/10 text-slate-600 dark:text-slate-300'
                                           }`}>
                                           <Building2 className="w-4 h-4" />
                                         </div>
@@ -4289,14 +4289,14 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                                     setSelectedCollegeFilter(c.id as any);
                                   }}
                                   className={`w-full min-h-[52px] px-3.5 py-2.5 rounded-2xl flex items-center justify-between text-left transition-all active:scale-[0.98] cursor-pointer ${isSelected
-                                      ? 'bg-purple-50/90 dark:bg-purple-950/60 border-2 border-purple-500 dark:border-purple-500/80 shadow-xs'
-                                      : 'bg-slate-50/70 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/[0.06] hover:bg-slate-100 dark:hover:bg-white/[0.06]'
+                                    ? 'bg-purple-50/90 dark:bg-purple-950/60 border-2 border-purple-500 dark:border-purple-500/80 shadow-xs'
+                                    : 'bg-slate-50/70 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/[0.06] hover:bg-slate-100 dark:hover:bg-white/[0.06]'
                                     }`}
                                 >
                                   <div className="flex items-center gap-3 min-w-0 flex-1 pr-2">
                                     <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${isSelected
-                                        ? 'bg-purple-600 text-white'
-                                        : 'bg-slate-200/70 dark:bg-white/10 text-slate-600 dark:text-slate-300'
+                                      ? 'bg-purple-600 text-white'
+                                      : 'bg-slate-200/70 dark:bg-white/10 text-slate-600 dark:text-slate-300'
                                       }`}>
                                       <Building className="w-4 h-4" />
                                     </div>
@@ -4352,14 +4352,14 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                                     setSelectedAttendanceFilter(att.id);
                                   }}
                                   className={`w-full min-h-[52px] px-3.5 py-2.5 rounded-2xl flex items-center justify-between text-left transition-all active:scale-[0.98] cursor-pointer ${isSelected
-                                      ? 'bg-purple-50/90 dark:bg-purple-950/60 border-2 border-purple-500 dark:border-purple-500/80 shadow-xs'
-                                      : 'bg-slate-50/70 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/[0.06] hover:bg-slate-100 dark:hover:bg-white/[0.06]'
+                                    ? 'bg-purple-50/90 dark:bg-purple-950/60 border-2 border-purple-500 dark:border-purple-500/80 shadow-xs'
+                                    : 'bg-slate-50/70 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/[0.06] hover:bg-slate-100 dark:hover:bg-white/[0.06]'
                                     }`}
                                 >
                                   <div className="flex items-center gap-3 min-w-0 flex-1 pr-2">
                                     <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${isSelected
-                                        ? 'bg-purple-600 text-white'
-                                        : 'bg-slate-200/70 dark:bg-white/10 text-slate-600 dark:text-slate-300'
+                                      ? 'bg-purple-600 text-white'
+                                      : 'bg-slate-200/70 dark:bg-white/10 text-slate-600 dark:text-slate-300'
                                       }`}>
                                       <CheckCircle2 className="w-4 h-4" />
                                     </div>
@@ -6867,8 +6867,8 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                   type="button"
                   onClick={() => setBulkDeleteSoft(true)}
                   className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer flex flex-col gap-1 ${bulkDeleteSoft
-                      ? 'bg-amber-500/10 border-amber-500 text-amber-950 dark:text-amber-100 ring-1 ring-amber-500/20'
-                      : 'bg-slate-50 dark:bg-white/5 border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-400'
+                    ? 'bg-amber-500/10 border-amber-500 text-amber-950 dark:text-amber-100 ring-1 ring-amber-500/20'
+                    : 'bg-slate-50 dark:bg-white/5 border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-400'
                     }`}
                 >
                   <div className="flex items-center gap-1.5 font-black text-xs text-amber-700 dark:text-amber-400 uppercase">
@@ -6884,8 +6884,8 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                   type="button"
                   onClick={() => setBulkDeleteSoft(false)}
                   className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer flex flex-col gap-1 ${!bulkDeleteSoft
-                      ? 'bg-rose-500/10 border-rose-500 text-rose-950 dark:text-rose-100 ring-1 ring-rose-500/20'
-                      : 'bg-slate-50 dark:bg-white/5 border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-400'
+                    ? 'bg-rose-500/10 border-rose-500 text-rose-950 dark:text-rose-100 ring-1 ring-rose-500/20'
+                    : 'bg-slate-50 dark:bg-white/5 border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-400'
                     }`}
                 >
                   <div className="flex items-center gap-1.5 font-black text-xs text-rose-700 dark:text-rose-400 uppercase">

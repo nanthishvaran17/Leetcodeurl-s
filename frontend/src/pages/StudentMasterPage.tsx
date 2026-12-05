@@ -702,7 +702,7 @@ export const StudentMasterPage: React.FC<StudentMasterPageProps> = ({
       <div className="bg-white dark:bg-navy-950 rounded-2xl p-2.5 sm:p-3.5 shadow-sm border border-slate-200 dark:border-navy-800 space-y-2 mb-3 sm:mb-4 transition-all">
         <div className="flex flex-col lg:flex-row items-stretch lg:items-center gap-3">
           {/* Search + Mobile Filter Button Container */}
-          <div className="flex items-center gap-2 flex-1 min-w-0">
+          <div className="relative flex items-center gap-2 flex-1 min-w-0">
             {/* Live Search Input */}
             <ModernSearchInput
               value={localSearch}
@@ -711,6 +711,7 @@ export const StudentMasterPage: React.FC<StudentMasterPageProps> = ({
               onSelectStudent={onSelectStudent}
               placeholder="Search name, reg no..."
               className="flex-1 min-w-0"
+              mobileFullWidthDropdown="lg"
             />
 
             {/* Mobile Filter Drawer Trigger Button */}

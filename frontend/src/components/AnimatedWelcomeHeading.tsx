@@ -5,12 +5,30 @@ interface AnimatedWelcomeHeadingProps {
   className?: string;
   nameClassName?: string;
   prefix?: string;
+  variant?: 'default' | 'executive';
+  tone?: 'dark' | 'light' | 'auto';
+  eyebrowStyle?: React.CSSProperties;
+  titleStyle?: React.CSSProperties;
+  badge?: React.ReactNode;
 }
+
+const formatExecutiveName = (name: string): string => {
+  if (!name) return '';
+  const isAllUpper = name === name.toUpperCase();
+  const isAllLower = name === name.toLowerCase();
+  if (!isAllUpper && !isAllLower) return name;
+  return name.toLowerCase().replace(/\b\w/g, (ch) => ch.toUpperCase());
+};
 
 export const AnimatedWelcomeHeading: React.FC<AnimatedWelcomeHeadingProps> = ({
   className = "",
   nameClassName = "text-indigo-300 font-extrabold",
-  prefix = "WELCOME BACK"
+  prefix = "WELCOME BACK",
+  variant = 'default',
+  tone = 'auto',
+  eyebrowStyle,
+  titleStyle,
+  badge
 }) => {
   const { user } = useAuth();
 
@@ -23,8 +41,10 @@ export const AnimatedWelcomeHeading: React.FC<AnimatedWelcomeHeadingProps> = ({
     (user?.email ? user.email.split('@')[0] : '')
   ).trim();
 
-  // Normalize to uppercase matching heading style
-  const canonicalName = rawName ? rawName.toUpperCase() : '';
+  const isExecutive = variant === 'executive';
+  const canonicalName = rawName
+    ? (isExecutive ? formatExecutiveName(rawName) : rawName.toUpperCase())
+    : '';
 
   // Unique session key for current user (resets on user switch or logout)
   const userIdKey = user?.uid || (user?.id ? `id_${user.id}` : null) || (user?.email ? `email_${user.email}` : null) || (canonicalName ? `name_${canonicalName}` : null);
@@ -99,6 +119,62 @@ export const AnimatedWelcomeHeading: React.FC<AnimatedWelcomeHeadingProps> = ({
     .replace(/\bbreak-all\b/g, '')
     .replace(/\bwhitespace-\S+\b/g, '')
     .trim();
+
+  if (isExecutive) {
+    let execFontClasses = "text-2xl sm:text-[30px]";
+    if (nameLen > 28) {
+      execFontClasses = "text-lg sm:text-xl";
+    } else if (nameLen > 18) {
+      execFontClasses = "text-xl sm:text-2xl";
+    }
+
+    const eyebrowColor =
+      tone === 'dark'
+        ? 'text-slate-300/80'
+        : tone === 'light'
+          ? 'text-slate-500'
+          : 'text-slate-500 dark:text-slate-400';
+
+    const titleColor =
+      tone === 'dark'
+        ? 'text-white'
+        : tone === 'light'
+          ? 'text-slate-900'
+          : 'text-slate-900 dark:text-white';
+
+    return (
+      <div className={`space-y-0.5 max-w-full block ${className}`}>
+        <div
+          style={eyebrowStyle}
+          className={`text-xs sm:text-[13px] font-medium flex items-center ${eyebrowColor}`}
+        >
+          <span>
+            {revealedPrefix}
+            {(hasCommaOnly || hasCommaAndSpace) ? ',' : ''}
+          </span>
+          {isTyping && displayedCount <= prefixAndCommaLength && (
+            <span className="inline-block w-[2px] h-[0.95em] ml-1 bg-brand-400 animate-pulse rounded-xs align-middle" />
+          )}
+        </div>
+
+        {canonicalName && (
+          <div className="flex flex-wrap items-center gap-2.5 max-w-full">
+            <h1
+              style={titleStyle}
+              className={`font-display font-bold tracking-[-0.025em] whitespace-nowrap overflow-hidden text-ellipsis max-w-full leading-[1.15] ${titleColor} ${execFontClasses} ${safeNameClassName}`}
+              title={canonicalName}
+            >
+              <span>{revealedName}</span>
+              {isTyping && displayedCount > prefixAndCommaLength && (
+                <span className="inline-block w-[2px] h-[0.82em] ml-1 bg-brand-400 animate-pulse rounded-xs align-middle" />
+              )}
+            </h1>
+            {badge}
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className={`space-y-1 sm:space-y-1.5 max-w-full block ${className}`}>

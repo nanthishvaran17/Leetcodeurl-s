@@ -580,8 +580,8 @@ NEC LeetCode Intelligence Portal`;
               className="text-white uppercase max-w-full font-display font-extrabold"
               nameClassName="text-indigo-300 font-extrabold"
             />
-            <p className="text-sm md:text-base text-slate-300 font-normal pt-0.5">Faculty mentoring & student portfolio intelligence deck.</p>
-            <div className="text-xs text-slate-400 flex flex-wrap items-center gap-2 pt-0.5">
+            <p className="text-sm md:text-base text-slate-200 font-normal pt-0.5">Faculty mentoring & student portfolio intelligence deck.</p>
+            <div className="text-xs text-slate-200 flex flex-wrap items-center gap-2 pt-0.5">
               <span>Restricted Portfolio • Monitoring {totalAssignedCount === 0 ? '0' : totalAssignedCount} Assigned Students</span>
               <span className="font-mono text-emerald-400 font-bold bg-emerald-500/10 px-2.5 py-0.5 rounded border border-emerald-500/20 inline-flex items-center gap-1.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />

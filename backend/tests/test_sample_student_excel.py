@@ -24,6 +24,11 @@ def test_sample_student_excel_formatting_and_numeric_mobile():
     # AutoFilter spans all 12 columns
     assert ws.auto_filter.ref == "A1:L7"
 
+    # Frozen top header anchors selection to A2 so Excel never renders Row 1 twice
+    assert ws.freeze_panes == "A2"
+    assert ws.views.sheetView[0].selection[0].activeCell == "A2"
+    assert ws.views.sheetView[0].selection[0].sqref == "A2"
+
     # Every header and data cell has all four thin borders
     for r in range(1, 8):
         for c in range(1, 13):

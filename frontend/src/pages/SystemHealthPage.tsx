@@ -61,7 +61,8 @@ import { DownloadState } from '../services/download/downloadTypes';
 import { ExportStatus } from '../components/ExportStatus';
 import { GlobalFilter, GlobalFilterOption } from '../components/GlobalFilter';
 
-import { useNotification } from '../context/NotificationContext';
+import { useNotification } from '../context/NotificationContext';
+
 import { useAuth } from '../context/AuthContext';
 import { triggerDownload } from '../utils/mobileDownload';
 import { downloadManager } from '../services/download/downloadManager';
@@ -464,7 +465,7 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
               return st.reg_no?.toLowerCase() === q || cleanReg === cleanQ;
             }) || res.data[0];
           }
-        } catch (e) {}
+        } catch (e) { }
       }
 
       if (studentToUse) {
@@ -499,7 +500,7 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
       if (currentReqId !== activeTraceRequestRef.current) return;
       setForensicError(
         err.response?.data?.detail ||
-          `Forensic verification failed for student query "${studentQuery}" on session #${selectedContestId}. No existing canonical data was modified.`
+        `Forensic verification failed for student query "${studentQuery}" on session #${selectedContestId}. No existing canonical data was modified.`
       );
     } finally {
       if (currentReqId === activeTraceRequestRef.current) {
@@ -551,7 +552,7 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
       const studentQuery = forensicResult.student.reg_no || forensicResult.student.username || forensicResult.student.name;
       const sessionId = forensicResult.contest.sessionId;
       const filename = `NEC_Forensic_Contest_Audit_${forensicResult.student.reg_no}_Session_${sessionId}.pdf`;
-      
+
       const res = await downloadManager.downloadJob({
         report_type: 'FORENSIC_PDF',
         format: 'pdf',
@@ -559,7 +560,7 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
         filters: { search: studentQuery, session_id: sessionId, reg: forensicResult.student.reg_no, trace_id: forensicResult.traceId },
         onStateChange: (state) => setDownloadState(state)
       });
-      
+
       if (res.success) {
         // notification is handled by downloadManager
       } else {
@@ -766,7 +767,7 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
               </div>
               <div className="flex items-baseline gap-1 my-0.5 sm:my-1">
                 <span className="text-lg sm:text-2xl font-black text-white">{trustScore}</span>
-                <span className="text-[10px] sm:text-xs text-slate-400 font-bold">/ 100</span>
+                <span className="text-[10px] sm:text-xs text-slate-200 font-bold">/ 100</span>
               </div>
               <p className="text-[9px] sm:text-[10px] text-amber-200 font-bold flex items-center gap-0.5">
                 <span>Why this score?</span>
@@ -914,9 +915,9 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
           </div>
         )}
 
-        <ExportStatus 
-          state={downloadState} 
-          onClose={() => setDownloadState(null)} 
+        <ExportStatus
+          state={downloadState}
+          onClose={() => setDownloadState(null)}
         />
       </div>
 
@@ -989,16 +990,14 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
             <button
               key={tab.id}
               onClick={() => setActiveOpsTab(tab.id as any)}
-              className={`w-full lg:w-auto px-4 py-3 rounded-2xl text-xs transition-all cursor-pointer flex items-center justify-between gap-3.5 text-left border ${
-                isActive
+              className={`w-full lg:w-auto px-4 py-3 rounded-2xl text-xs transition-all cursor-pointer flex items-center justify-between gap-3.5 text-left border ${isActive
                   ? 'bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 text-white shadow-md shadow-blue-500/20 border-blue-500/40 ring-1 ring-white/20'
                   : 'bg-white dark:bg-navy-950 text-slate-900 dark:text-slate-100 hover:border-indigo-400/50 dark:hover:border-indigo-500/50 border-slate-200 dark:border-navy-800 shadow-xs'
-              }`}
+                }`}
             >
               <div className="flex items-center gap-3 min-w-0">
-                <div className={`p-2 rounded-xl shrink-0 transition-colors ${
-                  isActive ? 'bg-white/20 text-white backdrop-blur-sm' : 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800/40'
-                }`}>
+                <div className={`p-2 rounded-xl shrink-0 transition-colors ${isActive ? 'bg-white/20 text-white backdrop-blur-sm' : 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800/40'
+                  }`}>
                   <Icon className="w-4 h-4" />
                 </div>
                 <div className="min-w-0 leading-snug">
@@ -1468,17 +1467,16 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
                   <p className="text-sm font-black text-slate-900 dark:text-white break-words leading-snug" title={forensicResult.contest.contestName}>{forensicResult.contest.contestName}</p>
                   <div>
                     <span
-                      className={`inline-flex items-center px-2 py-0.5 text-[9.5px] font-black uppercase tracking-wider rounded-md border ${
-                        forensicResult.result.participation_status === 'PUBLIC_ATTENDED'
+                      className={`inline-flex items-center px-2 py-0.5 text-[9.5px] font-black uppercase tracking-wider rounded-md border ${forensicResult.result.participation_status === 'PUBLIC_ATTENDED'
                           ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400 border-emerald-300 dark:border-emerald-500/30'
                           : forensicResult.result.participation_status === 'VIRTUAL_ATTENDED'
-                          ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-400 border-indigo-300 dark:border-indigo-500/30'
-                          : forensicResult.result.participation_status === 'PUBLIC_NOT_ATTENDED'
-                          ? 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-400 border-rose-300 dark:border-rose-500/30'
-                          : 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-400 border-amber-300 dark:border-amber-500/30'
-                      }`}
+                            ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-400 border-indigo-300 dark:border-indigo-500/30'
+                            : forensicResult.result.participation_status === 'PUBLIC_NOT_ATTENDED'
+                              ? 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-400 border-rose-300 dark:border-rose-500/30'
+                              : 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-400 border-amber-300 dark:border-amber-500/30'
+                        }`}
                     >
-                       {forensicResult.result.participation_status.replace(/_/g, ' ')}
+                      {forensicResult.result.participation_status.replace(/_/g, ' ')}
                     </span>
                   </div>
                 </div>
@@ -1799,7 +1797,7 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
               </p>
             </div>
             <span className="px-3 py-1 text-xs font-black rounded-xl bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 self-start sm:self-center">
-               AUTOMATION ARMED
+              AUTOMATION ARMED
             </span>
           </div>
 
@@ -2099,11 +2097,10 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
                           </div>
 
                           <span
-                            className={`px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider rounded-full ${
-                              isSuccess
+                            className={`px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider rounded-full ${isSuccess
                                 ? 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30'
                                 : 'bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/30'
-                            }`}
+                              }`}
                           >
                             {audit.status || 'LOGGED'}
                           </span>
@@ -2194,11 +2191,10 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
                           </td>
                           <td className="py-3 px-3">
                             <span
-                              className={`inline-block px-2 py-0.5 text-[10px] font-black rounded-md ${
-                                (audit.status || '').toUpperCase() === 'SUCCESS' || (audit.status || '').toUpperCase() === 'ALLOWED'
+                              className={`inline-block px-2 py-0.5 text-[10px] font-black rounded-md ${(audit.status || '').toUpperCase() === 'SUCCESS' || (audit.status || '').toUpperCase() === 'ALLOWED'
                                   ? 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-400'
                                   : 'bg-rose-500/20 text-rose-600 dark:text-rose-400'
-                              }`}
+                                }`}
                             >
                               {audit.status}
                             </span>
@@ -2236,11 +2232,10 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
                         <button
                           key={sz}
                           onClick={() => { setAuditPageSize(sz); setAuditPage(1); }}
-                          className={`px-2 py-0.5 rounded-lg transition-all cursor-pointer ${
-                            auditPageSize === sz
+                          className={`px-2 py-0.5 rounded-lg transition-all cursor-pointer ${auditPageSize === sz
                               ? 'bg-brand-600 text-white shadow-xs font-black'
                               : 'text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white'
-                          }`}
+                            }`}
                         >
                           {sz}
                         </button>
@@ -2278,7 +2273,7 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
       {selectedAuditDetail && createPortal(
         <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-fade-in overflow-y-auto">
           <div className="max-w-4xl w-full max-h-[90vh] overflow-y-auto rounded-3xl bg-white dark:bg-navy-950 border border-slate-200 dark:border-navy-700 shadow-2xl p-6 sm:p-8 space-y-6 text-slate-800 dark:text-slate-100 relative font-sans">
-            
+
             {/* Header */}
             <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-4">
               <div className="flex items-center space-x-3">
@@ -2611,7 +2606,7 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
       {showCertPreviewModal && forensicResult && (
         <div className="modal-overlay-responsive animate-modal-backdrop">
           <div className="modal-container-responsive max-w-3xl bg-white dark:bg-navy-950 text-slate-900 dark:text-slate-100 rounded-3xl shadow-lg border-4 border-amber-500/40 animate-modal-content">
-            
+
             {/* Modal Controls Bar */}
             <div className="px-6 py-3 bg-navy-950 text-white flex items-center justify-between border-b border-slate-800">
               <div className="flex items-center gap-2">
@@ -2650,7 +2645,7 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
 
             {/* Certificate Body (Executive Ivory / Gold styling) */}
             <div className="p-8 space-y-6 overflow-y-auto bg-[#FCFCFA] text-slate-900 font-sans border-8 border-double border-navy-900 m-2 rounded-2xl">
-              
+
               {/* College Header */}
               <div className="text-center space-y-1 pb-4 border-b-2 border-navy-900">
                 <div className="flex items-center justify-center gap-3 mb-2">
@@ -2829,9 +2824,9 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
         </div>
       )}
 
-      <ExportStatus 
-        state={downloadState} 
-        onClose={() => setDownloadState(null)} 
+      <ExportStatus
+        state={downloadState}
+        onClose={() => setDownloadState(null)}
       />
     </div>
   );

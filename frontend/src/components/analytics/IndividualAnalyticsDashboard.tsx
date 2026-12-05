@@ -149,7 +149,7 @@ export const IndividualAnalyticsDashboard: React.FC<{ studentId: number }> = ({ 
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4 bg-white dark:bg-navy-950 p-3.5 sm:p-5 rounded-2xl border border-slate-200 dark:border-navy-800 shadow-sm">
         <div className="space-y-0.5">
           <h2 className="text-base sm:text-lg font-display font-black text-slate-900 dark:text-white">Performance Analytics</h2>
-          <p className="text-slate-500 dark:text-slate-400 text-[11px] sm:text-xs">Comprehensive historical data view</p>
+          <p className="text-slate-600 dark:text-slate-300 text-[11px] sm:text-xs font-medium">Comprehensive historical data view</p>
         </div>
         <GlobalAnalyticsFilter period={period} setPeriod={setPeriod} />
       </div>
@@ -251,7 +251,7 @@ export const IndividualAnalyticsDashboard: React.FC<{ studentId: number }> = ({ 
                   <div className="w-2.5 h-2.5 rounded-full bg-brand-500"></div>
                   <h3 className="font-bold text-sm tracking-wide text-slate-900 dark:text-white uppercase">Rating Trend</h3>
                 </div>
-                <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400">LEETCODE CONTESTS</span>
+                <span className="text-[10px] font-mono font-bold text-slate-700 dark:text-slate-300">LEETCODE CONTESTS</span>
               </div>
               {trendData.length > 0 ? (
                 <div className="flex-1 min-h-[300px]">
@@ -280,7 +280,7 @@ export const IndividualAnalyticsDashboard: React.FC<{ studentId: number }> = ({ 
                   <div className="w-2.5 h-2.5 rounded-full bg-emerald-500"></div>
                   <h3 className="font-bold text-xs sm:text-sm tracking-wide text-slate-900 dark:text-white uppercase">Problems Solved Trend</h3>
                 </div>
-                <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400">CUMULATIVE</span>
+                <span className="text-[10px] font-mono font-bold text-slate-700 dark:text-slate-300">CUMULATIVE</span>
               </div>
               {trendData.length > 0 ? (
                 <div className="flex-1 min-h-[250px] sm:min-h-[300px]">
@@ -391,18 +391,18 @@ export const IndividualAnalyticsDashboard: React.FC<{ studentId: number }> = ({ 
                   <div className="text-3xl sm:text-4xl font-black text-brand-600 dark:text-brand-400">
                     {data.current_stats.acceptance_rate}%
                   </div>
-                  <div className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                  <div className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
                     Overall Acceptance Rate
                   </div>
-                  <div className="text-[11px] sm:text-xs text-slate-600 dark:text-slate-300 font-medium">
+                  <div className="text-[11px] sm:text-xs text-slate-700 dark:text-slate-300 font-medium">
                     Based on {data.current_stats.total_submissions.toLocaleString()} total submissions
                   </div>
                 </div>
               ) : (
                 <div className="flex-1 flex flex-col items-center justify-center p-4 sm:p-6 bg-slate-50 dark:bg-navy-900 rounded-xl border border-slate-100 dark:border-navy-800 text-center space-y-2 sm:space-y-3">
-                  <span className="text-[10px] sm:text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">Live Profile Performance</span>
+                  <span className="text-[10px] sm:text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-300">Live Profile Performance</span>
                   <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">
-                    {(data?.current_stats?.total_solved ?? 0).toLocaleString()} <span className="text-xs font-bold text-slate-400">Solved</span>
+                    {(data?.current_stats?.total_solved ?? 0).toLocaleString()} <span className="text-xs font-bold text-slate-600 dark:text-slate-300">Solved</span>
                   </div>
                   <div className="flex items-center gap-2 sm:gap-3 text-xs font-bold pt-1 flex-wrap justify-center">
                     <span className="px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">Easy: {data?.current_stats?.easy ?? 0}</span>

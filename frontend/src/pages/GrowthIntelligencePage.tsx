@@ -422,9 +422,9 @@ export const GrowthIntelligencePage: React.FC = () => {
             </div>
 
             {/* Bottom Row: Selected Period Context (Left) & Refresh Action Button (Right) */}
-            <div className="flex items-center justify-between gap-3 text-xs text-slate-300 font-medium px-0.5">
+            <div className="flex items-center justify-between gap-3 text-xs text-slate-200 font-medium px-0.5">
               <div className="flex items-center gap-1.5">
-                <span className="text-slate-400">Timeframe window:</span>
+                <span className="text-slate-300">Timeframe window:</span>
                 <span className="text-amber-300 font-bold capitalize">
                   {period === 'today' ? 'Today' : period === '7d' ? 'Last 7 Days' : period === '30d' ? 'Last 30 Days' : 'All Time'}
                 </span>

@@ -1,7 +1,7 @@
 // million-ignore
 import React, { useState, useEffect, useCallback, useTransition } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowLeft, ExternalLink, Award, Lightbulb, RefreshCw, FileText, Edit3, Trash2, X, BarChart2, Activity, BookOpen, Medal, TrendingUp, Target, CheckCircle2, AlertCircle, MoreVertical, PieChart as LucidePieChart, Share2, ChevronRight } from 'lucide-react';
+import { ArrowLeft, ExternalLink, Award, Lightbulb, RefreshCw, FileText, Edit3, Trash2, X, BarChart2, Activity, BookOpen, Target, CheckCircle2, AlertCircle, MoreVertical, PieChart as LucidePieChart, Share2, ChevronRight } from 'lucide-react';
 import { triggerHaptic } from '../utils/haptics';
 import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip, Legend } from 'recharts';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -397,54 +397,54 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ student,
   ];
 
   return (
-    <div className="h-full flex flex-col overflow-hidden bg-[#0a0f1d] dark:bg-navy-950 rounded-2xl sm:rounded-3xl isolate">
+    <div className="h-full flex flex-col overflow-hidden bg-white dark:bg-navy-950 rounded-2xl sm:rounded-3xl isolate">
       
-      {/* Header Bar with Close Button & Actions — Ultra-modern 2026 Glassmorphic Header */}
-      <div className="relative p-3 sm:p-4 md:p-5 bg-gradient-to-br from-[#0a0f1d] via-[#0f172a] to-[#070b14] text-white flex items-center justify-between gap-2.5 sm:gap-4 border-b border-white/[0.08] shrink-0 shadow-2xl overflow-hidden">
+      {/* Header Bar — Sleek 2026 Mobile App Header */}
+      <div className="relative px-3 py-2.5 sm:p-4 md:p-5 bg-gradient-to-br from-[#0a0f1d] via-[#0f172a] to-[#070b14] text-white flex items-center justify-between gap-2 sm:gap-4 border-b border-white/[0.08] shrink-0 shadow-xl overflow-hidden">
         {/* Ambient Radial Mesh Glow */}
         <div className="absolute inset-0 overflow-hidden pointer-events-none">
           <div className="absolute top-0 right-1/4 -mt-16 w-80 h-80 rounded-full bg-brand-500/15 blur-3xl" />
           <div className="absolute bottom-0 right-0 -mb-16 w-64 h-64 rounded-full bg-indigo-500/10 blur-3xl" />
         </div>
 
-        {/* Left: Back + Student Identity */}
-        <div className="flex items-center space-x-2.5 sm:space-x-4 min-w-0 flex-1 relative z-10">
+        {/* Left: Back (Desktop) + Student Avatar & Identity */}
+        <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0 flex-1 relative z-10">
           <button
             type="button"
             onClick={() => onBack()}
-            className="min-h-[38px] sm:min-h-[40px] px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-white/[0.08] hover:bg-white/[0.16] active:bg-white/[0.05] text-white border border-white/10 transition-all cursor-pointer flex items-center space-x-1.5 text-xs font-bold shadow-md active:scale-95 shrink-0 backdrop-blur-md touch-manipulation"
+            className="hidden sm:flex min-h-[40px] px-3.5 py-2 rounded-xl bg-white/[0.08] hover:bg-white/[0.16] active:bg-white/[0.05] text-white border border-white/10 transition-all cursor-pointer items-center justify-center space-x-1.5 text-xs font-bold shadow-md active:scale-95 shrink-0 backdrop-blur-md touch-manipulation"
             title="Back"
           >
             <ArrowLeft className="w-4 h-4 text-white shrink-0" />
-            <span className="hidden sm:inline font-bold text-white">Back</span>
+            <span className="font-bold text-white">Back</span>
           </button>
           
           {/* Student Avatar */}
-          <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl bg-gradient-to-br from-brand-600 to-brand-700 text-white font-black text-xs sm:text-base flex items-center justify-center shadow-lg shadow-brand-600/20 shrink-0 border border-white/20 font-display">
+          <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-indigo-500 via-brand-600 to-purple-600 text-white font-black text-sm sm:text-base flex items-center justify-center shadow-lg shadow-indigo-600/25 shrink-0 border border-white/20 font-display">
             {(detail?.name || student?.name || 'S').charAt(0).toUpperCase()}
           </div>
 
           <div className="flex-1 min-w-0">
-            <h2 className="text-sm sm:text-lg md:text-xl font-black text-white font-display tracking-tight leading-tight truncate">
+            <h2 className="text-[14px] sm:text-lg md:text-xl font-black text-white font-display tracking-tight leading-tight truncate">
               {detail?.name || student?.name || student?.student_name || "Unknown Student"}
             </h2>
-            <div className="flex items-center gap-1 sm:gap-1.5 mt-0.5 sm:mt-1 flex-wrap">
-              <span className="px-1.5 sm:px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-400/25 text-emerald-300 font-mono text-[9px] sm:text-[10px] font-bold">
+            <div className="flex items-center gap-1 sm:gap-1.5 mt-1 overflow-x-auto no-scrollbar">
+              <span className="px-1.5 sm:px-2 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-400/35 text-emerald-200 font-mono text-[9.5px] sm:text-[10px] font-bold shrink-0">
                 {detail?.reg_no || student?.reg_no}
               </span>
-              <span className="px-1.5 sm:px-2 py-0.5 rounded-md bg-indigo-500/15 border border-indigo-400/25 text-indigo-300 text-[9px] sm:text-[10px] font-bold whitespace-nowrap">
+              <span className="px-1.5 sm:px-2 py-0.5 rounded-md bg-indigo-500/20 border border-indigo-400/35 text-indigo-200 text-[9.5px] sm:text-[10px] font-bold whitespace-nowrap shrink-0">
                 {formatDepartmentCode(detail?.department?.code || detail?.department?.name || student?.department?.code || student?.department || student?.dept) ||
                   deriveDepartmentFromRegNo(detail?.reg_no || student?.reg_no) ||
                   (detail?.department?.code || student?.department?.code || student?.dept || 'DEPT')}
               </span>
-              <span className="px-1.5 sm:px-2 py-0.5 rounded-md bg-white/[0.08] border border-white/10 text-slate-300 text-[9px] sm:text-[10px] font-bold">
+              <span className="px-1.5 sm:px-2 py-0.5 rounded-md bg-white/[0.12] border border-white/15 text-slate-100 text-[9.5px] sm:text-[10px] font-bold whitespace-nowrap shrink-0">
                 {deriveYearLevelFromRegNo(detail?.reg_no || student?.reg_no, detail?.year_level || student?.year_level || student?.year)} Year
               </span>
             </div>
           </div>
         </div>
 
-        {/* Right: Action Buttons Group (Single Row - No Awkward Dead Space) */}
+        {/* Right: Action Buttons Group */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 relative z-20">
           {/* SYNC LIVE (High-frequency primary action) */}
           <button
@@ -455,7 +455,7 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ student,
               handleLiveFetch();
             }}
             disabled={isLiveFetching}
-            className={`min-h-[36px] sm:min-h-[40px] px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl sm:rounded-2xl font-black text-xs flex items-center justify-center space-x-1.5 transition-all duration-200 active:scale-95 sm:hover:scale-105 min-w-0 disabled:opacity-50 cursor-pointer touch-manipulation select-none border backdrop-blur-xl ${
+            className={`min-h-[34px] sm:min-h-[40px] px-2 sm:px-3.5 py-1.5 sm:py-2 rounded-xl sm:rounded-2xl font-black text-[11px] sm:text-xs flex items-center justify-center space-x-1 sm:space-x-1.5 transition-all duration-200 active:scale-95 sm:hover:scale-105 min-w-0 disabled:opacity-50 cursor-pointer touch-manipulation select-none border backdrop-blur-xl ${
               syncSuccess
                 ? 'bg-gradient-to-r from-emerald-600 to-teal-500 text-white border-emerald-400/40 shadow-md shadow-emerald-500/20'
                 : 'bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 text-white border-blue-400/30 shadow-md shadow-indigo-600/25'
@@ -527,7 +527,7 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ student,
             <button
               type="button"
               onClick={() => { triggerHaptic('light'); setShowMobileMenu(prev => !prev); }}
-              className="p-2 min-w-[36px] min-h-[36px] sm:min-w-[40px] sm:min-h-[40px] rounded-xl bg-white/[0.08] active:bg-white/[0.20] hover:bg-white/[0.14] text-white border border-white/10 flex items-center justify-center cursor-pointer active:scale-90 transition-transform duration-100 touch-manipulation"
+              className="p-1.5 sm:p-2 min-w-[34px] min-h-[34px] sm:min-w-[40px] sm:min-h-[40px] rounded-xl bg-white/[0.08] active:bg-white/[0.20] hover:bg-white/[0.14] text-white border border-white/10 flex items-center justify-center cursor-pointer active:scale-90 transition-transform duration-100 touch-manipulation"
               title="More Actions"
             >
               <MoreVertical className="w-4 h-4 text-white" />
@@ -538,7 +538,7 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ student,
           <button
             type="button"
             onClick={() => onBack()}
-            className="p-2 min-w-[36px] min-h-[36px] sm:min-w-[40px] sm:min-h-[40px] flex items-center justify-center rounded-xl bg-white/[0.08] hover:bg-white/[0.16] text-slate-300 hover:text-white border border-white/10 shrink-0 cursor-pointer transition active:scale-95 touch-manipulation"
+            className="p-1.5 sm:p-2 min-w-[34px] min-h-[34px] sm:min-w-[40px] sm:min-h-[40px] flex items-center justify-center rounded-xl bg-white/[0.08] hover:bg-white/[0.16] text-slate-200 hover:text-white border border-white/10 shrink-0 cursor-pointer transition active:scale-95 touch-manipulation"
             title="Close modal"
           >
             <X className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
@@ -656,9 +656,9 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ student,
         </div>
       )}
 
-      {/* Floating Segmented Tab Navigation — Clean 2026 Style */}
-      <div className="w-full bg-slate-50 dark:bg-navy-950 p-1 sm:p-2 border-b border-slate-200/80 dark:border-navy-800 shrink-0 relative z-10 shadow-xs">
-        <div className="flex sm:grid sm:grid-cols-5 items-center gap-1 sm:gap-2 w-full max-w-4xl mx-auto overflow-x-auto no-scrollbar scrollbar-none px-1 py-0.5 touch-pan-x">
+      {/* Floating Pill Segmented Tab Navigation — Crisp Native Mobile App Bar */}
+      <div className="w-full bg-white dark:bg-navy-950 px-2.5 sm:px-4 py-2 border-b border-slate-200/80 dark:border-white/[0.08] shrink-0 relative z-10">
+        <div className="grid grid-cols-5 items-stretch gap-1 sm:gap-1.5 p-1 rounded-2xl bg-slate-100 dark:bg-white/[0.05] border border-slate-200/80 dark:border-white/[0.08] w-full max-w-4xl mx-auto">
           {[
             { id: 'overview', label: 'Overview', icon: <FileText className="w-3.5 h-3.5 shrink-0" /> },
             { id: 'analytics', label: 'Analytics', icon: <BarChart2 className="w-3.5 h-3.5 shrink-0" /> },
@@ -672,14 +672,14 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ student,
                 key={tab.id}
                 type="button"
                 onClick={() => startTransition(() => setActiveTab(tab.id as TabId))}
-                className={`flex flex-row items-center justify-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2.5 rounded-xl text-[11px] sm:text-xs font-black transition-all outline-none text-center cursor-pointer shrink-0 sm:shrink min-h-[34px] sm:min-h-[42px] touch-manipulation active:scale-95 select-none whitespace-nowrap ${
+                className={`flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 px-1 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[10px] sm:text-xs font-extrabold transition-all outline-none text-center cursor-pointer min-w-0 min-h-[42px] sm:min-h-[38px] touch-manipulation active:scale-95 select-none ${
                   isActive
-                    ? 'bg-white dark:bg-navy-800 text-brand-600 dark:text-brand-300 shadow-sm border border-slate-200/80 dark:border-navy-700'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/50 dark:hover:bg-navy-900/50'
+                    ? 'bg-white dark:bg-indigo-600 text-indigo-700 dark:text-white shadow-[0_2px_8px_-2px_rgba(79,70,229,0.22)] ring-1 ring-slate-900/[0.05] dark:ring-white/10'
+                    : 'text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white hover:bg-white/60 dark:hover:bg-white/[0.06]'
                 }`}
               >
                 {tab.icon}
-                <span className="truncate max-w-full tracking-tight">{tab.label}</span>
+                <span className="truncate max-w-full tracking-tight leading-none sm:leading-normal">{tab.label}</span>
               </button>
             );
           })}
@@ -692,7 +692,7 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ student,
       </div>
 
       {/* Scrollable Body Content */}
-      <div className="px-3 sm:px-6 pt-3 pb-28 sm:pb-6 overflow-y-auto overflow-x-hidden overscroll-contain flex-1 min-h-0 space-y-4 sm:space-y-6 custom-scrollbar bg-white dark:bg-navy-950">
+      <div className="px-3 sm:px-6 pt-3 pb-24 sm:pb-6 overflow-y-auto overflow-x-hidden overscroll-contain flex-1 min-h-0 space-y-4 sm:space-y-6 custom-scrollbar bg-slate-50/70 dark:bg-navy-950">
         <AnimatePresence mode="wait">
           <motion.div
             key={activeTab}
@@ -724,10 +724,10 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ student,
               </div>
             );
           })()}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-5">
         
         {/* Left Section: Rankings & Activity (7 columns) */}
-        <div className="lg:col-span-7 bg-white dark:bg-slate-900 sm:backdrop-blur-xl rounded-3xl border border-slate-200/80 dark:border-white/10 p-5 sm:p-6 shadow-xl shadow-slate-200/50 dark:shadow-black/40 relative overflow-hidden transition-all duration-300">
+        <div className="lg:col-span-7 bg-white dark:bg-slate-900 sm:backdrop-blur-xl rounded-2xl sm:rounded-3xl border border-slate-200/90 dark:border-white/10 p-4 sm:p-6 shadow-sm sm:shadow-xl shadow-slate-200/50 dark:shadow-black/40 relative overflow-hidden transition-all duration-300">
           <div className="absolute -top-24 -right-24 w-72 h-72 bg-gradient-to-br from-amber-500/10 via-indigo-500/10 to-transparent blur-2xl sm:blur-3xl rounded-full pointer-events-none"></div>
           
           <div className="flex items-center justify-between mb-5 relative z-10">
@@ -740,72 +740,72 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ student,
                 <p className="text-[10px] font-bold text-slate-600 dark:text-slate-300">Institutional standing & cadence</p>
               </div>
             </div>
-            <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-400 border border-slate-200/60 dark:border-white/10">
+            <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-white/5 text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-white/10">
               LIVE
             </span>
           </div>
 
-          <div className="grid grid-cols-2 gap-3.5 relative z-10">
-            {/* College Rank */}
-            <div className="group relative overflow-hidden bg-gradient-to-br from-amber-500/5 via-amber-500/[0.02] to-transparent dark:from-amber-500/10 dark:via-transparent dark:to-transparent rounded-2xl p-4 border border-amber-200/60 dark:border-amber-500/20 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-amber-500/10">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-[10px] font-black uppercase tracking-wider text-amber-700 dark:text-amber-300">College Rank</span>
-                <div className="p-1 rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-400">
-                  <Award className="w-3.5 h-3.5" />
+          <div className="grid grid-cols-2 gap-3 sm:gap-3.5 relative z-10">
+            {[
+              {
+                key: 'college_rank',
+                label: 'College Rank',
+                value: detail?.college_rank || '—',
+                cardClass: 'border-amber-200/70 dark:border-amber-900/50 hover:border-amber-300 dark:hover:border-amber-700/70',
+                labelClass: 'text-amber-600 dark:text-amber-400',
+                valueClass: 'text-slate-900 dark:text-white',
+              },
+              {
+                key: 'dept_rank',
+                label: 'Dept Rank',
+                value: detail?.dept_rank || '—',
+                cardClass: 'border-indigo-200/70 dark:border-indigo-900/50 hover:border-indigo-300 dark:hover:border-indigo-700/70',
+                labelClass: 'text-indigo-600 dark:text-indigo-400',
+                valueClass: 'text-slate-900 dark:text-white',
+              },
+              {
+                key: 'weekly_progress',
+                label: 'Weekly Progress',
+                value: `+${detail?.weekly_progress || 0}`,
+                unit: 'solved',
+                cardClass: 'border-emerald-200/70 dark:border-emerald-900/50 hover:border-emerald-300 dark:hover:border-emerald-700/70',
+                labelClass: 'text-emerald-600 dark:text-emerald-400',
+                valueClass: 'text-emerald-600 dark:text-emerald-400',
+              },
+              {
+                key: 'active_streak',
+                label: 'Active Streak',
+                value: detail?.lc_activity?.current_streak || detail?.streak_count || 0,
+                unit: 'Days',
+                cardClass: 'border-orange-200/70 dark:border-orange-900/50 hover:border-orange-300 dark:hover:border-orange-700/70',
+                labelClass: 'text-orange-600 dark:text-orange-400',
+                valueClass: 'text-orange-600 dark:text-orange-400',
+              },
+            ].map((card) => (
+              <div
+                key={card.key}
+                className={`bg-gradient-to-b from-white to-slate-50/70 dark:from-navy-900 dark:to-navy-950/60 px-3.5 py-4 sm:px-4 sm:py-5 rounded-2xl border shadow-[0_2px_10px_-3px_rgba(15,23,42,0.06)] dark:shadow-none hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 flex flex-col items-center justify-center text-center gap-2 ${card.cardClass}`}
+              >
+                <p className={`text-[10px] sm:text-[11px] font-extrabold uppercase tracking-widest truncate max-w-full ${card.labelClass}`}>
+                  {card.label}
+                </p>
+                <div className="flex items-baseline justify-center gap-1.5 whitespace-nowrap">
+                  <span className={`text-2xl sm:text-[26px] font-display font-extrabold tracking-tight tabular-nums leading-none ${card.valueClass}`}>
+                    {card.value}
+                  </span>
+                  {card.unit && (
+                    <span className="text-xs sm:text-sm font-semibold text-slate-400 dark:text-slate-500">
+                      {card.unit}
+                    </span>
+                  )}
                 </div>
               </div>
-              <h3 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 dark:text-white">
-                {detail?.college_rank || '—'}
-              </h3>
-            </div>
-
-            {/* Dept Rank */}
-            <div className="group relative overflow-hidden bg-gradient-to-br from-indigo-500/5 via-indigo-500/[0.02] to-transparent dark:from-indigo-500/10 dark:via-transparent dark:to-transparent rounded-2xl p-4 border border-indigo-200/60 dark:border-indigo-500/20 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-indigo-500/10">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-[10px] font-black uppercase tracking-wider text-indigo-700 dark:text-indigo-300">Dept Rank</span>
-                <div className="p-1 rounded-lg bg-indigo-500/15 text-indigo-600 dark:text-indigo-400">
-                  <Medal className="w-3.5 h-3.5" />
-                </div>
-              </div>
-              <h3 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 dark:text-white">
-                {detail?.dept_rank || '—'}
-              </h3>
-            </div>
-
-            {/* Weekly Progress */}
-            <div className="group relative overflow-hidden bg-gradient-to-br from-emerald-500/5 via-emerald-500/[0.02] to-transparent dark:from-emerald-500/10 dark:via-transparent dark:to-transparent rounded-2xl p-4 border border-emerald-200/60 dark:border-emerald-500/20 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-emerald-500/10">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-[10px] font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-300">Weekly Progress</span>
-                <div className="p-1 rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
-                  <TrendingUp className="w-3.5 h-3.5" />
-                </div>
-              </div>
-              <h3 className="text-2xl sm:text-3xl font-black tracking-tight text-emerald-600 dark:text-emerald-400">
-                +{detail?.weekly_progress || 0}
-                <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300 ml-1.5 font-sans">solved</span>
-              </h3>
-            </div>
-
-            {/* Active Streak */}
-            <div className="group relative overflow-hidden bg-gradient-to-br from-orange-500/5 via-orange-500/[0.02] to-transparent dark:from-orange-500/10 dark:via-transparent dark:to-transparent rounded-2xl p-4 border border-orange-200/60 dark:border-orange-500/20 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-orange-500/10">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-[10px] font-black uppercase tracking-wider text-orange-700 dark:text-orange-300">Active Streak</span>
-                <div className="p-1 rounded-lg bg-orange-500/15 text-orange-600 dark:text-orange-400 animate-pulse">
-                  <Activity className="w-3.5 h-3.5" />
-                </div>
-              </div>
-              <div className="flex items-baseline space-x-1.5">
-                <h3 className="text-2xl sm:text-3xl font-black tracking-tight text-orange-600 dark:text-orange-400">
-                  {detail?.lc_activity?.current_streak || detail?.streak_count || 0}
-                </h3>
-                <span className="text-xs font-black uppercase tracking-wider text-orange-700 dark:text-orange-300">Days</span>
-              </div>
-            </div>
+            ))}
           </div>
         </div>
 
         {/* Right Section: Contest Metrics (5 columns) */}
-        <div className="lg:col-span-5 bg-white dark:bg-slate-900 sm:backdrop-blur-xl rounded-3xl border border-slate-200/80 dark:border-white/10 p-5 sm:p-6 shadow-xl shadow-slate-200/50 dark:shadow-black/40 relative overflow-hidden flex flex-col justify-between transition-all duration-300">
+        <div className="lg:col-span-5 bg-white dark:bg-slate-900 sm:backdrop-blur-xl rounded-2xl sm:rounded-3xl border border-slate-200/90 dark:border-white/10 p-4 sm:p-6 shadow-sm sm:shadow-xl shadow-slate-200/50 dark:shadow-black/40 relative overflow-hidden flex flex-col justify-between transition-all duration-300">
           <div className="absolute -bottom-20 -right-20 w-64 h-64 bg-indigo-600/15 blur-2xl sm:blur-3xl rounded-full pointer-events-none"></div>
           
           <div className="flex items-center justify-between mb-4 relative z-10">

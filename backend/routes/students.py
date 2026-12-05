@@ -896,13 +896,15 @@ def download_sample_student_excel():
         "PRIMARY LEETCODE LINK", "SECONDARY LEETCODE LINK",
     ]
     # Generous widths so header text never clips or collides with Excel AutoFilter arrows
-    col_widths = [18, 24, 15, 15, 14, 16, 22, 20, 30, 22, 42, 42]
+    col_widths = [20, 26, 20, 18, 16, 18, 28, 24, 34, 26, 44, 44]
 
     navy_fill = PatternFill(start_color="1B365D", end_color="1B365D", fill_type="solid")
+    zebra_fill = PatternFill(start_color="F8FAFC", end_color="F8FAFC", fill_type="solid")
+    white_fill = PatternFill(start_color="FFFFFF", end_color="FFFFFF", fill_type="solid")
     font_header = Font(name="Times New Roman", size=11, bold=True, color="FFFFFF")
     font_data = Font(name="Times New Roman", size=10, color="0F172A")
     center = Alignment(horizontal="center", vertical="center")
-    left = Alignment(horizontal="left", vertical="center")
+    left_padded = Alignment(horizontal="left", vertical="center", indent=1)
 
     border_side = Side(style="thin", color="334155")
     all_borders = Border(
@@ -921,7 +923,7 @@ def download_sample_student_excel():
         col_letter = get_column_letter(col_idx)
         ws.column_dimensions[col_letter].width = w  # type: ignore
 
-    ws.row_dimensions[1].height = 26  # type: ignore
+    ws.row_dimensions[1].height = 28  # type: ignore
 
     # Store MOBILE NUMBER as integer with number_format="0" so Excel never shows
     # the green "Number Stored as Text" warning triangle.
@@ -935,16 +937,24 @@ def download_sample_student_excel():
     ]
 
     for row_idx, r_data in enumerate(sample_rows, start=2):
-        ws.row_dimensions[row_idx].height = 20  # type: ignore
+        ws.row_dimensions[row_idx].height = 22  # type: ignore
+        row_fill = zebra_fill if row_idx % 2 == 1 else white_fill
         for col_idx, val in enumerate(r_data, start=1):
             c = ws.cell(row=row_idx, column=col_idx, value=val)  # type: ignore
             c.font = font_data
-            c.alignment = left if col_idx in (11, 12) else center
+            c.fill = row_fill
+            c.alignment = left_padded if col_idx in (11, 12) else center
             c.border = all_borders
             if col_idx == 10:
                 c.number_format = "0"
 
+    # Freeze top header row and explicitly anchor active selection to A2 (in bottomLeft pane)
+    # so Excel never duplicates Row 1 inside the scrollable pane.
     ws.freeze_panes = "A2"  # type: ignore
+    sheet_view = ws.views.sheetView[0]  # type: ignore
+    if sheet_view.selection:
+        sheet_view.selection[0].activeCell = "A2"
+        sheet_view.selection[0].sqref = "A2"
     ws.auto_filter.ref = f"A1:{get_column_letter(len(headers))}{len(sample_rows) + 1}"  # type: ignore
 
     output = io.BytesIO()
@@ -2490,19 +2500,19 @@ async def refresh_single_student(
         raise HTTPException(status_code=404, detail="Student record not found.")
 
     require_staff_student_access(db, current_user, student.id)  # type: ignore
-    if not soft_delete:
-        role_clean = (getattr(current_user, "role", "") or "").strip().lower()
-        if role_clean not in ["admin", "administrator", "super admin", "super_admin"]:
-            raise HTTPException(
-                status_code=403,
-                detail="Access restricted: Only Administrators can permanently delete student records."
-            )
     student_id = student.id  # type: ignore
 
     try:
         result = await sync_single_student_by_id(student_id, timeout=30.0)  # type: ignore
         if result.get("status") == "failed":
-            raise HTTPException(status_code=400, detail=result.get("error", "Sync failed"))
+            stats_payload = result.get("stats") or {}
+            err_msg = (
+                result.get("error")
+                or stats_payload.get("error")
+                or stats_payload.get("error_message")
+                or "Sync failed"
+            )
+            raise HTTPException(status_code=400, detail=err_msg)
 
         # Log Audit Record
         try:
@@ -2519,8 +2529,9 @@ async def refresh_single_student(
         except Exception:
             pass
 
-        db.refresh(student)
-        st = student.stats
+        db.expire_all()
+        student = db.query(Student).filter(Student.id == student_id).first()
+        st = student.stats if student else None
         return {
             "message": f"Refreshed stats for {result.get('name')}",
             "status": result.get("status"),

@@ -289,18 +289,18 @@ export const ContestIntegrityMonitor: React.FC = () => {
   };
 
   return (
-    <div className="w-full min-h-screen pt-2 sm:pt-4 pb-32 sm:pb-16 space-y-6 font-sans antialiased text-slate-900">
+    <div className="w-full max-w-full overflow-x-hidden min-h-screen pt-1 sm:pt-4 pb-32 sm:pb-16 space-y-4 sm:space-y-6 font-sans antialiased text-slate-900">
       
       {/* FULL WIDTH MAIN CONTAINER */}
-      <div className="w-full space-y-6">
+      <div className="w-full space-y-4 sm:space-y-6">
 
         {/* 5. PAGE HERO SECTION (DARK NAVY GRADIENT MATCHING MENTORING DASHBOARD) */}
-        <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-r from-slate-950 via-slate-900 to-indigo-950 text-white p-5 sm:p-7 shadow-xl border border-indigo-500/30 flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6 w-full">
+        <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-r from-slate-950 via-slate-900 to-indigo-950 text-white p-4 sm:p-7 shadow-xl border border-indigo-500/30 flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6 w-full">
           {/* Subtle Background Radial Glow */}
           <div className="absolute -right-10 -top-10 w-64 h-64 bg-purple-600/20 rounded-full blur-3xl pointer-events-none" />
 
           <div className="relative z-10 space-y-2 max-w-3xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-500/20 border border-purple-400/30 text-purple-300 text-[11px] sm:text-xs font-black">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-500/20 border border-purple-400/30 text-purple-300 text-[10px] sm:text-xs font-black">
               <ShieldCheck className="w-3.5 h-3.5 text-purple-400" />
               <span>FORENSIC ACCOUNT INTEGRITY</span>
             </div>
@@ -316,133 +316,133 @@ export const ContestIntegrityMonitor: React.FC = () => {
           </div>
 
           {/* Action Buttons */}
-          <div className="relative z-10 flex flex-wrap items-center gap-2 sm:gap-2.5 shrink-0">
+          <div className="relative z-10 grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 sm:gap-2.5 w-full md:w-auto shrink-0">
             <button
               onClick={handleExportReport}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 sm:py-2.5 rounded-xl sm:rounded-2xl border border-slate-700/80 bg-slate-800/80 hover:bg-slate-800 text-slate-200 text-xs font-bold transition shadow-xs cursor-pointer"
+              className="w-full sm:w-auto min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3 sm:px-3.5 py-2 sm:py-2.5 rounded-xl sm:rounded-2xl border border-slate-700/80 bg-slate-800/80 hover:bg-slate-800 text-slate-200 text-xs font-bold transition shadow-xs cursor-pointer active:scale-95 touch-manipulation"
             >
-              <Download size={14} className="text-slate-400" />
-              <span>Export Report</span>
+              <Download size={14} className="text-slate-400 shrink-0" />
+              <span className="truncate">Export Report</span>
+            </button>
+
+            <button
+              onClick={() => setIsImportOpen(true)}
+              className="w-full sm:w-auto min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3 sm:px-3.5 py-2 sm:py-2.5 rounded-xl sm:rounded-2xl border border-purple-500/30 bg-purple-500/10 hover:bg-purple-500/20 text-purple-300 text-xs font-bold transition cursor-pointer active:scale-95 touch-manipulation"
+            >
+              <Upload size={14} className="shrink-0" />
+              <span className="truncate">Bulk Import</span>
             </button>
 
             <button
               onClick={handleRunScan}
               disabled={loading}
-              className="inline-flex items-center gap-1.5 px-4 py-2 sm:py-2.5 rounded-xl sm:rounded-2xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white text-xs font-black shadow-lg shadow-purple-600/30 transition active:scale-95 disabled:opacity-50 cursor-pointer"
+              className="col-span-2 sm:col-span-1 w-full sm:w-auto min-h-[42px] inline-flex items-center justify-center gap-1.5 px-4 py-2 sm:py-2.5 rounded-xl sm:rounded-2xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white text-xs font-black shadow-lg shadow-purple-600/30 transition active:scale-95 disabled:opacity-50 cursor-pointer touch-manipulation"
             >
               <RefreshCw size={14} className={loading ? 'animate-spin text-purple-200' : 'text-purple-200'} />
               <span>Run Scan</span>
             </button>
-
-            <button
-              onClick={() => setIsImportOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 sm:py-2.5 rounded-xl sm:rounded-2xl border border-purple-500/30 bg-purple-500/10 hover:bg-purple-500/20 text-purple-300 text-xs font-bold transition cursor-pointer"
-            >
-              <Upload size={14} />
-              <span>Bulk Import</span>
-            </button>
           </div>
         </div>
 
-        {/* 6. KPI CARDS GRID (4 INTERACTIVE CARDS - 1 COL ON MOBILE, 2 ON TABLET, 4 COLUMNS ON DESKTOP) */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4 w-full">
+        {/* 6. KPI CARDS GRID (2x2 BENTO GRID ON MOBILE, 4 COLUMNS ON DESKTOP) */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4 w-full">
           {/* Card 1: Pending Review */}
           <div
             onClick={() => { setFilterStatus(filterStatus === 'PENDING' ? 'ALL' : 'PENDING'); setActiveTab('CASES'); }}
-            className={`border rounded-2xl p-4 sm:p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] flex items-center justify-between cursor-pointer transition-all hover:scale-[1.01] active:scale-[0.99] min-w-0 ${
+            className={`border rounded-2xl p-3 sm:p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] flex items-center justify-between cursor-pointer transition-all hover:scale-[1.01] active:scale-[0.98] min-w-0 ${
               filterStatus === 'PENDING'
                 ? 'bg-rose-100/90 dark:bg-rose-950/60 border-rose-400 ring-2 ring-rose-400/30 shadow-md'
                 : 'bg-rose-50/70 dark:bg-rose-950/30 border-rose-200/80 dark:border-rose-900/50 hover:bg-rose-100/60 dark:hover:bg-rose-950/50'
             }`}
           >
             <div className="space-y-1 min-w-0 flex-1">
-              <span className="text-xs font-bold uppercase tracking-wider text-rose-800 dark:text-rose-300 block truncate">
+              <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-rose-800 dark:text-rose-300 block truncate">
                 Pending Review
               </span>
-              <div className="text-2xl sm:text-3xl font-black text-rose-950 dark:text-rose-100">
+              <div className="text-xl sm:text-3xl font-black text-rose-950 dark:text-rose-100">
                 {pendingCount}
               </div>
-              <p className="text-[11px] font-semibold text-rose-700/90 dark:text-rose-400 truncate">
+              <p className="text-[10px] sm:text-[11px] font-semibold text-rose-700/90 dark:text-rose-400 truncate">
                 Action required
               </p>
             </div>
-            <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-white dark:bg-navy-900 border border-rose-200 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 flex items-center justify-center shadow-xs shrink-0 ml-2">
-              <Clock size={19} className="animate-pulse" />
+            <div className="w-8 h-8 sm:w-11 sm:h-11 rounded-xl bg-white dark:bg-navy-900 border border-rose-200 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 flex items-center justify-center shadow-xs shrink-0 ml-1.5 sm:ml-2">
+              <Clock size={17} className="animate-pulse sm:w-[19px] sm:h-[19px]" />
             </div>
           </div>
 
           {/* Card 2: Under Investigation */}
           <div
             onClick={() => { setFilterStatus(filterStatus === 'IDENTITY_REVIEW_REQUIRED' ? 'ALL' : 'IDENTITY_REVIEW_REQUIRED'); setActiveTab('CASES'); }}
-            className={`border rounded-2xl p-4 sm:p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] flex items-center justify-between cursor-pointer transition-all hover:scale-[1.01] active:scale-[0.99] min-w-0 ${
+            className={`border rounded-2xl p-3 sm:p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] flex items-center justify-between cursor-pointer transition-all hover:scale-[1.01] active:scale-[0.98] min-w-0 ${
               filterStatus === 'IDENTITY_REVIEW_REQUIRED'
                 ? 'bg-amber-100/90 dark:bg-amber-950/60 border-amber-400 ring-2 ring-amber-400/30 shadow-md'
                 : 'bg-amber-50/70 dark:bg-amber-950/30 border-amber-200/80 dark:border-amber-900/50 hover:bg-amber-100/60 dark:hover:bg-amber-950/50'
             }`}
           >
             <div className="space-y-1 min-w-0 flex-1">
-              <span className="text-xs font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300 block truncate">
-                Under Investigation
+              <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300 block truncate">
+                Investigating
               </span>
-              <div className="text-2xl sm:text-3xl font-black text-amber-950 dark:text-amber-100">
+              <div className="text-xl sm:text-3xl font-black text-amber-950 dark:text-amber-100">
                 {identityReviewCount}
               </div>
-              <p className="text-[11px] font-semibold text-amber-700/90 dark:text-amber-400 truncate">
-                Missing official ID link
+              <p className="text-[10px] sm:text-[11px] font-semibold text-amber-700/90 dark:text-amber-400 truncate">
+                Missing ID link
               </p>
             </div>
-            <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-white dark:bg-navy-900 border border-amber-200 dark:border-amber-900/60 text-amber-600 dark:text-amber-400 flex items-center justify-center shadow-xs shrink-0 ml-2">
-              <User size={19} />
+            <div className="w-8 h-8 sm:w-11 sm:h-11 rounded-xl bg-white dark:bg-navy-900 border border-amber-200 dark:border-amber-900/60 text-amber-600 dark:text-amber-400 flex items-center justify-center shadow-xs shrink-0 ml-1.5 sm:ml-2">
+              <User size={17} className="sm:w-[19px] sm:h-[19px]" />
             </div>
           </div>
 
           {/* Card 3: Resolved */}
           <div
             onClick={() => { setFilterStatus(filterStatus === 'RESOLVED' ? 'ALL' : 'RESOLVED'); setActiveTab('CASES'); }}
-            className={`border rounded-2xl p-4 sm:p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] flex items-center justify-between cursor-pointer transition-all hover:scale-[1.01] active:scale-[0.99] min-w-0 ${
+            className={`border rounded-2xl p-3 sm:p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] flex items-center justify-between cursor-pointer transition-all hover:scale-[1.01] active:scale-[0.98] min-w-0 ${
               filterStatus === 'RESOLVED' || filterStatus === 'CONFIRMED' || filterStatus === 'DISMISSED'
                 ? 'bg-emerald-100/90 dark:bg-emerald-950/60 border-emerald-400 ring-2 ring-emerald-400/30 shadow-md'
                 : 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-200/80 dark:border-emerald-900/50 hover:bg-emerald-100/60 dark:hover:bg-emerald-950/50'
             }`}
           >
             <div className="space-y-1 min-w-0 flex-1">
-              <span className="text-xs font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-300 block truncate">
+              <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-300 block truncate">
                 Resolved
               </span>
-              <div className="text-2xl sm:text-3xl font-black text-emerald-950 dark:text-emerald-100">
+              <div className="text-xl sm:text-3xl font-black text-emerald-950 dark:text-emerald-100">
                 {confirmedCount + dismissedCount}
               </div>
-              <p className="text-[11px] font-semibold text-emerald-700/90 dark:text-emerald-400 truncate">
-                Confirmed or Dismissed cases
+              <p className="text-[10px] sm:text-[11px] font-semibold text-emerald-700/90 dark:text-emerald-400 truncate">
+                Closed cases
               </p>
             </div>
-            <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-white dark:bg-navy-900 border border-emerald-200 dark:border-emerald-900/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shadow-xs shrink-0 ml-2">
-              <CheckCircle size={19} />
+            <div className="w-8 h-8 sm:w-11 sm:h-11 rounded-xl bg-white dark:bg-navy-900 border border-emerald-200 dark:border-emerald-900/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shadow-xs shrink-0 ml-1.5 sm:ml-2">
+              <CheckCircle size={17} className="sm:w-[19px] sm:h-[19px]" />
             </div>
           </div>
 
           {/* Card 4: Total Flagged */}
           <div
             onClick={() => { setFilterStatus('ALL'); setActiveTab('CASES'); }}
-            className={`border rounded-2xl p-4 sm:p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] flex items-center justify-between cursor-pointer transition-all hover:scale-[1.01] active:scale-[0.99] min-w-0 ${
+            className={`border rounded-2xl p-3 sm:p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] flex items-center justify-between cursor-pointer transition-all hover:scale-[1.01] active:scale-[0.98] min-w-0 ${
               filterStatus === 'ALL'
                 ? 'bg-blue-100/90 dark:bg-blue-950/60 border-blue-400 ring-2 ring-blue-400/30 shadow-md'
                 : 'bg-blue-50/70 dark:bg-blue-950/30 border-blue-200/80 dark:border-blue-900/50 hover:bg-blue-100/60 dark:hover:bg-blue-950/50'
             }`}
           >
             <div className="space-y-1 min-w-0 flex-1">
-              <span className="text-xs font-bold uppercase tracking-wider text-blue-800 dark:text-blue-300 block truncate">
+              <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-blue-800 dark:text-blue-300 block truncate">
                 Total Flagged
               </span>
-              <div className="text-2xl sm:text-3xl font-black text-blue-950 dark:text-blue-100">
+              <div className="text-xl sm:text-3xl font-black text-blue-950 dark:text-blue-100">
                 {allCases.length}
               </div>
-              <p className="text-[11px] font-semibold text-blue-700/90 dark:text-blue-400 truncate">
-                Cross-contest multi-account audit
+              <p className="text-[10px] sm:text-[11px] font-semibold text-blue-700/90 dark:text-blue-400 truncate">
+                Multi-account audit
               </p>
             </div>
-            <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-white dark:bg-navy-900 border border-blue-200 dark:border-blue-900/60 text-blue-600 dark:text-blue-400 flex items-center justify-center shadow-xs shrink-0 ml-2">
-              <ShieldAlert size={19} />
+            <div className="w-8 h-8 sm:w-11 sm:h-11 rounded-xl bg-white dark:bg-navy-900 border border-blue-200 dark:border-blue-900/60 text-blue-600 dark:text-blue-400 flex items-center justify-center shadow-xs shrink-0 ml-1.5 sm:ml-2">
+              <ShieldAlert size={17} className="sm:w-[19px] sm:h-[19px]" />
             </div>
           </div>
         </div>

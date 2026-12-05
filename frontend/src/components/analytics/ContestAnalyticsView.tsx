@@ -4,8 +4,8 @@ import api from '../../services/api';
 import {
   Loader2, Trophy, Target, Award, AlertCircle, Zap,
   CheckCircle2, TrendingUp, TrendingDown, Clock, Search,
-  Calendar, Sparkles, Minus, ArrowUpDown, ChevronLeft, ChevronRight, X,
-  Flame, Check, Layers, ChevronDown
+  Calendar, Minus, ArrowUpDown, ChevronLeft, ChevronRight, X,
+  Flame, Check, ChevronDown
 } from 'lucide-react';
 import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend
@@ -304,8 +304,8 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
               </h3>
               {selectedContest ? (
                 <span className={`px-2.5 py-0.5 text-[10px] font-black rounded-full uppercase tracking-wider ${selectedContest.contest_type === 'Biweekly'
-                    ? 'bg-purple-50 text-purple-600 dark:bg-purple-950/60 dark:text-purple-300 border border-purple-200/60 dark:border-purple-800/60'
-                    : 'bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200/60 dark:border-blue-800/60'
+                  ? 'bg-purple-50 text-purple-600 dark:bg-purple-950/60 dark:text-purple-300 border border-purple-200/60 dark:border-purple-800/60'
+                  : 'bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200/60 dark:border-blue-800/60'
                   }`}>
                   {selectedContest.contest_type}
                 </span>
@@ -324,12 +324,12 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
         </div>
 
         {/* Right Side: Sleek Custom Popover Dropdown */}
-        <div className="relative" ref={dropdownRef}>
-          <div className="flex items-center gap-2">
+        <div className="relative w-full md:w-auto" ref={dropdownRef}>
+          <div className="flex items-center gap-2 w-full md:w-auto">
             <button
               type="button"
               onClick={() => setIsDropdownOpen(prev => !prev)}
-              className="flex items-center justify-between gap-3 px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-navy-800 hover:bg-slate-100 dark:hover:bg-navy-700/80 border border-slate-200 dark:border-navy-700 text-xs font-bold text-slate-800 dark:text-slate-100 shadow-xs transition-all cursor-pointer min-w-[240px] sm:min-w-[280px]"
+              className="flex items-center justify-between gap-2.5 sm:gap-3 px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-navy-800 hover:bg-slate-100 dark:hover:bg-navy-700/80 border border-slate-200 dark:border-navy-700 text-xs font-bold text-slate-800 dark:text-slate-100 shadow-xs transition-all cursor-pointer flex-1 md:flex-initial w-full sm:w-auto sm:min-w-[280px]"
             >
               <div className="flex items-center gap-2 truncate">
                 {selectedContest ? (
@@ -387,8 +387,8 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
                     type="button"
                     onClick={() => { setSelectedContestId('ALL'); setIsDropdownOpen(false); setDropdownSearch(''); }}
                     className={`w-full flex items-center justify-between p-2.5 rounded-xl text-left text-xs font-bold transition-all cursor-pointer ${selectedContestId === 'ALL'
-                        ? 'bg-brand-50 dark:bg-brand-950/60 text-brand-700 dark:text-brand-300 border border-brand-200/80 dark:border-brand-800/80 shadow-2xs'
-                        : 'hover:bg-slate-50 dark:hover:bg-navy-800 text-slate-700 dark:text-slate-200'
+                      ? 'bg-brand-50 dark:bg-brand-950/60 text-brand-700 dark:text-brand-300 border border-brand-200/80 dark:border-brand-800/80 shadow-2xs'
+                      : 'hover:bg-slate-50 dark:hover:bg-navy-800 text-slate-700 dark:text-slate-200'
                       }`}
                   >
                     <div className="flex items-center gap-2.5">
@@ -423,8 +423,8 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
                         type="button"
                         onClick={() => { setSelectedContestId(c.id); setIsDropdownOpen(false); setDropdownSearch(''); }}
                         className={`w-full flex items-center justify-between p-2.5 rounded-xl text-left text-xs font-medium transition-all cursor-pointer ${isSelected
-                            ? 'bg-brand-50 dark:bg-brand-950/60 text-brand-700 dark:text-brand-300 border border-brand-200/80 dark:border-brand-800/80 shadow-2xs'
-                            : 'hover:bg-slate-50 dark:hover:bg-navy-800 text-slate-700 dark:text-slate-200'
+                          ? 'bg-brand-50 dark:bg-brand-950/60 text-brand-700 dark:text-brand-300 border border-brand-200/80 dark:border-brand-800/80 shadow-2xs'
+                          : 'hover:bg-slate-50 dark:hover:bg-navy-800 text-slate-700 dark:text-slate-200'
                           }`}
                       >
                         <div className="flex items-center gap-2 min-w-0">
@@ -519,8 +519,8 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
                       type="button"
                       onClick={() => { setSelectedContestId('ALL'); setIsDropdownOpen(false); setDropdownSearch(''); }}
                       className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl text-sm font-bold transition-all cursor-pointer ${selectedContestId === 'ALL'
-                          ? 'bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow-lg shadow-amber-500/30'
-                          : 'text-slate-800 dark:text-slate-200 bg-slate-50/80 dark:bg-navy-900/60 border border-slate-200/70 dark:border-navy-800'
+                        ? 'bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow-lg shadow-amber-500/30'
+                        : 'text-slate-800 dark:text-slate-200 bg-slate-50/80 dark:bg-navy-900/60 border border-slate-200/70 dark:border-navy-800'
                         }`}
                     >
                       <div className="flex items-center gap-2.5">
@@ -556,8 +556,8 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
                           type="button"
                           onClick={() => { setSelectedContestId(c.id); setIsDropdownOpen(false); setDropdownSearch(''); }}
                           className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl text-sm font-bold transition-all cursor-pointer ${isSelected
-                              ? 'bg-gradient-to-r from-brand-600 to-indigo-600 text-white shadow-lg shadow-brand-600/30'
-                              : 'text-slate-800 dark:text-slate-200 bg-slate-50/80 dark:bg-navy-900/60 border border-slate-200/70 dark:border-navy-800'
+                            ? 'bg-gradient-to-r from-brand-600 to-indigo-600 text-white shadow-lg shadow-brand-600/30'
+                            : 'text-slate-800 dark:text-slate-200 bg-slate-50/80 dark:bg-navy-900/60 border border-slate-200/70 dark:border-navy-800'
                             }`}
                         >
                           <div className="flex items-center gap-3 min-w-0">
@@ -664,8 +664,8 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
               const isQ1Solved = (selectedContest.q1 ?? (selectedContest.problems_solved >= 1 ? 1 : 0)) === 1;
               return (
                 <div className={`p-3.5 rounded-2xl border transition-all ${isQ1Solved
-                    ? 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800/40 text-emerald-900 dark:text-emerald-200'
-                    : 'bg-white dark:bg-navy-900 border-slate-200 dark:border-navy-700 opacity-60'
+                  ? 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800/40 text-emerald-900 dark:text-emerald-200'
+                  : 'bg-white dark:bg-navy-900 border-slate-200 dark:border-navy-700 opacity-60'
                   }`}>
                   <div className="flex items-center justify-between mb-1.5">
                     <span className="text-[10px] font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Q1 (Easy)</span>
@@ -688,8 +688,8 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
               const isQ2Solved = (selectedContest.q2 ?? (selectedContest.problems_solved >= 2 ? 1 : 0)) === 1;
               return (
                 <div className={`p-3.5 rounded-2xl border transition-all ${isQ2Solved
-                    ? 'bg-amber-50/70 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800/40 text-amber-900 dark:text-amber-200'
-                    : 'bg-white dark:bg-navy-900 border-slate-200 dark:border-navy-700 opacity-60'
+                  ? 'bg-amber-50/70 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800/40 text-amber-900 dark:text-amber-200'
+                  : 'bg-white dark:bg-navy-900 border-slate-200 dark:border-navy-700 opacity-60'
                   }`}>
                   <div className="flex items-center justify-between mb-1.5">
                     <span className="text-[10px] font-black uppercase tracking-wider text-amber-600 dark:text-amber-400">Q2 (Medium)</span>
@@ -712,8 +712,8 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
               const isQ3Solved = (selectedContest.q3 ?? (selectedContest.problems_solved >= 3 ? 1 : 0)) === 1;
               return (
                 <div className={`p-3.5 rounded-2xl border transition-all ${isQ3Solved
-                    ? 'bg-amber-50/70 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800/40 text-amber-900 dark:text-amber-200'
-                    : 'bg-white dark:bg-navy-900 border-slate-200 dark:border-navy-700 opacity-60'
+                  ? 'bg-amber-50/70 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800/40 text-amber-900 dark:text-amber-200'
+                  : 'bg-white dark:bg-navy-900 border-slate-200 dark:border-navy-700 opacity-60'
                   }`}>
                   <div className="flex items-center justify-between mb-1.5">
                     <span className="text-[10px] font-black uppercase tracking-wider text-amber-600 dark:text-amber-400">Q3 (Medium)</span>
@@ -736,8 +736,8 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
               const isQ4Solved = (selectedContest.q4 ?? (selectedContest.problems_solved >= 4 ? 1 : 0)) === 1;
               return (
                 <div className={`p-3.5 rounded-2xl border transition-all ${isQ4Solved
-                    ? 'bg-rose-50/70 dark:bg-rose-950/30 border-rose-200 dark:border-rose-800/40 text-rose-900 dark:text-rose-200'
-                    : 'bg-white dark:bg-navy-900 border-slate-200 dark:border-navy-700 opacity-60'
+                  ? 'bg-rose-50/70 dark:bg-rose-950/30 border-rose-200 dark:border-rose-800/40 text-rose-900 dark:text-rose-200'
+                  : 'bg-white dark:bg-navy-900 border-slate-200 dark:border-navy-700 opacity-60'
                   }`}>
                   <div className="flex items-center justify-between mb-1.5">
                     <span className="text-[10px] font-black uppercase tracking-wider text-rose-600 dark:text-rose-400">Q4 (Hard)</span>
@@ -757,85 +757,91 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
           </div>
         </div>
       ) : (
-        /* ALL CONTESTS (TOTAL WEEKS OVERVIEW - 6 Focused KPI Cards) */
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
-          {/* 1. Rating */}
-          <div className="bg-white dark:bg-navy-900 p-3 sm:p-5 rounded-2xl border border-slate-200 dark:border-navy-700 shadow-sm flex items-center">
-            <div className="p-2 sm:p-3 bg-amber-50 dark:bg-amber-950/40 text-amber-500 rounded-xl mr-2.5 sm:mr-3.5 shrink-0">
-              <Zap className="w-4 h-4 sm:w-6 sm:h-6" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-[10px] sm:text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">Rating</p>
-              <p className="text-lg sm:text-2xl font-display font-bold text-slate-900 dark:text-white mt-0.5 whitespace-nowrap">
-                {currentRating && Number(currentRating) > 0 ? Math.round(Number(currentRating)).toLocaleString('en-US') : 'Unrated'}
+        /* ALL CONTESTS (TOTAL WEEKS OVERVIEW - 6 Clean Centered KPI Cards) */
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-3.5">
+          {[
+            {
+              key: 'rating',
+              label: 'Rating',
+              value: currentRating && Number(currentRating) > 0 ? Math.round(Number(currentRating)).toLocaleString('en-US') : 'Unrated',
+              cardClass: 'border-slate-200/90 dark:border-navy-700/80 hover:border-slate-300 dark:hover:border-navy-600',
+              labelClass: 'text-slate-500 dark:text-slate-400',
+              valueClass: 'text-slate-900 dark:text-white',
+            },
+            {
+              key: 'contests',
+              label: 'Total Contests',
+              value: summary.total_contests ? Number(summary.total_contests).toLocaleString('en-US') : '0',
+              cardClass: 'border-slate-200/90 dark:border-navy-700/80 hover:border-slate-300 dark:hover:border-navy-600',
+              labelClass: 'text-slate-500 dark:text-slate-400',
+              valueClass: 'text-slate-900 dark:text-white',
+            },
+            {
+              key: 'avg_score',
+              label: 'Avg Score',
+              value: summary.avg_score != null ? Number(summary.avg_score).toFixed(1) : (Number(summary.avg_solved || 0) * 4).toFixed(1),
+              inlineSuffix: '/ 18',
+              cardClass: 'border-purple-200/70 dark:border-purple-900/50 hover:border-purple-300 dark:hover:border-purple-700/70',
+              labelClass: 'text-purple-600 dark:text-purple-400',
+              valueClass: 'text-purple-600 dark:text-purple-400',
+            },
+            {
+              key: 'easy',
+              label: 'Easy Solved',
+              value: summary.total_easy ?? 0,
+              pill: `${summary.avg_easy != null ? Number(summary.avg_easy).toFixed(1) : 0}/c`,
+              cardClass: 'border-emerald-200/70 dark:border-emerald-900/50 hover:border-emerald-300 dark:hover:border-emerald-700/70',
+              labelClass: 'text-emerald-600 dark:text-emerald-400',
+              valueClass: 'text-slate-900 dark:text-white',
+              pillClass: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/60',
+            },
+            {
+              key: 'medium',
+              label: 'Medium Solved',
+              value: summary.total_medium ?? 0,
+              pill: `${summary.avg_medium != null ? Number(summary.avg_medium).toFixed(1) : 0}/c`,
+              cardClass: 'border-amber-200/70 dark:border-amber-900/50 hover:border-amber-300 dark:hover:border-amber-700/70',
+              labelClass: 'text-amber-600 dark:text-amber-400',
+              valueClass: 'text-slate-900 dark:text-white',
+              pillClass: 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200/70 dark:border-amber-800/60',
+            },
+            {
+              key: 'hard',
+              label: 'Hard Solved',
+              value: summary.total_hard ?? 0,
+              pill: `${summary.avg_hard != null ? Number(summary.avg_hard).toFixed(1) : 0}/c`,
+              cardClass: 'border-rose-200/70 dark:border-rose-900/50 hover:border-rose-300 dark:hover:border-rose-700/70',
+              labelClass: 'text-rose-600 dark:text-rose-400',
+              valueClass: 'text-slate-900 dark:text-white',
+              pillClass: 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200/70 dark:border-rose-800/60',
+            },
+          ].map((card) => (
+            <div
+              key={card.key}
+              className={`bg-gradient-to-b from-white to-slate-50/70 dark:from-navy-900 dark:to-navy-950/60 px-3.5 py-4 sm:px-4 sm:py-5 rounded-2xl border shadow-[0_2px_10px_-3px_rgba(15,23,42,0.06)] dark:shadow-none hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 flex flex-col items-center justify-center text-center gap-2 ${card.cardClass}`}
+            >
+              <p className={`text-[10px] sm:text-[11px] font-extrabold uppercase tracking-widest truncate max-w-full ${card.labelClass}`}>
+                {card.label}
               </p>
+              <div className="flex items-baseline justify-center gap-2 flex-wrap">
+                <div className="flex items-baseline justify-center gap-1 whitespace-nowrap">
+                  <span className={`text-2xl sm:text-[26px] font-display font-extrabold tracking-tight tabular-nums leading-none ${card.valueClass}`}>
+                    {card.value}
+                  </span>
+                  {card.inlineSuffix && (
+                    <span className="text-xs text-slate-400 dark:text-slate-500 font-semibold">
+                      {card.inlineSuffix}
+                    </span>
+                  )}
+                </div>
+                {card.pill && (
+                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full tabular-nums shrink-0 ${card.pillClass}`}>
+                    {card.pill}
+                  </span>
+                )}
+              </div>
             </div>
-          </div>
-
-          {/* 2. Total Contests */}
-          <div className="bg-white dark:bg-navy-900 p-3 sm:p-5 rounded-2xl border border-slate-200 dark:border-navy-700 shadow-sm flex items-center">
-            <div className="p-2 sm:p-3 bg-brand-50 dark:bg-brand-900/20 text-brand-600 dark:text-brand-400 rounded-xl mr-2.5 sm:mr-3.5 shrink-0">
-              <Trophy className="w-4 h-4 sm:w-6 sm:h-6" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-[10px] sm:text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">Total Contests</p>
-              <p className="text-lg sm:text-2xl font-display font-bold text-slate-900 dark:text-white mt-0.5 whitespace-nowrap">
-                {summary.total_contests ? Number(summary.total_contests).toLocaleString('en-US') : '0'}
-              </p>
-            </div>
-          </div>
-
-          {/* 3. Avg Score */}
-          <div className="bg-white dark:bg-navy-900 p-3 sm:p-5 rounded-2xl border border-slate-200 dark:border-navy-700 shadow-sm flex items-center">
-            <div className="p-2 sm:p-3 bg-purple-50 dark:bg-purple-900/20 text-purple-600 dark:text-purple-400 rounded-xl mr-2.5 sm:mr-3.5 shrink-0">
-              <Flame className="w-4 h-4 sm:w-6 sm:h-6" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-[10px] sm:text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">Avg Score</p>
-              <p className="text-lg sm:text-2xl font-display font-bold text-purple-600 dark:text-purple-400 mt-0.5 whitespace-nowrap">
-                {summary.avg_score != null ? Number(summary.avg_score).toFixed(1) : (Number(summary.avg_solved || 0) * 4).toFixed(1)} <span className="text-[11px] sm:text-xs text-slate-400 font-medium">/ 18</span>
-              </p>
-            </div>
-          </div>
-
-          {/* 4. Easy Solved Breakdown */}
-          <div className="bg-white dark:bg-navy-900 p-3 sm:p-5 rounded-2xl border border-slate-200 dark:border-navy-700 shadow-sm flex items-center">
-            <div className="p-2 sm:p-3 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 rounded-xl mr-2.5 sm:mr-3.5 shrink-0">
-              <Check className="w-4 h-4 sm:w-6 sm:h-6" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-[10px] sm:text-[11px] font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider truncate">Easy Solved</p>
-              <p className="text-lg sm:text-2xl font-display font-bold text-slate-900 dark:text-white mt-0.5 whitespace-nowrap">
-                {summary.total_easy ?? 0} <span className="text-[11px] sm:text-xs text-slate-400 font-medium">({summary.avg_easy != null ? Number(summary.avg_easy).toFixed(1) : 0}/c)</span>
-              </p>
-            </div>
-          </div>
-
-          {/* 5. Medium Solved Breakdown */}
-          <div className="bg-white dark:bg-navy-900 p-3 sm:p-5 rounded-2xl border border-slate-200 dark:border-navy-700 shadow-sm flex items-center">
-            <div className="p-2 sm:p-3 bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 rounded-xl mr-2.5 sm:mr-3.5 shrink-0">
-              <Layers className="w-4 h-4 sm:w-6 sm:h-6" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-[10px] sm:text-[11px] font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider truncate">Medium Solved</p>
-              <p className="text-lg sm:text-2xl font-display font-bold text-slate-900 dark:text-white mt-0.5 whitespace-nowrap">
-                {summary.total_medium ?? 0} <span className="text-[11px] sm:text-xs text-slate-400 font-medium">({summary.avg_medium != null ? Number(summary.avg_medium).toFixed(1) : 0}/c)</span>
-              </p>
-            </div>
-          </div>
-
-          {/* 6. Hard Solved Breakdown */}
-          <div className="bg-white dark:bg-navy-900 p-3 sm:p-5 rounded-2xl border border-slate-200 dark:border-navy-700 shadow-sm flex items-center">
-            <div className="p-2 sm:p-3 bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 rounded-xl mr-2.5 sm:mr-3.5 shrink-0">
-              <Sparkles className="w-4 h-4 sm:w-6 sm:h-6" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-[10px] sm:text-[11px] font-bold text-rose-600 dark:text-rose-400 uppercase tracking-wider truncate">Hard Solved</p>
-              <p className="text-lg sm:text-2xl font-display font-bold text-slate-900 dark:text-white mt-0.5 whitespace-nowrap">
-                {summary.total_hard ?? 0} <span className="text-[11px] sm:text-xs text-slate-400 font-medium">({summary.avg_hard != null ? Number(summary.avg_hard).toFixed(1) : 0}/c)</span>
-              </p>
-            </div>
-          </div>
+          ))}
         </div>
       )}
 
@@ -858,21 +864,21 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
               <button
                 type="button"
                 onClick={() => setViewMetric('both')}
-                className={`px-2.5 py-1 rounded-lg transition-all ${viewMetric === 'both' ? 'bg-white dark:bg-navy-700 text-brand-600 dark:text-brand-300 shadow-xs font-bold' : 'text-slate-500 hover:text-slate-900 dark:text-slate-400'}`}
+                className={`px-2.5 py-1 rounded-lg transition-all ${viewMetric === 'both' ? 'bg-white dark:bg-navy-700 text-brand-600 dark:text-brand-300 shadow-xs font-bold' : 'text-slate-700 hover:text-slate-950 dark:text-slate-300'}`}
               >
                 Both
               </button>
               <button
                 type="button"
                 onClick={() => setViewMetric('rating')}
-                className={`px-2.5 py-1 rounded-lg transition-all ${viewMetric === 'rating' ? 'bg-white dark:bg-navy-700 text-blue-600 dark:text-blue-400 shadow-xs font-bold' : 'text-slate-500 hover:text-slate-900 dark:text-slate-400'}`}
+                className={`px-2.5 py-1 rounded-lg transition-all ${viewMetric === 'rating' ? 'bg-white dark:bg-navy-700 text-blue-600 dark:text-blue-400 shadow-xs font-bold' : 'text-slate-700 hover:text-slate-950 dark:text-slate-300'}`}
               >
                 Rating
               </button>
               <button
                 type="button"
                 onClick={() => setViewMetric('rank')}
-                className={`px-2.5 py-1 rounded-lg transition-all ${viewMetric === 'rank' ? 'bg-white dark:bg-navy-700 text-amber-600 dark:text-amber-400 shadow-xs font-bold' : 'text-slate-500 hover:text-slate-900 dark:text-slate-400'}`}
+                className={`px-2.5 py-1 rounded-lg transition-all ${viewMetric === 'rank' ? 'bg-white dark:bg-navy-700 text-amber-600 dark:text-amber-400 shadow-xs font-bold' : 'text-slate-700 hover:text-slate-950 dark:text-slate-300'}`}
               >
                 Rank
               </button>
@@ -988,49 +994,77 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
         {/* Highlights Tile (Single student) OR Top Performers (Global) */}
         {studentId ? (
           <div className="bg-white dark:bg-navy-900 p-5 rounded-2xl border border-slate-200 dark:border-navy-700 shadow-sm flex flex-col justify-center">
-            <h3 className="font-bold text-slate-800 dark:text-white mb-4 flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-amber-500" />
+            <h3 className="font-bold text-slate-800 dark:text-white mb-4">
               Contest Highlights
             </h3>
 
-            <div className="grid grid-cols-2 gap-3.5">
-              <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-navy-800 border border-slate-100 dark:border-navy-700">
-                <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block mb-1">Contests Attended</span>
-                <div className="flex items-baseline gap-1.5">
-                  <span className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">{rawContests.length}</span>
-                  <span className="text-[11px] text-slate-400">({weeklyCount}W / {biweeklyCount}B)</span>
+            <div className="grid grid-cols-2 gap-3 sm:gap-3.5">
+              {[
+                {
+                  key: 'attended',
+                  label: 'Contests Attended',
+                  value: rawContests.length,
+                  cardClass: 'border-slate-200/90 dark:border-navy-700/80 hover:border-slate-300 dark:hover:border-navy-600',
+                  labelClass: 'text-slate-500 dark:text-slate-400',
+                  valueClass: 'text-slate-900 dark:text-white',
+                  sub: (
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full tabular-nums bg-slate-100 text-slate-600 dark:bg-navy-800 dark:text-slate-300 border border-slate-200/80 dark:border-navy-700">
+                      {weeklyCount}W / {biweeklyCount}B
+                    </span>
+                  ),
+                },
+                {
+                  key: 'total_solved',
+                  label: 'Total Solved',
+                  value: summary.problems_solved || rawContests.reduce((acc, c) => acc + (c.problems_solved || 0), 0),
+                  unit: 'problems',
+                  cardClass: 'border-emerald-200/70 dark:border-emerald-900/50 hover:border-emerald-300 dark:hover:border-emerald-700/70',
+                  labelClass: 'text-emerald-600 dark:text-emerald-400',
+                  valueClass: 'text-emerald-600 dark:text-emerald-400',
+                },
+                {
+                  key: 'peak_standing',
+                  label: 'Peak Standing',
+                  value: summary.best_rank ? `#${Number(summary.best_rank).toLocaleString('en-US')}` : '—',
+                  cardClass: 'border-amber-200/70 dark:border-amber-900/50 hover:border-amber-300 dark:hover:border-amber-700/70',
+                  labelClass: 'text-amber-600 dark:text-amber-400',
+                  valueClass: 'text-amber-500 dark:text-amber-400',
+                  sub: (
+                    <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                      Best rank
+                    </p>
+                  ),
+                },
+                {
+                  key: 'solved_per_contest',
+                  label: 'Solved / Contest',
+                  value: summary.avg_solved ? Number(summary.avg_solved).toFixed(1) : 0,
+                  unit: '/ 4 avg',
+                  cardClass: 'border-indigo-200/70 dark:border-indigo-900/50 hover:border-indigo-300 dark:hover:border-indigo-700/70',
+                  labelClass: 'text-indigo-600 dark:text-indigo-400',
+                  valueClass: 'text-indigo-600 dark:text-indigo-400',
+                },
+              ].map((card) => (
+                <div
+                  key={card.key}
+                  className={`bg-gradient-to-b from-white to-slate-50/70 dark:from-navy-900 dark:to-navy-950/60 px-3.5 py-4 sm:px-4 sm:py-5 rounded-2xl border shadow-[0_2px_10px_-3px_rgba(15,23,42,0.06)] dark:shadow-none hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 flex flex-col items-center justify-center text-center gap-2 ${card.cardClass}`}
+                >
+                  <p className={`text-[10px] sm:text-[11px] font-extrabold uppercase tracking-widest truncate max-w-full ${card.labelClass}`}>
+                    {card.label}
+                  </p>
+                  <div className="flex items-baseline justify-center gap-1.5 whitespace-nowrap">
+                    <span className={`text-2xl sm:text-[26px] font-display font-extrabold tracking-tight tabular-nums leading-none ${card.valueClass}`}>
+                      {card.value}
+                    </span>
+                    {card.unit && (
+                      <span className="text-xs sm:text-sm font-semibold text-slate-400 dark:text-slate-500">
+                        {card.unit}
+                      </span>
+                    )}
+                  </div>
+                  {card.sub}
                 </div>
-              </div>
-
-              <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-navy-800 border border-slate-100 dark:border-navy-700">
-                <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block mb-1">Total Solved</span>
-                <div className="flex items-baseline gap-1.5">
-                  <span className="text-xl sm:text-2xl font-black text-emerald-600 dark:text-emerald-400">
-                    {summary.problems_solved || rawContests.reduce((acc, c) => acc + (c.problems_solved || 0), 0)}
-                  </span>
-                  <span className="text-[11px] text-slate-400">problems</span>
-                </div>
-              </div>
-
-              <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-navy-800 border border-slate-100 dark:border-navy-700">
-                <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block mb-1">Peak Standing</span>
-                <div className="flex items-baseline gap-1.5">
-                  <span className="text-xl sm:text-2xl font-black text-amber-500">
-                    {summary.best_rank ? `#${Number(summary.best_rank).toLocaleString('en-US')}` : '-'}
-                  </span>
-                  <span className="text-[11px] text-slate-400 font-medium">Best rank</span>
-                </div>
-              </div>
-
-              <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-navy-800 border border-slate-100 dark:border-navy-700">
-                <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block mb-1">Solved / Contest</span>
-                <div className="flex items-baseline gap-1.5">
-                  <span className="text-xl sm:text-2xl font-black text-indigo-500">
-                    {summary.avg_solved ? Number(summary.avg_solved).toFixed(1) : 0}
-                  </span>
-                  <span className="text-[11px] text-slate-400 font-medium">/ 4 avg</span>
-                </div>
-              </div>
+              ))}
             </div>
           </div>
         ) : (
@@ -1092,21 +1126,21 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
                 <button
                   type="button"
                   onClick={() => setTypeFilter('ALL')}
-                  className={`px-2.5 py-1 rounded-lg transition-all ${typeFilter === 'ALL' ? 'bg-white dark:bg-navy-700 text-slate-900 dark:text-white shadow-xs' : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'}`}
+                  className={`px-2.5 py-1 rounded-lg transition-all ${typeFilter === 'ALL' ? 'bg-white dark:bg-navy-700 text-slate-900 dark:text-white shadow-xs' : 'text-slate-700 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white'}`}
                 >
                   All ({rawContests.length})
                 </button>
                 <button
                   type="button"
                   onClick={() => setTypeFilter('Weekly')}
-                  className={`px-2.5 py-1 rounded-lg transition-all ${typeFilter === 'Weekly' ? 'bg-white dark:bg-navy-700 text-slate-900 dark:text-white shadow-xs' : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'}`}
+                  className={`px-2.5 py-1 rounded-lg transition-all ${typeFilter === 'Weekly' ? 'bg-white dark:bg-navy-700 text-slate-900 dark:text-white shadow-xs' : 'text-slate-700 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white'}`}
                 >
                   Weekly ({weeklyCount})
                 </button>
                 <button
                   type="button"
                   onClick={() => setTypeFilter('Biweekly')}
-                  className={`px-2.5 py-1 rounded-lg transition-all ${typeFilter === 'Biweekly' ? 'bg-white dark:bg-navy-700 text-slate-900 dark:text-white shadow-xs' : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'}`}
+                  className={`px-2.5 py-1 rounded-lg transition-all ${typeFilter === 'Biweekly' ? 'bg-white dark:bg-navy-700 text-slate-900 dark:text-white shadow-xs' : 'text-slate-700 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white'}`}
                 >
                   Biweekly ({biweeklyCount})
                 </button>
@@ -1175,10 +1209,10 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
                       key={c.id || c.contest_name}
                       onClick={() => setSelectedContestId(selectedContestId === c.id ? 'ALL' : c.id)}
                       className={`p-3 rounded-2xl border transition-all cursor-pointer ${isSelected
-                          ? 'bg-brand-50/90 dark:bg-brand-950/50 border-brand-500 ring-2 ring-brand-500/80 shadow-xs'
-                          : c.is_best_rank
-                            ? 'bg-amber-50/40 dark:bg-amber-950/20 border-amber-200/80 dark:border-amber-900/40'
-                            : 'bg-white dark:bg-navy-900/70 border-slate-200/80 dark:border-navy-800 shadow-2xs hover:border-slate-300'
+                        ? 'bg-brand-50/90 dark:bg-brand-950/50 border-brand-500 ring-2 ring-brand-500/80 shadow-xs'
+                        : c.is_best_rank
+                          ? 'bg-amber-50/40 dark:bg-amber-950/20 border-amber-200/80 dark:border-amber-900/40'
+                          : 'bg-white dark:bg-navy-900/70 border-slate-200/80 dark:border-navy-800 shadow-2xs hover:border-slate-300'
                         }`}
                     >
                       {/* Top Row: Name + Type Badge + Score */}
@@ -1188,8 +1222,8 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
                             {c.contest_name}
                           </span>
                           <span className={`px-1.5 py-0.2 text-[9px] font-bold rounded uppercase shrink-0 ${c.contest_type === 'Biweekly'
-                              ? 'bg-purple-50 text-purple-600 dark:bg-purple-950/50 dark:text-purple-400 border border-purple-200/50'
-                              : 'bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-400 border border-blue-200/50'
+                            ? 'bg-purple-50 text-purple-600 dark:bg-purple-950/50 dark:text-purple-400 border border-purple-200/50'
+                            : 'bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-400 border border-blue-200/50'
                             }`}>
                             {c.contest_type}
                           </span>
@@ -1234,8 +1268,8 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
                                 key={q.num}
                                 title={`Q${q.num} (${q.diff} • ${q.pts} pts): ${q.isSolved ? 'Solved' : 'Unsolved'}`}
                                 className={`w-3.5 h-3.5 rounded-full flex items-center justify-center text-[8px] font-black ${q.isSolved
-                                    ? 'bg-emerald-500 text-white shadow-2xs'
-                                    : 'bg-slate-200 dark:bg-navy-700 text-slate-400 dark:text-slate-500'
+                                  ? 'bg-emerald-500 text-white shadow-2xs'
+                                  : 'bg-slate-200 dark:bg-navy-700 text-slate-400 dark:text-slate-500'
                                   }`}
                               >
                                 {q.isSolved ? '✓' : q.num}
@@ -1256,10 +1290,10 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
                               </span>
                               {ratingDelta !== null && ratingDelta !== undefined && (
                                 <span className={`inline-flex items-center text-[9px] font-bold ${ratingDelta > 0
-                                    ? 'text-emerald-600 dark:text-emerald-400'
-                                    : ratingDelta < 0
-                                      ? 'text-rose-600 dark:text-rose-400'
-                                      : 'text-slate-400'
+                                  ? 'text-emerald-600 dark:text-emerald-400'
+                                  : ratingDelta < 0
+                                    ? 'text-rose-600 dark:text-rose-400'
+                                    : 'text-slate-400'
                                   }`}>
                                   {ratingDelta > 0 ? `+${ratingDelta}` : ratingDelta}
                                 </span>
@@ -1305,10 +1339,10 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
                             key={c.id || c.contest_name}
                             onClick={() => setSelectedContestId(selectedContestId === c.id ? 'ALL' : c.id)}
                             className={`cursor-pointer transition-all ${isSelected
-                                ? 'bg-brand-50/90 dark:bg-brand-950/50'
-                                : c.is_best_rank
-                                  ? 'bg-amber-50/40 dark:bg-amber-950/20 hover:bg-amber-50/80 dark:hover:bg-amber-950/40'
-                                  : 'hover:bg-slate-50/80 dark:hover:bg-navy-800/50'
+                              ? 'bg-brand-50/90 dark:bg-brand-950/50'
+                              : c.is_best_rank
+                                ? 'bg-amber-50/40 dark:bg-amber-950/20 hover:bg-amber-50/80 dark:hover:bg-amber-950/40'
+                                : 'hover:bg-slate-50/80 dark:hover:bg-navy-800/50'
                               }`}
                             title="Click to view detailed metrics for this week"
                           >
@@ -1320,8 +1354,8 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
                                     {c.contest_name}
                                   </span>
                                   <span className={`px-1.5 py-0.2 text-[9px] sm:text-[10px] font-bold rounded uppercase tracking-wider ${c.contest_type === 'Biweekly'
-                                      ? 'bg-purple-50 text-purple-600 dark:bg-purple-950/50 dark:text-purple-400 border border-purple-200/50 dark:border-purple-800/30'
-                                      : 'bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-400 border border-blue-200/50 dark:border-blue-800/30'
+                                    ? 'bg-purple-50 text-purple-600 dark:bg-purple-950/50 dark:text-purple-400 border border-purple-200/50 dark:border-purple-800/30'
+                                    : 'bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-400 border border-blue-200/50 dark:border-blue-800/30'
                                     }`}>
                                     {c.contest_type}
                                   </span>
@@ -1362,8 +1396,8 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
                                         key={q.num}
                                         title={`Q${q.num} (${q.diff} • ${q.pts} pts): ${q.isSolved ? 'Solved' : 'Unsolved'}`}
                                         className={`w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full flex items-center justify-center text-[8px] sm:text-[9px] font-black transition-all ${q.isSolved
-                                            ? 'bg-emerald-500 text-white shadow-2xs'
-                                            : 'bg-slate-200 dark:bg-navy-700 text-slate-400 dark:text-slate-500'
+                                          ? 'bg-emerald-500 text-white shadow-2xs'
+                                          : 'bg-slate-200 dark:bg-navy-700 text-slate-400 dark:text-slate-500'
                                           }`}
                                       >
                                         {q.isSolved ? '✓' : q.num}
@@ -1394,10 +1428,10 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
                                   </span>
                                   {ratingDelta !== null && ratingDelta !== undefined && (
                                     <span className={`inline-flex items-center gap-0.5 px-1 py-0.2 rounded text-[9px] sm:text-[10px] font-bold mt-0.5 ${ratingDelta > 0
-                                        ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400'
-                                        : ratingDelta < 0
-                                          ? 'bg-rose-50 text-rose-600 dark:bg-rose-950/40 dark:text-rose-400'
-                                          : 'bg-slate-100 text-slate-500 dark:bg-navy-800 dark:text-slate-400'
+                                      ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400'
+                                      : ratingDelta < 0
+                                        ? 'bg-rose-50 text-rose-600 dark:bg-rose-950/40 dark:text-rose-400'
+                                        : 'bg-slate-100 text-slate-500 dark:bg-navy-800 dark:text-slate-400'
                                       }`}>
                                       {ratingDelta > 0 && <TrendingUp className="w-2.5 h-2.5" />}
                                       {ratingDelta < 0 && <TrendingDown className="w-2.5 h-2.5" />}

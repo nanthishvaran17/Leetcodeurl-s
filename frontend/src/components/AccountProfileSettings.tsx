@@ -15,7 +15,7 @@ import {
   Trophy, BookmarkCheck, FileBadge, Users, ArrowLeft, HelpCircle,
   Sun, Moon, Monitor, LogOut
 } from 'lucide-react';
-import { NotificationSoundSelect } from './NotificationSoundSelect';
+import { NotificationSoundSelect, SelectableNotificationTone, getNotificationToneMeta } from './NotificationSoundSelect';
 import { HelpSupportHub } from './HelpSupportHub';
 import {
   playGalaxyCelestialChime,
@@ -28,7 +28,7 @@ import {
 } from '../utils/audioChime';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
-import { useTheme } from '../context/ThemeContext';
+import { useTheme, HERO_BANNER_THEMES, HeroBannerTheme, getHeroBannerPreset, normalizeHex } from '../context/ThemeContext';
 import { useNotification } from '../context/NotificationContext';
 import { dispatchPortalNotification } from '../context/GlobalNotificationContext';
 import { GlobalModalBackdrop } from './GlobalModalBackdrop';
@@ -769,7 +769,7 @@ const DeleteAccountPanel: React.FC<{ notify: any }> = ({ notify }) => {
 export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
   useEscapeKey(onBack, Boolean(onBack));
   const { user, logout } = useAuth();
-  const { theme, themeMode, setTheme, setSystemTheme, toggleTheme, accentColor, setAccentColor } = useTheme();
+  const { theme, themeMode, setTheme, setSystemTheme, toggleTheme, accentColor, setAccentColor, customAccentHex, setCustomAccentHex, heroTheme, setHeroTheme, heroCustomColor, setHeroCustomColor, heroCustomTextColor, setHeroCustomTextColor } = useTheme();
   const { notify } = useNotification();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const jsonImportInputRef = useRef<HTMLInputElement>(null);
@@ -826,7 +826,7 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
     }
   });
 
-  const handleSelectNotificationTone = (tone: 'galaxy' | 'apple' | 'pixel' | 'tech' | 'neon' | 'none') => {
+  const handleSelectNotificationTone = (tone: SelectableNotificationTone) => {
     setSelectedNotificationTone(tone);
     try {
       localStorage.setItem('notification_sound_tone', tone);
@@ -839,14 +839,8 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
       return;
     }
     playTone(tone);
-    const toneTitles: Record<string, string> = {
-      galaxy: 'Galaxy Celestial Selected (Signature Harp)',
-      apple: 'Apple Aurora Crystal Selected (Glass Bell)',
-      pixel: 'Pixel Velvet Pop Selected (Warm Kalimba)',
-      tech: 'Tech Studio Knock Selected (Slack / Discord Ding)',
-      neon: 'Cyberpunk Neon Selected (Future Shimmer)',
-    };
-    notify.info(toneTitles[tone] || 'Notification Tone Updated', 'Preview playing! Applied to all alerts & downloads.', { category: 'AUDIO', duration: 3000 });
+    const meta = getNotificationToneMeta(tone);
+    notify.info(`${meta.label} (${meta.badge || 'Studio'}) Selected`, `${meta.sublabel} • Applied to all alerts & downloads.`, { category: 'AUDIO', duration: 3000 });
   };
 
   // Executive Institutional Workstation Preferences & Plan Settings
@@ -1403,6 +1397,21 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
   const [showPresetAvatarPicker, setShowPresetAvatarPicker] = useState<boolean>(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [customAccentDraft, setCustomAccentDraft] = useState<string>(customAccentHex || '#3b82f6');
+  const [customHeroDraft, setCustomHeroDraft] = useState<string>(heroCustomColor || '#132238');
+  const [customHeroTextDraft, setCustomHeroTextDraft] = useState<string>(heroCustomTextColor || '#ffffff');
+
+  useEffect(() => {
+    setCustomAccentDraft(customAccentHex);
+  }, [customAccentHex]);
+
+  useEffect(() => {
+    setCustomHeroDraft(heroCustomColor);
+  }, [heroCustomColor]);
+
+  useEffect(() => {
+    setCustomHeroTextDraft(heroCustomTextColor);
+  }, [heroCustomTextColor]);
 
   // Active Sessions
   const [sessions, setSessions] = useState<any[]>([]);
@@ -1617,8 +1626,34 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
           }
           // Only hydrate appearance from server if user hasn't just switched theme/accent locally
           if (Date.now() - lastLocalAppearanceEditRef.current > 5000) {
+            if (m.accent_custom_color) {
+              const normAcc = normalizeHex(m.accent_custom_color);
+              if (normAcc) setCustomAccentDraft(normAcc);
+            }
             if (m.accent_color) {
-              setAccentColor(m.accent_color);
+              if (m.accent_color === 'custom' && m.accent_custom_color) {
+                setCustomAccentHex(m.accent_custom_color);
+              } else {
+                setAccentColor(m.accent_color);
+              }
+            }
+            if (m.hero_custom_color) {
+              const normHero = normalizeHex(m.hero_custom_color);
+              if (normHero) setCustomHeroDraft(normHero);
+            }
+            if (m.hero_custom_text) {
+              const normHeroText = normalizeHex(m.hero_custom_text);
+              if (normHeroText) {
+                setCustomHeroTextDraft(normHeroText);
+                setHeroCustomTextColor(normHeroText);
+              }
+            }
+            if (m.hero_theme) {
+              if (m.hero_theme === 'custom' && m.hero_custom_color) {
+                setHeroCustomColor(m.hero_custom_color);
+              } else if (HERO_BANNER_THEMES.some((t) => t.id === m.hero_theme)) {
+                setHeroTheme(m.hero_theme as HeroBannerTheme);
+              }
             }
             if (m.theme) {
               if (m.theme === 'system') {
@@ -2051,29 +2086,6 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
     };
   }, [newPassword]);
 
-  // One-click secure password generator (12 characters, high entropy)
-  const handleGenerateStrongPassword = () => {
-    const specials = '!@#$%^&*';
-    const uppers = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
-    const lowers = 'abcdefghijkmnopqrstuvwxyz';
-    const nums = '23456789';
-    let pwd = '';
-    pwd += uppers[Math.floor(Math.random() * uppers.length)];
-    pwd += lowers[Math.floor(Math.random() * lowers.length)];
-    pwd += nums[Math.floor(Math.random() * nums.length)];
-    pwd += specials[Math.floor(Math.random() * specials.length)];
-    const all = uppers + lowers + nums + specials;
-    for (let i = 0; i < 8; i++) {
-      pwd += all[Math.floor(Math.random() * all.length)];
-    }
-    const shuffled = pwd.split('').sort(() => 0.5 - Math.random()).join('');
-    setNewPassword(shuffled);
-    setConfirmPassword(shuffled);
-    setShowNewPassword(true);
-    setShowConfirmPassword(true);
-    notify.success('Generated ultra-secure 12-char password!', '', { category: 'ADMIN' });
-  };
-
   // Photo upload handler
   const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -2177,6 +2189,10 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
     localStorage.setItem('nec_2fa_enabled', String(is2FAEnabled));
     localStorage.setItem('nec_card_theme', selectedCardTheme);
     localStorage.setItem('nec_accent_color', accentColor);
+    localStorage.setItem('nec_accent_custom_color', customAccentHex);
+    localStorage.setItem('nec_hero_theme', heroTheme);
+    localStorage.setItem('nec_hero_custom_color', heroCustomColor);
+    localStorage.setItem('nec_hero_custom_text', heroCustomTextColor);
 
     setIsSaving(true);
     try {
@@ -2216,6 +2232,10 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
         leetcode_handle: leetcodeHandle,
         card_theme: selectedCardTheme,
         accent_color: accentColor,
+        accent_custom_color: customAccentHex,
+        hero_theme: heroTheme,
+        hero_custom_color: heroCustomColor,
+        hero_custom_text: heroCustomTextColor,
         theme: themeMode
       };
 
@@ -4602,83 +4622,170 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
             {/* RIGHT MAIN WORKSPACE AREA */}
             <div className="space-y-4 flex-1 min-w-0 w-full animate-fade-in pb-6 lg:pb-8">
 
-              {/* Mobile Header Bar: Sticky top bar with Back, Title, Reset & Save (HIDDEN ON DESKTOP) */}
-              <div className="lg:hidden flex items-center justify-between gap-2.5 py-2.5 px-3 mb-2 bg-white dark:bg-navy-900 rounded-2xl border border-slate-200/90 dark:border-navy-800 shadow-xs">
-                <div className="flex items-center gap-2 min-w-0 flex-1">
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('menu')}
-                    className="p-1.5 -ml-1 rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-navy-800 transition-colors cursor-pointer active:scale-90 shrink-0"
-                    aria-label="Back to Settings"
-                    title="Back to Settings"
-                  >
-                    <ArrowLeft className="w-5 h-5 stroke-[2.5]" />
-                  </button>
-                  <div className="min-w-0 flex-1">
-                    <h1 className="text-sm sm:text-base font-black text-slate-900 dark:text-white tracking-tight truncate capitalize leading-tight">
-                      {effectiveTab === 'profile' ? 'Account & Profile' :
-                        effectiveTab === 'security' ? 'Security & Login' :
-                          effectiveTab === 'privacy' ? 'Privacy & Permissions' :
-                            effectiveTab === 'notifications' ? 'Notifications' :
-                              effectiveTab === 'preferences' ? 'App Preferences' :
-                                effectiveTab === 'id_card' ? 'Official Digital ID' :
-                                  effectiveTab === 'mentorship' ? 'Staff Mentorship' :
-                                    'Help & Support'}
-                    </h1>
-                    <p className="text-[10px] sm:text-xs text-slate-600 dark:text-slate-300 truncate leading-tight">
-                      {effectiveTab === 'profile' ? 'Details, contact & photo' :
-                        effectiveTab === 'security' ? 'Password, 2FA & devices' :
-                          effectiveTab === 'privacy' ? 'Visibility & permissions' :
-                            effectiveTab === 'notifications' ? 'Alerts & WhatsApp' :
-                              effectiveTab === 'preferences' ? 'Theme & appearance' :
-                                effectiveTab === 'id_card' ? 'Official PVC badge' :
-                                  effectiveTab === 'mentorship' ? 'Mentoring & students' :
-                                    'Campus IT & FAQs'}
-                    </p>
-                  </div>
-                </div>
+              {/* Mobile & Desktop Dynamic Tab Header Metadata */}
+              {(() => {
+                const tabMetaMap: Record<string, {
+                  mobileTitle: string;
+                  mobileDesc: string;
+                  desktopTitle: string;
+                  desktopDesc: string;
+                  icon: React.ComponentType<{ className?: string }>;
+                  iconGradient: string;
+                  tintBg: string;
+                }> = {
+                  profile: {
+                    mobileTitle: 'Account & Profile',
+                    mobileDesc: 'Details, contact & photo',
+                    desktopTitle: 'Account & Profile Details',
+                    desktopDesc: 'Configure your official faculty credentials, contact info, and bio details.',
+                    icon: User,
+                    iconGradient: 'from-violet-600 to-indigo-600 shadow-violet-500/25',
+                    tintBg: 'from-violet-50/70 via-white to-white dark:from-violet-950/30 dark:via-navy-900 dark:to-navy-900',
+                  },
+                  security: {
+                    mobileTitle: 'Security & Login',
+                    mobileDesc: 'Password, 2FA & devices',
+                    desktopTitle: 'Security & Authentication Vault',
+                    desktopDesc: 'Configure hardware passkeys, biometrics, 2FA, and monitor active sessions.',
+                    icon: ShieldCheck,
+                    iconGradient: 'from-emerald-500 to-teal-600 shadow-emerald-500/25',
+                    tintBg: 'from-emerald-50/70 via-white to-white dark:from-emerald-950/30 dark:via-navy-900 dark:to-navy-900',
+                  },
+                  privacy: {
+                    mobileTitle: 'Privacy & Permissions',
+                    mobileDesc: 'Visibility & permissions',
+                    desktopTitle: 'Privacy Controls & Access',
+                    desktopDesc: 'Manage your public visibility, API credentials, and institutional privacy levels.',
+                    icon: Lock,
+                    iconGradient: 'from-pink-500 to-rose-600 shadow-pink-500/25',
+                    tintBg: 'from-pink-50/70 via-white to-white dark:from-pink-950/30 dark:via-navy-900 dark:to-navy-900',
+                  },
+                  notifications: {
+                    mobileTitle: 'Notifications',
+                    mobileDesc: 'Alerts & WhatsApp',
+                    desktopTitle: 'Notification & Alerts Delivery',
+                    desktopDesc: 'Tune WhatsApp dispatch, instant push alerts, and automated email reports.',
+                    icon: Bell,
+                    iconGradient: 'from-amber-500 to-orange-500 shadow-amber-500/25',
+                    tintBg: 'from-amber-50/70 via-white to-white dark:from-amber-950/30 dark:via-navy-900 dark:to-navy-900',
+                  },
+                  preferences: {
+                    mobileTitle: 'App Preferences',
+                    mobileDesc: 'Theme & appearance',
+                    desktopTitle: 'Interface & System Preferences',
+                    desktopDesc: 'Set color schemes, ambient sound fx, interface scale, and layout density.',
+                    icon: Sliders,
+                    iconGradient: 'from-sky-500 to-indigo-600 shadow-sky-500/25',
+                    tintBg: 'from-sky-50/70 via-white to-white dark:from-sky-950/30 dark:via-navy-900 dark:to-navy-900',
+                  },
+                  id_card: {
+                    mobileTitle: 'Official Digital ID',
+                    mobileDesc: 'Official PVC badge',
+                    desktopTitle: 'Official Institutional PVC ID Badge',
+                    desktopDesc: 'Preview 300 DPI CR80 physical badge format, download image or export vCard.',
+                    icon: FileBadge,
+                    iconGradient: 'from-cyan-500 to-blue-600 shadow-cyan-500/25',
+                    tintBg: 'from-cyan-50/70 via-white to-white dark:from-cyan-950/30 dark:via-navy-900 dark:to-navy-900',
+                  },
+                  mentorship: {
+                    mobileTitle: 'Staff Mentorship',
+                    mobileDesc: 'Mentoring & students',
+                    desktopTitle: 'Faculty Mentorship & Student Progress',
+                    desktopDesc: 'Review assigned student performance, attendance, and contest standings.',
+                    icon: GraduationCap,
+                    iconGradient: 'from-amber-500 to-indigo-600 shadow-amber-500/25',
+                    tintBg: 'from-amber-50/70 via-white to-white dark:from-amber-950/30 dark:via-navy-900 dark:to-navy-900',
+                  },
+                  help: {
+                    mobileTitle: 'Help & Support',
+                    mobileDesc: 'Campus IT & FAQs',
+                    desktopTitle: 'Campus Help Desk & Knowledge Base',
+                    desktopDesc: 'Answers to frequent portal queries and direct campus IT contact information.',
+                    icon: HelpCircle,
+                    iconGradient: 'from-indigo-500 to-purple-600 shadow-indigo-500/25',
+                    tintBg: 'from-indigo-50/70 via-white to-white dark:from-indigo-950/30 dark:via-navy-900 dark:to-navy-900',
+                  },
+                };
+                const meta = tabMetaMap[effectiveTab] || tabMetaMap.help;
+                const TabIcon = meta.icon;
 
-              </div>
+                return (
+                  <>
+                    {/* Mobile Header Bar: Themed Sleek Top Navigation Card (HIDDEN ON DESKTOP) */}
+                    <div className="lg:hidden mb-3 rounded-2xl bg-white dark:bg-navy-900 border border-slate-200/90 dark:border-navy-800 shadow-md shadow-slate-900/[0.04] overflow-hidden">
+                      <div className={`flex items-center justify-between gap-2.5 p-2.5 sm:p-3 bg-gradient-to-r ${meta.tintBg}`}>
+                        <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                          <button
+                            type="button"
+                            onClick={() => setActiveTab('menu')}
+                            className="w-9 h-9 rounded-xl bg-slate-100/90 hover:bg-slate-200/80 dark:bg-navy-800/90 dark:hover:bg-navy-700 border border-slate-200/70 dark:border-navy-700 text-slate-700 dark:text-slate-200 flex items-center justify-center transition-all cursor-pointer active:scale-92 shrink-0"
+                            aria-label="Back to Settings"
+                            title="Back to Settings"
+                          >
+                            <ArrowLeft className="w-4.5 h-4.5 stroke-[2.5]" />
+                          </button>
 
-              {/* Desktop Section Header Banner (HIDDEN ON MOBILE) */}
-              <div className="hidden lg:flex items-center justify-between p-5 bg-white dark:bg-navy-900 rounded-3xl border border-slate-200/90 dark:border-navy-800 shadow-xs mb-5">
-                <div className="flex items-center gap-3.5">
-                  <div className="w-12 h-12 rounded-2xl bg-brand-50 text-brand-600 dark:bg-brand-950/70 dark:text-brand-400 flex items-center justify-center shrink-0 border border-brand-200/80 dark:border-brand-800/80 shadow-2xs">
-                    {effectiveTab === 'profile' ? <User className="w-6 h-6" /> :
-                      effectiveTab === 'security' ? <ShieldCheck className="w-6 h-6" /> :
-                        effectiveTab === 'privacy' ? <Lock className="w-6 h-6" /> :
-                          effectiveTab === 'notifications' ? <Bell className="w-6 h-6" /> :
-                            effectiveTab === 'preferences' ? <Sliders className="w-6 h-6" /> :
-                              effectiveTab === 'id_card' ? <FileBadge className="w-6 h-6" /> :
-                                effectiveTab === 'mentorship' ? <GraduationCap className="w-6 h-6" /> :
-                                  <HelpCircle className="w-6 h-6" />}
-                  </div>
-                  <div>
-                    <h2 className="text-lg font-black text-slate-900 dark:text-white capitalize">
-                      {effectiveTab === 'profile' ? 'Account & Profile Details' :
-                        effectiveTab === 'security' ? 'Security & Authentication Vault' :
-                          effectiveTab === 'privacy' ? 'Privacy Controls & Access' :
-                            effectiveTab === 'notifications' ? 'Notification & Alerts Delivery' :
-                              effectiveTab === 'preferences' ? 'Interface & System Preferences' :
-                                effectiveTab === 'id_card' ? 'Official Institutional PVC ID Badge' :
-                                  effectiveTab === 'mentorship' ? 'Faculty Mentorship & Student Progress' :
-                                    'Campus Help Desk & Knowledge Base'}
-                    </h2>
-                    <p className="text-xs font-medium text-slate-600 dark:text-slate-300">
-                      {effectiveTab === 'profile' ? 'Configure your official faculty credentials, contact info, and bio details.' :
-                        effectiveTab === 'security' ? 'Configure hardware passkeys, biometrics, 2FA, and monitor active sessions.' :
-                          effectiveTab === 'privacy' ? 'Manage your public visibility, API credentials, and institutional privacy levels.' :
-                            effectiveTab === 'notifications' ? 'Tune WhatsApp dispatch, instant push alerts, and automated email reports.' :
-                              effectiveTab === 'preferences' ? 'Set color schemes, ambient sound fx, interface scale, and layout density.' :
-                                effectiveTab === 'id_card' ? 'Preview 300 DPI CR80 physical badge format, download image or export vCard.' :
-                                  effectiveTab === 'mentorship' ? 'Review assigned student performance, attendance, and contest standings.' :
-                                    'Answers to frequent portal queries and direct campus IT contact information.'}
-                    </p>
-                  </div>
-                </div>
+                          <div className={`w-9 h-9 rounded-xl bg-gradient-to-br ${meta.iconGradient} text-white flex items-center justify-center shrink-0 shadow-sm`}>
+                            <TabIcon className="w-4.5 h-4.5" />
+                          </div>
 
+                          <div className="min-w-0 flex-1">
+                            <h1 className="text-sm sm:text-base font-black text-slate-900 dark:text-white tracking-tight truncate leading-tight">
+                              {meta.mobileTitle}
+                            </h1>
+                            <p className="text-[10.5px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 truncate leading-tight mt-0.5">
+                              {meta.mobileDesc}
+                            </p>
+                          </div>
+                        </div>
 
-              </div>
+                        {effectiveTab === 'security' ? (
+                          <span className={`shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-black border ${is2FAEnabled
+                            ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
+                            : 'bg-amber-500/12 text-amber-700 dark:text-amber-300 border-amber-500/30'
+                            }`}>
+                            <span className={`w-1.5 h-1.5 rounded-full ${is2FAEnabled ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'}`} />
+                            <span>{is2FAEnabled ? '2FA On' : '2FA Off'}</span>
+                          </span>
+                        ) : effectiveTab === 'id_card' ? (
+                          <span className="shrink-0 px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-cyan-500/12 text-cyan-700 dark:text-cyan-300 border border-cyan-500/25">
+                            PVC
+                          </span>
+                        ) : null}
+                      </div>
+                    </div>
+
+                    {/* Desktop Section Header Banner (HIDDEN ON MOBILE) */}
+                    <div className="hidden lg:block rounded-3xl bg-white dark:bg-navy-900 border border-slate-200/90 dark:border-navy-800 shadow-sm mb-5 overflow-hidden">
+                      <div className={`flex items-center justify-between p-5 bg-gradient-to-r ${meta.tintBg}`}>
+                        <div className="flex items-center gap-4">
+                          <div className={`w-12 h-12 rounded-2xl bg-gradient-to-br ${meta.iconGradient} text-white flex items-center justify-center shrink-0 shadow-md`}>
+                            <TabIcon className="w-6 h-6" />
+                          </div>
+                          <div>
+                            <h2 className="text-lg font-black text-slate-900 dark:text-white tracking-tight">
+                              {meta.desktopTitle}
+                            </h2>
+                            <p className="text-xs font-medium text-slate-600 dark:text-slate-300 mt-0.5">
+                              {meta.desktopDesc}
+                            </p>
+                          </div>
+                        </div>
+
+                        {effectiveTab === 'security' && (
+                          <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-black border ${is2FAEnabled
+                            ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
+                            : 'bg-amber-500/12 text-amber-700 dark:text-amber-300 border-amber-500/30'
+                            }`}>
+                            <span className={`w-2 h-2 rounded-full ${is2FAEnabled ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'}`} />
+                            <span>{is2FAEnabled ? '2FA Protected' : 'Action Recommended'}</span>
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </>
+                );
+              })()}
 
               {/* Success / Error Alerts */}
               {successMessage && (
@@ -5761,57 +5868,109 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                 {effectiveTab === 'security' && (
                   <div className="space-y-4 sm:space-y-6 animate-fade-in">
 
-                    {/* 0. Mobile-Native Security Overview Card */}
-                    <div className="p-4 sm:p-5 rounded-2xl sm:rounded-3xl bg-white dark:bg-navy-900 border border-slate-200/90 dark:border-navy-800 shadow-xs mb-4 sm:mb-6 transition-all space-y-3.5">
-                      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                        <div className="flex items-center gap-3 min-w-0">
-                          <div className="w-11 h-11 rounded-2xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 flex items-center justify-center shrink-0 shadow-2xs">
-                            <ShieldCheck className="w-6 h-6 stroke-[2.2]" />
-                          </div>
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white tracking-tight">
-                                Account Security &amp; Login
-                              </h2>
-                              <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold ${is2FAEnabled
-                                ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25'
-                                : 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/25'
-                                }`}>
-                                <span className={`w-1.5 h-1.5 rounded-full ${is2FAEnabled ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'}`} />
-                                <span>{is2FAEnabled ? '2FA Protected' : 'Action Recommended'}</span>
-                              </span>
+                    {/* 0. Clean White Security Posture Telemetry Hero Card */}
+                    <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-white dark:bg-navy-900 text-slate-900 dark:text-white border border-slate-200/90 dark:border-navy-800 shadow-md shadow-slate-900/[0.04]">
+                      {/* Soft Light Ambient Accent */}
+                      <div className="absolute -top-16 -right-16 w-56 h-56 rounded-full bg-gradient-to-br from-emerald-100/70 via-indigo-100/50 to-transparent dark:from-emerald-500/15 dark:via-indigo-500/10 blur-3xl pointer-events-none" />
+
+                      <div className="relative z-10 p-4 sm:p-6 space-y-4">
+                        {/* Header Row */}
+                        <div className="flex items-start sm:items-center justify-between flex-col sm:flex-row gap-3 border-b border-slate-100 dark:border-navy-800 pb-4">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 shadow-md ${is2FAEnabled
+                              ? 'bg-gradient-to-tr from-emerald-500 to-teal-600 text-white shadow-emerald-500/25'
+                              : 'bg-gradient-to-tr from-amber-500 to-orange-500 text-white shadow-amber-500/25'
+                              }`}>
+                              <ShieldCheck className="w-5 h-5 stroke-[2.5]" />
                             </div>
-                            <p className="text-xs text-slate-600 dark:text-slate-300 font-medium mt-0.5">
-                              Manage your password, two-factor authentication, and signed-in devices
-                            </p>
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <h3 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white uppercase tracking-wider">
+                                  Security Posture
+                                </h3>
+                                <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black border ${is2FAEnabled
+                                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/60'
+                                  : 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800/60'
+                                  }`}>
+                                  <span className={`w-1.5 h-1.5 rounded-full ${is2FAEnabled ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'}`} />
+                                  <span>{is2FAEnabled ? '2FA Protected' : 'Action Recommended'}</span>
+                                </span>
+                              </div>
+                              <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium mt-0.5">
+                                {is2FAEnabled
+                                  ? 'Two-factor authentication and active session guards are enabled'
+                                  : 'Enable 2FA to add an extra verification shield to your account'}
+                              </p>
+                            </div>
                           </div>
+
+                          {!is2FAEnabled ? (
+                            <button
+                              type="button"
+                              onClick={() => handleOpen2FASetup()}
+                              disabled={isGenerating2FA}
+                              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white text-xs font-black shadow-sm shadow-emerald-500/25 transition-all cursor-pointer active:scale-95 disabled:opacity-50 shrink-0"
+                            >
+                              {isGenerating2FA ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <QrCode className="w-3.5 h-3.5" />}
+                              <span>Enable 2FA Now</span>
+                            </button>
+                          ) : (
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 text-[11px] font-black shrink-0">
+                              <ShieldCheck className="w-3.5 h-3.5" />
+                              <span>Shield Active</span>
+                            </span>
+                          )}
                         </div>
 
-                        {/* Security Quick Metric Capsules */}
-                        <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100 dark:border-navy-800">
-                          <div className="px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200/70 dark:border-navy-800 flex items-center gap-2 text-xs">
-                            <KeyRound className="w-3.5 h-3.5 text-indigo-500" />
-                            <div>
-                              <span className="text-[9px] uppercase tracking-wider text-slate-400 font-bold block">2FA Status</span>
-                              <span className={`font-mono font-bold text-[11px] ${is2FAEnabled ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}`}>
-                                {is2FAEnabled ? 'Active' : 'Disabled'}
+                        {/* 3-Column Bento Status Tiles */}
+                        <div className="grid grid-cols-1 min-[420px]:grid-cols-3 gap-2.5 sm:gap-3">
+                          <div className={`p-3 sm:p-3.5 rounded-2xl border transition-colors space-y-1.5 ${is2FAEnabled
+                            ? 'bg-emerald-50/65 border-emerald-200/80 dark:bg-emerald-950/30 dark:border-emerald-800/50'
+                            : 'bg-amber-50/70 border-amber-200/85 dark:bg-amber-950/30 dark:border-amber-800/50'
+                            }`}>
+                            <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                              <span className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 ${is2FAEnabled
+                                ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/60 dark:text-emerald-300'
+                                : 'bg-amber-100 text-amber-700 dark:bg-amber-900/60 dark:text-amber-300'
+                                }`}>
+                                <KeyRound className="w-3.5 h-3.5" />
                               </span>
+                              <span className="truncate">2FA Status</span>
                             </div>
+                            <p className={`text-xs sm:text-sm font-black font-mono ${is2FAEnabled ? 'text-emerald-700 dark:text-emerald-300' : 'text-amber-700 dark:text-amber-300'}`}>
+                              {is2FAEnabled ? 'Active' : 'Disabled'}
+                            </p>
                           </div>
 
-                          <div className="px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200/70 dark:border-navy-800 flex items-center gap-2 text-xs">
-                            <Laptop className="w-3.5 h-3.5 text-emerald-500" />
-                            <div>
-                              <span className="text-[9px] uppercase tracking-wider text-slate-400 font-bold block">Active Sessions</span>
-                              <span className="font-mono font-bold text-slate-900 dark:text-white text-[11px]">{sessions.length || 1} Device{sessions.length > 1 ? 's' : ''}</span>
+                          <div className="p-3 sm:p-3.5 rounded-2xl bg-sky-50/65 border border-sky-200/80 dark:bg-sky-950/30 dark:border-sky-800/50 space-y-1.5">
+                            <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                              <span className="w-6 h-6 rounded-lg bg-sky-100 text-sky-700 dark:bg-sky-900/60 dark:text-sky-300 flex items-center justify-center shrink-0">
+                                <Laptop className="w-3.5 h-3.5" />
+                              </span>
+                              <span className="truncate">Sessions</span>
                             </div>
+                            <p className="text-xs sm:text-sm font-black font-mono text-slate-900 dark:text-white">
+                              {sessions.length || 1} Device{sessions.length > 1 ? 's' : ''}
+                            </p>
+                          </div>
+
+                          <div className="p-3 sm:p-3.5 rounded-2xl bg-violet-50/65 border border-violet-200/80 dark:bg-violet-950/30 dark:border-violet-800/50 space-y-1.5">
+                            <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                              <span className="w-6 h-6 rounded-lg bg-violet-100 text-violet-700 dark:bg-violet-900/60 dark:text-violet-300 flex items-center justify-center shrink-0">
+                                <Lock className="w-3.5 h-3.5" />
+                              </span>
+                              <span className="truncate">Encryption</span>
+                            </div>
+                            <p className="text-xs sm:text-sm font-black font-mono text-violet-700 dark:text-violet-300 truncate">
+                              Bcrypt + FIDO2
+                            </p>
                           </div>
                         </div>
                       </div>
                     </div>
 
                     {/* 1. Password Management Card — Premium Security Deck with Live Entropy Engine */}
-                    <div className="bg-white/95 dark:bg-navy-900 rounded-2xl sm:rounded-3xl p-5 sm:p-7 border border-slate-200/90 dark:border-navy-800 shadow-sm hover:shadow-md transition-shadow space-y-5">
+                    <div className="bg-white dark:bg-navy-900 rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-slate-200/90 dark:border-navy-800 shadow-md shadow-slate-900/[0.03] space-y-5">
 
                       {/* Header */}
                       <div className="flex items-center justify-between border-b border-slate-100 dark:border-navy-800 pb-4 flex-wrap gap-3">
@@ -5833,17 +5992,6 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                             </p>
                           </div>
                         </div>
-
-                        {/* 1-Click Generate Strong Password Button */}
-                        <button
-                          type="button"
-                          onClick={handleGenerateStrongPassword}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-violet-50 hover:bg-violet-100 dark:bg-violet-950/40 dark:hover:bg-violet-900/60 border border-violet-200 dark:border-violet-800/60 text-violet-700 dark:text-violet-300 text-xs font-bold transition-all cursor-pointer active:scale-95 shadow-2xs"
-                          title="Generate a random, ultra-secure 12-character password"
-                        >
-                          <Sparkles className="w-3.5 h-3.5 text-violet-600 dark:text-violet-400" />
-                          <span>Generate Strong Password</span>
-                        </button>
                       </div>
 
                       <div className="space-y-4">
@@ -7169,13 +7317,13 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
 
                       {/* Accent Color Palette Selector */}
                       <div className="pt-2">
-                        <div className="flex items-center justify-between mb-2.5">
+                        <div className="flex items-center justify-between mb-2.5 flex-wrap gap-2">
                           <div className="flex items-center gap-2">
                             <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                               Accent Color Theme
                             </span>
                             <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-brand-500/10 text-brand-600 dark:text-brand-400 border border-brand-500/20 capitalize">
-                              {accentColor}
+                              {accentColor === 'custom' ? `Custom (${customAccentHex.toUpperCase()})` : accentColor}
                             </span>
                           </div>
                           {accentColor !== 'indigo' && (
@@ -7195,7 +7343,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                             </button>
                           )}
                         </div>
-                        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+                        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5">
                           {[
                             { id: 'indigo', label: 'Indigo', sub: 'Default', hex: '#4F46E5', glow: 'rgba(79,70,229,0.28)' },
                             { id: 'cyan', label: 'Cyan', sub: 'Cyber', hex: '#06B6D4', glow: 'rgba(6,182,212,0.28)' },
@@ -7246,7 +7394,428 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                               </button>
                             );
                           })}
+
+                          {/* Custom Accent Color Card */}
+                          <label
+                            className={`p-2.5 rounded-2xl border text-left cursor-pointer active:scale-95 transition-transform block ${
+                              accentColor === 'custom'
+                                ? 'border-brand-500 bg-brand-50/60 dark:bg-brand-950/40 ring-2 ring-brand-500/25'
+                                : 'border-dashed border-slate-300 dark:border-navy-700 bg-slate-50/60 dark:bg-navy-950/50 hover:border-brand-400'
+                            }`}
+                            title="Pick any custom accent color"
+                          >
+                            <div className="flex items-center justify-between mb-2">
+                              <span
+                                className="w-5 h-5 rounded-full shrink-0 ring-2 ring-white dark:ring-navy-900 shadow-sm"
+                                style={{
+                                  background: accentColor === 'custom'
+                                    ? customAccentHex
+                                    : 'conic-gradient(from 0deg, #ef4444, #f59e0b, #10b981, #3b82f6, #8b5cf6, #ef4444)',
+                                }}
+                              />
+                              <input
+                                type="color"
+                                value={customAccentHex}
+                                onChange={(e) => {
+                                  const val = e.target.value;
+                                  lastLocalAppearanceEditRef.current = Date.now();
+                                  setCustomAccentDraft(val);
+                                  setCustomAccentHex(val, undefined, true);
+                                  try {
+                                    api.put('/auth/profile', {
+                                      accent_color: 'custom',
+                                      profile_metadata: { accent_color: 'custom', accent_custom_color: val },
+                                    }).catch(() => { });
+                                  } catch { }
+                                }}
+                                onBlur={(e) => {
+                                  const rect = e.currentTarget.parentElement?.getBoundingClientRect();
+                                  const origin = rect
+                                    ? { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
+                                    : undefined;
+                                  setCustomAccentHex(e.target.value, origin, false);
+                                }}
+                                className="sr-only"
+                                aria-label="Choose custom accent color"
+                              />
+                              {accentColor === 'custom' ? (
+                                <span className="w-4 h-4 rounded-full bg-brand-600 text-white flex items-center justify-center shadow-2xs">
+                                  <Check className="w-2.5 h-2.5 stroke-[3]" />
+                                </span>
+                              ) : (
+                                <span className="text-[9px] font-bold uppercase tracking-wider text-brand-500">Pick</span>
+                              )}
+                            </div>
+                            <div className="text-xs font-bold text-slate-900 dark:text-white truncate">Custom</div>
+                            <div className="text-[10px] font-mono text-slate-500 dark:text-slate-400 truncate uppercase">{customAccentHex}</div>
+                          </label>
                         </div>
+                      </div>
+
+                      {/* Dashboard Hero Banner Color Theme Selector (4 Presets + 5th Custom Background & Text Color) */}
+                      <div className="pt-3 border-t border-slate-100 dark:border-navy-800/80 space-y-3">
+                        <div className="flex items-center justify-between gap-2 flex-wrap">
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                              Dashboard Hero Banner Color
+                            </span>
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-900 text-white dark:bg-white/10 dark:text-slate-200 border border-slate-700/40 dark:border-white/15">
+                              {heroTheme === 'custom'
+                                ? `Custom (${heroCustomColor.toUpperCase()})`
+                                : getHeroBannerPreset(heroTheme, heroCustomColor, heroCustomTextColor).label}
+                            </span>
+                          </div>
+                          {heroTheme !== 'obsidian' && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                lastLocalAppearanceEditRef.current = Date.now();
+                                setHeroTheme('obsidian', { x: e.clientX, y: e.clientY });
+                                triggerHaptic('selection');
+                                try {
+                                  api.put('/auth/profile', { profile_metadata: { hero_theme: 'obsidian' } }).catch(() => { });
+                                } catch { }
+                              }}
+                              className="text-[11px] font-bold text-brand-600 dark:text-brand-400 hover:underline cursor-pointer active:scale-95"
+                            >
+                              Reset to Dark Default
+                            </button>
+                          )}
+                        </div>
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                          Choose from 4 curated presets (Dark Obsidian default) or pick Custom to set your own background &amp; text colors.
+                        </p>
+
+                        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+                          {HERO_BANNER_THEMES.map((preset) => {
+                            const isSelected = heroTheme === preset.id;
+                            return (
+                              <button
+                                key={preset.id}
+                                type="button"
+                                onClick={(e) => {
+                                  lastLocalAppearanceEditRef.current = Date.now();
+                                  setHeroTheme(preset.id, { x: e.clientX, y: e.clientY });
+                                  triggerHaptic('selection');
+                                  try {
+                                    api.put('/auth/profile', { profile_metadata: { hero_theme: preset.id } }).catch(() => { });
+                                  } catch { }
+                                }}
+                                className={`group p-2 rounded-2xl border text-left cursor-pointer active:scale-[0.97] transition-all select-none ${
+                                  isSelected
+                                    ? 'border-brand-500 bg-brand-50/60 dark:bg-brand-950/35 ring-2 ring-brand-500/25 shadow-sm'
+                                    : 'border-slate-200/90 dark:border-navy-800 bg-slate-50/70 dark:bg-navy-950/50 hover:border-slate-300 dark:hover:border-navy-700'
+                                }`}
+                              >
+                                <div
+                                  className="h-12 rounded-xl p-1.5 flex flex-col justify-between overflow-hidden mb-2 shadow-2xs"
+                                  style={{
+                                    background: preset.previewBg,
+                                    border: `1px solid ${preset.previewBorder}`,
+                                  }}
+                                >
+                                  <div className="flex items-center justify-between">
+                                    <span
+                                      className="w-4 h-1 rounded-full opacity-90"
+                                      style={{ backgroundColor: preset.isDark ? '#34d399' : '#059669' }}
+                                    />
+                                    {isSelected && (
+                                      <span className="w-3.5 h-3.5 rounded-full bg-brand-500 text-white flex items-center justify-center">
+                                        <Check className="w-2 h-2 stroke-[3]" />
+                                      </span>
+                                    )}
+                                  </div>
+                                  <div className="space-y-1">
+                                    <div
+                                      className="w-2/3 h-1.5 rounded-full"
+                                      style={{ backgroundColor: preset.isDark ? 'rgba(255,255,255,0.85)' : 'rgba(15,23,42,0.8)' }}
+                                    />
+                                    <div
+                                      className="w-full h-2 rounded-md"
+                                      style={{ backgroundColor: preset.accentHex }}
+                                    />
+                                  </div>
+                                </div>
+                                <div className="text-xs font-bold text-slate-900 dark:text-white truncate">{preset.label}</div>
+                                <div className="text-[10px] font-medium text-slate-500 dark:text-slate-400 truncate">{preset.sub}</div>
+                              </button>
+                            );
+                          })}
+
+                          {/* 5th Option: Custom Background & Text Color */}
+                          {(() => {
+                            const customCardPreset = getHeroBannerPreset('custom', customHeroDraft, customHeroTextDraft);
+                            const isCustomSelected = heroTheme === 'custom';
+                            return (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  const bg = normalizeHex(customHeroDraft) || heroCustomColor;
+                                  const txt = normalizeHex(customHeroTextDraft) || heroCustomTextColor;
+                                  const origin = { x: e.clientX, y: e.clientY };
+                                  lastLocalAppearanceEditRef.current = Date.now();
+                                  setHeroCustomTextColor(txt, origin, true);
+                                  setHeroCustomColor(bg, origin, false);
+                                  triggerHaptic('selection');
+                                  try {
+                                    api.put('/auth/profile', {
+                                      profile_metadata: {
+                                        hero_theme: 'custom',
+                                        hero_custom_color: bg,
+                                        hero_custom_text: txt,
+                                      },
+                                    }).catch(() => { });
+                                  } catch { }
+                                }}
+                                className={`group p-2 rounded-2xl border text-left cursor-pointer active:scale-[0.97] transition-all select-none ${
+                                  isCustomSelected
+                                    ? 'border-brand-500 bg-brand-50/60 dark:bg-brand-950/35 ring-2 ring-brand-500/25 shadow-sm'
+                                    : 'border-dashed border-slate-300 dark:border-navy-700 bg-slate-50/70 dark:bg-navy-950/50 hover:border-brand-400'
+                                }`}
+                              >
+                                <div
+                                  className="h-12 rounded-xl p-1.5 flex flex-col justify-between overflow-hidden mb-2 shadow-2xs"
+                                  style={{
+                                    background: customCardPreset.previewBg,
+                                    border: `1px solid ${customCardPreset.previewBorder}`,
+                                  }}
+                                >
+                                  <div className="flex items-center justify-between">
+                                    <span
+                                      className="w-4 h-1 rounded-full opacity-90"
+                                      style={{ backgroundColor: normalizeHex(customHeroTextDraft) || '#ffffff' }}
+                                    />
+                                    {isCustomSelected ? (
+                                      <span className="w-3.5 h-3.5 rounded-full bg-brand-500 text-white flex items-center justify-center">
+                                        <Check className="w-2 h-2 stroke-[3]" />
+                                      </span>
+                                    ) : (
+                                      <Palette className="w-3 h-3 text-white/80" />
+                                    )}
+                                  </div>
+                                  <div className="space-y-1">
+                                    <div
+                                      className="w-2/3 h-1.5 rounded-full"
+                                      style={{ backgroundColor: normalizeHex(customHeroTextDraft) || '#ffffff' }}
+                                    />
+                                    <div
+                                      className="w-full h-2 rounded-md"
+                                      style={{ backgroundColor: 'rgba(255,255,255,0.28)' }}
+                                    />
+                                  </div>
+                                </div>
+                                <div className="text-xs font-bold text-slate-900 dark:text-white truncate">Custom</div>
+                                <div className="text-[10px] font-medium text-slate-500 dark:text-slate-400 truncate">Bg &amp; Text</div>
+                              </button>
+                            );
+                          })()}
+                        </div>
+
+                        {/* Custom Background + Text Color Studio (shown cleanly when Custom is active or toggled) */}
+                        {(() => {
+                          const customPreset = getHeroBannerPreset('custom', customHeroDraft, customHeroTextDraft);
+                          const isCustomActive = heroTheme === 'custom';
+
+                          const applyCustomColors = (
+                            bgInput: string,
+                            textInput: string,
+                            origin?: { x: number; y: number },
+                            skipTransition?: boolean
+                          ) => {
+                            const normBg = normalizeHex(bgInput);
+                            const normTxt = normalizeHex(textInput);
+                            if (!normBg || !normTxt) return;
+                            lastLocalAppearanceEditRef.current = Date.now();
+                            setCustomHeroDraft(normBg);
+                            setCustomHeroTextDraft(normTxt);
+                            setHeroCustomTextColor(normTxt, origin, true);
+                            setHeroCustomColor(normBg, origin, skipTransition);
+                            triggerHaptic('selection');
+                            try {
+                              api.put('/auth/profile', {
+                                profile_metadata: {
+                                  hero_theme: 'custom',
+                                  hero_custom_color: normBg,
+                                  hero_custom_text: normTxt,
+                                },
+                              }).catch(() => { });
+                            } catch { }
+                          };
+
+                          const activeBg = normalizeHex(customHeroDraft) || heroCustomColor;
+                          const activeText = normalizeHex(customHeroTextDraft) || heroCustomTextColor;
+
+                          return (
+                            <div
+                              className={`rounded-2xl p-3.5 sm:p-4 border transition-all space-y-3.5 ${
+                                isCustomActive
+                                  ? 'border-brand-500/70 bg-brand-50/40 dark:bg-brand-950/20 ring-1 ring-brand-500/20'
+                                  : 'border-slate-200/90 dark:border-navy-800 bg-slate-50/70 dark:bg-navy-950/50'
+                              }`}
+                            >
+                              {/* Live Mini Banner Preview with User's Chosen Background & Text */}
+                              <div
+                                className="rounded-xl p-3 sm:p-3.5 border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                                style={customPreset.containerStyle}
+                              >
+                                <div className="min-w-0">
+                                  <div className="text-[10px] font-medium" style={customPreset.eyebrowStyle}>
+                                    Welcome back,
+                                  </div>
+                                  <div className="text-sm font-bold tracking-tight truncate" style={customPreset.titleStyle}>
+                                    Admin Preview
+                                  </div>
+                                  <div className="text-[10.5px] truncate" style={customPreset.descStyle}>
+                                    Live preview of your selected background &amp; text colors.
+                                  </div>
+                                </div>
+                                <div className="flex items-center gap-1.5 shrink-0">
+                                  <span
+                                    className="px-2.5 py-1 rounded-lg text-[10px] font-semibold"
+                                    style={customPreset.primaryBtnStyle}
+                                  >
+                                    Fetch Live Data
+                                  </span>
+                                  <span
+                                    className="px-2.5 py-1 rounded-lg text-[10px] font-semibold border"
+                                    style={customPreset.secondaryBtnStyle}
+                                  >
+                                    Import
+                                  </span>
+                                </div>
+                              </div>
+
+                              {/* Two-Column Controls: Background Color + Text Color */}
+                              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                {/* Background Color Picker */}
+                                <div className="p-3 rounded-xl bg-white/80 dark:bg-navy-900/70 border border-slate-200/80 dark:border-white/[0.08] space-y-2.5">
+                                  <div className="flex items-center justify-between gap-2">
+                                    <div className="flex items-center gap-2.5 min-w-0">
+                                      <label
+                                        className="relative w-8 h-8 rounded-lg cursor-pointer shrink-0 border border-slate-300/80 dark:border-white/20 shadow-2xs overflow-hidden"
+                                        style={{ backgroundColor: activeBg }}
+                                        title="Pick custom background color"
+                                      >
+                                        <input
+                                          type="color"
+                                          value={activeBg}
+                                          onChange={(e) => applyCustomColors(e.target.value, activeText, undefined, true)}
+                                          onBlur={(e) => {
+                                            const rect = e.currentTarget.parentElement?.getBoundingClientRect();
+                                            const origin = rect
+                                              ? { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
+                                              : undefined;
+                                            applyCustomColors(e.target.value, activeText, origin, false);
+                                          }}
+                                          className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                                          aria-label="Choose custom hero background color"
+                                        />
+                                      </label>
+                                      <div className="min-w-0">
+                                        <div className="text-xs font-bold text-slate-900 dark:text-white">Background Color</div>
+                                        <div className="text-[10px] text-slate-500 dark:text-slate-400">Card gradient base</div>
+                                      </div>
+                                    </div>
+                                    <input
+                                      type="text"
+                                      value={customHeroDraft}
+                                      onChange={(e) => {
+                                        const val = e.target.value;
+                                        setCustomHeroDraft(val);
+                                        if (normalizeHex(val)) {
+                                          applyCustomColors(val, activeText);
+                                        }
+                                      }}
+                                      placeholder="#132238"
+                                      maxLength={7}
+                                      aria-label="Custom hero background hex color"
+                                      className="w-24 h-8 px-2 rounded-lg bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 text-[11px] font-mono font-bold text-slate-900 dark:text-white uppercase focus:outline-none focus:ring-2 focus:ring-brand-500/40"
+                                    />
+                                  </div>
+                                  <div className="flex items-center gap-1.5 flex-wrap">
+                                    {['#0B192C', '#1A103D', '#072E28', '#310B1E', '#18181B', '#1E293B', '#EEF2FF'].map((bgHex) => (
+                                      <button
+                                        key={bgHex}
+                                        type="button"
+                                        onClick={(e) => applyCustomColors(bgHex, activeText, { x: e.clientX, y: e.clientY })}
+                                        title={`Background ${bgHex}`}
+                                        style={{ backgroundColor: bgHex }}
+                                        className={`w-5 h-5 rounded-md border transition-transform cursor-pointer hover:scale-110 ${
+                                          isCustomActive && activeBg.toLowerCase() === bgHex.toLowerCase()
+                                            ? 'ring-2 ring-brand-500 ring-offset-1 dark:ring-offset-navy-900 border-white'
+                                            : 'border-slate-300/60 dark:border-white/25'
+                                        }`}
+                                      />
+                                    ))}
+                                  </div>
+                                </div>
+
+                                {/* Text Color Picker */}
+                                <div className="p-3 rounded-xl bg-white/80 dark:bg-navy-900/70 border border-slate-200/80 dark:border-white/[0.08] space-y-2.5">
+                                  <div className="flex items-center justify-between gap-2">
+                                    <div className="flex items-center gap-2.5 min-w-0">
+                                      <label
+                                        className="relative w-8 h-8 rounded-lg cursor-pointer shrink-0 border border-slate-300/80 dark:border-white/20 shadow-2xs overflow-hidden"
+                                        style={{ backgroundColor: activeText }}
+                                        title="Pick custom text color"
+                                      >
+                                        <input
+                                          type="color"
+                                          value={activeText}
+                                          onChange={(e) => applyCustomColors(activeBg, e.target.value, undefined, true)}
+                                          onBlur={(e) => {
+                                            const rect = e.currentTarget.parentElement?.getBoundingClientRect();
+                                            const origin = rect
+                                              ? { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
+                                              : undefined;
+                                            applyCustomColors(activeBg, e.target.value, origin, false);
+                                          }}
+                                          className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                                          aria-label="Choose custom hero text color"
+                                        />
+                                      </label>
+                                      <div className="min-w-0">
+                                        <div className="text-xs font-bold text-slate-900 dark:text-white">Text Color</div>
+                                        <div className="text-[10px] text-slate-500 dark:text-slate-400">Heading &amp; labels</div>
+                                      </div>
+                                    </div>
+                                    <input
+                                      type="text"
+                                      value={customHeroTextDraft}
+                                      onChange={(e) => {
+                                        const val = e.target.value;
+                                        setCustomHeroTextDraft(val);
+                                        if (normalizeHex(val)) {
+                                          applyCustomColors(activeBg, val);
+                                        }
+                                      }}
+                                      placeholder="#FFFFFF"
+                                      maxLength={7}
+                                      aria-label="Custom hero text hex color"
+                                      className="w-24 h-8 px-2 rounded-lg bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 text-[11px] font-mono font-bold text-slate-900 dark:text-white uppercase focus:outline-none focus:ring-2 focus:ring-brand-500/40"
+                                    />
+                                  </div>
+                                  <div className="flex items-center gap-1.5 flex-wrap">
+                                    {['#FFFFFF', '#E2E8F0', '#FDE68A', '#A7F3D0', '#93C5FD', '#FDA4AF', '#0F172A'].map((txtHex) => (
+                                      <button
+                                        key={txtHex}
+                                        type="button"
+                                        onClick={(e) => applyCustomColors(activeBg, txtHex, { x: e.clientX, y: e.clientY })}
+                                        title={`Text ${txtHex}`}
+                                        style={{ backgroundColor: txtHex }}
+                                        className={`w-5 h-5 rounded-md border transition-transform cursor-pointer hover:scale-110 ${
+                                          isCustomActive && activeText.toLowerCase() === txtHex.toLowerCase()
+                                            ? 'ring-2 ring-brand-500 ring-offset-1 dark:ring-offset-navy-900 border-slate-900 dark:border-white'
+                                            : 'border-slate-300/80 dark:border-white/25'
+                                        }`}
+                                      />
+                                    ))}
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })()}
                       </div>
                     </div>
 

@@ -178,7 +178,9 @@ const getFirebaseModule = () => {
 
 // Asynchronous sub-millisecond request header dispatch
 api.interceptors.request.use(async (config) => {
-  config.baseURL = getApiBaseUrl();
+  if (!(config as any)._triedFallback) {
+    config.baseURL = getApiBaseUrl();
+  }
   if (config.url && config.url.startsWith('/api/')) {
     config.url = config.url.substring(4);
   }

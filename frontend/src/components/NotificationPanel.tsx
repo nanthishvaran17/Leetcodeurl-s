@@ -173,11 +173,10 @@ const NotificationItem = ({ n, handleNotificationClick, confirmDeleteNotificatio
                   e.stopPropagation();
                   confirmArchiveNotification(n);
                 }}
-                className={`p-1 rounded-lg transition-colors cursor-pointer ${
-                  n.isArchived
-                    ? 'text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40'
-                    : 'text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40'
-                }`}
+                className={`p-1 rounded-lg transition-colors cursor-pointer ${n.isArchived
+                  ? 'text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40'
+                  : 'text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40'
+                  }`}
                 title={n.isArchived ? "Unarchive notification" : "Archive notification"}
                 aria-label={n.isArchived ? "Unarchive notification" : "Archive notification"}
               >
@@ -790,14 +789,14 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({ isOpen, on
                     type="button"
                     onClick={() => setFilterReadStatus('all')}
                     className={`py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${filterReadStatus === 'all'
-                        ? 'bg-white dark:bg-brand-500 text-slate-900 dark:text-white shadow-xs'
-                        : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                      ? 'bg-white dark:bg-brand-500 text-slate-900 dark:text-white shadow-xs'
+                      : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
                       }`}
                   >
                     <span>All</span>
                     <span className={`text-[10px] font-semibold px-1.5 py-0.2 rounded-full ${filterReadStatus === 'all'
-                        ? 'bg-slate-100 dark:bg-white/20 text-slate-700 dark:text-white'
-                        : 'bg-slate-200/60 dark:bg-white/[0.08] text-slate-500 dark:text-slate-400'
+                      ? 'bg-slate-100 dark:bg-white/20 text-slate-700 dark:text-white'
+                      : 'bg-slate-200/60 dark:bg-white/[0.08] text-slate-500 dark:text-slate-400'
                       }`}>
                       {allNotifications.filter(n => !n.isArchived).length}
                     </span>
@@ -806,15 +805,15 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({ isOpen, on
                     type="button"
                     onClick={() => setFilterReadStatus('unread')}
                     className={`py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${filterReadStatus === 'unread'
-                        ? 'bg-white dark:bg-brand-500 text-slate-900 dark:text-white shadow-xs'
-                        : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                      ? 'bg-white dark:bg-brand-500 text-slate-900 dark:text-white shadow-xs'
+                      : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
                       }`}
                   >
                     <span>Unread</span>
                     {unreadCount > 0 ? (
                       <span className={`text-[10px] font-black px-1.5 py-0.2 rounded-full ${filterReadStatus === 'unread'
-                          ? 'bg-brand-500 text-white dark:bg-white dark:text-brand-600'
-                          : 'bg-brand-500/20 text-brand-600 dark:text-brand-400'
+                        ? 'bg-brand-500 text-white dark:bg-white dark:text-brand-600'
+                        : 'bg-brand-500/20 text-brand-600 dark:text-brand-400'
                         }`}>
                         {unreadCount}
                       </span>
@@ -846,15 +845,15 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({ isOpen, on
                       type="button"
                       onClick={() => setSelectedCategory(cat.id)}
                       className={`text-[11px] font-bold h-7 px-3 rounded-full transition-all shrink-0 cursor-pointer whitespace-nowrap flex items-center justify-center gap-1.5 ${selectedCategory === cat.id
-                          ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-xs'
-                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-white/[0.06] dark:text-slate-300 dark:hover:bg-white/[0.1] border border-slate-200/50 dark:border-white/[0.06]'
+                        ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-xs'
+                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-white/[0.06] dark:text-slate-300 dark:hover:bg-white/[0.1] border border-slate-200/50 dark:border-white/[0.06]'
                         }`}
                     >
                       <span>{cat.label}</span>
                       {categoryUnread > 0 ? (
                         <span className={`text-[9px] font-black px-1.5 py-0.2 rounded-full ${selectedCategory === cat.id
-                            ? 'bg-white/20 text-white dark:bg-slate-900/20 dark:text-slate-900'
-                            : 'bg-brand-500/20 text-brand-600 dark:text-brand-400'
+                          ? 'bg-white/20 text-white dark:bg-slate-900/20 dark:text-slate-900'
+                          : 'bg-brand-500/20 text-brand-600 dark:text-brand-400'
                           }`}>
                           {categoryUnread}
                         </span>

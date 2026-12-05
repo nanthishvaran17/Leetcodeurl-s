@@ -6,13 +6,24 @@
  * Works seamlessly across desktop and mobile browsers.
  */
 
-export type NotificationSoundTone = 
+export type NotificationSoundTone =
   | 'galaxy'    // Samsung Galaxy Celestial Breeze
   | 'apple'     // Apple Aurora Crystal Glass
   | 'pixel'     // Google Pixel Velvet Pop
+  | 'oneplus'   // OnePlus Oxygen Serene Pluck
+  | 'nothing'   // Nothing OS Minimal Glyph Blip
+  | 'xiaomi'    // Xiaomi HyperOS Water-Drop & Bamboo
+  | 'sony'      // Sony Xperia Hi-Res Rhodes Shimmer
   | 'tech'      // Slack / Discord Studio Knock & Ding
   | 'neon'      // Cyberpunk Neon Shimmer
-  | 'whatsapp'  // WhatsApp Bubbly Pop (legacy)
+  | 'whatsapp'  // WhatsApp Bubbly Pop
+  | 'telegram'  // Telegram Airy Breeze
+  | 'stripe'    // Stripe Fintech Success Ding
+  | 'kalimba'   // Zen Kalimba Thumb-Piano Triad
+  | 'crystal'   // Arctic Crystal Ice Chime
+  | 'aurora'    // Aurora Borealis Ambient Pulse
+  | 'radar'     // Clean Sonar Echo Ping
+  | 'victory'   // Triumph Celebration Fanfare
   | 'none';     // Silent / Mute
 
 class AudioChimeEngine {
@@ -351,6 +362,152 @@ class AudioChimeEngine {
   }
 
   /**
+   * Helper to schedule a soft filtered multi-note harmonic chime sequence
+   */
+  private playNoteSequence(
+    notes: Array<{ freq: number; delay: number; dur: number; vol: number; type?: OscillatorType; endFreq?: number }>,
+    filterFreq: number = 4200,
+    filterType: BiquadFilterType = 'lowpass'
+  ): void {
+    const ctx = this.getAudioContext();
+    if (!ctx) return;
+
+    try {
+      const now = ctx.currentTime;
+      const filter = ctx.createBiquadFilter();
+      filter.type = filterType;
+      filter.frequency.setValueAtTime(filterFreq, now);
+      filter.Q.setValueAtTime(1.0, now);
+
+      const masterGain = ctx.createGain();
+      masterGain.gain.setValueAtTime(0.95, now);
+      filter.connect(masterGain);
+      masterGain.connect(ctx.destination);
+
+      notes.forEach(({ freq, delay, dur, vol, type = 'sine', endFreq }) => {
+        const start = now + delay;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, start);
+        if (endFreq) {
+          osc.frequency.exponentialRampToValueAtTime(endFreq, start + dur * 0.65);
+        }
+
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.exponentialRampToValueAtTime(vol, start + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+
+        osc.connect(gain);
+        gain.connect(filter);
+        osc.start(start);
+        osc.stop(start + dur);
+      });
+    } catch {
+      // Audio safety
+    }
+  }
+
+  /** 6. ONEPLUS OXYGEN SERENE PLUCK (E5 -> B5 -> E6 airy harmonic bloom) */
+  public playOnePlusOxygenChime(): void {
+    this.triggerHaptic([18, 24, 18]);
+    this.playNoteSequence([
+      { freq: 659.25, delay: 0, dur: 0.24, vol: 0.24, type: 'triangle' },
+      { freq: 987.77, delay: 0.06, dur: 0.30, vol: 0.26, type: 'sine' },
+      { freq: 1318.51, delay: 0.12, dur: 0.45, vol: 0.28, type: 'sine' },
+    ], 4500);
+  }
+
+  /** 7. NOTHING OS MINIMAL GLYPH (Crisp percussive retro-modern double blip) */
+  public playNothingGlyphChime(): void {
+    this.triggerHaptic([20, 35, 20]);
+    this.playNoteSequence([
+      { freq: 783.99, delay: 0, dur: 0.075, vol: 0.28, type: 'triangle' },
+      { freq: 1174.66, delay: 0.09, dur: 0.11, vol: 0.30, type: 'triangle' },
+      { freq: 1567.98, delay: 0.17, dur: 0.22, vol: 0.20, type: 'sine' },
+    ], 5000);
+  }
+
+  /** 8. XIAOMI HYPEROS WATER-DROP & BAMBOO (Organic droplet sweep + wooden ping) */
+  public playXiaomiHyperChime(): void {
+    this.triggerHaptic([22, 22]);
+    this.playNoteSequence([
+      { freq: 520, endFreq: 1080, delay: 0, dur: 0.11, vol: 0.30, type: 'sine' },
+      { freq: 1046.5, delay: 0.08, dur: 0.28, vol: 0.26, type: 'triangle' },
+      { freq: 1567.98, delay: 0.13, dur: 0.32, vol: 0.16, type: 'sine' },
+    ], 3800);
+  }
+
+  /** 9. SONY XPERIA HI-RES RHODES (Warm studio major-7th electric piano chord) */
+  public playSonyXperiaChime(): void {
+    this.triggerHaptic([16, 20, 28]);
+    this.playNoteSequence([
+      { freq: 440.0, delay: 0, dur: 0.48, vol: 0.18, type: 'sine' },      // A4
+      { freq: 554.37, delay: 0.03, dur: 0.48, vol: 0.18, type: 'triangle' }, // C#5
+      { freq: 659.25, delay: 0.06, dur: 0.50, vol: 0.18, type: 'sine' },  // E5
+      { freq: 830.61, delay: 0.09, dur: 0.55, vol: 0.20, type: 'sine' },  // G#5
+    ], 3200);
+  }
+
+  /** 10. TELEGRAM AIRY BREEZE (Smooth dual-note soft messenger chime) */
+  public playTelegramBreezeChime(): void {
+    this.triggerHaptic([18, 25]);
+    this.playNoteSequence([
+      { freq: 783.99, delay: 0, dur: 0.20, vol: 0.25, type: 'sine' },
+      { freq: 987.77, delay: 0.07, dur: 0.34, vol: 0.28, type: 'sine' },
+    ], 3600);
+  }
+
+  /** 11. STRIPE FINTECH SUCCESS DING (Crisp executive confirmation fifth) */
+  public playStripeDingChime(): void {
+    this.triggerHaptic([20, 30]);
+    this.playNoteSequence([
+      { freq: 1046.5, delay: 0, dur: 0.22, vol: 0.26, type: 'sine' },
+      { freq: 1567.98, delay: 0.065, dur: 0.42, vol: 0.28, type: 'triangle' },
+    ], 4800);
+  }
+
+  /** 12. ZEN KALIMBA TRIAD (Gentle organic thumb-piano pluck) */
+  public playZenKalimbaChime(): void {
+    this.triggerHaptic([15, 20, 15]);
+    this.playNoteSequence([
+      { freq: 349.23, delay: 0, dur: 0.28, vol: 0.24, type: 'triangle' },    // F4
+      { freq: 440.0, delay: 0.06, dur: 0.30, vol: 0.24, type: 'triangle' },  // A4
+      { freq: 523.25, delay: 0.12, dur: 0.34, vol: 0.25, type: 'sine' },     // C5
+      { freq: 698.46, delay: 0.18, dur: 0.44, vol: 0.24, type: 'sine' },     // F5
+    ], 2800);
+  }
+
+  /** 13. ARCTIC CRYSTAL ICE CHIME (High-clarity pure Nordic bell) */
+  public playArcticCrystalChime(): void {
+    this.triggerHaptic([15, 25]);
+    this.playNoteSequence([
+      { freq: 1174.66, delay: 0, dur: 0.30, vol: 0.24, type: 'sine' },
+      { freq: 1760.0, delay: 0.055, dur: 0.46, vol: 0.24, type: 'sine' },
+    ], 5500);
+  }
+
+  /** 14. AURORA PULSE (Lush rising ambient synth chime) */
+  public playAuroraPulseChime(): void {
+    this.triggerHaptic([20, 20, 30]);
+    this.playNoteSequence([
+      { freq: 622.25, delay: 0, dur: 0.32, vol: 0.20, type: 'sine' },     // Eb5
+      { freq: 783.99, delay: 0.07, dur: 0.35, vol: 0.22, type: 'sine' },  // G5
+      { freq: 932.33, delay: 0.14, dur: 0.40, vol: 0.24, type: 'triangle' }, // Bb5
+      { freq: 1244.51, delay: 0.21, dur: 0.56, vol: 0.26, type: 'sine' }, // Eb6
+    ], 3900);
+  }
+
+  /** 15. CLEAN SONAR PING (Precision echo alert) */
+  public playSonarPingChime(): void {
+    this.triggerHaptic([25, 45]);
+    this.playNoteSequence([
+      { freq: 1046.5, delay: 0, dur: 0.26, vol: 0.30, type: 'sine' },
+      { freq: 1046.5, delay: 0.18, dur: 0.30, vol: 0.13, type: 'sine' },
+    ], 3500);
+  }
+
+  /**
    * Urgent contest alert ping (830Hz -> 620Hz double alert pulse)
    */
   public playContestAlertChime(): void {
@@ -393,6 +550,18 @@ class AudioChimeEngine {
       case 'pixel':
         this.playPixelVelvetChime();
         break;
+      case 'oneplus':
+        this.playOnePlusOxygenChime();
+        break;
+      case 'nothing':
+        this.playNothingGlyphChime();
+        break;
+      case 'xiaomi':
+        this.playXiaomiHyperChime();
+        break;
+      case 'sony':
+        this.playSonyXperiaChime();
+        break;
       case 'tech':
         this.playTechKnockDing();
         break;
@@ -401,6 +570,29 @@ class AudioChimeEngine {
         break;
       case 'whatsapp':
         this.playWhatsAppPop();
+        break;
+      case 'telegram':
+        this.playTelegramBreezeChime();
+        break;
+      case 'stripe':
+        this.playStripeDingChime();
+        break;
+      case 'kalimba':
+        this.playZenKalimbaChime();
+        break;
+      case 'crystal':
+        this.playArcticCrystalChime();
+        break;
+      case 'aurora':
+        this.playAuroraPulseChime();
+        break;
+      case 'radar':
+        this.playSonarPingChime();
+        break;
+      case 'victory':
+      case 'celebration':
+        this.triggerHaptic([25, 30, 40]);
+        this.playCelebrationChime();
         break;
       default:
         this.playGalaxyCelestialChime();

@@ -17,6 +17,7 @@ interface StudentPerformanceSearchProps {
   onSelectStudent?: (student: StudentData) => void;
   placeholder?: string;
   className?: string;
+  mobileFullWidthDropdown?: boolean;
 }
 
 function getInitials(name?: string): string {
@@ -48,7 +49,7 @@ const HighlightMatch: React.FC<{ text: string; query: string }> = ({ text, query
         terms.some(t => t.toLowerCase() === part.toLowerCase()) ? (
           <mark
             key={i}
-            className="bg-yellow-300 dark:bg-yellow-400/40 text-amber-950 dark:text-yellow-100 font-extrabold rounded-[2px] px-0.5 not-italic inline-block"
+            className="bg-yellow-300 dark:bg-yellow-400/40 text-amber-950 dark:text-yellow-100 font-extrabold rounded-[2px] px-0.5 not-italic inline"
           >
             {part}
           </mark>
@@ -66,7 +67,8 @@ export const StudentPerformanceSearch: React.FC<StudentPerformanceSearchProps> =
   students,
   onSelectStudent,
   placeholder,
-  className = ''
+  className = '',
+  mobileFullWidthDropdown = false
 }) => {
   const [inputValue, setInputValue] = useState(value || '');
   const [isOpen, setIsOpen] = useState(false);
@@ -261,7 +263,10 @@ export const StudentPerformanceSearch: React.FC<StudentPerformanceSearchProps> =
   };
 
   return (
-    <div className={`relative w-full ${className}`} ref={containerRef}>
+    <div
+      className={`${mobileFullWidthDropdown ? 'static md:relative' : 'relative'} w-full ${className}`}
+      ref={containerRef}
+    >
       {/* Search Input Bar with Subtle Purple Border & Soft Glow Shadow */}
       <div
         className={`relative flex items-center w-full h-11 min-h-[44px] rounded-2xl bg-white dark:bg-[#0b0f19] border transition-all duration-200 ${
@@ -359,7 +364,7 @@ export const StudentPerformanceSearch: React.FC<StudentPerformanceSearchProps> =
                 </p>
               </div>
             ) : (
-              <div className="overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/60 p-1.5 space-y-0.5 bg-white dark:bg-[#0b0f19]">
+              <div className="overflow-y-auto p-2 space-y-1.5 bg-white dark:bg-[#0b0f19]">
                 {suggestions.map((student, idx) => {
                   const isSelected = idx === selectedIndex;
                   const regNo = student.reg_no || '';
@@ -381,51 +386,55 @@ export const StudentPerformanceSearch: React.FC<StudentPerformanceSearchProps> =
                       key={student.id || regNo || idx}
                       onClick={() => handleSelectStudent(student)}
                       onMouseEnter={() => setSelectedIndex(idx)}
-                      className={`flex items-center justify-between p-2.5 sm:p-3 rounded-xl cursor-pointer transition-all ${
+                      className={`flex items-start sm:items-center gap-3 p-2.5 sm:p-3 rounded-xl cursor-pointer transition-all border ${
                         isSelected
-                          ? 'bg-purple-100/70 dark:bg-purple-950/60 border border-purple-300 dark:border-purple-700/80 shadow-xs'
-                          : 'hover:bg-purple-50/80 dark:hover:bg-slate-800/60 border border-transparent'
+                          ? 'bg-purple-100/75 dark:bg-purple-950/60 border-purple-300 dark:border-purple-700/80 shadow-xs'
+                          : 'border-slate-100/90 dark:border-slate-800/60 hover:bg-purple-50/80 dark:hover:bg-slate-800/60 hover:border-purple-200/80 dark:hover:border-purple-800/60'
                       }`}
                     >
-                      <div className="flex items-center space-x-3 min-w-0 flex-1">
-                        {/* Student Initials Avatar */}
-                        <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-purple-500 to-indigo-600 text-white font-black text-xs flex items-center justify-center shrink-0 shadow-2xs font-display">
-                          {getInitials(name)}
-                        </div>
+                      {/* Student Initials Avatar */}
+                      <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-purple-500 to-indigo-600 text-white font-black text-xs flex items-center justify-center shrink-0 shadow-2xs font-display mt-0.5 sm:mt-0">
+                        {getInitials(name)}
+                      </div>
 
-                        {/* Student Details */}
+                      {/* Student Details + Badges */}
+                      <div className="min-w-0 flex-1 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-3">
                         <div className="min-w-0 flex-1">
                           {/* Student Name with Yellow Highlight */}
-                          <div className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white truncate font-display leading-tight">
+                          <div className="text-[13px] sm:text-sm font-extrabold text-slate-900 dark:text-white truncate font-display leading-snug">
                             <HighlightMatch text={name} query={inputValue} />
                           </div>
 
                           {/* Register Number + Academic Year */}
-                          <div className="flex items-center flex-wrap gap-1.5 mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
-                            <span className="font-mono font-bold text-slate-700 dark:text-slate-300">
+                          <div className="flex items-center flex-wrap gap-x-1.5 gap-y-0.5 mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                            <span className="font-mono font-bold text-slate-700 dark:text-slate-300 whitespace-nowrap">
                               <HighlightMatch text={regNo} query={inputValue} />
                             </span>
-                            <span className="text-slate-300 dark:text-slate-600">•</span>
-                            <span className="font-semibold text-slate-600 dark:text-slate-400">
-                              {academicYear}
-                            </span>
+                            {academicYear && (
+                              <>
+                                <span className="text-slate-300 dark:text-slate-600">•</span>
+                                <span className="font-semibold text-slate-600 dark:text-slate-400 whitespace-nowrap">
+                                  {academicYear}
+                                </span>
+                              </>
+                            )}
                           </div>
                         </div>
-                      </div>
 
-                      {/* Required Badges: College + Department + Solved Count */}
-                      <div className="flex items-center space-x-1.5 shrink-0 ml-2">
-                        {solved != null && solved > 0 && (
-                          <span className="hidden sm:inline-flex items-center text-[10px] font-black text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-md border border-emerald-500/20 font-mono">
-                            {solved} Solved
+                        {/* Required Badges: Solved Count + College + Department */}
+                        <div className="flex items-center flex-wrap gap-1.5 shrink-0">
+                          {solved != null && solved > 0 && (
+                            <span className="inline-flex items-center text-[10px] font-black text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-md border border-emerald-500/20 font-mono whitespace-nowrap">
+                              {solved} Solved
+                            </span>
+                          )}
+                          <span className="inline-flex items-center text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 font-mono whitespace-nowrap">
+                            {college}
                           </span>
-                        )}
-                        <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 font-mono">
-                          {college}
-                        </span>
-                        <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md bg-purple-500/10 text-purple-700 dark:text-purple-300 border border-purple-500/20 font-mono">
-                          {dept}
-                        </span>
+                          <span className="inline-flex items-center text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md bg-purple-500/10 text-purple-700 dark:text-purple-300 border border-purple-500/20 font-mono whitespace-nowrap">
+                            {dept}
+                          </span>
+                        </div>
                       </div>
                     </div>
                   );

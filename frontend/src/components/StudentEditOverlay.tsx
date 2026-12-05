@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { Edit3, X, CheckCircle, CheckCircle2, XCircle, Loader2, AlertTriangle, WifiOff, Save, Building2, User, Mail, Phone, Calendar, Plus, Trash2, ExternalLink, Trophy, RefreshCw, School, ChevronDown, ChevronUp } from 'lucide-react';
+import { Edit3, X, CheckCircle, CheckCircle2, XCircle, Loader2, AlertTriangle, WifiOff, Save, Building2, User, Mail, Phone, Calendar, Plus, Trash2, ExternalLink, Trophy, RefreshCw, School, ChevronDown, ChevronUp, ShieldCheck, Globe } from 'lucide-react';
 import { isValidWhatsAppPhone, formatE164Phone } from '../utils/phoneUtils';
 import { deriveStudentCollege } from '../utils/filterUtils';
 import api, { clearApiCache } from '../services/api';
@@ -63,141 +63,197 @@ function LcValidationChip({
 
   if (state.status === 'validating') {
     return (
-      <div className="mt-2.5 p-3 rounded-xl bg-amber-500/10 dark:bg-amber-950/30 border border-amber-500/30 flex items-center gap-2.5 text-xs text-amber-700 dark:text-amber-300 animate-pulse">
-        <Loader2 className="w-4 h-4 animate-spin text-amber-500 shrink-0" />
-        <div className="flex-1">
-          <p className="font-bold">Live Fetching LeetCode stats...</p>
-          <p className="text-[10px] text-slate-500 dark:text-slate-400">Querying LeetCode GraphQL API for verified problems solved & rank.</p>
+      <div className="mt-3 p-3.5 rounded-2xl bg-gradient-to-r from-amber-500/10 via-orange-500/10 to-amber-500/5 dark:from-amber-950/40 dark:via-orange-950/30 dark:to-amber-950/20 border border-amber-500/30 flex items-center gap-3 text-xs text-amber-800 dark:text-amber-300 shadow-xs">
+        <div className="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center shrink-0">
+          <Loader2 className="w-4 h-4 animate-spin text-amber-600 dark:text-amber-400" />
+        </div>
+        <div className="flex-1 min-w-0">
+          <p className="font-black tracking-tight">Live Fetching LeetCode Stats...</p>
+          <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5 truncate">
+            Verifying profile &amp; syncing solved problems, contest rating, and global rank.
+          </p>
         </div>
       </div>
     );
   }
 
   if (state.status === 'valid') {
+    const total = state.total_solved ?? 0;
+    const easy = state.easy_solved ?? 0;
+    const medium = state.medium_solved ?? 0;
+    const hard = state.hard_solved ?? 0;
+    const solvedSum = Math.max(easy + medium + hard, 1);
+    const easyPct = (easy / solvedSum) * 100;
+    const mediumPct = (medium / solvedSum) * 100;
+    const hardPct = (hard / solvedSum) * 100;
+    const isUrlSynced = Boolean(
+      state.canonical_url &&
+      currentUrl &&
+      currentUrl.trim().replace(/\/$/, '') === state.canonical_url.trim().replace(/\/$/, '')
+    );
+
     return (
-      <div className="mt-3.5 rounded-2xl bg-gradient-to-br from-emerald-500/10 via-emerald-500/5 to-teal-500/5 dark:from-emerald-950/40 dark:via-emerald-950/20 dark:to-teal-950/20 border border-emerald-500/30 dark:border-emerald-500/30 shadow-xs overflow-hidden transition-all">
+      <div className="mt-3.5 rounded-2xl bg-white dark:bg-navy-950 border border-emerald-500/30 dark:border-emerald-500/25 shadow-lg shadow-emerald-950/[0.06] overflow-hidden transition-all">
         {/* Card Header Bar — Clickable Toggle */}
-        <div 
+        <div
           onClick={() => setIsExpanded(prev => !prev)}
-          className="p-3 sm:p-3.5 flex items-center justify-between gap-2 cursor-pointer select-none hover:bg-emerald-500/5 dark:hover:bg-emerald-950/30 transition-colors"
+          className="px-3.5 py-3 sm:px-4 sm:py-3.5 bg-gradient-to-r from-emerald-50/90 via-teal-50/40 to-white dark:from-emerald-950/40 dark:via-teal-950/20 dark:to-navy-950 flex items-center justify-between gap-2.5 cursor-pointer select-none transition-colors"
         >
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-500/30">
-              <CheckCircle2 className="w-4 h-4" />
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="relative w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shrink-0 shadow-sm shadow-emerald-500/25">
+              <ShieldCheck className="w-4.5 h-4.5" />
+              <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-white dark:ring-navy-950 animate-pulse" />
             </div>
             <div className="min-w-0">
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <span className="text-xs sm:text-sm font-black text-emerald-800 dark:text-emerald-300 truncate">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-xs sm:text-sm font-black text-slate-900 dark:text-white tracking-tight truncate">
                   LeetCode Account Verified
                 </span>
-                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 flex items-center gap-1 shrink-0">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                  Live Verified
-                </span>
+                {isUrlSynced ? (
+                  <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 inline-flex items-center gap-1 shrink-0">
+                    <CheckCircle2 className="w-2.5 h-2.5 text-emerald-500" />
+                    URL Synced
+                  </span>
+                ) : onApplyCanonical ? (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onApplyCanonical(state.canonical_url, state.username);
+                    }}
+                    className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white transition-all shadow-xs cursor-pointer inline-flex items-center gap-1 active:scale-95 shrink-0"
+                  >
+                    <span>Sync URL</span>
+                  </button>
+                ) : null}
               </div>
-              <div className="flex items-center gap-2 text-[11px] font-mono text-emerald-700 dark:text-emerald-400 mt-0.5">
+              <div className="flex items-center gap-2 mt-0.5 flex-wrap">
                 <a
                   href={state.canonical_url}
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={(e) => e.stopPropagation()}
-                  className="hover:underline flex items-center gap-1 truncate"
+                  className="inline-flex items-center gap-1 text-[11px] font-mono font-bold text-emerald-700 dark:text-emerald-400 hover:text-emerald-900 dark:hover:text-emerald-200 hover:underline transition-colors max-w-full"
                 >
-                  <span>@{state.username}</span>
-                  <ExternalLink className="w-2.5 h-2.5 shrink-0" />
+                  <span className="truncate">@{state.username}</span>
+                  <ExternalLink className="w-2.5 h-2.5 shrink-0 opacity-75" />
                 </a>
-                {!isExpanded && state.total_solved != null && (
-                  <span className="text-[10.5px] font-bold text-emerald-600 dark:text-emerald-400 font-sans">
-                    • {state.total_solved} Solved
+                {!isExpanded && (
+                  <span className="text-[11px] font-extrabold text-slate-600 dark:text-slate-300">
+                    • {total} Solved{state.contest_rating != null ? ` • Rating ${Math.round(state.contest_rating)}` : ''}
                   </span>
                 )}
               </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
-            {/* Show/Hide Toggle Button */}
+          <div className="flex items-center gap-2 shrink-0">
+            {state.contest_rating != null && isExpanded && (
+              <div className="hidden xs:inline-flex sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800/60 text-[11px] font-bold text-amber-800 dark:text-amber-300">
+                <Trophy className="w-3 h-3 text-amber-500 shrink-0" />
+                <span className="font-mono font-black">{Math.round(state.contest_rating)}</span>
+              </div>
+            )}
             <button
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
                 setIsExpanded(prev => !prev);
               }}
-              className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600/15 hover:bg-emerald-600/25 text-emerald-800 dark:text-emerald-300 text-[11px] font-bold transition-all shadow-2xs border border-emerald-500/30 cursor-pointer active:scale-95"
+              className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white dark:bg-navy-900 hover:bg-slate-50 dark:hover:bg-navy-800 text-slate-600 dark:text-slate-300 text-[11px] font-bold transition-all shadow-2xs border border-slate-200/90 dark:border-navy-700 cursor-pointer active:scale-95 shrink-0"
               title={isExpanded ? "Hide detailed stats" : "Show detailed stats"}
             >
-              <span>{isExpanded ? 'Hide' : 'Open'}</span>
-              {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+              <span>{isExpanded ? 'Hide' : 'Show'}</span>
+              {isExpanded ? <ChevronUp className="w-3.5 h-3.5 text-slate-400" /> : <ChevronDown className="w-3.5 h-3.5 text-slate-400" />}
             </button>
           </div>
         </div>
 
         {/* Collapsible Stats Body */}
         {isExpanded && (
-          <div className="px-3 pb-3 sm:px-4 sm:pb-4 space-y-3 pt-1 border-t border-emerald-500/20 animate-slide-down-fade">
-            {/* Status Pills Subrow */}
-            <div className="flex items-center justify-between flex-wrap gap-1.5 pt-1">
-              <div className="flex items-center gap-1.5 flex-wrap">
-                {state.canonical_url && currentUrl && currentUrl.trim().replace(/\/$/, '') === state.canonical_url.trim().replace(/\/$/, '') ? (
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 flex items-center gap-1">
-                    <CheckCircle2 className="w-3 h-3 text-emerald-500" />
-                    URL Synced
-                  </span>
-                ) : onApplyCanonical ? (
-                  <button
-                    type="button"
-                    onClick={() => onApplyCanonical(state.canonical_url, state.username)}
-                    className="text-[10px] font-bold px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white transition-all shadow-xs cursor-pointer flex items-center gap-1 active:scale-95"
-                  >
-                    <span>Use Canonical URL</span>
-                  </button>
-                ) : null}
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
-                  Safe to Save
-                </span>
-              </div>
-
-              {state.contest_rating != null && (
-                <span className="flex items-center gap-1 text-[11px] font-bold text-slate-700 dark:text-slate-300">
-                  <Trophy className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-                  Rating: <strong className="text-amber-600 dark:text-amber-400 font-extrabold">{Math.round(state.contest_rating)}</strong>
-                </span>
-              )}
-            </div>
-
-            {/* 4-Column Live Metric Breakdown Grid */}
-            <div className="grid grid-cols-4 gap-2 sm:gap-2.5">
-              <div className="py-2 px-1.5 sm:px-2 rounded-xl bg-white/95 dark:bg-navy-900/90 border border-emerald-500/30 flex flex-col items-center justify-center text-center shadow-xs">
-                <span className="text-[9px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total</span>
-                <span className="text-base sm:text-lg font-black text-emerald-600 dark:text-emerald-400 mt-0.5">
-                  {state.total_solved != null ? state.total_solved : '0'}
-                </span>
-              </div>
-              <div className="py-2 px-1.5 sm:px-2 rounded-xl bg-white/95 dark:bg-navy-900/90 border border-emerald-500/25 flex flex-col items-center justify-center text-center shadow-xs">
-                <span className="text-[9px] font-extrabold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Easy</span>
-                <span className="text-sm sm:text-base font-extrabold text-slate-800 dark:text-slate-200 mt-0.5">
-                  {state.easy_solved != null ? state.easy_solved : '0'}
-                </span>
-              </div>
-              <div className="py-2 px-1.5 sm:px-2 rounded-xl bg-white/95 dark:bg-navy-900/90 border border-amber-500/25 flex flex-col items-center justify-center text-center shadow-xs">
-                <span className="text-[9px] font-extrabold uppercase tracking-wider text-amber-600 dark:text-amber-400">Medium</span>
-                <span className="text-sm sm:text-base font-extrabold text-slate-800 dark:text-slate-200 mt-0.5">
-                  {state.medium_solved != null ? state.medium_solved : '0'}
-                </span>
-              </div>
-              <div className="py-2 px-1.5 sm:px-2 rounded-xl bg-white/95 dark:bg-navy-900/90 border border-rose-500/25 flex flex-col items-center justify-center text-center shadow-xs">
-                <span className="text-[9px] font-extrabold uppercase tracking-wider text-rose-600 dark:text-rose-400">Hard</span>
-                <span className="text-sm sm:text-base font-extrabold text-slate-800 dark:text-slate-200 mt-0.5">
-                  {state.hard_solved != null ? state.hard_solved : '0'}
-                </span>
-              </div>
-            </div>
-
-            {state.ranking != null && (
-              <div className="text-right text-[10px] font-semibold text-slate-500 dark:text-slate-400 pr-1">
-                Global LeetCode Rank: #{state.ranking.toLocaleString()}
+          <div className="px-3.5 pb-3.5 sm:px-4 sm:pb-4 space-y-3 pt-2.5 border-t border-slate-100 dark:border-navy-800/80 animate-slide-down-fade">
+            {/* Mobile Contest Rating Row (when xs hidden above) */}
+            {state.contest_rating != null && (
+              <div className="flex xs:hidden sm:hidden items-center justify-between text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                <span className="text-[10px] uppercase tracking-wider text-slate-400 font-extrabold">Problem Breakdown</span>
+                <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800/60 text-[11px] font-bold text-amber-800 dark:text-amber-300">
+                  <Trophy className="w-3 h-3 text-amber-500 shrink-0" />
+                  <span>Rating</span>
+                  <span className="font-mono font-black">{Math.round(state.contest_rating)}</span>
+                </div>
               </div>
             )}
+
+            {/* 4-Column Bento Metric Grid */}
+            <div className="grid grid-cols-4 gap-2 sm:gap-2.5">
+              <div className="py-2.5 px-1.5 sm:px-2 rounded-xl bg-gradient-to-br from-emerald-600 to-teal-600 text-white flex flex-col items-center justify-center text-center shadow-md shadow-emerald-600/20">
+                <span className="text-[9px] font-extrabold uppercase tracking-wider text-emerald-100">Total</span>
+                <span className="text-lg sm:text-xl font-black mt-0.5 tabular-nums leading-tight">
+                  {total}
+                </span>
+                <span className="text-[8px] font-bold uppercase tracking-widest text-emerald-100/80 mt-0.5">Solved</span>
+              </div>
+
+              <div className="py-2.5 px-1.5 sm:px-2 rounded-xl bg-slate-50/80 dark:bg-navy-900/70 border border-slate-200/80 dark:border-navy-800 flex flex-col items-center justify-center text-center">
+                <span className="w-5 h-0.5 rounded-full bg-emerald-500 mb-1.5" />
+                <span className="text-[9px] font-extrabold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Easy</span>
+                <span className="text-sm sm:text-lg font-black text-slate-900 dark:text-white mt-0.5 tabular-nums leading-tight">
+                  {easy}
+                </span>
+                <span className="text-[9px] font-bold text-slate-400 dark:text-slate-500 mt-0.5 tabular-nums">
+                  {Math.round(easyPct)}%
+                </span>
+              </div>
+
+              <div className="py-2.5 px-1.5 sm:px-2 rounded-xl bg-slate-50/80 dark:bg-navy-900/70 border border-slate-200/80 dark:border-navy-800 flex flex-col items-center justify-center text-center">
+                <span className="w-5 h-0.5 rounded-full bg-amber-500 mb-1.5" />
+                <span className="text-[9px] font-extrabold uppercase tracking-wider text-amber-600 dark:text-amber-400">Medium</span>
+                <span className="text-sm sm:text-lg font-black text-slate-900 dark:text-white mt-0.5 tabular-nums leading-tight">
+                  {medium}
+                </span>
+                <span className="text-[9px] font-bold text-slate-400 dark:text-slate-500 mt-0.5 tabular-nums">
+                  {Math.round(mediumPct)}%
+                </span>
+              </div>
+
+              <div className="py-2.5 px-1.5 sm:px-2 rounded-xl bg-slate-50/80 dark:bg-navy-900/70 border border-slate-200/80 dark:border-navy-800 flex flex-col items-center justify-center text-center">
+                <span className="w-5 h-0.5 rounded-full bg-rose-500 mb-1.5" />
+                <span className="text-[9px] font-extrabold uppercase tracking-wider text-rose-600 dark:text-rose-400">Hard</span>
+                <span className="text-sm sm:text-lg font-black text-slate-900 dark:text-white mt-0.5 tabular-nums leading-tight">
+                  {hard}
+                </span>
+                <span className="text-[9px] font-bold text-slate-400 dark:text-slate-500 mt-0.5 tabular-nums">
+                  {Math.round(hardPct)}%
+                </span>
+              </div>
+            </div>
+
+            {/* Segmented Difficulty Distribution Bar + Global Rank Footer */}
+            <div className="space-y-1.5 pt-0.5">
+              <div className="flex h-1.5 w-full gap-1">
+                {easy > 0 && (
+                  <div style={{ width: `${easyPct}%` }} className="h-full rounded-full bg-emerald-500 transition-all duration-500" />
+                )}
+                {medium > 0 && (
+                  <div style={{ width: `${mediumPct}%` }} className="h-full rounded-full bg-amber-500 transition-all duration-500" />
+                )}
+                {hard > 0 && (
+                  <div style={{ width: `${hardPct}%` }} className="h-full rounded-full bg-rose-500 transition-all duration-500" />
+                )}
+              </div>
+
+              {state.ranking != null && (
+                <div className="flex items-center justify-between text-[10px] font-bold text-slate-500 dark:text-slate-400 px-0.5">
+                  <span className="inline-flex items-center gap-1">
+                    <Globe className="w-3 h-3 text-slate-400" />
+                    Global LeetCode Rank
+                  </span>
+                  <span className="font-mono font-black text-slate-700 dark:text-slate-200">
+                    #{state.ranking.toLocaleString()}
+                  </span>
+                </div>
+              )}
+            </div>
           </div>
         )}
       </div>
@@ -1265,32 +1321,38 @@ export const StudentEditOverlay: React.FC<StudentEditOverlayProps> = ({
                 />
               </div>
               <div className="space-y-2 pt-1.5">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <label className="text-xs font-bold text-slate-700 dark:text-slate-200">LeetCode Profile URL</label>
                   <button
                     type="button"
                     onClick={() => executeValidation(leetcodeUrl || username)}
                     disabled={lcValidation.status === 'validating'}
-                    className="px-2.5 py-1 text-[11px] font-bold rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-600 dark:text-amber-400 border border-amber-500/30 transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50 active:scale-95 shadow-xs"
+                    className="px-3 py-1.5 text-[11px] font-black rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white shadow-sm shadow-amber-500/25 transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50 active:scale-95"
                     title="Live fetch profile stats from LeetCode"
                   >
                     {lcValidation.status === 'validating' ? (
                       <>
-                        <Loader2 className="w-3 h-3 animate-spin text-amber-500" />
+                        <Loader2 className="w-3.5 h-3.5 animate-spin text-white" />
                         <span>Verifying...</span>
                       </>
                     ) : (
-                      <span>Verify & Fetch Live</span>
+                      <>
+                        <ShieldCheck className="w-3.5 h-3.5 text-white" />
+                        <span>Verify &amp; Fetch Live</span>
+                      </>
                     )}
                   </button>
                 </div>
-                <input
-                  type="text"
-                  value={leetcodeUrl}
-                  onChange={(e) => handleUrlChange(e.target.value)}
-                  placeholder="https://leetcode.com/u/username/"
-                  className="w-full max-w-full box-border h-11 sm:h-10 px-3.5 text-sm sm:text-xs bg-white dark:bg-navy-950 border border-slate-200 dark:border-navy-700 rounded-xl sm:rounded-2xl text-slate-900 dark:text-white font-bold outline-none focus:ring-2 focus:ring-amber-500 shadow-xs font-mono"
-                />
+                <div className="relative flex items-center">
+                  <Globe className="w-4 h-4 text-amber-500/80 absolute left-3.5 pointer-events-none" />
+                  <input
+                    type="text"
+                    value={leetcodeUrl}
+                    onChange={(e) => handleUrlChange(e.target.value)}
+                    placeholder="https://leetcode.com/u/username/"
+                    className="w-full max-w-full box-border h-11 sm:h-10 pl-10 pr-3.5 text-sm sm:text-xs bg-white dark:bg-navy-950 border border-slate-200 dark:border-navy-700 rounded-xl sm:rounded-2xl text-slate-900 dark:text-white font-bold outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 shadow-xs font-mono transition-all"
+                  />
+                </div>
                 <LcValidationChip
                   state={lcValidation}
                   currentUrl={leetcodeUrl}

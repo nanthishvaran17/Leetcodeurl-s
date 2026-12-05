@@ -1242,10 +1242,12 @@ async def ultra_fast_memory_cache_middleware(request, call_next):
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception):
     logger.error(f"Unhandled Exception on {request.url.path}: {str(exc)}", exc_info=True)
-    return JSONResponse(
+    response = JSONResponse(
         status_code=500,
         content={"detail": "An internal server error occurred. Please try again later."}
     )
+    _add_cors_headers_to_response(request, response.headers)
+    return response
 
 from backend.csrf_middleware import global_csrf_middleware
 

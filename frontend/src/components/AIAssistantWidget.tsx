@@ -41,6 +41,7 @@ import {
 import api from '../services/api';
 import { getApiUrl } from '../config/apiConfig';
 import { downloadManager } from '../services/download/downloadManager';
+import { SwipeHandle } from './SwipeHandle';
 
 // --- Interfaces ---
 
@@ -523,6 +524,7 @@ export const AIAssistantWidget: React.FC<AIAssistantWidgetProps> = ({
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const messagesContainerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const drawerRef = useRef<HTMLDivElement>(null);
 
   const handleTextareaChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     setInput(e.target.value);
@@ -612,7 +614,11 @@ export const AIAssistantWidget: React.FC<AIAssistantWidgetProps> = ({
       scrollToBottom('instant');
       fetchTelemetry();
       fetchProactiveBrief();
-      setTimeout(() => inputRef.current?.focus(), 120);
+      setTimeout(() => {
+        if (typeof window !== 'undefined' && window.innerWidth >= 640) {
+          inputRef.current?.focus();
+        }
+      }, 120);
     }
   }, [isOpen]);
 
@@ -919,25 +925,51 @@ export const AIAssistantWidget: React.FC<AIAssistantWidgetProps> = ({
   const handleClearChat = handleNewChat;
 
   return (
-    <div className="ai-floating-widget fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] sm:bottom-[calc(1.25rem+env(safe-area-inset-bottom,0px))] right-2 sm:right-6 left-2 sm:left-auto z-[90000] font-sans pointer-events-auto">
+    <div className={`ai-floating-widget fixed z-[100000] font-sans ${isOpen ? 'inset-0 sm:inset-auto sm:bottom-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:right-6 flex items-end sm:block pointer-events-auto' : 'pointer-events-none'}`}>
 
-      {/* Chat Window */}
+      {/* Mobile Bottom-Sheet Backdrop */}
       <AnimatePresence>
         {isOpen && (
           <motion.div
-            initial={{ opacity: 0, scale: 0.95, y: 24 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: 24 }}
-            transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            onClick={handleCloseWidget}
+            className="sm:hidden fixed inset-0 bg-slate-950/65 backdrop-blur-xs"
+            aria-hidden="true"
+          />
+        )}
+      </AnimatePresence>
+
+      {/* Chat Window (Mobile Swipe Bottom-Sheet Drawer / Desktop Floating Card) */}
+      <AnimatePresence>
+        {isOpen && (
+          <motion.div
+            ref={drawerRef}
+            data-bottom-sheet="true"
+            initial={{ opacity: 0, y: 40 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 40 }}
+            transition={{ type: 'spring', stiffness: 360, damping: 32 }}
             role="dialog" aria-label="NEC AI Assistant"
-            className={`ai-assistant-dialog bg-white dark:bg-navy-950 rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-navy-800 shadow-2xl flex flex-col overflow-hidden text-slate-900 dark:text-slate-100 transition-all duration-300 ${isExpanded
-                ? 'w-full sm:w-[840px] max-w-[calc(100vw-1rem)] h-[calc(100dvh-6rem)] sm:h-[800px] max-h-[calc(100dvh-3.5rem)]'
-                : 'w-full sm:w-[440px] h-[calc(100dvh-6.25rem)] sm:h-[620px] max-h-[640px]'
+            className={`ai-assistant-dialog relative z-10 bg-white dark:bg-navy-950 rounded-t-[28px] rounded-b-none sm:rounded-3xl border border-slate-200 dark:border-navy-800 shadow-2xl flex flex-col overflow-hidden text-slate-900 dark:text-slate-100 transition-all duration-300 ${isExpanded
+                ? 'w-full sm:w-[840px] max-w-full sm:max-w-[calc(100vw-2rem)] h-[90dvh] sm:h-[800px] max-h-[94dvh] sm:max-h-[calc(100dvh-3.5rem)]'
+                : 'w-full sm:w-[440px] h-[86dvh] sm:h-[620px] max-h-[92dvh] sm:max-h-[640px]'
               }`}
           >
 
+            {/* Mobile Swipe-Down Handle */}
+            <SwipeHandle
+              onClose={handleCloseWidget}
+              targetRef={drawerRef}
+              className="sm:hidden bg-gradient-to-r from-brand-600 to-brand-700 pt-2.5 pb-1 shrink-0"
+              pillClassName="bg-white/45 hover:bg-white/70 w-12 h-1.5"
+              label="Swipe down to close AI Copilot"
+            />
+
             {/* HEADER */}
-            <div className="px-3.5 py-2.5 bg-gradient-to-r from-brand-600 to-brand-700 text-white flex items-center justify-between shrink-0 shadow-sm">
+            <div className="px-3.5 pt-1.5 pb-2.5 sm:py-2.5 bg-gradient-to-r from-brand-600 to-brand-700 text-white flex items-center justify-between shrink-0 shadow-sm">
               <div className="flex items-center gap-2.5 min-w-0">
                 <div className="w-8 h-8 rounded-xl bg-white/20 border border-white/30 flex items-center justify-center shrink-0 shadow-inner">
                   <Bot className="w-4 h-4 text-amber-300" />
@@ -1152,9 +1184,6 @@ export const AIAssistantWidget: React.FC<AIAssistantWidgetProps> = ({
                               <div className={`flex items-center gap-1.5 px-1 text-[10px] font-mono text-slate-400 ${msg.sender === 'user' ? 'flex-row-reverse' : ''}`}>
                                 {msg.sender === 'ai' && <span className="font-bold text-brand-600 dark:text-brand-400 text-[10px]">NEC AI</span>}
                                 <span>{msg.timestamp}</span>
-                                {msg.source && msg.sender === 'ai' && (
-                                  <><span className="text-slate-300 dark:text-slate-700">·</span><span className="truncate max-w-[100px]">{msg.source}</span></>
-                                )}
                                 {msg.dataStatus && msg.sender === 'ai' && (
                                   <span className={`px-1.5 py-px rounded text-[9px] font-mono font-bold border ${msg.dataStatus === 'VERIFIED'
                                       ? 'bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800'
@@ -1334,7 +1363,7 @@ export const AIAssistantWidget: React.FC<AIAssistantWidgetProps> = ({
             )}
 
             {/* INPUT AREA / COMPOSER */}
-            <div className="px-3 py-2 bg-white dark:bg-navy-950 border-t border-slate-200 dark:border-navy-800 shrink-0 space-y-1">
+            <div className="px-3 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom,0.75rem))] sm:py-2 bg-white dark:bg-navy-950 border-t border-slate-200 dark:border-navy-800 shrink-0 space-y-1">
               <div className={`flex items-end gap-2 px-3 py-1.5 rounded-xl border transition-all duration-150 bg-slate-50 dark:bg-navy-900 ${loading
                   ? 'border-slate-200 dark:border-navy-700 opacity-70'
                   : 'border-slate-200 dark:border-navy-700 focus-within:border-brand-400 dark:focus-within:border-brand-600 focus-within:ring-2 focus-within:ring-brand-500/10'
@@ -1360,7 +1389,7 @@ export const AIAssistantWidget: React.FC<AIAssistantWidgetProps> = ({
                     }
                   }}
                   disabled={loading}
-                  placeholder={activeMode === 'operations' ? 'Ask copilot — audit, email, contest compare…' : 'Ask about contest rankings, student stats…'}
+                  placeholder={activeMode === 'operations' ? 'Ask copilot — audit, email, or contest' : 'Ask about contest rankings or student stats'}
                   aria-label="Ask AI assistant"
                   className="flex-1 bg-transparent border-0 border-none outline-none focus:outline-none focus:ring-0 focus:border-0 shadow-none text-[12.5px] font-medium text-slate-800 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-600 min-w-0 resize-none max-h-28 overflow-y-auto leading-relaxed py-1 chat-input"
                 />

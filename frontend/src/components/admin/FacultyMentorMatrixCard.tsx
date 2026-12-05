@@ -267,14 +267,14 @@ export const FacultyMentorMatrixCard: React.FC<FacultyMentorMatrixCardProps> = (
                     : 'border-slate-200/80 dark:border-white/10 hover:border-slate-300'
                   }`}
               >
-                {/* Header: Avatar, Name, Email, Dept Badge */}
-                <div className="flex items-center justify-between gap-2.5">
-                  <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                    <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500/20 to-brand-500/20 text-indigo-600 dark:text-indigo-400 font-black flex items-center justify-center text-sm border border-indigo-400/30 shadow-xs shrink-0">
-                      {initial}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <h4 className="font-extrabold text-xs sm:text-sm text-slate-900 dark:text-white leading-snug flex flex-wrap items-center gap-1.5">
+                {/* Header: Avatar, Name, Badges, Username, Email */}
+                <div className="flex items-start gap-2.5">
+                  <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500/20 to-brand-500/20 text-indigo-600 dark:text-indigo-400 font-black flex items-center justify-center text-sm border border-indigo-400/30 shadow-xs shrink-0">
+                    {initial}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-2">
+                      <h4 className="font-extrabold text-xs sm:text-sm text-slate-900 dark:text-white leading-snug flex flex-wrap items-center gap-1.5 min-w-0">
                         <span className="break-words">{s.full_name || s.username}</span>
                         {isSelected && (
                           <span className="px-1.5 py-0.2 rounded-full bg-emerald-500 text-white text-[9px] font-black uppercase shrink-0">
@@ -282,27 +282,28 @@ export const FacultyMentorMatrixCard: React.FC<FacultyMentorMatrixCardProps> = (
                           </span>
                         )}
                       </h4>
-                      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-slate-800 dark:text-slate-200 font-mono font-semibold mt-0.5">
-                        {s.full_name && s.full_name !== s.username && (
-                          <>
-                            <span className="text-indigo-700 dark:text-indigo-300 font-semibold break-all">@{s.username}</span>
-                            <span className="text-slate-500 dark:text-slate-500">•</span>
-                          </>
+                      <div className="flex items-center gap-1 shrink-0">
+                        {roleBadge && (
+                          <span className={`px-1.5 py-0.5 rounded-lg font-mono text-[9px] font-extrabold border ${roleBadge.color}`}>
+                            {roleBadge.label}
+                          </span>
                         )}
-                        <span className="break-all text-slate-800 dark:text-slate-200">{s.email}</span>
+                        <span className={`px-2 py-0.5 rounded-lg font-mono text-[10px] font-extrabold border ${deptBadge}`}>
+                          {deptCode}
+                        </span>
                       </div>
                     </div>
-                  </div>
 
-                  <div className="flex items-center gap-1 shrink-0">
-                    {roleBadge && (
-                      <span className={`px-1.5 py-0.5 rounded-lg font-mono text-[9px] font-extrabold border ${roleBadge.color}`}>
-                        {roleBadge.label}
-                      </span>
+                    {s.full_name && s.full_name !== s.username && (
+                      <p className="text-[11px] text-indigo-700 dark:text-indigo-300 font-mono font-semibold whitespace-nowrap truncate mt-0.5" title={`@${s.username}`}>
+                        @{s.username}
+                      </p>
                     )}
-                    <span className={`px-2 py-0.5 rounded-lg font-mono text-[10px] font-extrabold border ${deptBadge}`}>
-                      {deptCode}
-                    </span>
+                    {s.email && (
+                      <p className="text-[11px] text-slate-800 dark:text-slate-200 font-sans font-semibold whitespace-nowrap truncate mt-0.5" title={s.email}>
+                        {s.email}
+                      </p>
+                    )}
                   </div>
                 </div>
 
@@ -493,14 +494,17 @@ export const FacultyMentorMatrixCard: React.FC<FacultyMentorMatrixCardProps> = (
                               </span>
                             )}
                           </div>
-                          <div className="text-[11px] text-slate-700 dark:text-slate-200 font-medium flex flex-wrap items-center gap-x-1.5 gap-y-0.5 leading-tight mt-0.5">
+                          <div className="mt-0.5 space-y-0.5 leading-tight min-w-0">
                             {s.full_name && s.full_name !== s.username && (
-                              <>
-                                <span className="font-mono text-indigo-700 dark:text-indigo-300 font-semibold break-all">@{s.username}</span>
-                                <span className="text-slate-400 dark:text-slate-600">•</span>
-                              </>
+                              <div className="text-[11px] font-mono text-indigo-700 dark:text-indigo-300 font-semibold whitespace-nowrap truncate" title={`@${s.username}`}>
+                                @{s.username}
+                              </div>
                             )}
-                            <span className="break-all text-slate-800 dark:text-slate-200">{s.email}</span>
+                            {s.email && (
+                              <div className="text-[11px] text-slate-800 dark:text-slate-200 font-medium whitespace-nowrap truncate" title={s.email}>
+                                {s.email}
+                              </div>
+                            )}
                           </div>
                         </div>
                       </div>
@@ -833,7 +837,7 @@ export const FacultyMentorMatrixCard: React.FC<FacultyMentorMatrixCardProps> = (
                                   {deptCode}
                                 </span>
                               </div>
-                              <div className="text-[11px] text-slate-800 dark:text-slate-200 font-mono font-semibold break-all">
+                              <div className="text-[11px] text-slate-800 dark:text-slate-200 font-sans font-semibold whitespace-nowrap truncate" title={s.email}>
                                 {s.email}
                               </div>
                             </div>

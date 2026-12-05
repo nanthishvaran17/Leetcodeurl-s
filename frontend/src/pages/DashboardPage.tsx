@@ -12,6 +12,7 @@ const FailedSyncModal = React.lazy(() => import('../components/FailedSyncModal')
 import api, { triggerSingleStudentSync, clearApiCache } from '../services/api';
 import { useNotification } from '../context/NotificationContext';
 import { useAuth } from '../context/AuthContext';
+import { useTheme, getHeroBannerPreset } from '../context/ThemeContext';
 import { AnimatedWelcomeHeading } from '../components/AnimatedWelcomeHeading';
 import { useGlobalData } from '../context/GlobalDataContext';
 import { triggerDownload } from '../utils/mobileDownload';
@@ -46,6 +47,8 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
 }) => {
   const { notify, confirmAction } = useNotification();
   const { user } = useAuth();
+  const { heroTheme, heroCustomColor, heroCustomTextColor } = useTheme();
+  const heroPreset = getHeroBannerPreset(heroTheme, heroCustomColor, heroCustomTextColor);
   const { loading: contextLoading, refreshAllData } = useGlobalData();
 
   const { data: summary } = useSummaryQuery();
@@ -326,19 +329,57 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
   const isOffline = typeof navigator !== 'undefined' && !navigator.onLine;
 
   const getLiveStatusBadge = () => {
+    const darkSurface = heroPreset.isDark;
     if (isSyncing) {
-      return { label: 'SYNCING...', color: 'bg-amber-500/20 text-amber-300 border-amber-500/30 animate-pulse', dot: 'bg-amber-400 animate-ping' };
+      return {
+        label: 'Syncing Roster…',
+        color: darkSurface
+          ? 'bg-amber-500/15 text-amber-300 border-amber-400/30'
+          : 'bg-amber-50 text-amber-700 border-amber-200/90',
+        dot: darkSurface ? 'bg-amber-400 animate-ping' : 'bg-amber-500 animate-ping',
+      };
     }
     if (isOffline) {
-      return { label: 'OFFLINE', color: 'bg-rose-500/20 text-rose-300 border-rose-500/30', dot: 'bg-rose-400' };
+      return {
+        label: 'Offline Mode',
+        color: darkSurface
+          ? 'bg-rose-500/15 text-rose-300 border-rose-400/30'
+          : 'bg-rose-50 text-rose-700 border-rose-200/90',
+        dot: darkSurface ? 'bg-rose-400' : 'bg-rose-500',
+      };
     }
     if (relativeTimeStr !== 'Pending initial fetch') {
-      return { label: `LIVE • ${relativeTimeStr}`, color: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30', dot: 'bg-emerald-400' };
+      return {
+        label: `Live • ${relativeTimeStr}`,
+        color: darkSurface
+          ? 'bg-emerald-500/15 text-emerald-300 border-emerald-400/30 hover:bg-emerald-500/20'
+          : 'bg-emerald-50 text-emerald-700 border-emerald-200/90 hover:bg-emerald-100/70',
+        dot: darkSurface ? 'bg-emerald-400' : 'bg-emerald-500',
+      };
     }
-    return { label: 'NO DATA', color: 'bg-slate-500/20 text-slate-300 border-slate-500/30', dot: 'bg-slate-400' };
+    return {
+      label: 'Awaiting Sync',
+      color: darkSurface
+        ? 'bg-white/[0.06] text-slate-300 border-white/[0.12]'
+        : 'bg-slate-100 text-slate-600 border-slate-200/90',
+      dot: 'bg-slate-400',
+    };
   };
 
   const liveStatus = getLiveStatusBadge();
+
+  const isMentorRole = ['staff', 'faculty', 'professor', 'faculty mentor', 'staff mentor', 'faculty_mentor', 'staff_mentor'].includes(roleClean);
+
+  const formatRoleLabel = (role?: string | null): string => {
+    const r = (role || '').trim().toLowerCase();
+    if (!r) return '';
+    if (r === 'admin' || r === 'administrator') return 'Administrator';
+    if (r === 'super_admin' || r === 'super admin') return 'Super Admin';
+    if (r === 'principal') return 'Principal';
+    if (r === 'hod') return 'Head of Department';
+    if (r === 'staff' || r === 'faculty' || r === 'faculty_mentor' || r === 'staff_mentor') return 'Faculty Mentor';
+    return r.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+  };
 
   const handleStartSync = async () => {
     setSyncStarting(true);
@@ -572,135 +613,165 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
   return (
     <div className="space-y-5 sm:space-y-6 pt-0 pb-32 sm:pb-28 md:pb-8 animate-page-enter w-full">
       
-      {/* 1. INSTITUTIONAL PERFORMANCE OVERVIEW */}
-      <div className="stagger-1 relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-slate-900/95 to-indigo-950/90 text-white p-4 sm:p-7 lg:p-8 shadow-2xl border border-slate-700/80 dark:border-brand-500/30">
-        
-        {/* Subtle decorative background glow */}
-        <div className="absolute -top-24 -left-24 w-72 h-72 bg-brand-500/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-24 -right-24 w-72 h-72 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
+      {/* 1. INSTITUTIONAL COMMAND HEADER — Precision Executive Architecture */}
+      <section
+        aria-label="Institutional workspace overview"
+        style={heroPreset.containerStyle}
+        className={`stagger-1 relative overflow-hidden rounded-2xl sm:rounded-3xl p-5 sm:p-7 lg:p-8 transition-colors duration-300 ${heroPreset.containerClass}`}
+      >
+        {/* Subtle architectural dot matrix + layered atmospheric blooms */}
+        <div className={`absolute inset-0 ${heroPreset.dotPatternClass} [background-size:20px_20px] [mask-image:radial-gradient(ellipse_at_top_right,black_15%,transparent_75%)] pointer-events-none`} />
+        <div className={`absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent ${heroPreset.topHairlineClass} to-transparent pointer-events-none`} />
+        <div className={`absolute -top-24 -right-20 w-80 h-80 rounded-full ${heroPreset.glowPrimaryClass} blur-3xl pointer-events-none`} />
+        <div className={`absolute -bottom-24 -left-16 w-72 h-72 rounded-full ${heroPreset.glowSecondaryClass} blur-3xl pointer-events-none`} />
 
-        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6 lg:gap-8">
-          {/* Left: Title, Avatar & Description */}
-          <div className="space-y-4 min-w-0 flex-1 max-w-full">
+        <div className="relative z-10 flex flex-col xl:flex-row xl:items-center justify-between gap-5 xl:gap-8">
+          {/* Left: Telemetry Strip, Executive Greeting & Concise Scope */}
+          <div className="space-y-3 min-w-0 flex-1 max-w-full">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setShowSyncHistory(true)}
+                title="View live synchronization history"
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border backdrop-blur-sm shadow-2xs transition-colors cursor-pointer ${liveStatus.color}`}
+              >
+                <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${liveStatus.dot}`} />
+                <span>{liveStatus.label}</span>
+              </button>
+
+              {!loading && !studentsError && (() => {
+                const deptCount = summary?.scope?.total_departments ?? departments.length;
+                return (
+                  <span
+                    style={heroPreset.scopePillStyle}
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium backdrop-blur-sm border shadow-2xs tabular-nums ${heroPreset.scopePillClass}`}
+                  >
+                    <span>{(canonicalTotal ?? totalStudents).toLocaleString()} Students</span>
+                    {deptCount > 0 && (
+                      <>
+                        <span className={heroPreset.scopeDividerClass}>•</span>
+                        <span>{deptCount} {deptCount === 1 ? 'Department' : 'Departments'}</span>
+                      </>
+                    )}
+                  </span>
+                );
+              })()}
+            </div>
 
             <AnimatedWelcomeHeading
-              className="font-display font-black tracking-tight text-white uppercase drop-shadow-sm max-w-full"
-              nameClassName="text-brand-400 font-extrabold"
+              variant="executive"
+              tone={heroPreset.isDark ? 'dark' : 'light'}
+              eyebrowStyle={heroPreset.eyebrowStyle}
+              titleStyle={heroPreset.titleStyle}
+              prefix="Welcome back"
+              className="max-w-full"
+              badge={
+                user?.role ? (
+                  <span
+                    style={heroPreset.roleBadgeStyle}
+                    className={`inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-semibold border shadow-2xs ${heroPreset.roleBadgeClass}`}
+                  >
+                    {formatRoleLabel(user.role)}
+                  </span>
+                ) : null
+              }
             />
 
-            {!(['staff', 'faculty', 'professor', 'faculty mentor', 'staff mentor', 'faculty_mentor', 'staff_mentor'].includes((user?.role || '').trim().toLowerCase())) && (
-              <p className="text-slate-300 text-xs sm:text-sm font-semibold">Manage your institutional intelligence workspace.</p>
-            )}
-
-            <p className="text-xs sm:text-sm text-slate-300/90 font-medium tracking-wide leading-relaxed max-w-2xl">
-              {['faculty', 'staff', 'professor', 'faculty mentor', 'staff mentor', 'faculty_mentor', 'staff_mentor'].includes((user?.role || '').trim().toLowerCase()) 
-                ? 'Your exclusive mentorship cohort — live sync, contest verification, and analytics.'
+            <p
+              style={heroPreset.descStyle}
+              className={`text-xs sm:text-sm font-normal leading-relaxed max-w-2xl ${heroPreset.descClass}`}
+            >
+              {isMentorRole
+                ? 'Monitor your assigned mentorship cohort — live problem tracking, contest verification, and analytics.'
                 : loading
-                  ? 'Loading institutional data...'
+                  ? 'Loading institutional telemetry and student workspace…'
                   : studentsError
-                    ? 'Unable to load student data. Please retry.'
-                    : `${canonicalTotal !== null ? canonicalTotal.toLocaleString() : totalStudents.toLocaleString()} enrolled students across all departments • Live sync, contest verification, & automated reporting.`}
+                    ? 'Unable to load student roster data. Use Retry Roster or Fetch Live Data to reconnect.'
+                    : 'Institutional coding intelligence — live LeetCode telemetry, Sunday contest verification, and automated reporting.'}
             </p>
           </div>
 
-          {/* Right: Action Buttons — 2×2 grid on mobile, flex row on ≥640px */}
-          <div className="w-full lg:w-auto shrink-0 pt-1 lg:pt-0">
+          {/* Right: Clean Architectural Action Toolbar */}
+          <div className="w-full xl:w-auto shrink-0 pt-1 xl:pt-0">
             {studentsError && (
-              <div className="mb-2">
+              <div className="mb-2.5">
                 <button
                   onClick={() => refetchStudents()}
-                  className="w-full sm:w-auto min-h-[46px] px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-lg flex items-center justify-center space-x-2 transition-all cursor-pointer focus:ring-2 focus:ring-rose-500 focus:outline-none"
+                  className="w-full sm:w-auto h-10 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-xs shadow-sm flex items-center justify-center gap-2 transition-all cursor-pointer focus:ring-2 focus:ring-rose-500 focus:outline-none"
                   aria-label="Retry loading student roster data"
                   title="Retry loading student roster data"
                 >
-                  <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                  <RefreshCw className="w-3.5 h-3.5" />
                   <span>Retry Roster</span>
                 </button>
               </div>
             )}
-            <div className="grid w-full grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5 items-center">
+
+            <div className="flex flex-col sm:flex-row sm:flex-wrap xl:flex-nowrap items-stretch sm:items-center gap-2">
               {/* Primary CTA: Fetch Live Data */}
               <button
                 onClick={handleStartSync}
                 disabled={isSyncing}
-                className="relative min-w-0 w-full overflow-hidden min-h-[42px] sm:min-h-[46px] px-2.5 sm:px-3.5 py-2 sm:py-2.5 rounded-xl sm:rounded-2xl bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 text-white font-black text-[11px] sm:text-xs shadow-[0_4px_20px_rgba(79,70,229,0.35)] hover:shadow-[0_6px_26px_rgba(79,70,229,0.5)] border border-indigo-300/40 hover:border-white/50 flex items-center justify-center space-x-1.5 sm:space-x-2 transition-all cursor-pointer disabled:opacity-50 touch-manipulation active:scale-95 group"
+                style={heroPreset.primaryBtnStyle}
+                className={`h-10 sm:h-[42px] px-4 rounded-xl font-semibold text-xs sm:text-[13px] flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50 touch-manipulation active:scale-[0.98] whitespace-nowrap group ${heroPreset.primaryBtnClass}`}
                 aria-label="Fetch live LeetCode statistics"
                 title="Synchronize live profile statistics for all students"
               >
-                <div className="w-5 h-5 rounded-lg bg-white/20 flex items-center justify-center shrink-0">
-                  <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin text-white' : 'text-white group-hover:rotate-180 transition-transform duration-500'}`} />
-                </div>
-                <span className="truncate tracking-wide font-black">{isSyncing ? 'Syncing...' : 'Fetch Live Data'}</span>
+                <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${isSyncing ? 'animate-spin' : 'group-hover:rotate-180 transition-transform duration-500'}`} />
+                <span>{isSyncing ? 'Syncing…' : 'Fetch Live Data'}</span>
               </button>
 
-              {/* Secondary CTA 1: Import Roster */}
-              <button
-                onClick={onOpenImport}
-                className="relative min-w-0 w-full overflow-hidden min-h-[42px] sm:min-h-[46px] px-2.5 sm:px-3.5 py-2 sm:py-2.5 rounded-xl sm:rounded-2xl bg-white/10 hover:bg-white/[0.16] backdrop-blur-md text-white font-black text-[11px] sm:text-xs shadow-sm hover:shadow-[0_4px_16px_rgba(56,189,248,0.25)] border border-white/20 hover:border-sky-400/50 flex items-center justify-center space-x-1.5 sm:space-x-2 transition-all cursor-pointer touch-manipulation active:scale-95 group"
-                aria-label="Import student roster from Excel"
-                title="Upload Excel roster (.xlsx) to parse, validate, and update student profiles"
-              >
-                <div className="w-5 h-5 rounded-lg bg-sky-500/20 border border-sky-400/30 flex items-center justify-center shrink-0 group-hover:bg-sky-500/30 transition-colors">
-                  <Plus className="w-3.5 h-3.5 text-sky-300 group-hover:scale-125 group-hover:rotate-90 transition-transform duration-200" />
-                </div>
-                <span className="truncate tracking-wide font-black">Import Roster</span>
-              </button>
+              {/* Secondary Utility Controls */}
+              <div className="grid grid-cols-2 sm:flex items-center gap-2">
+                <button
+                  onClick={onOpenImport}
+                  style={heroPreset.secondaryBtnStyle}
+                  className={`h-9 sm:h-[42px] px-3.5 rounded-xl backdrop-blur-md font-semibold text-xs sm:text-[13px] border flex items-center justify-center gap-1.5 transition-all cursor-pointer touch-manipulation active:scale-[0.98] whitespace-nowrap group ${heroPreset.secondaryBtnClass}`}
+                  aria-label="Import student roster from Excel"
+                  title="Upload Excel roster (.xlsx) to parse, validate, and update student profiles"
+                >
+                  <Plus className={`w-3.5 h-3.5 shrink-0 group-hover:rotate-90 transition-transform duration-200 ${heroPreset.importIconClass}`} />
+                  <span>Import Roster</span>
+                </button>
 
-              {/* Secondary CTA 2: Export Excel */}
-              <button
-                onClick={handleExportExcel}
-                disabled={isExportingExcel}
-                className="relative min-w-0 w-full overflow-hidden min-h-[42px] sm:min-h-[46px] px-2.5 sm:px-3.5 py-2 sm:py-2.5 rounded-xl sm:rounded-2xl bg-white/10 hover:bg-white/[0.16] backdrop-blur-md text-white font-black text-[11px] sm:text-xs shadow-sm hover:shadow-[0_4px_16px_rgba(52,211,153,0.25)] border border-white/20 hover:border-emerald-400/50 flex items-center justify-center space-x-1.5 sm:space-x-2 transition-all cursor-pointer disabled:opacity-70 touch-manipulation active:scale-95 group"
-                aria-label="Export raw student roster to Excel"
-                title="Export current active student roster & raw LeetCode statistics to Excel workbook (.xlsx)"
-              >
-                {isExportingExcel ? (
-                  <>
-                    <RefreshCw className="w-3.5 h-3.5 text-emerald-400 animate-spin shrink-0" />
-                    <span className="truncate tracking-wide font-black text-white">Exporting...</span>
-                  </>
-                ) : (
-                  <>
-                    <div className="w-5 h-5 rounded-lg bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center shrink-0 group-hover:bg-emerald-500/30 transition-colors">
-                      <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-400 group-hover:scale-110 transition-transform duration-150" />
-                    </div>
-                    <span className="truncate tracking-wide font-black text-white">Export Excel</span>
-                    <span className="px-1.5 py-0.5 rounded-md bg-emerald-500/20 text-[9px] font-mono text-emerald-300 border border-emerald-400/30 font-black uppercase tracking-wider hidden sm:inline-block">
+                <button
+                  onClick={handleExportExcel}
+                  disabled={isExportingExcel}
+                  style={heroPreset.secondaryBtnStyle}
+                  className={`h-9 sm:h-[42px] px-3.5 rounded-xl backdrop-blur-md font-semibold text-xs sm:text-[13px] border flex items-center justify-center gap-1.5 transition-all cursor-pointer disabled:opacity-60 touch-manipulation active:scale-[0.98] whitespace-nowrap ${heroPreset.secondaryBtnClass}`}
+                  aria-label="Export raw student roster to Excel"
+                  title="Export current active student roster & raw LeetCode statistics to Excel workbook (.xlsx)"
+                >
+                  <FileSpreadsheet className={`w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400 shrink-0 ${isExportingExcel ? 'animate-pulse' : ''}`} />
+                  <span>{isExportingExcel ? 'Exporting…' : 'Export Excel'}</span>
+                  {!isExportingExcel && (
+                    <span className={`hidden md:inline-block px-1.5 py-0.5 rounded text-[9.5px] font-mono font-semibold border ${heroPreset.excelTagClass}`}>
                       XLSX
                     </span>
-                  </>
-                )}
-              </button>
+                  )}
+                </button>
 
-              {/* Secondary CTA 3: Weekly Report */}
-              <button
-                onClick={handleGenerateReport}
-                disabled={generatingReport}
-                className="relative min-w-0 w-full overflow-hidden min-h-[42px] sm:min-h-[46px] px-2.5 sm:px-3.5 py-2 sm:py-2.5 rounded-xl sm:rounded-2xl bg-white/10 hover:bg-white/[0.16] backdrop-blur-md text-white font-black text-[11px] sm:text-xs shadow-sm hover:shadow-[0_4px_16px_rgba(251,191,36,0.25)] border border-white/20 hover:border-amber-400/50 flex items-center justify-center space-x-1.5 sm:space-x-2 transition-all cursor-pointer disabled:opacity-70 touch-manipulation active:scale-95 group"
-                aria-label="Generate official weekly institutional report"
-                title="Instant download of pre-generated weekly performance tracker & PDF summary"
-              >
-                {generatingReport ? (
-                  <>
-                    <RefreshCw className="w-3.5 h-3.5 text-amber-400 animate-spin shrink-0" />
-                    <span className="truncate tracking-wide font-black text-white">Rendering...</span>
-                  </>
-                ) : (
-                  <>
-                    <div className="w-5 h-5 rounded-lg bg-amber-500/20 border border-amber-400/30 flex items-center justify-center shrink-0 group-hover:bg-amber-500/30 transition-colors">
-                      <FileText className="w-3.5 h-3.5 text-amber-400 group-hover:scale-110 transition-transform duration-150" />
-                    </div>
-                    <span className="truncate tracking-wide font-black text-white">Weekly Report</span>
-                    <span className="px-1.5 py-0.5 rounded-md bg-amber-500/20 text-[9px] font-mono text-amber-300 border border-amber-400/30 font-black uppercase tracking-wider hidden sm:inline-block">
+                <button
+                  onClick={handleGenerateReport}
+                  disabled={generatingReport}
+                  style={heroPreset.secondaryBtnStyle}
+                  className={`col-span-2 sm:col-span-1 h-9 sm:h-[42px] px-3.5 rounded-xl backdrop-blur-md font-semibold text-xs sm:text-[13px] border flex items-center justify-center gap-1.5 transition-all cursor-pointer disabled:opacity-60 touch-manipulation active:scale-[0.98] whitespace-nowrap ${heroPreset.secondaryBtnClass}`}
+                  aria-label="Generate official weekly institutional report"
+                  title="Instant download of pre-generated weekly performance tracker & PDF summary"
+                >
+                  <FileText className={`w-3.5 h-3.5 text-amber-500 dark:text-amber-400 shrink-0 ${generatingReport ? 'animate-pulse' : ''}`} />
+                  <span>{generatingReport ? 'Rendering…' : 'Weekly Report'}</span>
+                  {!generatingReport && (
+                    <span className={`hidden md:inline-block px-1.5 py-0.5 rounded text-[9.5px] font-mono font-semibold border ${heroPreset.pdfTagClass}`}>
                       PDF
                     </span>
-                  </>
-                )}
-              </button>
+                  )}
+                </button>
+              </div>
             </div>
           </div>
         </div>
-      </div>
+      </section>
 
       {/* 2. EXECUTIVE BENTO KPI METRICS — Ultra-Modern Refined Glass Architecture (2x2 on Mobile, 4 on Desktop) */}
       <div className="stagger-2 grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">

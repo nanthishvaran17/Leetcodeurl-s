@@ -56,36 +56,6 @@ import {
 
   AlertCircle, 
 
-
-
-
-
-
-
-  Flame, 
-
-
-
-
-
-
-
-  Trophy, 
-
-
-
-
-
-
-
-  Calendar, 
-
-
-
-
-
-
-
   Code2, 
 
 
@@ -3250,7 +3220,7 @@ export const ActivityAnalyticsView: React.FC<ActivityAnalyticsProps> = ({
 
 
 
-        <div className="flex items-center gap-1 bg-slate-100 dark:bg-navy-800/80 p-1 rounded-xl self-start sm:self-auto">
+        <div className="flex flex-wrap items-center gap-1 bg-slate-100 dark:bg-navy-800/80 p-1 rounded-xl w-full sm:w-auto justify-between sm:justify-start">
 
 
 
@@ -3290,7 +3260,7 @@ export const ActivityAnalyticsView: React.FC<ActivityAnalyticsProps> = ({
 
 
 
-              className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all ${
+              className={`flex-1 sm:flex-initial px-2.5 sm:px-3 py-1.5 text-xs font-bold rounded-lg transition-all text-center ${
 
 
 
@@ -3314,7 +3284,7 @@ export const ActivityAnalyticsView: React.FC<ActivityAnalyticsProps> = ({
 
 
 
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/50 dark:hover:bg-navy-700/50'
+                  : 'text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-navy-700/50'
 
 
 
@@ -3402,662 +3372,82 @@ export const ActivityAnalyticsView: React.FC<ActivityAnalyticsProps> = ({
 
 
 
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-
-
-
-
-
-
-
-          {/* Card 1: Submissions (Dynamic by period) */}
-
-
-
-
-
-
-
-          <div className="bg-white dark:bg-navy-900 p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-navy-700/60 shadow-sm relative overflow-hidden group hover:border-violet-500/30 transition-all">
-
-
-
-
-
-
-
-            <div className="flex items-center justify-between">
-
-
-
-
-
-
-
-              <span className="text-[11px] font-bold tracking-wider text-slate-500 dark:text-slate-400 uppercase">
-
-
-
-
-
-
-
-                {selectedPeriod === 'all' ? 'Total Submissions' : `Submissions (${activePeriodLabel})`}
-
-
-
-
-
-
-
-              </span>
-
-
-
-
-
-
-
-              <div className="p-2 sm:p-2.5 bg-violet-500/10 text-violet-600 dark:text-violet-400 rounded-xl">
-
-
-
-
-
-
-
-                <Activity className="w-4 h-4 sm:w-5 sm:h-5" />
-
-
-
-
-
-
-
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-3.5">
+          {[
+            {
+              key: 'submissions',
+              label: selectedPeriod === 'all' ? 'Total Submissions' : `Submissions (${activePeriodLabel})`,
+              value: (selectedPeriod === 'all' ? (summary?.total_submissions || 0) : totalPeriodSubs).toLocaleString(),
+              cardClass: 'border-violet-200/70 dark:border-violet-900/50 hover:border-violet-300 dark:hover:border-violet-700/70',
+              labelClass: 'text-violet-600 dark:text-violet-400',
+              sub: (
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center justify-center gap-1 flex-wrap font-medium">
+                  <span>{selectedPeriod === 'all' ? 'All recorded submissions' : `${(summary?.total_submissions || 0).toLocaleString()} all-time`}</span>
+                  <span className="text-slate-300 dark:text-navy-600">&bull;</span>
+                  <span className="text-violet-600 dark:text-violet-400 font-bold">{avgDailySolves}/day avg</span>
+                </p>
+              ),
+            },
+            {
+              key: 'current_streak',
+              label: 'Current Streak',
+              value: summary?.current_streak || 0,
+              unit: 'Days',
+              cardClass: 'border-amber-200/70 dark:border-amber-900/50 hover:border-amber-300 dark:hover:border-amber-700/70',
+              labelClass: 'text-amber-600 dark:text-amber-400',
+              sub: (
+                <p className={`text-[11px] font-semibold ${(summary?.current_streak || 0) > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-400 dark:text-slate-500'}`}>
+                  {(summary?.current_streak || 0) > 0 ? 'Active solving streak' : 'Streak inactive'}
+                </p>
+              ),
+            },
+            {
+              key: 'max_streak',
+              label: 'Max Streak',
+              value: summary?.longest_streak || 0,
+              unit: 'Days',
+              cardClass: 'border-slate-200/90 dark:border-navy-700/80 hover:border-slate-300 dark:hover:border-navy-600',
+              labelClass: 'text-slate-500 dark:text-slate-400',
+              sub: (
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+                  Personal best record
+                </p>
+              ),
+            },
+            {
+              key: 'active_days',
+              label: 'Active Days',
+              value: summary?.total_active_days || 0,
+              unit: 'Days',
+              cardClass: 'border-emerald-200/70 dark:border-emerald-900/50 hover:border-emerald-300 dark:hover:border-emerald-700/70',
+              labelClass: 'text-emerald-600 dark:text-emerald-400',
+              sub: (
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+                  Total active solving days
+                </p>
+              ),
+            },
+          ].map((card) => (
+            <div
+              key={card.key}
+              className={`bg-gradient-to-b from-white to-slate-50/70 dark:from-navy-900 dark:to-navy-950/60 px-3.5 py-4 sm:px-4 sm:py-5 rounded-2xl border shadow-[0_2px_10px_-3px_rgba(15,23,42,0.06)] dark:shadow-none hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 flex flex-col items-center justify-center text-center gap-2 ${card.cardClass}`}
+            >
+              <p className={`text-[10px] sm:text-[11px] font-extrabold uppercase tracking-widest truncate max-w-full ${card.labelClass}`}>
+                {card.label}
+              </p>
+              <div className="flex items-baseline justify-center gap-1 whitespace-nowrap">
+                <span className="text-2xl sm:text-[26px] font-display font-extrabold tracking-tight tabular-nums leading-none text-slate-900 dark:text-white">
+                  {card.value}
+                </span>
+                {card.unit && (
+                  <span className="text-xs sm:text-sm font-semibold text-slate-400 dark:text-slate-500">
+                    {card.unit}
+                  </span>
+                )}
               </div>
-
-
-
-
-
-
-
+              {card.sub}
             </div>
-
-
-
-
-
-
-
-            <div className="mt-2">
-
-
-
-
-
-
-
-              <p className="text-2xl sm:text-3xl font-display font-extrabold text-slate-900 dark:text-white">
-
-
-
-
-
-
-
-                {(selectedPeriod === 'all' ? (summary?.total_submissions || 0) : totalPeriodSubs).toLocaleString()}
-
-
-
-
-
-
-
-              </p>
-
-
-
-
-
-
-
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 flex items-center gap-1 flex-wrap">
-
-
-
-
-
-
-
-                <span>{selectedPeriod === 'all' ? 'All recorded submissions' : `${(summary?.total_submissions || 0).toLocaleString()} all-time`}</span>
-
-
-
-
-
-
-
-                <span className="text-slate-300 dark:text-navy-600">•</span>
-
-
-
-
-
-
-
-                <span className="text-brand-600 dark:text-brand-400 font-semibold">{avgDailySolves}/day avg</span>
-
-
-
-
-
-
-
-              </p>
-
-
-
-
-
-
-
-            </div>
-
-
-
-
-
-
-
-          </div>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-          {/* Card 2: Current Streak (Clean text, no emojis) */}
-
-
-
-
-
-
-
-          <div className="bg-white dark:bg-navy-900 p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-navy-700/60 shadow-sm relative overflow-hidden group hover:border-amber-500/30 transition-all">
-
-
-
-
-
-
-
-            <div className="flex items-center justify-between">
-
-
-
-
-
-
-
-              <span className="text-[11px] font-bold tracking-wider text-slate-500 dark:text-slate-400 uppercase">
-
-
-
-
-
-
-
-                Current Streak
-
-
-
-
-
-
-
-              </span>
-
-
-
-
-
-
-
-              <div className="p-2 sm:p-2.5 bg-amber-500/10 text-amber-500 dark:text-amber-400 rounded-xl">
-
-
-
-
-
-
-
-                <Flame className="w-4 h-4 sm:w-5 sm:h-5" />
-
-
-
-
-
-
-
-              </div>
-
-
-
-
-
-
-
-            </div>
-
-
-
-
-
-
-
-            <div className="mt-2">
-
-
-
-
-
-
-
-              <p className="text-2xl sm:text-3xl font-display font-extrabold text-slate-900 dark:text-white">
-
-
-
-
-
-
-
-                {summary?.current_streak || 0} <span className="text-sm font-semibold text-slate-400">Days</span>
-
-
-
-
-
-
-
-              </p>
-
-
-
-
-
-
-
-              <p className="text-xs text-amber-600 dark:text-amber-400 mt-1 font-medium flex items-center gap-1">
-
-
-
-
-
-
-
-                {(summary?.current_streak || 0) > 0 ? 'Active solving streak' : 'Streak inactive'}
-
-
-
-
-
-
-
-              </p>
-
-
-
-
-
-
-
-            </div>
-
-
-
-
-
-
-
-          </div>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-          {/* Card 3: Longest Streak */}
-
-
-
-
-
-
-
-          <div className="bg-white dark:bg-navy-900 p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-navy-700/60 shadow-sm relative overflow-hidden group hover:border-yellow-500/30 transition-all">
-
-
-
-
-
-
-
-            <div className="flex items-center justify-between">
-
-
-
-
-
-
-
-              <span className="text-[11px] font-bold tracking-wider text-slate-500 dark:text-slate-400 uppercase">
-
-
-
-
-
-
-
-                Max Streak
-
-
-
-
-
-
-
-              </span>
-
-
-
-
-
-
-
-              <div className="p-2 sm:p-2.5 bg-yellow-500/10 text-yellow-500 dark:text-yellow-400 rounded-xl">
-
-
-
-
-
-
-
-                <Trophy className="w-4 h-4 sm:w-5 sm:h-5" />
-
-
-
-
-
-
-
-              </div>
-
-
-
-
-
-
-
-            </div>
-
-
-
-
-
-
-
-            <div className="mt-2">
-
-
-
-
-
-
-
-              <p className="text-2xl sm:text-3xl font-display font-extrabold text-slate-900 dark:text-white">
-
-
-
-
-
-
-
-                {summary?.longest_streak || 0} <span className="text-sm font-semibold text-slate-400">Days</span>
-
-
-
-
-
-
-
-              </p>
-
-
-
-
-
-
-
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 flex items-center gap-1">
-
-
-
-
-
-
-
-                <span>Personal best record</span>
-
-
-
-
-
-
-
-              </p>
-
-
-
-
-
-
-
-            </div>
-
-
-
-
-
-
-
-          </div>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-          {/* Card 4: Active Days */}
-
-
-
-
-
-
-
-          <div className="bg-white dark:bg-navy-900 p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-navy-700/60 shadow-sm relative overflow-hidden group hover:border-emerald-500/30 transition-all">
-
-
-
-
-
-
-
-            <div className="flex items-center justify-between">
-
-
-
-
-
-
-
-              <span className="text-[11px] font-bold tracking-wider text-slate-500 dark:text-slate-400 uppercase">
-
-
-
-
-
-
-
-                Active Days
-
-
-
-
-
-
-
-              </span>
-
-
-
-
-
-
-
-              <div className="p-2 sm:p-2.5 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 rounded-xl">
-
-
-
-
-
-
-
-                <Calendar className="w-4 h-4 sm:w-5 sm:h-5" />
-
-
-
-
-
-
-
-              </div>
-
-
-
-
-
-
-
-            </div>
-
-
-
-
-
-
-
-            <div className="mt-2">
-
-
-
-
-
-
-
-              <p className="text-2xl sm:text-3xl font-display font-extrabold text-slate-900 dark:text-white">
-
-
-
-
-
-
-
-                {summary?.total_active_days || 0} <span className="text-sm font-semibold text-slate-400">Days</span>
-
-
-
-
-
-
-
-              </p>
-
-
-
-
-
-
-
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 flex items-center gap-1">
-
-
-
-
-
-
-
-                <span>Total active solving days</span>
-
-
-
-
-
-
-
-              </p>
-
-
-
-
-
-
-
-            </div>
-
-
-
-
-
-
-
-          </div>
-
-
-
-
-
-
-
+          ))}
         </div>
 
 
@@ -4898,7 +4288,7 @@ export const ActivityAnalyticsView: React.FC<ActivityAnalyticsProps> = ({
 
 
 
-                  <span className="hidden xs:inline">Trend</span>
+                  <span>Trend</span>
 
 
 
@@ -4962,7 +4352,7 @@ export const ActivityAnalyticsView: React.FC<ActivityAnalyticsProps> = ({
 
 
 
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                      : 'text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white'
 
 
 
@@ -5002,7 +4392,7 @@ export const ActivityAnalyticsView: React.FC<ActivityAnalyticsProps> = ({
 
 
 
-                  <span className="hidden xs:inline">Heatmap</span>
+                  <span>Heatmap</span>
 
 
 
@@ -5082,7 +4472,7 @@ export const ActivityAnalyticsView: React.FC<ActivityAnalyticsProps> = ({
 
 
 
-          <div className="flex items-center gap-1 bg-slate-100 dark:bg-navy-800/80 p-1 rounded-xl self-start sm:self-auto">
+          <div className="flex flex-wrap items-center gap-1 bg-slate-100 dark:bg-navy-800/80 p-1 rounded-xl w-full sm:w-auto justify-between sm:justify-start">
 
 
 
@@ -5122,7 +4512,7 @@ export const ActivityAnalyticsView: React.FC<ActivityAnalyticsProps> = ({
 
 
 
-                className={`px-3 py-1 text-xs font-semibold rounded-lg transition-all ${
+                className={`flex-1 sm:flex-initial px-2.5 sm:px-3 py-1 text-xs font-bold rounded-lg transition-all text-center ${
 
 
 
@@ -5146,7 +4536,7 @@ export const ActivityAnalyticsView: React.FC<ActivityAnalyticsProps> = ({
 
 
 
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/50 dark:hover:bg-navy-700/50'
+                    : 'text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-navy-700/50'
 
 
 

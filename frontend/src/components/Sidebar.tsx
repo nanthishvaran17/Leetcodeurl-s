@@ -211,12 +211,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, isOpe
   const sections: NavSection[] = isAdmin
     ? adminSections
     : isPrincipalOrManagement
-    ? executiveSections
-    : isHOD
-    ? hodSections
-    : isFaculty
-    ? facultySections
-    : studentSections;
+      ? executiveSections
+      : isHOD
+        ? hodSections
+        : isFaculty
+          ? facultySections
+          : studentSections;
 
 
   if (typeof document === 'undefined') return null;
@@ -224,9 +224,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, isOpe
   return createPortal(
     <AnimatePresence>
       {isOpen && (
-        <div 
-          role="dialog" 
-          aria-modal="true" 
+        <div
+          role="dialog"
+          aria-modal="true"
           aria-label="Navigation Menu"
           data-modal-active="true"
           className="fixed inset-0 z-[100000] flex"
@@ -240,7 +240,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, isOpe
             className="fixed inset-0 bg-slate-950/85 dark:bg-black/90"
             onClick={onClose}
           />
-          
+
           {/* Drawer with Native Ultra-Smooth 120fps Touch-Aware Navigation */}
           <motion.div
             initial={{ x: '-100%' }}
@@ -272,7 +272,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, isOpe
           >
             {/* Region 1: Fixed Header with clean breathing room */}
             <div className="flex items-center justify-between pb-3.5 border-b border-slate-100 dark:border-white/[0.06] shrink-0 mb-1.5 relative z-10">
-              <button 
+              <button
                 type="button"
                 onClick={() => {
                   setActiveTab('dashboard');
@@ -323,80 +323,75 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, isOpe
                   </div>
 
                   <nav className="space-y-1">
-                        {section.items.map((item) => {
-                          const Icon = item.icon;
-                          const isActive = activeTab === item.id;
-                          return (
-                            <button
-                              key={item.id}
-                              type="button"
-                              onMouseEnter={() => { prefetchRoute(item.id); prefetchRouteData(item.id); }}
-                              onTouchStart={() => { prefetchRoute(item.id); prefetchRouteData(item.id); }}
-                              onClick={() => {
-                                if (item.id === 'ai-copilot') {
-                                  window.dispatchEvent(new CustomEvent('open_ai_widget'));
-                                  if (window.innerWidth < 1024) onClose();
-                                  return;
-                                }
-                                setActiveTab(item.id);
-                                if (window.innerWidth < 1024) onClose();
-                              }}
-                              className={`w-full min-h-[38px] sm:min-h-[40px] flex items-center justify-between px-2.5 py-1.5 sm:py-2 rounded-xl text-left cursor-pointer select-none transition-all duration-150 group active:scale-[0.98] ${
-                                isActive
-                                  ? 'bg-gradient-to-r from-brand-600 to-brand-700 text-white font-bold shadow-md shadow-brand-500/20'
-                                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-white/[0.06]'
-                              }`}
-                            >
-                              {/* Left Icon + Label */}
-                              <div className="flex items-center space-x-2.5 min-w-0 flex-1 pr-1 relative z-10">
-                                <div className={`w-4 h-4 flex items-center justify-center shrink-0 transition-colors ${
-                                  isActive 
-                                    ? 'text-white' 
-                                    : 'text-slate-400 dark:text-slate-400 group-hover:text-brand-600 dark:group-hover:text-brand-400'
-                                }`}>
-                                  <Icon className="w-4 h-4 shrink-0" />
-                                </div>
-                                <span className={`text-[12px] sm:text-[12.5px] tracking-tight leading-tight whitespace-nowrap truncate transition-colors ${
-                                  isActive ? 'font-bold text-white' : 'font-medium'
-                                }`}>
-                                  {item.label}
-                                </span>
-                              </div>
+                    {section.items.map((item) => {
+                      const Icon = item.icon;
+                      const isActive = activeTab === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onMouseEnter={() => { prefetchRoute(item.id); prefetchRouteData(item.id); }}
+                          onTouchStart={() => { prefetchRoute(item.id); prefetchRouteData(item.id); }}
+                          onClick={() => {
+                            if (item.id === 'ai-copilot') {
+                              window.dispatchEvent(new CustomEvent('open_ai_widget'));
+                              if (window.innerWidth < 1024) onClose();
+                              return;
+                            }
+                            setActiveTab(item.id);
+                            if (window.innerWidth < 1024) onClose();
+                          }}
+                          className={`w-full min-h-[38px] sm:min-h-[40px] flex items-center justify-between px-2.5 py-1.5 sm:py-2 rounded-xl text-left cursor-pointer select-none transition-all duration-150 group active:scale-[0.98] ${isActive
+                            ? 'bg-gradient-to-r from-brand-600 to-brand-700 text-white font-bold shadow-md shadow-brand-500/20'
+                            : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-white/[0.06]'
+                            }`}
+                        >
+                          {/* Left Icon + Label */}
+                          <div className="flex items-center space-x-2.5 min-w-0 flex-1 pr-1 relative z-10">
+                            <div className={`w-4 h-4 flex items-center justify-center shrink-0 transition-colors ${isActive
+                              ? 'text-white'
+                              : 'text-slate-400 dark:text-slate-400 group-hover:text-brand-600 dark:group-hover:text-brand-400'
+                              }`}>
+                              <Icon className="w-4 h-4 shrink-0" />
+                            </div>
+                            <span className={`text-[12px] sm:text-[12.5px] tracking-tight leading-tight whitespace-nowrap truncate transition-colors ${isActive ? 'font-bold text-white' : 'font-medium'
+                              }`}>
+                              {item.label}
+                            </span>
+                          </div>
 
-                              {/* Badges & Consistent Right-Aligned Arrow */}
-                              <div className="flex items-center space-x-1.5 shrink-0 ml-auto relative z-10">
-                                {item.badge && (
-                                  <span className={`px-1.5 py-0.5 text-[8.5px] font-bold rounded-md uppercase tracking-wider transition-all duration-150 shrink-0 inline-flex items-center gap-1 ${
-                                    isActive
-                                      ? 'bg-white/20 text-white font-bold'
-                                      : item.badgeColor === 'purple'
-                                      ? 'bg-purple-500/15 text-purple-600 dark:text-purple-400'
-                                      : item.badgeColor === 'indigo'
-                                      ? 'bg-brand-500/15 text-brand-600 dark:text-brand-400'
-                                      : item.badgeColor === 'rose'
+                          {/* Badges & Consistent Right-Aligned Arrow */}
+                          <div className="flex items-center space-x-1.5 shrink-0 ml-auto relative z-10">
+                            {item.badge && (
+                              <span className={`px-1.5 py-0.5 text-[8.5px] font-bold rounded-md uppercase tracking-wider transition-all duration-150 shrink-0 inline-flex items-center gap-1 ${isActive
+                                ? 'bg-white/20 text-white font-bold'
+                                : item.badgeColor === 'purple'
+                                  ? 'bg-purple-500/15 text-purple-600 dark:text-purple-400'
+                                  : item.badgeColor === 'indigo'
+                                    ? 'bg-brand-500/15 text-brand-600 dark:text-brand-400'
+                                    : item.badgeColor === 'rose'
                                       ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400'
                                       : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
-                                  }`}>
-                                    {item.pulse && (
-                                      <span className="flex h-1.5 w-1.5 relative">
-                                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-current opacity-75" />
-                                        <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-current" />
-                                      </span>
-                                    )}
-                                    <span>{item.badge}</span>
+                                }`}>
+                                {item.pulse && (
+                                  <span className="flex h-1.5 w-1.5 relative">
+                                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-current opacity-75" />
+                                    <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-current" />
                                   </span>
                                 )}
+                                <span>{item.badge}</span>
+                              </span>
+                            )}
 
-                                <ChevronRight className={`w-3 h-3 shrink-0 transition-all duration-150 ${
-                                  isActive
-                                    ? 'text-white/80 opacity-100 translate-x-0.5'
-                                    : 'opacity-0 group-hover:opacity-60 group-hover:translate-x-0.5 text-slate-600 dark:text-slate-300'
-                                }`} />
-                              </div>
-                            </button>
-                          );
-                        })}
-                      </nav>
+                            <ChevronRight className={`w-3 h-3 shrink-0 transition-all duration-150 ${isActive
+                              ? 'text-white/80 opacity-100 translate-x-0.5'
+                              : 'opacity-0 group-hover:opacity-60 group-hover:translate-x-0.5 text-slate-600 dark:text-slate-300'
+                              }`} />
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </nav>
                 </div>
               ))}
 

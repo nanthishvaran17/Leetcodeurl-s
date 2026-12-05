@@ -10,7 +10,16 @@ import { getCachedStudents, clearAllStudentCaches } from '../utils/rosterCache';
 import { useDepartments } from '../contexts/DepartmentContext';
 import { useAuth } from '../context/AuthContext';
 import { getUserCollege, isCollegeFilterAllowed } from '../services/auth/authTypes';
-import { deriveYearLevelFromRegNo, normalizeAcademicYear, deriveStudentCollege } from '../utils/filterUtils';
+import {
+  deriveYearLevelFromRegNo,
+  matchesCollege,
+  matchesDepartment,
+  matchesAcademicYear,
+  matchesNameSearch,
+  normalizeDepartment,
+  formatDepartmentCode,
+  formatDepartmentName
+} from '../utils/filterUtils';
 
 export const ComparePage: React.FC = () => {
   // Mode: STUDENT vs GROUP
@@ -20,12 +29,8 @@ export const ComparePage: React.FC = () => {
   const [groupDimension, setGroupDimension] = useState<'DEPT' | 'DEPT_YEAR' | 'YEAR' | 'SECTION'>('DEPT_YEAR');
 
   // Custom Dropdown Open States
-  const [deptOpen, setDeptOpen] = useState<boolean>(false);
-  const [yearOpen, setYearOpen] = useState<boolean>(false);
   const [fighterAOpen, setFighterAOpen] = useState<boolean>(false);
   const [fighterBOpen, setFighterBOpen] = useState<boolean>(false);
-  const [groupAOpen, setGroupAOpen] = useState<boolean>(false);
-  const [groupBOpen, setGroupBOpen] = useState<boolean>(false);
   const [isMobile, setIsMobile] = useState(() => typeof window !== 'undefined' && window.innerWidth < 1024);
   const touchStartY = useRef<number | null>(null);
 
@@ -61,7 +66,7 @@ export const ComparePage: React.FC = () => {
     touchStartY.current = null;
   };
 
-  const { departments } = useDepartments();
+  const { departments, allDepartments } = useDepartments();
   const { user } = useAuth();
   const userCollege = useMemo(() => getUserCollege(user), [user]);
   const isGlobalAccess = isCollegeFilterAllowed(user);
@@ -76,7 +81,6 @@ export const ComparePage: React.FC = () => {
   const [selectedYear, setSelectedYear] = useState<string>('ALL');
 
   const [allStudents, setAllStudents] = useState<StudentData[]>(() => getCachedStudents());
-  const [students, setStudents] = useState<StudentData[]>(() => getCachedStudents());
   const [loading, setLoading] = useState<boolean>(false);
 
   // Student Battle Selection
@@ -98,91 +102,119 @@ export const ComparePage: React.FC = () => {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        setDeptOpen(false);
-        setYearOpen(false);
         setFighterAOpen(false);
         setFighterBOpen(false);
-        setGroupAOpen(false);
-        setGroupBOpen(false);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  // Fetch full student cohort once to ensure accurate college-wide group analytics
-  useEffect(() => {
-    const fetchFullCohort = async () => {
-      try {
-        const params: any = {};
-        if (selectedCollege && selectedCollege !== 'ALL') params.college = selectedCollege;
-        const res = await api.get('/students', { params });
-        const rawList = Array.isArray(res.data) ? res.data : (res.data?.items || []);
-        const list = rawList.filter((s: any) => selectedCollege === 'ALL' || deriveStudentCollege(s) === selectedCollege);
-        const sorted = [...list].sort((a: StudentData, b: StudentData) => (b.stats?.total_solved || 0) - (a.stats?.total_solved || 0));
-        setAllStudents(sorted);
-      } catch (err) {
-        console.error('Failed to fetch full student cohort:', err);
-      }
-    };
-    fetchFullCohort();
-  }, []);
-
   // Group Comparison Selection keys
   const [groupAKey, setGroupAKey] = useState<string>('');
   const [groupBKey, setGroupBKey] = useState<string>('');
 
+  // Fetch full authorized student cohort so both Student vs Student and Group & Batch filter accurately
+  const fetchFullCohort = async () => {
+    setLoading(true);
+    try {
+      const res = await api.get('/students');
+      const rawList = Array.isArray(res.data) ? res.data : (res.data?.items || []);
+      const sorted = [...rawList].sort((a: StudentData, b: StudentData) => (b.stats?.total_solved || 0) - (a.stats?.total_solved || 0));
+      setAllStudents(sorted);
+    } catch (err) {
+      console.error('Failed to fetch student cohort:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
-    fetchStudents();
-  }, [selectedCollege, selectedDept, selectedYear]);
+    fetchFullCohort();
+  }, []);
 
   // Pull-to-refresh listener: clear caches and reload comparison datasets
   useEffect(() => {
     const handlePull = () => {
       clearApiCache();
       clearAllStudentCaches();
-      fetchStudents();
+      fetchFullCohort();
     };
     window.addEventListener('pull_to_refresh', handlePull);
     return () => window.removeEventListener('pull_to_refresh', handlePull);
-  }, [selectedCollege, selectedDept, selectedYear]);
+  }, []);
 
-  const fetchStudents = async () => {
-    setLoading(true);
-    try {
-      let url = '/students?';
-      const params = [];
-      if (selectedDept !== 'ALL') {
-        params.push(`dept_id=${selectedDept}`);
-      }
-      if (selectedYear !== 'ALL') {
-        params.push(`year_level=${selectedYear}`);
-      }
-      url += params.join('&');
+  // Reactive Student vs Student cohort filtered by College Campus, Department, and Academic Year
+  const students = useMemo(() => {
+    return allStudents.filter(s =>
+      matchesCollege(s, selectedCollege) &&
+      matchesDepartment(s, selectedDept) &&
+      matchesAcademicYear(s, selectedYear)
+    );
+  }, [allStudents, selectedCollege, selectedDept, selectedYear]);
 
-      const res = await api.get(url);
-      const list = Array.isArray(res.data) ? res.data : (res.data?.items || []);
-      const sorted = [...list].sort((a: StudentData, b: StudentData) => (b.stats?.total_solved || 0) - (a.stats?.total_solved || 0));
-      setStudents(sorted);
-
-      if (sorted.length >= 2) {
-        if (!studentAId || !sorted.some(s => s.id === studentAId)) {
-          setStudentAId(sorted[0].id);
-          setStudentA(sorted[0]);
-        }
-        if (!studentBId || !sorted.some(s => s.id === studentBId)) {
-          setStudentBId(sorted[1].id);
-          setStudentB(sorted[1]);
-        }
-      } else if (sorted.length === 1) {
-        setStudentAId(sorted[0].id);
-        setStudentA(sorted[0]);
-      }
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoading(false);
+  // Keep Fighter A and Fighter B synchronized with the currently filtered candidate list
+  useEffect(() => {
+    if (students.length === 0) {
+      setStudentAId(null);
+      setStudentA(null);
+      setStudentBId(null);
+      setStudentB(null);
+      return;
     }
+
+    if (students.length === 1) {
+      setStudentAId(Number(students[0].id));
+      setStudentA(students[0]);
+      setStudentBId(null);
+      setStudentB(null);
+      return;
+    }
+
+    const existingA = studentAId ? students.find(s => Number(s.id) === studentAId) : null;
+    const nextA = existingA || students[0];
+    const nextAId = Number(nextA.id);
+
+    const existingB = studentBId && studentBId !== nextAId ? students.find(s => Number(s.id) === studentBId) : null;
+    const nextB = existingB || students.find(s => Number(s.id) !== nextAId) || students[1];
+    const nextBId = Number(nextB.id);
+
+    if (nextAId !== studentAId || Number(studentA?.id) !== nextAId) {
+      setStudentAId(nextAId);
+      setStudentA(nextA);
+    }
+    if (nextBId !== studentBId || Number(studentB?.id) !== nextBId) {
+      setStudentBId(nextBId);
+      setStudentB(nextB);
+    }
+  }, [students]);
+
+  const handleCollegeChange = (col: 'ALL' | 'NEC' | 'NCT') => {
+    setSelectedCollege(col);
+    if (selectedDept !== 'ALL') {
+      const hasDeptInCollege = allStudents.some(
+        s => matchesCollege(s, col) && matchesDepartment(s, selectedDept)
+      );
+      if (!hasDeptInCollege) {
+        setSelectedDept('ALL');
+      }
+    }
+    if (selectedYear !== 'ALL') {
+      const hasYearInCollege = allStudents.some(
+        s => matchesCollege(s, col) && matchesAcademicYear(s, selectedYear)
+      );
+      if (!hasYearInCollege) {
+        setSelectedYear('ALL');
+      }
+    }
+  };
+
+  const resetCohortFilters = () => {
+    setSelectedCollege(isGlobalAccess ? 'ALL' : userCollege);
+    setSelectedDept('ALL');
+    setSelectedYear('ALL');
+    setSearchA('');
+    setSearchB('');
   };
 
   // Helper to reliably extract student canonical academic year ('I' | 'II' | 'III' | 'IV')
@@ -190,18 +222,65 @@ export const ComparePage: React.FC = () => {
     return deriveYearLevelFromRegNo(s.reg_no, s.year_level || (s as any).year);
   };
 
-  // The cohort used for group comparisons is always the full college cohort
-  const cohort = useMemo(() => {
-    return allStudents.length > 0 ? allStudents : students;
-  }, [allStudents, students]);
+  // Cohort used for Group & Batch respects the active Scope: Cohort Filter
+  const groupCohort = useMemo(() => {
+    return allStudents.filter(s => {
+      if (!matchesCollege(s, selectedCollege)) return false;
+      if (groupDimension !== 'DEPT' && !matchesDepartment(s, selectedDept)) return false;
+      if (groupDimension !== 'YEAR' && !matchesAcademicYear(s, selectedYear)) return false;
+      return true;
+    });
+  }, [allStudents, selectedCollege, selectedDept, selectedYear, groupDimension]);
 
-  // Build unique Group options dynamically based on current dimension
+  // Complete list of departments across scoped/global context plus any department present in the filtered cohort
+  const groupDepartments = useMemo(() => {
+    const baseDepts = (isGlobalAccess && allDepartments && allDepartments.length > 0) ? allDepartments : departments;
+    const deptMap = new Map<string, { id: number; code: string; name: string }>();
+
+    baseDepts.forEach(d => {
+      const normKey = normalizeDepartment(d);
+      const code = formatDepartmentCode(d) || d.code || '';
+      const name = formatDepartmentName(d) || d.name || code;
+      if (normKey && normKey !== 'all' && !deptMap.has(normKey)) {
+        deptMap.set(normKey, {
+          id: Number(d.id || 0),
+          code,
+          name
+        });
+      }
+    });
+
+    groupCohort.forEach(s => {
+      const dId = Number(s.department_id || s.department?.id || 0);
+      const normKey = normalizeDepartment(s.department ?? dId);
+      if (normKey && normKey !== 'all' && normKey !== 'unknown' && !deptMap.has(normKey)) {
+        deptMap.set(normKey, {
+          id: dId,
+          code: formatDepartmentCode(s.department ?? dId) || s.department?.code || String(dId),
+          name: formatDepartmentName(s.department ?? dId) || s.department?.name || String(dId)
+        });
+      }
+    });
+
+    return Array.from(deptMap.values());
+  }, [isGlobalAccess, allDepartments, departments, groupCohort]);
+
+  const matchesExactDept = (s: StudentData, dept: { id: number; code: string; name: string }) => {
+    const sDeptId = Number(s.department_id || s.department?.id || 0);
+    if (dept.id > 0 && sDeptId > 0 && sDeptId === dept.id) return true;
+    const sNorm = normalizeDepartment(s.department ?? sDeptId);
+    const dNorm = normalizeDepartment(dept);
+    return sNorm !== 'unknown' && sNorm === dNorm;
+  };
+
+  // Build unique Group options dynamically based on current dimension and filtered groupCohort
   const groupOptions = useMemo(() => {
     if (groupDimension === 'DEPT') {
-      return departments.map(d => {
-        const count = cohort.filter(s => Number(s.department_id || s.department?.id) === Number(d.id)).length;
+      return groupDepartments.map(d => {
+        const count = groupCohort.filter(s => matchesExactDept(s, d)).length;
+        const deptKey = d.id > 0 ? String(d.id) : normalizeDepartment(d);
         return {
-          key: String(d.id),
+          key: deptKey,
           label: `${d.name} (${d.code}) — ${count} Students`,
           pillText: d.code,
           cleanLabel: `${d.name} (${d.code})`,
@@ -209,25 +288,24 @@ export const ComparePage: React.FC = () => {
         };
       }).filter(item => item.studentCount > 0);
     } else if (groupDimension === 'DEPT_YEAR') {
-      // Combined Department & Year Combo
+      // Combined Department & Year Combo (1st through Final Year)
       const list: { key: string; label: string; pillText: string; cleanLabel: string; studentCount: number }[] = [];
       const yearLabels: Record<string, string> = {
+        'I': '1st Yr',
         'II': '2nd Yr',
         'III': '3rd Yr',
         'IV': 'Final Yr'
       };
-      const years: ('II' | 'III' | 'IV')[] = ['II', 'III', 'IV'];
+      const years: ('I' | 'II' | 'III' | 'IV')[] = ['I', 'II', 'III', 'IV'];
 
-      departments.forEach(d => {
+      groupDepartments.forEach(d => {
+        const deptKey = d.id > 0 ? String(d.id) : normalizeDepartment(d);
         years.forEach(yr => {
-          const count = cohort.filter(s => {
-            const dId = s.department_id || s.department?.id;
-            return Number(dId) === Number(d.id) && getStudentYear(s) === yr;
-          }).length;
+          const count = groupCohort.filter(s => matchesExactDept(s, d) && getStudentYear(s) === yr).length;
 
           if (count > 0) {
             list.push({
-              key: `${d.id}_${yr}`,
+              key: `${deptKey}__${yr}`,
               label: `${d.code} • ${yearLabels[yr]} (${count} Students)`,
               pillText: `${d.code} • ${yr}`,
               cleanLabel: `${d.code} • ${yearLabels[yr]} (${d.name})`,
@@ -245,7 +323,7 @@ export const ComparePage: React.FC = () => {
         { key: 'IV', label: '4th Year (Batch 2023 – 2027)', pillText: '4TH YR', cleanLabel: '4th Year (Batch 2023 – 2027)' },
       ];
       return yearDefs.map(y => {
-        const count = cohort.filter(s => getStudentYear(s) === y.key).length;
+        const count = groupCohort.filter(s => getStudentYear(s) === y.key).length;
         return {
           ...y,
           label: `${y.cleanLabel} — ${count} Students`,
@@ -255,78 +333,71 @@ export const ComparePage: React.FC = () => {
     } else {
       // SECTION
       const secMap = new Map<string, { label: string; pillText: string; cleanLabel: string; studentCount: number }>();
-      cohort.forEach(s => {
-        const dId = s.department_id || s.department?.id || 1;
-        const dCode = s.department?.code || 'DEPT';
-        const dName = s.department?.name || dCode;
+      groupCohort.forEach(s => {
+        const dId = s.department_id || s.department?.id || normalizeDepartment(s.department);
+        const dCode = formatDepartmentCode(s.department ?? dId) || s.department?.code || 'DEPT';
+        const dName = formatDepartmentName(s.department ?? dId) || s.department?.name || dCode;
         const yr = getStudentYear(s);
         const secName = (s.section?.name || 'A').toUpperCase().trim();
-        const key = `${dId}_${yr}_${secName}`;
+        const key = `${dId}__${yr}__${secName}`;
         const existing = secMap.get(key);
         if (existing) {
           existing.studentCount += 1;
         } else {
           secMap.set(key, {
             label: `${dCode} - ${yr} Year (${secName})`,
-            pillText: `${dCode} • Sec ${secName}`,
+            pillText: `${dCode} • ${yr} ${secName}`,
             cleanLabel: `${dCode} • ${yr} Year • Sec ${secName} (${dName})`,
             studentCount: 1
           });
         }
       });
-      return Array.from(secMap.entries()).map(([key, item]) => ({
-        key,
-        ...item,
-        label: `${item.label} — ${item.studentCount} Students`
-      }));
+      return Array.from(secMap.entries())
+        .map(([key, item]) => ({
+          key,
+          ...item,
+          label: `${item.label} — ${item.studentCount} Students`
+        }))
+        .sort((a, b) => a.cleanLabel.localeCompare(b.cleanLabel));
     }
-  }, [groupDimension, departments, cohort]);
+  }, [groupDimension, groupDepartments, groupCohort]);
 
   // Default Group A and Group B selection when options or dimension changes
   useEffect(() => {
-    if (!groupOptions || groupOptions.length === 0) return;
+    if (!groupOptions || groupOptions.length === 0) {
+      setGroupAKey('');
+      setGroupBKey('');
+      return;
+    }
+
+    if (groupOptions.length === 1) {
+      setGroupAKey(groupOptions[0].key);
+      setGroupBKey(groupOptions[0].key);
+      return;
+    }
 
     const hasA = groupOptions.some(g => g.key === groupAKey);
-    const hasB = groupOptions.some(g => g.key === groupBKey);
+    const nextA = hasA ? groupAKey : groupOptions[0].key;
+    const hasB = groupOptions.some(g => g.key === groupBKey) && groupBKey !== nextA;
+    const nextB = hasB ? groupBKey : (groupOptions.find(g => g.key !== nextA)?.key || groupOptions[1].key);
 
-    if (!hasA || !hasB || groupAKey === groupBKey) {
-      if (groupOptions.length >= 2) {
-        setGroupAKey(groupOptions[0].key);
-        setGroupBKey(groupOptions[1].key);
-      } else if (groupOptions.length === 1) {
-        setGroupAKey(groupOptions[0].key);
-        setGroupBKey(groupOptions[0].key);
-      }
-    }
+    if (nextA !== groupAKey) setGroupAKey(nextA);
+    if (nextB !== groupBKey) setGroupBKey(nextB);
   }, [groupDimension, groupOptions]);
 
   const handleDimensionChange = (dim: 'DEPT' | 'DEPT_YEAR' | 'YEAR' | 'SECTION') => {
     setGroupDimension(dim);
   };
 
-  // Filtered lists for Student Search
+  // Filtered lists for Student Search using canonical multi-token search
   const filteredStudentsA = useMemo(() => {
     if (!searchA.trim()) return students;
-    const q = searchA.toLowerCase().trim();
-    return students.filter(s =>
-      (s.name || '').toLowerCase().includes(q) ||
-      (s.reg_no || '').toLowerCase().includes(q) ||
-      (s.username || '').toLowerCase().includes(q) ||
-      (s.department?.code || '').toLowerCase().includes(q) ||
-      (s.department?.name || '').toLowerCase().includes(q)
-    );
+    return students.filter(s => matchesNameSearch(s, searchA));
   }, [students, searchA]);
 
   const filteredStudentsB = useMemo(() => {
     if (!searchB.trim()) return students;
-    const q = searchB.toLowerCase().trim();
-    return students.filter(s =>
-      (s.name || '').toLowerCase().includes(q) ||
-      (s.reg_no || '').toLowerCase().includes(q) ||
-      (s.username || '').toLowerCase().includes(q) ||
-      (s.department?.code || '').toLowerCase().includes(q) ||
-      (s.department?.name || '').toLowerCase().includes(q)
-    );
+    return students.filter(s => matchesNameSearch(s, searchB));
   }, [students, searchB]);
 
   const handleSelectA = (id: number) => {
@@ -353,29 +424,41 @@ export const ComparePage: React.FC = () => {
   const battleResult = getWinner();
   const roundOne = (num: number) => Math.round(num * 10) / 10;
 
-  // Calculate stats for any Group (Dept, Dept+Year Combo, Year, Section)
+  // Calculate stats for any Group (Dept, Dept+Year Combo, Year, Section) on filtered groupCohort
   const getGroupMetrics = (key: string) => {
     if (!key) return null;
     let groupStudents: StudentData[] = [];
 
     if (groupDimension === 'DEPT') {
-      const dId = Number(key);
-      groupStudents = cohort.filter(s => Number(s.department_id || s.department?.id) === dId);
+      const targetDept = groupDepartments.find(d => (d.id > 0 ? String(d.id) : normalizeDepartment(d)) === key);
+      if (targetDept) {
+        groupStudents = groupCohort.filter(s => matchesExactDept(s, targetDept));
+      } else {
+        const dId = Number(key);
+        groupStudents = groupCohort.filter(s => Number(s.department_id || s.department?.id) === dId);
+      }
     } else if (groupDimension === 'DEPT_YEAR') {
-      const [dIdStr, yr] = key.split('_');
-      const dId = Number(dIdStr);
-      groupStudents = cohort.filter(s => Number(s.department_id || s.department?.id) === dId && getStudentYear(s) === yr);
+      const [deptKey, yr] = key.split('__');
+      const targetDept = groupDepartments.find(d => (d.id > 0 ? String(d.id) : normalizeDepartment(d)) === deptKey);
+      if (targetDept) {
+        groupStudents = groupCohort.filter(s => matchesExactDept(s, targetDept) && getStudentYear(s) === yr);
+      } else {
+        const dId = Number(deptKey);
+        groupStudents = groupCohort.filter(s => Number(s.department_id || s.department?.id) === dId && getStudentYear(s) === yr);
+      }
     } else if (groupDimension === 'YEAR') {
-      groupStudents = cohort.filter(s => getStudentYear(s) === key);
+      groupStudents = groupCohort.filter(s => getStudentYear(s) === key);
     } else {
       // SECTION
-      const [dIdStr, yr, secName] = key.split('_');
-      const dId = Number(dIdStr);
-      groupStudents = cohort.filter(s =>
-        Number(s.department_id || s.department?.id) === dId &&
-        getStudentYear(s) === yr &&
-        (s.section?.name || 'A').toUpperCase().trim() === (secName || 'A').toUpperCase().trim()
-      );
+      const [deptKey, yr, secName] = key.split('__');
+      groupStudents = groupCohort.filter(s => {
+        const sDeptKey = String(s.department_id || s.department?.id || normalizeDepartment(s.department));
+        return (
+          sDeptKey === deptKey &&
+          getStudentYear(s) === yr &&
+          (s.section?.name || 'A').toUpperCase().trim() === (secName || 'A').toUpperCase().trim()
+        );
+      });
     }
 
     const total_students = groupStudents.length;
@@ -418,12 +501,15 @@ export const ComparePage: React.FC = () => {
   };
 
   const groupWinner = getGroupWinner();
+  const isDeptFilterActive = !(compareMode === 'GROUP' && groupDimension === 'DEPT') && selectedDept !== 'ALL';
+  const isYearFilterActive = !(compareMode === 'GROUP' && groupDimension === 'YEAR') && selectedYear !== 'ALL';
+  const hasActiveCohortFilter = (isGlobalAccess && selectedCollege !== 'ALL') || isDeptFilterActive || isYearFilterActive;
 
   return (
-    <div className="space-y-8 py-2">
+    <div className="space-y-5 sm:space-y-8 py-1 sm:py-2 pb-32 sm:pb-20 w-full max-w-full overflow-x-hidden animate-fade-in">
 
       {/* Header Banner — Ultra-Modern Comparison Arena */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0c1222] via-[#090d1a] to-[#05070e] text-white p-5 sm:p-7 md:p-8 shadow-2xl border border-indigo-500/30">
+      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-br from-[#0c1222] via-[#090d1a] to-[#05070e] text-white p-4 sm:p-7 md:p-8 shadow-2xl border border-indigo-500/30">
         <div className="absolute top-0 right-0 -mr-20 -mt-20 w-96 h-96 rounded-full bg-gradient-to-br from-indigo-500/20 via-brand-500/15 to-transparent blur-3xl pointer-events-none" />
 
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -445,18 +531,18 @@ export const ComparePage: React.FC = () => {
                 <>GROUP & BATCH <span className="bg-clip-text text-transparent bg-gradient-to-r from-brand-400 via-indigo-300 to-purple-400">ANALYTICS</span></>
               )}
             </h1>
-            <p className="text-xs sm:text-sm text-slate-400 font-medium max-w-2xl">
+            <p className="text-xs sm:text-sm text-slate-200 font-medium max-w-2xl">
               Side-by-side metric comparison, difficulty distribution, contest ratings, and weekly consistency streaks.
             </p>
           </div>
 
           {/* Mode Switcher Buttons */}
-          <div className="w-full sm:w-auto grid grid-cols-2 sm:flex items-center p-1 bg-white/5 backdrop-blur-md rounded-2xl border border-white/10 shrink-0 self-stretch sm:self-auto shadow-lg">
+          <div className="w-full sm:w-auto grid grid-cols-2 sm:flex items-center p-1 bg-white/10 backdrop-blur-md rounded-2xl border border-white/15 shrink-0 self-stretch sm:self-auto shadow-lg">
             <button
               onClick={() => setCompareMode('STUDENT')}
               className={`min-h-[42px] flex items-center justify-center space-x-2 px-3.5 py-2 rounded-xl text-xs font-extrabold transition-all cursor-pointer touch-manipulation active:scale-95 select-none ${compareMode === 'STUDENT'
                 ? 'bg-gradient-to-r from-brand-600 to-brand-700 text-white shadow-md shadow-brand-900/40'
-                : 'text-slate-400 hover:text-white'
+                : 'text-white/85 hover:text-white hover:bg-white/10'
                 }`}
             >
               <User className="w-3.5 h-3.5" />
@@ -467,7 +553,7 @@ export const ComparePage: React.FC = () => {
               onClick={() => setCompareMode('GROUP')}
               className={`min-h-[42px] flex items-center justify-center space-x-2 px-3.5 py-2 rounded-xl text-xs font-extrabold transition-all cursor-pointer touch-manipulation active:scale-95 select-none ${compareMode === 'GROUP'
                 ? 'bg-gradient-to-r from-brand-600 to-brand-700 text-white shadow-md shadow-brand-900/40'
-                : 'text-slate-400 hover:text-white'
+                : 'text-white/85 hover:text-white hover:bg-white/10'
                 }`}
             >
               <Building2 className="w-3.5 h-3.5" />
@@ -477,81 +563,110 @@ export const ComparePage: React.FC = () => {
         </div>
       </div>
 
+      {/* Unified Scope: Cohort Filter Bar (Applies to both Student vs Student and Group & Batch) */}
+      <div className="p-4 sm:p-5 rounded-2xl sm:rounded-3xl bg-white dark:bg-navy-950 border border-slate-200 dark:border-slate-800 shadow-xl space-y-4 relative z-20">
+        <div className="flex items-center justify-between flex-wrap gap-2 pb-3 border-b border-slate-100 dark:border-navy-800">
+          <h3 className="font-black text-xs sm:text-sm text-slate-900 dark:text-white flex items-center space-x-2 uppercase tracking-wide">
+            <Filter className="w-4 h-4 text-brand-500" />
+            <span>Scope: Cohort Filter</span>
+          </h3>
+          <div className="flex items-center gap-2.5 flex-wrap">
+            {hasActiveCohortFilter && (
+              <button
+                type="button"
+                onClick={resetCohortFilters}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-brand-500/10 hover:bg-brand-500/20 text-brand-600 dark:text-brand-300 text-[11px] font-black transition-colors cursor-pointer"
+              >
+                <RefreshCw className="w-3 h-3" />
+                <span>Reset Filters</span>
+              </button>
+            )}
+            <span className="text-[11px] font-bold text-slate-500 font-mono">
+              {loading && allStudents.length === 0
+                ? 'Loading candidates...'
+                : compareMode === 'STUDENT'
+                  ? `${students.length} Candidates Available`
+                  : `${groupCohort.length} Students • ${groupOptions.length} Groups`}
+            </span>
+          </div>
+        </div>
+
+        <div className={`grid grid-cols-1 ${isGlobalAccess ? 'sm:grid-cols-3' : 'sm:grid-cols-2'} gap-3 sm:gap-4`}>
+
+          {/* College Filter — Admin & Management only (Select Dropdown matching Dept & Year) */}
+          {isGlobalAccess && (
+            <div className="z-30">
+              <label className="block text-xs font-black text-slate-600 dark:text-slate-400 uppercase tracking-wider mb-2">College Campus</label>
+              <GlobalFilter
+                value={selectedCollege}
+                onChange={(val) => handleCollegeChange(val as 'ALL' | 'NEC' | 'NCT')}
+                options={[
+                  { value: 'ALL', pillText: 'ALL', label: 'All Colleges' },
+                  { value: 'NEC', pillText: 'NEC', label: 'Nandha Engineering College (NEC)' },
+                  { value: 'NCT', pillText: 'NCT', label: 'Nandha College of Technology (NCT)' },
+                ]}
+                icon={<School className="w-4 h-4 text-brand-500" />}
+                dropdownWidth="w-full sm:w-80"
+                placeholder="All Colleges"
+              />
+            </div>
+          )}
+
+          {/* Department Filter — Premium Custom Dropdown */}
+          <div className="z-20">
+            {compareMode === 'GROUP' && groupDimension === 'DEPT' ? (
+              <div>
+                <label className="block text-xs font-black text-slate-600 dark:text-slate-400 uppercase tracking-wider mb-2">Select Department</label>
+                <div className="h-[44px] px-3.5 rounded-xl bg-slate-50 dark:bg-navy-900/70 border border-slate-200 dark:border-navy-700 flex items-center justify-between text-xs font-bold text-slate-500 dark:text-slate-400">
+                  <span className="flex items-center gap-2 truncate">
+                    <Building2 className="w-4 h-4 text-brand-500 shrink-0" />
+                    <span className="truncate">All Departments (Comparing Dept vs Dept)</span>
+                  </span>
+                </div>
+              </div>
+            ) : (
+              <PremiumDepartmentSelect
+                selectedDept={selectedDept}
+                onChange={setSelectedDept}
+                label="Select Department"
+                showAllDepartments={isGlobalAccess}
+              />
+            )}
+          </div>
+
+          {/* Year Filter — Premium GlobalFilter with Mobile Bottom Sheet */}
+          <div>
+            <label className="block text-xs font-black text-slate-600 dark:text-slate-400 uppercase tracking-wider mb-2">Academic Year Level</label>
+            {compareMode === 'GROUP' && groupDimension === 'YEAR' ? (
+              <div className="h-[44px] px-3.5 rounded-xl bg-slate-50 dark:bg-navy-900/70 border border-slate-200 dark:border-navy-700 flex items-center justify-between text-xs font-bold text-slate-500 dark:text-slate-400">
+                <span className="flex items-center gap-2 truncate">
+                  <GraduationCap className="w-4 h-4 text-brand-500 shrink-0" />
+                  <span className="truncate">All Academic Years (Comparing Year vs Year)</span>
+                </span>
+              </div>
+            ) : (
+              <GlobalFilter
+                value={selectedYear}
+                onChange={setSelectedYear}
+                options={[
+                  { value: 'ALL', pillText: 'ALL', label: 'All Academic Years' },
+                  { value: '1', pillText: '1ST', label: '1st Year (Batch 2026 - 2030)' },
+                  { value: '2', pillText: '2ND', label: '2nd Year (Batch 2025 - 2029)' },
+                  { value: '3', pillText: '3RD', label: '3rd Year (Batch 2024 - 2028)' },
+                  { value: '4', pillText: '4TH', label: '4th Year (Batch 2023 - 2027)' },
+                ]}
+                icon={<GraduationCap className="w-4 h-4 text-brand-500" />}
+                dropdownWidth="w-full sm:w-80"
+                placeholder="All Academic Years"
+              />
+            )}
+          </div>
+        </div>
+      </div>
+
       {/* Mode 1: STUDENT VS STUDENT */}
       {compareMode === 'STUDENT' && (
         <div className="space-y-6">
-          {/* Filter Controls Bar */}
-          <div className={`p-4 sm:p-5 rounded-2xl sm:rounded-3xl bg-white dark:bg-navy-950 border border-slate-200 dark:border-slate-800 shadow-xl space-y-4 relative ${deptOpen || yearOpen ? 'z-50' : 'z-10'}`}>
-            <div className="flex items-center justify-between flex-wrap gap-2 pb-3 border-b border-slate-100 dark:border-navy-800">
-              <h3 className="font-black text-xs sm:text-sm text-slate-900 dark:text-white flex items-center space-x-2 uppercase tracking-wide">
-                <Filter className="w-4 h-4 text-brand-500" />
-                <span>Scope: Cohort Filter</span>
-              </h3>
-              <span className="text-[11px] font-bold text-slate-500 font-mono">
-                {students.length} Candidates Available
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-
-              {/* College Filter — Admin & Management only */}
-              {isGlobalAccess && (
-                <div>
-                  <label className="block text-xs font-black text-slate-600 dark:text-slate-400 uppercase tracking-wider mb-2">College Campus</label>
-                  <div className="flex items-center bg-white dark:bg-navy-900 p-1 rounded-xl border border-slate-200 dark:border-navy-700 shadow-xs h-[44px]">
-                    {(['ALL', 'NEC', 'NCT'] as const).map((col) => {
-                      const isSelected = selectedCollege === col;
-                      return (
-                        <button
-                          key={col}
-                          type="button"
-                          onClick={() => setSelectedCollege(col)}
-                          className={`flex-1 py-2 text-xs font-black rounded-lg transition-all cursor-pointer ${isSelected
-                            ? col === 'NCT'
-                              ? 'bg-teal-600 text-white shadow-xs'
-                              : col === 'NEC'
-                                ? 'bg-indigo-600 text-white shadow-xs'
-                                : 'bg-brand-600 text-white shadow-xs'
-                            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                            }`}
-                        >
-                          {col === 'ALL' ? 'All' : col}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              {/* Department Filter — Premium Custom Dropdown */}
-              <div className="z-20">
-                <PremiumDepartmentSelect
-                  selectedDept={selectedDept}
-                  onChange={setSelectedDept}
-                  label="Select Department"
-                />
-              </div>
-
-              {/* Year Filter — Premium GlobalFilter with Mobile Bottom Sheet */}
-              <div>
-                <label className="block text-xs font-black text-slate-600 dark:text-slate-400 uppercase tracking-wider mb-2">Academic Year Level</label>
-                <GlobalFilter
-                  value={selectedYear}
-                  onChange={setSelectedYear}
-                  options={[
-                    { value: 'ALL', pillText: 'ALL', label: 'All Academic Years' },
-                    { value: '1', pillText: '1ST', label: '1st Year (Batch 2026 - 2030)' },
-                    { value: '2', pillText: '2ND', label: '2nd Year (Batch 2025 - 2029)' },
-                    { value: '3', pillText: '3RD', label: '3rd Year (Batch 2024 - 2028)' },
-                    { value: '4', pillText: '4TH', label: '4th Year (Batch 2023 - 2027)' },
-                  ]}
-                  icon={<GraduationCap className="w-4 h-4 text-brand-500" />}
-                  dropdownWidth="w-full sm:w-80"
-                  placeholder="All Academic Years"
-                />
-              </div>
-            </div>
-          </div>
 
           {/* Student Selectors (With Search Box for Fighter A & Fighter B) */}
           <div className={`grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 relative ${fighterAOpen || fighterBOpen ? 'z-40' : 'z-10'}`}>
@@ -575,7 +690,14 @@ export const ComparePage: React.FC = () => {
                   type="text"
                   placeholder="Search Student A..."
                   value={searchA}
-                  onChange={(e) => setSearchA(e.target.value)}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setSearchA(val);
+                    if (!isMobile && val.trim().length > 0) {
+                      setFighterAOpen(true);
+                      setFighterBOpen(false);
+                    }
+                  }}
                   className="w-full pl-10 pr-9 py-2.5 rounded-2xl text-xs font-bold bg-transparent text-slate-900 dark:text-white placeholder:text-slate-400 outline-none"
                 />
                 {searchA && (
@@ -593,7 +715,7 @@ export const ComparePage: React.FC = () => {
               <div className={`relative ${fighterAOpen ? 'z-30' : 'z-10'}`}>
                 <button
                   type="button"
-                  onClick={() => { setFighterAOpen(p => !p); setFighterBOpen(false); setDeptOpen(false); setYearOpen(false); }}
+                  onClick={() => { setFighterAOpen(p => !p); setFighterBOpen(false); }}
                   className={`w-full min-h-[44px] flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-white dark:bg-navy-900 border text-left transition-all focus:outline-none shadow-xs cursor-pointer touch-manipulation active:scale-98 ${fighterAOpen ? 'border-brand-500 ring-2 ring-brand-500/20' : 'border-slate-200 dark:border-navy-700 hover:border-brand-400'
                     }`}
                 >
@@ -771,7 +893,7 @@ export const ComparePage: React.FC = () => {
               {/* Quick Select Preset Buttons */}
               <div className="flex items-center gap-1.5 pt-1 overflow-x-auto custom-scrollbar max-w-full pb-0.5">
                 <span className="text-[10px] text-slate-400 font-bold shrink-0">Quick Select:</span>
-                {students.slice(0, 3).map((s) => (
+                {filteredStudentsA.slice(0, 3).map((s) => (
                   <button
                     key={s.id}
                     type="button"
@@ -803,7 +925,14 @@ export const ComparePage: React.FC = () => {
                   type="text"
                   placeholder="Search Student B..."
                   value={searchB}
-                  onChange={(e) => setSearchB(e.target.value)}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setSearchB(val);
+                    if (!isMobile && val.trim().length > 0) {
+                      setFighterBOpen(true);
+                      setFighterAOpen(false);
+                    }
+                  }}
                   className="w-full pl-10 pr-9 py-2.5 rounded-2xl text-xs font-bold bg-transparent text-slate-900 dark:text-white placeholder:text-slate-400 outline-none"
                 />
                 {searchB && (
@@ -821,7 +950,7 @@ export const ComparePage: React.FC = () => {
               <div className={`relative ${fighterBOpen ? 'z-30' : 'z-10'}`}>
                 <button
                   type="button"
-                  onClick={() => { setFighterBOpen(p => !p); setFighterAOpen(false); setDeptOpen(false); setYearOpen(false); }}
+                  onClick={() => { setFighterBOpen(p => !p); setFighterAOpen(false); }}
                   className={`w-full min-h-[44px] flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-white dark:bg-navy-900 border text-left transition-all focus:outline-none shadow-xs cursor-pointer touch-manipulation active:scale-98 ${fighterBOpen ? 'border-indigo-500 ring-2 ring-indigo-500/20' : 'border-slate-200 dark:border-navy-700 hover:border-indigo-400'
                     }`}
                 >
@@ -999,7 +1128,10 @@ export const ComparePage: React.FC = () => {
               {/* Quick Select Preset Buttons */}
               <div className="flex items-center gap-1.5 pt-1 overflow-x-auto custom-scrollbar max-w-full pb-0.5">
                 <span className="text-[10px] text-slate-400 font-bold shrink-0">Quick Select:</span>
-                {students.slice(1, 4).map((s) => (
+                {(filteredStudentsB.filter(s => s.id !== studentAId).length > 0
+                  ? filteredStudentsB.filter(s => s.id !== studentAId)
+                  : filteredStudentsB
+                ).slice(0, 3).map((s) => (
                   <button
                     key={s.id}
                     type="button"
@@ -1579,7 +1711,31 @@ export const ComparePage: React.FC = () => {
               </div>
 
             </div>
-          ) : null}
+          ) : (
+            <div className="glass-card p-8 sm:p-10 rounded-3xl border border-slate-200 dark:border-slate-800 text-center space-y-3 shadow-lg">
+              <Users className="w-10 h-10 text-brand-500 mx-auto opacity-80" />
+              <h4 className="text-base font-black text-slate-800 dark:text-slate-100">
+                {students.length === 0
+                  ? 'No Candidates Match the Selected Filters'
+                  : 'At Least 2 Candidates Needed for Head-to-Head Comparison'}
+              </h4>
+              <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
+                {students.length === 0
+                  ? 'No students matched the selected Campus, Department, or Academic Year filter. Adjust or reset the cohort filter above.'
+                  : `Only 1 candidate (${students[0].name}) matched this filter. Widen the Campus, Department, or Year filter to compare two fighters.`}
+              </p>
+              {hasActiveCohortFilter && (
+                <button
+                  type="button"
+                  onClick={resetCohortFilters}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-black shadow-sm transition-colors cursor-pointer"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  <span>Reset Cohort Filters</span>
+                </button>
+              )}
+            </div>
+          )}
 
         </div>
       )}
@@ -1589,7 +1745,7 @@ export const ComparePage: React.FC = () => {
         <div className="space-y-8">
 
           {/* Group Dimension & Selector Bar */}
-          <div className={`glass-card p-3 sm:p-6 rounded-2xl sm:rounded-3xl border space-y-4 sm:space-y-6 shadow-xl relative ${groupAOpen || groupBOpen ? 'z-50' : 'z-10'}`}>
+          <div className="glass-card p-3 sm:p-6 rounded-2xl sm:rounded-3xl border space-y-4 sm:space-y-6 shadow-xl relative z-10">
 
             {/* Dimension Sub-Tabs (Department & Year Combo vs Department vs Year Level vs Section) */}
             <div className="flex items-center justify-between flex-wrap gap-3 border-b border-slate-200 dark:border-slate-800 pb-4">
@@ -1669,14 +1825,14 @@ export const ComparePage: React.FC = () => {
                   searchPlaceholder={`Search ${groupDimension === 'DEPT_YEAR' ? 'Dept & Year' : 'Group A'}...`}
                   options={groupOptions.map(g => ({
                     value: g.key,
-                    label: g.cleanLabel || g.label,
+                    label: g.label,
                     pillText: g.pillText || 'GRP'
                   }))}
                   icon={<Building2 className="w-4 h-4 text-brand-500" />}
                 />
 
-                {groupDimension === 'DEPT_YEAR' && (
-                  <div className="flex items-center space-x-2 pt-1 flex-wrap">
+                {groupOptions.length > 0 && (
+                  <div className="flex items-center gap-1.5 pt-1 flex-wrap">
                     <span className="text-[10px] text-slate-400 font-bold">Quick Pick:</span>
                     {groupOptions.slice(0, 3).map(opt => (
                       <button
@@ -1707,16 +1863,19 @@ export const ComparePage: React.FC = () => {
                   searchPlaceholder={`Search ${groupDimension === 'DEPT_YEAR' ? 'Dept & Year' : 'Group B'}...`}
                   options={groupOptions.map(g => ({
                     value: g.key,
-                    label: g.cleanLabel || g.label,
+                    label: g.label,
                     pillText: g.pillText || 'GRP'
                   }))}
                   icon={<Building2 className="w-4 h-4 text-indigo-500" />}
                 />
 
-                {groupDimension === 'DEPT_YEAR' && (
-                  <div className="flex items-center space-x-2 pt-1 flex-wrap">
+                {groupOptions.length > 0 && (
+                  <div className="flex items-center gap-1.5 pt-1 flex-wrap">
                     <span className="text-[10px] text-slate-400 font-bold">Quick Pick:</span>
-                    {groupOptions.slice(1, 4).map(opt => (
+                    {(groupOptions.filter(opt => opt.key !== groupAKey).length > 0
+                      ? groupOptions.filter(opt => opt.key !== groupAKey)
+                      : groupOptions
+                    ).slice(0, 3).map(opt => (
                       <button
                         key={opt.key}
                         type="button"
@@ -2241,11 +2400,23 @@ export const ComparePage: React.FC = () => {
             <div className="glass-card p-10 rounded-3xl border border-slate-200 dark:border-slate-800 text-center space-y-3 shadow-lg">
               <Building2 className="w-10 h-10 text-brand-500 mx-auto animate-pulse" />
               <h4 className="text-base font-bold text-slate-800 dark:text-slate-200">
-                Select Cohort Groups to Compare
+                {groupOptions.length === 0 ? 'No Groups Match Selected Filters' : 'Select Cohort Groups to Compare'}
               </h4>
               <p className="text-xs text-slate-500 max-w-md mx-auto">
-                Select two groups from the dropdowns above or use the Quick Pick buttons to view side-by-side metric distribution and leaderboards.
+                {groupOptions.length === 0
+                  ? 'No cohort groups match the active Campus, Department, or Academic Year filter above.'
+                  : 'Select two groups from the dropdowns above or use the Quick Pick buttons to view side-by-side metric distribution and leaderboards.'}
               </p>
+              {groupOptions.length === 0 && hasActiveCohortFilter && (
+                <button
+                  type="button"
+                  onClick={resetCohortFilters}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-black shadow-sm transition-colors cursor-pointer"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  <span>Reset Cohort Filters</span>
+                </button>
+              )}
             </div>
           )}
 

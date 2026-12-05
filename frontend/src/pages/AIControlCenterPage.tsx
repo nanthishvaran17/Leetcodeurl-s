@@ -136,12 +136,12 @@ export const AIControlCenterPage: React.FC<{ onNavigateTab?: (tab: string) => vo
   ];
 
   return (
-    <div className="space-y-6 pb-32 sm:pb-12 animate-fade-in font-sans">
+    <div className="w-full max-w-full overflow-x-hidden space-y-5 sm:space-y-6 pb-32 sm:pb-12 animate-fade-in font-sans">
 
       {/* 1. HEADER TELEMETRY BAR (SOC / NOC OPERATIONS DESIGN) */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-navy-950 via-slate-900 to-indigo-950 text-white p-6 sm:p-8 shadow-lg border border-brand-500/30">
+      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-r from-navy-950 via-slate-900 to-indigo-950 text-white p-4 sm:p-8 shadow-lg border border-brand-500/30">
 
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6">
           <div className="space-y-2.5 max-w-3xl">
             <div className="flex flex-wrap items-center gap-2">
               <span className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider ${overallCfg.badge}`}>
@@ -163,32 +163,32 @@ export const AIControlCenterPage: React.FC<{ onNavigateTab?: (tab: string) => vo
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 shrink-0">
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 sm:gap-3 w-full md:w-auto shrink-0">
             <button
               onClick={fetchHealth}
               disabled={loadingHealth}
-              className="px-4 py-2.5 rounded-2xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs border border-white/20 backdrop-blur-md flex items-center space-x-2 transition-all cursor-pointer"
+              className="w-full sm:w-auto min-h-[42px] px-3 sm:px-4 py-2.5 rounded-xl sm:rounded-2xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs border border-white/20 backdrop-blur-md flex items-center justify-center space-x-1.5 sm:space-x-2 transition-all cursor-pointer active:scale-95 touch-manipulation"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${loadingHealth ? 'animate-spin' : ''}`} />
-              <span>Refresh Telemetry</span>
+              <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${loadingHealth ? 'animate-spin' : ''}`} />
+              <span className="truncate">Refresh Telemetry</span>
             </button>
 
             <button
               onClick={handleSyncNow}
               disabled={isSyncing}
-              className="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-500 hover:to-brand-600 text-white font-black text-xs shadow-lg shadow-brand-600/30 flex items-center space-x-2 transition-all cursor-pointer transform hover:scale-105 disabled:opacity-50"
+              className="w-full sm:w-auto min-h-[42px] px-3 sm:px-4 py-2.5 rounded-xl sm:rounded-2xl bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-500 hover:to-brand-600 text-white font-black text-xs shadow-lg shadow-brand-600/30 flex items-center justify-center space-x-1.5 sm:space-x-2 transition-all cursor-pointer sm:hover:scale-105 active:scale-95 disabled:opacity-50 touch-manipulation"
             >
-              <RefreshCw className="w-4 h-4 text-amber-300" />
-              <span>{isSyncing ? 'Syncing...' : 'Sync Now'}</span>
+              <RefreshCw className="w-4 h-4 text-amber-300 shrink-0" />
+              <span className="truncate">{isSyncing ? 'Syncing...' : 'Sync Now'}</span>
             </button>
 
             <button
               onClick={handleRunScheduler}
               disabled={isScheduling}
-              className="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 text-slate-950 font-black text-xs shadow-lg shadow-amber-500/30 flex items-center space-x-2 transition-all cursor-pointer transform hover:scale-105 disabled:opacity-50"
+              className="col-span-2 sm:col-span-1 w-full sm:w-auto min-h-[42px] px-4 py-2.5 rounded-xl sm:rounded-2xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 text-slate-950 font-black text-xs shadow-lg shadow-amber-500/30 flex items-center justify-center space-x-2 transition-all cursor-pointer sm:hover:scale-105 active:scale-95 disabled:opacity-50 touch-manipulation"
             >
-              <Play className="w-4 h-4" />
-              <span>{isScheduling ? 'Executing...' : ' Run Scheduler Now'}</span>
+              <Play className="w-4 h-4 shrink-0" />
+              <span className="truncate">{isScheduling ? 'Executing...' : 'Run Scheduler Now'}</span>
             </button>
           </div>
         </div>
@@ -283,7 +283,7 @@ export const AIControlCenterPage: React.FC<{ onNavigateTab?: (tab: string) => vo
           <span className="text-xs text-slate-400 font-medium">Click any row to open detailed diagnostics</span>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3.5">
+        <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-5 gap-2.5 sm:gap-3.5">
           {servicesMatrix.map((svc) => {
             const IconComp = svc.icon;
             const isHealthy = svc.status === 'HEALTHY' || svc.status === 'OPERATIONAL' || svc.status === 'RUNNING' || svc.status === 'ACTIVE' || svc.status === 'CONNECTED' || svc.status === 'READY' || svc.status === 'VERIFIED' || svc.status === 'FRESH';

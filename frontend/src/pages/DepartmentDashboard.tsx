@@ -560,7 +560,7 @@ export const DepartmentDashboard: React.FC<DepartmentDashboardProps> = ({ onSele
         )}
 
         {/* Mobile View: Search Bar + Single App-Style Filter Button (< 768px) */}
-        <div className="flex md:hidden items-center gap-2 pt-0.5 w-full">
+        <div className="relative flex md:hidden items-center gap-2 pt-0.5 w-full">
           <div className="flex-1 min-w-0">
             <ModernSearchInput
               value={nameSearch}
@@ -570,6 +570,7 @@ export const DepartmentDashboard: React.FC<DepartmentDashboardProps> = ({ onSele
               }}
               onSelectStudent={onSelectStudent}
               placeholder="Search name, reg no, user..."
+              mobileFullWidthDropdown={true}
             />
           </div>
 
@@ -600,6 +601,7 @@ export const DepartmentDashboard: React.FC<DepartmentDashboardProps> = ({ onSele
               onSelectStudent={onSelectStudent}
               placeholder="Search name, reg no..."
               size="sm"
+              dropdownClassName="md:right-auto md:w-[440px] max-w-[calc(100vw-2rem)]"
             />
           </div>
 

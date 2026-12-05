@@ -3,6 +3,318 @@ import { flushSync } from 'react-dom';
 
 export type Theme = 'dark' | 'light';
 export type ThemeMode = 'dark' | 'light' | 'system';
+export type HeroBannerTheme = 'obsidian' | 'midnight' | 'emerald' | 'frost' | 'custom';
+
+export function normalizeHex(input?: string | null): string | null {
+  if (!input) return null;
+  let cleaned = input.trim().replace(/^#/, '');
+  if (/^[0-9a-fA-F]{3}$/.test(cleaned)) {
+    cleaned = cleaned
+      .split('')
+      .map((c) => c + c)
+      .join('');
+  }
+  if (!/^[0-9a-fA-F]{6}$/.test(cleaned)) return null;
+  return `#${cleaned.toLowerCase()}`;
+}
+
+function hexToRgb(hex: string): { r: number; g: number; b: number } {
+  const safe = normalizeHex(hex) || '#0f172a';
+  const num = parseInt(safe.slice(1), 16);
+  return {
+    r: (num >> 16) & 255,
+    g: (num >> 8) & 255,
+    b: num & 255,
+  };
+}
+
+function mixRgb(
+  a: { r: number; g: number; b: number },
+  b: { r: number; g: number; b: number },
+  t: number
+): { r: number; g: number; b: number } {
+  const clamp = (n: number) => Math.max(0, Math.min(255, Math.round(n)));
+  return {
+    r: clamp(a.r + (b.r - a.r) * t),
+    g: clamp(a.g + (b.g - a.g) * t),
+    b: clamp(a.b + (b.b - a.b) * t),
+  };
+}
+
+function rgbToHex(rgb: { r: number; g: number; b: number }): string {
+  const toHex = (n: number) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, '0');
+  return `#${toHex(rgb.r)}${toHex(rgb.g)}${toHex(rgb.b)}`;
+}
+
+export function getHexLuminance(hex: string): number {
+  const { r, g, b } = hexToRgb(hex);
+  const toLinear = (c: number) => {
+    const s = c / 255;
+    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+  };
+  return 0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
+}
+
+function buildCustomAccentPalette(hex: string): Record<string, string> {
+  const base = hexToRgb(hex);
+  const white = { r: 255, g: 255, b: 255 };
+  const deep = { r: 9, g: 13, b: 26 };
+  const fmt = (c: { r: number; g: number; b: number }) => `${c.r} ${c.g} ${c.b}`;
+  return {
+    '--color-brand-50': fmt(mixRgb(base, white, 0.92)),
+    '--color-brand-100': fmt(mixRgb(base, white, 0.84)),
+    '--color-brand-200': fmt(mixRgb(base, white, 0.68)),
+    '--color-brand-300': fmt(mixRgb(base, white, 0.46)),
+    '--color-brand-400': fmt(mixRgb(base, white, 0.24)),
+    '--color-brand-500': fmt(base),
+    '--color-brand-600': fmt(mixRgb(base, deep, 0.14)),
+    '--color-brand-700': fmt(mixRgb(base, deep, 0.28)),
+    '--color-brand-800': fmt(mixRgb(base, deep, 0.42)),
+    '--color-brand-900': fmt(mixRgb(base, deep, 0.56)),
+    '--color-brand-950': fmt(mixRgb(base, deep, 0.74)),
+    '--color-brand-primary': normalizeHex(hex) || '#4f46e5',
+  };
+}
+
+export interface HeroBannerPreset {
+  id: HeroBannerTheme;
+  label: string;
+  sub: string;
+  isDark: boolean;
+  previewBg: string;
+  previewBorder: string;
+  accentHex: string;
+  containerClass: string;
+  containerStyle?: React.CSSProperties;
+  topHairlineClass: string;
+  glowPrimaryClass: string;
+  glowSecondaryClass: string;
+  dotPatternClass: string;
+  scopePillClass: string;
+  scopePillStyle?: React.CSSProperties;
+  scopeDividerClass: string;
+  roleBadgeClass: string;
+  roleBadgeStyle?: React.CSSProperties;
+  descClass: string;
+  descStyle?: React.CSSProperties;
+  eyebrowStyle?: React.CSSProperties;
+  titleStyle?: React.CSSProperties;
+  primaryBtnClass: string;
+  primaryBtnStyle?: React.CSSProperties;
+  secondaryBtnClass: string;
+  secondaryBtnStyle?: React.CSSProperties;
+  importIconClass: string;
+  excelTagClass: string;
+  pdfTagClass: string;
+}
+
+export const HERO_BANNER_THEMES: HeroBannerPreset[] = [
+  {
+    id: 'obsidian',
+    label: 'Obsidian',
+    sub: 'Default Dark',
+    isDark: true,
+    previewBg: 'linear-gradient(135deg, #090d18 0%, #0f172a 55%, #131c36 100%)',
+    previewBorder: 'rgba(148, 163, 184, 0.22)',
+    accentHex: '#6366f1',
+    containerClass:
+      'bg-gradient-to-br from-[#090d18] via-[#0e1424] to-[#131b33] border border-white/[0.1] shadow-[0_1px_0_rgba(255,255,255,0.08)_inset,0_20px_48px_-14px_rgba(2,6,23,0.65)]',
+    topHairlineClass: 'via-indigo-400/50',
+    glowPrimaryClass: 'bg-indigo-500/20',
+    glowSecondaryClass: 'bg-sky-500/15',
+    dotPatternClass: 'bg-[radial-gradient(rgba(148,163,184,0.16)_1px,transparent_1px)]',
+    scopePillClass: 'bg-white/[0.06] text-slate-200 border-white/[0.1]',
+    scopeDividerClass: 'text-slate-500',
+    roleBadgeClass: 'bg-indigo-500/15 text-indigo-300 border-indigo-400/30',
+    descClass: 'text-slate-300/85',
+    primaryBtnClass:
+      'bg-gradient-to-r from-indigo-500 via-brand-500 to-blue-500 hover:from-indigo-400 hover:via-brand-400 hover:to-blue-400 text-white shadow-[0_6px_20px_-4px_rgba(99,102,241,0.5),inset_0_1px_0_rgba(255,255,255,0.22)] border border-indigo-400/35',
+    secondaryBtnClass:
+      'bg-white/[0.06] hover:bg-white/[0.12] text-slate-100 border-white/[0.12] hover:border-white/[0.22] shadow-[0_2px_8px_rgba(0,0,0,0.25)]',
+    importIconClass: 'text-indigo-400',
+    excelTagClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-400/25',
+    pdfTagClass: 'bg-amber-500/15 text-amber-300 border-amber-400/25',
+  },
+  {
+    id: 'midnight',
+    label: 'Midnight',
+    sub: 'Indigo Dark',
+    isDark: true,
+    previewBg: 'linear-gradient(135deg, #0b1120 0%, #17153b 55%, #1e1b4b 100%)',
+    previewBorder: 'rgba(129, 140, 248, 0.28)',
+    accentHex: '#818cf8',
+    containerClass:
+      'bg-gradient-to-br from-[#0b1120] via-[#14173a] to-[#1e1b4b] border border-indigo-400/20 shadow-[0_1px_0_rgba(165,180,252,0.12)_inset,0_20px_48px_-14px_rgba(30,27,75,0.65)]',
+    topHairlineClass: 'via-indigo-300/55',
+    glowPrimaryClass: 'bg-indigo-400/25',
+    glowSecondaryClass: 'bg-violet-500/20',
+    dotPatternClass: 'bg-[radial-gradient(rgba(165,180,252,0.16)_1px,transparent_1px)]',
+    scopePillClass: 'bg-indigo-950/70 text-indigo-100 border-indigo-400/25',
+    scopeDividerClass: 'text-indigo-400/60',
+    roleBadgeClass: 'bg-indigo-400/20 text-indigo-200 border-indigo-300/30',
+    descClass: 'text-indigo-100/80',
+    primaryBtnClass:
+      'bg-gradient-to-r from-indigo-500 via-violet-500 to-blue-500 hover:from-indigo-400 hover:to-blue-400 text-white shadow-[0_6px_20px_-4px_rgba(129,140,248,0.5),inset_0_1px_0_rgba(255,255,255,0.22)] border border-indigo-300/35',
+    secondaryBtnClass:
+      'bg-white/[0.07] hover:bg-white/[0.13] text-indigo-50 border-indigo-300/20 hover:border-indigo-300/35 shadow-[0_2px_8px_rgba(0,0,0,0.25)]',
+    importIconClass: 'text-indigo-300',
+    excelTagClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-400/25',
+    pdfTagClass: 'bg-amber-500/15 text-amber-300 border-amber-400/25',
+  },
+  {
+    id: 'emerald',
+    label: 'Emerald',
+    sub: 'Matrix Dark',
+    isDark: true,
+    previewBg: 'linear-gradient(135deg, #051314 0%, #072221 55%, #064e3b 100%)',
+    previewBorder: 'rgba(52, 211, 153, 0.28)',
+    accentHex: '#10b981',
+    containerClass:
+      'bg-gradient-to-br from-[#061214] via-[#07201e] to-[#08382d] border border-emerald-400/20 shadow-[0_1px_0_rgba(110,231,183,0.1)_inset,0_20px_48px_-14px_rgba(6,78,59,0.55)]',
+    topHairlineClass: 'via-emerald-400/50',
+    glowPrimaryClass: 'bg-emerald-500/20',
+    glowSecondaryClass: 'bg-teal-400/15',
+    dotPatternClass: 'bg-[radial-gradient(rgba(110,231,183,0.15)_1px,transparent_1px)]',
+    scopePillClass: 'bg-emerald-950/60 text-emerald-100 border-emerald-400/20',
+    scopeDividerClass: 'text-emerald-400/60',
+    roleBadgeClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-400/30',
+    descClass: 'text-emerald-100/80',
+    primaryBtnClass:
+      'bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 font-bold shadow-[0_6px_20px_-4px_rgba(16,185,129,0.45),inset_0_1px_0_rgba(255,255,255,0.3)] border border-emerald-300/40',
+    secondaryBtnClass:
+      'bg-white/[0.06] hover:bg-white/[0.12] text-emerald-50 border-emerald-300/20 hover:border-emerald-300/35 shadow-[0_2px_8px_rgba(0,0,0,0.25)]',
+    importIconClass: 'text-emerald-300',
+    excelTagClass: 'bg-emerald-500/20 text-emerald-200 border-emerald-400/30',
+    pdfTagClass: 'bg-amber-500/15 text-amber-300 border-amber-400/25',
+  },
+  {
+    id: 'frost',
+    label: 'Frost Light',
+    sub: 'Airy Tint',
+    isDark: false,
+    previewBg: 'linear-gradient(135deg, #eef2ff 0%, #f6f8ff 55%, #e0f2fe 100%)',
+    previewBorder: 'rgba(129, 140, 248, 0.35)',
+    accentHex: '#4f46e5',
+    containerClass:
+      'bg-gradient-to-br from-[#eef2ff] via-[#f6f8ff] to-[#e0f2fe]/85 border border-indigo-200/80 shadow-[0_1px_0_rgba(255,255,255,0.9)_inset,0_12px_32px_-10px_rgba(79,70,229,0.14)]',
+    topHairlineClass: 'via-indigo-400/50',
+    glowPrimaryClass: 'bg-indigo-400/15',
+    glowSecondaryClass: 'bg-sky-400/15',
+    dotPatternClass: 'bg-[radial-gradient(rgba(79,70,229,0.12)_1px,transparent_1px)]',
+    scopePillClass: 'bg-white/80 text-slate-700 border-indigo-200/70',
+    scopeDividerClass: 'text-indigo-300',
+    roleBadgeClass: 'bg-white/90 text-indigo-700 border-indigo-200/80',
+    descClass: 'text-slate-600',
+    primaryBtnClass:
+      'bg-gradient-to-r from-indigo-600 via-brand-600 to-blue-600 hover:from-indigo-500 hover:via-brand-500 hover:to-blue-500 text-white shadow-[0_6px_18px_-4px_rgba(79,70,229,0.42),inset_0_1px_0_rgba(255,255,255,0.22)] border border-indigo-500/30',
+    secondaryBtnClass:
+      'bg-white/90 hover:bg-white text-slate-700 border-indigo-200/75 hover:border-indigo-300 shadow-[0_2px_6px_-1px_rgba(15,23,42,0.05)]',
+    importIconClass: 'text-indigo-600',
+    excelTagClass: 'bg-emerald-50 text-emerald-700 border-emerald-200/60',
+    pdfTagClass: 'bg-amber-50 text-amber-700 border-amber-200/60',
+  },
+];
+
+export function buildCustomHeroPreset(
+  customBgHex?: string | null,
+  customTextHex?: string | null
+): HeroBannerPreset {
+  const safeBg = normalizeHex(customBgHex) || '#132238';
+  const baseRgb = hexToRgb(safeBg);
+  const bgLum = getHexLuminance(safeBg);
+  const isDark = bgLum < 0.36;
+
+  const safeText = normalizeHex(customTextHex) || (isDark ? '#ffffff' : '#0f172a');
+  const textRgb = hexToRgb(safeText);
+  const textMutedRgba = `rgba(${textRgb.r}, ${textRgb.g}, ${textRgb.b}, 0.78)`;
+  const textSubtleBorderRgba = `rgba(${textRgb.r}, ${textRgb.g}, ${textRgb.b}, 0.22)`;
+  const textPillBgRgba = isDark
+    ? `rgba(${textRgb.r}, ${textRgb.g}, ${textRgb.b}, 0.1)`
+    : 'rgba(255, 255, 255, 0.85)';
+
+  const stop1 = rgbToHex(mixRgb(baseRgb, { r: 6, g: 9, b: 18 }, isDark ? 0.36 : 0.04));
+  const stop2 = safeBg;
+  const stop3 = rgbToHex(
+    mixRgb(baseRgb, isDark ? { r: 30, g: 41, b: 82 } : { r: 255, g: 255, b: 255 }, isDark ? 0.25 : 0.28)
+  );
+  const accentBtnStart = isDark
+    ? rgbToHex(mixRgb(baseRgb, { r: 255, g: 255, b: 255 }, 0.32))
+    : rgbToHex(mixRgb(baseRgb, { r: 15, g: 23, b: 42 }, 0.65));
+  const accentBtnEnd = isDark
+    ? rgbToHex(mixRgb(baseRgb, { r: 99, g: 102, b: 241 }, 0.45))
+    : rgbToHex(mixRgb(baseRgb, { r: 79, g: 70, b: 229 }, 0.55));
+  const btnTextDark = isDark && getHexLuminance(accentBtnStart) > 0.48;
+
+  return {
+    id: 'custom',
+    label: 'Custom',
+    sub: safeBg.toUpperCase(),
+    isDark,
+    previewBg: `linear-gradient(135deg, ${stop1} 0%, ${stop2} 55%, ${stop3} 100%)`,
+    previewBorder: isDark ? 'rgba(255,255,255,0.2)' : 'rgba(15,23,42,0.16)',
+    accentHex: safeBg,
+    containerClass: isDark
+      ? 'border shadow-[0_1px_0_rgba(255,255,255,0.08)_inset,0_20px_48px_-14px_rgba(2,6,23,0.65)]'
+      : 'border shadow-[0_1px_0_rgba(255,255,255,0.85)_inset,0_12px_32px_-10px_rgba(15,23,42,0.12)]',
+    containerStyle: {
+      background: `linear-gradient(135deg, ${stop1} 0%, ${stop2} 55%, ${stop3} 100%)`,
+      borderColor: isDark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(15, 23, 42, 0.14)',
+    },
+    topHairlineClass: isDark ? 'via-white/30' : 'via-slate-400/35',
+    glowPrimaryClass: isDark ? 'bg-white/10' : 'bg-white/40',
+    glowSecondaryClass: isDark ? 'bg-white/[0.06]' : 'bg-white/30',
+    dotPatternClass: isDark
+      ? 'bg-[radial-gradient(rgba(255,255,255,0.14)_1px,transparent_1px)]'
+      : 'bg-[radial-gradient(rgba(15,23,42,0.12)_1px,transparent_1px)]',
+    scopePillClass: 'border',
+    scopePillStyle: {
+      backgroundColor: textPillBgRgba,
+      color: safeText,
+      borderColor: textSubtleBorderRgba,
+    },
+    scopeDividerClass: isDark ? 'text-white/45' : 'text-slate-400',
+    roleBadgeClass: 'border',
+    roleBadgeStyle: {
+      backgroundColor: textPillBgRgba,
+      color: safeText,
+      borderColor: textSubtleBorderRgba,
+    },
+    descClass: '',
+    descStyle: { color: textMutedRgba },
+    eyebrowStyle: { color: textMutedRgba },
+    titleStyle: { color: safeText },
+    primaryBtnClass: btnTextDark
+      ? 'text-slate-950 font-bold border border-white/40 shadow-[0_6px_18px_-4px_rgba(0,0,0,0.35)]'
+      : 'text-white font-semibold border border-white/25 shadow-[0_6px_18px_-4px_rgba(0,0,0,0.35)]',
+    primaryBtnStyle: {
+      background: `linear-gradient(135deg, ${accentBtnStart} 0%, ${accentBtnEnd} 100%)`,
+    },
+    secondaryBtnClass: 'border transition-all',
+    secondaryBtnStyle: {
+      backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(255, 255, 255, 0.9)',
+      color: safeText,
+      borderColor: textSubtleBorderRgba,
+    },
+    importIconClass: isDark ? 'text-white' : 'text-slate-800',
+    excelTagClass: isDark
+      ? 'bg-emerald-500/20 text-emerald-200 border-emerald-400/30'
+      : 'bg-emerald-50 text-emerald-700 border-emerald-200/70',
+    pdfTagClass: isDark
+      ? 'bg-amber-500/20 text-amber-200 border-amber-400/30'
+      : 'bg-amber-50 text-amber-700 border-amber-200/70',
+  };
+}
+
+export function getHeroBannerPreset(
+  id?: string | null,
+  customBgHex?: string | null,
+  customTextHex?: string | null
+): HeroBannerPreset {
+  if (id === 'custom') {
+    return buildCustomHeroPreset(customBgHex, customTextHex);
+  }
+  return HERO_BANNER_THEMES.find((p) => p.id === id) || HERO_BANNER_THEMES[0];
+}
 
 export type ThemeTransitionOrigin =
   | { x: number; y: number }
@@ -34,6 +346,14 @@ interface ThemeContextType {
   setSystemTheme: (origin?: ThemeTransitionOrigin) => void;
   accentColor: string;
   setAccentColor: (color: string, origin?: ThemeTransitionOrigin) => void;
+  customAccentHex: string;
+  setCustomAccentHex: (hex: string, origin?: ThemeTransitionOrigin, skipTransition?: boolean) => void;
+  heroTheme: HeroBannerTheme;
+  setHeroTheme: (heroTheme: HeroBannerTheme, origin?: ThemeTransitionOrigin) => void;
+  heroCustomColor: string;
+  setHeroCustomColor: (hex: string, origin?: ThemeTransitionOrigin, skipTransition?: boolean) => void;
+  heroCustomTextColor: string;
+  setHeroCustomTextColor: (hex: string, origin?: ThemeTransitionOrigin, skipTransition?: boolean) => void;
 }
 
 const ACCENT_PALETTES: Record<string, Record<string, string>> = {
@@ -164,9 +484,51 @@ function getInitialAccentColor(): string {
   if (typeof window === 'undefined') return 'indigo';
   try {
     const saved = localStorage.getItem('nec_accent_color') || 'indigo';
+    if (saved === 'custom') return 'custom';
     return ACCENT_PALETTES[saved] ? saved : 'indigo';
   } catch (_) {
     return 'indigo';
+  }
+}
+
+function getInitialCustomAccentHex(): string {
+  if (typeof window === 'undefined') return '#3b82f6';
+  try {
+    return normalizeHex(localStorage.getItem('nec_accent_custom_color')) || '#3b82f6';
+  } catch (_) {
+    return '#3b82f6';
+  }
+}
+
+function getInitialHeroTheme(): HeroBannerTheme {
+  if (typeof window === 'undefined') return 'obsidian';
+  try {
+    const saved = localStorage.getItem('nec_hero_theme') as HeroBannerTheme | null;
+    if (saved === 'custom') return 'custom';
+    if (saved && HERO_BANNER_THEMES.some((t) => t.id === saved)) {
+      return saved;
+    }
+    return 'obsidian';
+  } catch (_) {
+    return 'obsidian';
+  }
+}
+
+function getInitialHeroCustomColor(): string {
+  if (typeof window === 'undefined') return '#132238';
+  try {
+    return normalizeHex(localStorage.getItem('nec_hero_custom_color')) || '#132238';
+  } catch (_) {
+    return '#132238';
+  }
+}
+
+function getInitialHeroCustomTextColor(): string {
+  if (typeof window === 'undefined') return '#ffffff';
+  try {
+    return normalizeHex(localStorage.getItem('nec_hero_custom_text')) || '#ffffff';
+  } catch (_) {
+    return '#ffffff';
   }
 }
 
@@ -195,6 +557,10 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [themeMode, setThemeMode] = useState<ThemeMode>(getInitialThemeMode);
   const [theme, setTheme] = useState<Theme>(getInitialTheme);
   const [accentColor, setAccentColor] = useState<string>(getInitialAccentColor);
+  const [customAccentHex, setCustomAccentHexState] = useState<string>(getInitialCustomAccentHex);
+  const [heroTheme, setHeroThemeState] = useState<HeroBannerTheme>(getInitialHeroTheme);
+  const [heroCustomColor, setHeroCustomColorState] = useState<string>(getInitialHeroCustomColor);
+  const [heroCustomTextColor, setHeroCustomTextColorState] = useState<string>(getInitialHeroCustomTextColor);
   const lastPointerRef = useRef<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
@@ -208,10 +574,69 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return () => window.removeEventListener('pointerdown', capturePointer, { capture: true });
   }, []);
 
+  const lastWaveTsRef = useRef<number>(0);
+
+  const spawnRadialColorWave = (
+    pt: { x: number; y: number },
+    endRadius: number,
+    rippleHex?: string
+  ) => {
+    if (typeof window === 'undefined' || !rippleHex) return;
+    const prefersReducedMotion =
+      window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReducedMotion) return;
+
+    const now = Date.now();
+    if (now - lastWaveTsRef.current < 160) return;
+    lastWaveTsRef.current = now;
+
+    const { r, g, b } = hexToRgb(rippleHex);
+    const size = Math.max(endRadius * 2.15, 320);
+
+    const wave = document.createElement('div');
+    wave.className = 'theme-ripple-wave';
+    wave.setAttribute('aria-hidden', 'true');
+    wave.style.position = 'fixed';
+    wave.style.left = `${pt.x}px`;
+    wave.style.top = `${pt.y}px`;
+    wave.style.width = `${size}px`;
+    wave.style.height = `${size}px`;
+    wave.style.borderRadius = '9999px';
+    wave.style.pointerEvents = 'none';
+    wave.style.zIndex = '999999';
+    wave.style.willChange = 'transform, opacity';
+    wave.style.transform = 'translate(-50%, -50%) scale(0.04)';
+    wave.style.background = `radial-gradient(circle, rgba(${r},${g},${b},0.05) 0%, rgba(${r},${g},${b},0.16) 54%, rgba(${r},${g},${b},0.42) 82%, rgba(${r},${g},${b},0) 100%)`;
+    wave.style.boxShadow = `inset 0 0 40px rgba(${r},${g},${b},0.28)`;
+
+    document.body.appendChild(wave);
+
+    const anim = wave.animate(
+      [
+        { transform: 'translate(-50%, -50%) scale(0.04)', opacity: 0.95 },
+        { transform: 'translate(-50%, -50%) scale(0.75)', opacity: 0.55, offset: 0.65 },
+        { transform: 'translate(-50%, -50%) scale(1.06)', opacity: 0 },
+      ],
+      {
+        duration: 560,
+        easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+        fill: 'forwards',
+      }
+    );
+
+    const cleanup = () => {
+      if (wave.parentNode) wave.parentNode.removeChild(wave);
+    };
+    anim.onfinish = cleanup;
+    window.setTimeout(cleanup, 650);
+  };
+
   const runRadialThemeTransition = (
     applyDomFn: () => void,
     commitStateFn: () => void,
-    origin?: ThemeTransitionOrigin
+    origin?: ThemeTransitionOrigin,
+    rippleHex?: string,
+    skipTransition?: boolean
   ) => {
     if (typeof window === 'undefined') {
       commitStateFn();
@@ -220,9 +645,13 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
     const prefersReducedMotion =
       window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const startVT = (document as any).startViewTransition;
+    const pt = resolveOrigin(origin, lastPointerRef.current);
+    const endRadius = Math.hypot(
+      Math.max(pt.x, window.innerWidth - pt.x),
+      Math.max(pt.y, window.innerHeight - pt.y)
+    );
 
-    if (typeof startVT !== 'function' || prefersReducedMotion) {
+    if (skipTransition || prefersReducedMotion) {
       withInstantPaint(() => {
         applyDomFn();
         commitStateFn();
@@ -230,11 +659,18 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       return;
     }
 
-    const pt = resolveOrigin(origin, lastPointerRef.current);
-    const endRadius = Math.hypot(
-      Math.max(pt.x, window.innerWidth - pt.x),
-      Math.max(pt.y, window.innerHeight - pt.y)
-    );
+    if (rippleHex) {
+      spawnRadialColorWave(pt, endRadius, rippleHex);
+    }
+
+    const startVT = (document as any).startViewTransition;
+    if (typeof startVT !== 'function') {
+      withInstantPaint(() => {
+        applyDomFn();
+        commitStateFn();
+      });
+      return;
+    }
 
     const root = window.document.documentElement;
     root.classList.add('theme-switching');
@@ -257,7 +693,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
               ],
             },
             {
-              duration: 440,
+              duration: 480,
               easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
               pseudoElement: '::view-transition-new(root)',
             }
@@ -303,15 +739,18 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     } catch (_) {}
   };
 
-  const applyAccentToDOM = (color: string) => {
+  const applyAccentToDOM = (color: string, customHexOverride?: string) => {
     if (typeof window === 'undefined') return;
-    const safeColor = ACCENT_PALETTES[color] ? color : 'indigo';
+    const isCustom = color === 'custom';
+    const safeColor = isCustom ? 'custom' : (ACCENT_PALETTES[color] ? color : 'indigo');
     const root = window.document.documentElement;
     const body = window.document.body;
     root.setAttribute('data-accent', safeColor);
-    if (body) body.setAttribute('data-accent', safeColor);
+    if (body) body.removeAttribute('data-accent');
 
-    const palette = ACCENT_PALETTES[safeColor];
+    const palette = isCustom
+      ? buildCustomAccentPalette(customHexOverride || customAccentHex)
+      : ACCENT_PALETTES[safeColor];
     Object.entries(palette).forEach(([cssVar, val]) => {
       root.style.setProperty(cssVar, val);
     });
@@ -326,12 +765,13 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     } catch (_) {}
 
     if (accentColor) {
-      applyAccentToDOM(accentColor);
+      applyAccentToDOM(accentColor, customAccentHex);
       try {
         localStorage.setItem('nec_accent_color', accentColor);
+        localStorage.setItem('nec_accent_custom_color', customAccentHex);
       } catch (_) {}
     }
-  }, [theme, accentColor]);
+  }, [theme, accentColor, customAccentHex]);
 
   // Listen to mobile system dark mode preference changes in real-time
   useEffect(() => {
@@ -409,13 +849,18 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   };
 
   const handleSetAccentColor = (color: string, origin?: ThemeTransitionOrigin) => {
-    const safeColor = ACCENT_PALETTES[color] ? color : 'indigo';
+    const safeColor = color === 'custom' ? 'custom' : (ACCENT_PALETTES[color] ? color : 'indigo');
+    const rippleHex =
+      safeColor === 'custom'
+        ? customAccentHex
+        : ACCENT_PALETTES[safeColor]?.['--color-brand-primary'] || '#4f46e5';
     runRadialThemeTransition(
       () => applyAccentToDOM(safeColor),
       () => {
         setAccentColor(safeColor);
       },
-      origin
+      origin,
+      rippleHex
     );
     if (typeof window !== 'undefined') {
       try {
@@ -424,8 +869,122 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   };
 
+  const handleSetCustomAccentHex = (
+    hex: string,
+    origin?: ThemeTransitionOrigin,
+    skipTransition?: boolean
+  ) => {
+    const safeHex = normalizeHex(hex);
+    if (!safeHex) return;
+    runRadialThemeTransition(
+      () => applyAccentToDOM('custom', safeHex),
+      () => {
+        setCustomAccentHexState(safeHex);
+        setAccentColor('custom');
+      },
+      origin,
+      safeHex,
+      skipTransition
+    );
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.setItem('nec_accent_custom_color', safeHex);
+        localStorage.setItem('nec_accent_color', 'custom');
+      } catch (_) {}
+    }
+  };
+
+  const handleSetHeroTheme = (nextHero: HeroBannerTheme, origin?: ThemeTransitionOrigin) => {
+    const safeHero: HeroBannerTheme =
+      nextHero === 'custom' || HERO_BANNER_THEMES.some((t) => t.id === nextHero)
+        ? nextHero
+        : 'obsidian';
+    const preset = getHeroBannerPreset(safeHero, heroCustomColor, heroCustomTextColor);
+    runRadialThemeTransition(
+      () => {},
+      () => {
+        setHeroThemeState(safeHero);
+      },
+      origin,
+      preset.accentHex
+    );
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.setItem('nec_hero_theme', safeHero);
+      } catch (_) {}
+    }
+  };
+
+  const handleSetHeroCustomColor = (
+    hex: string,
+    origin?: ThemeTransitionOrigin,
+    skipTransition?: boolean
+  ) => {
+    const safeHex = normalizeHex(hex);
+    if (!safeHex) return;
+    runRadialThemeTransition(
+      () => {},
+      () => {
+        setHeroCustomColorState(safeHex);
+        setHeroThemeState('custom');
+      },
+      origin,
+      safeHex,
+      skipTransition
+    );
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.setItem('nec_hero_custom_color', safeHex);
+        localStorage.setItem('nec_hero_theme', 'custom');
+      } catch (_) {}
+    }
+  };
+
+  const handleSetHeroCustomTextColor = (
+    hex: string,
+    origin?: ThemeTransitionOrigin,
+    skipTransition?: boolean
+  ) => {
+    const safeHex = normalizeHex(hex);
+    if (!safeHex) return;
+    runRadialThemeTransition(
+      () => {},
+      () => {
+        setHeroCustomTextColorState(safeHex);
+        setHeroThemeState('custom');
+      },
+      origin,
+      safeHex,
+      skipTransition
+    );
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.setItem('nec_hero_custom_text', safeHex);
+        localStorage.setItem('nec_hero_theme', 'custom');
+      } catch (_) {}
+    }
+  };
+
   return (
-    <ThemeContext.Provider value={{ theme, themeMode, toggleTheme, setTheme: handleSetTheme, setSystemTheme: handleSetSystemTheme, accentColor, setAccentColor: handleSetAccentColor }}>
+    <ThemeContext.Provider
+      value={{
+        theme,
+        themeMode,
+        toggleTheme,
+        setTheme: handleSetTheme,
+        setSystemTheme: handleSetSystemTheme,
+        accentColor,
+        setAccentColor: handleSetAccentColor,
+        customAccentHex,
+        setCustomAccentHex: handleSetCustomAccentHex,
+        heroTheme,
+        setHeroTheme: handleSetHeroTheme,
+        heroCustomColor,
+        setHeroCustomColor: handleSetHeroCustomColor,
+        heroCustomTextColor,
+        setHeroCustomTextColor: handleSetHeroCustomTextColor,
+      }}
+    >
       {children}
     </ThemeContext.Provider>
   );

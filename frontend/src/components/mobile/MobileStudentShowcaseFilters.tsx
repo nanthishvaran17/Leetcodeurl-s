@@ -315,6 +315,14 @@ export const MobileStudentShowcaseFilters: React.FC<MobileStudentShowcaseFilters
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                     {collegeOptions.map((opt) => {
                       const isSelected = selectedCollege.toLowerCase() === opt.value.toLowerCase();
+                      const badgeText = opt.badge?.trim();
+                      const escapedBadge = badgeText ? badgeText.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') : '';
+                      const displayLabel = escapedBadge
+                        ? opt.label.replace(new RegExp(`\\s*\\(${escapedBadge}\\)\\s*$`, 'i'), '').trim()
+                        : opt.label;
+                      const showBadge = Boolean(
+                        badgeText && displayLabel.toLowerCase() !== badgeText.toLowerCase()
+                      );
                       return (
                         <button
                           key={opt.value}
@@ -326,10 +334,10 @@ export const MobileStudentShowcaseFilters: React.FC<MobileStudentShowcaseFilters
                           }`}
                         >
                           <div className="min-w-0">
-                            <span className="font-extrabold text-xs sm:text-sm block leading-snug">{opt.label}</span>
-                            {opt.badge && (
+                            <span className="font-extrabold text-xs sm:text-sm block leading-snug">{displayLabel}</span>
+                            {showBadge && (
                               <span className={`text-[11px] font-semibold block mt-0.5 ${isSelected ? 'text-white/80' : 'text-slate-500'}`}>
-                                {opt.badge}
+                                {badgeText}
                               </span>
                             )}
                           </div>

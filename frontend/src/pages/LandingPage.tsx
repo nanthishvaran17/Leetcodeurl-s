@@ -700,16 +700,28 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
   const collegeOptions: DropdownOption[] = useMemo(() => {
     if (!canFilterCollege) return [];
+    const COLLEGE_DISPLAY_NAMES: Record<string, string> = {
+      NEC: 'Nandha Engineering College',
+      NCT: 'Nandha College of Technology',
+    };
     const set = new Set<string>(['NEC', 'NCT']);
     students.forEach((st: any) => {
       if (st.college) set.add(st.college.trim().toUpperCase());
     });
-    const arr = Array.from(set).sort();
+    const priorityOrder = ['NEC', 'NCT'];
+    const arr = Array.from(set).sort((a, b) => {
+      const ia = priorityOrder.indexOf(a);
+      const ib = priorityOrder.indexOf(b);
+      if (ia !== -1 && ib !== -1) return ia - ib;
+      if (ia !== -1) return -1;
+      if (ib !== -1) return 1;
+      return a.localeCompare(b);
+    });
     return [
       { value: 'all', label: 'All Colleges', badge: 'ALL', count: students.length },
       ...arr.map(c => ({
         value: c,
-        label: c,
+        label: COLLEGE_DISPLAY_NAMES[c] || c,
         badge: c,
         count: collegeCounts[c] || 0
       }))
@@ -1377,7 +1389,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         </div>
 
         {/* Search Bar + Single App-Style Mobile Filter Button */}
-        <div className="flex md:block items-center gap-2 w-full">
+        <div className="relative flex md:block items-center gap-2 w-full">
           <div className="flex-1 min-w-0">
             <StudentPerformanceSearch
               value={nameSearch}
@@ -1388,6 +1400,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               students={students}
               onSelectStudent={onSelectStudent}
               placeholder="Search name or reg no..."
+              mobileFullWidthDropdown={true}
             />
           </div>
 

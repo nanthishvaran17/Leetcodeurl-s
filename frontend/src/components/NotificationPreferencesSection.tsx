@@ -4,7 +4,7 @@ import {
   Send, FileSpreadsheet, Loader2, Shield, Calendar, FileText, Award, Megaphone, Sliders,
   Volume2
 } from 'lucide-react';
-import { NotificationSoundSelect } from './NotificationSoundSelect';
+import { NotificationSoundSelect, getNotificationToneMeta, type SelectableNotificationTone } from './NotificationSoundSelect';
 import { useGlobalNotifications, type NotificationPreferences } from '../context/GlobalNotificationContext';
 import { useAuth } from '../context/AuthContext';
 import { requestPushPermissionAndGetToken } from '../services/firebasePush';
@@ -33,25 +33,19 @@ export const NotificationPreferencesSection: React.FC = () => {
     }
   });
 
-  const handleSelectTone = (tone: NotificationSoundTone) => {
+  const handleSelectTone = (tone: SelectableNotificationTone) => {
     setSelectedTone(tone);
     try {
       localStorage.setItem('notification_sound_tone', tone);
     } catch {}
 
     playTone(tone);
-
-    const descriptions: Record<string, { title: string; desc: string }> = {
-      galaxy: { title: 'Galaxy Celestial Selected', desc: 'Luxurious ascending 4-note celestial harp chime.' },
-      apple: { title: 'Apple Aurora Glass Selected', desc: 'Pristine acoustic glass tri-tone bell.' },
-      pixel: { title: 'Pixel Velvet Pop Selected', desc: 'Warm organic marimba & kalimba glissando pop.' },
-      tech: { title: 'Tech Knock & Ding Selected', desc: 'Snappy tactile wood knock with high crystal ping.' },
-      neon: { title: 'Cyberpunk Neon Selected', desc: 'High-energy futuristic kinetic shimmer chime.' },
-      none: { title: 'Silent / Mute Selected', desc: 'Notifications and downloads will arrive 100% silently.' },
-    };
-
-    const info = descriptions[tone] || { title: 'Notification Tone Updated', desc: 'Active for all alerts and downloads.' };
-    notify.info(info.title, info.desc, { category: 'AUDIO' });
+    const meta = getNotificationToneMeta(tone);
+    notify.info(
+      tone === 'none' ? 'Silent / Mute Selected' : `${meta.label} (${meta.badge || 'Studio'}) Selected`,
+      meta.sublabel || 'Active for all alerts and downloads.',
+      { category: 'AUDIO' }
+    );
   };
 
   // Local state for preferences
