@@ -6,6 +6,7 @@ import {
   Flame, Zap, Brain, Sparkles, CheckCircle2
 } from "lucide-react";
 import { useDepartments } from "../contexts/DepartmentContext";
+import { formatTimeInUserTimeZone, TIMEZONE_CHANGED_EVENT } from "../utils/timezone";
 
 interface LeaderItem {
   id: number;
@@ -34,12 +35,15 @@ export const HallOfFameKioskPage: React.FC = () => {
   // Real-time clock update
   useEffect(() => {
     const updateTime = () => {
-      const now = new Date();
-      setCurrentTime(now.toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour12: true }));
+      setCurrentTime(formatTimeInUserTimeZone(new Date(), { hour12: true }, "en-IN", true));
     };
     updateTime();
     const interval = setInterval(updateTime, 1000);
-    return () => clearInterval(interval);
+    window.addEventListener(TIMEZONE_CHANGED_EVENT, updateTime);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener(TIMEZONE_CHANGED_EVENT, updateTime);
+    };
   }, []);
 
   // Fetch live Hall of Fame data with accurate object mapping

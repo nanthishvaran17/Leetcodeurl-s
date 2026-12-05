@@ -2803,3 +2803,65 @@ header.sticky {
   backdrop-filter: blur(16px) saturate(180%) !important;
   -webkit-backdrop-filter: blur(16px) saturate(180%) !important;
 }
+
+/* ==========================================================================
+   LIGHT MODE HIGH-CONTRAST READABILITY (Website & APK)
+   Replaces faint light-gray text (slate-400 / slate-500) on light surfaces
+   with crisp, easy-to-read slate while preserving dark-surface cards and
+   hover/active states via zero-specificity :where().
+   ========================================================================== */
+:where(html:not(.dark)) .text-slate-500 {
+  color: #334155;
+}
+:where(html:not(.dark)) .text-slate-400 {
+  color: #475569;
+}
+:where(html:not(.dark)) .placeholder\:text-slate-400::placeholder,
+:where(html:not(.dark)) .placeholder\:text-slate-500::placeholder {
+  color: #475569;
+  opacity: 1;
+}
+/* Preserve lighter muted text inside intentionally dark surfaces in Light Mode */
+:where(html:not(.dark)) :where(
+  [class*="bg-slate-9"]:not([class*="bg-slate-950/"]),
+  [class*="bg-navy-9"]:not([class*="bg-navy-950/"]),
+  [class*="bg-black"]:not([class*="bg-black/"]),
+  [class*="bg-[#0"],
+  [class*="from-navy-9"],
+  [class*="from-slate-9"]
+) .text-slate-400,
+:where(html:not(.dark)) :where(
+  [class*="bg-slate-9"]:not([class*="bg-slate-950/"]),
+  [class*="bg-navy-9"]:not([class*="bg-navy-950/"]),
+  [class*="bg-black"]:not([class*="bg-black/"]),
+  [class*="bg-[#0"],
+  [class*="from-navy-9"],
+  [class*="from-slate-9"]
+).text-slate-400 {
+  color: #94a3b8;
+}
+:where(html:not(.dark)) :where(
+  [class*="bg-slate-9"]:not([class*="bg-slate-950/"]),
+  [class*="bg-navy-9"]:not([class*="bg-navy-950/"]),
+  [class*="bg-black"]:not([class*="bg-black/"]),
+  [class*="bg-[#0"],
+  [class*="from-navy-9"],
+  [class*="from-slate-9"]
+) .text-slate-500,
+:where(html:not(.dark)) :where(
+  [class*="bg-slate-9"]:not([class*="bg-slate-950/"]),
+  [class*="bg-navy-9"]:not([class*="bg-navy-950/"]),
+  [class*="bg-black"]:not([class*="bg-black/"]),
+  [class*="bg-[#0"],
+  [class*="from-navy-9"],
+  [class*="from-slate-9"]
+).text-slate-500 {
+  color: #cbd5e1;
+}
+/* Ensure light cards/modals nested inside dark overlays still use crisp dark text */
+:where(html:not(.dark)) :where(.bg-white, .bg-slate-50, .bg-slate-100, [class*="bg-white/"]) .text-slate-500 {
+  color: #334155;
+}
+:where(html:not(.dark)) :where(.bg-white, .bg-slate-50, .bg-slate-100, [class*="bg-white/"]) .text-slate-400 {
+  color: #475569;
+}

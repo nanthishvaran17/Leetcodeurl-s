@@ -8,6 +8,7 @@ import { isMobileBrowser } from '../utils/deviceDetect';
 import { AuthContext } from './authContextDef';
 import { clearAdminOtpVerification } from '../utils/adminOtpAuth';
 import { studentLiveStore } from '../stores/studentLiveStore';
+import { setSavedTimeZonePreference, USER_TIMEZONE_STORAGE_KEY } from '../utils/timezone';
 
 // AuthContext and useAuth are defined in authContextDef.ts — import from there.
 // This file only exports AuthProvider to satisfy Vite Fast Refresh (components-only exports).
@@ -128,7 +129,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       authorized_department_codes: Array.isArray(newUser.authorized_department_codes)
         ? newUser.authorized_department_codes
         : [],
+      profile_metadata: newUser.profile_metadata || null,
     };
+    if (formattedUser.profile_metadata?.timezone) {
+      setSavedTimeZonePreference(formattedUser.profile_metadata.timezone);
+    }
     setUser(formattedUser);
     localStorage.setItem('user', JSON.stringify(formattedUser));
     studentLiveStore.clear();
@@ -171,6 +176,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     localStorage.removeItem('access_token');
     localStorage.removeItem('user');
     localStorage.removeItem('admin_user');
+    localStorage.removeItem(USER_TIMEZONE_STORAGE_KEY);
     localStorage.removeItem(LAST_ACTIVITY_KEY);
     studentLiveStore.clear();
     clearAdminOtpVerification();
@@ -484,7 +490,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
                         staff_verification_status: u.staff_verification_status || 'NOT_SUBMITTED',
                         authorized_department_ids: Array.isArray(u.authorized_department_ids) ? u.authorized_department_ids : [],
                         authorized_department_codes: Array.isArray(u.authorized_department_codes) ? u.authorized_department_codes : [],
+                        profile_metadata: u.profile_metadata || null,
                       };
+                      if (formattedUser.profile_metadata?.timezone) {
+                        setSavedTimeZonePreference(formattedUser.profile_metadata.timezone);
+                      }
                       setUser(formattedUser);
                       localStorage.setItem('user', JSON.stringify(formattedUser));
                       setAuthState('AUTHORIZED');

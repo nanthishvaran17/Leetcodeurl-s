@@ -11,6 +11,7 @@ import { useAuth } from '../context/AuthContext';
 import { useDepartments } from '../contexts/DepartmentContext';
 import { StatusNotificationModal, NotificationState } from './StatusNotificationModal';
 import { downloadFromUrl } from '../utils/mobileDownload';
+import { formatInUserTimeZone, formatTimeInUserTimeZone } from '../utils/timezone';
 
 interface EmailRecipient {
   id: number;
@@ -354,14 +355,14 @@ export const EmailDeliveryTab: React.FC<{ defaultSection?: 'manual' | 'automated
         }
       }
 
-      const nowIST = new Date().toLocaleTimeString('en-US', {
-        timeZone: 'Asia/Kolkata',
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-        hour12: true
-      });
-      setLastRefreshedAt(`${nowIST} IST`);
+      setLastRefreshedAt(
+        formatTimeInUserTimeZone(
+          new Date(),
+          { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true },
+          'en-US',
+          true
+        )
+      );
     } catch (err) {
       console.error('Failed to load Email Operations Center data:', err);
     } finally {
@@ -406,16 +407,19 @@ export const EmailDeliveryTab: React.FC<{ defaultSection?: 'manual' | 'automated
   const formatTimestampIST = (isoString?: string | null) => {
     if (!isoString) return '—';
     try {
-      const d = new Date(isoString);
-      return d.toLocaleString('en-IN', {
-        timeZone: 'Asia/Kolkata',
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: true
-      }) + ' IST';
+      return formatInUserTimeZone(
+        isoString,
+        {
+          day: '2-digit',
+          month: 'short',
+          year: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: true,
+        },
+        'en-IN',
+        true
+      );
     } catch (_e) {
       return isoString;
     }

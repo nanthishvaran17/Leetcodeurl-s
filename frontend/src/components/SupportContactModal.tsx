@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence, useDragControls } from 'framer-motion';
 import { Mail, Copy, Check, X, ExternalLink, Sparkles, KeyRound, Lock, HelpCircle, ShieldCheck } from 'lucide-react';
+import { formatInUserTimeZone } from '../utils/timezone';
 
 export interface SupportContactModalProps {
   isOpen: boolean;
@@ -28,24 +29,24 @@ export const SupportContactModal: React.FC<SupportContactModalProps> = ({
   // Generate templates based on category and userIdentifier
   const getTemplate = (cat: 'otp' | 'credentials' | 'general', ident: string) => {
     const cleanIdent = ident.trim() || '[Your Staff ID / Registered Email]';
-    const nowStr = new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', hour12: true });
+    const nowStr = formatInUserTimeZone(new Date(), { hour12: true }, 'en-IN', true);
 
     switch (cat) {
       case 'otp':
         return {
           subject: '[Help Desk] OTP Delivery Issue - Nandha LeetCode Platform',
-          body: `Hello Institution Support Team,\n\nI am unable to receive the 6-digit OTP verification code to sign into my staff workspace on the Nandha LeetCode platform.\n\nAccount Details:\n• Staff ID / Institutional Email: ${cleanIdent}\n• Issue Type: OTP Not Received (Checked Inbox & Spam)\n• Reported At: ${nowStr} IST\n\nPlease check my account status and verify if OTP emails are enabled for my profile.\n\nThank you,\n${cleanIdent}`
+          body: `Hello Institution Support Team,\n\nI am unable to receive the 6-digit OTP verification code to sign into my staff workspace on the Nandha LeetCode platform.\n\nAccount Details:\n• Staff ID / Institutional Email: ${cleanIdent}\n• Issue Type: OTP Not Received (Checked Inbox & Spam)\n• Reported At: ${nowStr}\n\nPlease check my account status and verify if OTP emails are enabled for my profile.\n\nThank you,\n${cleanIdent}`
         };
       case 'credentials':
         return {
           subject: '[Help Desk] Staff Login / Credential Assistance Request',
-          body: `Hello Institution Support Team,\n\nI need assistance authenticating my staff credentials on the Nandha LeetCode Intelligence platform.\n\nAccount Details:\n• Staff ID / Username: ${cleanIdent}\n• Issue Description: [Please state issue, e.g. Invalid password / Account locked / HOD handle change]\n• Reported At: ${nowStr} IST\n\nKindly assist me in verifying and resetting my institutional credentials.\n\nThank you,\n${cleanIdent}`
+          body: `Hello Institution Support Team,\n\nI need assistance authenticating my staff credentials on the Nandha LeetCode Intelligence platform.\n\nAccount Details:\n• Staff ID / Username: ${cleanIdent}\n• Issue Description: [Please state issue, e.g. Invalid password / Account locked / HOD handle change]\n• Reported At: ${nowStr}\n\nKindly assist me in verifying and resetting my institutional credentials.\n\nThank you,\n${cleanIdent}`
         };
       case 'general':
       default:
         return {
           subject: '[Help Desk] Technical Support Request - Nandha LeetCode Platform',
-          body: `Hello Institution Support Team,\n\nI have an inquiry regarding the Nandha LeetCode Intelligence platform.\n\nStaff Identifier: ${cleanIdent}\nDetails of Request:\n[Please describe your request or question here]\n\nReported At: ${nowStr} IST\n\nThank you.`
+          body: `Hello Institution Support Team,\n\nI have an inquiry regarding the Nandha LeetCode Intelligence platform.\n\nStaff Identifier: ${cleanIdent}\nDetails of Request:\n[Please describe your request or question here]\n\nReported At: ${nowStr}\n\nThank you.`
         };
     }
   };

@@ -1589,7 +1589,7 @@ export const ReportsPage: React.FC = () => {
                                 <span>Download PDF</span>
                                 <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-rose-100 dark:bg-rose-900/50 text-rose-700 dark:text-rose-300 font-black border border-rose-200 dark:border-rose-800">PDF</span>
                               </div>
-                              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                              <p className="text-xs font-medium text-slate-700 dark:text-slate-300 mt-0.5">
                                 Printable management summary document
                               </p>
                             </div>
@@ -1615,7 +1615,7 @@ export const ReportsPage: React.FC = () => {
                                 <span>Download Word</span>
                                 <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 font-black border border-blue-200 dark:border-blue-800">DOCX</span>
                               </div>
-                              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                              <p className="text-xs font-medium text-slate-700 dark:text-slate-300 mt-0.5">
                                 Fully editable Microsoft Word document
                               </p>
                             </div>
@@ -1634,7 +1634,7 @@ export const ReportsPage: React.FC = () => {
                         onClick={() => setMoreFormatsOpen(false)}
                       />
                       <div className="absolute right-0 top-full mt-2 z-[200] w-72 p-2 bg-white dark:bg-[#0c1222] rounded-2xl border-2 border-slate-200 dark:border-slate-700 shadow-2xl space-y-1 animate-in fade-in slide-in-from-top-2 duration-150">
-                        <div className="px-3 py-1.5 text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-slate-400 border-b border-slate-100 dark:border-slate-800">
+                        <div className="px-3 py-1.5 text-[10px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300 border-b border-slate-100 dark:border-slate-800">
                           Additional Export Formats
                         </div>
 
@@ -1658,7 +1658,7 @@ export const ReportsPage: React.FC = () => {
                               <span>Download PDF</span>
                               <span className="text-[9px] font-mono px-1.5 py-0.2 rounded bg-rose-100 dark:bg-rose-900/50 text-rose-700 dark:text-rose-300 font-black">PDF</span>
                             </div>
-                            <div className="text-[10px] font-medium text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                            <div className="text-[10px] font-medium text-slate-700 dark:text-slate-300 truncate mt-0.5">
                               Printable Management Summary
                             </div>
                           </div>
@@ -1684,7 +1684,7 @@ export const ReportsPage: React.FC = () => {
                               <span>Download Word</span>
                               <span className="text-[9px] font-mono px-1.5 py-0.2 rounded bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 font-black">DOCX</span>
                             </div>
-                            <div className="text-[10px] font-medium text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                            <div className="text-[10px] font-medium text-slate-700 dark:text-slate-300 truncate mt-0.5">
                               Editable Word Document
                             </div>
                           </div>

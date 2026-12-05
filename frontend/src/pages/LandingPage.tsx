@@ -19,6 +19,7 @@ import { getUserCollege, isCollegeFilterAllowed } from '../services/auth/authTyp
 import { studentLiveStore } from '../stores/studentLiveStore';
 const MobileStudentShowcaseFilters = React.lazy(() => import('../components/mobile/MobileStudentShowcaseFilters').then(m => ({ default: m.MobileStudentShowcaseFilters })));
 import { StudentPerformanceSearch } from '../components/StudentPerformanceSearch';
+import { formatInUserTimeZone, formatTimeInUserTimeZone, resolveEffectiveTimeZone } from '../utils/timezone';
 
 function parseUtcTime(ts?: string): number {
   if (!ts) return Date.now();
@@ -248,7 +249,22 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       const isScoped = isFacultyRole || isFiltered;
       const targetCohortCount = (isFiltered ? sortedList : students).length;
       const tot = isScoped && targetCohortCount > 0 ? targetCohortCount : (data.summary?.total_students || summaryData?.total_students || students.length || 0);
-      const formattedTime = data.summary?.completed_at_ist || (data.summary?.completed_at ? new Date(data.summary.completed_at.endsWith('Z') ? data.summary.completed_at : data.summary.completed_at + 'Z').toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true }) + ' IST' : new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true }) + ' IST');
+      const activeTz = resolveEffectiveTimeZone();
+      const formattedTime =
+        (activeTz === 'Asia/Kolkata' && data.summary?.completed_at_ist) ||
+        (data.summary?.completed_at
+          ? formatInUserTimeZone(
+              data.summary.completed_at.endsWith('Z') ? data.summary.completed_at : data.summary.completed_at + 'Z',
+              { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true },
+              'en-IN',
+              true
+            )
+          : formatInUserTimeZone(
+              new Date(),
+              { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true },
+              'en-IN',
+              true
+            ));
       setSyncProgress({
         total: tot,
         processed: tot,
@@ -395,7 +411,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             current_student: undefined,
             current_username: undefined,
             is_running: false,
-            last_sync_time: statusData.last_sync_timestamp || new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true }) + ' IST',
+            last_sync_time: statusData.last_sync_timestamp || formatTimeInUserTimeZone(new Date(), { hour: '2-digit', minute: '2-digit', hour12: true }, 'en-IN', true),
             triggered_by: statusData.triggered_by || statusData.last_triggered_by
           });
         }

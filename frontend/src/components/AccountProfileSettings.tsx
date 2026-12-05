@@ -42,6 +42,19 @@ import { downloadManager } from '../services/download/downloadManager';
 import { triggerHaptic } from '../utils/haptics';
 import { copyToClipboard } from '../utils/clipboard';
 import {
+  TIMEZONE_PRESETS,
+  getAllSupportedTimeZones,
+  getBrowserTimeZone,
+  getSavedTimeZonePreference,
+  setSavedTimeZonePreference,
+  resolveEffectiveTimeZone,
+  getTimeZoneShortLabel,
+  getTimeZoneOffsetLabel,
+  getTimeZoneBadgeText,
+  formatInUserTimeZone,
+  formatTimeInUserTimeZone,
+} from '../utils/timezone';
+import {
   WHATSAPP_REPORT_PRESETS,
   WhatsAppShareFormat,
   CustomTemplatesMap,
@@ -794,6 +807,15 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
   const [showLogoutConfirmModal, setShowLogoutConfirmModal] = useState<boolean>(false);
   const [expandedFaqIndex, setExpandedFaqIndex] = useState<number | null>(0);
   const lastLocalAppearanceEditRef = useRef<number>(0);
+  const lastLocalTimezoneEditRef = useRef<number>(0);
+  const timezonePickerRef = useRef<HTMLDivElement | null>(null);
+  const [userTimeZonePref, setUserTimeZonePref] = useState<string>(() => getSavedTimeZonePreference((user as any)?.profile_metadata));
+  const [isTimezoneDropdownOpen, setIsTimezoneDropdownOpen] = useState<boolean>(false);
+  const [timezoneSearchQuery, setTimezoneSearchQuery] = useState<string>('');
+  const [isSavingTimezone, setIsSavingTimezone] = useState<boolean>(false);
+  const [liveTimezoneClock, setLiveTimezoneClock] = useState<string>(() =>
+    formatTimeInUserTimeZone(new Date(), { hour: '2-digit', minute: '2-digit', hour12: true }, 'en-US')
+  );
 
   const [selectedNotificationTone, setSelectedNotificationTone] = useState<string>(() => {
     try {
@@ -871,7 +893,98 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
       setSavedWhatsAppShareFormat(meta.whatsapp_report_preset);
       setWhatsappReportPreset(meta.whatsapp_report_preset);
     }
+    if (meta.timezone && Date.now() - lastLocalTimezoneEditRef.current > 5000) {
+      const synced = setSavedTimeZonePreference(meta.timezone);
+      setUserTimeZonePref(synced);
+    }
   }, [user]);
+
+  useEffect(() => {
+    const updateClock = () => {
+      setLiveTimezoneClock(
+        formatTimeInUserTimeZone(new Date(), { hour: '2-digit', minute: '2-digit', hour12: true }, 'en-US', false, userTimeZonePref)
+      );
+    };
+    updateClock();
+    const timer = setInterval(updateClock, 15000);
+    return () => clearInterval(timer);
+  }, [userTimeZonePref]);
+
+  useEffect(() => {
+    if (!isTimezoneDropdownOpen) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (timezonePickerRef.current && !timezonePickerRef.current.contains(e.target as Node)) {
+        setIsTimezoneDropdownOpen(false);
+      }
+    };
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsTimezoneDropdownOpen(false);
+    };
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('keydown', handleEsc);
+    };
+  }, [isTimezoneDropdownOpen]);
+
+  const filteredTimezoneOptions = useMemo(() => {
+    const q = timezoneSearchQuery.trim().toLowerCase();
+    const presetIds = new Set(TIMEZONE_PRESETS.map((p) => p.id));
+    if (!q) return TIMEZONE_PRESETS;
+    const matchedPresets = TIMEZONE_PRESETS.filter(
+      (p) =>
+        p.id.toLowerCase().includes(q) ||
+        p.label.toLowerCase().includes(q) ||
+        p.region.toLowerCase().includes(q) ||
+        p.shortHint.toLowerCase().includes(q)
+    );
+    const extraSupported = getAllSupportedTimeZones()
+      .filter((tz) => !presetIds.has(tz) && tz.toLowerCase().includes(q))
+      .slice(0, 25)
+      .map((tz) => ({
+        id: tz,
+        label: tz,
+        region: `${getTimeZoneShortLabel(tz)} • ${getTimeZoneOffsetLabel(tz)}`,
+        shortHint: getTimeZoneShortLabel(tz),
+      }));
+    return [...matchedPresets, ...extraSupported];
+  }, [timezoneSearchQuery]);
+
+  const handleSelectTimeZone = async (nextTz: string) => {
+    lastLocalTimezoneEditRef.current = Date.now();
+    const saved = setSavedTimeZonePreference(nextTz);
+    setUserTimeZonePref(saved);
+    setIsTimezoneDropdownOpen(false);
+    setTimezoneSearchQuery('');
+    triggerHaptic('selection');
+    setClientInfo((prev: any) => ({
+      ...prev,
+      timezone: resolveEffectiveTimeZone(saved),
+      timeStr: formatTimeInUserTimeZone(new Date(), { hour: '2-digit', minute: '2-digit', second: '2-digit' }, 'en-US', false, saved),
+    }));
+    try {
+      const storedUserRaw = localStorage.getItem('user');
+      if (storedUserRaw) {
+        const parsedUser = JSON.parse(storedUserRaw);
+        parsedUser.profile_metadata = { ...(parsedUser.profile_metadata || {}), timezone: saved };
+        localStorage.setItem('user', JSON.stringify(parsedUser));
+      }
+    } catch { }
+    setIsSavingTimezone(true);
+    try {
+      await api.put('/auth/profile', { profile_metadata: { timezone: saved } });
+    } catch {
+      // Local persistence still applies immediately
+    } finally {
+      setIsSavingTimezone(false);
+    }
+    notify.success(
+      'Timezone Updated',
+      `Active timezone set to ${getTimeZoneBadgeText(saved)}.`,
+      { category: 'SYSTEM', duration: 2800 }
+    );
+  };
 
   interface PlannerTask {
     id: string;
@@ -1372,8 +1485,8 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
       deviceName,
       displayTitle,
       fullDevice: `${deviceName ? deviceName + ' · ' : ''}${browserLabel} · ${os} / ${deviceType}`,
-      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Kolkata',
-      timeStr: new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+      timezone: resolveEffectiveTimeZone(),
+      timeStr: formatTimeInUserTimeZone(new Date(), { hour: '2-digit', minute: '2-digit', second: '2-digit' }, 'en-US')
     };
   });
 
@@ -1463,6 +1576,10 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
                 setTheme(m.theme);
               }
             }
+          }
+          if (m.timezone && Date.now() - lastLocalTimezoneEditRef.current > 5000) {
+            const synced = setSavedTimeZonePreference(m.timezone);
+            setUserTimeZonePref(synced);
           }
         }
       } catch {
@@ -3299,9 +3416,10 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
       subCell.alignment = { horizontal: 'center', vertical: 'center', wrapText: true };
 
       // 3. Generated At (Row 3)
+      const activeTzAbbr = getTimeZoneShortLabel(userTimeZonePref);
       worksheet.mergeCells('A3:G3');
       const genCell = worksheet.getCell('A3');
-      genCell.value = `Generated At: ${new Date().toLocaleString('en-US', { timeZone: 'Asia/Kolkata', dateStyle: 'long', timeStyle: 'short' })} IST`;
+      genCell.value = `Generated At: ${formatInUserTimeZone(new Date(), { dateStyle: 'long', timeStyle: 'short' }, 'en-US', true, userTimeZonePref)}`;
       genCell.font = { name: 'Times New Roman', size: 10, color: { argb: 'FFCBD5E1' } }; // Light Gray text to match HTML
       genCell.alignment = { horizontal: 'center', vertical: 'center', wrapText: true };
 
@@ -3314,7 +3432,7 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
       }
 
       // 4. Headers (Row 5)
-      const headerRow = worksheet.addRow(['Event ID', 'Date', 'Time (IST)', 'IP Address', 'Access Network', 'Authentication Method', 'Security Status']);
+      const headerRow = worksheet.addRow(['Event ID', 'Date', `Time (${activeTzAbbr})`, 'IP Address', 'Access Network', 'Authentication Method', 'Security Status']);
       headerRow.font = { name: 'Times New Roman', size: 12, bold: true, color: { argb: 'FFFFFFFF' } };
       headerRow.alignment = { horizontal: 'center', vertical: 'center' };
       headerRow.height = 25;
@@ -3381,7 +3499,7 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
       console.error('Failed to generate Excel report, attempting CSV fallback', err);
       try {
         const rows = [
-          ['Event ID', 'Date', 'Time (IST)', 'IP Address', 'Access Network', 'Authentication Method', 'Security Status']
+          ['Event ID', 'Date', `Time (${getTimeZoneShortLabel(userTimeZonePref)})`, 'IP Address', 'Access Network', 'Authentication Method', 'Security Status']
         ];
         loginHistory.forEach(h => {
           rows.push([h.id, h.date, h.time, h.ip, h.network, h.method, h.status]);
@@ -3405,11 +3523,11 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
     const reportCfg = getSecurityReportConfig();
     const logoUrl = `${window.location.origin}/nec_25_years_logo.png`;
     const emblemUrl = `${window.location.origin}/nandha_emblem.png`;
-    const nowIst = new Date().toLocaleString('en-US', { timeZone: 'Asia/Kolkata' });
-    const nowShort = new Date().toLocaleString('en-GB', {
-      timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short',
+    const nowIst = formatInUserTimeZone(new Date(), {}, 'en-US', false, userTimeZonePref);
+    const nowShort = formatInUserTimeZone(new Date(), {
+      day: '2-digit', month: 'short',
       year: 'numeric', hour: '2-digit', minute: '2-digit'
-    });
+    }, 'en-GB', true, userTimeZonePref);
 
     const reportHtml = `<!DOCTYPE html>
 <html lang="en">
@@ -3774,7 +3892,7 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
     const content = `NANDHA ENGINEERING COLLEGE (AUTONOMOUS)
 OFFICIAL 2FA RECOVERY CODES
 Institutional ID: ${institutionalId}
-Generated: ${new Date().toLocaleString('en-US', { timeZone: 'Asia/Kolkata' })} (IST)
+Generated: ${formatInUserTimeZone(new Date(), {}, 'en-US', true, userTimeZonePref)}
 
 Keep these codes in a safe place. Each code can be used once if you lose access to your authenticator app.
 
@@ -6901,12 +7019,123 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-2 self-stretch sm:self-auto justify-between sm:justify-end pt-3 sm:pt-0 border-t sm:border-t-0 border-slate-100 dark:border-navy-800/80 shrink-0">
-                        <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200/80 dark:border-navy-800 text-xs text-slate-600 dark:text-slate-300">
-                          <Clock className="w-3.5 h-3.5 text-brand-500" />
-                          <span className="font-medium">Timezone:</span>
-                          <span className="font-mono font-semibold text-slate-900 dark:text-white">Asia/Kolkata (IST)</span>
-                        </div>
+                      <div ref={timezonePickerRef} className="relative flex items-center gap-2 self-stretch sm:self-auto justify-between sm:justify-end pt-3 sm:pt-0 border-t sm:border-t-0 border-slate-100 dark:border-navy-800/80 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsTimezoneDropdownOpen(prev => !prev);
+                            setTimezoneSearchQuery('');
+                          }}
+                          className={`w-full sm:w-auto flex items-center justify-between sm:justify-start gap-2 px-3 py-1.5 rounded-xl border text-xs transition-all cursor-pointer active:scale-[0.98] ${
+                            isTimezoneDropdownOpen
+                              ? 'bg-brand-50/70 dark:bg-brand-950/40 border-brand-500 ring-2 ring-brand-500/20 text-brand-700 dark:text-brand-300'
+                              : 'bg-slate-50 dark:bg-navy-950 border-slate-200/80 dark:border-navy-800 hover:border-brand-400 dark:hover:border-brand-500 text-slate-600 dark:text-slate-300'
+                          }`}
+                          title="Click to change active timezone"
+                        >
+                          <div className="flex items-center gap-2 min-w-0">
+                            {isSavingTimezone ? (
+                              <Loader2 className="w-3.5 h-3.5 text-brand-500 animate-spin shrink-0" />
+                            ) : (
+                              <Clock className="w-3.5 h-3.5 text-brand-500 shrink-0" />
+                            )}
+                            <span className="font-medium shrink-0">Timezone:</span>
+                            <span className="font-mono font-semibold text-slate-900 dark:text-white truncate">
+                              {getTimeZoneBadgeText(userTimeZonePref)}
+                            </span>
+                            <span className="hidden md:inline-flex items-center px-1.5 py-0.5 rounded-md bg-white dark:bg-navy-900 border border-slate-200/80 dark:border-navy-700 text-[10px] font-mono font-bold text-brand-600 dark:text-brand-400 shrink-0">
+                              {liveTimezoneClock}
+                            </span>
+                          </div>
+                          <ChevronDown className={`w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform duration-200 ${isTimezoneDropdownOpen ? 'rotate-180 text-brand-500' : ''}`} />
+                        </button>
+
+                        {isTimezoneDropdownOpen && (
+                          <div className="absolute z-[120] top-full left-0 sm:left-auto sm:right-0 mt-2 w-full sm:w-80 bg-white dark:bg-navy-950 border border-slate-200 dark:border-navy-700 rounded-2xl shadow-2xl overflow-hidden animate-in fade-in slide-in-from-top-2 duration-150">
+                            <div className="px-3.5 py-2.5 bg-slate-50/90 dark:bg-navy-900/90 border-b border-slate-200/80 dark:border-navy-800 flex items-center justify-between gap-2">
+                              <div className="min-w-0">
+                                <p className="text-[11px] font-black uppercase tracking-wider text-slate-700 dark:text-slate-200">
+                                  Select Timezone
+                                </p>
+                                <p className="text-[10px] font-mono text-slate-500 dark:text-slate-400 truncate">
+                                  Now: {liveTimezoneClock} ({getTimeZoneOffsetLabel(userTimeZonePref)})
+                                </p>
+                              </div>
+                              {userTimeZonePref !== 'Asia/Kolkata' && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleSelectTimeZone('Asia/Kolkata')}
+                                  className="px-2 py-1 rounded-lg bg-white dark:bg-navy-950 border border-slate-200 dark:border-navy-700 hover:border-brand-400 text-[10px] font-bold text-brand-600 dark:text-brand-400 cursor-pointer shrink-0"
+                                >
+                                  Reset IST
+                                </button>
+                              )}
+                            </div>
+
+                            <div className="p-2 border-b border-slate-100 dark:border-navy-800/80">
+                              <div className="relative flex items-center">
+                                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 pointer-events-none" />
+                                <input
+                                  type="text"
+                                  value={timezoneSearchQuery}
+                                  onChange={(e) => setTimezoneSearchQuery(e.target.value)}
+                                  placeholder="Search city or zone (e.g. Dubai, UTC, New_York)..."
+                                  autoFocus
+                                  className="w-full pl-8 pr-3 py-1.5 rounded-xl bg-slate-50 dark:bg-navy-900 border border-slate-200 dark:border-navy-700 text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-hidden focus:border-brand-500"
+                                />
+                              </div>
+                            </div>
+
+                            <div className="max-h-64 overflow-y-auto p-1.5 space-y-1 custom-scrollbar">
+                              {filteredTimezoneOptions.length === 0 ? (
+                                <div className="py-6 text-center text-xs text-slate-500 dark:text-slate-400">
+                                  No matching timezones found
+                                </div>
+                              ) : (
+                                filteredTimezoneOptions.map((opt) => {
+                                  const isActive = userTimeZonePref === opt.id;
+                                  const subText =
+                                    opt.id === 'auto'
+                                      ? `Detected: ${getBrowserTimeZone()} (${getTimeZoneShortLabel('auto')})`
+                                      : opt.region;
+                                  const timePreview = formatTimeInUserTimeZone(
+                                    new Date(),
+                                    { hour: '2-digit', minute: '2-digit', hour12: true },
+                                    'en-US',
+                                    false,
+                                    opt.id
+                                  );
+
+                                  return (
+                                    <button
+                                      key={opt.id}
+                                      type="button"
+                                      onClick={() => handleSelectTimeZone(opt.id)}
+                                      className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-left transition-colors cursor-pointer ${
+                                        isActive
+                                          ? 'bg-brand-50 dark:bg-brand-950/60 border border-brand-200 dark:border-brand-800 text-brand-700 dark:text-brand-300'
+                                          : 'hover:bg-slate-50 dark:hover:bg-navy-900 text-slate-700 dark:text-slate-200 border border-transparent'
+                                      }`}
+                                    >
+                                      <div className="min-w-0 flex-1">
+                                        <div className="flex items-center gap-1.5">
+                                          <span className="text-xs font-bold truncate">{opt.label}</span>
+                                          <span className="text-[9.5px] font-mono font-semibold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-navy-800 text-slate-600 dark:text-slate-300 shrink-0">
+                                            {timePreview}
+                                          </span>
+                                        </div>
+                                        <p className="text-[10px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                                          {subText}
+                                        </p>
+                                      </div>
+                                      {isActive && <Check className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400 stroke-[3] shrink-0" />}
+                                    </button>
+                                  );
+                                })
+                              )}
+                            </div>
+                          </div>
+                        )}
                       </div>
                     </div>
 

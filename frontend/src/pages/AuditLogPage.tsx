@@ -8,26 +8,28 @@ import { useAuth } from '../context/AuthContext';
 import { useNotification } from '../context/NotificationContext';
 import { CustomDropdown, DropdownOption } from '../components/CustomDropdown';
 import { downloadManager } from '../services/download/downloadManager';
+import { formatInUserTimeZone, parseDateSafely, getTimeZoneShortLabel, resolveEffectiveTimeZone } from '../utils/timezone';
 
 const formatAuditDate = (dateString: string) => {
   if (!dateString) return '—';
   try {
-    let dStr = dateString;
-    if (dStr.includes('T') && !dStr.endsWith('Z') && !dStr.includes('+')) {
-      dStr += 'Z';
-    }
-    const d = new Date(dStr);
-    if (isNaN(d.getTime())) return dateString;
-    return new Intl.DateTimeFormat('en-IN', {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-      hour12: true,
-      timeZone: 'Asia/Kolkata',
-    }).format(d).replace(',', ' •') + ' IST';
+    const d = parseDateSafely(dateString, true);
+    if (!d) return dateString;
+    const tz = resolveEffectiveTimeZone();
+    return (
+      new Intl.DateTimeFormat('en-IN', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: true,
+        timeZone: tz,
+      })
+        .format(d)
+        .replace(',', ' •') + ` ${getTimeZoneShortLabel(tz, d)}`
+    );
   } catch {
     return dateString;
   }
@@ -207,7 +209,7 @@ export const AuditLogPage: React.FC = () => {
 
       worksheet.mergeCells('A3:H3');
       const genCell = worksheet.getCell('A3');
-      genCell.value = `Generated At: ${new Date().toLocaleString('en-US', { timeZone: 'Asia/Kolkata', dateStyle: 'long', timeStyle: 'short' })} IST | Records Count: ${logs.length}`;
+      genCell.value = `Generated At: ${formatInUserTimeZone(new Date(), { dateStyle: 'long', timeStyle: 'short' }, 'en-US', true)} | Records Count: ${logs.length}`;
       genCell.font = { name: 'Times New Roman', size: 10, color: { argb: 'FFCBD5E1' } };
       genCell.alignment = { horizontal: 'center', vertical: 'center', wrapText: true };
 

@@ -47,6 +47,7 @@ export interface AuthUser {
   authorized_department_ids?: number[];
   /** Corresponding department codes for the above IDs (e.g. ["CSE", "IT"]) */
   authorized_department_codes?: string[];
+  profile_metadata?: Record<string, any> | null;
 }
 
 // Role type-guard helpers

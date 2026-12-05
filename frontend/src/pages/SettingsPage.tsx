@@ -22,6 +22,7 @@ import { useAuth } from '../context/AuthContext';
 import { triggerDownload } from '../utils/mobileDownload';
 import { downloadManager } from '../services/download/downloadManager';
 import { GlobalFilter, GlobalFilterOption } from '../components/GlobalFilter';
+import { useUserTimeZone } from '../utils/timezone';
 
 const contestPollIntervalOptions: GlobalFilterOption[] = [
   { value: '2', label: 'Every 2 Minutes (High Frequency)', pillText: '2 MIN' },
@@ -43,6 +44,7 @@ interface SettingsPageProps {
 export const SettingsPage: React.FC<SettingsPageProps> = ({ initialSection }) => {
   const { notify, confirmAction } = useNotification();
   const { user: currentUser, isAuthenticated } = useAuth();
+  const { badgeText: userTimezoneBadgeText } = useUserTimeZone();
   const roleClean = (currentUser?.role || '').trim().toLowerCase();
   const isAdmin = ['admin', 'administrator', 'super admin', 'super_admin'].includes(roleClean);
 
@@ -789,7 +791,7 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-3 border-t border-white/10 mt-1">
             <div className="flex items-center gap-1.5 text-[11px] sm:text-xs font-mono text-slate-400">
               <Clock className="w-3.5 h-3.5 text-brand-400 shrink-0" />
-              <span>Asia/Kolkata (IST)</span>
+              <span>{userTimezoneBadgeText}</span>
             </div>
 
             {isAdmin && (

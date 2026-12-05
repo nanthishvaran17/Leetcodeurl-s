@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { ShieldCheck, ShieldAlert, AlertTriangle, RefreshCw, Lock, Filter } from 'lucide-react';
 import api from '../services/api';
+import { formatInUserTimeZone } from '../utils/timezone';
 
 interface SecurityItem {
   id: number;
@@ -138,7 +139,7 @@ export const SecurityActivitySection: React.FC = () => {
                 {/* Header: Timestamp + Status Badge */}
                 <div className="flex items-start justify-between gap-2">
                   <span className="font-mono text-xs text-slate-500 dark:text-slate-400">
-                    {new Date(item.timestamp).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}
+                    {formatInUserTimeZone(item.timestamp, {}, 'en-IN', true)}
                   </span>
                   <div>{getStatusBadge(item.result)}</div>
                 </div>
@@ -199,7 +200,7 @@ export const SecurityActivitySection: React.FC = () => {
                 {paginatedActivities.map((item) => (
                   <tr key={item.id} className="hover:bg-slate-50/60 dark:hover:bg-navy-800/40 transition-colors">
                     <td className="py-3 px-4 font-mono text-[11px] text-slate-700 dark:text-slate-300 whitespace-nowrap">
-                      {new Date(item.timestamp).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}
+                      {formatInUserTimeZone(item.timestamp, {}, 'en-IN', true)}
                     </td>
                     <td className="py-3 px-4 font-medium">
                       <div className="text-slate-900 dark:text-white font-semibold">{item.user}</div>
