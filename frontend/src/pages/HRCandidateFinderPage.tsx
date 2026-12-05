@@ -399,7 +399,7 @@ const CustomSelectPopover: React.FC<CustomSelectProps> = ({
         <div className="fixed inset-0 z-[10000000] flex flex-col justify-end isolate">
           {/* Backdrop */}
           <div
-            className="fixed inset-0 bg-slate-950/70 dark:bg-black/80 backdrop-blur-xs transition-opacity animate-fade-in"
+            className="fixed inset-0 bg-slate-950/85 dark:bg-black/90 backdrop-blur-md transition-opacity animate-fade-in"
             onClick={() => setOpen(false)}
             aria-hidden="true"
           />
@@ -478,8 +478,8 @@ const CustomSelectPopover: React.FC<CustomSelectProps> = ({
                       setOpen(false);
                     }}
                     className={`w-full flex items-center justify-between px-4 py-3.5 rounded-2xl text-sm font-bold transition-all cursor-pointer ${isSelected
-                        ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-600/30'
-                        : 'text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-navy-900 bg-slate-50/80 dark:bg-navy-900/60 border border-slate-200/70 dark:border-navy-800'
+                      ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-600/30'
+                      : 'text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-navy-900 bg-slate-50/80 dark:bg-navy-900/60 border border-slate-200/70 dark:border-navy-800'
                       }`}
                   >
                     <div className="flex items-center gap-3 min-w-0">
@@ -490,8 +490,8 @@ const CustomSelectPopover: React.FC<CustomSelectProps> = ({
                       )}
                       {opt.badge && (
                         <span className={`px-2 py-0.5 rounded-md font-black text-[10px] uppercase flex-shrink-0 ${isSelected
-                            ? "bg-white/20 text-white border border-white/20"
-                            : (opt.badgeColor || "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300")
+                          ? "bg-white/20 text-white border border-white/20"
+                          : (opt.badgeColor || "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300")
                           }`}>
                           {opt.badge}
                         </span>
@@ -2199,8 +2199,8 @@ export const HRCandidateFinderPage: React.FC = () => {
                       setFilters(prev => ({ ...prev, department: active && d !== 'all' ? 'all' : d }));
                     }}
                     className={`px-3 py-1.5 rounded-xl font-bold text-[11px] whitespace-nowrap transition-all shrink-0 active:scale-95 cursor-pointer border ${active
-                        ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
-                        : 'bg-slate-50 dark:bg-navy-950 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-navy-800'
+                      ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
+                      : 'bg-slate-50 dark:bg-navy-950 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-navy-800'
                       }`}
                   >
                     {d === 'all' ? 'All Depts' : d}
@@ -2242,8 +2242,8 @@ export const HRCandidateFinderPage: React.FC = () => {
                       }));
                     }}
                     className={`px-3 py-1.5 rounded-xl font-bold text-[11px] whitespace-nowrap transition-all shrink-0 active:scale-95 cursor-pointer border ${(r.min === 0 && !filters.contest_rating.active) || active
-                        ? 'bg-purple-600 text-white border-purple-600 shadow-xs'
-                        : 'bg-slate-50 dark:bg-navy-950 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-navy-800'
+                      ? 'bg-purple-600 text-white border-purple-600 shadow-xs'
+                      : 'bg-slate-50 dark:bg-navy-950 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-navy-800'
                       }`}
                   >
                     {r.label}
@@ -2285,8 +2285,8 @@ export const HRCandidateFinderPage: React.FC = () => {
                       }));
                     }}
                     className={`px-3 py-1.5 rounded-xl font-bold text-[11px] whitespace-nowrap transition-all shrink-0 active:scale-95 cursor-pointer border ${(s.min === 0 && !filters.total_solved.active) || active
-                        ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
-                        : 'bg-slate-50 dark:bg-navy-950 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-navy-800'
+                      ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
+                      : 'bg-slate-50 dark:bg-navy-950 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-navy-800'
                       }`}
                   >
                     {s.label}
@@ -2472,8 +2472,8 @@ export const HRCandidateFinderPage: React.FC = () => {
 
         {/* SECTION 1: ACADEMIC FILTERS */}
         <div className={`rounded-2xl border transition-all duration-300 overflow-hidden ${desktopAccordions.academic
-            ? "bg-gradient-to-br from-blue-50/80 via-indigo-50/40 to-slate-50/50 dark:from-navy-950/90 dark:via-blue-950/40 dark:to-navy-900/80 border-blue-400/80 dark:border-blue-500/60 shadow-lg shadow-blue-500/5 ring-1 ring-blue-500/20"
-            : "bg-slate-50/60 dark:bg-navy-950/60 border-slate-200/90 dark:border-navy-800 hover:border-blue-300/80 dark:hover:border-blue-700/60 shadow-2xs"
+          ? "bg-gradient-to-br from-blue-50/80 via-indigo-50/40 to-slate-50/50 dark:from-navy-950/90 dark:via-blue-950/40 dark:to-navy-900/80 border-blue-400/80 dark:border-blue-500/60 shadow-lg shadow-blue-500/5 ring-1 ring-blue-500/20"
+          : "bg-slate-50/60 dark:bg-navy-950/60 border-slate-200/90 dark:border-navy-800 hover:border-blue-300/80 dark:hover:border-blue-700/60 shadow-2xs"
           }`}>
           <button
             type="button"
@@ -2509,8 +2509,8 @@ export const HRCandidateFinderPage: React.FC = () => {
 
         {/* SECTION 2: STUDENT IDENTITY */}
         <div className={`rounded-2xl border transition-all duration-300 overflow-hidden ${desktopAccordions.identity
-            ? "bg-gradient-to-br from-purple-50/80 via-fuchsia-50/40 to-slate-50/50 dark:from-purple-950/60 dark:via-navy-950/90 dark:to-purple-900/40 border-purple-400/80 dark:border-purple-500/60 shadow-lg shadow-purple-500/5 ring-1 ring-purple-500/20"
-            : "bg-slate-50/60 dark:bg-navy-950/60 border-slate-200/90 dark:border-navy-800 hover:border-purple-300/80 dark:hover:border-purple-700/60 shadow-2xs"
+          ? "bg-gradient-to-br from-purple-50/80 via-fuchsia-50/40 to-slate-50/50 dark:from-purple-950/60 dark:via-navy-950/90 dark:to-purple-900/40 border-purple-400/80 dark:border-purple-500/60 shadow-lg shadow-purple-500/5 ring-1 ring-purple-500/20"
+          : "bg-slate-50/60 dark:bg-navy-950/60 border-slate-200/90 dark:border-navy-800 hover:border-purple-300/80 dark:hover:border-purple-700/60 shadow-2xs"
           }`}>
           <button
             type="button"
@@ -2546,8 +2546,8 @@ export const HRCandidateFinderPage: React.FC = () => {
 
         {/* SECTION 3: CODING PERFORMANCE */}
         <div className={`rounded-2xl border transition-all duration-300 overflow-hidden ${desktopAccordions.coding
-            ? "bg-gradient-to-br from-emerald-50/80 via-teal-50/40 to-slate-50/50 dark:from-emerald-950/60 dark:via-navy-950/90 dark:to-teal-900/40 border-emerald-400/80 dark:border-emerald-500/60 shadow-lg shadow-emerald-500/5 ring-1 ring-emerald-500/20"
-            : "bg-slate-50/60 dark:bg-navy-950/60 border-slate-200/90 dark:border-navy-800 hover:border-emerald-300/80 dark:hover:border-emerald-700/60 shadow-2xs"
+          ? "bg-gradient-to-br from-emerald-50/80 via-teal-50/40 to-slate-50/50 dark:from-emerald-950/60 dark:via-navy-950/90 dark:to-teal-900/40 border-emerald-400/80 dark:border-emerald-500/60 shadow-lg shadow-emerald-500/5 ring-1 ring-emerald-500/20"
+          : "bg-slate-50/60 dark:bg-navy-950/60 border-slate-200/90 dark:border-navy-800 hover:border-emerald-300/80 dark:hover:border-emerald-700/60 shadow-2xs"
           }`}>
           <button
             type="button"
@@ -2583,8 +2583,8 @@ export const HRCandidateFinderPage: React.FC = () => {
 
         {/* SECTION 4: CONTEST PERFORMANCE */}
         <div className={`rounded-2xl border transition-all duration-300 overflow-hidden ${desktopAccordions.contest
-            ? "bg-gradient-to-br from-amber-50/80 via-orange-50/40 to-slate-50/50 dark:from-amber-950/60 dark:via-navy-950/90 dark:to-orange-900/40 border-amber-400/80 dark:border-amber-500/60 shadow-lg shadow-amber-500/5 ring-1 ring-amber-500/20"
-            : "bg-slate-50/60 dark:bg-navy-950/60 border-slate-200/90 dark:border-navy-800 hover:border-amber-300/80 dark:hover:border-amber-700/60 shadow-2xs"
+          ? "bg-gradient-to-br from-amber-50/80 via-orange-50/40 to-slate-50/50 dark:from-amber-950/60 dark:via-navy-950/90 dark:to-orange-900/40 border-amber-400/80 dark:border-amber-500/60 shadow-lg shadow-amber-500/5 ring-1 ring-amber-500/20"
+          : "bg-slate-50/60 dark:bg-navy-950/60 border-slate-200/90 dark:border-navy-800 hover:border-amber-300/80 dark:hover:border-amber-700/60 shadow-2xs"
           }`}>
           <button
             type="button"
@@ -2615,8 +2615,8 @@ export const HRCandidateFinderPage: React.FC = () => {
 
         {/* SECTION 5: RESULTS OPTIONS */}
         <div className={`rounded-2xl border transition-all duration-300 overflow-hidden ${desktopAccordions.results
-            ? "bg-gradient-to-br from-cyan-50/80 via-slate-50/40 to-blue-50/50 dark:from-cyan-950/60 dark:via-navy-950/90 dark:to-slate-900/80 border-cyan-400/80 dark:border-cyan-500/60 shadow-lg shadow-cyan-500/5 ring-1 ring-cyan-500/20"
-            : "bg-slate-50/60 dark:bg-navy-950/60 border-slate-200/90 dark:border-navy-800 hover:border-cyan-300/80 dark:hover:border-cyan-700/60 shadow-2xs"
+          ? "bg-gradient-to-br from-cyan-50/80 via-slate-50/40 to-blue-50/50 dark:from-cyan-950/60 dark:via-navy-950/90 dark:to-slate-900/80 border-cyan-400/80 dark:border-cyan-500/60 shadow-lg shadow-cyan-500/5 ring-1 ring-cyan-500/20"
+          : "bg-slate-50/60 dark:bg-navy-950/60 border-slate-200/90 dark:border-navy-800 hover:border-cyan-300/80 dark:hover:border-cyan-700/60 shadow-2xs"
           }`}>
           <button
             type="button"
@@ -2797,8 +2797,8 @@ export const HRCandidateFinderPage: React.FC = () => {
                         }
                       }}
                       className={`px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1 transition-all shrink-0 cursor-pointer border active:scale-95 ${isActive
-                          ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
-                          : 'bg-slate-50 dark:bg-navy-950 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-navy-800'
+                        ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
+                        : 'bg-slate-50 dark:bg-navy-950 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-navy-800'
                         }`}
                     >
                       <span>{s.label}</span>
@@ -2816,8 +2816,8 @@ export const HRCandidateFinderPage: React.FC = () => {
                   type="button"
                   onClick={() => setMobileViewMode('cards')}
                   className={`p-1.5 rounded-lg transition-all cursor-pointer ${mobileViewMode === 'cards'
-                      ? 'bg-white dark:bg-navy-800 text-blue-600 dark:text-blue-400 shadow-xs font-bold'
-                      : 'text-slate-400 hover:text-slate-600'
+                    ? 'bg-white dark:bg-navy-800 text-blue-600 dark:text-blue-400 shadow-xs font-bold'
+                    : 'text-slate-400 hover:text-slate-600'
                     }`}
                   title="Card View"
                 >
@@ -2827,8 +2827,8 @@ export const HRCandidateFinderPage: React.FC = () => {
                   type="button"
                   onClick={() => setMobileViewMode('compact')}
                   className={`p-1.5 rounded-lg transition-all cursor-pointer ${mobileViewMode === 'compact'
-                      ? 'bg-white dark:bg-navy-800 text-blue-600 dark:text-blue-400 shadow-xs font-bold'
-                      : 'text-slate-400 hover:text-slate-600'
+                    ? 'bg-white dark:bg-navy-800 text-blue-600 dark:text-blue-400 shadow-xs font-bold'
+                    : 'text-slate-400 hover:text-slate-600'
                     }`}
                   title="Compact List View"
                 >
@@ -2974,8 +2974,8 @@ export const HRCandidateFinderPage: React.FC = () => {
                           {/* Avatar & Core Student Identity */}
                           <div className="flex items-start gap-2.5 min-w-0 flex-1">
                             <div className={`w-9 h-9 rounded-full flex items-center justify-center font-black text-xs text-white shrink-0 shadow-2xs mt-0.5 ${isHighRated
-                                ? 'bg-gradient-to-br from-amber-500 via-purple-600 to-indigo-600 ring-2 ring-purple-400/40'
-                                : 'bg-gradient-to-br from-blue-600 to-indigo-600 ring-1 ring-blue-400/30'
+                              ? 'bg-gradient-to-br from-amber-500 via-purple-600 to-indigo-600 ring-2 ring-purple-400/40'
+                              : 'bg-gradient-to-br from-blue-600 to-indigo-600 ring-1 ring-blue-400/30'
                               }`}>
                               {c.name.charAt(0)}
                             </div>
@@ -3021,8 +3021,8 @@ export const HRCandidateFinderPage: React.FC = () => {
                             <div className="shrink-0 min-w-[56px] text-right">
                               {ratingVal > 0 ? (
                                 <span className={`px-2 py-1 rounded-lg font-mono font-black text-[11px] inline-flex items-center gap-0.5 border ${isHighRated
-                                    ? 'bg-purple-50 dark:bg-purple-950/70 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-800'
-                                    : 'bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-900'
+                                  ? 'bg-purple-50 dark:bg-purple-950/70 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-800'
+                                  : 'bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-900'
                                   }`}>
                                   <Activity className="w-2.5 h-2.5 text-purple-600 fill-purple-500/30" />
                                   <span>{ratingVal.toLocaleString()}</span>
@@ -3062,8 +3062,8 @@ export const HRCandidateFinderPage: React.FC = () => {
                             <div className="flex items-start gap-2.5 sm:gap-3 min-w-0 flex-1">
                               {/* Avatar with Refined Gradient */}
                               <div className={`w-10 h-10 sm:w-11 sm:h-11 rounded-2xl flex items-center justify-center font-black text-sm text-white shrink-0 shadow-2xs mt-0.5 ${isHighRated
-                                  ? 'bg-gradient-to-br from-amber-500 to-orange-600 ring-2 ring-amber-400/30 shadow-amber-500/10'
-                                  : 'bg-gradient-to-br from-indigo-600 to-blue-600 ring-1 ring-indigo-500/20 shadow-indigo-500/10'
+                                ? 'bg-gradient-to-br from-amber-500 to-orange-600 ring-2 ring-amber-400/30 shadow-amber-500/10'
+                                : 'bg-gradient-to-br from-indigo-600 to-blue-600 ring-1 ring-indigo-500/20 shadow-indigo-500/10'
                                 }`}>
                                 {c.name.charAt(0)}
                               </div>
@@ -3099,8 +3099,8 @@ export const HRCandidateFinderPage: React.FC = () => {
                               {ratingVal > 0 ? (
                                 <div
                                   className={`px-2.5 py-1 rounded-xl font-mono font-black text-xs flex items-center gap-1.5 border shadow-2xs ${isHighRated
-                                      ? 'bg-amber-50/80 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200/70 dark:border-amber-800/50'
-                                      : 'bg-indigo-50/70 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border-indigo-100 dark:border-indigo-900/40'
+                                    ? 'bg-amber-50/80 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200/70 dark:border-amber-800/50'
+                                    : 'bg-indigo-50/70 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border-indigo-100 dark:border-indigo-900/40'
                                     }`}
                                   title={`Exact Rating: ${Number(c.contest_rating).toFixed(2)}`}
                                 >

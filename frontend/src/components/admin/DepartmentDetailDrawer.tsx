@@ -237,7 +237,7 @@ export const DepartmentDetailDrawer: React.FC<DepartmentDetailDrawerProps> = ({ 
         role="dialog"
         aria-modal="true"
         data-drawer="department-detail"
-        className="fixed inset-0 z-[999999] flex items-end sm:items-stretch justify-center sm:justify-end p-0 bg-slate-950/60 dark:bg-black/75 backdrop-blur-xs overflow-hidden max-w-full w-full no-drawer-swipe touch-pan-y overscroll-x-none"
+        className="fixed inset-0 z-[999999] flex items-end sm:items-stretch justify-center sm:justify-end p-0 bg-slate-950/85 dark:bg-black/90 backdrop-blur-md overflow-hidden max-w-full w-full no-drawer-swipe touch-pan-y overscroll-x-none"
         style={{ touchAction: 'pan-y', overscrollBehaviorX: 'none' }}
         onClick={(e) => e.target === e.currentTarget && onClose()}
       >
@@ -276,9 +276,9 @@ export const DepartmentDetailDrawer: React.FC<DepartmentDetailDrawerProps> = ({ 
                   </div>
                   <div className="flex flex-wrap items-center gap-2 mt-2 text-sm">
                     <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-black tracking-wider uppercase shadow-sm border ${resolvedHealthStatus === 'Excellent' ? 'bg-emerald-100 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800' :
-                        resolvedHealthStatus === 'Healthy' ? 'bg-indigo-100 text-indigo-700 border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800' :
-                          resolvedHealthStatus === 'Needs Attention' ? 'bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800' :
-                            'bg-rose-100 text-rose-700 border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800'
+                      resolvedHealthStatus === 'Healthy' ? 'bg-indigo-100 text-indigo-700 border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800' :
+                        resolvedHealthStatus === 'Needs Attention' ? 'bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800' :
+                          'bg-rose-100 text-rose-700 border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800'
                       }`}>
                       {resolvedHealthStatus}
                     </span>
@@ -394,8 +394,8 @@ export const DepartmentDetailDrawer: React.FC<DepartmentDetailDrawerProps> = ({ 
                 type="button"
                 onClick={() => setActiveTab('staff')}
                 className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap ${activeTab === 'staff'
-                    ? 'bg-brand-600 text-white shadow-sm'
-                    : 'bg-slate-100 dark:bg-navy-900 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-navy-800'
+                  ? 'bg-brand-600 text-white shadow-sm'
+                  : 'bg-slate-100 dark:bg-navy-900 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-navy-800'
                   }`}
               >
                 <Users size={14} />
@@ -405,8 +405,8 @@ export const DepartmentDetailDrawer: React.FC<DepartmentDetailDrawerProps> = ({ 
                 type="button"
                 onClick={() => setActiveTab('top')}
                 className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap ${activeTab === 'top'
-                    ? 'bg-brand-600 text-white shadow-sm'
-                    : 'bg-slate-100 dark:bg-navy-900 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-navy-800'
+                  ? 'bg-brand-600 text-white shadow-sm'
+                  : 'bg-slate-100 dark:bg-navy-900 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-navy-800'
                   }`}
               >
                 <TrendingUp size={14} />
@@ -416,8 +416,8 @@ export const DepartmentDetailDrawer: React.FC<DepartmentDetailDrawerProps> = ({ 
                 type="button"
                 onClick={() => setActiveTab('risk')}
                 className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap ${activeTab === 'risk'
-                    ? 'bg-brand-600 text-white shadow-sm'
-                    : 'bg-slate-100 dark:bg-navy-900 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-navy-800'
+                  ? 'bg-brand-600 text-white shadow-sm'
+                  : 'bg-slate-100 dark:bg-navy-900 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-navy-800'
                   }`}
               >
                 <AlertCircle size={14} />
@@ -474,22 +474,20 @@ export const DepartmentDetailDrawer: React.FC<DepartmentDetailDrawerProps> = ({ 
                         <button
                           type="button"
                           onClick={() => setStaffFilter('all')}
-                          className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer shrink-0 border ${
-                            staffFilter === 'all'
+                          className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer shrink-0 border ${staffFilter === 'all'
                               ? 'bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-slate-900 dark:border-white'
                               : 'bg-slate-100 dark:bg-navy-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-navy-700 hover:bg-slate-200 dark:hover:bg-navy-800'
-                          }`}
+                            }`}
                         >
                           All ({staffCounts.all})
                         </button>
                         <button
                           type="button"
                           onClick={() => setStaffFilter('followup')}
-                          className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer shrink-0 border flex items-center gap-1 ${
-                            staffFilter === 'followup'
+                          className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer shrink-0 border flex items-center gap-1 ${staffFilter === 'followup'
                               ? 'bg-amber-600 text-white border-amber-600'
                               : 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800/60 hover:bg-amber-100'
-                          }`}
+                            }`}
                         >
                           <AlertTriangle size={11} />
                           <span>Needs Follow-Up ({staffCounts.followup})</span>
@@ -497,11 +495,10 @@ export const DepartmentDetailDrawer: React.FC<DepartmentDetailDrawerProps> = ({ 
                         <button
                           type="button"
                           onClick={() => setStaffFilter('star')}
-                          className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer shrink-0 border flex items-center gap-1 ${
-                            staffFilter === 'star'
+                          className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer shrink-0 border flex items-center gap-1 ${staffFilter === 'star'
                               ? 'bg-emerald-600 text-white border-emerald-600'
                               : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60 hover:bg-emerald-100'
-                          }`}
+                            }`}
                         >
                           <Sparkles size={11} />
                           <span>100% Active ({staffCounts.star})</span>
@@ -526,11 +523,10 @@ export const DepartmentDetailDrawer: React.FC<DepartmentDetailDrawerProps> = ({ 
                             key={opt.id}
                             type="button"
                             onClick={() => setStaffSort(opt.id)}
-                            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer shrink-0 border touch-manipulation active:scale-95 ${
-                              staffSort === opt.id
+                            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer shrink-0 border touch-manipulation active:scale-95 ${staffSort === opt.id
                                 ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs shadow-indigo-500/20'
                                 : 'bg-white dark:bg-navy-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-navy-700 hover:bg-slate-100 dark:hover:bg-navy-800'
-                            }`}
+                              }`}
                           >
                             {opt.label}
                           </button>
@@ -756,9 +752,9 @@ const StaffMentorCard: React.FC<StaffMentorCardProps> = ({
 
   const effectiveStudentQuery = menteeSearch.trim() || (
     initialStudentQuery.trim() &&
-    !staff.name.toLowerCase().includes(initialStudentQuery.trim().toLowerCase()) &&
-    !staff.username.toLowerCase().includes(initialStudentQuery.trim().toLowerCase()) &&
-    !(staff.email || '').toLowerCase().includes(initialStudentQuery.trim().toLowerCase())
+      !staff.name.toLowerCase().includes(initialStudentQuery.trim().toLowerCase()) &&
+      !staff.username.toLowerCase().includes(initialStudentQuery.trim().toLowerCase()) &&
+      !(staff.email || '').toLowerCase().includes(initialStudentQuery.trim().toLowerCase())
       ? initialStudentQuery.trim()
       : ''
   );
@@ -839,11 +835,10 @@ const StaffMentorCard: React.FC<StaffMentorCardProps> = ({
         {/* Top Identity & Status Badges */}
         <div className="flex items-start justify-between gap-2.5">
           <div className="flex items-start gap-3 min-w-0 flex-1">
-            <div className={`w-10 h-10 rounded-xl border flex items-center justify-center font-black text-sm shrink-0 ${
-              isStarMentor
+            <div className={`w-10 h-10 rounded-xl border flex items-center justify-center font-black text-sm shrink-0 ${isStarMentor
                 ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300'
                 : 'bg-indigo-50 dark:bg-indigo-950/60 border-indigo-200 dark:border-indigo-800 text-indigo-600 dark:text-indigo-400'
-            }`}>
+              }`}>
               {staff.name.slice(0, 2).toUpperCase()}
             </div>
             <div className="min-w-0 flex-1">
@@ -1015,33 +1010,30 @@ const StaffMentorCard: React.FC<StaffMentorCardProps> = ({
                 <button
                   type="button"
                   onClick={() => setMenteeFilter('all')}
-                  className={`px-2 py-1 rounded-lg text-[10.5px] font-bold border cursor-pointer transition ${
-                    menteeFilter === 'all'
+                  className={`px-2 py-1 rounded-lg text-[10.5px] font-bold border cursor-pointer transition ${menteeFilter === 'all'
                       ? 'bg-indigo-600 text-white border-indigo-600'
                       : 'bg-white dark:bg-navy-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-navy-700'
-                  }`}
+                    }`}
                 >
                   All ({students.length})
                 </button>
                 <button
                   type="button"
                   onClick={() => setMenteeFilter('zero')}
-                  className={`px-2 py-1 rounded-lg text-[10.5px] font-bold border cursor-pointer transition ${
-                    menteeFilter === 'zero'
+                  className={`px-2 py-1 rounded-lg text-[10.5px] font-bold border cursor-pointer transition ${menteeFilter === 'zero'
                       ? 'bg-rose-600 text-white border-rose-600'
                       : 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800/60'
-                  }`}
+                    }`}
                 >
                   0 Solved ({inactiveCount})
                 </button>
                 <button
                   type="button"
                   onClick={() => setMenteeFilter('missed_contest')}
-                  className={`px-2 py-1 rounded-lg text-[10.5px] font-bold border cursor-pointer transition ${
-                    menteeFilter === 'missed_contest'
+                  className={`px-2 py-1 rounded-lg text-[10.5px] font-bold border cursor-pointer transition ${menteeFilter === 'missed_contest'
                       ? 'bg-amber-600 text-white border-amber-600'
                       : 'bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800/60'
-                  }`}
+                    }`}
                 >
                   Missed Contest ({missedContestCount})
                 </button>
@@ -1049,11 +1041,10 @@ const StaffMentorCard: React.FC<StaffMentorCardProps> = ({
                   <button
                     type="button"
                     onClick={() => setMenteeFilter('at_risk')}
-                    className={`px-2 py-1 rounded-lg text-[10.5px] font-bold border cursor-pointer transition ${
-                      menteeFilter === 'at_risk'
+                    className={`px-2 py-1 rounded-lg text-[10.5px] font-bold border cursor-pointer transition ${menteeFilter === 'at_risk'
                         ? 'bg-red-600 text-white border-red-600'
                         : 'bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 border-red-200 dark:border-red-800/60'
-                    }`}
+                      }`}
                   >
                     At-Risk ({atRiskCount})
                   </button>
@@ -1061,11 +1052,10 @@ const StaffMentorCard: React.FC<StaffMentorCardProps> = ({
                 <button
                   type="button"
                   onClick={() => setMenteeFilter('target_10')}
-                  className={`px-2 py-1 rounded-lg text-[10.5px] font-bold border cursor-pointer transition ${
-                    menteeFilter === 'target_10'
+                  className={`px-2 py-1 rounded-lg text-[10.5px] font-bold border cursor-pointer transition ${menteeFilter === 'target_10'
                       ? 'bg-emerald-600 text-white border-emerald-600'
                       : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60'
-                  }`}
+                    }`}
                 >
                   10+ Solved ({targetCount})
                 </button>
@@ -1111,11 +1101,10 @@ const StaffMentorCard: React.FC<StaffMentorCardProps> = ({
                       key={opt.id}
                       type="button"
                       onClick={() => setMenteeSort(opt.id)}
-                      className={`px-2 py-1 rounded-lg text-[10.5px] font-bold transition cursor-pointer shrink-0 border touch-manipulation active:scale-95 ${
-                        menteeSort === opt.id
+                      className={`px-2 py-1 rounded-lg text-[10.5px] font-bold transition cursor-pointer shrink-0 border touch-manipulation active:scale-95 ${menteeSort === opt.id
                           ? 'bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-slate-900 dark:border-white'
                           : 'bg-white dark:bg-navy-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-navy-700 hover:bg-slate-100 dark:hover:bg-navy-800'
-                      }`}
+                        }`}
                     >
                       {opt.label}
                     </button>
@@ -1137,11 +1126,10 @@ const StaffMentorCard: React.FC<StaffMentorCardProps> = ({
                       return (
                         <div
                           key={st.id}
-                          className={`p-3 rounded-xl border bg-white dark:bg-navy-900 space-y-2 ${
-                            isZero
+                          className={`p-3 rounded-xl border bg-white dark:bg-navy-900 space-y-2 ${isZero
                               ? 'border-rose-200 dark:border-rose-900/60 bg-rose-50/30 dark:bg-rose-950/10'
                               : 'border-slate-200 dark:border-navy-800'
-                          }`}
+                            }`}
                         >
                           <div className="flex items-start justify-between gap-2">
                             <div className="min-w-0 flex-1">
@@ -1237,9 +1225,8 @@ const StaffMentorCard: React.FC<StaffMentorCardProps> = ({
                           return (
                             <tr
                               key={st.id}
-                              className={`hover:bg-slate-50 dark:hover:bg-navy-800/50 transition-colors ${
-                                isZero ? 'bg-rose-50/30 dark:bg-rose-950/10' : ''
-                              }`}
+                              className={`hover:bg-slate-50 dark:hover:bg-navy-800/50 transition-colors ${isZero ? 'bg-rose-50/30 dark:bg-rose-950/10' : ''
+                                }`}
                             >
                               <td className="py-2 px-3 min-w-0">
                                 <div className="flex items-center gap-1.5 min-w-0">

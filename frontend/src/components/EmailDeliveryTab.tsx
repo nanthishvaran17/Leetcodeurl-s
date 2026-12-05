@@ -2126,7 +2126,7 @@ export const EmailDeliveryTab: React.FC<{ defaultSection?: 'manual' | 'automated
 
       {/* 9. DELIVERY DETAIL DRAWER / MODAL */}
       {selectedLogDetail && typeof document !== 'undefined' && createPortal(
-        <div className="fixed inset-0 z-[100000] flex items-center justify-center p-4 bg-slate-950/65 dark:bg-navy-950/80 backdrop-blur-md animate-fade-in select-none">
+        <div className="fixed inset-0 z-[100000] flex items-center justify-center p-4 bg-slate-950/85 dark:bg-black/90 backdrop-blur-md animate-fade-in select-none">
           <div className="bg-white dark:bg-navy-950 border border-slate-200 dark:border-navy-700 rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-5 relative">
             <button
               onClick={() => setSelectedLogDetail(null)}
@@ -2205,7 +2205,7 @@ export const EmailDeliveryTab: React.FC<{ defaultSection?: 'manual' | 'automated
 
       {/* 10. CONFIRMATION & DUPLICATE MODALS */}
       {showConfirmModal && typeof document !== 'undefined' && createPortal(
-        <div role="dialog" aria-modal="true" className="fixed inset-0 z-[100000] flex items-center justify-center p-4 bg-slate-950/65 dark:bg-navy-950/80 backdrop-blur-md animate-fade-in select-none">
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-[100000] flex items-center justify-center p-4 bg-slate-950/85 dark:bg-black/90 backdrop-blur-md animate-fade-in select-none">
           <div className="bg-white dark:bg-navy-950 border border-slate-200 dark:border-navy-700 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
             <div className="flex items-center space-x-3 text-brand-600 dark:text-brand-400">
               <Send className="w-6 h-6 text-brand-600 dark:text-brand-400" />
@@ -2241,7 +2241,7 @@ export const EmailDeliveryTab: React.FC<{ defaultSection?: 'manual' | 'automated
       )}
 
       {showDuplicateModal && typeof document !== 'undefined' && createPortal(
-        <div role="dialog" aria-modal="true" className="fixed inset-0 z-[100000] flex items-center justify-center p-4 bg-slate-950/65 dark:bg-navy-950/80 backdrop-blur-md animate-fade-in select-none">
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-[100000] flex items-center justify-center p-4 bg-slate-950/85 dark:bg-black/90 backdrop-blur-md animate-fade-in select-none">
           <div className="bg-white dark:bg-navy-950 border border-slate-200 dark:border-navy-700 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
             <div className="flex items-center space-x-3 text-amber-600 dark:text-amber-400">
               <AlertTriangle className="w-6 h-6" />
@@ -2286,7 +2286,7 @@ export const EmailDeliveryTab: React.FC<{ defaultSection?: 'manual' | 'automated
 
       {/* 11. SCHEDULE SETTINGS MODAL */}
       {showScheduleModal && typeof document !== 'undefined' && createPortal(
-        <div role="dialog" aria-modal="true" className="fixed inset-0 z-[100000] flex items-center justify-center p-4 bg-slate-950/65 dark:bg-navy-950/80 backdrop-blur-md animate-fade-in select-none">
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-[100000] flex items-center justify-center p-4 bg-slate-950/85 dark:bg-black/90 backdrop-blur-md animate-fade-in select-none">
           <div className="bg-white dark:bg-navy-950 border border-slate-200 dark:border-navy-700 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-5">
             <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
               <h3 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
@@ -2464,7 +2464,7 @@ export const EmailDeliveryTab: React.FC<{ defaultSection?: 'manual' | 'automated
 
       {/* 12. ADD RECIPIENT MODAL */}
       {showAddRecipientModal && typeof document !== 'undefined' && createPortal(
-        <div role="dialog" aria-modal="true" className="fixed inset-0 z-[100000] flex items-center justify-center p-4 bg-slate-950/65 dark:bg-navy-950/80 backdrop-blur-md animate-fade-in select-none">
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-[100000] flex items-center justify-center p-4 bg-slate-950/85 dark:bg-black/90 backdrop-blur-md animate-fade-in select-none">
           <div className="bg-white dark:bg-navy-950 border border-slate-200 dark:border-navy-700 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
               <h3 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">

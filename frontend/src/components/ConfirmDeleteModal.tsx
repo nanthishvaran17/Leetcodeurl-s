@@ -60,7 +60,7 @@ export const ConfirmDeleteModal: React.FC<ConfirmDeleteModalProps> = ({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[100000] flex items-center justify-center p-4 bg-slate-950/65 dark:bg-navy-950/80 backdrop-blur-md animate-modal-backdrop select-none"
+      className="fixed inset-0 z-[100000] flex items-center justify-center p-4 bg-slate-950/85 dark:bg-black/90 backdrop-blur-md animate-modal-backdrop select-none"
       onClick={(e) => {
         if (e.target === e.currentTarget && !isDeleting) {
           onCancel();

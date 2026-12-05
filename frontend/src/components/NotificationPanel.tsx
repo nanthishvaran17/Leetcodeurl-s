@@ -684,7 +684,7 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({ isOpen, on
               exit={{ opacity: 0 }}
               transition={{ duration: 0.15 }}
               onClick={onClose}
-              className="fixed inset-0 bg-black/60 sm:bg-black/40 backdrop-blur-xs sm:backdrop-blur-sm"
+              className="fixed inset-0 bg-slate-950/85 dark:bg-black/90 backdrop-blur-md"
               aria-hidden="true"
             />
 
@@ -935,7 +935,7 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({ isOpen, on
       {/* Document Detail Modal */}
       <AnimatePresence>
         {activeFileModal && (
-          <div className="fixed inset-0 z-[100090] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="fixed inset-0 z-[100090] bg-slate-950/85 dark:bg-black/90 backdrop-blur-md flex items-center justify-center p-4">
             <motion.div
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}

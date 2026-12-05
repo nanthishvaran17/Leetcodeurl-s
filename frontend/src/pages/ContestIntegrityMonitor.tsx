@@ -985,7 +985,7 @@ export const ContestIntegrityMonitor: React.FC = () => {
         {/* CASE DETAILS MODAL */}
         {selectedCase && typeof document !== 'undefined' && createPortal(
           <div
-            className="fixed inset-0 z-[100000] flex items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4 sm:p-6 pt-20 sm:pt-24 pb-6 animate-fade-in"
+            className="fixed inset-0 z-[100000] flex items-center justify-center bg-slate-950/85 dark:bg-black/90 backdrop-blur-md p-4 sm:p-6 pt-20 sm:pt-24 pb-6 animate-fade-in"
             onClick={(e) => e.target === e.currentTarget && setSelectedCase(null)}
           >
             <div className="bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-700 max-w-2xl w-full max-h-[78vh] flex flex-col rounded-3xl shadow-2xl overflow-hidden my-auto">
@@ -1170,7 +1170,7 @@ export const ContestIntegrityMonitor: React.FC = () => {
         {/* RAW PAYLOAD INSPECTOR MODAL FOR AUDIT TRAIL */}
         {inspectPayload && typeof document !== 'undefined' && createPortal(
           <div
-            className="fixed inset-0 z-[100001] flex items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4 sm:p-6 pt-20 sm:pt-24 pb-6 animate-fade-in"
+            className="fixed inset-0 z-[100001] flex items-center justify-center bg-slate-950/85 dark:bg-black/90 backdrop-blur-md p-4 sm:p-6 pt-20 sm:pt-24 pb-6 animate-fade-in"
             onClick={(e) => e.target === e.currentTarget && setInspectPayload(null)}
           >
             <div className="bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-700 max-w-xl w-full max-h-[78vh] flex flex-col rounded-3xl shadow-2xl overflow-hidden my-auto">

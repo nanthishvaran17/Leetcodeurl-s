@@ -2513,6 +2513,12 @@ body {
   pointer-events: none !important;
 }
 
+/* Define backdrop-blur-xs cleanly for desktop viewports */
+.backdrop-blur-xs {
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+
 /* ==========================================================================
    MOBILE ULTRA-SMOOTH 60-120FPS HARDWARE-ACCELERATED SCROLLING OPTIMIZATION
    ========================================================================== */

@@ -177,7 +177,7 @@ export const ChatWindow: React.FC<Props> = ({
         add(u.regNo);
         add(u.uid);
       }
-    } catch {}
+    } catch { }
 
     return ids;
   }, [currentUserId, authUser]);
@@ -355,7 +355,7 @@ export const ChatWindow: React.FC<Props> = ({
     if (!scrollContainerRef.current) return;
     const { scrollTop, scrollHeight, clientHeight } = scrollContainerRef.current;
     const isNearBottom = scrollHeight - scrollTop - clientHeight < 150;
-    
+
     if (isNearBottom || messages[messages.length - 1]?.senderId === currentUserId) {
       if (scrollContainerRef.current) {
         scrollContainerRef.current.scrollTo({
@@ -385,7 +385,7 @@ export const ChatWindow: React.FC<Props> = ({
       <div className="flex-1 flex flex-col items-center justify-center bg-slate-50 dark:bg-[#060B14] h-full p-6 text-center relative overflow-hidden">
         {/* Subtle background glow */}
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-indigo-50 rounded-full blur-[80px] pointer-events-none"></div>
-        
+
         <div className="w-24 h-24 bg-white dark:bg-slate-900 rounded-[2.5rem] flex items-center justify-center mb-8 shadow-xl shadow-slate-200/50 dark:shadow-slate-900/50 border border-slate-200 dark:border-slate-800 relative z-10 group">
           <div className="absolute inset-0 bg-indigo-50 rounded-[2.5rem] opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
           <Send className="w-10 h-10 text-indigo-500 ml-1.5 opacity-90 group-hover:scale-110 transition-transform duration-500 relative z-10" />
@@ -402,7 +402,7 @@ export const ChatWindow: React.FC<Props> = ({
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setInputText(e.target.value);
-    
+
     if (onReportTyping) {
       onReportTyping(true);
       if (typingTimerRef.current) clearTimeout(typingTimerRef.current);
@@ -430,7 +430,7 @@ export const ChatWindow: React.FC<Props> = ({
     setSelectedFile(null);
     setReplyingToMessage(null);
     setEditingMessage(null);
-    
+
     if (isEdit) {
       setIsSending(true);
     }
@@ -469,13 +469,13 @@ export const ChatWindow: React.FC<Props> = ({
     try {
       const token = localStorage.getItem('token');
       const url = `${getApiUrl(`/messaging/attachments/${fileId}`)}?token=${token}`;
-      
+
       notify.info('Downloading File', 'Preparing file download...', { category: 'MESSAGING' });
 
       const res = await fetch(url, {
         headers: token ? { Authorization: `Bearer ${token}` } : {}
       });
-      
+
       if (!res.ok) {
         throw new Error(`Download HTTP error ${res.status}`);
       }
@@ -491,14 +491,14 @@ export const ChatWindow: React.FC<Props> = ({
 
       const blob = await res.blob();
       const blobUrl = window.URL.createObjectURL(blob);
-      
+
       const link = document.createElement('a');
       link.href = blobUrl;
       link.download = filename;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-      
+
       setTimeout(() => {
         window.URL.revokeObjectURL(blobUrl);
       }, 10000);
@@ -883,11 +883,11 @@ export const ChatWindow: React.FC<Props> = ({
                         : "px-3 py-1.5 sm:px-3.5 sm:py-2",
                       msg.isDeletedEveryone
                         ? clsx(
-                            "border italic select-none shadow-none",
-                            isMe
-                              ? "bg-slate-100/95 dark:bg-slate-800/80 border-slate-200/90 dark:border-slate-700/80 text-slate-500 dark:text-slate-400 rounded-br-xs"
-                              : "bg-slate-50/95 dark:bg-slate-900/80 border-slate-200/80 dark:border-slate-800 text-slate-500 dark:text-slate-400 rounded-bl-xs"
-                          )
+                          "border italic select-none shadow-none",
+                          isMe
+                            ? "bg-slate-100/95 dark:bg-slate-800/80 border-slate-200/90 dark:border-slate-700/80 text-slate-500 dark:text-slate-400 rounded-br-xs"
+                            : "bg-slate-50/95 dark:bg-slate-900/80 border-slate-200/80 dark:border-slate-800 text-slate-500 dark:text-slate-400 rounded-bl-xs"
+                        )
                         : isMe
                           ? (activeWallpaper.bubbleMeClass || "bg-brand-600 text-white") + " rounded-br-xs"
                           : (activeWallpaper.bubbleOtherClass || "bg-white dark:bg-[#202c33] text-slate-900 dark:text-slate-100 border border-slate-200/80 dark:border-slate-800") + " rounded-bl-xs"
@@ -930,7 +930,7 @@ export const ChatWindow: React.FC<Props> = ({
                             ) : (
                               <img src={msg.localMediaUrl || `${getApiUrl(`/messaging/attachments/${msg.attachmentFileId}`)}?token=${localStorage.getItem('token')}`} alt="Media" className="w-full max-h-64 object-cover rounded-xl" />
                             )}
-                            
+
                             {/* Uploading Overlay */}
                             {msg.isUploading && (
                               <div className="absolute inset-0 bg-black/40 backdrop-blur-sm flex flex-col items-center justify-center rounded-xl transition-all">
@@ -964,7 +964,7 @@ export const ChatWindow: React.FC<Props> = ({
                           <span>{formatTime(msg.createdAt)}</span>
                           {msg.isEdited && <span className="italic text-[9px]">• edited</span>}
                           {isMe && !msg.isDeletedEveryone && (
-                            <span 
+                            <span
                               className="inline-flex items-center ml-0.5 shrink-0 cursor-default"
                               title={msg.status === 'READ' ? `Seen ${msg.readAt ? formatTime(msg.readAt) : ''}`.trim() : msg.status === 'DELIVERED' ? 'Delivered' : msg.status === 'SENT' ? 'Sent' : 'Sending...'}
                             >
@@ -1031,18 +1031,18 @@ export const ChatWindow: React.FC<Props> = ({
 
                   {/* Backdrop to focus message and close on click outside */}
                   {isMenuOpen && (
-                    <div 
-                      className="fixed inset-0 z-40 bg-black/25 dark:bg-black/45 backdrop-blur-[1px] transition-opacity animate-in fade-in duration-150" 
+                    <div
+                      className="fixed inset-0 z-40 bg-slate-950/75 dark:bg-black/85 backdrop-blur-sm transition-opacity animate-in fade-in duration-150"
                       onClick={(e) => {
                         e.stopPropagation();
                         setActiveMenuMessageId(null);
-                      }} 
+                      }}
                     />
                   )}
 
                   {/* Context Menu Dropdown - Smart Placement: opens ABOVE ("mela vara") by default or BELOW if space */}
                   {isMenuOpen && (
-                    <div 
+                    <div
                       onClick={(e) => e.stopPropagation()}
                       className={clsx(
                         "absolute z-50 w-56 max-w-[calc(100vw-2.5rem)] bg-white/95 dark:bg-[#1a2329]/95 backdrop-blur-md border border-slate-200/90 dark:border-white/10 rounded-2xl shadow-2xl p-2 space-y-1 animate-in fade-in zoom-in-95 duration-150 select-none",

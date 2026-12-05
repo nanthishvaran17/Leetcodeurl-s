@@ -105,10 +105,10 @@ export const AIControlCenterPage: React.FC<{ onNavigateTab?: (tab: string) => vo
   const events = Array.isArray(rawEvents)
     ? rawEvents
     : Array.isArray(rawEvents?.events)
-    ? rawEvents.events
-    : Array.isArray(rawEvents?.data)
-    ? rawEvents.data
-    : [];
+      ? rawEvents.events
+      : Array.isArray(rawEvents?.data)
+        ? rawEvents.data
+        : [];
 
   const overallStatus = healthData?.overall_status || 'OPERATIONAL';
   const timestampIst = healthData?.timestamp_ist || 'Loading IST...';
@@ -288,31 +288,29 @@ export const AIControlCenterPage: React.FC<{ onNavigateTab?: (tab: string) => vo
             const IconComp = svc.icon;
             const isHealthy = svc.status === 'HEALTHY' || svc.status === 'OPERATIONAL' || svc.status === 'RUNNING' || svc.status === 'ACTIVE' || svc.status === 'CONNECTED' || svc.status === 'READY' || svc.status === 'VERIFIED' || svc.status === 'FRESH';
             const isWarning = svc.status === 'AGING' || svc.status === 'DEGRADED';
-            
+
             return (
               <div
                 key={svc.key}
                 onClick={() => setSelectedService(svc.key)}
-                className={`p-4 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between space-y-3 group transform hover:-translate-y-0.5 shadow-sm hover:shadow-md ${
-                  isHealthy
+                className={`p-4 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between space-y-3 group transform hover:-translate-y-0.5 shadow-sm hover:shadow-md ${isHealthy
                     ? 'bg-white dark:bg-navy-950/90 border-slate-200 dark:border-navy-800 hover:border-brand-500/40'
                     : isWarning
-                    ? 'bg-amber-500/5 dark:bg-amber-950/30 border-amber-300 dark:border-amber-700/60'
-                    : 'bg-rose-500/5 dark:bg-rose-950/30 border-rose-300 dark:border-rose-700/60'
-                }`}
+                      ? 'bg-amber-500/5 dark:bg-amber-950/30 border-amber-300 dark:border-amber-700/60'
+                      : 'bg-rose-500/5 dark:bg-rose-950/30 border-rose-300 dark:border-rose-700/60'
+                  }`}
               >
                 <div className="flex items-center justify-between">
                   <div className={`p-2 rounded-xl bg-slate-100 dark:bg-navy-800 ${svc.color}`}>
                     <IconComp className="w-4 h-4" />
                   </div>
 
-                  <span className={`px-2 py-0.5 rounded-full text-[9.5px] font-black uppercase ${
-                    isHealthy
+                  <span className={`px-2 py-0.5 rounded-full text-[9.5px] font-black uppercase ${isHealthy
                       ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20'
                       : isWarning
-                      ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20'
-                      : 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20'
-                  }`}>
+                        ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20'
+                        : 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20'
+                    }`}>
                     {svc.status}
                   </span>
                 </div>
@@ -476,7 +474,7 @@ export const AIControlCenterPage: React.FC<{ onNavigateTab?: (tab: string) => vo
 
       {/* 6. SERVICE DETAIL DIAGNOSTICS DRAWER */}
       {selectedService && (
-        <div className="fixed inset-0 z-50 flex items-center justify-end bg-black/60 backdrop-blur-sm animate-fade-in p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-end bg-slate-950/85 dark:bg-black/90 backdrop-blur-md animate-fade-in p-4">
           <div className="bg-white dark:bg-navy-950 border-l border-slate-200 dark:border-navy-700 w-full max-w-lg h-full rounded-3xl p-6 sm:p-8 shadow-lg space-y-6 overflow-y-auto relative">
             <button
               onClick={() => setSelectedService(null)}

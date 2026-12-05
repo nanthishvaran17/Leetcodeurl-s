@@ -59,7 +59,7 @@ interface AskInstitutionPanelProps {
   onBack?: () => void;
 }
 
-export const AskInstitutionPanel: React.FC<AskInstitutionPanelProps> = ({ 
+export const AskInstitutionPanel: React.FC<AskInstitutionPanelProps> = ({
   onActionTrigger,
   onBack
 }) => {
@@ -88,51 +88,51 @@ export const AskInstitutionPanel: React.FC<AskInstitutionPanelProps> = ({
     'Which students improved most?'
   ];
 
-function encodeChatToShareUrl(chat: StoredChat): string {
-  try {
-    const payload = {
-      t: chat.title,
-      m: chat.messages.map(m => ({ r: m.role, c: m.content, e: m.evidence, a: m.actions, d: m.dataConfidence }))
-    };
-    const jsonStr = JSON.stringify(payload);
-    const base64 = btoa(encodeURIComponent(jsonStr));
-    const url = new URL(window.location.href);
-    url.searchParams.set('ai_chat', chat.id);
-    url.searchParams.set('shareData', base64);
-    return url.toString();
-  } catch (e) {
-    const url = new URL(window.location.href);
-    url.searchParams.set('ai_chat', chat.id);
-    return url.toString();
-  }
-}
-
-function decodeShareUrlPayload(base64Payload: string): StoredChat | null {
-  try {
-    let b64 = base64Payload.replace(/-/g, '+').replace(/_/g, '/');
-    while (b64.length % 4) b64 += '=';
-    const jsonStr = decodeURIComponent(atob(b64));
-    const payload = JSON.parse(jsonStr);
-    if (payload && payload.t && Array.isArray(payload.m)) {
-      return {
-        id: `shared_${Date.now()}`,
-        title: payload.t,
-        messages: payload.m.map((m: any, i: number) => ({
-          id: `shared_msg_${i}`,
-          role: m.r,
-          content: m.c,
-          evidence: m.e,
-          actions: m.a,
-          dataConfidence: m.d
-        })),
-        updatedAt: new Date().toISOString()
+  function encodeChatToShareUrl(chat: StoredChat): string {
+    try {
+      const payload = {
+        t: chat.title,
+        m: chat.messages.map(m => ({ r: m.role, c: m.content, e: m.evidence, a: m.actions, d: m.dataConfidence }))
       };
+      const jsonStr = JSON.stringify(payload);
+      const base64 = btoa(encodeURIComponent(jsonStr));
+      const url = new URL(window.location.href);
+      url.searchParams.set('ai_chat', chat.id);
+      url.searchParams.set('shareData', base64);
+      return url.toString();
+    } catch (e) {
+      const url = new URL(window.location.href);
+      url.searchParams.set('ai_chat', chat.id);
+      return url.toString();
     }
-  } catch (e) {
+  }
+
+  function decodeShareUrlPayload(base64Payload: string): StoredChat | null {
+    try {
+      let b64 = base64Payload.replace(/-/g, '+').replace(/_/g, '/');
+      while (b64.length % 4) b64 += '=';
+      const jsonStr = decodeURIComponent(atob(b64));
+      const payload = JSON.parse(jsonStr);
+      if (payload && payload.t && Array.isArray(payload.m)) {
+        return {
+          id: `shared_${Date.now()}`,
+          title: payload.t,
+          messages: payload.m.map((m: any, i: number) => ({
+            id: `shared_msg_${i}`,
+            role: m.r,
+            content: m.c,
+            evidence: m.e,
+            actions: m.a,
+            dataConfidence: m.d
+          })),
+          updatedAt: new Date().toISOString()
+        };
+      }
+    } catch (e) {
+      return null;
+    }
     return null;
   }
-  return null;
-}
 
   useEffect(() => {
     const handleClickOutside = () => setOpenMenuChatId(null);
@@ -152,7 +152,7 @@ function decodeShareUrlPayload(base64Payload: string): StoredChat | null {
         if (decoded) {
           setStoredChats(prev => {
             const next = [decoded, ...prev.filter(c => c.id !== decoded.id)];
-            try { localStorage.setItem(chatHistoryKey, JSON.stringify(next)); } catch {}
+            try { localStorage.setItem(chatHistoryKey, JSON.stringify(next)); } catch { }
             return next;
           });
           setActiveChatId(decoded.id);
@@ -192,7 +192,7 @@ function decodeShareUrlPayload(base64Payload: string): StoredChat | null {
 
   const shareChat = async (chat: StoredChat) => {
     const shareUrl = encodeChatToShareUrl(chat);
-    
+
     if (navigator.share) {
       try {
         await navigator.share({
@@ -305,7 +305,7 @@ function decodeShareUrlPayload(base64Payload: string): StoredChat | null {
         const map = new Map<string, StoredChat>();
         existing.forEach(c => map.set(c.id, c));
         diskChats.forEach(c => map.set(c.id, c));
-        return Array.from(map.values()).sort((a, b) => 
+        return Array.from(map.values()).sort((a, b) =>
           new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
         );
       });
@@ -372,9 +372,9 @@ function decodeShareUrlPayload(base64Payload: string): StoredChat | null {
     try {
       const res = await api.post(
         '/messaging/ask-institution',
-        { 
+        {
           query: trimmed,
-          history: currentHistory.map(m => ({ role: m.role, text: m.content })) 
+          history: currentHistory.map(m => ({ role: m.role, text: m.content }))
         }
       );
 
@@ -428,12 +428,11 @@ function decodeShareUrlPayload(base64Payload: string): StoredChat | null {
   const displayChatsList = showArchivedView ? archivedChatsList : activeChatsList;
 
   const panelContent = (
-    <div 
-      className={`bg-white dark:bg-[#0B1120] text-slate-800 dark:text-slate-200 flex flex-col overflow-hidden ${
-        isFullscreen 
-          ? 'fixed inset-0 z-[99999] w-full max-w-full h-screen' 
+    <div
+      className={`bg-white dark:bg-[#0B1120] text-slate-800 dark:text-slate-200 flex flex-col overflow-hidden ${isFullscreen
+          ? 'fixed inset-0 z-[99999] w-full max-w-full h-screen'
           : 'w-full h-full min-h-0 flex-1 relative'
-      }`}
+        }`}
       style={isFullscreen ? { position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 99999 } : undefined}
     >
       {/* Toast Notification */}
@@ -467,11 +466,10 @@ function decodeShareUrlPayload(base64Payload: string): StoredChat | null {
               type="button"
               onClick={() => setIsHistoryOpen(prev => !prev)}
               aria-label={isHistoryOpen ? "Hide Recent Chats Sidebar" : "Show Recent Chats Sidebar"}
-              className={`p-2 rounded-xl transition-all cursor-pointer shrink-0 flex items-center justify-center ${
-                isHistoryOpen
+              className={`p-2 rounded-xl transition-all cursor-pointer shrink-0 flex items-center justify-center ${isHistoryOpen
                   ? 'bg-indigo-600 text-white dark:bg-indigo-600 shadow-md ring-2 ring-indigo-500/30 scale-105'
                   : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 shadow-xs'
-              }`}
+                }`}
               title={isHistoryOpen ? "Hide Recent Chats Sidebar" : "Show Recent Chats Sidebar"}
             >
               <History className="w-5 h-5" />
@@ -520,18 +518,16 @@ function decodeShareUrlPayload(base64Payload: string): StoredChat | null {
         {/* Mobile Backdrop Overlay */}
         <div
           onClick={() => setIsHistoryOpen(false)}
-          className={`md:hidden absolute inset-0 bg-slate-950/40 backdrop-blur-xs z-30 transition-opacity duration-300 ${
-            isHistoryOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
-          }`}
+          className={`md:hidden absolute inset-0 bg-slate-950/80 backdrop-blur-sm z-30 transition-opacity duration-300 ${isHistoryOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+            }`}
           aria-hidden="true"
         />
 
         {/* Responsive Sidebar — CSS transition toggle via isHistoryOpen */}
-        <aside className={`absolute md:relative inset-y-0 left-0 z-50 md:z-20 shrink-0 flex flex-col h-full bg-white dark:bg-[#0B1120] transition-all duration-300 ease-in-out ${
-          isHistoryOpen 
-            ? 'w-72 md:w-64 border-r border-slate-200 dark:border-slate-800 shadow-2xl md:shadow-none opacity-100 translate-x-0 pointer-events-auto' 
+        <aside className={`absolute md:relative inset-y-0 left-0 z-50 md:z-20 shrink-0 flex flex-col h-full bg-white dark:bg-[#0B1120] transition-all duration-300 ease-in-out ${isHistoryOpen
+            ? 'w-72 md:w-64 border-r border-slate-200 dark:border-slate-800 shadow-2xl md:shadow-none opacity-100 translate-x-0 pointer-events-auto'
             : 'w-0 md:w-0 border-0 shadow-none opacity-0 -translate-x-full md:translate-x-0 overflow-hidden pointer-events-none'
-        }`}>
+          }`}>
           <div className="w-72 md:w-64 flex flex-col h-full shrink-0">
             <div className="flex items-center justify-between px-3 py-3 border-b border-slate-200 dark:border-slate-800">
               <div className="flex items-center gap-2 text-sm font-bold text-slate-800 dark:text-slate-100">
@@ -556,22 +552,20 @@ function decodeShareUrlPayload(base64Payload: string): StoredChat | null {
               <button
                 type="button"
                 onClick={() => setShowArchivedView(false)}
-                className={`flex-1 py-1 px-2 rounded-lg text-[11px] font-bold transition-all cursor-pointer text-center ${
-                  !showArchivedView 
-                    ? 'bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-xs border border-slate-200/80 dark:border-slate-700' 
+                className={`flex-1 py-1 px-2 rounded-lg text-[11px] font-bold transition-all cursor-pointer text-center ${!showArchivedView
+                    ? 'bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-xs border border-slate-200/80 dark:border-slate-700'
                     : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
-                }`}
+                  }`}
               >
                 Chats ({activeChatsList.length})
               </button>
               <button
                 type="button"
                 onClick={() => setShowArchivedView(true)}
-                className={`flex-1 py-1 px-2 rounded-lg text-[11px] font-bold transition-all cursor-pointer text-center ${
-                  showArchivedView 
-                    ? 'bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-xs border border-slate-200/80 dark:border-slate-700' 
+                className={`flex-1 py-1 px-2 rounded-lg text-[11px] font-bold transition-all cursor-pointer text-center ${showArchivedView
+                    ? 'bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-xs border border-slate-200/80 dark:border-slate-700'
                     : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
-                }`}
+                  }`}
               >
                 Archived ({archivedChatsList.length})
               </button>
@@ -589,11 +583,10 @@ function decodeShareUrlPayload(base64Payload: string): StoredChat | null {
                 displayChatsList.map(chat => (
                   <div
                     key={chat.id}
-                    className={`group relative flex items-center justify-between rounded-xl px-2.5 py-2 transition-all ${
-                      activeChatId === chat.id 
-                        ? 'bg-indigo-50/90 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800/80 shadow-2xs' 
+                    className={`group relative flex items-center justify-between rounded-xl px-2.5 py-2 transition-all ${activeChatId === chat.id
+                        ? 'bg-indigo-50/90 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800/80 shadow-2xs'
                         : 'hover:bg-slate-100/80 dark:hover:bg-slate-900 border border-transparent'
-                    }`}
+                      }`}
                   >
                     <button
                       type="button"
@@ -628,7 +621,7 @@ function decodeShareUrlPayload(base64Payload: string): StoredChat | null {
 
                       {/* Dropdown Menu Popup */}
                       {openMenuChatId === chat.id && (
-                        <div 
+                        <div
                           className="absolute right-0 top-7 z-[100] w-44 bg-white dark:bg-[#0E1726] border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl py-1 text-xs animate-in fade-in zoom-in-95"
                           onClick={(e) => e.stopPropagation()}
                         >
@@ -709,14 +702,13 @@ function decodeShareUrlPayload(base64Payload: string): StoredChat | null {
         {/* Main Content Area (Scrollable Messages + Fixed Bottom Input Container) */}
         <div className="flex-1 min-w-0 min-h-0 h-full flex flex-col overflow-hidden relative">
           {/* Scrollable Messages Container */}
-          <div 
+          <div
             ref={messagesContainerRef}
             onScroll={handleMessagesScroll}
             className="flex-1 min-h-0 w-full overflow-y-auto pt-4 sm:pt-6 pb-4 sm:pb-6 px-3 sm:px-6 flex flex-col"
           >
-            <div className={`max-w-5xl mx-auto w-full flex-1 flex flex-col space-y-4 ${
-              messages.length === 0 ? 'justify-center' : 'justify-start'
-            }`}>
+            <div className={`max-w-5xl mx-auto w-full flex-1 flex flex-col space-y-4 ${messages.length === 0 ? 'justify-center' : 'justify-start'
+              }`}>
               {messages.length === 0 ? (
                 <div className="my-auto py-6 sm:py-10 px-2 w-full flex justify-center items-center animate-in fade-in zoom-in-95 duration-300">
                   <div className="bg-white/95 dark:bg-slate-900/90 backdrop-blur-md border border-slate-200/80 dark:border-slate-800/80 rounded-3xl p-6 sm:p-8 max-w-md sm:max-w-lg w-full text-center shadow-lg hover:shadow-xl transition-all duration-300 space-y-5">
@@ -731,7 +723,7 @@ function decodeShareUrlPayload(base64Payload: string): StoredChat | null {
                         Ask me to generate reports, find inactive students, or analyze performance. All answers are verified against live DB records.
                       </p>
                     </div>
-                    
+
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-left pt-2">
                       {presetQueries.map((preset, idx) => (
                         <button
@@ -754,7 +746,7 @@ function decodeShareUrlPayload(base64Payload: string): StoredChat | null {
                 messages.map((msg) => (
                   <div key={msg.id} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'} w-full animate-in fade-in slide-in-from-bottom-2 duration-200`}>
                     <div className={`flex max-w-[96%] sm:max-w-[90%] gap-3 sm:gap-4 ${msg.role === 'user' ? 'flex-row-reverse' : ''}`}>
-                      
+
                       {/* Avatar */}
                       <div className="shrink-0 flex items-start pt-1">
                         {msg.role === 'user' ? (
@@ -770,11 +762,10 @@ function decodeShareUrlPayload(base64Payload: string): StoredChat | null {
 
                       {/* Message Bubble */}
                       <div className={`flex flex-col space-y-2 min-w-0 ${msg.role === 'user' ? 'items-end' : 'items-start'}`}>
-                        <div className={`px-4 py-3 sm:px-5 sm:py-3.5 rounded-2xl text-xs sm:text-sm leading-relaxed shadow-xs ${
-                          msg.role === 'user' 
-                            ? 'bg-slate-800 text-white dark:bg-indigo-600 rounded-tr-xs font-medium' 
+                        <div className={`px-4 py-3 sm:px-5 sm:py-3.5 rounded-2xl text-xs sm:text-sm leading-relaxed shadow-xs ${msg.role === 'user'
+                            ? 'bg-slate-800 text-white dark:bg-indigo-600 rounded-tr-xs font-medium'
                             : 'bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-slate-800 dark:text-slate-100 rounded-tl-xs w-full'
-                        }`}>
+                          }`}>
                           {msg.role === 'assistant' ? (
                             <div className="prose prose-sm dark:prose-invert max-w-none overflow-x-auto prose-tables:border prose-tables:rounded-xl prose-th:bg-slate-50 dark:prose-th:bg-slate-800/60 prose-th:text-slate-700 dark:prose-th:text-slate-300 prose-td:border-t prose-p:my-1.5 prose-ul:my-1.5 font-medium">
                               <ReactMarkdown remarkPlugins={[remarkGfm]}>
@@ -785,7 +776,7 @@ function decodeShareUrlPayload(base64Payload: string): StoredChat | null {
                             <span>{msg.content}</span>
                           )}
                         </div>
-                        
+
                         {/* Metadata & Actions */}
                         {msg.role === 'assistant' && (
                           <div className="w-full flex flex-col space-y-2.5 pt-1">
@@ -957,7 +948,7 @@ function decodeShareUrlPayload(base64Payload: string): StoredChat | null {
 
       {/* Delete Confirmation Modal */}
       {deletingChatId && (
-        <div className="fixed inset-0 z-[999999] flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs animate-fade-in">
+        <div className="fixed inset-0 z-[999999] flex items-center justify-center p-4 bg-slate-950/85 dark:bg-black/90 backdrop-blur-md animate-fade-in">
           <div className="bg-white dark:bg-navy-950 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 max-w-sm w-full shadow-2xl space-y-4">
             <div className="flex items-center space-x-3 text-rose-600 dark:text-rose-400">
               <div className="p-2 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-900">

@@ -617,8 +617,8 @@ NEC LeetCode Intelligence Portal`;
           onClick={() => handleCardFilterClick('ALL')}
           title="Click to view all assigned students"
           className={`p-2.5 sm:p-5 rounded-xl sm:rounded-3xl border-2 transition-all duration-200 cursor-pointer shadow-subtle hover:shadow-md hover:-translate-y-0.5 active:scale-[0.98] ${filterStatus === 'ALL'
-              ? 'bg-indigo-50/90 dark:bg-indigo-950/50 border-brand-500 ring-2 ring-inset ring-brand-500/30 shadow-indigo-500/10'
-              : 'glass-panel border-slate-200/80 dark:border-white/10 hover:border-brand-500/40'
+            ? 'bg-indigo-50/90 dark:bg-indigo-950/50 border-brand-500 ring-2 ring-inset ring-brand-500/30 shadow-indigo-500/10'
+            : 'glass-panel border-slate-200/80 dark:border-white/10 hover:border-brand-500/40'
             }`}
         >
           <div className="flex items-center justify-between gap-1 mb-2">
@@ -637,8 +637,8 @@ NEC LeetCode Intelligence Portal`;
           </div>
           <div className="mt-2.5 flex items-center">
             <span className={`text-[9.5px] font-bold tracking-wide px-2 py-0.5 rounded-full border ${totalAssignedCount === 0
-                ? 'bg-slate-500/10 text-slate-500 border-slate-500/20'
-                : 'bg-brand-500/10 text-brand-600 border-brand-500/20 dark:text-brand-400'
+              ? 'bg-slate-500/10 text-slate-500 border-slate-500/20'
+              : 'bg-brand-500/10 text-brand-600 border-brand-500/20 dark:text-brand-400'
               }`}>
               {totalAssignedCount === 0 ? 'NO ASSIGNMENTS' : `${totalAssignedCount} ACTIVE MENTEES`}
             </span>
@@ -650,8 +650,8 @@ NEC LeetCode Intelligence Portal`;
           onClick={() => handleCardFilterClick('ACTIVE')}
           title="Click to filter active solvers"
           className={`p-2.5 sm:p-5 rounded-xl sm:rounded-3xl border-2 transition-all duration-200 cursor-pointer shadow-subtle hover:shadow-md hover:-translate-y-0.5 active:scale-[0.98] ${filterStatus === 'ACTIVE'
-              ? 'bg-emerald-50/90 dark:bg-emerald-950/50 border-emerald-500 ring-2 ring-inset ring-emerald-500/30 shadow-emerald-500/10'
-              : 'glass-panel border-slate-200/80 dark:border-white/10 hover:border-emerald-500/40'
+            ? 'bg-emerald-50/90 dark:bg-emerald-950/50 border-emerald-500 ring-2 ring-inset ring-emerald-500/30 shadow-emerald-500/10'
+            : 'glass-panel border-slate-200/80 dark:border-white/10 hover:border-emerald-500/40'
             }`}
         >
           <div className="flex items-center justify-between gap-1 mb-2">
@@ -678,8 +678,8 @@ NEC LeetCode Intelligence Portal`;
           onClick={() => handleCardFilterClick('COMPLETED')}
           title="Click to filter students with 100+ solved"
           className={`p-2.5 sm:p-5 rounded-xl sm:rounded-3xl border-2 transition-all duration-200 cursor-pointer shadow-subtle hover:shadow-md hover:-translate-y-0.5 active:scale-[0.98] ${filterStatus === 'COMPLETED'
-              ? 'bg-purple-50/90 dark:bg-purple-950/50 border-purple-500 ring-2 ring-inset ring-purple-500/30 shadow-purple-500/10'
-              : 'glass-panel border-slate-200/80 dark:border-white/10 hover:border-purple-500/40'
+            ? 'bg-purple-50/90 dark:bg-purple-950/50 border-purple-500 ring-2 ring-inset ring-purple-500/30 shadow-purple-500/10'
+            : 'glass-panel border-slate-200/80 dark:border-white/10 hover:border-purple-500/40'
             }`}
         >
           <div className="flex items-center justify-between gap-1 mb-2">
@@ -706,8 +706,8 @@ NEC LeetCode Intelligence Portal`;
           onClick={() => handleCardFilterClick('ATTENTION')}
           title="Click to filter students needing attention"
           className={`p-2.5 sm:p-5 rounded-xl sm:rounded-3xl border-2 transition-all duration-200 cursor-pointer shadow-subtle hover:shadow-md hover:-translate-y-0.5 active:scale-[0.98] ${filterStatus === 'ATTENTION'
-              ? 'bg-amber-50/90 dark:bg-amber-950/50 border-amber-500 ring-2 ring-inset ring-amber-500/30 shadow-amber-500/10'
-              : 'glass-panel border-slate-200/80 dark:border-white/10 hover:border-amber-500/40'
+            ? 'bg-amber-50/90 dark:bg-amber-950/50 border-amber-500 ring-2 ring-inset ring-amber-500/30 shadow-amber-500/10'
+            : 'glass-panel border-slate-200/80 dark:border-white/10 hover:border-amber-500/40'
             }`}
         >
           <div className="flex items-center justify-between gap-1 mb-2">
@@ -734,8 +734,8 @@ NEC LeetCode Intelligence Portal`;
           onClick={() => handleCardFilterClick('UNRESPONSIVE')}
           title="Click to filter students who haven't solved anything in a week"
           className={`p-2.5 sm:p-5 rounded-xl sm:rounded-3xl border-2 transition-all duration-200 cursor-pointer shadow-subtle hover:shadow-md hover:-translate-y-0.5 active:scale-[0.98] ${filterStatus === 'UNRESPONSIVE'
-              ? 'bg-orange-50/90 dark:bg-orange-950/50 border-orange-500 ring-2 ring-inset ring-orange-500/30 shadow-orange-500/10'
-              : 'glass-panel border-slate-200/80 dark:border-white/10 hover:border-orange-500/40'
+            ? 'bg-orange-50/90 dark:bg-orange-950/50 border-orange-500 ring-2 ring-inset ring-orange-500/30 shadow-orange-500/10'
+            : 'glass-panel border-slate-200/80 dark:border-white/10 hover:border-orange-500/40'
             }`}
         >
           <div className="flex items-center justify-between gap-1 mb-2">
@@ -762,8 +762,8 @@ NEC LeetCode Intelligence Portal`;
           onClick={() => handleCardFilterClick('AT_RISK')}
           title="Click to filter at-risk students"
           className={`p-2.5 sm:p-5 rounded-xl sm:rounded-3xl border-2 transition-all duration-200 cursor-pointer shadow-subtle hover:shadow-md hover:-translate-y-0.5 active:scale-[0.98] ${filterStatus === 'AT_RISK'
-              ? 'bg-rose-50/90 dark:bg-rose-950/50 border-rose-500 ring-2 ring-inset ring-rose-500/30 shadow-rose-500/10'
-              : 'glass-panel border-slate-200/80 dark:border-white/10 hover:border-rose-500/40'
+            ? 'bg-rose-50/90 dark:bg-rose-950/50 border-rose-500 ring-2 ring-inset ring-rose-500/30 shadow-rose-500/10'
+            : 'glass-panel border-slate-200/80 dark:border-white/10 hover:border-rose-500/40'
             }`}
         >
           <div className="flex items-center justify-between gap-1 mb-2">
@@ -790,8 +790,8 @@ NEC LeetCode Intelligence Portal`;
           onClick={() => handleCardFilterClick('IN_PROGRESS')}
           title="Click to filter students in progress towards 100 target"
           className={`p-2.5 sm:p-5 rounded-xl sm:rounded-3xl border-2 transition-all duration-200 cursor-pointer shadow-subtle hover:shadow-md hover:-translate-y-0.5 active:scale-[0.98] ${filterStatus === 'IN_PROGRESS'
-              ? 'bg-sky-50/90 dark:bg-sky-950/50 border-sky-500 ring-2 ring-inset ring-sky-500/30 shadow-sky-500/10'
-              : 'glass-panel border-slate-200/80 dark:border-white/10 hover:border-sky-500/40'
+            ? 'bg-sky-50/90 dark:bg-sky-950/50 border-sky-500 ring-2 ring-inset ring-sky-500/30 shadow-sky-500/10'
+            : 'glass-panel border-slate-200/80 dark:border-white/10 hover:border-sky-500/40'
             }`}
         >
           <div className="flex items-center justify-between gap-1 mb-2">
@@ -971,10 +971,10 @@ NEC LeetCode Intelligence Portal`;
                     type="button"
                     onClick={() => setIsStudentSelectOpen((prev) => !prev)}
                     className={`w-full h-10 flex items-center justify-between gap-2 bg-white dark:bg-navy-950 px-3.5 rounded-2xl border shadow-xs transition-all hover:border-brand-400 dark:hover:border-brand-500 focus:outline-none cursor-pointer ${isStudentSelectOpen
-                        ? 'border-brand-500 ring-2 ring-brand-500/20 dark:border-brand-400'
-                        : selectedStudentFilter !== 'ALL'
-                          ? 'border-brand-300 dark:border-brand-700 bg-brand-50/30 dark:bg-brand-950/30'
-                          : 'border-slate-300 dark:border-navy-700 hover:border-purple-400'
+                      ? 'border-brand-500 ring-2 ring-brand-500/20 dark:border-brand-400'
+                      : selectedStudentFilter !== 'ALL'
+                        ? 'border-brand-300 dark:border-brand-700 bg-brand-50/30 dark:bg-brand-950/30'
+                        : 'border-slate-300 dark:border-navy-700 hover:border-purple-400'
                       }`}
                   >
                     <div className="flex items-center gap-2 min-w-0 flex-1">
@@ -1067,8 +1067,8 @@ NEC LeetCode Intelligence Portal`;
                             setStudentSelectSearch('');
                           }}
                           className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-left transition-colors cursor-pointer ${selectedStudentFilter === 'ALL'
-                              ? 'bg-brand-50 dark:bg-brand-950/80 text-brand-700 dark:text-brand-300 font-black'
-                              : 'hover:bg-slate-50 dark:hover:bg-navy-800 text-slate-700 dark:text-slate-300 font-bold'
+                            ? 'bg-brand-50 dark:bg-brand-950/80 text-brand-700 dark:text-brand-300 font-black'
+                            : 'hover:bg-slate-50 dark:hover:bg-navy-800 text-slate-700 dark:text-slate-300 font-bold'
                             }`}
                         >
                           <div className="flex items-center gap-2">
@@ -1117,17 +1117,17 @@ NEC LeetCode Intelligence Portal`;
                                   setStudentSelectSearch('');
                                 }}
                                 className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-left transition-colors cursor-pointer ${isSelected
-                                    ? 'bg-brand-50 dark:bg-brand-950/80 border border-brand-200 dark:border-brand-800'
-                                    : 'hover:bg-slate-50 dark:hover:bg-navy-800'
+                                  ? 'bg-brand-50 dark:bg-brand-950/80 border border-brand-200 dark:border-brand-800'
+                                  : 'hover:bg-slate-50 dark:hover:bg-navy-800'
                                   }`}
                               >
                                 <div className="flex items-center gap-2.5 min-w-0 flex-1">
                                   {/* Initials Avatar */}
                                   <div className={`w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-black shrink-0 ${st.badge_color === 'emerald' || solved >= 100
-                                      ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800'
-                                      : st.badge_color === 'red' || st.status_code === 'AT_RISK'
-                                        ? 'bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 border border-rose-300 dark:border-rose-800'
-                                        : 'bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 border border-indigo-300 dark:border-indigo-800'
+                                    ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800'
+                                    : st.badge_color === 'red' || st.status_code === 'AT_RISK'
+                                      ? 'bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 border border-rose-300 dark:border-rose-800'
+                                      : 'bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 border border-indigo-300 dark:border-indigo-800'
                                     }`}>
                                     {initials}
                                   </div>
@@ -1157,7 +1157,7 @@ NEC LeetCode Intelligence Portal`;
                   {isStudentSelectOpen && isMobile && createPortal(
                     <div className="fixed inset-0 z-[10000000] flex flex-col justify-end isolate">
                       <div
-                        className="fixed inset-0 bg-slate-950/70 dark:bg-black/80 backdrop-blur-xs transition-opacity animate-fade-in"
+                        className="fixed inset-0 bg-slate-950/85 dark:bg-black/90 backdrop-blur-md transition-opacity animate-fade-in"
                         onClick={() => setIsStudentSelectOpen(false)}
                       />
                       <div
@@ -1224,8 +1224,8 @@ NEC LeetCode Intelligence Portal`;
                                 setStudentSelectSearch('');
                               }}
                               className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl text-sm font-bold transition-all cursor-pointer ${selectedStudentFilter === 'ALL'
-                                  ? 'bg-gradient-to-r from-indigo-600 to-indigo-700 text-white shadow-lg shadow-indigo-600/30'
-                                  : 'text-slate-800 dark:text-slate-200 bg-slate-50/80 dark:bg-navy-900/60 border border-slate-200/70 dark:border-navy-800'
+                                ? 'bg-gradient-to-r from-indigo-600 to-indigo-700 text-white shadow-lg shadow-indigo-600/30'
+                                : 'text-slate-800 dark:text-slate-200 bg-slate-50/80 dark:bg-navy-900/60 border border-slate-200/70 dark:border-navy-800'
                                 }`}
                             >
                               <div className="flex items-center gap-2.5">
@@ -1256,8 +1256,8 @@ NEC LeetCode Intelligence Portal`;
                                   setStudentSelectSearch('');
                                 }}
                                 className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl text-sm font-bold transition-all cursor-pointer ${isSelected
-                                    ? 'bg-gradient-to-r from-indigo-600 to-indigo-700 text-white shadow-lg shadow-indigo-600/30'
-                                    : 'text-slate-800 dark:text-slate-200 bg-slate-50/80 dark:bg-navy-900/60 border border-slate-200/70 dark:border-navy-800'
+                                  ? 'bg-gradient-to-r from-indigo-600 to-indigo-700 text-white shadow-lg shadow-indigo-600/30'
+                                  : 'text-slate-800 dark:text-slate-200 bg-slate-50/80 dark:bg-navy-900/60 border border-slate-200/70 dark:border-navy-800'
                                   }`}
                               >
                                 <div className="flex items-center gap-3 min-w-0">
@@ -1343,7 +1343,7 @@ NEC LeetCode Intelligence Portal`;
                   {isFilterOpen && isMobile && createPortal(
                     <div className="fixed inset-0 z-[10000000] flex flex-col justify-end isolate">
                       <div
-                        className="fixed inset-0 bg-slate-950/70 dark:bg-black/80 backdrop-blur-xs transition-opacity animate-fade-in"
+                        className="fixed inset-0 bg-slate-950/85 dark:bg-black/90 backdrop-blur-md transition-opacity animate-fade-in"
                         onClick={() => setIsFilterOpen(false)}
                       />
                       <div
@@ -1390,8 +1390,8 @@ NEC LeetCode Intelligence Portal`;
                                   setIsFilterOpen(false);
                                 }}
                                 className={`w-full flex items-center justify-between px-4 py-3.5 rounded-2xl text-sm font-bold transition-all cursor-pointer ${isSelected
-                                    ? 'bg-gradient-to-r from-indigo-600 to-indigo-700 text-white shadow-lg shadow-indigo-600/30'
-                                    : 'text-slate-800 dark:text-slate-200 bg-slate-50/80 dark:bg-navy-900/60 border border-slate-200/70 dark:border-navy-800'
+                                  ? 'bg-gradient-to-r from-indigo-600 to-indigo-700 text-white shadow-lg shadow-indigo-600/30'
+                                  : 'text-slate-800 dark:text-slate-200 bg-slate-50/80 dark:bg-navy-900/60 border border-slate-200/70 dark:border-navy-800'
                                   }`}
                               >
                                 <div className="flex items-center gap-3 min-w-0">
@@ -1551,12 +1551,12 @@ NEC LeetCode Intelligence Portal`;
                         </span>
                       )}
                       <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black border whitespace-nowrap ${badgeColor === 'emerald'
-                          ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30'
-                          : badgeColor === 'red'
-                            ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30'
-                            : badgeColor === 'yellow'
-                              ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30'
-                              : 'bg-sky-500/15 text-sky-600 dark:text-sky-400 border-sky-500/30'
+                        ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30'
+                        : badgeColor === 'red'
+                          ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30'
+                          : badgeColor === 'yellow'
+                            ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30'
+                            : 'bg-sky-500/15 text-sky-600 dark:text-sky-400 border-sky-500/30'
                         }`}>
                         {statusLabel}
                       </span>
@@ -1594,12 +1594,12 @@ NEC LeetCode Intelligence Portal`;
                     <div className="w-full bg-slate-100 dark:bg-navy-800 rounded-full h-2.5 overflow-hidden border border-slate-200/60 dark:border-navy-700/60 p-0.5">
                       <div
                         className={`h-1.5 rounded-full transition-all duration-500 ${(st.weekly_solved || 0) >= 10
-                            ? 'bg-gradient-to-r from-emerald-500 to-teal-400'
-                            : (st.weekly_solved || 0) >= 5
-                              ? 'bg-gradient-to-r from-sky-500 to-indigo-500'
-                              : (st.weekly_solved || 0) > 0
-                                ? 'bg-gradient-to-r from-amber-500 to-orange-500'
-                                : 'bg-slate-300 dark:bg-slate-600'
+                          ? 'bg-gradient-to-r from-emerald-500 to-teal-400'
+                          : (st.weekly_solved || 0) >= 5
+                            ? 'bg-gradient-to-r from-sky-500 to-indigo-500'
+                            : (st.weekly_solved || 0) > 0
+                              ? 'bg-gradient-to-r from-amber-500 to-orange-500'
+                              : 'bg-slate-300 dark:bg-slate-600'
                           }`}
                         style={{ width: `${Math.min(((st.weekly_solved || 0) / 10) * 100, 100)}%` }}
                       />
@@ -1789,12 +1789,12 @@ NEC LeetCode Intelligence Portal`;
                           <div className="w-full bg-slate-100 dark:bg-navy-800 rounded-full h-2.5 overflow-hidden border border-slate-200/60 dark:border-navy-700/60">
                             <div
                               className={`h-2.5 rounded-full transition-all duration-500 ${(st.weekly_solved || 0) >= 10
-                                  ? 'bg-gradient-to-r from-emerald-500 to-teal-400'
-                                  : (st.weekly_solved || 0) >= 5
-                                    ? 'bg-gradient-to-r from-sky-500 to-indigo-500'
-                                    : (st.weekly_solved || 0) > 0
-                                      ? 'bg-gradient-to-r from-amber-500 to-orange-500'
-                                      : 'bg-slate-300 dark:bg-slate-600'
+                                ? 'bg-gradient-to-r from-emerald-500 to-teal-400'
+                                : (st.weekly_solved || 0) >= 5
+                                  ? 'bg-gradient-to-r from-sky-500 to-indigo-500'
+                                  : (st.weekly_solved || 0) > 0
+                                    ? 'bg-gradient-to-r from-amber-500 to-orange-500'
+                                    : 'bg-slate-300 dark:bg-slate-600'
                                 }`}
                               style={{ width: `${Math.min(((st.weekly_solved || 0) / 10) * 100, 100)}%` }}
                             />
@@ -1820,12 +1820,12 @@ NEC LeetCode Intelligence Portal`;
                       <td className="px-5 py-4 whitespace-nowrap">
                         <div className="flex flex-col items-start gap-1">
                           <span className={`px-3 py-1 rounded-full text-[10px] font-black border ${badgeColor === 'emerald'
-                              ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30'
-                              : badgeColor === 'red'
-                                ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30'
-                                : badgeColor === 'yellow'
-                                  ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30'
-                                  : 'bg-sky-500/15 text-sky-600 dark:text-sky-400 border-sky-500/30'
+                            ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30'
+                            : badgeColor === 'red'
+                              ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30'
+                              : badgeColor === 'yellow'
+                                ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30'
+                                : 'bg-sky-500/15 text-sky-600 dark:text-sky-400 border-sky-500/30'
                             }`}>
                             {statusLabel}
                           </span>

@@ -255,7 +255,7 @@ export const NotificationCenter: React.FC = () => {
       {/* Confirmation Dialog Centered Modal Overlay */}
       {confirmDialogState.isOpen && confirmOptions && (
         <div
-          className="fixed inset-0 z-[99999999] flex items-center justify-center p-4 sm:p-6 bg-slate-950/70 dark:bg-black/80 backdrop-blur-md print:hidden no-print animate-fade-in"
+          className="fixed inset-0 z-[99999999] flex items-center justify-center p-4 sm:p-6 bg-slate-950/85 dark:bg-black/90 backdrop-blur-md print:hidden no-print animate-fade-in"
           onClick={(e) => {
             if (e.target === e.currentTarget) dismissConfirm(false);
           }}

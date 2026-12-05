@@ -669,7 +669,7 @@ export const GlobalFilter: React.FC<GlobalFilterProps> = ({
             role="dialog"
             aria-modal="true"
             data-modal-active="true"
-            className="fixed inset-0 z-[999999] flex flex-col justify-end bg-slate-950/60 backdrop-blur-sm p-0 animate-fade-in"
+            className="fixed inset-0 z-[999999] flex flex-col justify-end bg-slate-950/85 dark:bg-black/90 backdrop-blur-md p-0 animate-fade-in"
             onClick={() => setIsOpen(false)}
           >
             <div 

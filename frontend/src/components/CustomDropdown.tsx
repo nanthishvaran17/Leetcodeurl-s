@@ -258,7 +258,7 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.15 }}
-              className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs"
+              className="fixed inset-0 bg-slate-950/85 dark:bg-black/90 backdrop-blur-md"
               onClick={() => setIsOpen(false)}
             />
 

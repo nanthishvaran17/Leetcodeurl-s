@@ -74,7 +74,7 @@ export const RecipientSelector: React.FC<Props> = ({ onClose, onSelect }) => {
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[100050] flex items-center justify-center p-0 sm:p-6 bg-black/60 sm:backdrop-blur-md animate-in fade-in duration-200"
+      className="fixed inset-0 z-[100050] flex items-center justify-center p-0 sm:p-6 bg-slate-950/85 dark:bg-black/90 sm:backdrop-blur-md animate-in fade-in duration-200"
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
       <div className="w-full h-dvh sm:h-auto max-w-none sm:max-w-lg bg-white dark:bg-[#151b23] rounded-none sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-none sm:max-h-[85vh] border-0 sm:border border-slate-200 dark:border-slate-800 animate-in zoom-in-95 duration-200">

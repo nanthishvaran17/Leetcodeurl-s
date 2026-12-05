@@ -56,7 +56,7 @@ export const SignOutConfirmModal: React.FC<SignOutConfirmModalProps> = ({
             exit={{ opacity: 0 }}
             transition={{ duration: 0.15 }}
             onClick={onClose}
-            className="fixed inset-0 bg-slate-950/60 dark:bg-black/70 backdrop-blur-md cursor-pointer"
+            className="fixed inset-0 bg-slate-950/85 dark:bg-black/90 backdrop-blur-md cursor-pointer"
           />
 
           {/* iOS Cupertino Dialog Card */}

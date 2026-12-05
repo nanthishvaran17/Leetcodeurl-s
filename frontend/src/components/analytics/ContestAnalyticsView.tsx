@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import api from '../../services/api';
-import { 
-  Loader2, Trophy, Target, Award, AlertCircle, Zap, 
-  CheckCircle2, TrendingUp, TrendingDown, Clock, Search, 
+import {
+  Loader2, Trophy, Target, Award, AlertCircle, Zap,
+  CheckCircle2, TrendingUp, TrendingDown, Clock, Search,
   Calendar, Sparkles, Minus, ArrowUpDown, ChevronLeft, ChevronRight, X,
   Flame, Check, Layers, ChevronDown
 } from 'lucide-react';
@@ -43,11 +43,11 @@ interface ContestAnalyticsProps {
   yearLevel?: string | null;
 }
 
-export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({ 
-  studentId, 
-  period = '30d', 
-  deptId, 
-  yearLevel 
+export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
+  studentId,
+  period = '30d',
+  deptId,
+  yearLevel
 }) => {
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<any>(null);
@@ -145,7 +145,7 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
 
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase().trim();
-      list = list.filter(c => 
+      list = list.filter(c =>
         (c.contest_name && c.contest_name.toLowerCase().includes(q)) ||
         (c.formatted_date && c.formatted_date.toLowerCase().includes(q)) ||
         (c.date && c.date.includes(q))
@@ -217,8 +217,8 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
         <AlertCircle className="w-12 h-12 mb-4 opacity-30 text-red-500" />
         <p className="font-bold text-lg text-slate-500">Data Unavailable</p>
         <p className="text-sm">{error || "No contest data found for the selected period."}</p>
-        <button 
-          onClick={() => window.location.reload()} 
+        <button
+          onClick={() => window.location.reload()}
           className="mt-4 px-4 py-2 bg-slate-100 dark:bg-navy-800 rounded-lg text-sm font-medium hover:bg-slate-200 dark:hover:bg-navy-700 transition-colors"
         >
           Retry
@@ -303,11 +303,10 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
                 {selectedContest ? selectedContest.contest_name : 'All Contests Performance'}
               </h3>
               {selectedContest ? (
-                <span className={`px-2.5 py-0.5 text-[10px] font-black rounded-full uppercase tracking-wider ${
-                  selectedContest.contest_type === 'Biweekly' 
-                    ? 'bg-purple-50 text-purple-600 dark:bg-purple-950/60 dark:text-purple-300 border border-purple-200/60 dark:border-purple-800/60' 
+                <span className={`px-2.5 py-0.5 text-[10px] font-black rounded-full uppercase tracking-wider ${selectedContest.contest_type === 'Biweekly'
+                    ? 'bg-purple-50 text-purple-600 dark:bg-purple-950/60 dark:text-purple-300 border border-purple-200/60 dark:border-purple-800/60'
                     : 'bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200/60 dark:border-blue-800/60'
-                }`}>
+                  }`}>
                   {selectedContest.contest_type}
                 </span>
               ) : (
@@ -317,7 +316,7 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
               )}
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              {selectedContest 
+              {selectedContest
                 ? `Official session on ${selectedContest.formatted_date || selectedContest.date}${selectedContest.finish_time ? ` • Finish Time: ${selectedContest.finish_time}` : ''}`
                 : `Aggregated lifetime averages, totals, and question clearance across all ${rawContests.length} attended contests`}
             </p>
@@ -387,11 +386,10 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
                   <button
                     type="button"
                     onClick={() => { setSelectedContestId('ALL'); setIsDropdownOpen(false); setDropdownSearch(''); }}
-                    className={`w-full flex items-center justify-between p-2.5 rounded-xl text-left text-xs font-bold transition-all cursor-pointer ${
-                      selectedContestId === 'ALL'
+                    className={`w-full flex items-center justify-between p-2.5 rounded-xl text-left text-xs font-bold transition-all cursor-pointer ${selectedContestId === 'ALL'
                         ? 'bg-brand-50 dark:bg-brand-950/60 text-brand-700 dark:text-brand-300 border border-brand-200/80 dark:border-brand-800/80 shadow-2xs'
                         : 'hover:bg-slate-50 dark:hover:bg-navy-800 text-slate-700 dark:text-slate-200'
-                    }`}
+                      }`}
                   >
                     <div className="flex items-center gap-2.5">
                       <span className="text-amber-500 text-sm">⭐</span>
@@ -424,11 +422,10 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
                         key={c.id}
                         type="button"
                         onClick={() => { setSelectedContestId(c.id); setIsDropdownOpen(false); setDropdownSearch(''); }}
-                        className={`w-full flex items-center justify-between p-2.5 rounded-xl text-left text-xs font-medium transition-all cursor-pointer ${
-                          isSelected
+                        className={`w-full flex items-center justify-between p-2.5 rounded-xl text-left text-xs font-medium transition-all cursor-pointer ${isSelected
                             ? 'bg-brand-50 dark:bg-brand-950/60 text-brand-700 dark:text-brand-300 border border-brand-200/80 dark:border-brand-800/80 shadow-2xs'
                             : 'hover:bg-slate-50 dark:hover:bg-navy-800 text-slate-700 dark:text-slate-200'
-                        }`}
+                          }`}
                       >
                         <div className="flex items-center gap-2 min-w-0">
                           <span className={`w-2 h-2 rounded-full shrink-0 ${c.contest_type === 'Biweekly' ? 'bg-purple-500' : 'bg-blue-500'}`}></span>
@@ -457,11 +454,11 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
           {/* Mobile Bottom Sheet Drawer */}
           {isDropdownOpen && isMobile && createPortal(
             <div className="fixed inset-0 z-[10000000] flex flex-col justify-end isolate">
-              <div 
-                className="fixed inset-0 bg-slate-950/70 dark:bg-black/80 backdrop-blur-xs transition-opacity animate-fade-in"
+              <div
+                className="fixed inset-0 bg-slate-950/85 dark:bg-black/90 backdrop-blur-md transition-opacity animate-fade-in"
                 onClick={() => setIsDropdownOpen(false)}
               />
-              <div 
+              <div
                 className="relative z-10 w-full max-h-[85dvh] bg-white dark:bg-navy-950 rounded-t-[32px] border-t border-slate-200/90 dark:border-navy-800 shadow-[0_-12px_45px_rgba(0,0,0,0.35)] flex flex-col animate-slide-up-drawer overflow-hidden"
                 style={{ paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom, 20px))' }}
               >
@@ -485,7 +482,7 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
                       </p>
                     </div>
                   </div>
-                  <button 
+                  <button
                     type="button"
                     onClick={() => setIsDropdownOpen(false)}
                     className="w-8 h-8 rounded-full bg-slate-100 dark:bg-navy-800 text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 flex items-center justify-center transition-colors cursor-pointer shrink-0"
@@ -505,8 +502,8 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
                       className="w-full pl-9 pr-8 py-2.5 text-xs font-semibold rounded-2xl bg-slate-100 dark:bg-navy-900 border border-slate-200 dark:border-navy-800 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-hidden focus:border-brand-500"
                     />
                     {dropdownSearch && (
-                      <button 
-                        type="button" 
+                      <button
+                        type="button"
                         onClick={() => setDropdownSearch('')}
                         className="absolute right-3 text-slate-400 hover:text-slate-600 p-0.5"
                       >
@@ -521,11 +518,10 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
                     <button
                       type="button"
                       onClick={() => { setSelectedContestId('ALL'); setIsDropdownOpen(false); setDropdownSearch(''); }}
-                      className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl text-sm font-bold transition-all cursor-pointer ${
-                        selectedContestId === 'ALL'
+                      className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl text-sm font-bold transition-all cursor-pointer ${selectedContestId === 'ALL'
                           ? 'bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow-lg shadow-amber-500/30'
                           : 'text-slate-800 dark:text-slate-200 bg-slate-50/80 dark:bg-navy-900/60 border border-slate-200/70 dark:border-navy-800'
-                      }`}
+                        }`}
                     >
                       <div className="flex items-center gap-2.5">
                         <span className="text-base">⭐</span>
@@ -559,11 +555,10 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
                           key={c.id}
                           type="button"
                           onClick={() => { setSelectedContestId(c.id); setIsDropdownOpen(false); setDropdownSearch(''); }}
-                          className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl text-sm font-bold transition-all cursor-pointer ${
-                            isSelected
+                          className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl text-sm font-bold transition-all cursor-pointer ${isSelected
                               ? 'bg-gradient-to-r from-brand-600 to-indigo-600 text-white shadow-lg shadow-brand-600/30'
                               : 'text-slate-800 dark:text-slate-200 bg-slate-50/80 dark:bg-navy-900/60 border border-slate-200/70 dark:border-navy-800'
-                          }`}
+                            }`}
                         >
                           <div className="flex items-center gap-3 min-w-0">
                             <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${c.contest_type === 'Biweekly' ? 'bg-purple-500' : 'bg-blue-500'}`}></span>
@@ -576,14 +571,12 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
                           </div>
 
                           <div className="flex items-center gap-2 shrink-0">
-                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded ${
-                              isSelected ? 'bg-white/20 text-white' : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20'
-                            }`}>
+                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded ${isSelected ? 'bg-white/20 text-white' : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20'
+                              }`}>
                               {c.problems_solved}/4
                             </span>
-                            <span className={`text-[10px] font-mono font-black px-2 py-0.5 rounded ${
-                              isSelected ? 'bg-white/20 text-white' : 'bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20'
-                            }`}>
+                            <span className={`text-[10px] font-mono font-black px-2 py-0.5 rounded ${isSelected ? 'bg-white/20 text-white' : 'bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20'
+                              }`}>
                               {pts} pts
                             </span>
                             {isSelected && <Check size={18} strokeWidth={3} />}
@@ -670,11 +663,10 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
             {(() => {
               const isQ1Solved = (selectedContest.q1 ?? (selectedContest.problems_solved >= 1 ? 1 : 0)) === 1;
               return (
-                <div className={`p-3.5 rounded-2xl border transition-all ${
-                  isQ1Solved 
-                    ? 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800/40 text-emerald-900 dark:text-emerald-200' 
+                <div className={`p-3.5 rounded-2xl border transition-all ${isQ1Solved
+                    ? 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800/40 text-emerald-900 dark:text-emerald-200'
                     : 'bg-white dark:bg-navy-900 border-slate-200 dark:border-navy-700 opacity-60'
-                }`}>
+                  }`}>
                   <div className="flex items-center justify-between mb-1.5">
                     <span className="text-[10px] font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Q1 (Easy)</span>
                     <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300">3 pts</span>
@@ -695,11 +687,10 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
             {(() => {
               const isQ2Solved = (selectedContest.q2 ?? (selectedContest.problems_solved >= 2 ? 1 : 0)) === 1;
               return (
-                <div className={`p-3.5 rounded-2xl border transition-all ${
-                  isQ2Solved 
-                    ? 'bg-amber-50/70 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800/40 text-amber-900 dark:text-amber-200' 
+                <div className={`p-3.5 rounded-2xl border transition-all ${isQ2Solved
+                    ? 'bg-amber-50/70 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800/40 text-amber-900 dark:text-amber-200'
                     : 'bg-white dark:bg-navy-900 border-slate-200 dark:border-navy-700 opacity-60'
-                }`}>
+                  }`}>
                   <div className="flex items-center justify-between mb-1.5">
                     <span className="text-[10px] font-black uppercase tracking-wider text-amber-600 dark:text-amber-400">Q2 (Medium)</span>
                     <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-900/50 text-amber-700 dark:text-amber-300">4 pts</span>
@@ -720,11 +711,10 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
             {(() => {
               const isQ3Solved = (selectedContest.q3 ?? (selectedContest.problems_solved >= 3 ? 1 : 0)) === 1;
               return (
-                <div className={`p-3.5 rounded-2xl border transition-all ${
-                  isQ3Solved 
-                    ? 'bg-amber-50/70 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800/40 text-amber-900 dark:text-amber-200' 
+                <div className={`p-3.5 rounded-2xl border transition-all ${isQ3Solved
+                    ? 'bg-amber-50/70 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800/40 text-amber-900 dark:text-amber-200'
                     : 'bg-white dark:bg-navy-900 border-slate-200 dark:border-navy-700 opacity-60'
-                }`}>
+                  }`}>
                   <div className="flex items-center justify-between mb-1.5">
                     <span className="text-[10px] font-black uppercase tracking-wider text-amber-600 dark:text-amber-400">Q3 (Medium)</span>
                     <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-900/50 text-amber-700 dark:text-amber-300">5 pts</span>
@@ -745,11 +735,10 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
             {(() => {
               const isQ4Solved = (selectedContest.q4 ?? (selectedContest.problems_solved >= 4 ? 1 : 0)) === 1;
               return (
-                <div className={`p-3.5 rounded-2xl border transition-all ${
-                  isQ4Solved 
-                    ? 'bg-rose-50/70 dark:bg-rose-950/30 border-rose-200 dark:border-rose-800/40 text-rose-900 dark:text-rose-200' 
+                <div className={`p-3.5 rounded-2xl border transition-all ${isQ4Solved
+                    ? 'bg-rose-50/70 dark:bg-rose-950/30 border-rose-200 dark:border-rose-800/40 text-rose-900 dark:text-rose-200'
                     : 'bg-white dark:bg-navy-900 border-slate-200 dark:border-navy-700 opacity-60'
-                }`}>
+                  }`}>
                   <div className="flex items-center justify-between mb-1.5">
                     <span className="text-[10px] font-black uppercase tracking-wider text-rose-600 dark:text-rose-400">Q4 (Hard)</span>
                     <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-100 dark:bg-rose-900/50 text-rose-700 dark:text-rose-300">6 pts</span>
@@ -895,12 +884,12 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={formattedTrend} margin={{ top: 12, right: 12, left: -10, bottom: 4 }}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#334155" opacity={0.15} />
-                  <XAxis 
-                    dataKey="short_name" 
-                    axisLine={false} 
-                    tickLine={false} 
-                    tick={{ fill: '#64748b', fontSize: 10, fontWeight: 600 }} 
-                    dy={8} 
+                  <XAxis
+                    dataKey="short_name"
+                    axisLine={false}
+                    tickLine={false}
+                    tick={{ fill: '#64748b', fontSize: 10, fontWeight: 600 }}
+                    dy={8}
                     minTickGap={16}
                     tickFormatter={(val) => {
                       if (!val) return '';
@@ -911,10 +900,10 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
                         .replace(/^Biweekly /i, 'BW');
                     }}
                   />
-                  <YAxis 
-                    yAxisId="left" 
-                    axisLine={false} 
-                    tickLine={false} 
+                  <YAxis
+                    yAxisId="left"
+                    axisLine={false}
+                    tickLine={false}
                     tick={{ fill: '#3b82f6', fontSize: 10, fontWeight: 600 }}
                     domain={[
                       (dataMin: number) => {
@@ -930,12 +919,12 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
                     width={40}
                   />
                   {(viewMetric === 'both' || viewMetric === 'rank') && (
-                    <YAxis 
-                      yAxisId="right" 
-                      orientation="right" 
-                      reversed 
-                      axisLine={false} 
-                      tickLine={false} 
+                    <YAxis
+                      yAxisId="right"
+                      orientation="right"
+                      reversed
+                      axisLine={false}
+                      tickLine={false}
                       tick={{ fill: '#f59e0b', fontSize: 10, fontWeight: 600 }}
                       domain={[
                         (dataMin: number) => {
@@ -955,35 +944,35 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
                     />
                   )}
                   <Tooltip content={<CustomContestTooltip />} />
-                  <Legend 
-                    wrapperStyle={{ paddingTop: '14px' }} 
+                  <Legend
+                    wrapperStyle={{ paddingTop: '14px' }}
                     formatter={(val) => <span className="text-xs font-semibold text-slate-600 dark:text-slate-300 ml-1">{val}</span>}
                   />
                   {(viewMetric === 'both' || viewMetric === 'rating') && (
-                    <Line 
-                      yAxisId="left" 
-                      type="monotone" 
-                      dataKey="avg_rating" 
-                      name="Rating" 
-                      stroke="#3b82f6" 
-                      strokeWidth={3} 
+                    <Line
+                      yAxisId="left"
+                      type="monotone"
+                      dataKey="avg_rating"
+                      name="Rating"
+                      stroke="#3b82f6"
+                      strokeWidth={3}
                       connectNulls={true}
-                      dot={{ r: 3, fill: '#3b82f6', stroke: '#ffffff', strokeWidth: 1.5 }} 
-                      activeDot={{ r: 6, fill: '#1d4ed8', stroke: '#ffffff', strokeWidth: 2 }} 
+                      dot={{ r: 3, fill: '#3b82f6', stroke: '#ffffff', strokeWidth: 1.5 }}
+                      activeDot={{ r: 6, fill: '#1d4ed8', stroke: '#ffffff', strokeWidth: 2 }}
                     />
                   )}
                   {(viewMetric === 'both' || viewMetric === 'rank') && (
-                    <Line 
-                      yAxisId="right" 
-                      type="monotone" 
-                      dataKey="avg_rank" 
-                      name="Rank" 
-                      stroke="#f59e0b" 
-                      strokeWidth={2.5} 
-                      strokeDasharray="4 4" 
+                    <Line
+                      yAxisId="right"
+                      type="monotone"
+                      dataKey="avg_rank"
+                      name="Rank"
+                      stroke="#f59e0b"
+                      strokeWidth={2.5}
+                      strokeDasharray="4 4"
                       connectNulls={true}
-                      dot={{ r: 2.5, fill: '#f59e0b', stroke: '#ffffff', strokeWidth: 1 }} 
-                      activeDot={{ r: 5, fill: '#d97706', stroke: '#ffffff', strokeWidth: 2 }} 
+                      dot={{ r: 2.5, fill: '#f59e0b', stroke: '#ffffff', strokeWidth: 1 }}
+                      activeDot={{ r: 5, fill: '#d97706', stroke: '#ffffff', strokeWidth: 2 }}
                     />
                   )}
                 </LineChart>
@@ -1147,7 +1136,7 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
                 className="w-full bg-transparent text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none"
               />
               {searchQuery && (
-                <button 
+                <button
                   type="button"
                   onClick={() => setSearchQuery('')}
                   className="p-1 hover:bg-slate-100 dark:hover:bg-navy-800 rounded-md text-slate-400 hover:text-slate-600 transition-colors shrink-0"
@@ -1163,7 +1152,7 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
             <div className="py-10 text-center text-slate-400 dark:text-slate-500 bg-slate-50/50 dark:bg-navy-800/30 rounded-xl border border-dashed border-slate-200 dark:border-navy-700">
               <Trophy className="w-7 h-7 mx-auto mb-1.5 opacity-30 text-slate-400" />
               <p className="font-semibold text-xs sm:text-sm">No contests match your search or filter.</p>
-              <button 
+              <button
                 onClick={() => { setSearchQuery(''); setTypeFilter('ALL'); }}
                 className="mt-1.5 text-xs font-semibold text-brand-600 hover:underline"
               >
@@ -1185,13 +1174,12 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
                     <div
                       key={c.id || c.contest_name}
                       onClick={() => setSelectedContestId(selectedContestId === c.id ? 'ALL' : c.id)}
-                      className={`p-3 rounded-2xl border transition-all cursor-pointer ${
-                        isSelected
+                      className={`p-3 rounded-2xl border transition-all cursor-pointer ${isSelected
                           ? 'bg-brand-50/90 dark:bg-brand-950/50 border-brand-500 ring-2 ring-brand-500/80 shadow-xs'
                           : c.is_best_rank
-                          ? 'bg-amber-50/40 dark:bg-amber-950/20 border-amber-200/80 dark:border-amber-900/40'
-                          : 'bg-white dark:bg-navy-900/70 border-slate-200/80 dark:border-navy-800 shadow-2xs hover:border-slate-300'
-                      }`}
+                            ? 'bg-amber-50/40 dark:bg-amber-950/20 border-amber-200/80 dark:border-amber-900/40'
+                            : 'bg-white dark:bg-navy-900/70 border-slate-200/80 dark:border-navy-800 shadow-2xs hover:border-slate-300'
+                        }`}
                     >
                       {/* Top Row: Name + Type Badge + Score */}
                       <div className="flex items-center justify-between gap-2">
@@ -1199,11 +1187,10 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
                           <span className="font-extrabold text-slate-900 dark:text-white text-xs truncate">
                             {c.contest_name}
                           </span>
-                          <span className={`px-1.5 py-0.2 text-[9px] font-bold rounded uppercase shrink-0 ${
-                            c.contest_type === 'Biweekly'
+                          <span className={`px-1.5 py-0.2 text-[9px] font-bold rounded uppercase shrink-0 ${c.contest_type === 'Biweekly'
                               ? 'bg-purple-50 text-purple-600 dark:bg-purple-950/50 dark:text-purple-400 border border-purple-200/50'
                               : 'bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-400 border border-blue-200/50'
-                          }`}>
+                            }`}>
                             {c.contest_type}
                           </span>
                           {isSelected && (
@@ -1246,11 +1233,10 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
                               <div
                                 key={q.num}
                                 title={`Q${q.num} (${q.diff} • ${q.pts} pts): ${q.isSolved ? 'Solved' : 'Unsolved'}`}
-                                className={`w-3.5 h-3.5 rounded-full flex items-center justify-center text-[8px] font-black ${
-                                  q.isSolved
+                                className={`w-3.5 h-3.5 rounded-full flex items-center justify-center text-[8px] font-black ${q.isSolved
                                     ? 'bg-emerald-500 text-white shadow-2xs'
                                     : 'bg-slate-200 dark:bg-navy-700 text-slate-400 dark:text-slate-500'
-                                }`}
+                                  }`}
                               >
                                 {q.isSolved ? '✓' : q.num}
                               </div>
@@ -1269,13 +1255,12 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
                                 {Math.round(c.rating_after).toLocaleString('en-US')}
                               </span>
                               {ratingDelta !== null && ratingDelta !== undefined && (
-                                <span className={`inline-flex items-center text-[9px] font-bold ${
-                                  ratingDelta > 0 
-                                    ? 'text-emerald-600 dark:text-emerald-400' 
-                                    : ratingDelta < 0 
+                                <span className={`inline-flex items-center text-[9px] font-bold ${ratingDelta > 0
+                                    ? 'text-emerald-600 dark:text-emerald-400'
+                                    : ratingDelta < 0
                                       ? 'text-rose-600 dark:text-rose-400'
                                       : 'text-slate-400'
-                                }`}>
+                                  }`}>
                                   {ratingDelta > 0 ? `+${ratingDelta}` : ratingDelta}
                                 </span>
                               )}
@@ -1316,16 +1301,15 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
                         const isSelected = selectedContestId === c.id;
 
                         return (
-                          <tr 
-                            key={c.id || c.contest_name} 
+                          <tr
+                            key={c.id || c.contest_name}
                             onClick={() => setSelectedContestId(selectedContestId === c.id ? 'ALL' : c.id)}
-                            className={`cursor-pointer transition-all ${
-                              isSelected 
-                                ? 'bg-brand-50/90 dark:bg-brand-950/50' 
-                                : c.is_best_rank 
-                                  ? 'bg-amber-50/40 dark:bg-amber-950/20 hover:bg-amber-50/80 dark:hover:bg-amber-950/40' 
+                            className={`cursor-pointer transition-all ${isSelected
+                                ? 'bg-brand-50/90 dark:bg-brand-950/50'
+                                : c.is_best_rank
+                                  ? 'bg-amber-50/40 dark:bg-amber-950/20 hover:bg-amber-50/80 dark:hover:bg-amber-950/40'
                                   : 'hover:bg-slate-50/80 dark:hover:bg-navy-800/50'
-                            }`}
+                              }`}
                             title="Click to view detailed metrics for this week"
                           >
                             {/* 1. Contest & Date */}
@@ -1335,11 +1319,10 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
                                   <span className="font-bold text-slate-900 dark:text-white text-xs sm:text-sm">
                                     {c.contest_name}
                                   </span>
-                                  <span className={`px-1.5 py-0.2 text-[9px] sm:text-[10px] font-bold rounded uppercase tracking-wider ${
-                                    c.contest_type === 'Biweekly' 
-                                      ? 'bg-purple-50 text-purple-600 dark:bg-purple-950/50 dark:text-purple-400 border border-purple-200/50 dark:border-purple-800/30' 
+                                  <span className={`px-1.5 py-0.2 text-[9px] sm:text-[10px] font-bold rounded uppercase tracking-wider ${c.contest_type === 'Biweekly'
+                                      ? 'bg-purple-50 text-purple-600 dark:bg-purple-950/50 dark:text-purple-400 border border-purple-200/50 dark:border-purple-800/30'
                                       : 'bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-400 border border-blue-200/50 dark:border-blue-800/30'
-                                  }`}>
+                                    }`}>
                                     {c.contest_type}
                                   </span>
                                   {isSelected && (
@@ -1378,11 +1361,10 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
                                       <div
                                         key={q.num}
                                         title={`Q${q.num} (${q.diff} • ${q.pts} pts): ${q.isSolved ? 'Solved' : 'Unsolved'}`}
-                                        className={`w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full flex items-center justify-center text-[8px] sm:text-[9px] font-black transition-all ${
-                                          q.isSolved
+                                        className={`w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full flex items-center justify-center text-[8px] sm:text-[9px] font-black transition-all ${q.isSolved
                                             ? 'bg-emerald-500 text-white shadow-2xs'
                                             : 'bg-slate-200 dark:bg-navy-700 text-slate-400 dark:text-slate-500'
-                                        }`}
+                                          }`}
                                       >
                                         {q.isSolved ? '✓' : q.num}
                                       </div>
@@ -1411,13 +1393,12 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
                                     {Math.round(c.rating_after).toLocaleString('en-US')}
                                   </span>
                                   {ratingDelta !== null && ratingDelta !== undefined && (
-                                    <span className={`inline-flex items-center gap-0.5 px-1 py-0.2 rounded text-[9px] sm:text-[10px] font-bold mt-0.5 ${
-                                      ratingDelta > 0 
-                                        ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400' 
-                                        : ratingDelta < 0 
+                                    <span className={`inline-flex items-center gap-0.5 px-1 py-0.2 rounded text-[9px] sm:text-[10px] font-bold mt-0.5 ${ratingDelta > 0
+                                        ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400'
+                                        : ratingDelta < 0
                                           ? 'bg-rose-50 text-rose-600 dark:bg-rose-950/40 dark:text-rose-400'
                                           : 'bg-slate-100 text-slate-500 dark:bg-navy-800 dark:text-slate-400'
-                                    }`}>
+                                      }`}>
                                       {ratingDelta > 0 && <TrendingUp className="w-2.5 h-2.5" />}
                                       {ratingDelta < 0 && <TrendingDown className="w-2.5 h-2.5" />}
                                       {ratingDelta === 0 && <Minus className="w-2.5 h-2.5" />}

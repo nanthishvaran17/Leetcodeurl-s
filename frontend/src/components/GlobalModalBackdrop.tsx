@@ -49,7 +49,7 @@ export const GlobalModalBackdrop: React.FC<GlobalModalBackdropProps> = ({
   return createPortal(
     <div 
       className={twMerge(
-        "fixed inset-0 bg-slate-950/65 dark:bg-navy-950/80 backdrop-blur-md transition-all select-auto",
+        "fixed inset-0 bg-slate-950/85 dark:bg-black/90 backdrop-blur-md transition-all select-auto",
         className
       )}
       style={{ zIndex }}

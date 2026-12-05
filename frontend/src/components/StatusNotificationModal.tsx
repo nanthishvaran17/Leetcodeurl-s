@@ -118,7 +118,7 @@ export const StatusNotificationModal: React.FC<StatusNotificationModalProps> = (
       role="dialog"
       aria-modal="true"
       aria-labelledby="notif-modal-title"
-      className="fixed inset-0 z-[100000] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/60 dark:bg-black/80 backdrop-blur-md animate-modal-backdrop select-none"
+      className="fixed inset-0 z-[100000] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/85 dark:bg-black/90 backdrop-blur-md animate-modal-backdrop select-none"
       onClick={handleCancelClick}
     >
       {/* Modal Container Card / Mobile Bottom Sheet — Solid 100% Opaque Pure White in Light Mode */}

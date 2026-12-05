@@ -1573,7 +1573,7 @@ const MainAppContent: React.FC = () => {
           {/* EXIT CONFIRMATION DIALOG */}
           {showExitConfirmModal && (
             <div
-              className="fixed inset-0 z-[999999] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/60 backdrop-blur-xs animate-fade-in"
+              className="fixed inset-0 z-[999999] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/85 dark:bg-black/90 backdrop-blur-md animate-fade-in"
               onClick={(e) => {
                 if (e.target === e.currentTarget) setShowExitConfirmModal(false);
               }}

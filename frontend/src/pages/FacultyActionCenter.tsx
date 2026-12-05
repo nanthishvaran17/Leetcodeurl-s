@@ -236,10 +236,10 @@ const CustomSelect: React.FC<{
       <button
         onClick={toggleDropdown}
         className={`flex items-center justify-between gap-1.5 sm:gap-2 w-full sm:w-auto md:min-w-[115px] lg:min-w-[125px] xl:min-w-[135px] px-2.5 sm:px-3 py-2 sm:py-2.5 rounded-xl border transition-all cursor-pointer font-bold text-xs sm:text-sm shadow-xs active:scale-95 ${open
-            ? 'border-indigo-500 bg-white dark:bg-navy-950 ring-4 ring-indigo-500/10'
-            : value
-              ? 'border-indigo-300 dark:border-indigo-800 bg-indigo-50/70 dark:bg-indigo-950/40 text-indigo-900 dark:text-indigo-200'
-              : 'border-slate-300 dark:border-navy-700 bg-white dark:bg-navy-950 text-slate-800 dark:text-slate-200 hover:border-slate-400'
+          ? 'border-indigo-500 bg-white dark:bg-navy-950 ring-4 ring-indigo-500/10'
+          : value
+            ? 'border-indigo-300 dark:border-indigo-800 bg-indigo-50/70 dark:bg-indigo-950/40 text-indigo-900 dark:text-indigo-200'
+            : 'border-slate-300 dark:border-navy-700 bg-white dark:bg-navy-950 text-slate-800 dark:text-slate-200 hover:border-slate-400'
           }`}
       >
         <div className="flex items-center gap-2 min-w-0 flex-1">
@@ -262,8 +262,8 @@ const CustomSelect: React.FC<{
           <button
             onClick={() => { onChange(''); setOpen(false); }}
             className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-bold transition-all cursor-pointer ${!value
-                ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20'
-                : 'text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-navy-800'
+              ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20'
+              : 'text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-navy-800'
               }`}
           >
             <div className="flex items-center gap-3">
@@ -283,8 +283,8 @@ const CustomSelect: React.FC<{
                   key={opt.value}
                   onClick={() => { onChange(opt.value); setOpen(false); }}
                   className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-bold transition-all cursor-pointer mb-1 last:mb-0 ${isSelected
-                      ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20'
-                      : 'text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-navy-800'
+                    ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20'
+                    : 'text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-navy-800'
                     }`}
                 >
                   <div className="flex items-center gap-3">
@@ -310,7 +310,7 @@ const CustomSelect: React.FC<{
         <div className="fixed inset-0 z-[100000] flex flex-col justify-end isolate">
           {/* Backdrop */}
           <div
-            className="fixed inset-0 bg-slate-950/70 dark:bg-black/80 backdrop-blur-xs transition-opacity animate-fade-in"
+            className="fixed inset-0 bg-slate-950/85 dark:bg-black/90 backdrop-blur-md transition-opacity animate-fade-in"
             onClick={() => setOpen(false)}
             aria-hidden="true"
           />
@@ -381,8 +381,8 @@ const CustomSelect: React.FC<{
                 <button
                   onClick={() => { onChange(''); setOpen(false); }}
                   className={`w-full flex items-center justify-between px-4 py-3.5 rounded-2xl text-sm font-bold transition-all cursor-pointer ${!value
-                      ? 'bg-gradient-to-r from-indigo-600 to-indigo-700 text-white shadow-lg shadow-indigo-600/30'
-                      : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-navy-900 bg-slate-50/80 dark:bg-navy-900/60 border border-slate-200/70 dark:border-navy-800'
+                    ? 'bg-gradient-to-r from-indigo-600 to-indigo-700 text-white shadow-lg shadow-indigo-600/30'
+                    : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-navy-900 bg-slate-50/80 dark:bg-navy-900/60 border border-slate-200/70 dark:border-navy-800'
                     }`}
                 >
                   <div className="flex items-center gap-3">
@@ -401,8 +401,8 @@ const CustomSelect: React.FC<{
                     key={opt.value}
                     onClick={() => { onChange(opt.value); setOpen(false); }}
                     className={`w-full flex items-center justify-between px-4 py-3.5 rounded-2xl text-sm font-bold transition-all cursor-pointer ${isSelected
-                        ? 'bg-gradient-to-r from-indigo-600 to-indigo-700 text-white shadow-lg shadow-indigo-600/30'
-                        : 'text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-navy-900 bg-slate-50/80 dark:bg-navy-900/60 border border-slate-200/70 dark:border-navy-800'
+                      ? 'bg-gradient-to-r from-indigo-600 to-indigo-700 text-white shadow-lg shadow-indigo-600/30'
+                      : 'text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-navy-900 bg-slate-50/80 dark:bg-navy-900/60 border border-slate-200/70 dark:border-navy-800'
                       }`}
                   >
                     <div className="flex items-center gap-3 min-w-0">
@@ -519,7 +519,7 @@ const FacultyMobileFilterDrawer: React.FC<{
 
     return createPortal(
       <div
-        className="fixed inset-0 z-[999999] flex items-end justify-center bg-black/60 backdrop-blur-xs animate-fade-in touch-manipulation"
+        className="fixed inset-0 z-[999999] flex items-end justify-center bg-slate-950/85 dark:bg-black/90 backdrop-blur-md animate-fade-in touch-manipulation"
         onClick={onClose}
       >
         <div
@@ -567,8 +567,8 @@ const FacultyMobileFilterDrawer: React.FC<{
                       type="button"
                       onClick={() => setFilterPriority(p.value)}
                       className={`py-2 px-2.5 rounded-xl text-xs font-bold transition-all border text-center cursor-pointer ${isSelected
-                          ? 'bg-rose-600 text-white border-rose-600 shadow-sm'
-                          : 'bg-slate-50 dark:bg-navy-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-navy-800 hover:border-slate-300'
+                        ? 'bg-rose-600 text-white border-rose-600 shadow-sm'
+                        : 'bg-slate-50 dark:bg-navy-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-navy-800 hover:border-slate-300'
                         }`}
                     >
                       {p.label}
@@ -592,8 +592,8 @@ const FacultyMobileFilterDrawer: React.FC<{
                       type="button"
                       onClick={() => setFilterStatus(s.value)}
                       className={`py-2 px-2.5 rounded-xl text-xs font-bold transition-all border text-center cursor-pointer ${isSelected
-                          ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
-                          : 'bg-slate-50 dark:bg-navy-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-navy-800 hover:border-slate-300'
+                        ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                        : 'bg-slate-50 dark:bg-navy-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-navy-800 hover:border-slate-300'
                         }`}
                     >
                       {s.label}
@@ -614,8 +614,8 @@ const FacultyMobileFilterDrawer: React.FC<{
                     type="button"
                     onClick={() => setFilterDept('')}
                     className={`py-2 px-2.5 rounded-xl text-xs font-bold transition-all border text-center cursor-pointer ${!filterDept
-                        ? 'bg-brand-600 text-white border-brand-600 shadow-sm'
-                        : 'bg-slate-50 dark:bg-navy-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-navy-800 hover:border-slate-300'
+                      ? 'bg-brand-600 text-white border-brand-600 shadow-sm'
+                      : 'bg-slate-50 dark:bg-navy-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-navy-800 hover:border-slate-300'
                       }`}
                   >
                     All Departments
@@ -628,8 +628,8 @@ const FacultyMobileFilterDrawer: React.FC<{
                         type="button"
                         onClick={() => setFilterDept(d.value)}
                         className={`py-2 px-2.5 rounded-xl text-xs font-bold transition-all border text-center truncate cursor-pointer ${isSelected
-                            ? 'bg-brand-600 text-white border-brand-600 shadow-sm'
-                            : 'bg-slate-50 dark:bg-navy-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-navy-800 hover:border-slate-300'
+                          ? 'bg-brand-600 text-white border-brand-600 shadow-sm'
+                          : 'bg-slate-50 dark:bg-navy-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-navy-800 hover:border-slate-300'
                           }`}
                         title={d.label}
                       >
@@ -655,8 +655,8 @@ const FacultyMobileFilterDrawer: React.FC<{
                       type="button"
                       onClick={() => setFilterYear(y.value)}
                       className={`py-2 px-2.5 rounded-xl text-xs font-bold transition-all border text-center cursor-pointer ${isSelected
-                          ? 'bg-purple-600 text-white border-purple-600 shadow-sm'
-                          : 'bg-slate-50 dark:bg-navy-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-navy-800 hover:border-slate-300'
+                        ? 'bg-purple-600 text-white border-purple-600 shadow-sm'
+                        : 'bg-slate-50 dark:bg-navy-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-navy-800 hover:border-slate-300'
                         }`}
                     >
                       {y.label}
@@ -677,8 +677,8 @@ const FacultyMobileFilterDrawer: React.FC<{
                     type="button"
                     onClick={() => setFilterStaff('')}
                     className={`py-2 px-2.5 rounded-xl text-xs font-bold transition-all border text-center cursor-pointer ${!filterStaff
-                        ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
-                        : 'bg-slate-50 dark:bg-navy-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-navy-800 hover:border-slate-300'
+                      ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                      : 'bg-slate-50 dark:bg-navy-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-navy-800 hover:border-slate-300'
                       }`}
                   >
                     All Mentors
@@ -691,8 +691,8 @@ const FacultyMobileFilterDrawer: React.FC<{
                         type="button"
                         onClick={() => setFilterStaff(st.value)}
                         className={`py-2 px-2.5 rounded-xl text-xs font-bold transition-all border text-center truncate cursor-pointer ${isSelected
-                            ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
-                            : 'bg-slate-50 dark:bg-navy-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-navy-800 hover:border-slate-300'
+                          ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                          : 'bg-slate-50 dark:bg-navy-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-navy-800 hover:border-slate-300'
                           }`}
                         title={st.label}
                       >
@@ -714,8 +714,8 @@ const FacultyMobileFilterDrawer: React.FC<{
                   type="button"
                   onClick={() => setFilterOverdue(!filterOverdue)}
                   className={`py-2.5 px-3 rounded-xl text-xs font-bold transition-all border flex items-center justify-center gap-1.5 cursor-pointer ${filterOverdue
-                      ? 'bg-rose-600 text-white border-rose-600 shadow-sm'
-                      : 'bg-rose-50/60 dark:bg-rose-950/30 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-900/50'
+                    ? 'bg-rose-600 text-white border-rose-600 shadow-sm'
+                    : 'bg-rose-50/60 dark:bg-rose-950/30 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-900/50'
                     }`}
                 >
                   <Clock size={14} />
@@ -725,8 +725,8 @@ const FacultyMobileFilterDrawer: React.FC<{
                   type="button"
                   onClick={() => setFilterEscalated(!filterEscalated)}
                   className={`py-2.5 px-3 rounded-xl text-xs font-bold transition-all border flex items-center justify-center gap-1.5 cursor-pointer ${filterEscalated
-                      ? 'bg-purple-600 text-white border-purple-600 shadow-sm'
-                      : 'bg-purple-50/60 dark:bg-purple-950/30 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-900/50'
+                    ? 'bg-purple-600 text-white border-purple-600 shadow-sm'
+                    : 'bg-purple-50/60 dark:bg-purple-950/30 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-900/50'
                     }`}
                 >
                   <ShieldAlert size={14} />
@@ -813,9 +813,8 @@ const ActionKPICard: React.FC<ActionKPICardProps> = ({ label, value, subtitle, i
     <button
       type="button"
       onClick={onClick}
-      className={`relative flex flex-col justify-between p-3.5 sm:p-4 md:p-5 rounded-2xl border-2 transition-all duration-200 text-left cursor-pointer active:scale-[0.98] shadow-xs hover:shadow-md overflow-hidden ${
-        active ? cls.active : cls.base
-      }`}
+      className={`relative flex flex-col justify-between p-3.5 sm:p-4 md:p-5 rounded-2xl border-2 transition-all duration-200 text-left cursor-pointer active:scale-[0.98] shadow-xs hover:shadow-md overflow-hidden ${active ? cls.active : cls.base
+        }`}
     >
       {active && <div className={`absolute left-0 top-1.5 bottom-1.5 w-1.5 ${cls.bar} rounded-r-full`} />}
       <div className={`flex items-center gap-1.5 text-[11px] sm:text-xs font-black uppercase tracking-wider ${cls.title}`}>
@@ -922,8 +921,8 @@ const StudentViewModal: React.FC<{
           <button
             onClick={() => setActiveViewTab('pass')}
             className={`flex items-center justify-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl text-xs font-black transition-all cursor-pointer shrink-0 ${activeViewTab === 'pass'
-                ? 'bg-emerald-500 text-white shadow-md shadow-emerald-500/25'
-                : 'text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/50 dark:hover:bg-navy-800/60 font-bold'
+              ? 'bg-emerald-500 text-white shadow-md shadow-emerald-500/25'
+              : 'text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/50 dark:hover:bg-navy-800/60 font-bold'
               }`}
           >
             <Award size={13} className="shrink-0" />
@@ -933,8 +932,8 @@ const StudentViewModal: React.FC<{
           <button
             onClick={() => setActiveViewTab('profile')}
             className={`flex items-center justify-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl text-xs font-black transition-all cursor-pointer shrink-0 ${activeViewTab === 'profile'
-                ? 'bg-brand-500 text-white shadow-md shadow-brand-500/25'
-                : 'text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/50 dark:hover:bg-navy-800/60 font-bold'
+              ? 'bg-brand-500 text-white shadow-md shadow-brand-500/25'
+              : 'text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/50 dark:hover:bg-navy-800/60 font-bold'
               }`}
           >
             <Activity size={13} className="shrink-0" />
@@ -944,8 +943,8 @@ const StudentViewModal: React.FC<{
           <button
             onClick={() => setActiveViewTab('timeline')}
             className={`flex items-center justify-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl text-xs font-black transition-all cursor-pointer shrink-0 ${activeViewTab === 'timeline'
-                ? 'bg-indigo-500 text-white shadow-md shadow-indigo-500/25'
-                : 'text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/50 dark:hover:bg-navy-800/60 font-bold'
+              ? 'bg-indigo-500 text-white shadow-md shadow-indigo-500/25'
+              : 'text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/50 dark:hover:bg-navy-800/60 font-bold'
               }`}
           >
             <Clock size={13} className="shrink-0" />
@@ -1979,11 +1978,10 @@ export const FacultyActionCenter: React.FC = () => {
             <button
               type="button"
               onClick={() => { setFilterPriority(''); setFilterStatus(''); setFilterOverdue(false); setFilterEscalated(false); setKpiFilter(''); setPage(1); }}
-              className={`shrink-0 px-2.5 py-1 rounded-lg text-[10.5px] font-bold border transition cursor-pointer ${
-                !filterPriority && !filterStatus && !filterOverdue && !filterEscalated
+              className={`shrink-0 px-2.5 py-1 rounded-lg text-[10.5px] font-bold border transition cursor-pointer ${!filterPriority && !filterStatus && !filterOverdue && !filterEscalated
                   ? 'bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-navy-950 dark:border-white'
                   : 'bg-slate-50 dark:bg-navy-950 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-navy-800 hover:border-slate-300'
-              }`}
+                }`}
             >
               All ({kpis.total_actions ?? totalCount})
             </button>
@@ -1991,11 +1989,10 @@ export const FacultyActionCenter: React.FC = () => {
               <button
                 type="button"
                 onClick={() => applyKPIFilter('Medium', 'priority')}
-                className={`shrink-0 px-2.5 py-1 rounded-lg text-[10.5px] font-bold border transition cursor-pointer ${
-                  filterPriority === 'Medium'
+                className={`shrink-0 px-2.5 py-1 rounded-lg text-[10.5px] font-bold border transition cursor-pointer ${filterPriority === 'Medium'
                     ? 'bg-amber-500 text-white border-amber-500'
                     : 'bg-amber-50/70 dark:bg-amber-950/30 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800/60'
-                }`}
+                  }`}
               >
                 Medium ({kpis.medium_count})
               </button>
@@ -2004,11 +2001,10 @@ export const FacultyActionCenter: React.FC = () => {
               <button
                 type="button"
                 onClick={() => applyKPIFilter('Pending', 'status')}
-                className={`shrink-0 px-2.5 py-1 rounded-lg text-[10.5px] font-bold border transition cursor-pointer ${
-                  filterStatus === 'Pending'
+                className={`shrink-0 px-2.5 py-1 rounded-lg text-[10.5px] font-bold border transition cursor-pointer ${filterStatus === 'Pending'
                     ? 'bg-indigo-600 text-white border-indigo-600'
                     : 'bg-slate-50 dark:bg-navy-950 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-navy-800'
-                }`}
+                  }`}
               >
                 Pending ({kpis.pending_count})
               </button>
@@ -2017,11 +2013,10 @@ export const FacultyActionCenter: React.FC = () => {
               <button
                 type="button"
                 onClick={() => applyKPIFilter('Overdue', 'overdue')}
-                className={`shrink-0 px-2.5 py-1 rounded-lg text-[10.5px] font-bold border transition cursor-pointer ${
-                  filterOverdue
+                className={`shrink-0 px-2.5 py-1 rounded-lg text-[10.5px] font-bold border transition cursor-pointer ${filterOverdue
                     ? 'bg-rose-600 text-white border-rose-600'
                     : 'bg-rose-50/70 dark:bg-rose-950/30 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800/60'
-                }`}
+                  }`}
               >
                 Overdue ({kpis.overdue_count})
               </button>
@@ -2030,11 +2025,10 @@ export const FacultyActionCenter: React.FC = () => {
               <button
                 type="button"
                 onClick={() => applyKPIFilter('Escalated', 'escalated')}
-                className={`shrink-0 px-2.5 py-1 rounded-lg text-[10.5px] font-bold border transition cursor-pointer ${
-                  filterEscalated
+                className={`shrink-0 px-2.5 py-1 rounded-lg text-[10.5px] font-bold border transition cursor-pointer ${filterEscalated
                     ? 'bg-purple-600 text-white border-purple-600'
                     : 'bg-purple-50/70 dark:bg-purple-950/30 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-800/60'
-                }`}
+                  }`}
               >
                 Escalated ({kpis.escalated_count})
               </button>
@@ -2136,8 +2130,8 @@ export const FacultyActionCenter: React.FC = () => {
                 key={sz}
                 onClick={() => { setPageSize(sz); setPage(1); }}
                 className={`px-2 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${pageSize === sz
-                    ? 'bg-indigo-600 text-white shadow-xs font-black'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  ? 'bg-indigo-600 text-white shadow-xs font-black'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                   }`}
               >
                 {sz}
@@ -2323,11 +2317,10 @@ export const FacultyActionCenter: React.FC = () => {
                   }
                   setShowBulkWhatsAppModal(true);
                 }}
-                className={`w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2 sm:px-5 sm:py-2.5 rounded-xl text-xs font-black transition-all cursor-pointer shadow-xs active:scale-95 touch-manipulation ${
-                  selectedStudentIds.size > 0
+                className={`w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2 sm:px-5 sm:py-2.5 rounded-xl text-xs font-black transition-all cursor-pointer shadow-xs active:scale-95 touch-manipulation ${selectedStudentIds.size > 0
                     ? 'bg-emerald-600 hover:bg-emerald-500 text-white ring-2 ring-emerald-500/30 shadow-emerald-600/20'
                     : 'bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/50 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700/80'
-                }`}
+                  }`}
               >
                 <MessageCircle size={15} className="stroke-[2.5]" />
                 <span>
@@ -2358,8 +2351,8 @@ export const FacultyActionCenter: React.FC = () => {
                   key={item.id}
                   onClick={() => setExpandedRow(isExpanded ? null : item.id)}
                   className={`rounded-2xl transition-all duration-200 p-4 space-y-3.5 border touch-manipulation cursor-pointer ${isSelected
-                      ? 'bg-emerald-50/40 dark:bg-emerald-950/20 border-emerald-500 ring-2 ring-emerald-500/20 shadow-sm'
-                      : isExpanded
+                    ? 'bg-emerald-50/40 dark:bg-emerald-950/20 border-emerald-500 ring-2 ring-emerald-500/20 shadow-sm'
+                    : isExpanded
                       ? 'bg-indigo-50/20 dark:bg-navy-800/80 border-indigo-300 dark:border-indigo-800 shadow-sm'
                       : 'bg-white dark:bg-navy-900 border-slate-200/90 dark:border-navy-800 shadow-xs hover:border-slate-300'
                     }`}
@@ -2372,8 +2365,8 @@ export const FacultyActionCenter: React.FC = () => {
                         type="button"
                         onClick={(e) => { e.stopPropagation(); toggleSelectStudent(item.id); }}
                         className={`w-9 h-9 rounded-xl border flex items-center justify-center transition-all cursor-pointer shrink-0 mt-0.5 touch-manipulation active:scale-90 ${isSelected
-                            ? 'bg-emerald-500 text-white border-emerald-600 shadow-xs'
-                            : 'bg-slate-50 dark:bg-navy-800 text-slate-400 border-slate-300 dark:border-navy-700 hover:text-slate-600'
+                          ? 'bg-emerald-500 text-white border-emerald-600 shadow-xs'
+                          : 'bg-slate-50 dark:bg-navy-800 text-slate-400 border-slate-300 dark:border-navy-700 hover:text-slate-600'
                           }`}
                         aria-label={isSelected ? "Deselect student" : "Select student for bulk outreach"}
                       >
@@ -2585,15 +2578,13 @@ export const FacultyActionCenter: React.FC = () => {
                     return (
                       <th
                         key={label}
-                        className={`${thCls} ${isActions ? '!text-center' : ''} ${
-                          col ? 'cursor-pointer hover:opacity-85 select-none' : ''
-                        }`}
+                        className={`${thCls} ${isActions ? '!text-center' : ''} ${col ? 'cursor-pointer hover:opacity-85 select-none' : ''
+                          }`}
                         onClick={() => col && toggleSort(col)}
                       >
                         <div className={`flex items-center ${isActions ? 'justify-center' : 'justify-start'}`}>
-                          <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-black uppercase tracking-wider shadow-2xs transition-all ${
-                            cfg?.badgeBg || 'bg-slate-100 border-slate-200'
-                          } ${cfg?.color || 'text-slate-800'}`}>
+                          <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-black uppercase tracking-wider shadow-2xs transition-all ${cfg?.badgeBg || 'bg-slate-100 border-slate-200'
+                            } ${cfg?.color || 'text-slate-800'}`}>
                             {cfg?.icon}
                             <span>{label}</span>
                             {col && <SortIcon col={col} />}
@@ -2620,8 +2611,8 @@ export const FacultyActionCenter: React.FC = () => {
                             type="button"
                             onClick={() => toggleSelectStudent(item.id)}
                             className={`p-1 rounded-lg border transition cursor-pointer ${selectedStudentIds.has(item.id)
-                                ? 'bg-emerald-500 text-white border-emerald-600'
-                                : 'bg-slate-100 dark:bg-navy-800 text-slate-400 border-slate-200 dark:border-navy-700 hover:text-slate-600'
+                              ? 'bg-emerald-500 text-white border-emerald-600'
+                              : 'bg-slate-100 dark:bg-navy-800 text-slate-400 border-slate-200 dark:border-navy-700 hover:text-slate-600'
                               }`}
                           >
                             {selectedStudentIds.has(item.id) ? <CheckSquare size={15} /> : <Square size={15} />}

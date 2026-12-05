@@ -237,7 +237,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, isOpe
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.18 }}
-            className="fixed inset-0 bg-black/65 dark:bg-black/80"
+            className="fixed inset-0 bg-slate-950/85 dark:bg-black/90"
             onClick={onClose}
           />
           

@@ -514,7 +514,7 @@ export const StudentIntelligenceProfileModal: React.FC<StudentIntelligenceProfil
           role="dialog"
           aria-modal="true"
           data-modal-active="true"
-          className="fixed inset-0 z-[999999] bg-slate-900/60 backdrop-blur-sm animate-fade-in text-slate-900 font-sans p-0 sm:p-4 md:p-6 flex flex-col items-center justify-end sm:justify-center overflow-y-auto overscroll-contain touch-pan-y print:static print:bg-white print:p-0"
+          className="fixed inset-0 z-[999999] bg-slate-950/85 dark:bg-black/90 backdrop-blur-md animate-fade-in text-slate-900 font-sans p-0 sm:p-4 md:p-6 flex flex-col items-center justify-end sm:justify-center overflow-y-auto overscroll-contain touch-pan-y print:static print:bg-white print:p-0"
           onClick={(e) => {
             if (e.target === e.currentTarget) onClose();
           }}

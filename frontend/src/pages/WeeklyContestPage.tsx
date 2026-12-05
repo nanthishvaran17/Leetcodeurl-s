@@ -212,7 +212,7 @@ const DeleteSessionControl: React.FC<DeleteSessionControlProps> = memo(({
           role="dialog"
           aria-modal="true"
           aria-labelledby="delete-session-modal-title"
-          className="fixed inset-0 z-[100050] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/70 dark:bg-black/85 backdrop-blur-xs select-none animate-fade-in"
+          className="fixed inset-0 z-[100050] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/85 dark:bg-black/90 backdrop-blur-md select-none animate-fade-in"
           onClick={(e) => {
             if (e.target === e.currentTarget && !isDeleting) handleClose();
           }}
@@ -532,14 +532,14 @@ const MobileContestMatrixCard = memo(({ r, actualIdx, isSelected, onEdit, onDele
     const isUnsolved = isAttended && !isSolved && (val === 0 || val === '0');
     return (
       <div className={`flex flex-col items-center justify-center py-1 px-1.5 rounded-lg border text-[11px] font-mono font-black ${isSolved
-          ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-700 dark:text-emerald-300'
-          : isUnsolved
-            ? 'bg-rose-500/10 border-rose-500/20 text-rose-600 dark:text-rose-400'
-            : 'bg-slate-100 dark:bg-navy-900 border-slate-300 dark:border-navy-700 text-slate-700 dark:text-slate-300'
+        ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-700 dark:text-emerald-300'
+        : isUnsolved
+          ? 'bg-rose-500/10 border-rose-500/20 text-rose-600 dark:text-rose-400'
+          : 'bg-slate-100 dark:bg-navy-900 border-slate-300 dark:border-navy-700 text-slate-700 dark:text-slate-300'
         }`}>
         <span className={`text-[8px] font-sans font-bold uppercase ${isSolved ? 'text-emerald-600 dark:text-emerald-400' :
-            isUnsolved ? 'text-rose-600 dark:text-rose-400' :
-              'text-slate-600 dark:text-slate-400 font-bold'
+          isUnsolved ? 'text-rose-600 dark:text-rose-400' :
+            'text-slate-600 dark:text-slate-400 font-bold'
           }`}>{label}</span>
         <span className="font-black text-xs">{isSolved ? '1' : isUnsolved ? '0' : '—'}</span>
       </div>
@@ -568,8 +568,8 @@ const MobileContestMatrixCard = memo(({ r, actualIdx, isSelected, onEdit, onDele
               onCheckbox(r.reg_no, !isSelected);
             }}
             className={`min-w-[42px] min-h-[42px] rounded-xl flex items-center justify-center transition-all touch-manipulation active:scale-90 border cursor-pointer ${isSelected
-                ? 'bg-brand-600 border-brand-600 text-white shadow-sm'
-                : 'bg-slate-100 dark:bg-navy-800 border-slate-300 dark:border-navy-700 text-transparent hover:border-brand-500'
+              ? 'bg-brand-600 border-brand-600 text-white shadow-sm'
+              : 'bg-slate-100 dark:bg-navy-800 border-slate-300 dark:border-navy-700 text-transparent hover:border-brand-500'
               }`}
             title={isSelected ? 'Deselect student' : 'Select student'}
           >
@@ -1348,7 +1348,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
             setAllSessionRows(items);
           }
         })
-        .catch(() => {});
+        .catch(() => { });
     }
   }, [showPreviewModal, selectedSessionId, allSessionRows.length]);
 
@@ -2077,9 +2077,9 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
           await api.delete(`/students/${String(regNo)}?soft_delete=${bulkDeleteSoft}`);
         }
       } else {
-        await api.post('/students/bulk-delete', { 
-          student_ids: studentIds, 
-          soft_delete: bulkDeleteSoft 
+        await api.post('/students/bulk-delete', {
+          student_ids: studentIds,
+          soft_delete: bulkDeleteSoft
         });
       }
 
@@ -2457,7 +2457,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
   }, []);
 
   const isAdmin = Boolean(
-    user?.role?.toLowerCase()?.includes('admin') || 
+    user?.role?.toLowerCase()?.includes('admin') ||
     user?.role?.toLowerCase() === 'system admin'
   );
 
@@ -2597,8 +2597,8 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                   </span>
                   {solverDelta && (
                     <span className={`inline-flex items-center gap-1 font-mono text-[10px] px-2 py-0.5 rounded-full ${solverDelta.delta > 0
-                        ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-black'
-                        : 'bg-slate-700/50 text-slate-300 border border-slate-600/30'
+                      ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-black'
+                      : 'bg-slate-700/50 text-slate-300 border border-slate-600/30'
                       }`}>
                       {solverDelta.delta > 0 ? `+${solverDelta.delta} new` : '0 new'} ({solverDelta.current} verified)
                     </span>
@@ -2693,8 +2693,8 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                   }
                 }}
                 className={`flex items-center justify-center gap-1.5 px-3 py-2 text-xs sm:text-[11px] font-bold uppercase tracking-wider rounded-xl transition-all cursor-pointer border active:scale-[0.98] whitespace-nowrap shadow-sm shrink-0 w-full sm:w-auto ${showAdminMonitor
-                    ? 'bg-rose-600/90 hover:bg-rose-600 text-white border-rose-500/50 shadow-rose-900/30'
-                    : 'bg-slate-800/90 hover:bg-slate-800 text-emerald-400 hover:text-white border-emerald-500/30 hover:border-emerald-500/60'
+                  ? 'bg-rose-600/90 hover:bg-rose-600 text-white border-rose-500/50 shadow-rose-900/30'
+                  : 'bg-slate-800/90 hover:bg-slate-800 text-emerald-400 hover:text-white border-emerald-500/30 hover:border-emerald-500/60'
                   }`}
                 title="Toggle Live Contest Monitor"
               >
@@ -3306,8 +3306,8 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
         <button
           onClick={() => startTransition(() => setActiveTab('previous_week'))}
           className={`w-full flex items-center justify-center space-x-1.5 sm:space-x-2 py-2.5 sm:py-3 px-2 sm:px-4 rounded-xl text-xs font-black transition-all cursor-pointer active:scale-[0.99] ${activeTab === 'previous_week'
-              ? 'bg-gradient-to-r from-brand-600 to-brand-700 text-white shadow-md shadow-brand-500/25'
-              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-white/60 dark:hover:bg-navy-900/60'
+            ? 'bg-gradient-to-r from-brand-600 to-brand-700 text-white shadow-md shadow-brand-500/25'
+            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-white/60 dark:hover:bg-navy-900/60'
             }`}
         >
           <ShieldCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
@@ -3318,8 +3318,8 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
         <button
           onClick={() => startTransition(() => setActiveTab('matrix'))}
           className={`w-full flex items-center justify-center space-x-1.5 sm:space-x-2 py-2.5 sm:py-3 px-2 sm:px-4 rounded-xl text-xs font-black transition-all cursor-pointer active:scale-[0.99] ${activeTab === 'matrix'
-              ? 'bg-gradient-to-r from-brand-600 to-brand-700 text-white shadow-md shadow-brand-500/25'
-              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-white/60 dark:hover:bg-navy-900/60'
+            ? 'bg-gradient-to-r from-brand-600 to-brand-700 text-white shadow-md shadow-brand-500/25'
+            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-white/60 dark:hover:bg-navy-900/60'
             }`}
         >
           <Award className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
@@ -3435,11 +3435,11 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                         <span className="text-[9.5px] uppercase font-black text-emerald-500 dark:text-emerald-400">Status:</span>
                         <span>{
                           selectedAttendanceFilter === 'PUBLIC_ATTENDED' || selectedAttendanceFilter === 'PUBLIC' ? 'Public Attended' :
-                          selectedAttendanceFilter === 'VIRTUAL_ATTENDED' || selectedAttendanceFilter === 'VIRTUAL' ? 'Virtual' :
-                          selectedAttendanceFilter === 'PUBLIC_NOT_ATTENDED' || selectedAttendanceFilter === 'NOT_ATTENDED' ? 'Not Attended' :
-                          selectedAttendanceFilter === 'DATA_ERROR' ? 'Data Error' :
-                          selectedAttendanceFilter === 'ALL_ATTENDED' ? 'Participating' :
-                          selectedAttendanceFilter.replace(/_/g, ' ')
+                            selectedAttendanceFilter === 'VIRTUAL_ATTENDED' || selectedAttendanceFilter === 'VIRTUAL' ? 'Virtual' :
+                              selectedAttendanceFilter === 'PUBLIC_NOT_ATTENDED' || selectedAttendanceFilter === 'NOT_ATTENDED' ? 'Not Attended' :
+                                selectedAttendanceFilter === 'DATA_ERROR' ? 'Data Error' :
+                                  selectedAttendanceFilter === 'ALL_ATTENDED' ? 'Participating' :
+                                    selectedAttendanceFilter.replace(/_/g, ' ')
                         }</span>
                         <button onClick={() => setSelectedAttendanceFilter('ALL')} className="hover:text-rose-500 font-bold ml-1 p-0.5 touch-manipulation active:scale-90 cursor-pointer text-xs leading-none">×</button>
                       </span>
@@ -3465,8 +3465,8 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                     onClick={() => setShowExportMenu(prev => !prev)}
                     disabled={!selectedSessionId || isSyncing}
                     className={`group relative w-full sm:w-auto flex items-center justify-center space-x-2.5 px-5 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold transition-all duration-300 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed border ${showExportMenu
-                        ? 'bg-gradient-to-r from-brand-600 to-brand-700 text-white border-transparent shadow-[0_0_20px_rgba(var(--color-brand-500)/0.3)] ring-2 ring-brand-500/30 ring-offset-1 dark:ring-offset-navy-900'
-                        : 'bg-white dark:bg-navy-900/80 text-slate-800 dark:text-slate-100 border-slate-200 dark:border-navy-700 hover:border-brand-400 dark:hover:border-brand-500 hover:shadow-lg hover:shadow-brand-500/10'
+                      ? 'bg-gradient-to-r from-brand-600 to-brand-700 text-white border-transparent shadow-[0_0_20px_rgba(var(--color-brand-500)/0.3)] ring-2 ring-brand-500/30 ring-offset-1 dark:ring-offset-navy-900'
+                      : 'bg-white dark:bg-navy-900/80 text-slate-800 dark:text-slate-100 border-slate-200 dark:border-navy-700 hover:border-brand-400 dark:hover:border-brand-500 hover:shadow-lg hover:shadow-brand-500/10'
                       }`}
                   >
                     {/* Subtle animated background gradient on hover (only when not active) */}
@@ -3475,8 +3475,8 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                     )}
 
                     <div className={`p-1.5 rounded-xl transition-all duration-300 relative z-10 ${showExportMenu
-                        ? 'bg-white/25 text-white shadow-inner'
-                        : 'bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 group-hover:bg-indigo-100 dark:group-hover:bg-indigo-900 group-hover:scale-105'
+                      ? 'bg-white/25 text-white shadow-inner'
+                      : 'bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 group-hover:bg-indigo-100 dark:group-hover:bg-indigo-900 group-hover:scale-105'
                       }`}>
                       <Download className="w-4 h-4 stroke-[2.5]" />
                     </div>
@@ -3772,8 +3772,8 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                   type="button"
                   onClick={() => setAutoRefresh(!autoRefresh)}
                   className={`group relative w-full sm:w-auto flex items-center justify-center gap-2.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all duration-200 cursor-pointer shadow-md border ${autoRefresh
-                      ? 'bg-slate-900 text-emerald-400 border-emerald-500/50 shadow-emerald-950/40 ring-1 ring-emerald-500/30'
-                      : 'bg-slate-900/90 text-slate-300 hover:text-white border-slate-800 hover:bg-slate-900 hover:border-slate-700'
+                    ? 'bg-slate-900 text-emerald-400 border-emerald-500/50 shadow-emerald-950/40 ring-1 ring-emerald-500/30'
+                    : 'bg-slate-900/90 text-slate-300 hover:text-white border-slate-800 hover:bg-slate-900 hover:border-slate-700'
                     }`}
                   title={autoRefresh ? 'Auto-refresh active (every 2 mins)' : 'Click to enable auto-refresh'}
                 >
@@ -3792,8 +3792,8 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                     <span className="tracking-wide uppercase text-[10px] font-black">Auto-Refresh</span>
                     <span
                       className={`text-[9px] px-1.5 py-0.5 rounded-md font-mono font-black uppercase tracking-wider transition-colors ${autoRefresh
-                          ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                          : 'bg-slate-800 text-slate-400 border border-slate-700'
+                        ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                        : 'bg-slate-800 text-slate-400 border border-slate-700'
                         }`}
                     >
                       {autoRefresh ? 'LIVE' : 'OFF'}
@@ -3969,13 +3969,13 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                       setDebouncedSearchTerm('');
                     }}
                     className={`w-full h-10 min-h-[40px] flex items-center justify-center space-x-2 px-4 rounded-xl text-xs font-black border transition-all cursor-pointer active:scale-95 shadow-xs ${(selectedCollegeFilter !== 'ALL' || selectedDeptFilter !== 'ALL' || selectedYearFilter !== 'ALL' || selectedAttendanceFilter !== 'ALL' || searchTerm !== '')
-                        ? 'bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-rose-700 dark:text-rose-300 border-rose-300 dark:border-rose-700/60 ring-1 ring-rose-500/20'
-                        : 'bg-slate-50 dark:bg-navy-900 hover:bg-slate-100 dark:hover:bg-navy-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-navy-700 hover:border-slate-300'
+                      ? 'bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-rose-700 dark:text-rose-300 border-rose-300 dark:border-rose-700/60 ring-1 ring-rose-500/20'
+                      : 'bg-slate-50 dark:bg-navy-900 hover:bg-slate-100 dark:hover:bg-navy-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-navy-700 hover:border-slate-300'
                       }`}
                   >
                     <RotateCcw className={`w-3.5 h-3.5 ${(selectedCollegeFilter !== 'ALL' || selectedDeptFilter !== 'ALL' || selectedYearFilter !== 'ALL' || selectedAttendanceFilter !== 'ALL' || searchTerm !== '')
-                        ? 'text-rose-600 dark:text-rose-400'
-                        : 'text-slate-400'
+                      ? 'text-rose-600 dark:text-rose-400'
+                      : 'text-slate-400'
                       }`} />
                     <span>Reset All Filters</span>
                   </button>
@@ -4070,11 +4070,10 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                         <button
                           type="button"
                           onClick={() => setFilterDrawerTab('year')}
-                          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black transition-all shrink-0 cursor-pointer ${
-                            filterDrawerTab === 'year'
+                          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black transition-all shrink-0 cursor-pointer ${filterDrawerTab === 'year'
                               ? 'bg-purple-600 text-white shadow-xs'
                               : 'bg-white dark:bg-white/[0.06] text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-white/10 hover:bg-slate-100'
-                          }`}
+                            }`}
                         >
                           <GraduationCap className="w-3.5 h-3.5" />
                           <span>Year</span>
@@ -4086,11 +4085,10 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                         <button
                           type="button"
                           onClick={() => setFilterDrawerTab('dept')}
-                          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black transition-all shrink-0 cursor-pointer ${
-                            filterDrawerTab === 'dept'
+                          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black transition-all shrink-0 cursor-pointer ${filterDrawerTab === 'dept'
                               ? 'bg-purple-600 text-white shadow-xs'
                               : 'bg-white dark:bg-white/[0.06] text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-white/10 hover:bg-slate-100'
-                          }`}
+                            }`}
                         >
                           <Building2 className="w-3.5 h-3.5" />
                           <span>Dept</span>
@@ -4103,11 +4101,10 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                           <button
                             type="button"
                             onClick={() => setFilterDrawerTab('college')}
-                            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black transition-all shrink-0 cursor-pointer ${
-                              filterDrawerTab === 'college'
+                            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black transition-all shrink-0 cursor-pointer ${filterDrawerTab === 'college'
                                 ? 'bg-purple-600 text-white shadow-xs'
                                 : 'bg-white dark:bg-white/[0.06] text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-white/10 hover:bg-slate-100'
-                            }`}
+                              }`}
                           >
                             <Building className="w-3.5 h-3.5" />
                             <span>Campus</span>
@@ -4120,11 +4117,10 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                         <button
                           type="button"
                           onClick={() => setFilterDrawerTab('att')}
-                          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black transition-all shrink-0 cursor-pointer ${
-                            filterDrawerTab === 'att'
+                          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black transition-all shrink-0 cursor-pointer ${filterDrawerTab === 'att'
                               ? 'bg-purple-600 text-white shadow-xs'
                               : 'bg-white dark:bg-white/[0.06] text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-white/10 hover:bg-slate-100'
-                          }`}
+                            }`}
                         >
                           <CheckCircle2 className="w-3.5 h-3.5" />
                           <span>Status</span>
@@ -4156,25 +4152,22 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                                     triggerHaptic('light');
                                     setSelectedYearFilter(opt.value);
                                   }}
-                                  className={`w-full min-h-[52px] px-3.5 py-2.5 rounded-2xl flex items-center justify-between text-left transition-all active:scale-[0.98] cursor-pointer ${
-                                    isSelected
+                                  className={`w-full min-h-[52px] px-3.5 py-2.5 rounded-2xl flex items-center justify-between text-left transition-all active:scale-[0.98] cursor-pointer ${isSelected
                                       ? 'bg-purple-50/90 dark:bg-purple-950/60 border-2 border-purple-500 dark:border-purple-500/80 shadow-xs'
                                       : 'bg-slate-50/70 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/[0.06] hover:bg-slate-100 dark:hover:bg-white/[0.06]'
-                                  }`}
+                                    }`}
                                 >
                                   <div className="flex items-center gap-3 min-w-0 flex-1 pr-2">
-                                    <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
-                                      isSelected
+                                    <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${isSelected
                                         ? 'bg-purple-600 text-white'
                                         : 'bg-slate-200/70 dark:bg-white/10 text-slate-600 dark:text-slate-300'
-                                    }`}>
+                                      }`}>
                                       <GraduationCap className="w-4 h-4" />
                                     </div>
                                     <div className="flex flex-col min-w-0">
                                       <div className="flex items-center gap-2">
-                                        <span className={`text-xs font-bold leading-snug ${
-                                          isSelected ? 'text-purple-950 dark:text-purple-100 font-extrabold' : 'text-slate-800 dark:text-slate-200'
-                                        }`}>
+                                        <span className={`text-xs font-bold leading-snug ${isSelected ? 'text-purple-950 dark:text-purple-100 font-extrabold' : 'text-slate-800 dark:text-slate-200'
+                                          }`}>
                                           {opt.label}
                                         </span>
                                         {isSelected && (
@@ -4237,18 +4230,16 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                                         triggerHaptic('light');
                                         setSelectedDeptFilter(dept.value);
                                       }}
-                                      className={`w-full min-h-[50px] px-3.5 py-2.5 rounded-2xl flex items-center justify-between text-left transition-all active:scale-[0.98] cursor-pointer ${
-                                        isSelected
+                                      className={`w-full min-h-[50px] px-3.5 py-2.5 rounded-2xl flex items-center justify-between text-left transition-all active:scale-[0.98] cursor-pointer ${isSelected
                                           ? 'bg-purple-50/90 dark:bg-purple-950/60 border-2 border-purple-500 dark:border-purple-500/80 shadow-xs'
                                           : 'bg-slate-50/70 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/[0.06] hover:bg-slate-100 dark:hover:bg-white/[0.06]'
-                                      }`}
+                                        }`}
                                     >
                                       <div className="flex items-center gap-3 min-w-0 flex-1 pr-2">
-                                        <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
-                                          isSelected
+                                        <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${isSelected
                                             ? 'bg-purple-600 text-white'
                                             : 'bg-slate-200/70 dark:bg-white/10 text-slate-600 dark:text-slate-300'
-                                        }`}>
+                                          }`}>
                                           <Building2 className="w-4 h-4" />
                                         </div>
                                         <div className="flex flex-col min-w-0">
@@ -4262,9 +4253,8 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                                               </span>
                                             )}
                                           </div>
-                                          <span className={`text-xs mt-0.5 font-bold leading-snug ${
-                                            isSelected ? 'text-purple-950 dark:text-purple-100 font-extrabold' : 'text-slate-800 dark:text-slate-200'
-                                          }`}>
+                                          <span className={`text-xs mt-0.5 font-bold leading-snug ${isSelected ? 'text-purple-950 dark:text-purple-100 font-extrabold' : 'text-slate-800 dark:text-slate-200'
+                                            }`}>
                                             {dept.label}
                                           </span>
                                         </div>
@@ -4298,18 +4288,16 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                                     triggerHaptic('light');
                                     setSelectedCollegeFilter(c.id as any);
                                   }}
-                                  className={`w-full min-h-[52px] px-3.5 py-2.5 rounded-2xl flex items-center justify-between text-left transition-all active:scale-[0.98] cursor-pointer ${
-                                    isSelected
+                                  className={`w-full min-h-[52px] px-3.5 py-2.5 rounded-2xl flex items-center justify-between text-left transition-all active:scale-[0.98] cursor-pointer ${isSelected
                                       ? 'bg-purple-50/90 dark:bg-purple-950/60 border-2 border-purple-500 dark:border-purple-500/80 shadow-xs'
                                       : 'bg-slate-50/70 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/[0.06] hover:bg-slate-100 dark:hover:bg-white/[0.06]'
-                                  }`}
+                                    }`}
                                 >
                                   <div className="flex items-center gap-3 min-w-0 flex-1 pr-2">
-                                    <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
-                                      isSelected
+                                    <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${isSelected
                                         ? 'bg-purple-600 text-white'
                                         : 'bg-slate-200/70 dark:bg-white/10 text-slate-600 dark:text-slate-300'
-                                    }`}>
+                                      }`}>
                                       <Building className="w-4 h-4" />
                                     </div>
                                     <div className="flex flex-col min-w-0">
@@ -4323,9 +4311,8 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                                           </span>
                                         )}
                                       </div>
-                                      <span className={`text-xs mt-0.5 font-bold leading-snug ${
-                                        isSelected ? 'text-purple-950 dark:text-purple-100 font-extrabold' : 'text-slate-800 dark:text-slate-200'
-                                      }`}>
+                                      <span className={`text-xs mt-0.5 font-bold leading-snug ${isSelected ? 'text-purple-950 dark:text-purple-100 font-extrabold' : 'text-slate-800 dark:text-slate-200'
+                                        }`}>
                                         {c.label}
                                       </span>
                                       <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">
@@ -4364,18 +4351,16 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                                     triggerHaptic('light');
                                     setSelectedAttendanceFilter(att.id);
                                   }}
-                                  className={`w-full min-h-[52px] px-3.5 py-2.5 rounded-2xl flex items-center justify-between text-left transition-all active:scale-[0.98] cursor-pointer ${
-                                    isSelected
+                                  className={`w-full min-h-[52px] px-3.5 py-2.5 rounded-2xl flex items-center justify-between text-left transition-all active:scale-[0.98] cursor-pointer ${isSelected
                                       ? 'bg-purple-50/90 dark:bg-purple-950/60 border-2 border-purple-500 dark:border-purple-500/80 shadow-xs'
                                       : 'bg-slate-50/70 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/[0.06] hover:bg-slate-100 dark:hover:bg-white/[0.06]'
-                                  }`}
+                                    }`}
                                 >
                                   <div className="flex items-center gap-3 min-w-0 flex-1 pr-2">
-                                    <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
-                                      isSelected
+                                    <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${isSelected
                                         ? 'bg-purple-600 text-white'
                                         : 'bg-slate-200/70 dark:bg-white/10 text-slate-600 dark:text-slate-300'
-                                    }`}>
+                                      }`}>
                                       <CheckCircle2 className="w-4 h-4" />
                                     </div>
                                     <div className="flex flex-col min-w-0">
@@ -4389,9 +4374,8 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                                           </span>
                                         )}
                                       </div>
-                                      <span className={`text-xs mt-0.5 font-bold leading-snug ${
-                                        isSelected ? 'text-purple-950 dark:text-purple-100 font-extrabold' : 'text-slate-800 dark:text-slate-200'
-                                      }`}>
+                                      <span className={`text-xs mt-0.5 font-bold leading-snug ${isSelected ? 'text-purple-950 dark:text-purple-100 font-extrabold' : 'text-slate-800 dark:text-slate-200'
+                                        }`}>
                                         {att.label}
                                       </span>
                                       <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">
@@ -4521,8 +4505,8 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                     role="button"
                     title={`Click to filter by ${dept.name}`}
                     className={`relative group p-3 sm:p-4 rounded-xl sm:rounded-2xl glass-panel transition-all duration-300 flex flex-col justify-between min-w-0 w-full overflow-hidden cursor-pointer active:scale-[0.98] ${isSelected
-                        ? 'border-2 border-brand-500 ring-1 ring-inset ring-brand-500/30 shadow-md bg-brand-500/10'
-                        : 'border border-slate-200/80 dark:border-navy-700/80 hover:border-brand-400 dark:hover:border-brand-500/50 hover:shadow-xs'
+                      ? 'border-2 border-brand-500 ring-1 ring-inset ring-brand-500/30 shadow-md bg-brand-500/10'
+                      : 'border border-slate-200/80 dark:border-navy-700/80 hover:border-brand-400 dark:hover:border-brand-500/50 hover:shadow-xs'
                       }`}
                   >
                     {/* Top gradient decorative line */}
@@ -5722,8 +5706,8 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                                 type="button"
                                 onClick={() => { setPageSize(sz); setCurrentPage(1); }}
                                 className={`px-2.5 py-1 rounded-lg text-xs font-black transition-all cursor-pointer ${pageSize === sz
-                                    ? 'bg-brand-500 text-white shadow-sm'
-                                    : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-navy-800'
+                                  ? 'bg-brand-500 text-white shadow-sm'
+                                  : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-navy-800'
                                   }`}
                               >
                                 {sz >= 99999 ? 'All' : sz}
@@ -6521,8 +6505,8 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                               <div className="flex items-center justify-between gap-2">
                                 <span className="font-mono font-bold text-slate-500 text-[11px]">#{actualIdx + 1} • {r.reg_no}</span>
                                 <span className={`px-2 py-0.5 rounded-full text-[9.5px] font-black ${isPublicAttended ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300' :
-                                    isVirtualAttended ? 'bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300' :
-                                      'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
+                                  isVirtualAttended ? 'bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300' :
+                                    'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
                                   }`}>
                                   {isPublicAttended ? 'PUBLIC' : isVirtualAttended ? 'VIRTUAL' : 'NOT ATTENDED'}
                                 </span>
@@ -6882,11 +6866,10 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                 <button
                   type="button"
                   onClick={() => setBulkDeleteSoft(true)}
-                  className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer flex flex-col gap-1 ${
-                    bulkDeleteSoft
+                  className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer flex flex-col gap-1 ${bulkDeleteSoft
                       ? 'bg-amber-500/10 border-amber-500 text-amber-950 dark:text-amber-100 ring-1 ring-amber-500/20'
                       : 'bg-slate-50 dark:bg-white/5 border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-400'
-                  }`}
+                    }`}
                 >
                   <div className="flex items-center gap-1.5 font-black text-xs text-amber-700 dark:text-amber-400 uppercase">
                     <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
@@ -6900,11 +6883,10 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                 <button
                   type="button"
                   onClick={() => setBulkDeleteSoft(false)}
-                  className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer flex flex-col gap-1 ${
-                    !bulkDeleteSoft
+                  className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer flex flex-col gap-1 ${!bulkDeleteSoft
                       ? 'bg-rose-500/10 border-rose-500 text-rose-950 dark:text-rose-100 ring-1 ring-rose-500/20'
                       : 'bg-slate-50 dark:bg-white/5 border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-400'
-                  }`}
+                    }`}
                 >
                   <div className="flex items-center gap-1.5 font-black text-xs text-rose-700 dark:text-rose-400 uppercase">
                     <Trash2 className="w-3.5 h-3.5 shrink-0" />

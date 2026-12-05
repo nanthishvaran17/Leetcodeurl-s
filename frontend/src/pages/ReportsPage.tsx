@@ -818,7 +818,7 @@ export const ReportsPage: React.FC = () => {
                             createPortal(
                               <div className="fixed inset-0 z-[99999] flex flex-col justify-end">
                                 <div
-                                  className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs transition-opacity"
+                                  className="fixed inset-0 bg-slate-950/85 dark:bg-black/90 backdrop-blur-md transition-opacity"
                                   onClick={() => { setRptTypeOpen(false); setRptSearch(''); }}
                                 />
                                 <div className="relative z-10 w-full max-h-[85vh] flex flex-col bg-white dark:bg-[#0c1222] rounded-t-[28px] border-t border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden pb-8">
@@ -908,7 +908,7 @@ export const ReportsPage: React.FC = () => {
                             )
                           ) : (
                             createPortal(
-                              <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-xs animate-in fade-in duration-150">
+                              <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-slate-950/85 dark:bg-black/90 backdrop-blur-md animate-in fade-in duration-150">
                                 {/* Backdrop click to dismiss on desktop */}
                                 <div
                                   className="fixed inset-0"
@@ -1053,7 +1053,7 @@ export const ReportsPage: React.FC = () => {
                           createPortal(
                             <div className="fixed inset-0 z-[99999] flex flex-col justify-end">
                               <div
-                                className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs transition-opacity"
+                                className="fixed inset-0 bg-slate-950/85 dark:bg-black/90 backdrop-blur-md transition-opacity"
                                 onClick={() => setRptCollegeOpen(false)}
                               />
                               <div className="relative z-10 w-full max-h-[75vh] flex flex-col bg-white dark:bg-slate-900 rounded-t-[28px] border-t border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden pb-8">
@@ -1206,7 +1206,7 @@ export const ReportsPage: React.FC = () => {
                       createPortal(
                         <div className="fixed inset-0 z-[99999] flex flex-col justify-end">
                           <div
-                            className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs transition-opacity"
+                            className="fixed inset-0 bg-slate-950/85 dark:bg-black/90 backdrop-blur-md transition-opacity"
                             onClick={() => setRptYearOpen(false)}
                           />
                           <div className="relative z-10 w-full max-h-[75vh] flex flex-col bg-white dark:bg-slate-900 rounded-t-[28px] border-t border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden pb-8">
@@ -1359,7 +1359,7 @@ export const ReportsPage: React.FC = () => {
                       createPortal(
                         <div className="fixed inset-0 z-[99999] flex flex-col justify-end">
                           <div
-                            className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs transition-opacity"
+                            className="fixed inset-0 bg-slate-950/85 dark:bg-black/90 backdrop-blur-md transition-opacity"
                             onClick={() => setRptSessionOpen(false)}
                           />
                           <div className="relative z-10 w-full max-h-[80vh] flex flex-col bg-white dark:bg-slate-900 rounded-t-[28px] border-t border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden pb-8">
@@ -1546,7 +1546,7 @@ export const ReportsPage: React.FC = () => {
                   {moreFormatsOpen && isMobile && typeof document !== 'undefined' && createPortal(
                     <div className="fixed inset-0 z-[99999] flex flex-col justify-end animate-fade-in">
                       <div
-                        className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs transition-opacity"
+                        className="fixed inset-0 bg-slate-950/85 dark:bg-black/90 backdrop-blur-md transition-opacity"
                         onClick={() => setMoreFormatsOpen(false)}
                       />
                       <div className="relative z-10 w-full bg-white dark:bg-[#0c1222] rounded-t-[28px] border-t border-slate-200 dark:border-slate-800 shadow-2xl p-4 pb-8 space-y-3 animate-slide-up">
@@ -1579,7 +1579,7 @@ export const ReportsPage: React.FC = () => {
                               const fname = `NEC_${selectedReportType}_${effDept}_Yr${selectedYear}.pdf`;
                               downloadReportFile(`/reports/export-pdf${q}`, fname);
                             }}
-                            className="w-full flex items-center gap-3.5 p-3 rounded-2xl bg-slate-50 dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/10 hover:border-rose-500/40 text-left transition-all active:scale-[0.98] cursor-pointer"
+                            className="w-full flex items-center gap-3.5 p-3 rounded-2xl bg-white dark:bg-white/[0.04] border border-rose-200/80 dark:border-white/10 hover:border-rose-500/50 text-left transition-all active:scale-[0.98] cursor-pointer shadow-2xs"
                           >
                             <div className="w-10 h-10 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 flex items-center justify-center shrink-0">
                               <FileText className="w-5 h-5" />
@@ -1605,7 +1605,7 @@ export const ReportsPage: React.FC = () => {
                               const fname = `NEC_${selectedReportType}_${effDept}_Yr${selectedYear}.docx`;
                               downloadReportFile(`/reports/export-word${q}`, fname);
                             }}
-                            className="w-full flex items-center gap-3.5 p-3 rounded-2xl bg-slate-50 dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/10 hover:border-blue-500/40 text-left transition-all active:scale-[0.98] cursor-pointer"
+                            className="w-full flex items-center gap-3.5 p-3 rounded-2xl bg-white dark:bg-white/[0.04] border border-blue-200/80 dark:border-white/10 hover:border-blue-500/50 text-left transition-all active:scale-[0.98] cursor-pointer shadow-2xs"
                           >
                             <div className="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 flex items-center justify-center shrink-0">
                               <FileText className="w-5 h-5" />

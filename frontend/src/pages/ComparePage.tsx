@@ -455,8 +455,8 @@ export const ComparePage: React.FC = () => {
             <button
               onClick={() => setCompareMode('STUDENT')}
               className={`min-h-[42px] flex items-center justify-center space-x-2 px-3.5 py-2 rounded-xl text-xs font-extrabold transition-all cursor-pointer touch-manipulation active:scale-95 select-none ${compareMode === 'STUDENT'
-                  ? 'bg-gradient-to-r from-brand-600 to-brand-700 text-white shadow-md shadow-brand-900/40'
-                  : 'text-slate-400 hover:text-white'
+                ? 'bg-gradient-to-r from-brand-600 to-brand-700 text-white shadow-md shadow-brand-900/40'
+                : 'text-slate-400 hover:text-white'
                 }`}
             >
               <User className="w-3.5 h-3.5" />
@@ -466,8 +466,8 @@ export const ComparePage: React.FC = () => {
             <button
               onClick={() => setCompareMode('GROUP')}
               className={`min-h-[42px] flex items-center justify-center space-x-2 px-3.5 py-2 rounded-xl text-xs font-extrabold transition-all cursor-pointer touch-manipulation active:scale-95 select-none ${compareMode === 'GROUP'
-                  ? 'bg-gradient-to-r from-brand-600 to-brand-700 text-white shadow-md shadow-brand-900/40'
-                  : 'text-slate-400 hover:text-white'
+                ? 'bg-gradient-to-r from-brand-600 to-brand-700 text-white shadow-md shadow-brand-900/40'
+                : 'text-slate-400 hover:text-white'
                 }`}
             >
               <Building2 className="w-3.5 h-3.5" />
@@ -507,12 +507,12 @@ export const ComparePage: React.FC = () => {
                           type="button"
                           onClick={() => setSelectedCollege(col)}
                           className={`flex-1 py-2 text-xs font-black rounded-lg transition-all cursor-pointer ${isSelected
-                              ? col === 'NCT'
-                                ? 'bg-teal-600 text-white shadow-xs'
-                                : col === 'NEC'
-                                  ? 'bg-indigo-600 text-white shadow-xs'
-                                  : 'bg-brand-600 text-white shadow-xs'
-                              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                            ? col === 'NCT'
+                              ? 'bg-teal-600 text-white shadow-xs'
+                              : col === 'NEC'
+                                ? 'bg-indigo-600 text-white shadow-xs'
+                                : 'bg-brand-600 text-white shadow-xs'
+                            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                             }`}
                         >
                           {col === 'ALL' ? 'All' : col}
@@ -665,7 +665,7 @@ export const ComparePage: React.FC = () => {
                 {fighterAOpen && isMobile && createPortal(
                   <div className="fixed inset-0 z-[10000000] flex flex-col justify-end isolate">
                     <div
-                      className="fixed inset-0 bg-slate-950/70 dark:bg-black/80 backdrop-blur-xs transition-opacity animate-fade-in"
+                      className="fixed inset-0 bg-slate-950/85 dark:bg-black/90 backdrop-blur-md transition-opacity animate-fade-in"
                       onClick={() => setFighterAOpen(false)}
                     />
                     <div
@@ -734,8 +734,8 @@ export const ComparePage: React.FC = () => {
                                 type="button"
                                 onClick={() => { handleSelectA(Number(s.id)); setFighterAOpen(false); }}
                                 className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl text-sm font-bold transition-all cursor-pointer ${isSelected
-                                    ? 'bg-gradient-to-r from-brand-600 to-brand-700 text-white shadow-lg shadow-brand-600/30'
-                                    : 'text-slate-800 dark:text-slate-200 bg-slate-50/80 dark:bg-navy-900/60 border border-slate-200/70 dark:border-navy-800'
+                                  ? 'bg-gradient-to-r from-brand-600 to-brand-700 text-white shadow-lg shadow-brand-600/30'
+                                  : 'text-slate-800 dark:text-slate-200 bg-slate-50/80 dark:bg-navy-900/60 border border-slate-200/70 dark:border-navy-800'
                                   }`}
                               >
                                 <div className="flex items-center gap-3 min-w-0">
@@ -893,7 +893,7 @@ export const ComparePage: React.FC = () => {
                 {fighterBOpen && isMobile && createPortal(
                   <div className="fixed inset-0 z-[10000000] flex flex-col justify-end isolate">
                     <div
-                      className="fixed inset-0 bg-slate-950/70 dark:bg-black/80 backdrop-blur-xs transition-opacity animate-fade-in"
+                      className="fixed inset-0 bg-slate-950/85 dark:bg-black/90 backdrop-blur-md transition-opacity animate-fade-in"
                       onClick={() => setFighterBOpen(false)}
                     />
                     <div
@@ -962,8 +962,8 @@ export const ComparePage: React.FC = () => {
                                 type="button"
                                 onClick={() => { handleSelectB(Number(s.id)); setFighterBOpen(false); }}
                                 className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl text-sm font-bold transition-all cursor-pointer ${isSelected
-                                    ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-lg shadow-indigo-600/30'
-                                    : 'text-slate-800 dark:text-slate-200 bg-slate-50/80 dark:bg-navy-900/60 border border-slate-200/70 dark:border-navy-800'
+                                  ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-lg shadow-indigo-600/30'
+                                  : 'text-slate-800 dark:text-slate-200 bg-slate-50/80 dark:bg-navy-900/60 border border-slate-200/70 dark:border-navy-800'
                                   }`}
                               >
                                 <div className="flex items-center gap-3 min-w-0">
@@ -1039,8 +1039,8 @@ export const ComparePage: React.FC = () => {
                   <div className="flex items-center justify-between gap-2">
                     {/* Student A Mini Pill */}
                     <div className={`flex items-center gap-2 min-w-0 flex-1 p-2 rounded-xl transition-all ${battleResult?.winner === 'A'
-                        ? 'bg-amber-500/10 border border-amber-500/30'
-                        : 'bg-slate-50 dark:bg-navy-900 border border-slate-200/60 dark:border-white/5'
+                      ? 'bg-amber-500/10 border border-amber-500/30'
+                      : 'bg-slate-50 dark:bg-navy-900 border border-slate-200/60 dark:border-white/5'
                       }`}>
                       <div className={`w-8 h-8 rounded-lg flex items-center justify-center font-black text-xs text-white shrink-0 shadow-xs ${battleResult?.winner === 'A' ? 'bg-gradient-to-tr from-amber-500 to-orange-500' : 'bg-brand-600'
                         }`}>
@@ -1059,8 +1059,8 @@ export const ComparePage: React.FC = () => {
 
                     {/* Student B Mini Pill */}
                     <div className={`flex items-center gap-2 min-w-0 flex-1 p-2 rounded-xl transition-all ${battleResult?.winner === 'B'
-                        ? 'bg-amber-500/10 border border-amber-500/30'
-                        : 'bg-slate-50 dark:bg-navy-900 border border-slate-200/60 dark:border-white/5'
+                      ? 'bg-amber-500/10 border border-amber-500/30'
+                      : 'bg-slate-50 dark:bg-navy-900 border border-slate-200/60 dark:border-white/5'
                       }`}>
                       <div className="min-w-0 flex-1 text-right">
                         <p className="font-extrabold text-xs text-slate-900 dark:text-white break-words leading-snug">{studentB.name}</p>
@@ -1079,8 +1079,8 @@ export const ComparePage: React.FC = () => {
                       type="button"
                       onClick={() => setMobileStudentTab('MATRIX')}
                       className={`py-1.5 px-1 rounded-xl text-[11px] font-black transition-all cursor-pointer ${mobileStudentTab === 'MATRIX'
-                          ? 'bg-gradient-to-r from-brand-600 to-brand-700 text-white shadow-xs'
-                          : 'bg-slate-100 dark:bg-navy-900 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                        ? 'bg-gradient-to-r from-brand-600 to-brand-700 text-white shadow-xs'
+                        : 'bg-slate-100 dark:bg-navy-900 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                         }`}
                     >
                       Side-by-Side
@@ -1089,8 +1089,8 @@ export const ComparePage: React.FC = () => {
                       type="button"
                       onClick={() => setMobileStudentTab('FIGHTER_A')}
                       className={`py-1.5 px-1 rounded-xl text-[11px] font-black transition-all cursor-pointer truncate ${mobileStudentTab === 'FIGHTER_A'
-                          ? 'bg-brand-600 text-white shadow-xs'
-                          : 'bg-slate-100 dark:bg-navy-900 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                        ? 'bg-brand-600 text-white shadow-xs'
+                        : 'bg-slate-100 dark:bg-navy-900 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                         }`}
                     >
                       {studentA.name.split(' ')[0]} Card
@@ -1099,8 +1099,8 @@ export const ComparePage: React.FC = () => {
                       type="button"
                       onClick={() => setMobileStudentTab('FIGHTER_B')}
                       className={`py-1.5 px-1 rounded-xl text-[11px] font-black transition-all cursor-pointer truncate ${mobileStudentTab === 'FIGHTER_B'
-                          ? 'bg-indigo-600 text-white shadow-xs'
-                          : 'bg-slate-100 dark:bg-navy-900 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                        ? 'bg-indigo-600 text-white shadow-xs'
+                        : 'bg-slate-100 dark:bg-navy-900 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                         }`}
                     >
                       {studentB.name.split(' ')[0]} Card
@@ -1205,8 +1205,8 @@ export const ComparePage: React.FC = () => {
                 {/* Mobile Tab 2: Fighter A Card */}
                 {mobileStudentTab === 'FIGHTER_A' && (
                   <div className={`relative z-10 p-1 rounded-3xl transition-all duration-300 ${battleResult?.winner === 'A'
-                      ? 'bg-gradient-to-b from-amber-400 via-amber-600 to-amber-900 shadow-lg'
-                      : 'bg-gradient-to-b from-brand-500/40 via-indigo-500/40 to-slate-800'
+                    ? 'bg-gradient-to-b from-amber-400 via-amber-600 to-amber-900 shadow-lg'
+                    : 'bg-gradient-to-b from-brand-500/40 via-indigo-500/40 to-slate-800'
                     }`}>
                     <div className="bg-white dark:bg-[#0f111a] rounded-[22px] p-5 flex flex-col space-y-6">
                       <div className="flex items-center justify-between">
@@ -1261,8 +1261,8 @@ export const ComparePage: React.FC = () => {
                 {/* Mobile Tab 3: Fighter B Card */}
                 {mobileStudentTab === 'FIGHTER_B' && (
                   <div className={`relative z-10 p-1 rounded-3xl transition-all duration-300 ${battleResult?.winner === 'B'
-                      ? 'bg-gradient-to-b from-amber-400 via-amber-600 to-amber-900 shadow-lg'
-                      : 'bg-gradient-to-b from-indigo-500/40 via-purple-500/40 to-slate-800'
+                    ? 'bg-gradient-to-b from-amber-400 via-amber-600 to-amber-900 shadow-lg'
+                    : 'bg-gradient-to-b from-indigo-500/40 via-purple-500/40 to-slate-800'
                     }`}>
                     <div className="bg-white dark:bg-[#0f111a] rounded-[22px] p-5 flex flex-col space-y-6">
                       <div className="flex items-center justify-between">
@@ -1323,8 +1323,8 @@ export const ComparePage: React.FC = () => {
 
                 {/* Student A Card (3 cols) */}
                 <div className={`lg:col-span-3 relative z-10 p-1 rounded-3xl transition-all duration-500 ${battleResult?.winner === 'A'
-                    ? 'bg-gradient-to-b from-amber-400 via-amber-600 to-amber-900 shadow-[0_0_40px_-10px_rgba(251,191,36,0.3)]'
-                    : 'bg-gradient-to-b from-slate-200 to-slate-300 dark:from-slate-700 dark:to-slate-800'
+                  ? 'bg-gradient-to-b from-amber-400 via-amber-600 to-amber-900 shadow-[0_0_40px_-10px_rgba(251,191,36,0.3)]'
+                  : 'bg-gradient-to-b from-slate-200 to-slate-300 dark:from-slate-700 dark:to-slate-800'
                   }`}>
                   <div className="h-full bg-white dark:bg-[#0f111a] rounded-[22px] p-6 lg:p-8 flex flex-col justify-between space-y-8 relative overflow-hidden group">
                     {/* Inner glowing orb */}
@@ -1434,8 +1434,8 @@ export const ComparePage: React.FC = () => {
 
                 {/* Student B Card (3 cols) */}
                 <div className={`lg:col-span-3 relative z-10 p-1 rounded-3xl transition-all duration-500 ${battleResult?.winner === 'B'
-                    ? 'bg-gradient-to-b from-amber-400 via-amber-600 to-amber-900 shadow-[0_0_40px_-10px_rgba(251,191,36,0.3)]'
-                    : 'bg-gradient-to-b from-slate-200 to-slate-300 dark:from-slate-700 dark:to-slate-800'
+                  ? 'bg-gradient-to-b from-amber-400 via-amber-600 to-amber-900 shadow-[0_0_40px_-10px_rgba(251,191,36,0.3)]'
+                  : 'bg-gradient-to-b from-slate-200 to-slate-300 dark:from-slate-700 dark:to-slate-800'
                   }`}>
                   <div className="h-full bg-white dark:bg-[#0f111a] rounded-[22px] p-6 lg:p-8 flex flex-col justify-between space-y-8 relative overflow-hidden group">
                     {/* Inner glowing orb */}
@@ -1608,8 +1608,8 @@ export const ComparePage: React.FC = () => {
                   type="button"
                   onClick={() => handleDimensionChange('DEPT_YEAR')}
                   className={`flex items-center space-x-1.5 px-3.5 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer ${groupDimension === 'DEPT_YEAR'
-                      ? 'bg-gradient-to-r from-brand-600 to-brand-700 text-white shadow-md shadow-brand-600/25 ring-1 ring-brand-400/40'
-                      : 'text-slate-600 dark:text-slate-300 hover:text-brand-500 hover:bg-slate-200/50 dark:hover:bg-white/5'
+                    ? 'bg-gradient-to-r from-brand-600 to-brand-700 text-white shadow-md shadow-brand-600/25 ring-1 ring-brand-400/40'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-brand-500 hover:bg-slate-200/50 dark:hover:bg-white/5'
                     }`}
                 >
                   <Layers className="w-3.5 h-3.5" />
@@ -1620,8 +1620,8 @@ export const ComparePage: React.FC = () => {
                   type="button"
                   onClick={() => handleDimensionChange('DEPT')}
                   className={`flex items-center space-x-1.5 px-3.5 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer ${groupDimension === 'DEPT'
-                      ? 'bg-gradient-to-r from-brand-600 to-indigo-600 text-white shadow-md shadow-brand-500/25 ring-1 ring-brand-400/40'
-                      : 'text-slate-600 dark:text-slate-300 hover:text-brand-500 hover:bg-slate-200/50 dark:hover:bg-white/5'
+                    ? 'bg-gradient-to-r from-brand-600 to-indigo-600 text-white shadow-md shadow-brand-500/25 ring-1 ring-brand-400/40'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-brand-500 hover:bg-slate-200/50 dark:hover:bg-white/5'
                     }`}
                 >
                   <Building2 className="w-3.5 h-3.5" />
@@ -1632,8 +1632,8 @@ export const ComparePage: React.FC = () => {
                   type="button"
                   onClick={() => handleDimensionChange('YEAR')}
                   className={`flex items-center space-x-1.5 px-3.5 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer ${groupDimension === 'YEAR'
-                      ? 'bg-gradient-to-r from-brand-600 to-indigo-600 text-white shadow-md shadow-brand-500/25 ring-1 ring-brand-400/40'
-                      : 'text-slate-600 dark:text-slate-300 hover:text-brand-500 hover:bg-slate-200/50 dark:hover:bg-white/5'
+                    ? 'bg-gradient-to-r from-brand-600 to-indigo-600 text-white shadow-md shadow-brand-500/25 ring-1 ring-brand-400/40'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-brand-500 hover:bg-slate-200/50 dark:hover:bg-white/5'
                     }`}
                 >
                   <GraduationCap className="w-3.5 h-3.5" />
@@ -1644,8 +1644,8 @@ export const ComparePage: React.FC = () => {
                   type="button"
                   onClick={() => handleDimensionChange('SECTION')}
                   className={`flex items-center space-x-1.5 px-3.5 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer ${groupDimension === 'SECTION'
-                      ? 'bg-gradient-to-r from-brand-600 to-indigo-600 text-white shadow-md shadow-brand-500/25 ring-1 ring-brand-400/40'
-                      : 'text-slate-600 dark:text-slate-300 hover:text-brand-500 hover:bg-slate-200/50 dark:hover:bg-white/5'
+                    ? 'bg-gradient-to-r from-brand-600 to-indigo-600 text-white shadow-md shadow-brand-500/25 ring-1 ring-brand-400/40'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-brand-500 hover:bg-slate-200/50 dark:hover:bg-white/5'
                     }`}
                 >
                   <School className="w-3.5 h-3.5" />
@@ -1684,8 +1684,8 @@ export const ComparePage: React.FC = () => {
                         type="button"
                         onClick={() => setGroupAKey(opt.key)}
                         className={`px-2 py-0.5 rounded-lg text-[10px] font-bold transition-all cursor-pointer ${groupAKey === opt.key
-                            ? 'bg-brand-500 text-white shadow-xs'
-                            : 'bg-brand-500/10 text-brand-600 dark:text-brand-300 hover:bg-brand-500 hover:text-white'
+                          ? 'bg-brand-500 text-white shadow-xs'
+                          : 'bg-brand-500/10 text-brand-600 dark:text-brand-300 hover:bg-brand-500 hover:text-white'
                           }`}
                       >
                         {opt.pillText}
@@ -1722,8 +1722,8 @@ export const ComparePage: React.FC = () => {
                         type="button"
                         onClick={() => setGroupBKey(opt.key)}
                         className={`px-2 py-0.5 rounded-lg text-[10px] font-bold transition-all cursor-pointer ${groupBKey === opt.key
-                            ? 'bg-indigo-500 text-white shadow-xs'
-                            : 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 hover:bg-indigo-500 hover:text-white'
+                          ? 'bg-indigo-500 text-white shadow-xs'
+                          : 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 hover:bg-indigo-500 hover:text-white'
                           }`}
                       >
                         {opt.pillText}
@@ -1760,8 +1760,8 @@ export const ComparePage: React.FC = () => {
                   <div className="flex items-center justify-between gap-2">
                     {/* Group A Mini Pill */}
                     <div className={`flex items-center gap-2 min-w-0 flex-1 p-2 rounded-xl transition-all ${groupWinner?.winner === 'A'
-                        ? 'bg-amber-500/10 border border-amber-500/30'
-                        : 'bg-slate-50 dark:bg-navy-900 border border-slate-200/60 dark:border-white/5'
+                      ? 'bg-amber-500/10 border border-amber-500/30'
+                      : 'bg-slate-50 dark:bg-navy-900 border border-slate-200/60 dark:border-white/5'
                       }`}>
                       <div className={`w-8 h-8 rounded-lg flex items-center justify-center font-black text-xs text-white shrink-0 shadow-xs ${groupWinner?.winner === 'A' ? 'bg-gradient-to-tr from-amber-500 to-orange-500' : 'bg-brand-600'
                         }`}>
@@ -1780,8 +1780,8 @@ export const ComparePage: React.FC = () => {
 
                     {/* Group B Mini Pill */}
                     <div className={`flex items-center gap-2 min-w-0 flex-1 p-2 rounded-xl transition-all ${groupWinner?.winner === 'B'
-                        ? 'bg-amber-500/10 border border-amber-500/30'
-                        : 'bg-slate-50 dark:bg-navy-900 border border-slate-200/60 dark:border-white/5'
+                      ? 'bg-amber-500/10 border border-amber-500/30'
+                      : 'bg-slate-50 dark:bg-navy-900 border border-slate-200/60 dark:border-white/5'
                       }`}>
                       <div className="min-w-0 flex-1 text-right">
                         <p className="font-extrabold text-xs text-slate-900 dark:text-white truncate">{groupBData.label}</p>
@@ -1800,8 +1800,8 @@ export const ComparePage: React.FC = () => {
                       type="button"
                       onClick={() => setMobileGroupTab('MATRIX')}
                       className={`py-1.5 px-1 rounded-xl text-[11px] font-black transition-all cursor-pointer ${mobileGroupTab === 'MATRIX'
-                          ? 'bg-gradient-to-r from-brand-600 to-indigo-600 text-white shadow-xs'
-                          : 'bg-slate-100 dark:bg-navy-900 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                        ? 'bg-gradient-to-r from-brand-600 to-indigo-600 text-white shadow-xs'
+                        : 'bg-slate-100 dark:bg-navy-900 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                         }`}
                     >
                       Side-by-Side
@@ -1810,8 +1810,8 @@ export const ComparePage: React.FC = () => {
                       type="button"
                       onClick={() => setMobileGroupTab('GROUP_A')}
                       className={`py-1.5 px-1 rounded-xl text-[11px] font-black transition-all cursor-pointer truncate ${mobileGroupTab === 'GROUP_A'
-                          ? 'bg-brand-600 text-white shadow-xs'
-                          : 'bg-slate-100 dark:bg-navy-900 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                        ? 'bg-brand-600 text-white shadow-xs'
+                        : 'bg-slate-100 dark:bg-navy-900 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                         }`}
                     >
                       {groupAData.label.length > 9 ? groupAData.label.slice(0, 8) + '…' : groupAData.label} Card
@@ -1820,8 +1820,8 @@ export const ComparePage: React.FC = () => {
                       type="button"
                       onClick={() => setMobileGroupTab('GROUP_B')}
                       className={`py-1.5 px-1 rounded-xl text-[11px] font-black transition-all cursor-pointer truncate ${mobileGroupTab === 'GROUP_B'
-                          ? 'bg-indigo-600 text-white shadow-xs'
-                          : 'bg-slate-100 dark:bg-navy-900 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                        ? 'bg-indigo-600 text-white shadow-xs'
+                        : 'bg-slate-100 dark:bg-navy-900 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                         }`}
                     >
                       {groupBData.label.length > 9 ? groupBData.label.slice(0, 8) + '…' : groupBData.label} Card
