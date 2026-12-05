@@ -341,10 +341,7 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
                     </span>
                   </>
                 ) : (
-                  <>
-                    <span className="text-amber-500 shrink-0">⭐</span>
-                    <span className="truncate">All Contests ({rawContests.length} Weeks)</span>
-                  </>
+                  <span className="truncate">All Contests ({rawContests.length} Weeks)</span>
                 )}
               </div>
               <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform duration-200 shrink-0 ${isDropdownOpen ? 'rotate-180' : ''}`} />
@@ -391,12 +388,9 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
                       : 'hover:bg-slate-50 dark:hover:bg-navy-800 text-slate-700 dark:text-slate-200'
                       }`}
                   >
-                    <div className="flex items-center gap-2.5">
-                      <span className="text-amber-500 text-sm">⭐</span>
-                      <div>
-                        <p className="font-extrabold">All Contests (Overall Portfolio)</p>
-                        <p className="text-[10px] text-slate-400 font-normal">Aggregated stats of all {rawContests.length} attended weeks</p>
-                      </div>
+                    <div>
+                      <p className="font-extrabold">All Contests (Overall Portfolio)</p>
+                      <p className="text-[10px] text-slate-400 font-normal">Aggregated stats of all {rawContests.length} attended weeks</p>
                     </div>
                     {selectedContestId === 'ALL' && <Check className="w-4 h-4 text-brand-600 shrink-0" />}
                   </button>
@@ -523,14 +517,11 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
                         : 'text-slate-800 dark:text-slate-200 bg-slate-50/80 dark:bg-navy-900/60 border border-slate-200/70 dark:border-navy-800'
                         }`}
                     >
-                      <div className="flex items-center gap-2.5">
-                        <span className="text-base">⭐</span>
-                        <div className="text-left">
-                          <p className="font-extrabold text-xs">All Contests (Overall Portfolio)</p>
-                          <p className={`text-[10px] ${selectedContestId === 'ALL' ? 'text-amber-100' : 'text-slate-400'}`}>
-                            Aggregated stats of all {rawContests.length} attended weeks
-                          </p>
-                        </div>
+                      <div className="text-left">
+                        <p className="font-extrabold text-xs">All Contests (Overall Portfolio)</p>
+                        <p className={`text-[10px] ${selectedContestId === 'ALL' ? 'text-amber-100' : 'text-slate-400'}`}>
+                          Aggregated stats of all {rawContests.length} attended weeks
+                        </p>
                       </div>
                       {selectedContestId === 'ALL' && <Check size={18} strokeWidth={3} />}
                     </button>

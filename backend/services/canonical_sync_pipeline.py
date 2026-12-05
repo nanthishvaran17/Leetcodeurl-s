@@ -29,6 +29,7 @@ from backend.models import (
     LeetCodeActivity,
     LeetCodeProfileStats,
     LeetCodeSubmission,
+    StudentStatSnapshot,
 )
 from backend.leetcode_fetcher import (
     extract_leetcode_username,
@@ -353,6 +354,9 @@ async def _sync_single_student_canonical_impl(
                     shim_stats.easy_solved = easy_solved
                     shim_stats.medium_solved = medium_solved
                     shim_stats.hard_solved = hard_solved
+                    shim_stats.source_total_solved = total_solved
+                    if easy_solved is not None and medium_solved is not None and hard_solved is not None:
+                        shim_stats.derived_total_solved = int(easy_solved) + int(medium_solved) + int(hard_solved)
                     shim_stats.public_profile_ranking = data.get("profile_global_ranking")
                     if data.get("contest_rating") is not None:
                         shim_stats.contest_rating = data.get("contest_rating")
@@ -485,22 +489,32 @@ async def _sync_single_student_canonical_impl(
                         shim_stats.contest_rating = contest_rating
                         shim_stats.contest_global_ranking = c_data.get("contest_global_ranking")
                         shim_stats.recent_contest_name = c_data.get("most_recent_contest_name")
+                        setattr(shim_stats, "contest_last_verified_at", now_dt)
+                        setattr(shim_stats, "contest_sync_status", phase_b_res.get("contest_status") or "ok")
 
                         if contest_rating is not None and float(contest_rating or 0) > 0:
                             setattr(st, "contest_rating", contest_rating)
                         if c_data.get("contest_global_ranking") is not None and int(c_data.get("contest_global_ranking") or 0) > 0:
                             setattr(st, "global_rank", f"#{c_data.get('contest_global_ranking'):,}")
-    
+
+                        # Preload existing contest history rows to avoid N+1 queries across 500+ contests
+                        existing_hist_rows = db_student.query(LeetCodeContestRatingHistory).filter(
+                            LeetCodeContestRatingHistory.student_id == st.id
+                        ).all()
+                        hist_by_key = {
+                            (h.contest_name, bool(h.attended)): h for h in existing_hist_rows if h.contest_name
+                        }
+                        hist_by_name = {h.contest_name: h for h in existing_hist_rows if h.contest_name}
+
                         for hist in c_data.get("history", []):
                             c_name = hist.get("contest_name")
                             if not c_name:
                                 continue
-                            is_att = hist.get("attended", False)
-                            existing_hist = db_student.query(LeetCodeContestRatingHistory).filter(
-                                LeetCodeContestRatingHistory.student_id == st.id,
-                                LeetCodeContestRatingHistory.contest_name == c_name,
-                                LeetCodeContestRatingHistory.attended == is_att
-                            ).first()
+                            is_att = bool(hist.get("attended", False))
+                            p_solved = hist.get("problems_solved", 0) or 0
+                            existing_hist = hist_by_key.get((c_name, is_att)) or hist_by_name.get(c_name)
+                            if not existing_hist and not is_att and p_solved <= 0:
+                                continue
                             if not existing_hist:
                                 existing_hist = LeetCodeContestRatingHistory(
                                     student_id=st.id,
@@ -508,16 +522,72 @@ async def _sync_single_student_canonical_impl(
                                     attended=is_att
                                 )
                                 db_student.add(existing_hist)
+                                hist_by_key[(c_name, is_att)] = existing_hist
+                                hist_by_name[c_name] = existing_hist
+                            existing_hist.attended = is_att
                             existing_hist.contest_type = hist.get("contest_type")
                             existing_hist.contest_start_time = hist.get("contest_start_time")
-                            existing_hist.problems_solved = hist.get("problems_solved", 0)
+                            existing_hist.problems_solved = p_solved
                             existing_hist.total_problems = hist.get("total_problems", 4)
                             existing_hist.finish_time_seconds = hist.get("finish_time_seconds")
                             existing_hist.contest_rank = hist.get("contest_rank")
                             existing_hist.rating_after = hist.get("rating_after")
+                    elif phase_b_res and phase_b_res.get("contest_status") == "unrated":
+                        setattr(shim_stats, "contest_last_verified_at", now_dt)
+                        setattr(shim_stats, "contest_sync_status", "unrated")
                     elif phase_b_res and phase_b_res.get("status") == "timeout":
                         logger.warning(f"[TIMEOUT] student={st.id} username={c_username} endpoint=contest — preserving known good data")
-    
+
+                    # Capture daily or delta StudentStatSnapshot so historical analytics never go stale
+                    if shim_stats.total_solved is not None:
+                        try:
+                            prev_snap = db_student.query(StudentStatSnapshot).filter(
+                                StudentStatSnapshot.student_id == st.id
+                            ).order_by(StudentStatSnapshot.captured_at.desc()).first()
+                            cur_tot = int(shim_stats.total_solved or 0)
+                            cur_ez = int(shim_stats.easy_solved or 0)
+                            cur_med = int(shim_stats.medium_solved or 0)
+                            cur_hd = int(shim_stats.hard_solved or 0)
+                            cur_rat = float(shim_stats.contest_rating) if shim_stats.contest_rating is not None else None
+                            need_snap = prev_snap is None
+                            if prev_snap is not None:
+                                prev_dt = prev_snap.captured_at if prev_snap.captured_at.tzinfo else prev_snap.captured_at.replace(tzinfo=datetime.timezone.utc)
+                                prev_day = prev_dt.date()
+                                if (
+                                    prev_day < now_dt.date()
+                                    or int(prev_snap.total_solved or 0) != cur_tot
+                                    or (cur_rat is not None and prev_snap.contest_rating != cur_rat)
+                                ):
+                                    need_snap = True
+                            if need_snap:
+                                p_tot = int(prev_snap.total_solved or 0) if prev_snap else 0
+                                p_ez = int(prev_snap.easy_solved or 0) if prev_snap else 0
+                                p_med = int(prev_snap.medium_solved or 0) if prev_snap else 0
+                                p_hd = int(prev_snap.hard_solved or 0) if prev_snap else 0
+                                p_rat = float(prev_snap.contest_rating) if (prev_snap and prev_snap.contest_rating is not None) else None
+                                snap_row = StudentStatSnapshot(
+                                    student_id=st.id,
+                                    total_solved=cur_tot,
+                                    easy_solved=cur_ez,
+                                    medium_solved=cur_med,
+                                    hard_solved=cur_hd,
+                                    contest_rating=cur_rat,
+                                    global_rank=shim_stats.contest_global_ranking,
+                                    contest_global_ranking=shim_stats.contest_global_ranking,
+                                    delta_total=max(0, cur_tot - p_tot) if prev_snap else 0,
+                                    delta_easy=max(0, cur_ez - p_ez) if prev_snap else 0,
+                                    delta_medium=max(0, cur_med - p_med) if prev_snap else 0,
+                                    delta_hard=max(0, cur_hd - p_hd) if prev_snap else 0,
+                                    delta_rating=round(cur_rat - p_rat, 1) if (cur_rat is not None and p_rat is not None) else 0.0,
+                                    captured_at=now_dt,
+                                    sync_run_id=job_id,
+                                    source="canonical_sync",
+                                    is_verified=True,
+                                )
+                                db_student.add(snap_row)
+                        except Exception as snap_err:
+                            logger.warning(f"[CANONICAL_PIPELINE] Snapshot capture skipped for {st.id}: {snap_err}")
+
                     sync_status_str = "success"
     
                 st_any = cast(Any, st)

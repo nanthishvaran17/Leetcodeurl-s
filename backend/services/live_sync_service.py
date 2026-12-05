@@ -923,6 +923,11 @@ def _process_single_student_sync(db: Session, job_id: str, student: Student, res
         lc_act.fetched_at = now  # type: ignore
 
         # Update / Insert official contest rating history records if available
+        c_status_val = res.get("contest_status")
+        if c_status_val in ("ok", "unrated"):
+            st.contest_last_verified_at = now  # type: ignore
+            st.contest_sync_status = c_status_val  # type: ignore
+
         participations = res.get("contest_participations") or []
         recent_contest_rank_val = None
         for p in participations:
@@ -944,10 +949,17 @@ def _process_single_student_sync(db: Session, job_id: str, student: Student, res
                 )
                 db.add(existing_hist)
             existing_hist.attended = is_att
+            existing_hist.contest_type = "biweekly" if "Biweekly" in c_name else ("weekly" if "Weekly" in c_name else "other")
             if p.get("contest_date"):
                 try:
                     c_date_dt = datetime.datetime.strptime(p.get("contest_date"), "%Y-%m-%d")
                     existing_hist.contest_start_time = c_date_dt  # type: ignore
+                except Exception:
+                    pass
+            if not existing_hist.contest_start_time:
+                try:
+                    from backend.services.canonical_contest_engine import derive_contest_datetime
+                    existing_hist.contest_start_time = derive_contest_datetime(c_name)  # type: ignore
                 except Exception:
                     pass
             existing_hist.problems_solved = p.get("problems_solved", 0)

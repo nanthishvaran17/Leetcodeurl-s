@@ -404,107 +404,289 @@ def get_individual_analytics(
     period: str = Query("30d"),
     custom_start: Optional[str] = None,
     custom_end: Optional[str] = None,
+    refresh: bool = Query(False),
     db: Session = Depends(get_db),
     current_user: Optional[User] = Depends(get_current_user_optional)
 ):
     student = db.query(Student).filter(Student.id == student_id).first()
     if not student:
         raise HTTPException(status_code=404, detail="Student not found")
-        
+
     if current_user:
         try:
             q = db.query(Student).filter(Student.id == student_id)
             q = apply_role_based_student_filter(q, current_user, db)
             if not q.first():
                 raise HTTPException(status_code=403, detail="Not authorized to view this student")
+        except HTTPException:
+            raise
         except Exception:
             raise HTTPException(status_code=403, detail="Not authorized")
-            
+
+    refresh_error = None
+    if refresh:
+        try:
+            from backend.services.live_sync_service import sync_single_student
+            sync_res = sync_single_student(student_id, db, force_refresh=True)
+            if isinstance(sync_res, dict) and sync_res.get("status") == "error":
+                refresh_error = sync_res.get("message") or "Live refresh failed"
+            db.expire_all()
+            student = db.query(Student).filter(Student.id == student_id).first() or student
+        except Exception as exc:
+            refresh_error = str(exc)
+
     start_dt, end_dt = resolve_date_range(period, custom_start, custom_end)
-    start_date = start_dt.date()
-    end_date = end_dt.date()
+    start_date = start_dt.astimezone(IST_TZ).date()
+    end_date = end_dt.astimezone(IST_TZ).date()
+    today_ist = datetime.datetime.now(IST_TZ).date()
 
     profile_stats = student.stats
-    current_solved = profile_stats.total_solved if (profile_stats and profile_stats.total_solved is not None) else 0
-    current_easy = profile_stats.easy_solved if (profile_stats and profile_stats.easy_solved is not None) else 0
-    current_medium = profile_stats.medium_solved if (profile_stats and profile_stats.medium_solved is not None) else 0
-    current_hard = profile_stats.hard_solved if (profile_stats and profile_stats.hard_solved is not None) else 0
-    current_rating = round(profile_stats.contest_rating, 1) if (profile_stats and profile_stats.contest_rating and profile_stats.contest_rating > 0) else None
+    current_easy = int(profile_stats.easy_solved) if (profile_stats and profile_stats.easy_solved is not None) else 0
+    current_medium = int(profile_stats.medium_solved) if (profile_stats and profile_stats.medium_solved is not None) else 0
+    current_hard = int(profile_stats.hard_solved) if (profile_stats and profile_stats.hard_solved is not None) else 0
+    diff_sum = current_easy + current_medium + current_hard
+    raw_total = int(profile_stats.total_solved) if (profile_stats and profile_stats.total_solved is not None) else 0
+    current_solved = raw_total if raw_total > 0 else diff_sum
+    diff_sum_valid = (diff_sum == current_solved) if current_solved > 0 else True
+    raw_rating = profile_stats.contest_rating if profile_stats else None
+    current_rating = round(float(raw_rating), 1) if (raw_rating is not None and float(raw_rating) > 0 and round(float(raw_rating)) != 1500) else None
 
-    # 1. Parse activity / submission calendar
+    # 1. Parse activity / submission calendar (LeetCode calendar timestamps are UTC midnight)
     act_row = db.query(LeetCodeActivity).filter(LeetCodeActivity.student_id == student_id).first()
-    cal_dict = {}
+    cal_dict: Dict[str, int] = {}
     if act_row and act_row.submission_calendar_json:
         try:
             raw_cal = json.loads(act_row.submission_calendar_json) if isinstance(act_row.submission_calendar_json, str) else act_row.submission_calendar_json
             if isinstance(raw_cal, dict):
                 for ts, cnt in raw_cal.items():
-                    d_str = datetime.datetime.fromtimestamp(int(ts), tz=datetime.timezone.utc).strftime("%Y-%m-%d")
-                    cal_dict[d_str] = int(cnt)
+                    try:
+                        d_str = datetime.datetime.fromtimestamp(int(ts), tz=datetime.timezone.utc).strftime("%Y-%m-%d")
+                        cal_dict[d_str] = cal_dict.get(d_str, 0) + max(0, int(cnt))
+                    except Exception:
+                        continue
         except Exception:
             pass
 
-    # 2. Get contest history (chronological order)
-    contests_query = db.query(LeetCodeContestRatingHistory).filter(
+    cal_total_subs = sum(cal_dict.values()) if cal_dict else 0
+    active_dates_sorted = sorted(d for d, cnt in cal_dict.items() if cnt > 0)
+    last_active_date = active_dates_sorted[-1] if active_dates_sorted else None
+    days_since_last_active = None
+    if last_active_date:
+        try:
+            days_since_last_active = max(0, (today_ist - datetime.date.fromisoformat(last_active_date)).days)
+        except Exception:
+            days_since_last_active = None
+
+    # 2. Get contest history (chronological order, deduplicated & enriched)
+    from backend.services.canonical_contest_engine import get_contest_sort_timestamp, derive_contest_datetime
+    contests_raw = db.query(LeetCodeContestRatingHistory).filter(
         LeetCodeContestRatingHistory.student_id == student_id,
-        or_(LeetCodeContestRatingHistory.attended == True, LeetCodeContestRatingHistory.problems_solved > 0)
-    ).order_by(LeetCodeContestRatingHistory.contest_start_time.asc(), LeetCodeContestRatingHistory.id.asc()).all()
+        or_(
+            LeetCodeContestRatingHistory.attended == True,
+            LeetCodeContestRatingHistory.problems_solved > 0,
+            LeetCodeContestRatingHistory.rating_after.isnot(None)
+        )
+    ).all()
+    contests_raw.sort(key=get_contest_sort_timestamp)
+
+    dedup_contests: Dict[str, LeetCodeContestRatingHistory] = {}
+    for c in contests_raw:
+        key = (c.contest_name or f"contest_{c.id}").lower().strip()
+        existing = dedup_contests.get(key)
+        if not existing:
+            dedup_contests[key] = c
+        else:
+            existing_score = (1 if existing.attended else 0, existing.problems_solved or 0, 1 if existing.contest_rank else 0)
+            new_score = (1 if c.attended else 0, c.problems_solved or 0, 1 if c.contest_rank else 0)
+            if new_score >= existing_score:
+                dedup_contests[key] = c
 
     contest_events = []
-    for c in contests_query:
-        c_date = c.contest_start_time.strftime("%Y-%m-%d") if c.contest_start_time else (c.created_at.strftime("%Y-%m-%d") if c.created_at else None)
-        if c_date:
-            contest_events.append({
-                "date": c_date,
-                "name": c.contest_name or "Weekly Contest",
-                "rating": round(c.rating_after, 1) if c.rating_after else None,
-                "rank": c.contest_rank,
-                "solved": c.problems_solved or 0
-            })
+    prev_c_rating: Optional[float] = None
+    for c in dedup_contests.values():
+        c_dt = c.contest_start_time or derive_contest_datetime(c.contest_name) or c.created_at
+        c_date = c_dt.strftime("%Y-%m-%d") if c_dt else None
+        if not c_date:
+            continue
+        r_after = round(float(c.rating_after), 1) if (c.rating_after is not None and float(c.rating_after) > 0) else None
+        r_change = round(r_after - prev_c_rating, 1) if (r_after is not None and prev_c_rating is not None) else None
+        if r_after is not None:
+            prev_c_rating = r_after
 
-    # Contest data for performance chart
+        c_name = c.contest_name or "Weekly Contest"
+        short_name = (
+            c_name.replace("Weekly Contest ", "W")
+            .replace("Biweekly Contest ", "BW")
+            .replace("Weekly ", "W")
+            .replace("Biweekly ", "BW")
+            .strip()
+        )
+        contest_events.append({
+            "date": c_date,
+            "name": c_name,
+            "short_name": short_name,
+            "rating": r_after,
+            "rating_change": r_change,
+            "rank": c.contest_rank if (c.contest_rank and c.contest_rank > 0) else None,
+            "solved": c.problems_solved or 0,
+            "total_problems": c.total_problems or 4,
+            "attended": bool(c.attended),
+        })
+
+    # Reconcile current_rating with latest rated contest if profile_stats rating is stale/missing
+    rated_events = [c for c in contest_events if c["rating"] is not None and c["rating"] > 0]
+    if rated_events and current_rating is None:
+        current_rating = rated_events[-1]["rating"]
+
     start_str = start_date.strftime("%Y-%m-%d")
     end_str = end_date.strftime("%Y-%m-%d")
-    period_contests = [c for c in contest_events if start_str <= c["date"] <= end_str]
-    if len(period_contests) < 3 and len(contest_events) >= 3:
-        contest_data = contest_events[-10:]
-    else:
-        contest_data = period_contests if period_contests else contest_events
 
-    # 3. Retrieve snapshots
+    period_rated = [c for c in rated_events if start_str <= c["date"] <= end_str]
+    if len(period_rated) >= 2:
+        rating_trend = period_rated
+        rating_scope = "period"
+    elif rated_events:
+        rating_trend = rated_events[-12:]
+        rating_scope = "recent_fallback"
+    else:
+        rating_trend = []
+        rating_scope = "none"
+
+    period_contests = [c for c in contest_events if start_str <= c["date"] <= end_str]
+    if len(period_contests) >= 2:
+        contest_data = period_contests
+        contest_scope = "period"
+    elif contest_events:
+        contest_data = contest_events[-10:]
+        contest_scope = "recent_fallback"
+    else:
+        contest_data = []
+        contest_scope = "none"
+
+    # 3. Retrieve verified snapshots & filter out prior-account resets
     all_snapshots = db.query(StudentStatSnapshot).filter(
-        StudentStatSnapshot.student_id == student_id
+        StudentStatSnapshot.student_id == student_id,
+        StudentStatSnapshot.total_solved.isnot(None)
     ).order_by(StudentStatSnapshot.captured_at.asc()).all()
 
-    # 4. Total submissions and acceptance rate
-    cal_total_subs = sum(cal_dict.values()) if cal_dict else 0
-    total_submissions = max(cal_total_subs, current_solved, getattr(profile_stats, "total_submissions", 0) or 0)
-    if total_submissions == 0 and current_solved > 0:
-        total_submissions = int(current_solved * 1.35)
-    acceptance_rate = min(100.0, round((current_solved / total_submissions) * 100, 1)) if total_submissions > 0 else 0
+    reset_idx = 0
+    for idx, s in enumerate(all_snapshots):
+        s_tot = int(s.total_solved or 0)
+        if current_solved > 0 and s_tot > current_solved * 1.5 and (s_tot - current_solved) > 30:
+            reset_idx = idx + 1
+    clean_snapshots = all_snapshots[reset_idx:]
 
-    # 5. Build daily calendar trend
-    num_days = max(1, (end_date - start_date).days + 1)
-    all_dates = [start_date + datetime.timedelta(days=i) for i in range(num_days)]
+    anchor_map: Dict[datetime.date, Dict[str, Any]] = {}
+    for s in clean_snapshots:
+        if not s.captured_at:
+            continue
+        cap_dt = s.captured_at if s.captured_at.tzinfo else s.captured_at.replace(tzinfo=UTC_TZ)
+        s_date = min(today_ist, cap_dt.astimezone(IST_TZ).date())
+        s_tot = int(s.total_solved or 0)
+        anchor_map[s_date] = {
+            "total": s_tot,
+            "easy": int(s.easy_solved) if s.easy_solved is not None else None,
+            "medium": int(s.medium_solved) if s.medium_solved is not None else None,
+            "hard": int(s.hard_solved) if s.hard_solved is not None else None,
+            "rating": round(float(s.contest_rating), 1) if (s.contest_rating and float(s.contest_rating) > 0) else None,
+        }
 
-    # Determine baseline total_solved on or before start_date
-    prior_snaps = [s for s in all_snapshots if s.captured_at.date() <= start_date]
-    baseline_solved = prior_snaps[-1].total_solved if prior_snaps and prior_snaps[-1].total_solved is not None else None
+    # Always anchor today with live profile stats
+    anchor_map[today_ist] = {
+        "total": current_solved,
+        "easy": current_easy,
+        "medium": current_medium,
+        "hard": current_hard,
+        "rating": current_rating,
+    }
 
-    today_date = datetime.date.today()
-    subs_in_period = sum(cal_dict.get(d.strftime("%Y-%m-%d"), 0) for d in all_dates)
-    subs_since_start = sum(cal_dict.get((start_date + datetime.timedelta(days=i)).strftime("%Y-%m-%d"), 0) for i in range(max(1, (today_date - start_date).days + 1)))
+    # 4. Build accurate daily trajectory across [sim_start .. sim_end]
+    # Cover at least 21 days before today_ist so rolling Weekly Cadence Benchmark is independent of selected period
+    sim_start = min(start_date - datetime.timedelta(days=1), today_ist - datetime.timedelta(days=20))
+    sim_end = max(end_date, today_ist)
+    total_sim_days = max(1, (sim_end - sim_start).days + 1)
+    sim_dates = [sim_start + datetime.timedelta(days=i) for i in range(total_sim_days)]
 
-    if baseline_solved is None:
-        solve_ratio = min(1.0, current_solved / max(1, total_submissions))
-        est_solved_delta = int(round(subs_since_start * solve_ratio))
-        baseline_solved = max(0, current_solved - est_solved_delta)
-
-    # Monotonic progression towards current_solved
-    target_delta = max(0, current_solved - baseline_solved)
     e_ratio = current_easy / max(1, current_solved) if current_solved else 0.4
     m_ratio = current_medium / max(1, current_solved) if current_solved else 0.4
     h_ratio = current_hard / max(1, current_solved) if current_solved else 0.2
+
+    def _split_diff(tot_val: int) -> Tuple[int, int, int]:
+        re = int(round(tot_val * e_ratio))
+        rm = int(round(tot_val * m_ratio))
+        rh = max(0, tot_val - re - rm)
+        return re, rm, rh
+
+    anchor_dates = sorted(anchor_map.keys())
+    daily_solved_map: Dict[datetime.date, Tuple[int, int, int, int]] = {}
+
+    first_anchor_date = anchor_dates[0]
+    first_anchor = anchor_map[first_anchor_date]
+
+    # Segment before first anchor (if sim_start < first_anchor_date)
+    if sim_start < first_anchor_date:
+        pre_dates = [d for d in sim_dates if d < first_anchor_date]
+        pre_subs = sum(cal_dict.get(d.strftime("%Y-%m-%d"), 0) for d in pre_dates)
+        solve_ratio = min(1.0, max(0.25, current_solved / max(1, cal_total_subs))) if cal_total_subs > 0 else 0.65
+        est_pre_delta = min(first_anchor["total"], int(round(pre_subs * solve_ratio)))
+        base_tot = max(0, first_anchor["total"] - est_pre_delta)
+        acc = 0
+        for d in pre_dates:
+            acc += cal_dict.get(d.strftime("%Y-%m-%d"), 0)
+            tot_d = base_tot + (int(round((acc / pre_subs) * est_pre_delta)) if pre_subs > 0 else 0)
+            re, rm, rh = _split_diff(tot_d)
+            daily_solved_map[d] = (tot_d, re, rm, rh)
+
+    # First anchor day itself
+    fa_tot = first_anchor["total"]
+    if first_anchor["easy"] is not None and first_anchor["medium"] is not None and first_anchor["hard"] is not None:
+        daily_solved_map[first_anchor_date] = (fa_tot, first_anchor["easy"], first_anchor["medium"], first_anchor["hard"])
+    else:
+        re, rm, rh = _split_diff(fa_tot)
+        daily_solved_map[first_anchor_date] = (fa_tot, re, rm, rh)
+
+    # Piecewise interpolation between consecutive verified anchors
+    for idx in range(len(anchor_dates) - 1):
+        d_a = anchor_dates[idx]
+        d_b = anchor_dates[idx + 1]
+        a_info = anchor_map[d_a]
+        b_info = anchor_map[d_b]
+
+        a_tot = a_info["total"]
+        b_tot = b_info["total"]
+        a_e, a_m, a_h = daily_solved_map.get(d_a, (a_tot, *_split_diff(a_tot)))[1:]
+        if b_info["easy"] is not None and b_info["medium"] is not None and b_info["hard"] is not None:
+            b_e, b_m, b_h = b_info["easy"], b_info["medium"], b_info["hard"]
+        else:
+            b_e, b_m, b_h = _split_diff(b_tot)
+
+        seg_days = (d_b - d_a).days
+        seg_dates = [d_a + datetime.timedelta(days=step) for step in range(1, seg_days + 1)]
+        seg_subs = sum(cal_dict.get(d.strftime("%Y-%m-%d"), 0) for d in seg_dates)
+
+        acc_seg = 0
+        for d in seg_dates:
+            d_str = d.strftime("%Y-%m-%d")
+            acc_seg += cal_dict.get(d_str, 0)
+            if d == d_b:
+                daily_solved_map[d] = (b_tot, b_e, b_m, b_h)
+            elif seg_subs > 0:
+                frac = acc_seg / seg_subs
+                tot_d = int(round(a_tot + (b_tot - a_tot) * frac))
+                e_d = int(round(a_e + (b_e - a_e) * frac))
+                m_d = int(round(a_m + (b_m - a_m) * frac))
+                h_d = max(0, tot_d - e_d - m_d)
+                daily_solved_map[d] = (tot_d, e_d, m_d, h_d)
+            else:
+                # Zero submissions recorded in this segment -> hold prior verified level until anchor date
+                daily_solved_map[d] = (a_tot, a_e, a_m, a_h)
+
+    # Forward-fill beyond today_ist if end_date > today_ist
+    last_anchor_d = anchor_dates[-1]
+    last_tuple = daily_solved_map[last_anchor_d]
+    for d in sim_dates:
+        if d > last_anchor_d:
+            daily_solved_map[d] = last_tuple
 
     def get_rating_as_of(d_str: str) -> Optional[float]:
         valid_c = [c for c in contest_events if c["date"] <= d_str and c["rating"]]
@@ -512,90 +694,161 @@ def get_individual_analytics(
             return valid_c[-1]["rating"]
         return current_rating
 
+    # 5. Slice requested period [start_date .. end_date]
+    num_days = max(1, (end_date - start_date).days + 1)
+    period_dates = [start_date + datetime.timedelta(days=i) for i in range(num_days)]
+
     trend_data = []
     activity_data = []
-    accumulated_subs = 0
-
-    for d in all_dates:
+    for d in period_dates:
         d_str = d.strftime("%Y-%m-%d")
         daily_subs = cal_dict.get(d_str, 0)
+        tot_d, e_d, m_d, h_d = daily_solved_map.get(d, (current_solved, current_easy, current_medium, current_hard))
         activity_data.append({"date": d_str, "submissions": daily_subs})
-
-        if subs_in_period > 0:
-            accumulated_subs += daily_subs
-            running_solved = baseline_solved + int(round((accumulated_subs / subs_in_period) * target_delta))
-        else:
-            running_solved = current_solved
-
-        running_solved = min(running_solved, current_solved)
-
-        r_easy = int(round(running_solved * e_ratio))
-        r_med = int(round(running_solved * m_ratio))
-        r_hard = max(0, running_solved - r_easy - r_med)
-
         trend_data.append({
             "date": d_str,
             "rating": get_rating_as_of(d_str),
-            "total_solved": running_solved,
-            "easy": r_easy,
-            "medium": r_med,
-            "hard": r_hard,
+            "total_solved": tot_d,
+            "easy": e_d,
+            "medium": m_d,
+            "hard": h_d,
             "submissions": daily_subs
         })
 
-    # Ensure last point matches current live profile stats exactly
-    if trend_data:
+    if trend_data and end_date >= today_ist:
         trend_data[-1]["total_solved"] = current_solved
         trend_data[-1]["easy"] = current_easy
         trend_data[-1]["medium"] = current_medium
         trend_data[-1]["hard"] = current_hard
-        if current_rating:
+        if current_rating is not None:
             trend_data[-1]["rating"] = current_rating
 
-    # Weekly Cadence Benchmark (Past 7 days vs previous 7 days)
-    seven_days_ago = end_date - datetime.timedelta(days=7)
-    fourteen_days_ago = end_date - datetime.timedelta(days=14)
+    day_before_start = start_date - datetime.timedelta(days=1)
+    before_tot, before_e, before_m, before_h = daily_solved_map.get(
+        day_before_start,
+        (trend_data[0]["total_solved"], trend_data[0]["easy"], trend_data[0]["medium"], trend_data[0]["hard"]) if trend_data else (current_solved, current_easy, current_medium, current_hard)
+    )
+    end_tot = trend_data[-1]["total_solved"] if trend_data else current_solved
+    end_e = trend_data[-1]["easy"] if trend_data else current_easy
+    end_m = trend_data[-1]["medium"] if trend_data else current_medium
+    end_h = trend_data[-1]["hard"] if trend_data else current_hard
 
-    this_week_subs = sum(cal_dict.get((seven_days_ago + datetime.timedelta(days=i+1)).strftime("%Y-%m-%d"), 0) for i in range(7))
-    last_week_subs = sum(cal_dict.get((fourteen_days_ago + datetime.timedelta(days=i+1)).strftime("%Y-%m-%d"), 0) for i in range(7))
+    solved_in_period = max(0, end_tot - before_tot)
+    easy_in_period = max(0, end_e - before_e)
+    medium_in_period = max(0, end_m - before_m)
+    hard_in_period = max(0, end_h - before_h)
+    submissions_in_period = sum(d["submissions"] for d in activity_data)
+    active_days_in_period = sum(1 for d in activity_data if d["submissions"] > 0)
 
-    val_now = current_solved
-    val_7d = trend_data[-8]["total_solved"] if len(trend_data) >= 8 else (trend_data[0]["total_solved"] if trend_data else 0)
-    val_14d = trend_data[-15]["total_solved"] if len(trend_data) >= 15 else (trend_data[0]["total_solved"] if trend_data else 0)
+    # 6. Rolling Weekly Cadence Benchmark (Past 7 days vs previous 7 days ending today_ist)
+    val_today = daily_solved_map.get(today_ist, (current_solved, 0, 0, 0))[0]
+    val_7d_ago = daily_solved_map.get(today_ist - datetime.timedelta(days=7), (val_today, 0, 0, 0))[0]
+    val_14d_ago = daily_solved_map.get(today_ist - datetime.timedelta(days=14), (val_7d_ago, 0, 0, 0))[0]
 
-    this_week_solved = max(0, val_now - val_7d)
-    last_week_solved = max(0, val_7d - val_14d)
+    this_week_solved = max(0, val_today - val_7d_ago)
+    last_week_solved = max(0, val_7d_ago - val_14d_ago)
 
-    # Use solved delta if available; fallback to actual submissions
-    this_week_metric = this_week_solved if this_week_solved > 0 else this_week_subs
-    last_week_metric = last_week_solved if last_week_solved > 0 else last_week_subs
+    this_week_subs = sum(cal_dict.get((today_ist - datetime.timedelta(days=i)).strftime("%Y-%m-%d"), 0) for i in range(7))
+    last_week_subs = sum(cal_dict.get((today_ist - datetime.timedelta(days=7 + i)).strftime("%Y-%m-%d"), 0) for i in range(7))
 
-    diff = this_week_metric - last_week_metric
-    if last_week_metric == 0:
-        percent = 100.0 if this_week_metric > 0 else 0.0
+    diff = this_week_solved - last_week_solved
+    if last_week_solved == 0:
+        percent = 100.0 if this_week_solved > 0 else 0.0
     else:
-        percent = round((diff / last_week_metric) * 100, 1)
+        percent = round((diff / last_week_solved) * 100, 1)
 
     week_comparison = {
-        "thisWeek": this_week_metric,
-        "lastWeek": last_week_metric,
+        "thisWeek": this_week_solved,
+        "lastWeek": last_week_solved,
         "diff": diff,
-        "percent": percent
+        "percent": percent,
+        "thisWeekSubmissions": this_week_subs,
+        "lastWeekSubmissions": last_week_subs,
+        "windowStart": (today_ist - datetime.timedelta(days=6)).strftime("%Y-%m-%d"),
+        "windowEnd": today_ist.strftime("%Y-%m-%d"),
+    }
+
+    # 7. Validation & freshness metadata for staff clarity
+    now_utc = datetime.datetime.now(UTC_TZ)
+    last_synced_dt = getattr(profile_stats, "last_successful_sync", None) or getattr(profile_stats, "last_verified_at", None)
+    contest_verified_dt = getattr(profile_stats, "contest_last_verified_at", None)
+    if last_synced_dt and not last_synced_dt.tzinfo:
+        last_synced_dt = last_synced_dt.replace(tzinfo=UTC_TZ)
+    if contest_verified_dt and not contest_verified_dt.tzinfo:
+        contest_verified_dt = contest_verified_dt.replace(tzinfo=UTC_TZ)
+
+    is_stale = True
+    if last_synced_dt:
+        is_stale = (now_utc - last_synced_dt).total_seconds() > 24 * 3600
+
+    # Also mark contest data stale if contest verification lags >7 days behind last sync
+    contest_stale = False
+    if contest_verified_dt is None and rated_events:
+        contest_stale = True
+    elif contest_verified_dt and last_synced_dt and (last_synced_dt - contest_verified_dt).total_seconds() > 7 * 24 * 3600:
+        contest_stale = True
+
+    active_days_total = (getattr(act_row, "total_active_days", None) or getattr(profile_stats, "active_days", None) or len(active_dates_sorted))
+    max_streak = (getattr(act_row, "longest_streak", None) or getattr(profile_stats, "max_streak", None) or 0)
+    current_streak = getattr(act_row, "current_streak", None) or 0
+
+    sync_status_val = getattr(profile_stats, "sync_status", None) or "unknown"
+    val_status = getattr(profile_stats, "validation_status", None) or "unknown"
+    if not student.username:
+        val_status = "pending_username"
+
+    validation = {
+        "status": val_status,
+        "sync_status": sync_status_val,
+        "is_verified": (val_status == "verified" and sync_status_val == "success"),
+        "is_stale": is_stale,
+        "contest_stale": contest_stale,
+        "username": student.username,
+        "last_synced_at": last_synced_dt.isoformat() if last_synced_dt else None,
+        "contest_last_verified_at": contest_verified_dt.isoformat() if contest_verified_dt else None,
+        "last_active_date": last_active_date,
+        "days_since_last_active": days_since_last_active,
+        "diff_sum_valid": diff_sum_valid,
+        "refresh_error": refresh_error,
+        "period_start": start_str,
+        "period_end": end_str,
+        "rating_scope": rating_scope,
+        "contest_scope": contest_scope,
+        "solved_in_period": solved_in_period,
+        "easy_in_period": easy_in_period,
+        "medium_in_period": medium_in_period,
+        "hard_in_period": hard_in_period,
+        "submissions_in_period": submissions_in_period,
+        "active_days_in_period": active_days_in_period,
+        "data_sources": {
+            "has_calendar": bool(cal_dict),
+            "calendar_days": len(cal_dict),
+            "snapshot_count": len(clean_snapshots),
+            "contest_count": len(contest_events),
+        }
     }
 
     return {
         "trend_data": trend_data,
+        "rating_trend": rating_trend,
         "activity_data": activity_data,
         "contest_data": contest_data,
         "week_comparison": week_comparison,
+        "validation": validation,
         "current_stats": {
             "total_solved": current_solved,
             "easy": current_easy,
             "medium": current_medium,
             "hard": current_hard,
             "rating": current_rating,
-            "total_submissions": total_submissions,
-            "acceptance_rate": acceptance_rate
+            "contest_global_ranking": getattr(profile_stats, "contest_global_ranking", None),
+            "public_profile_ranking": getattr(profile_stats, "public_profile_ranking", None),
+            "active_days": active_days_total,
+            "max_streak": max_streak,
+            "current_streak": current_streak,
+            "calendar_submissions_1y": cal_total_subs,
+            "total_submissions": cal_total_subs,
+            "acceptance_rate": min(100.0, round((current_solved / cal_total_subs) * 100, 1)) if cal_total_subs > current_solved else None,
         }
     }
 

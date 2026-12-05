@@ -129,17 +129,6 @@ interface PremiumSelectOption {
   icon?: React.ReactNode;
 }
 
-const BLOOD_GROUP_OPTIONS: PremiumSelectOption[] = [
-  { value: 'A+', label: 'A+ (Positive)', badge: 'Positive', badgeColor: 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200 dark:border-rose-900' },
-  { value: 'A-', label: 'A- (Negative)', badge: 'Negative', badgeColor: 'bg-slate-100 text-slate-700 dark:bg-navy-800 dark:text-slate-300' },
-  { value: 'B+', label: 'B+ (Positive)', badge: 'Positive', badgeColor: 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200 dark:border-rose-900' },
-  { value: 'B-', label: 'B- (Negative)', badge: 'Negative', badgeColor: 'bg-slate-100 text-slate-700 dark:bg-navy-800 dark:text-slate-300' },
-  { value: 'O+', label: 'O+ (Positive)', badge: 'Universal Donor', badgeColor: 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-900' },
-  { value: 'O-', label: 'O- (Negative)', badge: 'Universal Donor', badgeColor: 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-900' },
-  { value: 'AB+', label: 'AB+ (Positive)', badge: 'Universal Recipient', badgeColor: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-900' },
-  { value: 'AB-', label: 'AB- (Negative)', badge: 'Rare Negative', badgeColor: 'bg-slate-100 text-slate-700 dark:bg-navy-800 dark:text-slate-300' }
-];
-
 const CONSULTATION_MODE_OPTIONS: PremiumSelectOption[] = [
   { value: 'Pre-booked Appointment', label: 'Pre-booked Appointment' },
   { value: 'Hybrid (In-person & Virtual GMeet)', label: 'Hybrid (In-person & Virtual GMeet)', badge: 'Hybrid / Virtual', badgeColor: 'bg-purple-50 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300 border border-purple-200 dark:border-purple-800' }
@@ -4809,1053 +4798,786 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                 {/* TAB 1: PERSONAL & ACADEMIC PROFILE — Native Mobile App & Desktop Bento UI */}
                 {/* ========================================================================= */}
                 {effectiveTab === 'profile' && (
-                  <div className="space-y-4 sm:space-y-6 animate-fade-in">
-                    {/* Mobile-Native Filter Chips (Swiggy / Meesho / iOS Style) */}
-                    <div className="relative">
-                      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-1 px-0.5 scroll-smooth">
-                        {[
-                          { id: 'all', label: 'All Sections', icon: Sliders },
-                          { id: 'contact', label: 'Contact & Info', icon: User },
-                          { id: 'academic', label: 'Academic & Bio', icon: GraduationCap },
-                          { id: 'institutional', label: 'Institutional', icon: Building2 },
-                          { id: 'links', label: 'Links & Skills', icon: Globe },
-                        ].map(item => {
-                          const isActive = profileSubSection === item.id;
-                          const Icon = item.icon;
-                          return (
-                            <button
-                              key={item.id}
-                              type="button"
-                              onClick={() => {
-                                setProfileSubSection(item.id as any);
-                                if (item.id === 'contact') setExpandedCards(prev => ({ ...prev, photo: true, contact: true }));
-                                else if (item.id === 'academic') setExpandedCards(prev => ({ ...prev, academic: true }));
-                                else if (item.id === 'institutional') setExpandedCards(prev => ({ ...prev, institutional: true }));
-                                else if (item.id === 'links') setExpandedCards(prev => ({ ...prev, links: true, languages: true }));
-                              }}
-                              className={`shrink-0 flex items-center gap-2 px-3.5 py-2.5 rounded-xl sm:rounded-2xl text-xs font-bold transition-all cursor-pointer select-none group border ${isActive
-                                ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 border-slate-900 dark:border-white shadow-md shadow-slate-900/10 dark:shadow-white/5 ring-2 ring-brand-500/25 scale-[1.02]'
-                                : 'bg-white/95 dark:bg-navy-900/90 text-slate-700 dark:text-slate-300 border-slate-200/90 dark:border-navy-800 hover:border-slate-300 dark:hover:border-navy-700 hover:bg-slate-50 dark:hover:bg-navy-800/80 shadow-2xs'
-                                }`}
-                            >
-                              <div className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 transition-colors ${isActive
-                                ? 'bg-white/20 dark:bg-slate-900/20 text-white dark:text-slate-900'
-                                : 'bg-slate-100 dark:bg-navy-800 text-slate-600 dark:text-slate-300 group-hover:text-brand-600 dark:group-hover:text-brand-400'
-                                }`}>
-                                <Icon className="w-3.5 h-3.5" />
-                              </div>
-                              <span className="tracking-tight whitespace-nowrap">{item.label}</span>
-                              {isActive && (
-                                <span className="w-1.5 h-1.5 rounded-full bg-brand-400 dark:bg-brand-600 animate-pulse ml-0.5" />
-                              )}
-                            </button>
-                          );
-                        })}
-                      </div>
+                  <div className="space-y-5 animate-fade-in">
+                    {/* Clean Minimal Segmented Section Filter */}
+                    <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 px-0.5 scroll-smooth">
+                      {[
+                        { id: 'all', label: 'All' },
+                        { id: 'contact', label: 'Identity & Contact' },
+                        { id: 'academic', label: 'Academic & Bio' },
+                        { id: 'institutional', label: 'Institutional' },
+                        { id: 'links', label: 'Links & Languages' },
+                      ].map(item => {
+                        const isActive = profileSubSection === item.id;
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => {
+                              setProfileSubSection(item.id as any);
+                              if (item.id === 'contact') setExpandedCards(prev => ({ ...prev, photo: true, contact: true }));
+                              else if (item.id === 'academic') setExpandedCards(prev => ({ ...prev, academic: true }));
+                              else if (item.id === 'institutional') setExpandedCards(prev => ({ ...prev, institutional: true }));
+                              else if (item.id === 'links') setExpandedCards(prev => ({ ...prev, links: true, languages: true }));
+                            }}
+                            className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer select-none border ${isActive
+                              ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 border-slate-900 dark:border-white shadow-sm'
+                              : 'bg-white/90 dark:bg-navy-900/90 text-slate-600 dark:text-slate-300 border-slate-200/80 dark:border-navy-800 hover:bg-slate-100/80 dark:hover:bg-navy-800'
+                              }`}
+                          >
+                            {item.label}
+                          </button>
+                        );
+                      })}
                     </div>
 
-                    <div className="space-y-4 sm:space-y-5">
-                      {/* 0. Mobile-Native Hero Identity Card */}
-                      <div className="p-4 sm:p-5 rounded-2xl sm:rounded-3xl bg-white dark:bg-navy-900 border border-slate-200/90 dark:border-navy-800 shadow-xs text-slate-900 dark:text-white transition-all space-y-3.5">
-                        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                    {/* 1. Unified Hero Identity & Photo Studio Card */}
+                    <div className="rounded-3xl bg-white dark:bg-navy-900 border border-slate-200/80 dark:border-navy-800 shadow-sm overflow-hidden">
+                      {/* Subtle Top Cover Strip */}
+                      <div className="h-14 sm:h-16 bg-gradient-to-r from-[#0e172a] via-[#172554] to-[#312e81] relative">
+                        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(129,140,248,0.28),transparent_60%)]" />
+                        <div className="absolute top-3 right-3.5 flex items-center gap-1.5">
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-200 border border-emerald-400/30 backdrop-blur-xs">
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                            <span>Active Record</span>
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="px-4 pt-3 pb-4 sm:px-6 sm:pt-3.5 sm:pb-5">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                           <div className="flex items-center gap-3.5 min-w-0">
-                            {/* Avatar with Quick Tap */}
+                            {/* Avatar with Tap-to-Zoom or Upload */}
                             <div
-                              className="relative group cursor-pointer shrink-0"
+                              className="relative z-10 -mt-9 sm:-mt-11 group cursor-pointer shrink-0"
                               onClick={() => {
-                                setExpandedCards(prev => ({ ...prev, photo: true }));
-                                if (fileInputRef.current) fileInputRef.current.click();
+                                if (profilePhoto) setShowPhotoZoom(true);
+                                else if (fileInputRef.current) fileInputRef.current.click();
                               }}
-                              title="Click to change photo"
+                              title={profilePhoto ? 'Click to preview photo' : 'Click to upload photo'}
                             >
-                              <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl p-0.5 bg-gradient-to-tr from-brand-600 to-brand-700 shadow-sm overflow-hidden">
-                                <div className="w-full h-full rounded-[14px] bg-slate-100 dark:bg-navy-950 overflow-hidden flex items-center justify-center">
+                              <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white dark:bg-navy-900 p-1 shadow-lg border border-slate-200/90 dark:border-navy-700 overflow-hidden">
+                                <div className="w-full h-full rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-600 text-white overflow-hidden flex items-center justify-center">
                                   {profilePhoto ? (
                                     <img src={profilePhoto} alt="Profile" className="w-full h-full object-cover" />
                                   ) : (
-                                    <User className="w-7 h-7 sm:w-8 sm:h-8 text-slate-600 dark:text-slate-300" />
+                                    <span className="text-2xl font-black">
+                                      {(fullName || user?.username || 'N').charAt(0).toUpperCase()}
+                                    </span>
                                   )}
                                 </div>
                               </div>
-                              <div className="absolute -bottom-1 -right-1 w-5 h-5 rounded-lg bg-brand-600 text-white border-2 border-white dark:border-navy-900 flex items-center justify-center shadow-xs">
-                                <Camera className="w-2.5 h-2.5" />
-                              </div>
+                              <label
+                                onClick={(e) => e.stopPropagation()}
+                                className="absolute -bottom-1 -right-1 w-7 h-7 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 border-2 border-white dark:border-navy-900 flex items-center justify-center shadow-md cursor-pointer hover:scale-105 active:scale-95 transition-transform"
+                                title="Change photo"
+                              >
+                                <Camera className="w-3.5 h-3.5" />
+                                <input ref={fileInputRef} type="file" className="hidden" accept="image/png, image/jpeg, image/webp" onChange={handlePhotoUpload} />
+                              </label>
                             </div>
 
-                            <div className="min-w-0 space-y-0.5">
-                              <div className="flex items-center gap-2 flex-wrap">
-                                <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white tracking-tight truncate">
-                                  {fullName || user?.username || 'Staff Member'}
-                                </h2>
-                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">
-                                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                                  <span>Active Record</span>
-                                </span>
-                              </div>
-
-                              <div className="text-xs font-medium text-slate-600 dark:text-slate-300 flex items-center gap-1.5 flex-wrap">
-                                <span className="text-brand-600 dark:text-brand-400 font-bold">{designation || 'Director & Chief Administrator'}</span>
-                                {institutionalId && (
-                                  <>
-                                    <span className="text-slate-300 dark:text-slate-600">&bull;</span>
-                                    <span className="font-mono text-slate-600 dark:text-slate-300 text-[11px] font-bold">{institutionalId}</span>
-                                  </>
-                                )}
-                              </div>
-
-                              {/* Quick Metric Pills */}
-                              <div className="flex items-center gap-2 pt-1 flex-wrap text-[11px]">
-                                {bloodGroup && (
-                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-900/40 font-bold">
-                                    <Activity className="w-3 h-3 text-rose-500" />
-                                    <span>{bloodGroup}</span>
-                                  </span>
-                                )}
-                                {officeLocation && (
-                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 dark:bg-navy-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-navy-700 font-bold">
-                                    <MapPin className="w-3 h-3 text-slate-500" />
-                                    <span>{officeLocation}</span>
-                                  </span>
-                                )}
-                                {phoneNumber && (
-                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 dark:bg-navy-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-navy-700 font-bold font-mono">
-                                    <Phone className="w-3 h-3 text-emerald-500" />
-                                    <span>{phoneNumber}</span>
-                                  </span>
-                                )}
-                              </div>
+                            <div className="min-w-0">
+                              <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white tracking-tight truncate">
+                                {fullName || user?.username || 'Staff Member'}
+                              </h2>
+                              <p className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 truncate mt-0.5">
+                                {designation || 'Director & Chief Administrator'}
+                                {institutionalId ? <span className="text-slate-400 dark:text-slate-500 font-mono"> • {institutionalId}</span> : null}
+                              </p>
                             </div>
                           </div>
 
-                          {/* Right Action: Change Photo Button */}
-                          <div className="flex items-center gap-2 self-stretch sm:self-auto justify-end">
+                          {/* Compact Inline Photo Controls */}
+                          <div className="flex items-center gap-1.5 flex-wrap">
                             <button
                               type="button"
-                              onClick={() => {
-                                setExpandedCards(prev => ({ ...prev, photo: !prev.photo }));
-                              }}
-                              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-navy-800 dark:hover:bg-navy-700 active:scale-95 text-xs font-bold text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-navy-700 transition-all shadow-xs cursor-pointer"
+                              onClick={() => fileInputRef.current?.click()}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-navy-800 dark:hover:bg-navy-700 text-slate-800 dark:text-slate-100 text-[11px] font-bold transition-colors cursor-pointer"
                             >
-                              <Palette className="w-3.5 h-3.5 text-brand-500" />
-                              <span>Customize Avatar</span>
+                              <Camera className="w-3.5 h-3.5 text-indigo-500" />
+                              <span>{profilePhoto ? 'Change Photo' : 'Upload Photo'}</span>
                             </button>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* 1. Photo & Avatar Customizer */}
-                      {(profileSubSection === 'all' || profileSubSection === 'contact') && (
-                        <div className="bg-white/95 dark:bg-navy-900 rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-slate-200/90 dark:border-navy-800 shadow-sm hover:shadow-md transition-shadow space-y-4 sm:space-y-5">
-                          <div
-                            onClick={() => toggleCard('photo')}
-                            className="flex items-center justify-between border-b border-slate-100 dark:border-navy-800 pb-3 cursor-pointer select-none"
-                          >
-                            <h3 className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
-                              <Camera className="w-4 h-4 text-brand-600 dark:text-brand-400 shrink-0" />
-                              <span>Profile Picture &amp; Avatar</span>
-                            </h3>
-                            <div className="flex items-center gap-2 shrink-0">
-                              <span className="text-[10px] sm:text-xs font-black text-brand-700 dark:text-brand-300 bg-brand-50 dark:bg-brand-950/60 px-2.5 py-0.5 rounded-full border border-brand-200 dark:border-brand-800/60 whitespace-nowrap inline-flex items-center justify-center">
-                                Self Editable
-                              </span>
-                              <ChevronDown className={`w-4 h-4 text-slate-400 shrink-0 transition-transform duration-200 ${expandedCards.photo ? 'rotate-180 text-brand-600' : ''}`} />
-                            </div>
-                          </div>
-
-                          {/* Collapsed summary preview (Amazon / Meesho style) */}
-                          {!expandedCards.photo && (
-                            <div
-                              onClick={() => toggleCard('photo')}
-                              className="flex items-center justify-between pt-1 cursor-pointer group select-none"
+                            <button
+                              type="button"
+                              onClick={() => setShowPresetAvatarPicker(!showPresetAvatarPicker)}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-navy-800 dark:hover:bg-navy-700 text-slate-800 dark:text-slate-100 text-[11px] font-bold transition-colors cursor-pointer"
                             >
-                              <div className="flex items-center gap-2.5 text-xs font-bold text-slate-700 dark:text-slate-300">
-                                <div className="w-8 h-8 rounded-xl overflow-hidden bg-slate-100 dark:bg-navy-800 flex items-center justify-center shrink-0 border border-slate-200 dark:border-navy-700 shadow-2xs">
-                                  {profilePhoto ? <img src={profilePhoto} className="w-full h-full object-cover" /> : <User className="w-4 h-4 text-slate-500" />}
-                                </div>
-                                <span className="text-[11px] sm:text-xs">
-                                  {profilePhoto ? 'Custom profile photo active' : 'Click to change photo or pick avatar'}
-                                </span>
-                              </div>
-                              <span className="text-brand-600 dark:text-brand-400 font-black text-[11px] group-hover:underline flex items-center gap-1">
-                                <span>Change</span>
-                                <ChevronRight className="w-3 h-3" />
-                              </span>
-                            </div>
-                          )}
-
-                          {expandedCards.photo && (
-                            <div className="space-y-4 animate-fade-in">
-                              <div className="p-3.5 sm:p-4 rounded-xl sm:rounded-2xl bg-slate-50/80 dark:bg-navy-950/80 border border-slate-200/80 dark:border-navy-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3.5 sm:gap-4">
-                                <div className="flex items-center gap-3 sm:gap-4 min-w-0">
-                                  <div
-                                    className={`w-14 h-14 sm:w-16 sm:h-16 rounded-2xl overflow-hidden bg-white dark:bg-navy-900 border-2 border-slate-300 dark:border-navy-700 flex items-center justify-center shrink-0 shadow-xs ${profilePhoto ? 'cursor-zoom-in' : ''}`}
-                                    onClick={() => { if (profilePhoto) setShowPhotoZoom(true); }}
-                                  >
-                                    {profilePhoto ? (
-                                      <img src={profilePhoto} alt="Preview" className="w-full h-full object-contain p-0.5 bg-white dark:bg-navy-900" />
-                                    ) : (
-                                      <User className="w-7 h-7 sm:w-8 sm:h-8 text-slate-600 dark:text-slate-300" />
-                                    )}
-                                  </div>
-                                  <div className="min-w-0">
-                                    <h4 className="text-xs font-black text-slate-900 dark:text-white truncate">Profile Photo or Preset Avatar</h4>
-                                    <p className="text-[11px] font-bold text-slate-600 dark:text-slate-300">PNG, JPG, WEBP up to 5 MB or pick icon</p>
-                                  </div>
-                                </div>
-
-                                <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
-                                  <label className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 active:scale-95 text-white text-xs font-black transition-all shadow-sm cursor-pointer">
-                                    <Camera className="w-3.5 h-3.5 shrink-0" />
-                                    <span>{profilePhoto ? 'Change' : 'Upload'}</span>
-                                    <input ref={fileInputRef} type="file" className="hidden" accept="image/png, image/jpeg, image/webp" onChange={handlePhotoUpload} />
-                                  </label>
-
-                                  <button
-                                    type="button"
-                                    onClick={() => setShowPresetAvatarPicker(!showPresetAvatarPicker)}
-                                    className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-200/80 hover:bg-slate-300 active:scale-95 dark:bg-navy-800 dark:hover:bg-navy-700 text-slate-900 dark:text-slate-100 text-xs font-black transition-all border border-slate-300 dark:border-navy-700 cursor-pointer"
-                                  >
-                                    <Palette className="w-3.5 h-3.5 text-brand-500 shrink-0" />
-                                    <span>Preset</span>
-                                  </button>
-
-                                  {profilePhoto && (
-                                    <button
-                                      type="button"
-                                      onClick={() => setProfilePhoto(null)}
-                                      className="p-2.5 rounded-xl bg-rose-100 text-rose-700 hover:bg-rose-200 active:scale-95 dark:bg-rose-500/20 dark:text-rose-300 transition-colors border border-rose-300 dark:border-rose-500/30 cursor-pointer shrink-0"
-                                      title="Remove Photo"
-                                    >
-                                      <Trash2 className="w-4 h-4" />
-                                    </button>
-                                  )}
-                                </div>
-                              </div>
-
-                              {/* Preset Avatar Picker Grid */}
-                              {showPresetAvatarPicker && (
-                                <div className="p-3.5 sm:p-4 rounded-xl sm:rounded-2xl bg-indigo-50/70 dark:bg-navy-950/90 border border-indigo-200 dark:border-navy-700 space-y-3 animate-fade-in">
-                                  <div className="flex items-center justify-between">
-                                    <span className="text-xs font-black text-indigo-950 dark:text-indigo-200">Choose a Professional Avatar Icon:</span>
-                                    <button
-                                      type="button"
-                                      onClick={() => setShowPresetAvatarPicker(false)}
-                                      className="text-xs text-slate-600 hover:text-slate-900 dark:text-slate-300 cursor-pointer p-1"
-                                    >
-                                      <X className="w-4 h-4" />
-                                    </button>
-                                  </div>
-                                  <div className="grid grid-cols-4 sm:grid-cols-8 gap-2">
-                                    {PRESET_AVATARS.map((av) => {
-                                      const IconComponent = av.icon;
-                                      return (
-                                        <button
-                                          key={av.id}
-                                          type="button"
-                                          onClick={() => handleSelectPresetAvatar(av)}
-                                          className="flex flex-col items-center justify-center p-2 rounded-xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-800 hover:border-brand-500 hover:scale-105 active:scale-95 transition-all shadow-2xs cursor-pointer group"
-                                          title={av.label}
-                                        >
-                                          <div className="w-8 h-8 rounded-lg bg-indigo-100 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-300 flex items-center justify-center group-hover:bg-brand-600 group-hover:text-white transition-colors">
-                                            <IconComponent className="w-4 h-4" />
-                                          </div>
-                                          <span className="text-[9px] font-bold text-slate-600 dark:text-slate-400 mt-1 truncate max-w-full">{av.label}</span>
-                                        </button>
-                                      );
-                                    })}
-                                  </div>
-                                </div>
-                              )}
-                            </div>
-                          )}
+                              <Palette className="w-3.5 h-3.5 text-violet-500" />
+                              <span>Avatars</span>
+                            </button>
+                            {profilePhoto && (
+                              <button
+                                type="button"
+                                onClick={() => setProfilePhoto(null)}
+                                className="p-1.5 rounded-xl text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+                                title="Remove Photo"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                          </div>
                         </div>
-                      )}
 
-                      {/* 2. Personal & Contact Information Card — Mobile Input Rows */}
-                      {(profileSubSection === 'all' || profileSubSection === 'contact') && (
-                        <div className="bg-white/95 dark:bg-navy-900 rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-slate-200/90 dark:border-navy-800 shadow-sm hover:shadow-md transition-shadow space-y-4 sm:space-y-5">
+                        {/* Quick Info Strip */}
+                        {(bloodGroup || officeLocation || phoneNumber) && (
+                          <div className="flex items-center gap-2 pt-3 mt-3 border-t border-slate-100 dark:border-navy-800/80 flex-wrap text-[11px] text-slate-600 dark:text-slate-300 font-semibold">
+                            {phoneNumber && (
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-50 dark:bg-navy-950 border border-slate-200/70 dark:border-navy-800 font-mono">
+                                <Phone className="w-3 h-3 text-emerald-500" />
+                                <span>{phoneNumber}</span>
+                              </span>
+                            )}
+                            {officeLocation && (
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-50 dark:bg-navy-950 border border-slate-200/70 dark:border-navy-800">
+                                <MapPin className="w-3 h-3 text-sky-500" />
+                                <span>{officeLocation}</span>
+                              </span>
+                            )}
+                            {bloodGroup && (
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-50/70 dark:bg-rose-950/30 text-rose-700 dark:text-rose-300 border border-rose-200/70 dark:border-rose-900/50">
+                                <Activity className="w-3 h-3 text-rose-500" />
+                                <span>{bloodGroup}</span>
+                              </span>
+                            )}
+                          </div>
+                        )}
+
+                        {/* Inline Preset Avatar Picker Drawer */}
+                        {showPresetAvatarPicker && (
+                          <div className="mt-3.5 p-3.5 rounded-2xl bg-slate-50 dark:bg-navy-950 border border-slate-200/80 dark:border-navy-800 space-y-2.5 animate-fade-in">
+                            <div className="flex items-center justify-between">
+                              <span className="text-[11px] font-bold text-slate-700 dark:text-slate-200">Select Preset Avatar</span>
+                              <button
+                                type="button"
+                                onClick={() => setShowPresetAvatarPicker(false)}
+                                className="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer p-0.5"
+                              >
+                                <X className="w-4 h-4" />
+                              </button>
+                            </div>
+                            <div className="grid grid-cols-4 sm:grid-cols-8 gap-2">
+                              {PRESET_AVATARS.map((av) => {
+                                const IconComponent = av.icon;
+                                return (
+                                  <button
+                                    key={av.id}
+                                    type="button"
+                                    onClick={() => handleSelectPresetAvatar(av)}
+                                    className="flex flex-col items-center justify-center p-2 rounded-xl bg-white dark:bg-navy-900 border border-slate-200/80 dark:border-navy-800 hover:border-indigo-500 hover:scale-105 active:scale-95 transition-all cursor-pointer group"
+                                    title={av.label}
+                                  >
+                                    <div className="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-300 flex items-center justify-center group-hover:bg-indigo-600 group-hover:text-white transition-colors">
+                                      <IconComponent className="w-4 h-4" />
+                                    </div>
+                                    <span className="text-[9px] font-bold text-slate-500 dark:text-slate-400 mt-1 truncate max-w-full">{av.label}</span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* 2. Identity & Contact — Clean iOS Inset Grouped List */}
+                    {(profileSubSection === 'all' || profileSubSection === 'contact') && (
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between px-1.5">
+                          <span className="text-[11px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                            Identity &amp; Contact
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => toggleCard('contact')}
+                            className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1 cursor-pointer"
+                          >
+                            <span>{expandedCards.contact ? 'Collapse' : 'Edit'}</span>
+                            <ChevronDown className={`w-3.5 h-3.5 transition-transform ${expandedCards.contact ? 'rotate-180' : ''}`} />
+                          </button>
+                        </div>
+
+                        {!expandedCards.contact ? (
                           <div
                             onClick={() => toggleCard('contact')}
-                            className="flex items-center justify-between border-b border-slate-100 dark:border-navy-800 pb-3 cursor-pointer select-none"
+                            className="bg-white dark:bg-navy-900 rounded-2xl px-4 py-3.5 border border-slate-200/80 dark:border-navy-800 shadow-2xs flex items-center justify-between gap-3 cursor-pointer hover:bg-slate-50/70 dark:hover:bg-navy-800/40 transition-colors"
                           >
-                            <div className="flex items-center gap-2.5">
-                              <div className="w-9 h-9 rounded-xl bg-brand-500/15 text-brand-600 dark:text-brand-400 flex items-center justify-center shrink-0 border border-brand-500/25">
-                                <User className="w-4.5 h-4.5" />
-                              </div>
-                              <div>
-                                <h3 className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider">
-                                  Identity &amp; Contact Information
-                                </h3>
-                                <p className="text-[10px] text-slate-600 dark:text-slate-300 font-bold">Personal details &amp; primary contact record</p>
-                              </div>
+                            <div className="truncate text-xs font-semibold text-slate-600 dark:text-slate-300 flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+                              <span className="font-bold text-slate-900 dark:text-white select-text">{fullName || user?.username || 'Staff Member'}</span>
+                              <button
+                                type="button"
+                                onClick={(e) => handleCopyField(fullName || user?.username || 'Staff Member', 'Name', e)}
+                                className="p-0.5 rounded text-slate-400 hover:text-indigo-600 cursor-pointer"
+                                title="Copy Name"
+                              >
+                                {copiedField === 'Name' ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
+                              </button>
+                              {phoneNumber && <span className="font-mono">• {phoneNumber}</span>}
+                              {officeLocation && <span>• {officeLocation}</span>}
                             </div>
-                            <div className="flex items-center gap-2 shrink-0">
-                              <span className="text-[10px] sm:text-xs font-black text-brand-700 dark:text-brand-300 bg-brand-50 dark:bg-brand-950/60 px-2.5 py-0.5 rounded-full border border-brand-200 dark:border-brand-800/60 whitespace-nowrap inline-flex items-center justify-center">
-                                Self Editable
-                              </span>
-                              <ChevronDown className={`w-4 h-4 text-slate-400 shrink-0 transition-transform duration-200 ${expandedCards.contact ? 'rotate-180 text-brand-600' : ''}`} />
-                            </div>
+                            <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
                           </div>
-
-                          {/* Collapsed summary preview (Amazon / Meesho style) */}
-                          {!expandedCards.contact && (
-                            <div
-                              onClick={() => toggleCard('contact')}
-                              className="flex items-center justify-between pt-1 cursor-pointer group"
-                            >
-                              <div className="truncate text-xs font-bold text-slate-700 dark:text-slate-300 max-w-[78%] flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
-                                <span className="text-slate-900 dark:text-white font-black select-text">{fullName || user?.username || 'Staff Member'}</span>
-                                <button
-                                  type="button"
-                                  onClick={(e) => handleCopyField(fullName || user?.username || 'Staff Member', 'Name', e)}
-                                  className="p-0.5 rounded text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-all cursor-pointer inline-flex items-center active:scale-95 shrink-0"
-                                  title="Copy Name"
-                                >
-                                  {copiedField === 'Name' ? (
-                                    <Check className="w-3 h-3 text-emerald-500" />
-                                  ) : (
-                                    <Copy className="w-3 h-3" />
-                                  )}
-                                </button>
-                                {phoneNumber && <span className="text-slate-600 dark:text-slate-300 font-mono"> • {phoneNumber}</span>}
-                                {officeLocation && <span className="text-slate-600 dark:text-slate-300"> • {officeLocation}</span>}
-                              </div>
-                              <span className="text-brand-600 dark:text-brand-400 font-black text-[11px] shrink-0 group-hover:underline flex items-center gap-1">
-                                <span>Edit</span>
-                                <ChevronRight className="w-3 h-3" />
-                              </span>
-                            </div>
-                          )}
-
-                          {expandedCards.contact && (
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4 animate-fade-in">
+                        ) : (
+                          <div className="space-y-4 animate-fade-in">
+                            <div className="bg-white dark:bg-navy-900 rounded-2xl border border-slate-200/80 dark:border-navy-800 shadow-xs divide-y divide-slate-100 dark:divide-navy-800/80 overflow-hidden">
                               {/* Full Display Name */}
-                              <div className="p-3.5 sm:p-4 rounded-2xl bg-slate-50/80 dark:bg-navy-950/80 border border-slate-200/90 dark:border-navy-800 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20 transition-all sm:col-span-2 shadow-2xs">
-                                <div className="flex items-center gap-3">
-                                  <div className="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400 flex items-center justify-center shrink-0 border border-blue-500/20 shadow-2xs">
-                                    <User className="w-5 h-5" />
-                                  </div>
-                                  <div className="flex-1 min-w-0">
-                                    <label className="block text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300">
-                                      Full Display Name <span className="text-rose-500">*</span>
-                                    </label>
-                                    <input
-                                      type="text"
-                                      value={fullName}
-                                      onChange={e => setFullName(e.target.value)}
-                                      placeholder="Dr. / Mr. / Ms. Name"
-                                      className="w-full bg-transparent text-sm sm:text-base font-black text-slate-900 dark:text-white placeholder-slate-400 outline-none pt-0.5"
-                                      required
-                                    />
-                                  </div>
+                              <div className="px-4 py-3 sm:px-5 sm:py-3.5 flex items-center gap-3.5 focus-within:bg-blue-50/30 dark:focus-within:bg-blue-950/10 transition-colors">
+                                <div className="w-8 h-8 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
+                                  <User className="w-4 h-4" />
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                  <label className="block text-[10.5px] font-bold text-slate-500 dark:text-slate-400">
+                                    Full Display Name <span className="text-rose-500">*</span>
+                                  </label>
+                                  <input
+                                    type="text"
+                                    value={fullName}
+                                    onChange={e => setFullName(e.target.value)}
+                                    placeholder="Dr. / Mr. / Ms. Name"
+                                    className="w-full bg-transparent text-sm font-bold text-slate-900 dark:text-white placeholder-slate-400 outline-none pt-0.5"
+                                    required
+                                  />
                                 </div>
                               </div>
 
                               {/* Professional Designation / Title */}
-                              <div className="p-3.5 sm:p-4 rounded-2xl bg-slate-50/80 dark:bg-navy-950/80 border border-slate-200/90 dark:border-navy-800 focus-within:border-purple-500 focus-within:ring-2 focus-within:ring-purple-500/20 transition-all sm:col-span-2 shadow-2xs">
-                                <div className="flex items-center gap-3">
-                                  <div className="w-10 h-10 rounded-xl bg-purple-500/10 text-purple-600 dark:bg-purple-500/20 dark:text-purple-400 flex items-center justify-center shrink-0 border border-purple-500/20 shadow-2xs">
-                                    <Briefcase className="w-5 h-5" />
-                                  </div>
-                                  <div className="flex-1 min-w-0">
-                                    <label className="block text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300">
-                                      Professional Designation / Academic Title
-                                    </label>
-                                    <input
-                                      type="text"
-                                      value={designation}
-                                      onChange={e => setDesignation(e.target.value)}
-                                      placeholder="e.g. HOD / Director / Lead Architect"
-                                      className="w-full bg-transparent text-sm sm:text-base font-bold text-slate-900 dark:text-white placeholder-slate-400 outline-none pt-0.5"
-                                    />
-                                  </div>
+                              <div className="px-4 py-3 sm:px-5 sm:py-3.5 flex items-center gap-3.5 focus-within:bg-purple-50/30 dark:focus-within:bg-purple-950/10 transition-colors">
+                                <div className="w-8 h-8 rounded-lg bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
+                                  <Briefcase className="w-4 h-4" />
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                  <label className="block text-[10.5px] font-bold text-slate-500 dark:text-slate-400">
+                                    Professional Designation / Academic Title
+                                  </label>
+                                  <input
+                                    type="text"
+                                    value={designation}
+                                    onChange={e => setDesignation(e.target.value)}
+                                    placeholder="e.g. HOD / Director / Professor"
+                                    className="w-full bg-transparent text-sm font-bold text-slate-900 dark:text-white placeholder-slate-400 outline-none pt-0.5"
+                                  />
                                 </div>
                               </div>
 
                               {/* Mobile / Contact Number */}
-                              <div className="p-3.5 sm:p-4 rounded-2xl bg-slate-50/80 dark:bg-navy-950/80 border border-slate-200/90 dark:border-navy-800 focus-within:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-500/20 transition-all shadow-2xs">
-                                <div className="flex items-center gap-3">
-                                  <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-500/20 shadow-2xs">
-                                    <Phone className="w-5 h-5" />
-                                  </div>
-                                  <div className="flex-1 min-w-0">
-                                    <label className="block text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300">
-                                      Mobile / Contact Number
-                                    </label>
-                                    <input
-                                      type="tel"
-                                      inputMode="tel"
-                                      value={phoneNumber}
-                                      onChange={e => setPhoneNumber(e.target.value)}
-                                      placeholder="+91 9876543210"
-                                      className="w-full bg-transparent text-sm sm:text-base font-mono font-bold text-slate-900 dark:text-white placeholder-slate-400 outline-none pt-0.5"
-                                    />
-                                  </div>
+                              <div className="px-4 py-3 sm:px-5 sm:py-3.5 flex items-center gap-3.5 focus-within:bg-emerald-50/30 dark:focus-within:bg-emerald-950/10 transition-colors">
+                                <div className="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                                  <Phone className="w-4 h-4" />
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                  <label className="block text-[10.5px] font-bold text-slate-500 dark:text-slate-400">
+                                    Mobile / Contact Number
+                                  </label>
+                                  <input
+                                    type="tel"
+                                    inputMode="tel"
+                                    value={phoneNumber}
+                                    onChange={e => setPhoneNumber(e.target.value)}
+                                    placeholder="+91 9876543210"
+                                    className="w-full bg-transparent text-sm font-mono font-bold text-slate-900 dark:text-white placeholder-slate-400 outline-none pt-0.5"
+                                  />
                                 </div>
                               </div>
 
                               {/* Date of Birth */}
-                              <div className="p-3.5 sm:p-4 rounded-2xl bg-slate-50/80 dark:bg-navy-950/80 border border-slate-200/90 dark:border-navy-800 focus-within:border-amber-500 focus-within:ring-2 focus-within:ring-amber-500/20 transition-all shadow-2xs">
-                                <div className="flex items-center gap-3">
-                                  <div className="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-600 dark:bg-amber-500/20 dark:text-amber-400 flex items-center justify-center shrink-0 border border-amber-500/20 shadow-2xs">
-                                    <Calendar className="w-5 h-5" />
-                                  </div>
-                                  <div className="flex-1 min-w-0">
-                                    <div className="flex items-center justify-between">
-                                      <label className="block text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300">
-                                        Date of Birth
-                                      </label>
-                                      <span className="text-[10px] text-amber-600 dark:text-amber-400 font-bold font-mono bg-amber-50 dark:bg-amber-950/60 px-1.5 py-0.2 rounded border border-amber-200 dark:border-amber-800/80">
-                                        DD/MM/YYYY
-                                      </span>
-                                    </div>
-                                    <div className="relative flex items-center gap-2 pt-0.5">
+                              <div className="px-4 py-3 sm:px-5 sm:py-3.5 flex items-center gap-3.5 focus-within:bg-amber-50/30 dark:focus-within:bg-amber-950/10 transition-colors">
+                                <div className="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                                  <Calendar className="w-4 h-4" />
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                  <label className="block text-[10.5px] font-bold text-slate-500 dark:text-slate-400">
+                                    Date of Birth
+                                  </label>
+                                  <div className="flex items-center gap-2 pt-0.5">
+                                    <input
+                                      type="text"
+                                      inputMode="numeric"
+                                      value={dateOfBirth}
+                                      onChange={e => {
+                                        let val = e.target.value.replace(/\D/g, '');
+                                        if (val.length >= 3 && val.length <= 4) val = val.slice(0, 2) + '/' + val.slice(2);
+                                        else if (val.length >= 5) val = val.slice(0, 2) + '/' + val.slice(2, 4) + '/' + val.slice(4, 8);
+                                        setDateOfBirth(val);
+                                      }}
+                                      placeholder="DD/MM/YYYY"
+                                      maxLength={10}
+                                      className="w-full bg-transparent text-sm font-mono font-bold text-slate-900 dark:text-white placeholder-slate-400 outline-none"
+                                    />
+                                    <div className="relative flex items-center shrink-0">
                                       <input
-                                        type="text"
-                                        inputMode="numeric"
-                                        value={dateOfBirth}
+                                        type="date"
+                                        id="acc-settings-dob-picker"
+                                        className="opacity-0 absolute w-7 h-7 cursor-pointer right-0"
                                         onChange={e => {
-                                          let val = e.target.value.replace(/\D/g, '');
-                                          if (val.length >= 3 && val.length <= 4) val = val.slice(0, 2) + '/' + val.slice(2);
-                                          else if (val.length >= 5) val = val.slice(0, 2) + '/' + val.slice(2, 4) + '/' + val.slice(4, 8);
-                                          setDateOfBirth(val);
-                                        }}
-                                        placeholder="DD/MM/YYYY (e.g. 15/08/1990)"
-                                        maxLength={10}
-                                        className="w-full bg-transparent text-sm sm:text-base font-mono font-bold text-slate-900 dark:text-white placeholder-slate-400 outline-none"
-                                      />
-                                      <div className="relative flex items-center">
-                                        <input
-                                          type="date"
-                                          id="acc-settings-dob-picker"
-                                          className="opacity-0 absolute w-7 h-7 cursor-pointer right-0"
-                                          onChange={e => {
-                                            if (e.target.value) {
-                                              const parts = e.target.value.split('-');
-                                              if (parts.length === 3) {
-                                                setDateOfBirth(`${parts[2]}/${parts[1]}/${parts[0]}`);
-                                              }
+                                          if (e.target.value) {
+                                            const parts = e.target.value.split('-');
+                                            if (parts.length === 3) {
+                                              setDateOfBirth(`${parts[2]}/${parts[1]}/${parts[0]}`);
                                             }
-                                          }}
-                                        />
-                                        <label
-                                          htmlFor="acc-settings-dob-picker"
-                                          className="p-1.5 rounded-lg bg-amber-100/80 dark:bg-amber-950/80 text-amber-700 dark:text-amber-300 hover:bg-amber-200 cursor-pointer transition-colors shadow-2xs"
-                                          title="Pick from calendar"
-                                        >
-                                          <Calendar className="w-4 h-4" />
-                                        </label>
-                                      </div>
+                                          }
+                                        }}
+                                      />
+                                      <label
+                                        htmlFor="acc-settings-dob-picker"
+                                        className="p-1.5 rounded-lg bg-slate-100 dark:bg-navy-800 text-slate-600 dark:text-slate-300 hover:bg-amber-100 hover:text-amber-700 cursor-pointer transition-colors"
+                                        title="Pick from calendar"
+                                      >
+                                        <Calendar className="w-3.5 h-3.5" />
+                                      </label>
                                     </div>
                                   </div>
                                 </div>
                               </div>
 
-                              {/* Blood Group (Medical Record) — 1-Tap Touch Carousel */}
-                              <div className="p-3.5 sm:p-4 rounded-2xl bg-slate-50/80 dark:bg-navy-950/80 border border-slate-200/90 dark:border-navy-800 space-y-2.5 sm:col-span-2 shadow-2xs">
-                                <div className="flex items-center justify-between flex-wrap gap-2">
+                              {/* Office Cabin / Room Location */}
+                              <div className="px-4 py-3 sm:px-5 sm:py-3.5 flex items-center gap-3.5 focus-within:bg-cyan-50/30 dark:focus-within:bg-cyan-950/10 transition-colors">
+                                <div className="w-8 h-8 rounded-lg bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 flex items-center justify-center shrink-0">
+                                  <MapPin className="w-4 h-4" />
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                  <label className="block text-[10.5px] font-bold text-slate-500 dark:text-slate-400">
+                                    Office Cabin / Room Location
+                                  </label>
+                                  <input
+                                    type="text"
+                                    value={officeLocation}
+                                    onChange={e => setOfficeLocation(e.target.value)}
+                                    placeholder="e.g. CS Block Room 204"
+                                    className="w-full bg-transparent text-sm font-bold text-slate-900 dark:text-white placeholder-slate-400 outline-none pt-0.5"
+                                  />
+                                </div>
+                              </div>
+
+                              {/* Blood Group — Clean 1-Tap Grid */}
+                              <div className="px-4 py-3.5 sm:px-5 space-y-2.5">
+                                <div className="flex items-center justify-between gap-2">
                                   <div className="flex items-center gap-2.5">
-                                    <div className="w-8 h-8 rounded-lg bg-rose-500/10 text-rose-600 dark:bg-rose-500/20 dark:text-rose-400 flex items-center justify-center shrink-0 border border-rose-500/20">
+                                    <div className="w-8 h-8 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
                                       <Activity className="w-4 h-4" />
                                     </div>
-                                    <div>
-                                      <label className="block text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                                        Blood Group (Medical Record)
-                                      </label>
-                                      <span className="text-[10px] text-slate-400 font-bold">1-Tap Mobile Selection:</span>
-                                    </div>
+                                    <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300">Blood Group</span>
                                   </div>
                                   {bloodGroup && (
-                                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300 border border-rose-200 dark:border-rose-900 inline-flex items-center gap-1.5 shadow-2xs">
-                                      <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse" />
-                                      <span>Selected: {bloodGroup}</span>
-                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={() => setBloodGroup('')}
+                                      className="px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300 hover:bg-rose-200 transition-colors cursor-pointer inline-flex items-center gap-1"
+                                      title="Clear selected blood group"
+                                    >
+                                      <span>{bloodGroup}</span>
+                                      <X className="w-2.5 h-2.5" />
+                                    </button>
                                   )}
                                 </div>
 
-                                {/* 1-Tap Quick Touch Pills */}
-                                <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
+                                <div className="grid grid-cols-4 sm:grid-cols-8 gap-1.5">
                                   {['A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-'].map(bg => {
                                     const isSelected = bloodGroup === bg;
                                     return (
                                       <button
                                         key={bg}
                                         type="button"
-                                        onClick={() => setBloodGroup(bg)}
-                                        className={`shrink-0 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 active:scale-95 select-none ${isSelected
-                                          ? 'bg-gradient-to-r from-rose-600 to-red-600 text-white shadow-md shadow-rose-500/30 ring-2 ring-rose-400/50 scale-105'
-                                          : 'bg-white dark:bg-navy-900 text-slate-700 dark:text-slate-200 border border-slate-200/90 dark:border-navy-700 hover:border-rose-300 hover:bg-rose-50/50 dark:hover:bg-rose-950/20 shadow-2xs'
+                                        onClick={() => setBloodGroup(isSelected ? '' : bg)}
+                                        className={`py-2 rounded-xl text-xs font-black transition-all cursor-pointer active:scale-95 select-none border text-center ${isSelected
+                                          ? 'bg-rose-600 text-white border-rose-600 shadow-sm shadow-rose-500/25'
+                                          : 'bg-slate-50 dark:bg-navy-950 text-slate-700 dark:text-slate-300 border-slate-200/80 dark:border-navy-800 hover:border-rose-300'
                                           }`}
                                       >
-                                        <span className={`w-2 h-2 rounded-full ${isSelected ? 'bg-white' : 'bg-rose-500'}`} />
-                                        <span>{bg}</span>
+                                        {bg}
                                       </button>
                                     );
                                   })}
                                 </div>
-
-                                {/* Detailed medical dropdown if desired */}
-                                <div className="pt-1">
-                                  <PremiumSelect
-                                    value={bloodGroup}
-                                    onChange={setBloodGroup}
-                                    options={BLOOD_GROUP_OPTIONS}
-                                    placeholder="Or choose from detailed medical options..."
-                                    heightClass="h-11"
-                                  />
-                                </div>
                               </div>
+                            </div>
 
-                              {/* Office Cabin / Room Location */}
-                              <div className="p-3.5 sm:p-4 rounded-2xl bg-slate-50/80 dark:bg-navy-950/80 border border-slate-200/90 dark:border-navy-800 focus-within:border-cyan-500 focus-within:ring-2 focus-within:ring-cyan-500/20 transition-all sm:col-span-2 shadow-2xs">
-                                <div className="flex items-center gap-3">
-                                  <div className="w-10 h-10 rounded-xl bg-cyan-500/10 text-cyan-600 dark:bg-cyan-500/20 dark:text-cyan-400 flex items-center justify-center shrink-0 border border-cyan-500/20 shadow-2xs">
-                                    <MapPin className="w-5 h-5" />
+                            {/* Emergency SOS Contact — Clean Grouped Sub-Card */}
+                            <div className="space-y-1.5">
+                              <div className="flex items-center justify-between px-1.5">
+                                <span className="text-[11px] font-black uppercase tracking-wider text-rose-600 dark:text-rose-400 flex items-center gap-1.5">
+                                  <ShieldAlert className="w-3.5 h-3.5" />
+                                  <span>Emergency SOS Contact</span>
+                                </span>
+                                <span className="text-[10px] font-bold text-slate-400">Campus Medical Priority</span>
+                              </div>
+                              <div className="bg-white dark:bg-navy-900 rounded-2xl border border-rose-200/70 dark:border-rose-900/40 shadow-xs divide-y divide-slate-100 dark:divide-navy-800/80 overflow-hidden">
+                                <div className="px-4 py-3 sm:px-5 flex items-center gap-3.5">
+                                  <div className="w-8 h-8 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+                                    <Users className="w-4 h-4" />
                                   </div>
                                   <div className="flex-1 min-w-0">
-                                    <label className="block text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300">
-                                      Office Cabin / Room Location
-                                    </label>
+                                    <label className="block text-[10.5px] font-bold text-slate-500 dark:text-slate-400">Contact Person Name</label>
                                     <input
                                       type="text"
-                                      value={officeLocation}
-                                      onChange={e => setOfficeLocation(e.target.value)}
-                                      placeholder="e.g. CS Block Room 204"
-                                      className="w-full bg-transparent text-sm sm:text-base font-bold text-slate-900 dark:text-white placeholder-slate-400 outline-none pt-0.5"
+                                      value={emergencyContactName}
+                                      onChange={e => setEmergencyContactName(e.target.value)}
+                                      placeholder="e.g. Spouse / Parent / Relative"
+                                      className="w-full bg-transparent text-sm font-bold text-slate-900 dark:text-white placeholder-slate-400 outline-none pt-0.5"
+                                    />
+                                  </div>
+                                </div>
+                                <div className="px-4 py-3 sm:px-5 flex items-center gap-3.5">
+                                  <div className="w-8 h-8 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+                                    <Phone className="w-4 h-4" />
+                                  </div>
+                                  <div className="flex-1 min-w-0">
+                                    <label className="block text-[10.5px] font-bold text-slate-500 dark:text-slate-400">Emergency Phone</label>
+                                    <input
+                                      type="tel"
+                                      inputMode="tel"
+                                      value={emergencyContactPhone}
+                                      onChange={e => setEmergencyContactPhone(e.target.value)}
+                                      placeholder="+91 9876543210"
+                                      className="w-full bg-transparent text-sm font-mono font-bold text-slate-900 dark:text-white placeholder-slate-400 outline-none pt-0.5"
                                     />
                                   </div>
                                 </div>
                               </div>
-
-                              {/* Emergency SOS Contact Section */}
-                              <div className="sm:col-span-2 rounded-2xl p-4 bg-gradient-to-br from-rose-50/80 to-amber-50/50 dark:from-rose-950/30 dark:to-navy-950 border border-rose-200/80 dark:border-rose-900/40 space-y-3.5">
-                                <div className="flex items-center justify-between pb-2 border-b border-rose-200/60 dark:border-rose-900/30">
-                                  <div className="flex items-center gap-2">
-                                    <div className="w-8 h-8 rounded-lg bg-rose-500/15 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
-                                      <ShieldAlert className="w-4 h-4" />
-                                    </div>
-                                    <div>
-                                      <h4 className="text-xs font-black text-rose-950 dark:text-rose-200 uppercase tracking-wider">
-                                        Emergency SOS Contact
-                                      </h4>
-                                      <p className="text-[10px] text-rose-700/80 dark:text-rose-400/80 font-bold">
-                                        Campus medical &amp; emergency dispatch priority contact
-                                      </p>
-                                    </div>
-                                  </div>
-                                  <span className="text-[10px] font-black text-rose-600 dark:text-rose-400 bg-rose-100 dark:bg-rose-950 px-2 py-0.5 rounded-full border border-rose-200 dark:border-rose-900">
-                                    Campus SOS
-                                  </span>
-                                </div>
-
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                  {/* Emergency Contact Person */}
-                                  <div className="p-3 rounded-xl bg-white/90 dark:bg-navy-900/90 border border-rose-200/60 dark:border-rose-900/40 focus-within:border-rose-500 focus-within:ring-2 focus-within:ring-rose-500/20 transition-all shadow-2xs">
-                                    <div className="flex items-center gap-2.5">
-                                      <Users className="w-4 h-4 text-rose-500 shrink-0" />
-                                      <div className="flex-1 min-w-0">
-                                        <label className="block text-[9px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300">
-                                          Contact Person Name
-                                        </label>
-                                        <input
-                                          type="text"
-                                          value={emergencyContactName}
-                                          onChange={e => setEmergencyContactName(e.target.value)}
-                                          placeholder="e.g. Spouse / Parent / Relative"
-                                          className="w-full bg-transparent text-xs sm:text-sm font-bold text-slate-900 dark:text-white placeholder-slate-400 outline-none"
-                                        />
-                                      </div>
-                                    </div>
-                                  </div>
-
-                                  {/* Emergency Contact Phone */}
-                                  <div className="p-3 rounded-xl bg-white/90 dark:bg-navy-900/90 border border-rose-200/60 dark:border-rose-900/40 focus-within:border-rose-500 focus-within:ring-2 focus-within:ring-rose-500/20 transition-all shadow-2xs">
-                                    <div className="flex items-center gap-2.5">
-                                      <Phone className="w-4 h-4 text-rose-500 shrink-0" />
-                                      <div className="flex-1 min-w-0">
-                                        <label className="block text-[9px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300">
-                                          Emergency Phone
-                                        </label>
-                                        <input
-                                          type="tel"
-                                          inputMode="tel"
-                                          value={emergencyContactPhone}
-                                          onChange={e => setEmergencyContactPhone(e.target.value)}
-                                          placeholder="+91 9876543210"
-                                          className="w-full bg-transparent text-xs sm:text-sm font-mono font-bold text-slate-900 dark:text-white placeholder-slate-400 outline-none"
-                                        />
-                                      </div>
-                                    </div>
-                                  </div>
-                                </div>
-                              </div>
                             </div>
-                          )}
-                        </div>
-                      )}
+                          </div>
+                        )}
+                      </div>
+                    )}
 
-                      {/* 3. Academic Credentials & Teaching Bio Card */}
-                      {(profileSubSection === 'all' || profileSubSection === 'academic') && (
-                        <div className="bg-white/95 dark:bg-navy-900 rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-slate-200/90 dark:border-navy-800 shadow-sm hover:shadow-md transition-shadow space-y-4 sm:space-y-5">
+                    {/* 3. Academic Background & Mentoring Bio — Clean Grouped List */}
+                    {(profileSubSection === 'all' || profileSubSection === 'academic') && (
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between px-1.5">
+                          <span className="text-[11px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                            Academic &amp; Mentoring Bio
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => toggleCard('academic')}
+                            className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1 cursor-pointer"
+                          >
+                            <span>{expandedCards.academic ? 'Collapse' : 'Edit'}</span>
+                            <ChevronDown className={`w-3.5 h-3.5 transition-transform ${expandedCards.academic ? 'rotate-180' : ''}`} />
+                          </button>
+                        </div>
+
+                        {!expandedCards.academic ? (
                           <div
                             onClick={() => toggleCard('academic')}
-                            className="flex items-center justify-between border-b border-slate-100 dark:border-navy-800 pb-3 cursor-pointer select-none"
+                            className="bg-white dark:bg-navy-900 rounded-2xl px-4 py-3.5 border border-slate-200/80 dark:border-navy-800 shadow-2xs flex items-center justify-between gap-3 cursor-pointer hover:bg-slate-50/70 dark:hover:bg-navy-800/40 transition-colors"
                           >
-                            <div className="flex items-center gap-2.5">
-                              <div className="w-9 h-9 rounded-xl bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 border border-indigo-500/25">
-                                <GraduationCap className="w-4.5 h-4.5" />
+                            <div className="truncate text-xs font-semibold text-slate-600 dark:text-slate-300">
+                              <span className="font-bold text-slate-900 dark:text-white">{highestDegree || 'Degree not specified'}</span>
+                              {specialization && <span> • {specialization}</span>}
+                              {experienceYears && <span> • {experienceYears}</span>}
+                            </div>
+                            <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+                          </div>
+                        ) : (
+                          <div className="bg-white dark:bg-navy-900 rounded-2xl border border-slate-200/80 dark:border-navy-800 shadow-xs divide-y divide-slate-100 dark:divide-navy-800/80 overflow-hidden animate-fade-in">
+                            <div className="px-4 py-3 sm:px-5 sm:py-3.5 flex items-center gap-3.5">
+                              <div className="w-8 h-8 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                                <GraduationCap className="w-4 h-4" />
                               </div>
-                              <div>
-                                <h3 className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider">
-                                  Academic Background &amp; Mentoring Bio
-                                </h3>
-                                <p className="text-[10px] text-slate-600 dark:text-slate-300 font-bold">Degrees, research domains &amp; guidance philosophy</p>
+                              <div className="flex-1 min-w-0">
+                                <label className="block text-[10.5px] font-bold text-slate-500 dark:text-slate-400">Highest Academic Degree &amp; Institution</label>
+                                <input
+                                  type="text"
+                                  value={highestDegree}
+                                  onChange={e => setHighestDegree(e.target.value)}
+                                  placeholder="e.g. M.E. CSE • Anna University"
+                                  className="w-full bg-transparent text-sm font-bold text-slate-900 dark:text-white placeholder-slate-400 outline-none pt-0.5"
+                                />
                               </div>
                             </div>
-                            <div className="flex items-center gap-2 shrink-0">
-                              <span className="text-[10px] sm:text-xs font-black text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/60 px-2.5 py-0.5 rounded-full border border-indigo-200 dark:border-indigo-800/60 whitespace-nowrap inline-flex items-center justify-center">
-                                Curriculum
-                              </span>
-                              <ChevronDown className={`w-4 h-4 text-slate-400 shrink-0 transition-transform duration-200 ${expandedCards.academic ? 'rotate-180 text-brand-600' : ''}`} />
+
+                            <div className="px-4 py-3 sm:px-5 sm:py-3.5 flex items-center gap-3.5">
+                              <div className="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                                <Award className="w-4 h-4" />
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <label className="block text-[10.5px] font-bold text-slate-500 dark:text-slate-400">Specialization &amp; Research Domains</label>
+                                <input
+                                  type="text"
+                                  value={specialization}
+                                  onChange={e => setSpecialization(e.target.value)}
+                                  placeholder="e.g. Algorithms, Cloud, Deep Learning"
+                                  className="w-full bg-transparent text-sm font-bold text-slate-900 dark:text-white placeholder-slate-400 outline-none pt-0.5"
+                                />
+                              </div>
+                            </div>
+
+                            <div className="px-4 py-3 sm:px-5 sm:py-3.5 flex items-center gap-3.5">
+                              <div className="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                                <BookOpen className="w-4 h-4" />
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <label className="block text-[10.5px] font-bold text-slate-500 dark:text-slate-400">Courses &amp; Lab Subjects Handling</label>
+                                <input
+                                  type="text"
+                                  value={coursesTaught}
+                                  onChange={e => setCoursesTaught(e.target.value)}
+                                  placeholder="e.g. CS8451 Algorithms, DS Lab"
+                                  className="w-full bg-transparent text-sm font-bold text-slate-900 dark:text-white placeholder-slate-400 outline-none pt-0.5"
+                                />
+                              </div>
+                            </div>
+
+                            <div className="px-4 py-3.5 sm:px-5 space-y-2">
+                              <div className="flex items-center justify-between flex-wrap gap-2">
+                                <label className="text-[10.5px] font-bold text-slate-500 dark:text-slate-400">Faculty Bio &amp; Mentoring Philosophy</label>
+                                <div className="flex items-center gap-1.5 text-[10px]">
+                                  <span className="text-slate-400 font-semibold">Template:</span>
+                                  <button type="button" onClick={() => insertBioTemplate('mentor')} className="px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300 font-bold hover:bg-indigo-100 cursor-pointer">Mentor</button>
+                                  <button type="button" onClick={() => insertBioTemplate('researcher')} className="px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300 font-bold hover:bg-indigo-100 cursor-pointer">Research</button>
+                                  <button type="button" onClick={() => insertBioTemplate('placement')} className="px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300 font-bold hover:bg-indigo-100 cursor-pointer">Placement</button>
+                                </div>
+                              </div>
+                              <textarea
+                                rows={3}
+                                value={facultyBio}
+                                onChange={e => setFacultyBio(e.target.value)}
+                                placeholder="Write a brief teaching summary..."
+                                className="w-full bg-transparent text-xs sm:text-sm font-semibold text-slate-900 dark:text-white placeholder-slate-400 outline-none resize-none"
+                              />
+                              <div className="text-right text-[10px] text-slate-400 font-semibold">{facultyBio.length} chars</div>
                             </div>
                           </div>
+                        )}
+                      </div>
+                    )}
 
-                          {/* Collapsed summary preview (Amazon / Meesho style) */}
-                          {!expandedCards.academic && (
-                            <div
-                              onClick={() => toggleCard('academic')}
-                              className="flex items-center justify-between pt-1 cursor-pointer group select-none"
-                            >
-                              <div className="truncate text-xs font-bold text-slate-700 dark:text-slate-300 max-w-[78%]">
-                                <span className="text-slate-900 dark:text-white font-black">{highestDegree || 'Degree not specified'}</span>
-                                {specialization && <span className="text-slate-600 dark:text-slate-300"> • {specialization}</span>}
-                                {experienceYears && <span className="text-slate-600 dark:text-slate-300"> • {experienceYears}</span>}
-                              </div>
-                              <span className="text-indigo-600 dark:text-indigo-400 font-black text-[11px] shrink-0 group-hover:underline flex items-center gap-1">
-                                <span>Edit</span>
-                                <ChevronRight className="w-3 h-3" />
-                              </span>
-                            </div>
-                          )}
-
-                          {expandedCards.academic && (
-                            <div className="space-y-3.5 sm:space-y-4 animate-fade-in">
-                              {/* Highest Degree */}
-                              <div className="p-3.5 sm:p-4 rounded-2xl bg-slate-50/80 dark:bg-navy-950/80 border border-slate-200/90 dark:border-navy-800 focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/20 transition-all shadow-2xs">
-                                <div className="flex items-center gap-3">
-                                  <div className="w-10 h-10 rounded-xl bg-indigo-500/10 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-400 flex items-center justify-center shrink-0 border border-indigo-500/20 shadow-2xs">
-                                    <GraduationCap className="w-5 h-5" />
-                                  </div>
-                                  <div className="flex-1 min-w-0">
-                                    <label className="block text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300">
-                                      Highest Academic Degree &amp; Institution
-                                    </label>
-                                    <input
-                                      type="text"
-                                      value={highestDegree}
-                                      onChange={e => setHighestDegree(e.target.value)}
-                                      placeholder="e.g. M.E. CSE • Anna University"
-                                      className="w-full bg-transparent text-sm sm:text-base font-bold text-slate-900 dark:text-white placeholder-slate-400 outline-none pt-0.5"
-                                    />
-                                  </div>
-                                </div>
-                              </div>
-
-                              {/* Research Specialization */}
-                              <div className="p-3.5 sm:p-4 rounded-2xl bg-slate-50/80 dark:bg-navy-950/80 border border-slate-200/90 dark:border-navy-800 focus-within:border-amber-500 focus-within:ring-2 focus-within:ring-amber-500/20 transition-all shadow-2xs">
-                                <div className="flex items-center gap-3">
-                                  <div className="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-600 dark:bg-amber-500/20 dark:text-amber-400 flex items-center justify-center shrink-0 border border-amber-500/20 shadow-2xs">
-                                    <Award className="w-5 h-5" />
-                                  </div>
-                                  <div className="flex-1 min-w-0">
-                                    <label className="block text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300">
-                                      Specialization &amp; Research Domains
-                                    </label>
-                                    <input
-                                      type="text"
-                                      value={specialization}
-                                      onChange={e => setSpecialization(e.target.value)}
-                                      placeholder="e.g. Algorithms, Cloud, Deep Learning"
-                                      className="w-full bg-transparent text-sm sm:text-base font-bold text-slate-900 dark:text-white placeholder-slate-400 outline-none pt-0.5"
-                                    />
-                                  </div>
-                                </div>
-                              </div>
-
-                              {/* Courses Taught */}
-                              <div className="p-3.5 sm:p-4 rounded-2xl bg-slate-50/80 dark:bg-navy-950/80 border border-slate-200/90 dark:border-navy-800 focus-within:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-500/20 transition-all shadow-2xs">
-                                <div className="flex items-center gap-3">
-                                  <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-500/20 shadow-2xs">
-                                    <BookOpen className="w-5 h-5" />
-                                  </div>
-                                  <div className="flex-1 min-w-0">
-                                    <label className="block text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300">
-                                      Courses &amp; Lab Subjects Handling
-                                    </label>
-                                    <input
-                                      type="text"
-                                      value={coursesTaught}
-                                      onChange={e => setCoursesTaught(e.target.value)}
-                                      placeholder="e.g. CS8451 Algorithms, DS Lab"
-                                      className="w-full bg-transparent text-sm sm:text-base font-bold text-slate-900 dark:text-white placeholder-slate-400 outline-none pt-0.5"
-                                    />
-                                  </div>
-                                </div>
-                              </div>
-
-                              {/* Faculty Bio with 1-Tap Quick Templates */}
-                              <div className="p-3.5 sm:p-4 rounded-2xl bg-slate-50/80 dark:bg-navy-950/80 border border-slate-200/90 dark:border-navy-800 focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-500/20 transition-all shadow-2xs space-y-2">
-                                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-1.5 sm:gap-0">
-                                  <label className="block text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300">
-                                    Faculty Bio &amp; Mentoring Philosophy
-                                  </label>
-                                  <div className="flex items-center gap-1.5 text-[10px] font-bold text-slate-500">
-                                    <span>Quick Fill:</span>
-                                    <button type="button" onClick={() => insertBioTemplate('mentor')} className="text-brand-600 dark:text-brand-400 hover:underline cursor-pointer font-bold px-2 py-0.5 rounded-md bg-brand-50 dark:bg-brand-950/60 border border-brand-200 dark:border-brand-800/80 shadow-2xs active:scale-95">Mentor</button>
-                                    <button type="button" onClick={() => insertBioTemplate('researcher')} className="text-brand-600 dark:text-brand-400 hover:underline cursor-pointer font-bold px-2 py-0.5 rounded-md bg-brand-50 dark:bg-brand-950/60 border border-brand-200 dark:border-brand-800/80 shadow-2xs active:scale-95">Research</button>
-                                    <button type="button" onClick={() => insertBioTemplate('placement')} className="text-brand-600 dark:text-brand-400 hover:underline cursor-pointer font-bold px-2 py-0.5 rounded-md bg-brand-50 dark:bg-brand-950/60 border border-brand-200 dark:border-brand-800/80 shadow-2xs active:scale-95">Placement</button>
-                                  </div>
-                                </div>
-                                <textarea
-                                  rows={3}
-                                  value={facultyBio}
-                                  onChange={e => setFacultyBio(e.target.value)}
-                                  placeholder="Write a brief teaching summary..."
-                                  className="w-full bg-transparent text-xs sm:text-sm font-bold text-slate-900 dark:text-white placeholder-slate-400 outline-none resize-none pt-1"
-                                />
-                                <div className="text-right text-[10px] text-slate-400 font-bold">{facultyBio.length} characters</div>
-                              </div>
-                            </div>
-                          )}
+                    {/* 4. Institutional Record — Clean Read-Only Grouped Table */}
+                    {(profileSubSection === 'all' || profileSubSection === 'institutional') && (
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between px-1.5">
+                          <span className="text-[11px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                            Institutional Scope
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => toggleCard('institutional')}
+                            className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1 cursor-pointer"
+                          >
+                            <span>{expandedCards.institutional ? 'Collapse' : 'View'}</span>
+                            <ChevronDown className={`w-3.5 h-3.5 transition-transform ${expandedCards.institutional ? 'rotate-180' : ''}`} />
+                          </button>
                         </div>
-                      )}
 
-
-
-                      {/* 4. Institutional Scope — Grouped iOS/Material Style */}
-                      {(profileSubSection === 'all' || profileSubSection === 'institutional') && (
-                        <div className="bg-white/95 dark:bg-navy-900 rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-slate-200/90 dark:border-navy-800 shadow-sm hover:shadow-md transition-shadow space-y-4 sm:space-y-5">
+                        {!expandedCards.institutional ? (
                           <div
                             onClick={() => toggleCard('institutional')}
-                            className="flex items-center justify-between border-b border-slate-100 dark:border-navy-800 pb-3 cursor-pointer select-none"
+                            className="bg-white dark:bg-navy-900 rounded-2xl px-4 py-3.5 border border-slate-200/80 dark:border-navy-800 shadow-2xs flex items-center justify-between gap-3 cursor-pointer hover:bg-slate-50/70 dark:hover:bg-navy-800/40 transition-colors"
                           >
-                            <div className="flex items-center gap-2.5">
-                              <div className="w-9 h-9 rounded-xl bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 border border-indigo-500/25">
-                                <Shield className="w-4.5 h-4.5" />
-                              </div>
-                              <div>
-                                <h3 className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider">
-                                  Institutional Scope
-                                </h3>
-                                <p className="text-[10px] text-slate-600 dark:text-slate-300 font-bold">Verified academic record &amp; department allocation</p>
-                              </div>
+                            <div className="truncate text-xs font-semibold text-slate-600 dark:text-slate-300">
+                              <span className="font-mono text-indigo-600 dark:text-indigo-400 font-bold">{institutionalId}</span>
+                              <span> • {departmentName} • {roleName}</span>
                             </div>
-                            <div className="flex items-center gap-2 shrink-0">
-                              <span className="text-[10px] sm:text-xs text-indigo-700 dark:text-indigo-300 font-black bg-indigo-50 dark:bg-indigo-950/80 px-2.5 py-0.5 rounded-full border border-indigo-200 dark:border-indigo-800/60 whitespace-nowrap inline-flex items-center justify-center">
-                                Managed by Admin
-                              </span>
-                              <ChevronDown className={`w-4 h-4 text-slate-400 shrink-0 transition-transform duration-200 ${expandedCards.institutional ? 'rotate-180 text-brand-600' : ''}`} />
-                            </div>
+                            <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
                           </div>
-
-                          {/* Collapsed summary preview (Amazon / Meesho style) */}
-                          {!expandedCards.institutional && (
-                            <div
-                              onClick={() => toggleCard('institutional')}
-                              className="flex items-center justify-between pt-1 cursor-pointer group select-none"
-                            >
-                              <div className="truncate text-xs font-bold text-slate-700 dark:text-slate-300 max-w-[78%]">
-                                <span className="font-mono text-indigo-700 dark:text-indigo-300 font-black">{institutionalId}</span>
-                                <span className="text-slate-600 dark:text-slate-300"> • {departmentName}</span>
-                                <span className="text-slate-600 dark:text-slate-300"> • {roleName}</span>
+                        ) : (
+                          <div className="space-y-1.5 animate-fade-in">
+                            <div className="bg-white dark:bg-navy-900 rounded-2xl border border-slate-200/80 dark:border-navy-800 shadow-xs divide-y divide-slate-100 dark:divide-navy-800/80 overflow-hidden">
+                              <div className="px-4 py-3 sm:px-5 flex items-center justify-between gap-3">
+                                <span className="text-xs font-bold text-slate-500 dark:text-slate-400 flex items-center gap-2.5">
+                                  <Key className="w-4 h-4 text-indigo-500 shrink-0" /> Institutional ID
+                                </span>
+                                <span className="text-xs sm:text-sm font-mono font-black text-slate-900 dark:text-white">{institutionalId}</span>
                               </div>
-                              <span className="text-indigo-600 dark:text-indigo-400 font-black text-[11px] shrink-0 group-hover:underline flex items-center gap-1">
-                                <span>View</span>
-                                <ChevronRight className="w-3 h-3" />
-                              </span>
-                            </div>
-                          )}
-
-                          {expandedCards.institutional && (
-                            <div className="space-y-3 animate-fade-in">
-                              <div className="rounded-xl sm:rounded-2xl border border-slate-200/90 dark:border-navy-800 overflow-hidden divide-y divide-slate-100 dark:divide-navy-800 bg-slate-50/60 dark:bg-navy-950/60">
-                                <div className="p-3 sm:p-3.5 flex items-center justify-between gap-3">
-                                  <span className="text-xs font-black text-slate-600 dark:text-slate-400 flex items-center gap-2">
-                                    <Key className="w-4 h-4 text-indigo-500 shrink-0" /> Institutional ID
-                                  </span>
-                                  <span className="text-xs sm:text-sm font-mono font-black text-indigo-900 dark:text-indigo-300">
-                                    {institutionalId}
-                                  </span>
-                                </div>
-
-                                <div className="p-3 sm:p-3.5 flex items-start justify-between gap-3">
-                                  <span className="text-xs font-black text-slate-600 dark:text-slate-400 flex items-center gap-2 shrink-0">
-                                    <Mail className="w-4 h-4 text-brand-500 shrink-0" /> Official Email
-                                  </span>
-                                  <span className="text-xs sm:text-sm font-black text-slate-900 dark:text-white break-all text-right">
-                                    {user?.email}
-                                  </span>
-                                </div>
-
-                                <div className="p-3 sm:p-3.5 flex items-center justify-between gap-3">
-                                  <span className="text-xs font-black text-slate-600 dark:text-slate-400 flex items-center gap-2">
-                                    <Building2 className="w-4 h-4 text-emerald-500 shrink-0" /> Scope
-                                  </span>
-                                  <span className="text-xs sm:text-sm font-black text-emerald-700 dark:text-emerald-400">
-                                    {departmentName}
-                                  </span>
-                                </div>
-
-                                <div className="p-3 sm:p-3.5 flex items-center justify-between gap-3">
-                                  <span className="text-xs font-black text-slate-600 dark:text-slate-400 flex items-center gap-2">
-                                    <ShieldCheck className="w-4 h-4 text-purple-500 shrink-0" /> Institutional Role
-                                  </span>
-                                  <span className="text-xs sm:text-sm font-black text-purple-700 dark:text-purple-300">
-                                    {roleName}
-                                  </span>
-                                </div>
+                              <div className="px-4 py-3 sm:px-5 flex items-start justify-between gap-3">
+                                <span className="text-xs font-bold text-slate-500 dark:text-slate-400 flex items-center gap-2.5 shrink-0">
+                                  <Mail className="w-4 h-4 text-sky-500 shrink-0" /> Official Email
+                                </span>
+                                <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white break-all text-right">{user?.email}</span>
                               </div>
-
-                              <div className="p-3 sm:p-3.5 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/50 border border-indigo-200/80 dark:border-indigo-800/80 flex items-start gap-2.5">
-                                <Info className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5" />
-                                <p className="text-[11px] sm:text-xs text-indigo-950 dark:text-indigo-200 font-bold leading-relaxed">
-                                  Institutional scope and department allocations are controlled centrally by college administrators.
-                                </p>
+                              <div className="px-4 py-3 sm:px-5 flex items-center justify-between gap-3">
+                                <span className="text-xs font-bold text-slate-500 dark:text-slate-400 flex items-center gap-2.5">
+                                  <Building2 className="w-4 h-4 text-emerald-500 shrink-0" /> Department Scope
+                                </span>
+                                <span className="text-xs sm:text-sm font-bold text-emerald-600 dark:text-emerald-400">{departmentName}</span>
+                              </div>
+                              <div className="px-4 py-3 sm:px-5 flex items-center justify-between gap-3">
+                                <span className="text-xs font-bold text-slate-500 dark:text-slate-400 flex items-center gap-2.5">
+                                  <ShieldCheck className="w-4 h-4 text-purple-500 shrink-0" /> Role
+                                </span>
+                                <span className="text-xs sm:text-sm font-bold text-purple-600 dark:text-purple-400">{roleName}</span>
                               </div>
                             </div>
-                          )}
+                            <p className="text-[10.5px] text-slate-400 dark:text-slate-500 px-1.5 font-medium">
+                              Managed centrally by college administrators.
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {/* 5. Academic & Portfolio Links — Clean Grouped List */}
+                    {(profileSubSection === 'all' || profileSubSection === 'links') && (
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between px-1.5">
+                          <span className="text-[11px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                            Academic &amp; Portfolio Links
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => toggleCard('links')}
+                            className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1 cursor-pointer"
+                          >
+                            <span>{expandedCards.links ? 'Collapse' : 'Edit'}</span>
+                            <ChevronDown className={`w-3.5 h-3.5 transition-transform ${expandedCards.links ? 'rotate-180' : ''}`} />
+                          </button>
                         </div>
-                      )}
 
-                      {/* 5. Academic Social & Research Links */}
-                      {(profileSubSection === 'all' || profileSubSection === 'links') && (
-                        <div className="bg-white/95 dark:bg-navy-900 rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-slate-200/90 dark:border-navy-800 shadow-sm hover:shadow-md transition-shadow space-y-4 sm:space-y-5">
+                        {!expandedCards.links ? (
                           <div
                             onClick={() => toggleCard('links')}
-                            className="flex items-center justify-between border-b border-slate-100 dark:border-navy-800 pb-3 cursor-pointer select-none"
+                            className="bg-white dark:bg-navy-900 rounded-2xl px-4 py-3.5 border border-slate-200/80 dark:border-navy-800 shadow-2xs flex items-center justify-between gap-3 cursor-pointer hover:bg-slate-50/70 dark:hover:bg-navy-800/40 transition-colors"
                           >
-                            <div className="flex items-center gap-2.5">
-                              <div className="w-9 h-9 rounded-xl bg-purple-500/15 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0 border border-purple-500/25">
-                                <Globe className="w-4.5 h-4.5" />
+                            <div className="truncate text-xs font-semibold text-slate-600 dark:text-slate-300">
+                              {linkedinUrl || githubUrl || leetcodeHandle ? (
+                                <span className="text-indigo-600 dark:text-indigo-400">
+                                  {[linkedinUrl && 'LinkedIn', githubUrl && 'GitHub', leetcodeHandle && 'LeetCode'].filter(Boolean).join(' • ')}
+                                </span>
+                              ) : (
+                                <span>No public profiles configured yet</span>
+                              )}
+                            </div>
+                            <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+                          </div>
+                        ) : (
+                          <div className="bg-white dark:bg-navy-900 rounded-2xl border border-slate-200/80 dark:border-navy-800 shadow-xs divide-y divide-slate-100 dark:divide-navy-800/80 overflow-hidden animate-fade-in">
+                            <div className="px-4 py-3 sm:px-5 flex items-center gap-3.5">
+                              <div className="w-8 h-8 rounded-lg bg-sky-500/10 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
+                                <LinkIcon className="w-4 h-4" />
                               </div>
-                              <div>
-                                <h3 className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider">
-                                  Academic &amp; Portfolio Links
-                                </h3>
-                                <p className="text-[10px] text-slate-600 dark:text-slate-300 font-bold">Coding profiles, publications &amp; handles</p>
+                              <div className="flex-1 min-w-0">
+                                <label className="block text-[10.5px] font-bold text-slate-500 dark:text-slate-400">LinkedIn Profile URL</label>
+                                <input
+                                  type="url"
+                                  value={linkedinUrl}
+                                  onChange={e => setLinkedinUrl(e.target.value)}
+                                  placeholder="https://linkedin.com/in/username"
+                                  className="w-full bg-transparent text-sm font-bold text-slate-900 dark:text-white placeholder-slate-400 outline-none pt-0.5"
+                                />
                               </div>
                             </div>
-                            <div className="flex items-center gap-2 shrink-0">
-                              <span className="text-[10px] sm:text-xs font-bold text-slate-600 dark:text-slate-300 whitespace-nowrap">Web Visibility</span>
-                              <ChevronDown className={`w-4 h-4 text-slate-400 shrink-0 transition-transform duration-200 ${expandedCards.links ? 'rotate-180 text-brand-600' : ''}`} />
+
+                            <div className="px-4 py-3 sm:px-5 flex items-center gap-3.5">
+                              <div className="w-8 h-8 rounded-lg bg-slate-500/10 text-slate-700 dark:text-slate-300 flex items-center justify-center shrink-0">
+                                <Laptop className="w-4 h-4" />
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <label className="block text-[10.5px] font-bold text-slate-500 dark:text-slate-400">GitHub Profile URL</label>
+                                <input
+                                  type="url"
+                                  value={githubUrl}
+                                  onChange={e => setGithubUrl(e.target.value)}
+                                  placeholder="https://github.com/username"
+                                  className="w-full bg-transparent text-sm font-bold text-slate-900 dark:text-white placeholder-slate-400 outline-none pt-0.5"
+                                />
+                              </div>
+                            </div>
+
+                            <div className="px-4 py-3 sm:px-5 flex items-center gap-3.5">
+                              <div className="w-8 h-8 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
+                                <BookOpen className="w-4 h-4" />
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <label className="block text-[10.5px] font-bold text-slate-500 dark:text-slate-400">Google Scholar URL</label>
+                                <input
+                                  type="url"
+                                  value={scholarUrl}
+                                  onChange={e => setScholarUrl(e.target.value)}
+                                  placeholder="https://scholar.google.com/citations?user=..."
+                                  className="w-full bg-transparent text-sm font-bold text-slate-900 dark:text-white placeholder-slate-400 outline-none pt-0.5"
+                                />
+                              </div>
+                            </div>
+
+                            <div className="px-4 py-3 sm:px-5 flex items-center gap-3.5">
+                              <div className="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                                <ShieldCheck className="w-4 h-4" />
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <label className="block text-[10.5px] font-bold text-slate-500 dark:text-slate-400">ORCID iD</label>
+                                <input
+                                  type="text"
+                                  value={orcidId}
+                                  onChange={e => setOrcidId(e.target.value)}
+                                  placeholder="0000-0002-1825-0097"
+                                  className="w-full bg-transparent text-sm font-mono font-bold text-slate-900 dark:text-white placeholder-slate-400 outline-none pt-0.5"
+                                />
+                              </div>
+                            </div>
+
+                            <div className="px-4 py-3 sm:px-5 flex items-center gap-3.5">
+                              <div className="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                                <Terminal className="w-4 h-4" />
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <div className="flex items-center justify-between">
+                                  <label className="block text-[10.5px] font-bold text-slate-500 dark:text-slate-400">LeetCode Handle</label>
+                                  <span className="text-[9px] font-black uppercase tracking-wider text-amber-600 dark:text-amber-400">Syncs Live</span>
+                                </div>
+                                <input
+                                  type="text"
+                                  value={leetcodeHandle}
+                                  onChange={e => setLeetcodeHandle(e.target.value)}
+                                  placeholder="nanthish_nec"
+                                  className="w-full bg-transparent text-sm font-mono font-bold text-slate-900 dark:text-white placeholder-slate-400 outline-none pt-0.5"
+                                />
+                              </div>
                             </div>
                           </div>
+                        )}
+                      </div>
+                    )}
 
-                          {/* Collapsed summary preview (Amazon / Meesho style) */}
-                          {!expandedCards.links && (
-                            <div
-                              onClick={() => toggleCard('links')}
-                              className="flex items-center justify-between pt-1 cursor-pointer group select-none"
-                            >
-                              <div className="truncate text-xs font-bold text-slate-700 dark:text-slate-300 max-w-[78%]">
-                                {linkedinUrl || githubUrl || leetcodeHandle ? (
-                                  <span className="text-purple-600 dark:text-purple-400">
-                                    {[linkedinUrl && 'LinkedIn', githubUrl && 'GitHub', leetcodeHandle && 'LeetCode'].filter(Boolean).join(' • ')}
-                                  </span>
-                                ) : (
-                                  <span className="text-slate-600 dark:text-slate-300">No public profiles configured yet</span>
-                                )}
-                              </div>
-                              <span className="text-purple-600 dark:text-purple-400 font-black text-[11px] shrink-0 group-hover:underline flex items-center gap-1">
-                                <span>Edit</span>
-                                <ChevronRight className="w-3 h-3" />
-                              </span>
-                            </div>
-                          )}
-
-                          {expandedCards.links && (
-                            <div className="space-y-3.5 sm:space-y-4 animate-fade-in">
-                              {/* LinkedIn */}
-                              <div className="p-3.5 sm:p-4 rounded-2xl bg-slate-50/80 dark:bg-navy-950/80 border border-slate-200/90 dark:border-navy-800 focus-within:border-sky-500 focus-within:ring-2 focus-within:ring-sky-500/20 transition-all shadow-2xs">
-                                <div className="flex items-center gap-3">
-                                  <div className="w-10 h-10 rounded-xl bg-sky-500/10 text-sky-600 dark:bg-sky-500/20 dark:text-sky-400 flex items-center justify-center shrink-0 border border-sky-500/20 shadow-2xs">
-                                    <LinkIcon className="w-5 h-5" />
-                                  </div>
-                                  <div className="flex-1 min-w-0">
-                                    <label className="block text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300">
-                                      LinkedIn Profile URL
-                                    </label>
-                                    <input
-                                      type="url"
-                                      value={linkedinUrl}
-                                      onChange={e => setLinkedinUrl(e.target.value)}
-                                      placeholder="https://linkedin.com/in/username"
-                                      className="w-full bg-transparent text-sm sm:text-base font-bold text-slate-900 dark:text-white placeholder-slate-400 outline-none pt-0.5"
-                                    />
-                                  </div>
-                                </div>
-                              </div>
-
-                              {/* GitHub */}
-                              <div className="p-3.5 sm:p-4 rounded-2xl bg-slate-50/80 dark:bg-navy-950/80 border border-slate-200/90 dark:border-navy-800 focus-within:border-slate-500 focus-within:ring-2 focus-within:ring-slate-500/20 transition-all shadow-2xs">
-                                <div className="flex items-center gap-3">
-                                  <div className="w-10 h-10 rounded-xl bg-slate-500/10 text-slate-700 dark:bg-slate-500/20 dark:text-slate-300 flex items-center justify-center shrink-0 border border-slate-500/20 shadow-2xs">
-                                    <Laptop className="w-5 h-5" />
-                                  </div>
-                                  <div className="flex-1 min-w-0">
-                                    <label className="block text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300">
-                                      GitHub Profile URL
-                                    </label>
-                                    <input
-                                      type="url"
-                                      value={githubUrl}
-                                      onChange={e => setGithubUrl(e.target.value)}
-                                      placeholder="https://github.com/username"
-                                      className="w-full bg-transparent text-sm sm:text-base font-bold text-slate-900 dark:text-white placeholder-slate-400 outline-none pt-0.5"
-                                    />
-                                  </div>
-                                </div>
-                              </div>
-
-                              {/* Google Scholar */}
-                              <div className="p-3.5 sm:p-4 rounded-2xl bg-slate-50/80 dark:bg-navy-950/80 border border-slate-200/90 dark:border-navy-800 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20 transition-all shadow-2xs">
-                                <div className="flex items-center gap-3">
-                                  <div className="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400 flex items-center justify-center shrink-0 border border-blue-500/20 shadow-2xs">
-                                    <BookOpen className="w-5 h-5" />
-                                  </div>
-                                  <div className="flex-1 min-w-0">
-                                    <label className="block text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300">
-                                      Google Scholar Profile URL
-                                    </label>
-                                    <input
-                                      type="url"
-                                      value={scholarUrl}
-                                      onChange={e => setScholarUrl(e.target.value)}
-                                      placeholder="https://scholar.google.com/citations?user=..."
-                                      className="w-full bg-transparent text-sm sm:text-base font-bold text-slate-900 dark:text-white placeholder-slate-400 outline-none pt-0.5"
-                                    />
-                                  </div>
-                                </div>
-                              </div>
-
-                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
-                                {/* ORCID iD */}
-                                <div className="p-3.5 sm:p-4 rounded-2xl bg-slate-50/80 dark:bg-navy-950/80 border border-slate-200/90 dark:border-navy-800 focus-within:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-500/20 transition-all shadow-2xs">
-                                  <div className="flex items-center gap-3">
-                                    <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-500/20 shadow-2xs">
-                                      <ShieldCheck className="w-5 h-5" />
-                                    </div>
-                                    <div className="flex-1 min-w-0">
-                                      <label className="block text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300">
-                                        ORCID iD
-                                      </label>
-                                      <input
-                                        type="text"
-                                        value={orcidId}
-                                        onChange={e => setOrcidId(e.target.value)}
-                                        placeholder="0000-0002-1825-0097"
-                                        className="w-full bg-transparent text-sm sm:text-base font-mono font-bold text-slate-900 dark:text-white placeholder-slate-400 outline-none pt-0.5"
-                                      />
-                                    </div>
-                                  </div>
-                                </div>
-
-                                {/* LeetCode Handle */}
-                                <div className="p-3.5 sm:p-4 rounded-2xl bg-slate-50/80 dark:bg-navy-950/80 border border-slate-200/90 dark:border-navy-800 focus-within:border-amber-500 focus-within:ring-2 focus-within:ring-amber-500/20 transition-all shadow-2xs">
-                                  <div className="flex items-center gap-3">
-                                    <div className="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-600 dark:bg-amber-500/20 dark:text-amber-400 flex items-center justify-center shrink-0 border border-amber-500/20 shadow-2xs">
-                                      <Terminal className="w-5 h-5" />
-                                    </div>
-                                    <div className="flex-1 min-w-0">
-                                      <div className="flex items-center justify-between">
-                                        <label className="block text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300">
-                                          LeetCode Handle
-                                        </label>
-                                        <span className="text-[9px] font-black uppercase tracking-wider px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300">Syncs Live</span>
-                                      </div>
-                                      <input
-                                        type="text"
-                                        value={leetcodeHandle}
-                                        onChange={e => setLeetcodeHandle(e.target.value)}
-                                        placeholder="nanthish_nec"
-                                        className="w-full bg-transparent text-sm sm:text-base font-mono font-bold text-slate-900 dark:text-white placeholder-slate-400 outline-none pt-0.5"
-                                      />
-                                    </div>
-                                  </div>
-                                </div>
-                              </div>
-                            </div>
-                          )}
+                    {/* 6. Languages Spoken — Clean Pill Group */}
+                    {(profileSubSection === 'all' || profileSubSection === 'links') && (
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between px-1.5">
+                          <span className="text-[11px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                            Languages ({selectedLanguages.length})
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => toggleCard('languages')}
+                            className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1 cursor-pointer"
+                          >
+                            <span>{expandedCards.languages ? 'Collapse' : 'Choose'}</span>
+                            <ChevronDown className={`w-3.5 h-3.5 transition-transform ${expandedCards.languages ? 'rotate-180' : ''}`} />
+                          </button>
                         </div>
-                      )}
 
-                      {/* 6. Languages Spoken — Modern Pill Chips */}
-                      {(profileSubSection === 'all' || profileSubSection === 'links') && (
-                        <div className="bg-white/95 dark:bg-navy-900 rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-slate-200/90 dark:border-navy-800 shadow-sm space-y-3.5 sm:space-y-4">
+                        {!expandedCards.languages ? (
                           <div
                             onClick={() => toggleCard('languages')}
-                            className="flex items-center justify-between border-b border-slate-100 dark:border-navy-800 pb-3 cursor-pointer select-none"
+                            className="bg-white dark:bg-navy-900 rounded-2xl px-4 py-3.5 border border-slate-200/80 dark:border-navy-800 shadow-2xs flex items-center justify-between gap-3 cursor-pointer hover:bg-slate-50/70 dark:hover:bg-navy-800/40 transition-colors"
                           >
-                            <div className="flex items-center gap-2.5">
-                              <div className="w-9 h-9 rounded-xl bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 border border-indigo-500/25">
-                                <Globe className="w-4.5 h-4.5" />
-                              </div>
-                              <div>
-                                <h3 className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider">
-                                  Language Proficiencies
-                                </h3>
-                                <p className="text-[10px] text-slate-600 dark:text-slate-300 font-bold">Multi-lingual communication skills</p>
-                              </div>
-                            </div>
-                            <div className="flex items-center gap-2 shrink-0">
-                              <span className="text-[10px] sm:text-xs font-bold text-slate-600 dark:text-slate-300 whitespace-nowrap">{selectedLanguages.length} Selected</span>
-                              <ChevronDown className={`w-4 h-4 text-slate-400 shrink-0 transition-transform duration-200 ${expandedCards.languages ? 'rotate-180 text-brand-600' : ''}`} />
-                            </div>
+                            <span className="truncate text-xs font-bold text-indigo-600 dark:text-indigo-400">
+                              {selectedLanguages.length > 0 ? selectedLanguages.join(', ') : 'No languages chosen'}
+                            </span>
+                            <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
                           </div>
-
-                          {/* Collapsed summary preview (Amazon / Meesho style) */}
-                          {!expandedCards.languages && (
-                            <div
-                              onClick={() => toggleCard('languages')}
-                              className="flex items-center justify-between pt-1 cursor-pointer group select-none"
-                            >
-                              <div className="truncate text-xs font-bold text-slate-700 dark:text-slate-300 max-w-[78%]">
-                                <span className="text-indigo-600 dark:text-indigo-400 font-bold">
-                                  {selectedLanguages.length > 0 ? selectedLanguages.join(', ') : 'No languages chosen'}
-                                </span>
-                              </div>
-                              <span className="text-indigo-600 dark:text-indigo-400 font-black text-[11px] shrink-0 group-hover:underline flex items-center gap-1">
-                                <span>Choose</span>
-                                <ChevronRight className="w-3 h-3" />
-                              </span>
-                            </div>
-                          )}
-
-                          {expandedCards.languages && (
-                            <div className="flex flex-wrap gap-2 animate-fade-in">
-                              {AVAILABLE_LANGUAGES.map(lang => {
-                                const isSelected = selectedLanguages.includes(lang);
-                                return (
-                                  <button
-                                    key={lang}
-                                    type="button"
-                                    onClick={() => handleToggleLanguage(lang)}
-                                    className={`px-3.5 py-2 rounded-xl text-xs font-black transition-all border cursor-pointer flex items-center gap-1.5 active:scale-95 ${isSelected
-                                      ? 'bg-gradient-to-r from-brand-600 to-brand-700 text-white border-brand-500/30 shadow-md shadow-brand-600/20'
-                                      : 'bg-slate-50 dark:bg-navy-950 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-navy-800 hover:border-brand-400'
-                                      }`}
-                                  >
-                                    <span>{lang}</span>
-                                    {isSelected && <Check className="w-3.5 h-3.5 stroke-[3]" />}
-                                  </button>
-                                );
-                              })}
-                            </div>
-                          )}
-                        </div>
-                      )}
-
-                    </div>
+                        ) : (
+                          <div className="bg-white dark:bg-navy-900 rounded-2xl p-4 border border-slate-200/80 dark:border-navy-800 shadow-xs flex flex-wrap gap-2 animate-fade-in">
+                            {AVAILABLE_LANGUAGES.map(lang => {
+                              const isSelected = selectedLanguages.includes(lang);
+                              return (
+                                <button
+                                  key={lang}
+                                  type="button"
+                                  onClick={() => handleToggleLanguage(lang)}
+                                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all border cursor-pointer flex items-center gap-1.5 active:scale-95 ${isSelected
+                                    ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 border-slate-900 dark:border-white shadow-xs'
+                                    : 'bg-slate-50 dark:bg-navy-950 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-navy-800 hover:border-slate-400'
+                                    }`}
+                                >
+                                  <span>{lang}</span>
+                                  {isSelected && <Check className="w-3 h-3 stroke-[3]" />}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
                 )}
 
@@ -7068,8 +6790,8 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                             setTimezoneSearchQuery('');
                           }}
                           className={`w-full sm:w-auto flex items-center justify-between sm:justify-start gap-2 px-3 py-1.5 rounded-xl border text-xs transition-all cursor-pointer active:scale-[0.98] ${isTimezoneDropdownOpen
-                              ? 'bg-brand-50/70 dark:bg-brand-950/40 border-brand-500 ring-2 ring-brand-500/20 text-brand-700 dark:text-brand-300'
-                              : 'bg-slate-50 dark:bg-navy-950 border-slate-200/80 dark:border-navy-800 hover:border-brand-400 dark:hover:border-brand-500 text-slate-600 dark:text-slate-300'
+                            ? 'bg-brand-50/70 dark:bg-brand-950/40 border-brand-500 ring-2 ring-brand-500/20 text-brand-700 dark:text-brand-300'
+                            : 'bg-slate-50 dark:bg-navy-950 border-slate-200/80 dark:border-navy-800 hover:border-brand-400 dark:hover:border-brand-500 text-slate-600 dark:text-slate-300'
                             }`}
                           title="Click to change active timezone"
                         >
@@ -7152,8 +6874,8 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                                       type="button"
                                       onClick={() => handleSelectTimeZone(opt.id)}
                                       className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-left transition-colors cursor-pointer ${isActive
-                                          ? 'bg-brand-50 dark:bg-brand-950/60 border border-brand-200 dark:border-brand-800 text-brand-700 dark:text-brand-300'
-                                          : 'hover:bg-slate-50 dark:hover:bg-navy-900 text-slate-700 dark:text-slate-200 border border-transparent'
+                                        ? 'bg-brand-50 dark:bg-brand-950/60 border border-brand-200 dark:border-brand-800 text-brand-700 dark:text-brand-300'
+                                        : 'hover:bg-slate-50 dark:hover:bg-navy-900 text-slate-700 dark:text-slate-200 border border-transparent'
                                         }`}
                                     >
                                       <div className="min-w-0 flex-1">
@@ -7397,11 +7119,10 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
 
                           {/* Custom Accent Color Card */}
                           <label
-                            className={`p-2.5 rounded-2xl border text-left cursor-pointer active:scale-95 transition-transform block ${
-                              accentColor === 'custom'
-                                ? 'border-brand-500 bg-brand-50/60 dark:bg-brand-950/40 ring-2 ring-brand-500/25'
-                                : 'border-dashed border-slate-300 dark:border-navy-700 bg-slate-50/60 dark:bg-navy-950/50 hover:border-brand-400'
-                            }`}
+                            className={`p-2.5 rounded-2xl border text-left cursor-pointer active:scale-95 transition-transform block ${accentColor === 'custom'
+                              ? 'border-brand-500 bg-brand-50/60 dark:bg-brand-950/40 ring-2 ring-brand-500/25'
+                              : 'border-dashed border-slate-300 dark:border-navy-700 bg-slate-50/60 dark:bg-navy-950/50 hover:border-brand-400'
+                              }`}
                             title="Pick any custom accent color"
                           >
                             <div className="flex items-center justify-between mb-2">
@@ -7420,20 +7141,13 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                                   const val = e.target.value;
                                   lastLocalAppearanceEditRef.current = Date.now();
                                   setCustomAccentDraft(val);
-                                  setCustomAccentHex(val, undefined, true);
+                                  setCustomAccentHex(val);
                                   try {
                                     api.put('/auth/profile', {
                                       accent_color: 'custom',
                                       profile_metadata: { accent_color: 'custom', accent_custom_color: val },
                                     }).catch(() => { });
                                   } catch { }
-                                }}
-                                onBlur={(e) => {
-                                  const rect = e.currentTarget.parentElement?.getBoundingClientRect();
-                                  const origin = rect
-                                    ? { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
-                                    : undefined;
-                                  setCustomAccentHex(e.target.value, origin, false);
                                 }}
                                 className="sr-only"
                                 aria-label="Choose custom accent color"
@@ -7468,9 +7182,9 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                           {heroTheme !== 'obsidian' && (
                             <button
                               type="button"
-                              onClick={(e) => {
+                              onClick={() => {
                                 lastLocalAppearanceEditRef.current = Date.now();
-                                setHeroTheme('obsidian', { x: e.clientX, y: e.clientY });
+                                setHeroTheme('obsidian');
                                 triggerHaptic('selection');
                                 try {
                                   api.put('/auth/profile', { profile_metadata: { hero_theme: 'obsidian' } }).catch(() => { });
@@ -7493,19 +7207,18 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                               <button
                                 key={preset.id}
                                 type="button"
-                                onClick={(e) => {
+                                onClick={() => {
                                   lastLocalAppearanceEditRef.current = Date.now();
-                                  setHeroTheme(preset.id, { x: e.clientX, y: e.clientY });
+                                  setHeroTheme(preset.id);
                                   triggerHaptic('selection');
                                   try {
                                     api.put('/auth/profile', { profile_metadata: { hero_theme: preset.id } }).catch(() => { });
                                   } catch { }
                                 }}
-                                className={`group p-2 rounded-2xl border text-left cursor-pointer active:scale-[0.97] transition-all select-none ${
-                                  isSelected
-                                    ? 'border-brand-500 bg-brand-50/60 dark:bg-brand-950/35 ring-2 ring-brand-500/25 shadow-sm'
-                                    : 'border-slate-200/90 dark:border-navy-800 bg-slate-50/70 dark:bg-navy-950/50 hover:border-slate-300 dark:hover:border-navy-700'
-                                }`}
+                                className={`group p-2 rounded-2xl border text-left cursor-pointer active:scale-[0.97] transition-all select-none ${isSelected
+                                  ? 'border-brand-500 bg-brand-50/60 dark:bg-brand-950/35 ring-2 ring-brand-500/25 shadow-sm'
+                                  : 'border-slate-200/90 dark:border-navy-800 bg-slate-50/70 dark:bg-navy-950/50 hover:border-slate-300 dark:hover:border-navy-700'
+                                  }`}
                               >
                                 <div
                                   className="h-12 rounded-xl p-1.5 flex flex-col justify-between overflow-hidden mb-2 shadow-2xs"
@@ -7549,13 +7262,12 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                             return (
                               <button
                                 type="button"
-                                onClick={(e) => {
+                                onClick={() => {
                                   const bg = normalizeHex(customHeroDraft) || heroCustomColor;
                                   const txt = normalizeHex(customHeroTextDraft) || heroCustomTextColor;
-                                  const origin = { x: e.clientX, y: e.clientY };
                                   lastLocalAppearanceEditRef.current = Date.now();
-                                  setHeroCustomTextColor(txt, origin, true);
-                                  setHeroCustomColor(bg, origin, false);
+                                  setHeroCustomColor(bg);
+                                  setHeroCustomTextColor(txt);
                                   triggerHaptic('selection');
                                   try {
                                     api.put('/auth/profile', {
@@ -7567,11 +7279,10 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                                     }).catch(() => { });
                                   } catch { }
                                 }}
-                                className={`group p-2 rounded-2xl border text-left cursor-pointer active:scale-[0.97] transition-all select-none ${
-                                  isCustomSelected
-                                    ? 'border-brand-500 bg-brand-50/60 dark:bg-brand-950/35 ring-2 ring-brand-500/25 shadow-sm'
-                                    : 'border-dashed border-slate-300 dark:border-navy-700 bg-slate-50/70 dark:bg-navy-950/50 hover:border-brand-400'
-                                }`}
+                                className={`group p-2 rounded-2xl border text-left cursor-pointer active:scale-[0.97] transition-all select-none ${isCustomSelected
+                                  ? 'border-brand-500 bg-brand-50/60 dark:bg-brand-950/35 ring-2 ring-brand-500/25 shadow-sm'
+                                  : 'border-dashed border-slate-300 dark:border-navy-700 bg-slate-50/70 dark:bg-navy-950/50 hover:border-brand-400'
+                                  }`}
                               >
                                 <div
                                   className="h-12 rounded-xl p-1.5 flex flex-col justify-between overflow-hidden mb-2 shadow-2xs"
@@ -7616,20 +7327,15 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                           const customPreset = getHeroBannerPreset('custom', customHeroDraft, customHeroTextDraft);
                           const isCustomActive = heroTheme === 'custom';
 
-                          const applyCustomColors = (
-                            bgInput: string,
-                            textInput: string,
-                            origin?: { x: number; y: number },
-                            skipTransition?: boolean
-                          ) => {
+                          const applyCustomColors = (bgInput: string, textInput: string) => {
                             const normBg = normalizeHex(bgInput);
                             const normTxt = normalizeHex(textInput);
                             if (!normBg || !normTxt) return;
                             lastLocalAppearanceEditRef.current = Date.now();
                             setCustomHeroDraft(normBg);
                             setCustomHeroTextDraft(normTxt);
-                            setHeroCustomTextColor(normTxt, origin, true);
-                            setHeroCustomColor(normBg, origin, skipTransition);
+                            setHeroCustomColor(normBg);
+                            setHeroCustomTextColor(normTxt);
                             triggerHaptic('selection');
                             try {
                               api.put('/auth/profile', {
@@ -7647,11 +7353,10 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
 
                           return (
                             <div
-                              className={`rounded-2xl p-3.5 sm:p-4 border transition-all space-y-3.5 ${
-                                isCustomActive
-                                  ? 'border-brand-500/70 bg-brand-50/40 dark:bg-brand-950/20 ring-1 ring-brand-500/20'
-                                  : 'border-slate-200/90 dark:border-navy-800 bg-slate-50/70 dark:bg-navy-950/50'
-                              }`}
+                              className={`rounded-2xl p-3.5 sm:p-4 border transition-all space-y-3.5 ${isCustomActive
+                                ? 'border-brand-500/70 bg-brand-50/40 dark:bg-brand-950/20 ring-1 ring-brand-500/20'
+                                : 'border-slate-200/90 dark:border-navy-800 bg-slate-50/70 dark:bg-navy-950/50'
+                                }`}
                             >
                               {/* Live Mini Banner Preview with User's Chosen Background & Text */}
                               <div
@@ -7699,14 +7404,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                                         <input
                                           type="color"
                                           value={activeBg}
-                                          onChange={(e) => applyCustomColors(e.target.value, activeText, undefined, true)}
-                                          onBlur={(e) => {
-                                            const rect = e.currentTarget.parentElement?.getBoundingClientRect();
-                                            const origin = rect
-                                              ? { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
-                                              : undefined;
-                                            applyCustomColors(e.target.value, activeText, origin, false);
-                                          }}
+                                          onChange={(e) => applyCustomColors(e.target.value, activeText)}
                                           className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                                           aria-label="Choose custom hero background color"
                                         />
@@ -7737,14 +7435,13 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                                       <button
                                         key={bgHex}
                                         type="button"
-                                        onClick={(e) => applyCustomColors(bgHex, activeText, { x: e.clientX, y: e.clientY })}
+                                        onClick={() => applyCustomColors(bgHex, activeText)}
                                         title={`Background ${bgHex}`}
                                         style={{ backgroundColor: bgHex }}
-                                        className={`w-5 h-5 rounded-md border transition-transform cursor-pointer hover:scale-110 ${
-                                          isCustomActive && activeBg.toLowerCase() === bgHex.toLowerCase()
-                                            ? 'ring-2 ring-brand-500 ring-offset-1 dark:ring-offset-navy-900 border-white'
-                                            : 'border-slate-300/60 dark:border-white/25'
-                                        }`}
+                                        className={`w-5 h-5 rounded-md border transition-transform cursor-pointer hover:scale-110 ${isCustomActive && activeBg.toLowerCase() === bgHex.toLowerCase()
+                                          ? 'ring-2 ring-brand-500 ring-offset-1 dark:ring-offset-navy-900 border-white'
+                                          : 'border-slate-300/60 dark:border-white/25'
+                                          }`}
                                       />
                                     ))}
                                   </div>
@@ -7762,14 +7459,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                                         <input
                                           type="color"
                                           value={activeText}
-                                          onChange={(e) => applyCustomColors(activeBg, e.target.value, undefined, true)}
-                                          onBlur={(e) => {
-                                            const rect = e.currentTarget.parentElement?.getBoundingClientRect();
-                                            const origin = rect
-                                              ? { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
-                                              : undefined;
-                                            applyCustomColors(activeBg, e.target.value, origin, false);
-                                          }}
+                                          onChange={(e) => applyCustomColors(activeBg, e.target.value)}
                                           className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                                           aria-label="Choose custom hero text color"
                                         />
@@ -7800,14 +7490,13 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                                       <button
                                         key={txtHex}
                                         type="button"
-                                        onClick={(e) => applyCustomColors(activeBg, txtHex, { x: e.clientX, y: e.clientY })}
+                                        onClick={() => applyCustomColors(activeBg, txtHex)}
                                         title={`Text ${txtHex}`}
                                         style={{ backgroundColor: txtHex }}
-                                        className={`w-5 h-5 rounded-md border transition-transform cursor-pointer hover:scale-110 ${
-                                          isCustomActive && activeText.toLowerCase() === txtHex.toLowerCase()
-                                            ? 'ring-2 ring-brand-500 ring-offset-1 dark:ring-offset-navy-900 border-slate-900 dark:border-white'
-                                            : 'border-slate-300/80 dark:border-white/25'
-                                        }`}
+                                        className={`w-5 h-5 rounded-md border transition-transform cursor-pointer hover:scale-110 ${isCustomActive && activeText.toLowerCase() === txtHex.toLowerCase()
+                                          ? 'ring-2 ring-brand-500 ring-offset-1 dark:ring-offset-navy-900 border-slate-900 dark:border-white'
+                                          : 'border-slate-300/80 dark:border-white/25'
+                                          }`}
                                       />
                                     ))}
                                   </div>
@@ -7867,8 +7556,8 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                                 );
                               }}
                               className={`p-3 rounded-xl border-2 text-left transition-all cursor-pointer active:scale-98 flex flex-col justify-between gap-1.5 ${isSelected
-                                  ? 'border-emerald-500 bg-emerald-50/50 dark:bg-emerald-950/40 ring-2 ring-emerald-500/20 shadow-xs'
-                                  : 'border-slate-200 dark:border-navy-800 bg-slate-50/50 dark:bg-navy-950/50 hover:border-emerald-300 dark:hover:border-emerald-700'
+                                ? 'border-emerald-500 bg-emerald-50/50 dark:bg-emerald-950/40 ring-2 ring-emerald-500/20 shadow-xs'
+                                : 'border-slate-200 dark:border-navy-800 bg-slate-50/50 dark:bg-navy-950/50 hover:border-emerald-300 dark:hover:border-emerald-700'
                                 }`}
                             >
                               <div className="flex items-center justify-between gap-2 w-full">
