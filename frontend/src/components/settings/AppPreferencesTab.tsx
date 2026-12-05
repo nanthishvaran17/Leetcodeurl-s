@@ -384,6 +384,9 @@ const AppearanceThemeCard: React.FC<{
 
   const accentSyncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const heroSyncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const appearanceSyncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingMetaPatchRef = useRef<Record<string, any>>({});
+  const pendingTopFieldsRef = useRef<{ theme?: string; accent_color?: string }>({});
 
   useEffect(() => {
     setCustomAccentDraft(customAccentHex);
@@ -401,6 +404,7 @@ const AppearanceThemeCard: React.FC<{
     return () => {
       if (accentSyncTimerRef.current) clearTimeout(accentSyncTimerRef.current);
       if (heroSyncTimerRef.current) clearTimeout(heroSyncTimerRef.current);
+      if (appearanceSyncTimerRef.current) clearTimeout(appearanceSyncTimerRef.current);
     };
   }, []);
 
@@ -419,23 +423,40 @@ const AppearanceThemeCard: React.FC<{
   ) => {
     const editedAt = Date.now();
     lastLocalAppearanceEditRef.current = editedAt;
-    const fullMeta = { ...metadataPatch, appearance_updated_at: editedAt };
-    try {
-      localStorage.setItem('nec_appearance_updated_at', String(editedAt));
-      const storedUserRaw = localStorage.getItem('user');
-      if (storedUserRaw) {
-        const parsedUser = JSON.parse(storedUserRaw);
-        parsedUser.profile_metadata = { ...(parsedUser.profile_metadata || {}), ...fullMeta };
-        localStorage.setItem('user', JSON.stringify(parsedUser));
-      }
-    } catch { }
-    invalidateApiCache('/auth/me');
-    try {
-      api.put('/auth/profile', {
-        ...(topLevelFields || {}),
-        profile_metadata: fullMeta,
-      }).then(() => invalidateApiCache('/auth/me')).catch(() => { });
-    } catch { }
+    pendingMetaPatchRef.current = { ...pendingMetaPatchRef.current, ...metadataPatch, appearance_updated_at: editedAt };
+    if (topLevelFields) {
+      pendingTopFieldsRef.current = { ...pendingTopFieldsRef.current, ...topLevelFields };
+    }
+
+    if (appearanceSyncTimerRef.current) {
+      clearTimeout(appearanceSyncTimerRef.current);
+    }
+
+    // Defer localStorage JSON serialization & API sync until after the paint frame so theme taps are instant
+    appearanceSyncTimerRef.current = setTimeout(() => {
+      const fullMeta = { ...pendingMetaPatchRef.current };
+      const topFields = { ...pendingTopFieldsRef.current };
+      pendingMetaPatchRef.current = {};
+      pendingTopFieldsRef.current = {};
+      appearanceSyncTimerRef.current = null;
+
+      try {
+        localStorage.setItem('nec_appearance_updated_at', String(fullMeta.appearance_updated_at || Date.now()));
+        const storedUserRaw = localStorage.getItem('user');
+        if (storedUserRaw) {
+          const parsedUser = JSON.parse(storedUserRaw);
+          parsedUser.profile_metadata = { ...(parsedUser.profile_metadata || {}), ...fullMeta };
+          localStorage.setItem('user', JSON.stringify(parsedUser));
+        }
+      } catch { }
+      invalidateApiCache('/auth/me');
+      try {
+        api.put('/auth/profile', {
+          ...topFields,
+          profile_metadata: fullMeta,
+        }).then(() => invalidateApiCache('/auth/me')).catch(() => { });
+      } catch { }
+    }, 240);
   };
 
   const applyCustomColors = (bgInput: string, textInput: string) => {
@@ -637,8 +658,7 @@ const AppearanceThemeCard: React.FC<{
                   triggerHaptic('selection');
                   syncAppearanceToServer({ accent_color: acc.id }, { accent_color: acc.id });
                 }}
-                style={isSelected ? { boxShadow: `0 8px 20px -6px ${acc.glow}` } : undefined}
-                className={`p-2.5 rounded-2xl border text-left cursor-pointer active:scale-95 transition-transform ${
+                className={`p-2.5 rounded-2xl border text-left cursor-pointer active:scale-95 transition-transform duration-75 ${
                   isSelected
                     ? 'border-brand-500 bg-brand-50/60 dark:bg-brand-950/40 ring-2 ring-brand-500/25'
                     : 'border-slate-200 dark:border-navy-800 bg-slate-50/60 dark:bg-navy-950/50 hover:border-slate-300 dark:hover:border-navy-700'

@@ -1,5 +1,4 @@
-import React, { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { flushSync } from 'react-dom';
+import React, { createContext, startTransition, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 export type Theme = 'dark' | 'light';
 export type ThemeMode = 'dark' | 'light' | 'system';
@@ -552,6 +551,22 @@ function withInstantPaint(fn: () => void) {
   });
 }
 
+const BRAND_CSS_VARS = [
+  '--color-brand-50',
+  '--color-brand-100',
+  '--color-brand-200',
+  '--color-brand-300',
+  '--color-brand-400',
+  '--color-brand-500',
+  '--color-brand-600',
+  '--color-brand-700',
+  '--color-brand-800',
+  '--color-brand-900',
+  '--color-brand-950',
+  '--color-brand-primary',
+  '--color-primary',
+] as const;
+
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [themeMode, setThemeMode] = useState<ThemeMode>(getInitialThemeMode);
   const [theme, setTheme] = useState<Theme>(getInitialTheme);
@@ -560,7 +575,13 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [heroTheme, setHeroThemeState] = useState<HeroBannerTheme>(getInitialHeroTheme);
   const [heroCustomColor, setHeroCustomColorState] = useState<string>(getInitialHeroCustomColor);
   const [heroCustomTextColor, setHeroCustomTextColorState] = useState<string>(getInitialHeroCustomTextColor);
+
+  const lastAppliedThemeRef = useRef<Theme | null>(null);
+  const lastAppliedAccentKeyRef = useRef<string | null>(null);
+  const customAccentHexRef = useRef<string>(customAccentHex);
+  customAccentHexRef.current = customAccentHex;
   const lastPointerRef = useRef<{ x: number; y: number } | null>(null);
+  const inFlightViewTransitionRef = useRef<boolean>(false);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -573,71 +594,12 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return () => window.removeEventListener('pointerdown', capturePointer, { capture: true });
   }, []);
 
-  const lastWaveTsRef = useRef<number>(0);
-  const inFlightViewTransitionRef = useRef<boolean>(false);
-
-  const spawnRadialColorWave = (
-    pt: { x: number; y: number },
-    endRadius: number,
-    rippleHex?: string
-  ) => {
-    if (typeof window === 'undefined' || !rippleHex) return;
-    const prefersReducedMotion =
-      window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReducedMotion) return;
-
-    const now = Date.now();
-    if (now - lastWaveTsRef.current < 220) return;
-    lastWaveTsRef.current = now;
-
-    const { r, g, b } = hexToRgb(rippleHex);
-    const size = Math.max(endRadius * 2.15, 320);
-
-    const wave = document.createElement('div');
-    wave.className = 'theme-ripple-wave';
-    wave.setAttribute('aria-hidden', 'true');
-    wave.style.position = 'fixed';
-    wave.style.left = `${pt.x}px`;
-    wave.style.top = `${pt.y}px`;
-    wave.style.width = `${size}px`;
-    wave.style.height = `${size}px`;
-    wave.style.borderRadius = '9999px';
-    wave.style.pointerEvents = 'none';
-    wave.style.zIndex = '999999';
-    wave.style.willChange = 'transform, opacity';
-    wave.style.transform = 'translate(-50%, -50%) scale(0.04)';
-    wave.style.background = `radial-gradient(circle, rgba(${r},${g},${b},0.05) 0%, rgba(${r},${g},${b},0.16) 54%, rgba(${r},${g},${b},0.42) 82%, rgba(${r},${g},${b},0) 100%)`;
-    wave.style.boxShadow = `inset 0 0 40px rgba(${r},${g},${b},0.28)`;
-
-    document.body.appendChild(wave);
-
-    const anim = wave.animate(
-      [
-        { transform: 'translate(-50%, -50%) scale(0.04)', opacity: 0.9 },
-        { transform: 'translate(-50%, -50%) scale(0.75)', opacity: 0.5, offset: 0.65 },
-        { transform: 'translate(-50%, -50%) scale(1.06)', opacity: 0 },
-      ],
-      {
-        duration: 440,
-        easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
-        fill: 'forwards',
-      }
-    );
-
-    const cleanup = () => {
-      if (wave.parentNode) wave.parentNode.removeChild(wave);
-    };
-    anim.onfinish = cleanup;
-    window.setTimeout(cleanup, 520);
-  };
-
-  const runRadialThemeTransition = (
+  // Fast, GPU-composited radial reveal (Blinkit/Telegram style) without flushSync stalls or extra overdraw
+  const runFastRadialReveal = useCallback((
     applyDomFn: () => void,
     commitStateFn: () => void,
     origin?: ThemeTransitionOrigin,
-    rippleHex?: string,
-    skipTransition?: boolean,
-    useViewTransition: boolean = false
+    skipTransition?: boolean
   ) => {
     if (typeof window === 'undefined') {
       commitStateFn();
@@ -646,8 +608,9 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
     const prefersReducedMotion =
       window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const startVT = (document as any).startViewTransition;
 
-    if (skipTransition || prefersReducedMotion || !useViewTransition || inFlightViewTransitionRef.current) {
+    if (skipTransition || prefersReducedMotion || typeof startVT !== 'function' || inFlightViewTransitionRef.current) {
       withInstantPaint(() => {
         applyDomFn();
         commitStateFn();
@@ -661,33 +624,23 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       Math.max(pt.y, window.innerHeight - pt.y)
     );
 
-    if (rippleHex) {
-      spawnRadialColorWave(pt, endRadius, rippleHex);
-    }
-
-    const startVT = (document as any).startViewTransition;
-    if (typeof startVT !== 'function') {
-      withInstantPaint(() => {
-        applyDomFn();
-        commitStateFn();
-      });
-      return;
-    }
-
     const root = window.document.documentElement;
     root.classList.add('theme-switching');
     inFlightViewTransitionRef.current = true;
     const safetyTimer = window.setTimeout(() => {
       inFlightViewTransitionRef.current = false;
       root.classList.remove('theme-switching');
-    }, 700);
+    }, 450);
 
     try {
+      // Only mutate DOM classes/attributes inside startViewTransition (0.1ms) so the snapshot
+      // never blocks on a synchronous full-tree React re-render; update React state concurrently.
       const transition = startVT.call(document, () => {
-        flushSync(() => {
-          applyDomFn();
-          commitStateFn();
-        });
+        applyDomFn();
+      });
+
+      startTransition(() => {
+        commitStateFn();
       });
 
       transition.ready
@@ -700,7 +653,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
               ],
             },
             {
-              duration: 420,
+              duration: 280,
               easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
               pseudoElement: '::view-transition-new(root)',
             }
@@ -723,11 +676,12 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         commitStateFn();
       });
     }
-  };
+  }, []);
 
   // Synchronous DOM applier for instant zero-delay theme & accent switching
-  const applyThemeToDOM = (newTheme: Theme) => {
-    if (typeof window === 'undefined') return;
+  const applyThemeToDOM = useCallback((newTheme: Theme) => {
+    if (typeof window === 'undefined' || lastAppliedThemeRef.current === newTheme) return;
+    lastAppliedThemeRef.current = newTheme;
     const root = window.document.documentElement;
     const body = window.document.body;
 
@@ -741,34 +695,40 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       if (body) body.classList.remove('dark');
     }
 
-    try {
-      const themeColor = newTheme === 'dark' ? '#060813' : '#f8fafc';
-      const metaTags = document.querySelectorAll('meta[name="theme-color"]');
-      if (metaTags.length > 0) {
-        metaTags.forEach(tag => tag.setAttribute('content', themeColor));
-      }
-    } catch (_) {}
-  };
+    const themeColor = newTheme === 'dark' ? '#060813' : '#f8fafc';
+    const metaTag = document.querySelector('meta[name="theme-color"]');
+    if (metaTag) {
+      metaTag.setAttribute('content', themeColor);
+    }
+  }, []);
 
-  const applyAccentToDOM = (color: string, customHexOverride?: string) => {
+  const applyAccentToDOM = useCallback((color: string, customHexOverride?: string) => {
     if (typeof window === 'undefined') return;
     const isCustom = color === 'custom';
     const safeColor = isCustom ? 'custom' : (ACCENT_PALETTES[color] ? color : 'indigo');
+    const resolvedHex = isCustom ? (customHexOverride || customAccentHexRef.current) : '';
+    const cacheKey = `${safeColor}:${resolvedHex}`;
+    if (lastAppliedAccentKeyRef.current === cacheKey) return;
+    lastAppliedAccentKeyRef.current = cacheKey;
+
     const root = window.document.documentElement;
-    const body = window.document.body;
     root.setAttribute('data-accent', safeColor);
-    if (body) body.removeAttribute('data-accent');
 
-    const palette = isCustom
-      ? buildCustomAccentPalette(customHexOverride || customAccentHex)
-      : ACCENT_PALETTES[safeColor];
-    Object.entries(palette).forEach(([cssVar, val]) => {
-      root.style.setProperty(cssVar, val);
-    });
-    root.style.setProperty('--color-primary', palette['--color-brand-primary']);
-  };
+    if (isCustom) {
+      const palette = buildCustomAccentPalette(resolvedHex);
+      Object.entries(palette).forEach(([cssVar, val]) => {
+        root.style.setProperty(cssVar, val);
+      });
+      root.style.setProperty('--color-primary', palette['--color-brand-primary']);
+    } else {
+      // Built-in presets are defined in CSS via [data-accent="..."]; clear any custom inline overrides
+      for (let i = 0; i < BRAND_CSS_VARS.length; i++) {
+        root.style.removeProperty(BRAND_CSS_VARS[i]);
+      }
+    }
+  }, []);
 
-  // Apply synchronously before paint so initial render & updates never flicker
+  // Apply synchronously on mount / state sync without duplicating work already done in click handlers
   useLayoutEffect(() => {
     applyThemeToDOM(theme);
     try {
@@ -782,10 +742,20 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         localStorage.setItem('nec_accent_custom_color', customAccentHex);
       } catch (_) {}
     }
-  }, [theme, accentColor, customAccentHex]);
+  }, [theme, accentColor, customAccentHex, applyThemeToDOM, applyAccentToDOM]);
 
+  const themeRef = useRef<Theme>(theme);
+  themeRef.current = theme;
   const themeModeRef = useRef<ThemeMode>(themeMode);
   themeModeRef.current = themeMode;
+  const accentColorRef = useRef<string>(accentColor);
+  accentColorRef.current = accentColor;
+  const heroThemeRef = useRef<HeroBannerTheme>(heroTheme);
+  heroThemeRef.current = heroTheme;
+  const heroCustomColorRef = useRef<string>(heroCustomColor);
+  heroCustomColorRef.current = heroCustomColor;
+  const heroCustomTextColorRef = useRef<string>(heroCustomTextColor);
+  heroCustomTextColorRef.current = heroCustomTextColor;
 
   // Listen to mobile system dark mode preference changes ONLY when user explicitly chose 'system' mode
   useEffect(() => {
@@ -806,37 +776,34 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       (mediaQuery as any).addListener(handleSystemThemeChange);
       return () => (mediaQuery as any).removeListener(handleSystemThemeChange);
     }
-  }, []);
+  }, [applyThemeToDOM]);
 
-  const markLocalAppearanceUpdated = () => {
+  const markLocalAppearanceUpdated = useCallback(() => {
     try {
       localStorage.setItem('nec_appearance_updated_at', String(Date.now()));
     } catch (_) {}
-  };
+  }, []);
 
-  const toggleTheme = (origin?: ThemeTransitionOrigin) => {
-    const next: Theme = theme === 'dark' ? 'light' : 'dark';
-    const rippleHex = next === 'dark' ? '#6366f1' : '#f59e0b';
+  const toggleTheme = useCallback((origin?: ThemeTransitionOrigin) => {
+    const next: Theme = themeRef.current === 'dark' ? 'light' : 'dark';
     try {
       localStorage.setItem('theme', next);
       localStorage.setItem('nec_theme_mode', next);
       localStorage.setItem('theme_user_set', 'true');
     } catch (_) {}
     markLocalAppearanceUpdated();
-    runRadialThemeTransition(
+    runFastRadialReveal(
       () => applyThemeToDOM(next),
       () => {
         setThemeMode(next);
         setTheme(next);
       },
       origin,
-      rippleHex,
-      false,
-      true
+      false
     );
-  };
+  }, [applyThemeToDOM, markLocalAppearanceUpdated, runFastRadialReveal]);
 
-  const handleSetTheme = (newTheme: Theme, origin?: ThemeTransitionOrigin, skipTransition?: boolean) => {
+  const handleSetTheme = useCallback((newTheme: Theme, origin?: ThemeTransitionOrigin, skipTransition?: boolean) => {
     try {
       localStorage.setItem('theme', newTheme);
       localStorage.setItem('nec_theme_mode', newTheme);
@@ -845,25 +812,22 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     if (!skipTransition) {
       markLocalAppearanceUpdated();
     }
-    if (themeMode === newTheme && theme === newTheme) {
+    if (themeModeRef.current === newTheme && themeRef.current === newTheme) {
       applyThemeToDOM(newTheme);
       return;
     }
-    const rippleHex = newTheme === 'dark' ? '#6366f1' : '#f59e0b';
-    runRadialThemeTransition(
+    runFastRadialReveal(
       () => applyThemeToDOM(newTheme),
       () => {
         setThemeMode(newTheme);
         setTheme(newTheme);
       },
       origin,
-      skipTransition ? undefined : rippleHex,
-      skipTransition,
-      true
+      skipTransition
     );
-  };
+  }, [applyThemeToDOM, markLocalAppearanceUpdated, runFastRadialReveal]);
 
-  const handleSetSystemTheme = (origin?: ThemeTransitionOrigin, skipTransition?: boolean) => {
+  const handleSetSystemTheme = useCallback((origin?: ThemeTransitionOrigin, skipTransition?: boolean) => {
     const isDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
     const sysTheme: Theme = isDark ? 'dark' : 'light';
     try {
@@ -874,25 +838,22 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     if (!skipTransition) {
       markLocalAppearanceUpdated();
     }
-    if (themeMode === 'system' && theme === sysTheme) {
+    if (themeModeRef.current === 'system' && themeRef.current === sysTheme) {
       applyThemeToDOM(sysTheme);
       return;
     }
-    const rippleHex = sysTheme === 'dark' ? '#6366f1' : '#f59e0b';
-    runRadialThemeTransition(
+    runFastRadialReveal(
       () => applyThemeToDOM(sysTheme),
       () => {
         setThemeMode('system');
         setTheme(sysTheme);
       },
       origin,
-      skipTransition ? undefined : rippleHex,
-      skipTransition,
-      true
+      skipTransition
     );
-  };
+  }, [applyThemeToDOM, markLocalAppearanceUpdated, runFastRadialReveal]);
 
-  const handleSetAccentColor = (color: string, origin?: ThemeTransitionOrigin, skipTransition?: boolean) => {
+  const handleSetAccentColor = useCallback((color: string, origin?: ThemeTransitionOrigin, skipTransition?: boolean) => {
     const safeColor = color === 'custom' ? 'custom' : (ACCENT_PALETTES[color] ? color : 'indigo');
     if (typeof window !== 'undefined') {
       try {
@@ -902,29 +863,23 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     if (!skipTransition) {
       markLocalAppearanceUpdated();
     }
-    if (accentColor === safeColor) {
+    if (accentColorRef.current === safeColor) {
       applyAccentToDOM(safeColor);
       return;
     }
-    const rippleHex =
-      safeColor === 'custom'
-        ? customAccentHex
-        : ACCENT_PALETTES[safeColor]?.['--color-brand-primary'] || '#4f46e5';
-    runRadialThemeTransition(
+    runFastRadialReveal(
       () => applyAccentToDOM(safeColor),
       () => {
         setAccentColor(safeColor);
       },
       origin,
-      skipTransition ? undefined : rippleHex,
-      skipTransition,
-      !skipTransition
+      skipTransition
     );
-  };
+  }, [applyAccentToDOM, markLocalAppearanceUpdated, runFastRadialReveal]);
 
-  const handleSetCustomAccentHex = (
+  const handleSetCustomAccentHex = useCallback((
     hex: string,
-    origin?: ThemeTransitionOrigin,
+    _origin?: ThemeTransitionOrigin,
     skipTransition?: boolean
   ) => {
     const safeHex = normalizeHex(hex);
@@ -938,24 +893,18 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     if (!skipTransition) {
       markLocalAppearanceUpdated();
     }
-    if (accentColor === 'custom' && customAccentHex === safeHex) {
+    if (accentColorRef.current === 'custom' && customAccentHexRef.current === safeHex) {
       applyAccentToDOM('custom', safeHex);
       return;
     }
-    runRadialThemeTransition(
-      () => applyAccentToDOM('custom', safeHex),
-      () => {
-        setCustomAccentHexState(safeHex);
-        setAccentColor('custom');
-      },
-      origin,
-      skipTransition ? undefined : safeHex,
-      skipTransition,
-      false
-    );
-  };
+    withInstantPaint(() => {
+      applyAccentToDOM('custom', safeHex);
+      setCustomAccentHexState(safeHex);
+      setAccentColor('custom');
+    });
+  }, [applyAccentToDOM, markLocalAppearanceUpdated]);
 
-  const handleSetHeroTheme = (nextHero: HeroBannerTheme, _origin?: ThemeTransitionOrigin, skipTransition?: boolean) => {
+  const handleSetHeroTheme = useCallback((nextHero: HeroBannerTheme, _origin?: ThemeTransitionOrigin, skipTransition?: boolean) => {
     const safeHero: HeroBannerTheme =
       nextHero === 'custom' || HERO_BANNER_THEMES.some((t) => t.id === nextHero)
         ? nextHero
@@ -968,11 +917,11 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     if (!skipTransition) {
       markLocalAppearanceUpdated();
     }
-    if (heroTheme === safeHero) return;
+    if (heroThemeRef.current === safeHero) return;
     setHeroThemeState(safeHero);
-  };
+  }, [markLocalAppearanceUpdated]);
 
-  const handleSetHeroCustomColor = (
+  const handleSetHeroCustomColor = useCallback((
     hex: string,
     _origin?: ThemeTransitionOrigin,
     skipTransition?: boolean
@@ -988,12 +937,12 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     if (!skipTransition) {
       markLocalAppearanceUpdated();
     }
-    if (heroTheme === 'custom' && heroCustomColor === safeHex) return;
+    if (heroThemeRef.current === 'custom' && heroCustomColorRef.current === safeHex) return;
     setHeroCustomColorState(safeHex);
     setHeroThemeState('custom');
-  };
+  }, [markLocalAppearanceUpdated]);
 
-  const handleSetHeroCustomTextColor = (
+  const handleSetHeroCustomTextColor = useCallback((
     hex: string,
     _origin?: ThemeTransitionOrigin,
     skipTransition?: boolean
@@ -1009,31 +958,50 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     if (!skipTransition) {
       markLocalAppearanceUpdated();
     }
-    if (heroTheme === 'custom' && heroCustomTextColor === safeHex) return;
+    if (heroThemeRef.current === 'custom' && heroCustomTextColorRef.current === safeHex) return;
     setHeroCustomTextColorState(safeHex);
     setHeroThemeState('custom');
-  };
+  }, [markLocalAppearanceUpdated]);
+
+  const contextValue = useMemo<ThemeContextType>(
+    () => ({
+      theme,
+      themeMode,
+      toggleTheme,
+      setTheme: handleSetTheme,
+      setSystemTheme: handleSetSystemTheme,
+      accentColor,
+      setAccentColor: handleSetAccentColor,
+      customAccentHex,
+      setCustomAccentHex: handleSetCustomAccentHex,
+      heroTheme,
+      setHeroTheme: handleSetHeroTheme,
+      heroCustomColor,
+      setHeroCustomColor: handleSetHeroCustomColor,
+      heroCustomTextColor,
+      setHeroCustomTextColor: handleSetHeroCustomTextColor,
+    }),
+    [
+      theme,
+      themeMode,
+      toggleTheme,
+      handleSetTheme,
+      handleSetSystemTheme,
+      accentColor,
+      handleSetAccentColor,
+      customAccentHex,
+      handleSetCustomAccentHex,
+      heroTheme,
+      handleSetHeroTheme,
+      heroCustomColor,
+      handleSetHeroCustomColor,
+      heroCustomTextColor,
+      handleSetHeroCustomTextColor,
+    ]
+  );
 
   return (
-    <ThemeContext.Provider
-      value={{
-        theme,
-        themeMode,
-        toggleTheme,
-        setTheme: handleSetTheme,
-        setSystemTheme: handleSetSystemTheme,
-        accentColor,
-        setAccentColor: handleSetAccentColor,
-        customAccentHex,
-        setCustomAccentHex: handleSetCustomAccentHex,
-        heroTheme,
-        setHeroTheme: handleSetHeroTheme,
-        heroCustomColor,
-        setHeroCustomColor: handleSetHeroCustomColor,
-        heroCustomTextColor,
-        setHeroCustomTextColor: handleSetHeroCustomTextColor,
-      }}
-    >
+    <ThemeContext.Provider value={contextValue}>
       {children}
     </ThemeContext.Provider>
   );

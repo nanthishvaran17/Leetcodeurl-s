@@ -576,19 +576,22 @@ def _get_fast_contest_summary(session: WeeklySession, db: Session, current_user:
     stable = 0
     
     solved_dist = {"q0": 0, "q1": 0, "q2": 0, "q3": 0, "q4": 0}
-    for r in results:
+    for r in attended:
         tot = getattr(r, "total_contest_solved", 0) or getattr(r, "total_solved", 0) or 0
         if tot >= 4: solved_dist["q4"] += 1
         elif tot == 3: solved_dist["q3"] += 1
         elif tot == 2: solved_dist["q2"] += 1
         elif tot == 1: solved_dist["q1"] += 1
         else: solved_dist["q0"] += 1
-        
+
+    for r in results:
         delta = getattr(r, "rating_delta", None)
         if delta is not None:
             if delta > 0: gainers += 1
             elif delta < 0: decliners += 1
             else: stable += 1
+
+    contest_rank_below_5000 = len([rk for rk in ranks if rk < 5000])
 
     contest_num = _extract_contest_number(session)
 
@@ -666,6 +669,7 @@ def _get_fast_contest_summary(session: WeeklySession, db: Session, current_user:
         "ratingDecliners": decliners,
         "ratingStable": stable,
         "solvedDistribution": solved_dist,
+        "contest_rank_below_5000": contest_rank_below_5000,
         "departmentStats": dept_stats,
         "verificationStatus": "FINALIZED" if session.status == "FINALIZED" else ("FULLY_VERIFIED" if participant_count > 0 else "PENDING_VERIFICATION"),
         "lastUpdated": datetime.datetime.now().isoformat()
@@ -1454,6 +1458,14 @@ def get_normalized_contest_data(
             "3 Q Solved": metrics.get("q3Count", 0),
             "2 Q Solved": metrics.get("q2Count", 0),
             "1 Q Solved": metrics.get("q1Count", 0),
+            "virtual4Solved": metrics.get("virtual4Solved", 0),
+            "virtual3Solved": metrics.get("virtual3Solved", 0),
+            "virtual2Solved": metrics.get("virtual2Solved", 0),
+            "virtual1Solved": metrics.get("virtual1Solved", 0),
+            "rankBelow20000": metrics.get("rankBelow20000", 0),
+            "ranking_below_20000": metrics.get("ranking_below_20000", 0),
+            "rankBelow5000": metrics.get("rankBelow5000", 0),
+            "contest_rank_below_5000": metrics.get("contest_rank_below_5000", 0),
         },
         "session": {
             "session_id": session_id,

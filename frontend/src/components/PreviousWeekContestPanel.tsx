@@ -38,7 +38,8 @@ import { useContestWebSocket } from '../hooks/useContestWebSocket';
 import { fetchWithCacheDedupe, getCachedContestData } from '../services/contestCache';
 import { useAuth } from '../context/AuthContext';
 import { getUserCollege, isCollegeFilterAllowed } from '../services/auth/authTypes';
-import { deriveStudentCollege } from '../utils/filterUtils';
+import { deriveStudentCollege, normalizeYear } from '../utils/filterUtils';
+export { normalizeYear };
 import { downloadManager } from '../services/download/downloadManager';
 const ContestForensicModal = lazy(() => import('./ContestForensicModal').then(m => ({ default: m.ContestForensicModal })));
 import { playNotificationChime, playCelebrationChime } from '../utils/audioChime';
@@ -286,25 +287,7 @@ export const getStartTimeInfo = (contestTitle?: string) => {
   };
 };
 
-export const normalizeYear = (val: string | null | undefined, regNo?: string | null): string => {
-  // 1. Authoritative check: Register Number always determines admission year
-  if (regNo) {
-    const r = String(regNo).toUpperCase().trim();
-    if (r.includes('732225') || r.includes('73225') || r.includes('25IT') || r.includes('25CC') || r.includes('25CI') || r.includes('25CS')) return 'II';
-    if (r.includes('732224') || r.includes('24IT') || r.includes('24CC') || r.includes('24CI') || r.includes('24CS')) return 'III';
-    if (r.includes('732223') || r.includes('23IT') || r.includes('23CC') || r.includes('23CI') || r.includes('23CS')) return 'IV';
-    if (r.includes('732226') || r.includes('26IT') || r.includes('26CC') || r.includes('26CI') || r.includes('26CS')) return 'I';
-  }
-  // 2. Fallback to explicit stored value
-  if (val) {
-    const s = String(val).toUpperCase().replace(/YEAR/gi, '').trim();
-    if (s === '1' || s === 'I' || s === '1ST' || s === 'FIRST') return 'I';
-    if (s === '2' || s === 'II' || s === '2ND' || s === 'SECOND') return 'II';
-    if (s === '3' || s === 'III' || s === '3RD' || s === 'THIRD') return 'III';
-    if (s === '4' || s === 'IV' || s === '4TH' || s === 'FOURTH' || s === 'FINAL') return 'IV';
-  }
-  return '';
-};
+// normalizeYear is imported and re-exported from '../utils/filterUtils'
 
 export const formatFinishClockTime = (r: ParticipationRecord, contestTitle?: string): string => {
   if (r.participation_type === 'NOT_PARTICIPATED') return '—';
@@ -2461,7 +2444,8 @@ export const PreviousWeekContestPanel: React.FC<PreviousWeekContestPanelProps> =
             const isPublic = cat === 'PUBLIC';
             const isVirtual = cat === 'VIRTUAL';
             const normY = normalizeYear(r.year_level, r.reg_no);
-            const cleanYear = normY ? `${normY} Year` : (r.year_level ? r.year_level.replace(/(?:\s*Year)+/gi, '').trim() + ' Year' : '');
+            const fallbackYear = r.year_level ? r.year_level.replace(/(?:\s*(?:Year|Yr))+/gi, '').trim() : '';
+            const cleanYear = normY ? `${normY} Year` : (fallbackYear ? `${fallbackYear} Year` : '');
             const rankIndex = (page - 1) * pageSize + idx + 1;
 
             return (
@@ -2475,8 +2459,8 @@ export const PreviousWeekContestPanel: React.FC<PreviousWeekContestPanelProps> =
                 }`}
               >
                 {/* Header: Rank + Student Name + Status Pill */}
-                <div className="flex items-start justify-between gap-2.5">
-                  <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0 flex-1">
                     <span className="w-8 h-8 rounded-xl bg-gradient-to-br from-brand-50 to-brand-100/60 dark:from-navy-800 dark:to-brand-950 text-brand-700 dark:text-brand-300 font-mono font-black text-xs flex items-center justify-center shrink-0 border border-brand-200/80 dark:border-brand-800 shadow-2xs">
                       #{rankIndex}
                     </span>
@@ -2484,33 +2468,33 @@ export const PreviousWeekContestPanel: React.FC<PreviousWeekContestPanelProps> =
                       <h4 className="font-black text-sm text-slate-900 dark:text-white truncate tracking-tight group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors">
                         {r.student_name}
                       </h4>
-                      <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 font-mono font-bold mt-0.5">
-                        <span>{r.reg_no}</span>
-                        {cleanYear && <span className="text-slate-600 dark:text-slate-300">• {cleanYear}</span>}
+                      <div className="flex items-center flex-wrap gap-x-1.5 gap-y-0.5 text-[11px] text-slate-500 dark:text-slate-400 font-mono font-bold mt-0.5">
+                        <span className="whitespace-nowrap">{r.reg_no}</span>
+                        {cleanYear && <span className="text-slate-600 dark:text-slate-300 whitespace-nowrap">• {cleanYear}</span>}
                       </div>
                     </div>
                   </div>
 
                   <div className="shrink-0">
                     {isPublic && (
-                      <span className="px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-500/30 shadow-2xs whitespace-nowrap flex items-center gap-1">
+                      <span className="px-2 py-0.5 rounded-full text-[9.5px] font-black uppercase tracking-wider bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-500/30 shadow-2xs whitespace-nowrap flex items-center gap-1">
                         <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                         LIVE
                       </span>
                     )}
                     {isVirtual && (
-                      <span className="px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300 border border-purple-500/30 shadow-2xs whitespace-nowrap flex items-center gap-1">
+                      <span className="px-2 py-0.5 rounded-full text-[9.5px] font-black uppercase tracking-wider bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300 border border-purple-500/30 shadow-2xs whitespace-nowrap flex items-center gap-1">
                         <span className="w-1.5 h-1.5 rounded-full bg-purple-500" />
                         VIRTUAL
                       </span>
                     )}
                     {isAbsent && (
-                      <span className="px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-300/60 dark:border-rose-800 shadow-2xs whitespace-nowrap">
+                      <span className="px-2 py-0.5 rounded-full text-[9.5px] font-black uppercase tracking-wider bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-300/60 dark:border-rose-800 shadow-2xs whitespace-nowrap">
                         NOT ATTENDED
                       </span>
                     )}
                     {(isMissingHandle || isPending) && (
-                      <span className="px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-300/60 dark:border-amber-800 shadow-2xs whitespace-nowrap">
+                      <span className="px-2 py-0.5 rounded-full text-[9.5px] font-black uppercase tracking-wider bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-300/60 dark:border-amber-800 shadow-2xs whitespace-nowrap">
                         {isMissingHandle ? 'NO HANDLE' : 'PENDING'}
                       </span>
                     )}
@@ -2635,7 +2619,8 @@ export const PreviousWeekContestPanel: React.FC<PreviousWeekContestPanelProps> =
                 const isPublic = cat === 'PUBLIC';
                 const isVirtual = cat === 'VIRTUAL';
                 const normY = normalizeYear(r.year_level, r.reg_no);
-                const cleanYear = normY ? `${normY} Year` : (r.year_level ? r.year_level.replace(/(?:\s*Year)+/gi, '').trim() + ' Year' : '');
+                const fallbackYear = r.year_level ? r.year_level.replace(/(?:\s*(?:Year|Yr))+/gi, '').trim() : '';
+                const cleanYear = normY ? `${normY} Year` : (fallbackYear ? `${fallbackYear} Year` : '');
                 const rankIndex = (page - 1) * pageSize + idx + 1;
 
                 return (

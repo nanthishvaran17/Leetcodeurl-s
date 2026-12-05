@@ -848,19 +848,46 @@ export function filterAndSortStudents(
 
 
 export const normalizeYear = (val: string | null | undefined, regNo?: string | null): string => {
+  // 1. Authoritative check: Register Number always determines admission year
   if (regNo) {
     const r = String(regNo).toUpperCase().trim();
-    if (r.includes('732225') || r.includes('73225') || r.includes('25IT') || r.includes('25CC') || r.includes('25CI') || r.includes('25CS')) return 'II';
-    if (r.includes('732224') || r.includes('24IT') || r.includes('24CC') || r.includes('24CI') || r.includes('24CS')) return 'III';
-    if (r.includes('732223') || r.includes('23IT') || r.includes('23CC') || r.includes('23CI') || r.includes('23CS')) return 'IV';
-    if (r.includes('732226') || r.includes('26IT') || r.includes('26CC') || r.includes('26CI') || r.includes('26CS')) return 'I';
+    if (
+      r.includes('732223') ||
+      r.startsWith('23') ||
+      /\b23(IT|CC|CI|CS|AI|AD|EC|EE|ME|AG|CE)/.test(r)
+    ) {
+      return 'IV';
+    }
+    if (
+      r.includes('732224') ||
+      r.startsWith('24') ||
+      /\b24(IT|CC|CI|CS|AI|AD|EC|EE|ME|AG|CE)/.test(r)
+    ) {
+      return 'III';
+    }
+    if (
+      r.includes('732225') ||
+      r.includes('73225') ||
+      r.startsWith('25') ||
+      /\b25(IT|CC|CI|CS|AI|AD|EC|EE|ME|AG|CE)/.test(r)
+    ) {
+      return 'II';
+    }
+    if (
+      r.includes('732226') ||
+      r.startsWith('26') ||
+      /\b26(IT|CC|CI|CS|AI|AD|EC|EE|ME|AG|CE)/.test(r)
+    ) {
+      return 'I';
+    }
   }
+  // 2. Fallback to explicit stored value
   if (val) {
-    const s = String(val).trim().toUpperCase();
-    if (s === '1' || s === 'I' || s === 'FIRST' || s === '1ST') return 'I';
-    if (s === '2' || s === 'II' || s === 'SECOND' || s === '2ND') return 'II';
-    if (s === '3' || s === 'III' || s === 'THIRD' || s === '3RD') return 'III';
-    if (s === '4' || s === 'IV' || s === 'FOURTH' || s === '4TH') return 'IV';
+    const norm = normalizeAcademicYear(val);
+    if (norm === '1') return 'I';
+    if (norm === '2') return 'II';
+    if (norm === '3') return 'III';
+    if (norm === '4') return 'IV';
   }
-  return 'II';
+  return '';
 };
