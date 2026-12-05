@@ -1011,6 +1011,8 @@ export const StudentMasterPage: React.FC<StudentMasterPageProps> = ({
       {/* Add Student Modal */}
       {showAddModal && typeof document !== 'undefined' && createPortal(
         <div
+          role="dialog"
+          aria-modal="true"
           className="modal-overlay-responsive animate-modal-backdrop select-none"
           onClick={(e) => { if (e.target === e.currentTarget) handleCloseAddModal(); }}
         >
@@ -1274,11 +1276,11 @@ export const StudentMasterPage: React.FC<StudentMasterPageProps> = ({
               </div>
 
               {/* Fixed Footer */}
-              <div className="px-4 py-3 sm:px-6 sm:py-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-navy-950/50 flex flex-col sm:flex-row items-center justify-end gap-3 shrink-0 safe-area-pb">
+              <div className="px-4 py-3 sm:px-6 sm:py-4 pb-[max(0.875rem,env(safe-area-inset-bottom,0.875rem))] sm:pb-4 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-navy-950 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] dark:shadow-[0_-4px_20px_rgba(0,0,0,0.35)] flex flex-row items-center justify-end gap-2.5 sm:gap-3 shrink-0 z-20">
                 <button
                   type="button"
                   onClick={handleCloseAddModal}
-                  className="w-full sm:w-auto px-6 py-2.5 text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white bg-white dark:bg-navy-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl transition-all shadow-sm min-h-[44px] cursor-pointer"
+                  className="flex-1 sm:flex-initial px-5 sm:px-6 py-2.5 text-xs sm:text-sm font-black text-slate-800 dark:text-slate-100 bg-white dark:bg-navy-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl transition-all shadow-2xs min-h-[44px] cursor-pointer active:scale-95"
                 >
                   Cancel
                 </button>
@@ -1286,7 +1288,7 @@ export const StudentMasterPage: React.FC<StudentMasterPageProps> = ({
                   type="submit"
                   disabled={loading || !saveAllowed}
                   title={!saveAllowed ? 'Fix the LeetCode URL to continue' : undefined}
-                  className="w-full sm:w-auto px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 disabled:opacity-50 text-white text-xs sm:text-sm font-black rounded-xl transition-all shadow-md shadow-indigo-500/20 flex items-center justify-center gap-2 cursor-pointer min-h-[44px]"
+                  className="flex-[1.5] sm:flex-initial px-5 sm:px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 disabled:opacity-50 text-white text-xs sm:text-sm font-black rounded-xl transition-all shadow-md shadow-indigo-500/20 flex items-center justify-center gap-2 cursor-pointer min-h-[44px]"
                 >
                   {loading ? (
                     <>

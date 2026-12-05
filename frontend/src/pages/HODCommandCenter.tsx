@@ -3615,7 +3615,7 @@ export const HODCommandCenter: React.FC = () => {
  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-navy-700 bg-white dark:bg-navy-900 text-slate-900 dark:text-white text-xs outline-none focus:border-brand-500"
  />
  <div className="flex justify-end gap-2">
- <button type="button" onClick={() => setShowAIModal(false)} className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-navy-800 dark:hover:bg-navy-700 text-xs font-bold text-slate-600 dark:text-slate-300 transition-colors">Cancel</button>
+ <button type="button" onClick={() => setShowAIModal(false)} className="px-4 py-2 rounded-xl bg-white dark:bg-navy-900 hover:bg-slate-100 dark:hover:bg-navy-800 border border-slate-300 dark:border-navy-700 text-xs font-bold text-slate-700 dark:text-slate-200 shadow-2xs transition-colors cursor-pointer min-h-[40px]">Cancel</button>
  <button type="submit" disabled={aiLoading || !aiQuery.trim()} className="px-4 py-2 rounded-xl bg-brand-600 text-white text-xs font-bold flex items-center gap-1.5 disabled:opacity-50">
  {aiLoading && <RefreshCw size={12} className="animate-spin" />}
  <span>Query AI</span>

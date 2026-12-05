@@ -2,6 +2,8 @@ export interface StudentEntity {
   id: string | number;
   reg_no: string;
   name: string;
+  email?: string | null;
+  phone_number?: string | null;
   leetcode_url?: string;
   username?: string;
   primary_leetcode_id?: string;

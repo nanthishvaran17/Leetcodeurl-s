@@ -1772,7 +1772,7 @@ export const StaffManagement: React.FC = () => {
                       type="button"
                       disabled={isTogglingStatus}
                       onClick={() => setTogglingStatusStaff(null)}
-                      className="flex-1 px-4 py-2.5 rounded-xl font-extrabold text-xs bg-slate-100 dark:bg-navy-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 transition-colors cursor-pointer"
+                      className="flex-1 px-4 py-2.5 rounded-xl font-extrabold text-xs bg-white dark:bg-navy-900 text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-navy-800 border border-slate-300 dark:border-navy-700 shadow-2xs transition-colors cursor-pointer min-h-[42px]"
                     >
                       Cancel
                     </button>

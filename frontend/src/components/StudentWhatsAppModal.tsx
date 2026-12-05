@@ -1,11 +1,14 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { MessageCircle, X, Copy, Check, Edit3, Mail, Phone, Save, Loader2, ExternalLink, AlertCircle } from 'lucide-react';
 import { useEscapeKey } from '../hooks/useEscapeKey';
 import { FacultyActionItem } from '../services/intelligenceService';
 import { useAuth } from '../context/AuthContext';
 import { SwipeHandle } from './SwipeHandle';
 import api, { clearApiCache } from '../services/api';
+import { studentLiveStore } from '../stores/studentLiveStore';
+import { clearAllStudentCaches } from '../utils/rosterCache';
 import {
   isValidWhatsAppPhone,
   formatDisplayPhone,
@@ -150,6 +153,7 @@ export const StudentWhatsAppModal: React.FC<StudentWhatsAppModalProps> = ({
   }, [user]);
 
   useEscapeKey(onClose, isOpen);
+  const queryClient = useQueryClient();
   const [lang, setLang] = useState<'en' | 'ta'>('en');
   const [editableMessage, setEditableMessage] = useState<string>('');
   const [copied, setCopied] = useState<boolean>(false);
@@ -160,15 +164,27 @@ export const StudentWhatsAppModal: React.FC<StudentWhatsAppModalProps> = ({
   const [savingPhone, setSavingPhone] = useState<boolean>(false);
   const [phoneError, setPhoneError] = useState<string | null>(null);
   const [phoneSavedSuccess, setPhoneSavedSuccess] = useState<boolean>(false);
+  const lastStudentKeyRef = useRef<string>('');
 
   useEffect(() => {
+    const currentKey = `${student?.student_id || student?.id || ''}`;
+    const studentChanged = lastStudentKeyRef.current !== currentKey;
+    lastStudentKeyRef.current = currentKey;
+
     const initialPhone = student?.phone_number || '';
-    setSavedPhone(initialPhone);
-    setPhoneInput(initialPhone);
-    setIsEditingPhone(!isValidWhatsAppPhone(initialPhone));
-    setPhoneError(null);
-    setPhoneSavedSuccess(false);
-  }, [student?.id, student?.student_id, student?.phone_number]);
+    if (studentChanged || !isOpen) {
+      setSavedPhone(initialPhone);
+      setPhoneInput(initialPhone);
+      setIsEditingPhone(!isValidWhatsAppPhone(initialPhone));
+      setPhoneError(null);
+      setPhoneSavedSuccess(false);
+    } else if (initialPhone && initialPhone !== savedPhone) {
+      setSavedPhone(initialPhone);
+      if (!isEditingPhone) {
+        setPhoneInput(initialPhone);
+      }
+    }
+  }, [isOpen, student?.id, student?.student_id, student?.phone_number]);
 
   // When student, template, or language changes, update message
   useEffect(() => {
@@ -225,20 +241,30 @@ export const StudentWhatsAppModal: React.FC<StudentWhatsAppModalProps> = ({
     setSavingPhone(true);
     setPhoneError(null);
     try {
-      await api.patch(`/students/${encodeURIComponent(String(targetStudentId))}`, {
+      const res = await api.patch(`/students/${encodeURIComponent(String(targetStudentId))}`, {
         phone_number: e164
       });
-      setSavedPhone(e164);
-      setPhoneInput(e164);
+      const persistedPhone = res?.data?.phone_number || e164;
+      setSavedPhone(persistedPhone);
+      setPhoneInput(persistedPhone);
       setIsEditingPhone(false);
       setPhoneSavedSuccess(true);
-      setTimeout(() => setPhoneSavedSuccess(false), 2500);
+      setTimeout(() => setPhoneSavedSuccess(false), 3000);
+      if (res?.data && res.data.id) {
+        studentLiveStore.updateStudent(res.data.id, res.data);
+      } else {
+        studentLiveStore.updateStudent(targetStudentId, { phone_number: persistedPhone });
+      }
       clearApiCache();
+      clearAllStudentCaches();
+      queryClient.invalidateQueries({ queryKey: ['students'] });
+      queryClient.invalidateQueries({ queryKey: ['students-master'] });
+      queryClient.invalidateQueries({ queryKey: ['student'] });
       window.dispatchEvent(new CustomEvent('student_updated', {
-        detail: { id: targetStudentId, reg_no: student.reg_no, phone_number: e164 }
+        detail: res?.data ? { ...res.data, phone_number: persistedPhone } : { id: targetStudentId, reg_no: student.reg_no, phone_number: persistedPhone }
       }));
-      onPhoneUpdated?.(targetStudentId, e164);
-      return e164;
+      onPhoneUpdated?.(targetStudentId, persistedPhone);
+      return persistedPhone;
     } catch (err: any) {
       const detail = err?.response?.data?.detail || 'Could not save mobile number. Please try again.';
       setPhoneError(typeof detail === 'string' ? detail : JSON.stringify(detail));
@@ -440,7 +466,7 @@ Portal: https://leetcode.nandhaengg.org`;
                     className="px-2 py-1 rounded-lg text-[11px] font-bold text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-navy-800 border border-slate-200 dark:border-navy-700 transition cursor-pointer flex items-center gap-1"
                   >
                     <Edit3 size={11} />
-                    <span>Edit</span>
+                    <span>Change</span>
                   </button>
                   <a
                     href={buildWhatsAppDirectUrl(savedPhone)}
@@ -487,6 +513,12 @@ Portal: https://leetcode.nandhaengg.org`;
                     onChange={(e) => {
                       setPhoneInput(e.target.value);
                       if (phoneError) setPhoneError(null);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !savingPhone && isValidWhatsAppPhone(phoneInput)) {
+                        e.preventDefault();
+                        persistStudentPhone(phoneInput);
+                      }
                     }}
                     placeholder="+91 9876543210"
                     className="flex-1 min-w-0 h-9 px-3 rounded-xl border border-amber-300 dark:border-navy-700 bg-white dark:bg-navy-950 text-xs font-mono font-bold text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500"
@@ -611,11 +643,11 @@ Portal: https://leetcode.nandhaengg.org`;
         </div>
 
         {/* Modal Footer with Actions */}
-        <div className="p-3 sm:p-4 pb-[max(1.25rem,env(safe-area-inset-bottom,1.25rem))] border-t border-slate-100 dark:border-navy-800 bg-slate-50/90 dark:bg-navy-950/90 flex items-center justify-between gap-2 shrink-0">
+        <div className="p-3 sm:p-4 pb-[max(1rem,env(safe-area-inset-bottom,1rem))] sm:pb-4 border-t border-slate-200 dark:border-navy-800 bg-white dark:bg-navy-950 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] dark:shadow-[0_-4px_20px_rgba(0,0,0,0.35)] flex items-center justify-between gap-2 shrink-0">
           <button
             type="button"
             onClick={onClose}
-            className="px-5 py-2.5 rounded-xl border border-slate-200 dark:border-navy-700 hover:bg-slate-100 dark:hover:bg-navy-800 text-slate-700 dark:text-slate-300 text-xs font-bold transition cursor-pointer"
+            className="px-4 sm:px-5 py-2.5 rounded-xl border border-slate-300 dark:border-navy-700 bg-white dark:bg-navy-900 hover:bg-slate-100 dark:hover:bg-navy-800 text-slate-800 dark:text-slate-100 text-xs font-bold transition cursor-pointer min-h-[44px] shadow-2xs"
           >
             Cancel
           </button>

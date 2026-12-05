@@ -6571,7 +6571,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
 
           {/* Interactive Report Email Dispatch Modal */}
           {showEmailModal && typeof document !== 'undefined' && createPortal(
-            <div className="modal-overlay-responsive animate-modal-backdrop" style={{ zIndex: 100000 }}>
+            <div role="dialog" aria-modal="true" className="modal-overlay-responsive animate-modal-backdrop" style={{ zIndex: 100000 }}>
               <div className="modal-container-responsive max-w-2xl bg-white dark:bg-navy-950 rounded-3xl shadow-lg border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col my-auto">
                 {/* Modal Header */}
                 <div className="p-5 sm:p-6 bg-gradient-to-r from-navy-950 via-slate-900 to-indigo-950 text-white flex items-center justify-between shrink-0">
@@ -6709,10 +6709,11 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                 </div>
 
                 {/* Modal Footer */}
-                <div className="p-4 sm:p-5 bg-slate-50 dark:bg-navy-950 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
+                <div className="p-4 sm:p-5 bg-white dark:bg-navy-950 border-t border-slate-200 dark:border-slate-800 shadow-[0_-8px_24px_-12px_rgba(15,23,42,0.12)] flex items-center justify-between shrink-0 pb-[max(1rem,env(safe-area-inset-bottom,1rem))] sm:pb-5">
                   <button
+                    type="button"
                     onClick={() => setShowEmailModal(false)}
-                    className="px-4 py-2 text-xs font-bold text-slate-600 dark:text-slate-400 hover:text-slate-800 cursor-pointer"
+                    className="px-4 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white bg-white dark:bg-navy-900 hover:bg-slate-100 dark:hover:bg-navy-800 border border-slate-300 dark:border-navy-700 rounded-xl shadow-xs transition-all cursor-pointer min-h-[42px]"
                   >
                     Cancel
                   </button>
@@ -6807,7 +6808,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                     type="button"
                     disabled={isDeletingStudent}
                     onClick={() => setDeletingStudent(null)}
-                    className="flex-1 sm:flex-initial px-4 py-2.5 text-xs font-bold text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 rounded-xl hover:bg-slate-100 dark:hover:bg-white/5 transition-all cursor-pointer min-h-[42px]"
+                    className="flex-1 sm:flex-initial px-4 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white bg-white dark:bg-navy-900 hover:bg-slate-100 dark:hover:bg-navy-800 border border-slate-300 dark:border-navy-700 rounded-xl shadow-xs transition-all cursor-pointer min-h-[42px]"
                   >
                     Cancel
                   </button>
@@ -6943,7 +6944,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                   type="button"
                   disabled={isBulkDeleting}
                   onClick={() => setShowBulkDeleteModal(false)}
-                  className="flex-1 sm:flex-initial px-4 py-2.5 text-xs font-bold text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 rounded-xl hover:bg-slate-100 dark:hover:bg-white/5 transition-all cursor-pointer min-h-[42px]"
+                  className="flex-1 sm:flex-initial px-4 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white bg-white dark:bg-navy-900 hover:bg-slate-100 dark:hover:bg-navy-800 border border-slate-300 dark:border-navy-700 rounded-xl shadow-xs transition-all cursor-pointer min-h-[42px]"
                 >
                   Cancel
                 </button>
@@ -6977,7 +6978,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
 
           {/* Centered Institutional Authentication Required Modal */}
           {showAuthRequiredModal && typeof document !== 'undefined' && createPortal(
-            <div className="modal-overlay-responsive animate-fade-in" style={{ zIndex: 100000 }}>
+            <div role="dialog" aria-modal="true" className="modal-overlay-responsive animate-fade-in" style={{ zIndex: 100000 }}>
               <div className="modal-container-responsive max-w-md bg-white dark:bg-navy-950 rounded-3xl shadow-lg border border-amber-300 dark:border-amber-700/60 p-6 space-y-4 my-auto text-center overflow-y-auto">
                 <div className="w-14 h-14 rounded-2xl bg-amber-100 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center mx-auto shadow-inner">
                   <Lock className="w-7 h-7" />
@@ -7006,7 +7007,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                   <button
                     type="button"
                     onClick={() => setShowAuthRequiredModal(false)}
-                    className="px-4 py-2.5 text-xs font-bold text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 cursor-pointer rounded-xl hover:bg-slate-100 dark:hover:bg-navy-800 transition-all"
+                    className="px-4 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white bg-white dark:bg-navy-900 hover:bg-slate-100 dark:hover:bg-navy-800 border border-slate-300 dark:border-navy-700 rounded-xl shadow-xs transition-all cursor-pointer min-h-[42px]"
                   >
                     Cancel
                   </button>

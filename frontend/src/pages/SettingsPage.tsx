@@ -2822,7 +2822,7 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
 
       {/* Confirmation Modal */}
       {confirmModal.open && typeof document !== 'undefined' && createPortal(
-        <div className="modal-overlay-responsive animate-modal-backdrop">
+        <div role="dialog" aria-modal="true" className="modal-overlay-responsive animate-modal-backdrop">
           <div className="modal-container-responsive max-w-md w-full bg-white dark:bg-navy-950 border border-slate-200 dark:border-navy-700 rounded-3xl p-6 space-y-4 shadow-2xl animate-modal-content overflow-hidden">
             <h3 className="text-base font-extrabold text-slate-900 dark:text-white flex items-start space-x-3 min-w-0">
               <AlertTriangle className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
@@ -2843,7 +2843,7 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
               <button
                 type="button"
                 onClick={() => setConfirmModal({ open: false, title: '', description: '', impact: '', actionType: '' })}
-                className="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-navy-800 dark:hover:bg-navy-700 text-slate-800 dark:text-slate-200 font-bold text-xs cursor-pointer transition-all active:scale-95"
+                className="flex-1 py-2.5 rounded-xl bg-white dark:bg-navy-900 hover:bg-slate-100 dark:hover:bg-navy-800 text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white border border-slate-300 dark:border-navy-700 shadow-xs font-bold text-xs cursor-pointer transition-all active:scale-95 min-h-[42px]"
               >
                 Cancel
               </button>

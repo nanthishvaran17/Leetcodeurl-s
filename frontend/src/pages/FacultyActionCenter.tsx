@@ -860,6 +860,8 @@ const StudentViewModal: React.FC<{
 
   return createPortal(
     <div
+      role="dialog"
+      aria-modal="true"
       className="fixed inset-0 z-[999999] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/80 backdrop-blur-xs overflow-y-auto animate-fade-in"
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
@@ -1109,10 +1111,12 @@ const UpdateModal: React.FC<{
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[999999] flex items-center justify-center p-2 sm:p-4 bg-slate-950/80 backdrop-blur-md animate-fade-in overflow-y-auto"
+      role="dialog"
+      aria-modal="true"
+      className="fixed inset-0 z-[999999] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/80 backdrop-blur-md animate-fade-in overflow-y-auto"
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
-      <div className="w-full max-w-2xl max-h-[92vh] sm:max-h-[88vh] flex flex-col rounded-3xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-700/80 shadow-2xl shadow-indigo-950/30 overflow-hidden my-auto min-h-0">
+      <div className="w-full max-w-2xl max-h-[94dvh] sm:max-h-[88vh] flex flex-col rounded-t-[2rem] sm:rounded-3xl bg-white dark:bg-navy-900 border-t sm:border border-slate-200 dark:border-navy-700/80 shadow-2xl shadow-indigo-950/30 overflow-hidden sm:my-auto min-h-0">
 
         {/* Mobile bottom-sheet drag handle */}
         <div className="pt-2.5 pb-1 bg-slate-950 sm:hidden flex justify-center shrink-0">
@@ -1396,11 +1400,11 @@ const UpdateModal: React.FC<{
         </div>
 
         {/* Modal Footer */}
-        <div className="grid grid-cols-2 sm:flex sm:justify-end items-center gap-2.5 p-3 sm:px-6 sm:py-4 border-t border-slate-200 dark:border-navy-800 bg-slate-50/90 dark:bg-navy-950/90 backdrop-blur-md shrink-0">
+        <div className="grid grid-cols-2 sm:flex sm:justify-end items-center gap-2.5 p-3.5 sm:px-6 sm:py-4 pb-[max(1rem,env(safe-area-inset-bottom,1rem))] sm:pb-4 border-t border-slate-200 dark:border-navy-800 bg-white dark:bg-navy-950 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] dark:shadow-[0_-4px_20px_rgba(0,0,0,0.35)] shrink-0 z-20">
           <button
             type="button"
             onClick={onClose}
-            className="w-full sm:w-auto px-5 py-2.5 min-h-[44px] rounded-2xl bg-slate-200/80 dark:bg-navy-800 hover:bg-slate-300 dark:hover:bg-navy-700 text-slate-700 dark:text-slate-300 text-xs font-black transition cursor-pointer touch-manipulation active:scale-95 flex items-center justify-center"
+            className="w-full sm:w-auto px-5 py-2.5 min-h-[44px] rounded-xl sm:rounded-2xl bg-white dark:bg-navy-900 border border-slate-300 dark:border-navy-700 hover:bg-slate-100 dark:hover:bg-navy-800 text-slate-800 dark:text-slate-100 text-xs font-black transition cursor-pointer touch-manipulation active:scale-95 flex items-center justify-center shadow-2xs"
           >
             Cancel
           </button>
@@ -1420,7 +1424,7 @@ const UpdateModal: React.FC<{
               finally { setSaving(false); }
             }}
             disabled={saving}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-5 py-2.5 min-h-[44px] rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black shadow-md shadow-emerald-600/30 active:scale-95 transition-all cursor-pointer disabled:opacity-50 touch-manipulation"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-5 py-2.5 min-h-[44px] rounded-xl sm:rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black shadow-md shadow-emerald-600/30 active:scale-95 transition-all cursor-pointer disabled:opacity-50 touch-manipulation"
           >
             <CheckCircle2 size={14} />
             <span>Mark Resolved</span>
@@ -1429,7 +1433,7 @@ const UpdateModal: React.FC<{
             type="button"
             onClick={handleSave}
             disabled={saving}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 min-h-[44px] rounded-2xl bg-gradient-to-r from-brand-600 via-indigo-600 to-purple-600 hover:from-brand-500 hover:to-purple-500 text-white text-xs font-black shadow-lg shadow-brand-600/30 active:scale-95 transition-all cursor-pointer disabled:opacity-50 touch-manipulation"
+            className="col-span-2 sm:col-span-1 w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 min-h-[44px] rounded-xl sm:rounded-2xl bg-gradient-to-r from-brand-600 via-indigo-600 to-purple-600 hover:from-brand-500 hover:to-purple-500 text-white text-xs font-black shadow-lg shadow-brand-600/30 active:scale-95 transition-all cursor-pointer disabled:opacity-50 touch-manipulation"
           >
             <Send size={14} />
             <span>{saving ? 'Saving...' : 'Save Changes'}</span>

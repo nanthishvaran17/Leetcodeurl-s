@@ -1,5 +1,6 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   X, MessageCircle, Copy, Check, ExternalLink, ArrowRight, ArrowLeft,
   Download, Users, Sparkles, Smartphone, CheckCircle2, RotateCcw, Edit3,
@@ -12,6 +13,8 @@ import { WHATSAPP_TEMPLATES } from './StudentWhatsAppModal';
 import { useEscapeKey } from '../hooks/useEscapeKey';
 import { SwipeHandle } from './SwipeHandle';
 import api, { clearApiCache } from '../services/api';
+import { studentLiveStore } from '../stores/studentLiveStore';
+import { clearAllStudentCaches } from '../utils/rosterCache';
 import {
   normalizeWhatsAppDigits,
   isValidWhatsAppPhone,
@@ -54,6 +57,7 @@ export const BulkWhatsAppModal: React.FC<BulkWhatsAppModalProps> = ({
   }, [user]);
 
   useEscapeKey(onClose, isOpen);
+  const queryClient = useQueryClient();
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>('practice_nudge');
   const [lang, setLang] = useState<'en' | 'ta'>('en');
   const [customText, setCustomText] = useState<string>(WHATSAPP_TEMPLATES[WHATSAPP_TEMPLATES.length - 1].text);
@@ -70,6 +74,8 @@ export const BulkWhatsAppModal: React.FC<BulkWhatsAppModalProps> = ({
   const [currentPhoneInput, setCurrentPhoneInput] = useState<string>('');
   const [savingPhone, setSavingPhone] = useState<boolean>(false);
   const [phoneError, setPhoneError] = useState<string | null>(null);
+  const [phoneSavedSuccess, setPhoneSavedSuccess] = useState<boolean>(false);
+  const lastStudentKeyRef = useRef<string>('');
 
   // Auto-hide MobileBottomNav while modal is open
   useEffect(() => {
@@ -149,11 +155,20 @@ export const BulkWhatsAppModal: React.FC<BulkWhatsAppModalProps> = ({
 
   useEffect(() => {
     if (!currentStudent) return;
+    const currentKey = `${currentStudent.student_id || currentStudent.id || ''}:${currentIndex}`;
+    const changedStudent = lastStudentKeyRef.current !== currentKey;
+    lastStudentKeyRef.current = currentKey;
+
     const eff = getEffectivePhone(currentStudent);
-    setCurrentPhoneInput(eff);
-    setIsEditingCurrentPhone(!isValidWhatsAppPhone(eff));
-    setPhoneError(null);
-  }, [currentStudent?.id, currentStudent?.student_id, currentIndex]);
+    if (changedStudent || !isOpen) {
+      setCurrentPhoneInput(eff);
+      setIsEditingCurrentPhone(!isValidWhatsAppPhone(eff));
+      setPhoneError(null);
+      setPhoneSavedSuccess(false);
+    } else if (!isEditingCurrentPhone && eff) {
+      setCurrentPhoneInput(eff);
+    }
+  }, [isOpen, currentStudent?.id, currentStudent?.student_id, currentStudent?.phone_number, currentIndex]);
 
   const allPhoneNumbersFormatted = useMemo(() => {
     return selectedStudents
@@ -187,18 +202,30 @@ export const BulkWhatsAppModal: React.FC<BulkWhatsAppModalProps> = ({
     setSavingPhone(true);
     setPhoneError(null);
     try {
-      await api.patch(`/students/${encodeURIComponent(String(targetStudentId))}`, {
+      const res = await api.patch(`/students/${encodeURIComponent(String(targetStudentId))}`, {
         phone_number: e164
       });
-      setPhoneOverrides(prev => ({ ...prev, [targetStudentId]: e164 }));
-      setCurrentPhoneInput(e164);
+      const persistedPhone = res?.data?.phone_number || e164;
+      setPhoneOverrides(prev => ({ ...prev, [targetStudentId]: persistedPhone }));
+      setCurrentPhoneInput(persistedPhone);
       setIsEditingCurrentPhone(false);
+      setPhoneSavedSuccess(true);
+      setTimeout(() => setPhoneSavedSuccess(false), 3000);
+      if (res?.data && res.data.id) {
+        studentLiveStore.updateStudent(res.data.id, res.data);
+      } else {
+        studentLiveStore.updateStudent(targetStudentId, { phone_number: persistedPhone });
+      }
       clearApiCache();
+      clearAllStudentCaches();
+      queryClient.invalidateQueries({ queryKey: ['students'] });
+      queryClient.invalidateQueries({ queryKey: ['students-master'] });
+      queryClient.invalidateQueries({ queryKey: ['student'] });
       window.dispatchEvent(new CustomEvent('student_updated', {
-        detail: { id: targetStudentId, reg_no: student.reg_no, phone_number: e164 }
+        detail: res?.data ? { ...res.data, phone_number: persistedPhone } : { id: targetStudentId, reg_no: student.reg_no, phone_number: persistedPhone }
       }));
-      onPhoneUpdated?.(targetStudentId, e164);
-      return e164;
+      onPhoneUpdated?.(targetStudentId, persistedPhone);
+      return persistedPhone;
     } catch (err: any) {
       const detail = err?.response?.data?.detail || 'Could not save mobile number.';
       setPhoneError(typeof detail === 'string' ? detail : JSON.stringify(detail));
@@ -577,6 +604,11 @@ Portal: https://leetcode.nandhaengg.org`;
                             <strong className="font-mono text-emerald-600 dark:text-emerald-400">
                               {formatDisplayPhone(effectiveCurrentPhone)}
                             </strong>
+                            {phoneSavedSuccess && (
+                              <span className="text-[10px] font-black text-emerald-600 dark:text-emerald-400 bg-emerald-100 dark:bg-emerald-900/50 px-1.5 py-0.5 rounded">
+                                Saved!
+                              </span>
+                            )}
                             <button
                               type="button"
                               onClick={() => {
@@ -586,7 +618,7 @@ Portal: https://leetcode.nandhaengg.org`;
                               }}
                               className="text-[10px] font-bold text-slate-500 hover:text-emerald-600 underline cursor-pointer"
                             >
-                              Edit
+                              Change
                             </button>
                           </div>
                         ) : (
@@ -599,6 +631,12 @@ Portal: https://leetcode.nandhaengg.org`;
                                 onChange={(e) => {
                                   setCurrentPhoneInput(e.target.value);
                                   if (phoneError) setPhoneError(null);
+                                }}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter' && !savingPhone && isValidWhatsAppPhone(currentPhoneInput) && currentStudent) {
+                                    e.preventDefault();
+                                    persistBulkStudentPhone(currentStudent, currentPhoneInput);
+                                  }
                                 }}
                                 placeholder="+91 9876543210"
                                 className="h-7 px-2.5 rounded-lg border border-amber-300 dark:border-navy-700 bg-white dark:bg-navy-950 text-[11px] font-mono font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
@@ -615,7 +653,11 @@ Portal: https://leetcode.nandhaengg.org`;
                               {hasValidPhone && (
                                 <button
                                   type="button"
-                                  onClick={() => { setIsEditingCurrentPhone(false); setPhoneError(null); }}
+                                  onClick={() => {
+                                    setCurrentPhoneInput(effectiveCurrentPhone);
+                                    setIsEditingCurrentPhone(false);
+                                    setPhoneError(null);
+                                  }}
                                   className="text-[10px] text-slate-500 hover:text-slate-800 cursor-pointer"
                                 >
                                   Cancel
@@ -948,16 +990,16 @@ Portal: https://leetcode.nandhaengg.org`;
         </div>
 
         {/* Modal Footer */}
-        <div className="p-3 sm:p-4 pb-[max(1.25rem,env(safe-area-inset-bottom,1.25rem))] border-t border-slate-100 dark:border-navy-800 bg-slate-50/90 dark:bg-navy-950/90 flex items-center justify-between gap-2 shrink-0">
+        <div className="p-3 sm:p-4 pb-[max(1rem,env(safe-area-inset-bottom,1rem))] sm:pb-4 border-t border-slate-200 dark:border-navy-800 bg-white dark:bg-navy-950 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] dark:shadow-[0_-4px_20px_rgba(0,0,0,0.35)] flex items-center justify-between gap-2 shrink-0">
           {activeTab === 'queue' ? (
             <>
               <div className="flex items-center gap-1.5 shrink-0">
                 <button
                   type="button"
                   onClick={onClose}
-                  className="px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-navy-700 hover:bg-slate-100 dark:hover:bg-navy-800 text-slate-700 dark:text-slate-300 text-xs font-bold transition cursor-pointer"
+                  className="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-navy-700 bg-white dark:bg-navy-900 hover:bg-slate-100 dark:hover:bg-navy-800 text-slate-800 dark:text-slate-100 text-xs font-bold transition cursor-pointer min-h-[44px] shadow-2xs"
                 >
-                  Close
+                  Cancel
                 </button>
                 <button
                   type="button"

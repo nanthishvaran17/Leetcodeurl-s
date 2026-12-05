@@ -41,6 +41,12 @@ import { Capacitor } from '@capacitor/core';
 import { downloadManager } from '../services/download/downloadManager';
 import { triggerHaptic } from '../utils/haptics';
 import { copyToClipboard } from '../utils/clipboard';
+import {
+  WHATSAPP_REPORT_PRESETS,
+  WhatsAppShareFormat,
+  getSavedWhatsAppShareFormat,
+  setSavedWhatsAppShareFormat,
+} from '../utils/whatsappReportPresets';
 
 const getCroppedImg = (imageSrc: string, pixelCrop: any): Promise<string> => {
   const canvas = document.createElement('canvas');
@@ -833,6 +839,7 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
   const [defaultLandingTab, setDefaultLandingTab] = useState<string>(() => {
     return (typeof window !== 'undefined' && localStorage.getItem('nec_default_landing_tab')) || 'dashboard';
   });
+  const [whatsappReportPreset, setWhatsappReportPreset] = useState<WhatsAppShareFormat>(() => getSavedWhatsAppShareFormat());
 
   interface PlannerTask {
     id: string;
@@ -7007,6 +7014,86 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                             );
                           })}
                         </div>
+                      </div>
+                    </div>
+
+                    {/* 2B. WhatsApp & Report Share Format (5 Presets) */}
+                    <div className="bg-white dark:bg-navy-900 rounded-2xl p-4 sm:p-6 border border-slate-200/90 dark:border-navy-800 shadow-xs space-y-4">
+                      <div className="flex items-center justify-between gap-3 flex-wrap border-b border-slate-100 dark:border-navy-800/80 pb-3">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-600 dark:bg-emerald-950/70 dark:text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-200/60 dark:border-emerald-800/60 shadow-2xs">
+                            <Share2 className="w-5 h-5" />
+                          </div>
+                          <div className="min-w-0">
+                            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                              WhatsApp Report Format (5 Types)
+                            </h3>
+                            <p className="text-xs text-slate-600 dark:text-slate-300">
+                              Select the default report message style used across all reports
+                            </p>
+                          </div>
+                        </div>
+                        <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">
+                          {(WHATSAPP_REPORT_PRESETS.find(p => p.id === whatsappReportPreset) || WHATSAPP_REPORT_PRESETS[0]).shortLabel}
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                        {WHATSAPP_REPORT_PRESETS.map(preset => {
+                          const isSelected = whatsappReportPreset === preset.id;
+                          return (
+                            <button
+                              key={preset.id}
+                              type="button"
+                              onClick={() => {
+                                setWhatsappReportPreset(preset.id);
+                                setSavedWhatsAppShareFormat(preset.id);
+                                triggerHaptic('selection');
+                                notify.success(
+                                  'Report Format Updated',
+                                  `${preset.title} is now active for all shared reports.`,
+                                  { category: 'SHARE', duration: 2200 }
+                                );
+                              }}
+                              className={`p-3 rounded-xl border-2 text-left transition-all cursor-pointer active:scale-98 flex flex-col justify-between gap-1.5 ${
+                                isSelected
+                                  ? 'border-emerald-500 bg-emerald-50/50 dark:bg-emerald-950/40 ring-2 ring-emerald-500/20 shadow-xs'
+                                  : 'border-slate-200 dark:border-navy-800 bg-slate-50/50 dark:bg-navy-950/50 hover:border-emerald-300 dark:hover:border-emerald-700'
+                              }`}
+                            >
+                              <div className="flex items-center justify-between gap-2 w-full">
+                                <span className="text-xs font-black text-slate-900 dark:text-white leading-snug">
+                                  {preset.title}
+                                </span>
+                                {isSelected ? (
+                                  <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 stroke-[3]" />
+                                ) : (
+                                  <span className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-navy-800 text-slate-600 dark:text-slate-400 shrink-0">
+                                    {preset.badge}
+                                  </span>
+                                )}
+                              </div>
+                              <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-snug">
+                                {preset.description}
+                              </p>
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {/* Live Sample Preview of Selected Format */}
+                      <div className="rounded-xl border border-slate-200 dark:border-navy-800 bg-slate-50 dark:bg-navy-950 p-3 space-y-1.5">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                            Selected Format Preview
+                          </span>
+                          <span className="text-[10px] font-mono font-bold text-emerald-600 dark:text-emerald-400">
+                            AUTO-APPLIED TO ALL REPORTS
+                          </span>
+                        </div>
+                        <pre className="text-[11px] font-mono text-slate-800 dark:text-slate-200 whitespace-pre-wrap break-words leading-relaxed">
+                          {(WHATSAPP_REPORT_PRESETS.find(p => p.id === whatsappReportPreset) || WHATSAPP_REPORT_PRESETS[0]).samplePreview}
+                        </pre>
                       </div>
                     </div>
 

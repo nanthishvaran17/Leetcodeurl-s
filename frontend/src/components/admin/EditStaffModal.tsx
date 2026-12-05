@@ -11,7 +11,6 @@ import api from '../../services/api';
 import { CustomDropdown, DropdownOption } from '../CustomDropdown';
 import { CustomMultiSelectDropdown, MultiSelectOption } from '../CustomMultiSelectDropdown';
 import { GlobalModalBackdrop } from '../GlobalModalBackdrop';
-import { useEscapeKey } from '../../hooks/useEscapeKey';
 import { studentLiveStore, useStudentStoreVersion } from '../../stores/studentLiveStore';
 import { StaffActivityLogsModal } from './StaffActivityLogsModal';
 import { SwipeHandle } from '../SwipeHandle';
@@ -29,7 +28,6 @@ export const EditStaffModal: React.FC<EditStaffModalProps> = ({
   staff, onClose, onSuccess, departments, staffList, notify 
 }) => {
   const storeVersion = useStudentStoreVersion();
-  useEscapeKey(onClose);
   const [showLogsModal, setShowLogsModal] = useState<boolean>(false);
   // const navigate = useNavigate();
   const [assignedSections, setAssignedSections] = useState('');
@@ -466,7 +464,7 @@ export const EditStaffModal: React.FC<EditStaffModalProps> = ({
         full_name: formData.full_name.trim(),
         username: formData.username.trim(),
         email: formData.email.trim().toLowerCase(),
-        phone_number: formData.phone_number ? formData.phone_number.trim() : undefined,
+        phone_number: formData.phone_number.trim(),
         designation: formData.designation ? formData.designation.trim() : undefined,
         academic_year: isGlobalRole ? 'All Years' : (formData.academic_year || undefined),
         mentoring_role: formData.mentoring_role ? formData.mentoring_role.trim() : undefined,
@@ -599,7 +597,7 @@ export const EditStaffModal: React.FC<EditStaffModalProps> = ({
               { id: 'scope', label: 'Role & Academic Scope', shortLabel: 'Role & Scope', icon: Briefcase, num: '02' },
               { id: 'access', label: 'Permissions & Reports', shortLabel: 'Permissions', icon: Key, num: '03' },
               { id: 'security', label: 'Security & Status', shortLabel: 'Security', icon: Shield, num: '04' },
-              { id: 'all', label: 'All Details', shortLabel: 'All Details', icon: CheckCircle, num: 'ALL' }
+              { id: 'all', label: 'All Details', shortLabel: 'All', icon: CheckCircle, num: 'ALL' }
             ].map(tab => {
               const TabIcon = tab.icon;
               const isSelected = activeTab === tab.id;
@@ -611,7 +609,7 @@ export const EditStaffModal: React.FC<EditStaffModalProps> = ({
                     setActiveTab(tab.id as any);
                     e.currentTarget.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
                   }}
-                  className={`shrink-0 sm:flex-1 py-1.5 sm:py-2 px-3 sm:px-4 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-bold whitespace-nowrap text-center transition-all cursor-pointer flex items-center justify-center gap-1.5 active:scale-95 ${
+                  className={`shrink-0 sm:flex-1 py-1.5 sm:py-2 px-2 sm:px-4 rounded-lg sm:rounded-xl text-[10.5px] sm:text-xs font-bold whitespace-nowrap text-center transition-all cursor-pointer flex items-center justify-center gap-1 sm:gap-1.5 active:scale-95 ${
                     isSelected
                       ? 'bg-brand-600 text-white shadow-xs font-black ring-2 ring-brand-500/20'
                       : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-navy-850'
@@ -1289,11 +1287,12 @@ export const EditStaffModal: React.FC<EditStaffModalProps> = ({
 
             </div>
 
+            <div className="h-6 sm:h-4 shrink-0" aria-hidden="true" />
           </form>
         </div>
 
         {/* STICKY FOOTER ACTIONS */}
-        <div className="px-3.5 sm:px-6 py-2.5 sm:py-3.5 bg-slate-50/98 dark:bg-navy-950/98 backdrop-blur-md border-t border-slate-200 dark:border-navy-800 flex items-center justify-between gap-2.5 shrink-0 z-20 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))]">
+        <div className="px-3.5 sm:px-6 py-3 sm:py-3.5 bg-white dark:bg-navy-950 border-t border-slate-200 dark:border-navy-800 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] dark:shadow-[0_-4px_20px_rgba(0,0,0,0.35)] flex items-center justify-between gap-2.5 shrink-0 z-20 pb-[max(0.875rem,env(safe-area-inset-bottom,0.875rem))] sm:pb-3.5">
           <div className="hidden sm:flex items-center gap-2">
             {isDirty ? (
               <span className="text-xs font-bold text-amber-600 dark:text-amber-400 flex items-center gap-1.5">
@@ -1304,12 +1303,12 @@ export const EditStaffModal: React.FC<EditStaffModalProps> = ({
             )}
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-2.5 w-full sm:w-auto justify-between sm:justify-end">
+          <div className="flex items-center gap-2.5 w-full sm:w-auto justify-between sm:justify-end">
             <button
               type="button"
               onClick={handleAttemptClose}
               disabled={isSubmitting}
-              className="flex-1 sm:flex-none px-4 py-2.5 sm:py-2.5 rounded-xl sm:rounded-2xl text-xs font-black text-slate-700 dark:text-slate-200 bg-slate-200/80 dark:bg-navy-850 hover:bg-slate-300 dark:hover:bg-navy-800 transition-all cursor-pointer min-h-[42px] flex items-center justify-center active:scale-95"
+              className="flex-1 sm:flex-none px-4 sm:px-5 py-2.5 rounded-xl sm:rounded-2xl text-xs font-black text-slate-800 dark:text-slate-100 bg-white dark:bg-navy-900 border border-slate-300 dark:border-navy-700 hover:bg-slate-100 dark:hover:bg-navy-800 transition-all cursor-pointer min-h-[44px] flex items-center justify-center active:scale-95 shadow-2xs"
             >
               Cancel
             </button>
@@ -1336,7 +1335,7 @@ export const EditStaffModal: React.FC<EditStaffModalProps> = ({
 
         {/* DANGEROUS SUSPEND CONFIRMATION MODAL */}
         {showSuspendModal && (
-          <GlobalModalBackdrop isOpen={true} className="flex items-center justify-center p-4 z-[9999]">
+          <GlobalModalBackdrop isOpen={true} onClose={() => setShowSuspendModal(false)} className="flex items-center justify-center p-4 z-[9999]">
             <div className="bg-white dark:bg-navy-950 rounded-3xl w-full max-w-md p-6 border border-slate-200 dark:border-navy-700 shadow-2xl space-y-4 text-center">
               <div className="w-14 h-14 rounded-2xl bg-amber-100 dark:bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center mx-auto">
                 <AlertTriangle className="w-7 h-7" />
@@ -1354,7 +1353,7 @@ export const EditStaffModal: React.FC<EditStaffModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowSuspendModal(false)}
-                  className="flex-1 py-2.5 rounded-xl font-bold text-xs bg-slate-100 dark:bg-navy-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 transition-colors cursor-pointer"
+                  className="flex-1 py-2.5 rounded-xl font-bold text-xs bg-white dark:bg-navy-900 text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white border border-slate-300 dark:border-navy-700 hover:bg-slate-100 dark:hover:bg-navy-800 shadow-2xs transition-colors cursor-pointer min-h-[42px]"
                 >
                   Cancel
                 </button>
@@ -1377,7 +1376,7 @@ export const EditStaffModal: React.FC<EditStaffModalProps> = ({
 
         {/* UNSAVED CHANGES WARNING MODAL */}
         {showUnsavedModal && (
-          <GlobalModalBackdrop isOpen={true} className="flex items-center justify-center p-4 z-[9999]">
+          <GlobalModalBackdrop isOpen={true} onClose={() => setShowUnsavedModal(false)} className="flex items-center justify-center p-4 z-[9999]">
             <div className="bg-white dark:bg-navy-950 rounded-3xl w-full max-w-md p-6 border border-slate-200 dark:border-navy-700 shadow-2xl space-y-4 text-center">
               <div className="w-14 h-14 rounded-2xl bg-rose-100 dark:bg-rose-500/20 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto">
                 <AlertCircle className="w-7 h-7" />
@@ -1390,7 +1389,7 @@ export const EditStaffModal: React.FC<EditStaffModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowUnsavedModal(false)}
-                  className="flex-1 py-2.5 rounded-xl font-black text-xs bg-slate-100 dark:bg-navy-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 transition-colors cursor-pointer"
+                  className="flex-1 py-2.5 rounded-xl font-black text-xs bg-white dark:bg-navy-900 text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white border border-slate-300 dark:border-navy-700 hover:bg-slate-100 dark:hover:bg-navy-800 shadow-2xs transition-colors cursor-pointer min-h-[42px]"
                 >
                   Stay & Edit
                 </button>
@@ -1411,7 +1410,7 @@ export const EditStaffModal: React.FC<EditStaffModalProps> = ({
 
         {/* TERMINATE SESSIONS CONFIRMATION MODAL */}
         {showTerminateConfirmModal && (
-          <GlobalModalBackdrop isOpen={true} className="flex items-center justify-center p-4 z-[9999]">
+          <GlobalModalBackdrop isOpen={true} onClose={() => setShowTerminateConfirmModal(false)} className="flex items-center justify-center p-4 z-[9999]">
             <div className="bg-white dark:bg-navy-950 rounded-3xl w-full max-w-md p-6 border border-slate-200 dark:border-navy-700 shadow-2xl space-y-4 text-center">
               <div className="w-14 h-14 rounded-2xl bg-rose-100 dark:bg-rose-500/20 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto">
                 <Lock className="w-7 h-7" />
@@ -1426,7 +1425,7 @@ export const EditStaffModal: React.FC<EditStaffModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowTerminateConfirmModal(false)}
-                  className="flex-1 py-2.5 rounded-xl font-bold text-xs bg-slate-100 dark:bg-navy-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 transition-colors cursor-pointer"
+                  className="flex-1 py-2.5 rounded-xl font-bold text-xs bg-white dark:bg-navy-900 text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white border border-slate-300 dark:border-navy-700 hover:bg-slate-100 dark:hover:bg-navy-800 shadow-2xs transition-colors cursor-pointer min-h-[42px]"
                 >
                   Cancel
                 </button>

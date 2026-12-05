@@ -1634,7 +1634,7 @@ export const CreateStaffModal: React.FC<CreateStaffModalProps> = ({
                 )}
               </div>
             )}
-            <div className="px-4 sm:px-6 py-3 sm:py-4 bg-slate-50/95 dark:bg-navy-950/95 border-t border-slate-300 dark:border-navy-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0 z-20 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))]">
+            <div className="px-4 sm:px-6 py-3 sm:py-4 bg-white dark:bg-navy-950 border-t border-slate-200 dark:border-navy-800 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] dark:shadow-[0_-4px_20px_rgba(0,0,0,0.35)] flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0 z-20 pb-[max(0.875rem,env(safe-area-inset-bottom,0.875rem))] sm:pb-4">
               {/* DESKTOP PROGRESS INDICATOR */}
               <div className="hidden sm:flex items-center gap-2.5">
                 <span className="text-xs font-mono font-black text-slate-800 dark:text-slate-200 whitespace-nowrap">
@@ -1656,7 +1656,7 @@ export const CreateStaffModal: React.FC<CreateStaffModalProps> = ({
                     type="button"
                     onClick={onClose}
                     disabled={isSubmitting}
-                    className="flex-1 sm:flex-none px-4 py-3 sm:py-2.5 rounded-xl sm:rounded-2xl text-xs font-black text-slate-700 dark:text-slate-200 bg-slate-200/80 dark:bg-navy-850 hover:bg-slate-300 dark:hover:bg-navy-800 transition-all cursor-pointer min-h-[44px] flex items-center justify-center active:scale-95"
+                    className="flex-1 sm:flex-none px-4 sm:px-5 py-2.5 rounded-xl sm:rounded-2xl text-xs font-black text-slate-800 dark:text-slate-100 bg-white dark:bg-navy-900 border border-slate-300 dark:border-navy-700 hover:bg-slate-100 dark:hover:bg-navy-800 transition-all cursor-pointer min-h-[44px] flex items-center justify-center active:scale-95 shadow-2xs"
                   >
                     Cancel
                   </button>
@@ -1666,7 +1666,7 @@ export const CreateStaffModal: React.FC<CreateStaffModalProps> = ({
                       type="button"
                       onClick={onClose}
                       disabled={isSubmitting}
-                      className="hidden sm:flex px-4 py-2.5 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-200/80 dark:hover:bg-navy-800 transition-all cursor-pointer min-h-[44px] items-center justify-center"
+                      className="hidden sm:flex px-4 py-2.5 rounded-xl text-xs font-bold text-slate-800 dark:text-slate-100 bg-white dark:bg-navy-900 border border-slate-300 dark:border-navy-700 hover:bg-slate-100 dark:hover:bg-navy-800 transition-all cursor-pointer min-h-[44px] items-center justify-center shadow-2xs"
                     >
                       Cancel
                     </button>

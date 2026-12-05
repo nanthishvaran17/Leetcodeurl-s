@@ -38,8 +38,9 @@ export const FullScreenLoadingOverlay: React.FC<FullScreenLoadingOverlayProps> =
             <div className="flex space-x-3 mt-4 w-full">
               {onCancel && (
                 <button 
+                  type="button"
                   onClick={onCancel}
-                  className="flex-1 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-navy-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-navy-700 transition-colors"
+                  className="flex-1 py-2.5 rounded-xl text-xs font-bold bg-white dark:bg-navy-900 text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white border border-slate-300 dark:border-navy-700 hover:bg-slate-100 dark:hover:bg-navy-800 shadow-2xs transition-colors cursor-pointer min-h-[42px]"
                 >
                   Cancel
                 </button>

@@ -34,33 +34,14 @@ def _normalize_and_validate_student_phone(
     exclude_student_id: Optional[int] = None
 ) -> Optional[str]:
     """Normalize student mobile number to E.164 (+91XXXXXXXXXX) and enforce uniqueness."""
-    if raw_phone is None:
-        return None
-    stripped = str(raw_phone).strip()
-    if not stripped:
-        return None
-
-    import re
-    from backend.services.whatsapp_auth_service import WhatsAppAuthService
-    normalized = WhatsAppAuthService.normalize_phone_number(stripped)
-    digits = re.sub(r"\D", "", normalized)
-    if len(digits) < 10 or len(digits) > 15:
-        raise HTTPException(
-            status_code=400,
-            detail="Invalid mobile number. Please enter a valid 10-digit mobile number (e.g. +91 9876543210)."
-        )
-
-    variants = WhatsAppAuthService.get_phone_variants(normalized)
-    dup_q = db.query(Student).filter(or_(*[Student.phone_number == v for v in variants]))
-    if exclude_student_id is not None:
-        dup_q = dup_q.filter(Student.id != exclude_student_id)
-    existing_owner = dup_q.first()
-    if existing_owner:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Mobile number '{normalized}' is already assigned to student {existing_owner.reg_no} ({existing_owner.name})."
-        )
-    return normalized
+    from backend.services.whatsapp_auth_service import normalize_and_validate_phone
+    return normalize_and_validate_phone(
+        db,
+        Student,
+        raw_phone,
+        exclude_id=exclude_student_id,
+        allow_empty=True,
+    )
 
 @router.get("/leaderboard-fast")
 async def get_leaderboard_fast(
@@ -325,6 +306,7 @@ async def get_leaderboard_fast(
                     "gender": st.gender,
                     "twelfth_cutoff": st.twelfth_cutoff,
                     "college": getattr(st, "college", None) or "NEC",
+                    "phone_number": st.phone_number if current_user else None,
                     "sync_state": sync_state,
                     "version": st.version,
                     "profile_url": f"https://leetcode.com/u/{st.username}/" if (is_verified and st.username) else None,
@@ -988,7 +970,7 @@ def get_student_by_email(
             return None
         return StudentOut.model_validate(student).model_dump(mode="json")
 
-    res = cache.get_or_compute(f"st_by_email:{clean_email}", _compute, ttl_seconds=15)
+    res = cache.get_or_compute(f"st_by_email:{clean_email}", _compute, ttl_seconds=15, tags=["students"])
     return res
 
 @router.get("/{student_id}", response_model=StudentOut)

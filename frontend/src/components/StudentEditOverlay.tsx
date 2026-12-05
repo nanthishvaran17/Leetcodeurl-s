@@ -591,7 +591,9 @@ export const StudentEditOverlay: React.FC<StudentEditOverlayProps> = ({
       const targetId = student?.id || student?.student_id || student?.reg_no || student?.register_number || student?.register_no;
       if (targetId) {
         let isMounted = true;
-        api.get(`/students/${encodeURIComponent(targetId)}`)
+        api.get(`/students/${encodeURIComponent(targetId)}`, {
+          headers: { 'Cache-Control': 'no-cache' }
+        })
           .then(res => {
             if (!isMounted || !res.data) return;
             if (!hasUserEditedRef.current) {
@@ -1378,7 +1380,7 @@ export const StudentEditOverlay: React.FC<StudentEditOverlayProps> = ({
               type="button"
               onClick={handleAttemptClose}
               disabled={isSaving}
-              className="flex-1 sm:flex-initial px-4 py-3 sm:px-6 sm:py-2.5 rounded-xl sm:rounded-2xl border border-slate-300 dark:border-navy-700 bg-slate-100 dark:bg-navy-900 text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 hover:bg-slate-200 dark:hover:bg-navy-800 active:scale-95 transition-all cursor-pointer min-h-[48px] flex items-center justify-center shadow-xs touch-manipulation"
+              className="flex-1 sm:flex-initial px-4 py-3 sm:px-6 sm:py-2.5 rounded-xl sm:rounded-2xl border border-slate-300 dark:border-navy-700 bg-white dark:bg-navy-900 text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-navy-800 active:scale-95 transition-all cursor-pointer min-h-[48px] flex items-center justify-center shadow-xs touch-manipulation"
             >
               Cancel
             </button>

@@ -880,12 +880,12 @@ export const BatchDeleteModal: React.FC<BatchDeleteModalProps> = ({
         </div>
 
         {/* Modal Footer */}
-        <div className="px-4 sm:px-5 py-3 sm:py-3.5 border-t border-slate-200 dark:border-navy-800 bg-slate-50/90 dark:bg-navy-950/95 backdrop-blur-md flex items-center justify-between sm:justify-end gap-2.5 sm:gap-3 shrink-0 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-3.5">
+        <div className="px-4 sm:px-5 py-3 sm:py-3.5 border-t border-slate-200 dark:border-navy-800 bg-white dark:bg-navy-950 shadow-[0_-8px_24px_-12px_rgba(15,23,42,0.12)] flex items-center justify-between sm:justify-end gap-2.5 sm:gap-3 shrink-0 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-3.5">
           <button
             type="button"
             disabled={isDeleting}
             onClick={onClose}
-            className="shrink-0 px-4 sm:px-5 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white bg-white dark:bg-navy-900 hover:bg-slate-100 dark:hover:bg-navy-800 border border-slate-200 dark:border-navy-700 rounded-xl transition-all cursor-pointer min-h-[42px] text-center"
+            className="shrink-0 px-4 sm:px-5 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white bg-white dark:bg-navy-900 hover:bg-slate-100 dark:hover:bg-navy-800 border border-slate-300 dark:border-navy-700 rounded-xl shadow-xs transition-all cursor-pointer min-h-[42px] text-center"
           >
             Cancel
           </button>

@@ -1120,12 +1120,15 @@ def create_staff_user(
 
     primary_rep_id = rep_ids[0] if rep_ids else None
 
+    from backend.services.whatsapp_auth_service import normalize_and_validate_phone
+    clean_staff_phone = normalize_and_validate_phone(db, User, payload.phone_number, allow_empty=False)
+
     staff_user = User(
         institutional_id=inst_id,
         full_name=payload.full_name.strip(),
         username=payload.username.strip(),
         email=payload.email.strip().lower(),
-        phone_number=payload.phone_number.strip(),
+        phone_number=clean_staff_phone,
         designation=payload.designation.strip() if payload.designation else None,
         hashed_password=get_password_hash(raw_pwd),
         role=assigned_role,
@@ -1422,8 +1425,13 @@ def update_staff_user(
             staff_user.role = matched_role  # type: ignore[assignment]
 
     if payload.phone_number is not None:
-        staff_user.phone_number = payload.phone_number  # type: ignore[assignment]
-        changes_made["phone_number"] = payload.phone_number
+        from backend.services.whatsapp_auth_service import normalize_and_validate_phone
+        clean_staff_phone = normalize_and_validate_phone(
+            db, User, payload.phone_number, exclude_id=int(staff_user.id), allow_empty=True  # type: ignore[arg-type]
+        )
+        if staff_user.phone_number != clean_staff_phone:
+            staff_user.phone_number = clean_staff_phone  # type: ignore[assignment]
+            changes_made["phone_number"] = clean_staff_phone or "Removed"
 
     if payload.department_id is not None and staff_user.department_id != payload.department_id:
         from backend.models import Department
@@ -1461,8 +1469,8 @@ def update_staff_user(
     db.commit()
     db.refresh(staff_user)
 
+    from backend.models import HODDepartmentAllocation, Department
     if payload.hod_department_ids is not None:
-        from backend.models import HODDepartmentAllocation, Department
         db.query(HODDepartmentAllocation).filter(HODDepartmentAllocation.user_id == staff_user.id).delete()
         dept_ids = []
         for did in payload.hod_department_ids:

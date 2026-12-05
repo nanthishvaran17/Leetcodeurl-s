@@ -24,12 +24,21 @@ export const GlobalModalBackdrop: React.FC<GlobalModalBackdropProps> = ({
   useEscapeKey(onClose, isOpen);
 
   useEffect(() => {
-    if (isOpen) {
-      // Lock body scroll
+    if (isOpen && typeof document !== 'undefined') {
+      const currentCount = Number(document.body.dataset.modalOpenCount || '0') + 1;
+      document.body.dataset.modalOpenCount = String(currentCount);
       document.body.style.overflow = 'hidden';
-      
+      document.body.classList.add('hide-mobile-bottom-nav');
+      window.dispatchEvent(new CustomEvent('hide_mobile_bottom_nav'));
+
       return () => {
-        document.body.style.overflow = '';
+        const nextCount = Math.max(0, Number(document.body.dataset.modalOpenCount || '1') - 1);
+        document.body.dataset.modalOpenCount = String(nextCount);
+        if (nextCount === 0) {
+          document.body.style.overflow = '';
+          document.body.classList.remove('hide-mobile-bottom-nav');
+          window.dispatchEvent(new CustomEvent('show_mobile_bottom_nav'));
+        }
       };
     }
   }, [isOpen]);

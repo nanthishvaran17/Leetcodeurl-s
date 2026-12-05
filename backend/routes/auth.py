@@ -1580,14 +1580,10 @@ def update_user_profile(
     if payload.full_name is not None:
         user.full_name = payload.full_name.strip()  # type: ignore
     if payload.phone_number is not None:
-        cleaned_phone = payload.phone_number.strip()
-        if not cleaned_phone:
-            user.phone_number = None  # type: ignore
-        else:
-            existing_user_phone = db.query(User).filter(User.phone_number == cleaned_phone, User.id != user.id).first()
-            if existing_user_phone:
-                raise HTTPException(status_code=400, detail="This mobile number is already registered to another account.")
-            user.phone_number = cleaned_phone  # type: ignore
+        from backend.services.whatsapp_auth_service import normalize_and_validate_phone
+        user.phone_number = normalize_and_validate_phone(  # type: ignore
+            db, User, payload.phone_number, exclude_id=int(user.id), allow_empty=True  # type: ignore[arg-type]
+        )
     if payload.profile_photo is not None:
         user.profile_photo = payload.profile_photo  # type: ignore
     if payload.designation is not None:
@@ -1682,6 +1678,8 @@ def update_user_profile(
 
     db.commit()
     db.refresh(user)
+    from backend.cache import cache
+    cache.invalidate_tag(f"user_auth_{user.id}")
     dept_scope = _get_user_dept_scope(db, user)
 
     return {
@@ -2232,8 +2230,11 @@ def setup_account_endpoint(req: SetupAccountRequest, db: Session = Depends(get_d
     user.is_active = True  # type: ignore
     if req.full_name and req.full_name.strip():
         user.full_name = req.full_name.strip()  # type: ignore
-    if req.phone_number and req.phone_number.strip():
-        user.phone_number = req.phone_number.strip()  # type: ignore
+    if req.phone_number is not None:
+        from backend.services.whatsapp_auth_service import normalize_and_validate_phone
+        user.phone_number = normalize_and_validate_phone(  # type: ignore
+            db, User, req.phone_number, exclude_id=int(user.id), allow_empty=True  # type: ignore[arg-type]
+        )
 
     db.commit()
     return {"success": True, "message": "Account setup completed successfully. You can now log in."}

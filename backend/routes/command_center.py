@@ -93,6 +93,7 @@ class StudentAddRequest(BaseModel):
     year_level: str = Field(..., pattern=r"^(I|II|III|IV)$")
     leetcode_username: str = Field(..., min_length=2, max_length=80)
     email: Optional[str] = None
+    phone_number: Optional[str] = None
     section_id: Optional[int] = None
 
 class StudentUpdateRequest(BaseModel):
@@ -101,6 +102,7 @@ class StudentUpdateRequest(BaseModel):
     year_level: Optional[str] = None
     leetcode_username: Optional[str] = None
     email: Optional[str] = None
+    phone_number: Optional[str] = None
     section_id: Optional[int] = None
     allocation: Optional[str] = None
     accommodation: Optional[str] = None
@@ -711,6 +713,7 @@ def get_students(
             "department_code":     s.department.code if s.department else "",
             "leetcode_username":   s.username or "",
             "email":               s.email or "",
+            "phone_number":        s.phone_number or "",
             "is_active":           s.is_active,
             "total_solved":        total_solved,
             "weekly_change":       f"+{weekly_delta}" if weekly_delta > 0 else "0",
@@ -1810,6 +1813,9 @@ async def add_student(
     if existing_user:
         raise HTTPException(status_code=409, detail=f"LeetCode username '{req.leetcode_username}' is already tracked.")
 
+    from backend.services.whatsapp_auth_service import normalize_and_validate_phone
+    clean_phone = normalize_and_validate_phone(db, Student, req.phone_number, allow_empty=True)
+
     now = datetime.datetime.now(datetime.timezone.utc)
     student = Student(
         reg_no=req.reg_no.strip().upper(),
@@ -1818,6 +1824,7 @@ async def add_student(
         year_level=req.year_level,
         section_id=req.section_id,
         email=req.email.strip() if req.email else None,
+        phone_number=clean_phone,
         username=req.leetcode_username.strip().lower(),
         leetcode_url=f"https://leetcode.com/{req.leetcode_username.strip().lower()}/",
         is_active=True,
@@ -1867,6 +1874,11 @@ def update_student(
         student.section_id = req.section_id  # type: ignore
     if req.email is not None:
         student.email = req.email.strip() if req.email else None  # type: ignore
+    if req.phone_number is not None:
+        from backend.services.whatsapp_auth_service import normalize_and_validate_phone
+        student.phone_number = normalize_and_validate_phone(  # type: ignore
+            db, Student, req.phone_number, exclude_id=int(student.id), allow_empty=True  # type: ignore
+        )
     if req.leetcode_username:
         student.username = req.leetcode_username.strip().lower()  # type: ignore
         student.leetcode_url = f"https://leetcode.com/{student.username}/"  # type: ignore
@@ -1882,6 +1894,7 @@ def update_student(
     from backend.cache import cache
     cache.invalidate_tag("students")
     cache.invalidate_tag("leaderboard")
+    cache.invalidate_tag("intelligence")
     from backend.websocket_manager import connection_manager
     connection_manager.broadcast_sync({
         'type': 'STUDENT_UPDATED',
@@ -1895,6 +1908,7 @@ def update_student(
             'year_level': student.year_level,
             'section_id': student.section_id,
             'email': student.email,
+            'phone_number': student.phone_number or "",
             'username': student.username,
             'leetcode_url': student.leetcode_url,
             'allocation': student.allocation,
@@ -1909,6 +1923,7 @@ def update_student(
             'year_level': student.year_level,
             'section_id': student.section_id,
             'email': student.email,
+            'phone_number': student.phone_number or "",
             'username': student.username,
             'leetcode_url': student.leetcode_url,
             'allocation': student.allocation,

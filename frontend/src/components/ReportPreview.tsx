@@ -18,6 +18,12 @@ import { triggerDownload } from '../utils/mobileDownload';
 import { downloadManager } from '../services/download/downloadManager';
 import { isNativeMobile, saveFileToMobileStorage, DocumentOpener } from '../services/download/downloadUtils';
 import { deriveYearLevelFromRegNo } from '../utils/filterUtils';
+import {
+  WHATSAPP_REPORT_PRESETS,
+  WhatsAppShareFormat,
+  getSavedWhatsAppShareFormat,
+  setSavedWhatsAppShareFormat,
+} from '../utils/whatsappReportPresets';
 
 const formatStudentName = (name: string) => {
   if (!name) return "—";
@@ -799,7 +805,7 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
 
   const [isDownloading, setIsDownloading] = useState(false);
   const [isSharingWhatsApp, setIsSharingWhatsApp] = useState(false);
-  const [shareFormat, setShareFormat] = useState<'summary' | 'solvers' | 'leaderboard' | 'absentees'>('summary');
+  const [shareFormat, setShareFormat] = useState<WhatsAppShareFormat>(() => getSavedWhatsAppShareFormat());
   const [copiedSummary, setCopiedSummary] = useState(false);
   const [showFormatPicker, setShowFormatPicker] = useState(false);
 
@@ -1101,7 +1107,7 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
     return raw.toLowerCase().includes('year') ? raw : `${raw} Year`;
   };
 
-  const generateShareText = (targetFormat: 'summary' | 'solvers' | 'leaderboard' | 'absentees' = shareFormat): string => {
+  const generateShareText = (targetFormat: WhatsAppShareFormat = shareFormat): string => {
     const cleanDept = getResolvedDeptName(report);
     const resolvedYear = getResolvedYearLabel(report);
 
@@ -1155,41 +1161,21 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
 
     const isAllDepts = !cleanDept || ['ALL', 'ALL DEPARTMENTS', 'INSTITUTIONAL', 'ALL DEPTS'].includes(cleanDept.toUpperCase());
     const deptLabel = isAllDepts ? 'All Departments' : `Department of ${cleanDept}`;
-    const scopeDisplay = resolvedYear ? `${deptLabel} • ${resolvedYear}` : deptLabel;
 
-    const toTitleCaseIfAllCaps = (s: string) =>
-      s === s.toUpperCase()
-        ? s.toLowerCase().replace(/\b\w/g, c => c.toUpperCase())
-        : s;
-
-    // Clean title & extract headline + optional subtitle (avoids repeating college name)
-    const cleanedTitleLines = rawTitle
+    // In WhatsApp, bolding cannot cross newlines: each line must be individually wrapped in *...*
+    // Remove redundant college name if already present in title string
+    const titleLines = rawTitle
       .split(/\r?\n/)
       .map(line => line.trim())
-      .filter(line => line.length > 0 && !line.toUpperCase().includes('NANDHA ENGINEERING COLLEGE'));
-
-    let headlineTitle = '';
-    let subtitleTitle = '';
-    if (cleanedTitleLines.length > 0) {
-      let firstLine = cleanedTitleLines[0];
-      // Strip redundant dept prefix (e.g. "CSE(CS) - ...") and year suffix (e.g. "... (III Year)") already shown in scopeDisplay
-      if (!isAllDepts) {
-        firstLine = firstLine.replace(/^[A-Za-z0-9()_&\s]{2,25}\s+-\s+/, '').trim();
-      }
-      if (resolvedYear) {
-        firstLine = firstLine.replace(/\s*\((?:I|II|III|IV|V|1st|2nd|3rd|4th)\s+Year\)\s*$/i, '').trim();
-      }
-      const emDashParts = firstLine.split(/\s+[—–]\s+/);
-      if (emDashParts.length >= 2) {
-        headlineTitle = emDashParts[0].trim().toUpperCase();
-        subtitleTitle = toTitleCaseIfAllCaps(emDashParts.slice(1).join(' — ').trim());
-      } else {
-        headlineTitle = firstLine.toUpperCase();
-        if (cleanedTitleLines.length > 1) {
-          subtitleTitle = toTitleCaseIfAllCaps(cleanedTitleLines.slice(1).join(' • ').trim());
+      .filter(line => line.length > 0 && !line.toUpperCase().includes('NANDHA ENGINEERING COLLEGE'))
+      .map(line => {
+        let out = line.toUpperCase();
+        if (resolvedYear && !/\(\s*(?:I|II|III|IV|V|1ST|2ND|3RD|4TH)\s+YEAR\s*\)/i.test(out)) {
+          out = `${out} (${resolvedYear.toUpperCase()})`;
         }
-      }
-    }
+        return `*${out}*`;
+      });
+    const formattedTitleHeader = titleLines.length > 0 ? `${titleLines.join('\n')}\n` : '';
 
     // Resolve true contest name (prefer specific contest name over generic labels)
     const isGenericContestLabel = (val: string) => {
@@ -1529,60 +1515,53 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
       });
     }
 
-    // 5. Header Assembly (Executive, emoji-free, scannable, mobile-friendly)
+    // 5. Header Assembly (Exact classic institutional WhatsApp format, no footer)
     let text = `*NANDHA ENGINEERING COLLEGE (AUTONOMOUS)*\n` +
-      `_${scopeDisplay}_\n\n`;
-
-    if (headlineTitle) {
-      text += `*${headlineTitle}*\n`;
-      if (subtitleTitle) {
-        text += `_${subtitleTitle}_\n`;
-      }
-    }
+      `*${deptLabel}*\n` +
+      `----------------------------------------\n` +
+      formattedTitleHeader;
 
     if (isWeeklyPerformance) {
-      text += `Current Contest: *${currContestTitle}*${currContestDate ? ` _(${currContestDate})_` : ''}\n`;
+      text += `*Current Contest:* ${currContestTitle}${currContestDate ? ` (${currContestDate})` : ''}\n`;
       if (lastContestTitle) {
-        text += `Previous Contest: ${lastContestTitle}${lastContestDate ? ` _(${lastContestDate})_` : ''}\n`;
-      }
-      if (inChargeName) {
-        text += `${inChargeRole || 'In-Charge'}: *${inChargeName}*\n`;
+        text += `*Last Week Contest:* ${lastContestTitle}${lastContestDate ? ` (${lastContestDate})` : ''}\n`;
       }
     } else if (isWowIntel) {
       const pContest = report?.prevContest || `Contest ${report?.wowSummary?.prevContestNum || ''}`;
       const cContest = report?.currContest || resolvedContestName || `Contest ${report?.wowSummary?.currContestNum || ''}`;
       const pDate = parseAnyDateString(report?.prevDate) || report?.prevDate || '';
       const cDate = parseAnyDateString(report?.currDate) || report?.currDate || resolvedDate || '';
-      text += `Current Contest: *${cContest}*${cDate ? ` _(${cDate})_` : ''}\n`;
-      text += `Previous Contest: *${pContest}*${pDate ? ` _(${pDate})_` : ''}\n`;
-      if (inChargeName) {
-        text += `${inChargeRole || 'In-Charge'}: *${inChargeName}*\n`;
-      }
+      text += `*Current Contest:* ${cContest}${cDate ? ` (${cDate})` : ''}\n`;
+      text += `*Previous Contest:* ${pContest}${pDate ? ` (${pDate})` : ''}\n`;
     } else if (isHistIntel) {
       const numSess = report?.histSummary?.numSessions || report?.histSummary?.sessionParticipation?.length || 0;
       if (numSess > 0) {
-        text += `Contests Analyzed: *${numSess} Sessions*\n`;
+        text += `*Contests Analyzed:* ${numSess} Sessions\n`;
       }
       if (resolvedDate) {
-        text += `Latest Session Date: *${resolvedDate}*\n`;
+        text += `*Latest Session Date:* ${resolvedDate}\n`;
       }
-      if (inChargeName) {
-        text += `${inChargeRole || 'In-Charge'}: *${inChargeName}*\n`;
+    } else if (isFiveWeekTrend) {
+      const cWin = report?.metrics?.contestWindow || '';
+      if (cWin) {
+        text += `*Contest Window:* ${cWin}\n`;
+      } else if (resolvedContestName) {
+        text += `*Latest Contest:* ${resolvedContestName}\n`;
+      }
+      if (resolvedDate) {
+        text += `*Date:* ${resolvedDate}\n`;
       }
     } else {
-      if (resolvedContestName) {
-        text += `Contest: *${resolvedContestName}*\n`;
-      }
-      if (resolvedDate) {
-        text += `Date: *${resolvedDate}*\n`;
-      }
-      if (inChargeName) {
-        text += `${inChargeRole || 'In-Charge'}: *${inChargeName}*\n`;
-      }
+      if (resolvedContestName) text += `*Contest:* ${resolvedContestName}\n`;
+      if (resolvedDate) text += `*Date:* ${resolvedDate}\n`;
     }
-    text += `──────────────────\n\n`;
 
-    // 6. Common Metrics Block (Adapts cleanly to Contest vs Executive/Profile/Cutoff/Trend Reports)
+    if (inChargeName) {
+      text += `*${inChargeRole || 'In-Charge'}:* ${inChargeName}\n`;
+    }
+    text += `----------------------------------------\n\n`;
+
+    // 6. Common Metrics Block
     const attPct = total > 0 ? ((attended / total) * 100).toFixed(1) : '0.0';
     const absPct = total > 0 ? ((absent / total) * 100).toFixed(1) : '0.0';
     const isContestCentric = isContestReport || isFridayOfficial || isSundayLive || isWowIntel || rType.includes('CONTEST') || rType.includes('BIWEEKLY');
@@ -1619,23 +1598,26 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
 
       const wCurrAbs = Math.max(0, wTotal - wCurr);
       const wPrevAbs = Math.max(0, wTotal - wPrev);
-      text += `*PARTICIPATION (WEEK-ON-WEEK)*\n` +
-        `• Total Enrolled: *${wTotal}*\n` +
-        `• Current Week Attended: *${wCurr}* _(${wCurrPct}%)_\n` +
-        `• Last Week Attended: *${wPrev}* _(${wPrevPct}%)_\n` +
-        `• Attendance Change: *${wDelta >= 0 ? '+' : ''}${wDelta}*\n` +
-        `• Trajectory: *${ws.improved ?? 0}* Improved | *${ws.declined ?? 0}* Declined | *${ws.stable ?? 0}* Stable\n\n` +
+      const isPctMode = targetFormat === 'percentage';
+      const wPctC = (n: number) => (wCurr > 0 ? ((n / wCurr) * 100).toFixed(1) : '0.0');
+      const wPctP = (n: number) => (wPrev > 0 ? ((n / wPrev) * 100).toFixed(1) : '0.0');
+      text += `*PARTICIPATION COMPARISON*\n` +
+        `- Total Enrolled Students: *${wTotal}*\n` +
+        `- Current Week Attended: *${wCurr}* (${wCurrPct}%)\n` +
+        `- Last Week Attended: *${wPrev}* (${wPrevPct}%)\n` +
+        `- Attendance Change: *${wDelta >= 0 ? '+' : ''}${wDelta}*\n` +
+        `- Trajectory: *${ws.improved ?? 0}* Improved | *${ws.declined ?? 0}* Declined | *${ws.stable ?? 0}* Stable\n\n` +
         `*PROBLEM SOLVE BREAKDOWN (CURRENT WEEK vs LAST WEEK)*\n` +
-        `• 4/4 Questions Solved — Current Week: *${c4}* | Last Week: *${p4}*\n` +
-        `• 3/4 Questions Solved — Current Week: *${c3}* | Last Week: *${p3}*\n` +
-        `• 2/4 Questions Solved — Current Week: *${c2}* | Last Week: *${p2}*\n` +
-        `• 1/4 Questions Solved — Current Week: *${c1}* | Last Week: *${p1}*\n` +
-        `• 0 Questions Solved — Current Week: *${c0}* | Last Week: *${p0}*\n` +
-        `• Absent — Current Week: *${wCurrAbs}* | Last Week: *${wPrevAbs}*\n`;
+        `- 4/4 Questions Solved: Current Week *${c4}*${isPctMode ? ` (${wPctC(c4)}%)` : ''} | Last Week *${p4}*${isPctMode ? ` (${wPctP(p4)}%)` : ''}\n` +
+        `- 3/4 Questions Solved: Current Week *${c3}*${isPctMode ? ` (${wPctC(c3)}%)` : ''} | Last Week *${p3}*${isPctMode ? ` (${wPctP(p3)}%)` : ''}\n` +
+        `- 2/4 Questions Solved: Current Week *${c2}*${isPctMode ? ` (${wPctC(c2)}%)` : ''} | Last Week *${p2}*${isPctMode ? ` (${wPctP(p2)}%)` : ''}\n` +
+        `- 1/4 Questions Solved: Current Week *${c1}*${isPctMode ? ` (${wPctC(c1)}%)` : ''} | Last Week *${p1}*${isPctMode ? ` (${wPctP(p1)}%)` : ''}\n` +
+        `- 0 Questions Solved: Current Week *${c0}*${isPctMode ? ` (${wPctC(c0)}%)` : ''} | Last Week *${p0}*${isPctMode ? ` (${wPctP(p0)}%)` : ''}\n` +
+        `- Absent / Not Participated: Current Week *${wCurrAbs}* | Last Week *${wPrevAbs}*\n`;
     } else if (isHistIntel && report?.histSummary) {
       const hs = report.histSummary;
       const sessions: any[] = Array.isArray(hs.sessionParticipation) ? hs.sessionParticipation : [];
-      const hTotal = Number(total || allRows.length || 0);
+      const hTotal = Number(hs.totalStudents ?? (total || allRows.length || 0));
       const numSess = Number(hs.numSessions ?? sessions.length ?? 0);
       const highCons = allRows.filter((r: any) => Number(r.consistencyPct ?? 0) >= 75).length;
       const zeroAtt = allRows.filter((r: any) => Number(r.totalAttended ?? r.total_attended ?? r.contests_attended ?? 0) === 0).length;
@@ -1643,34 +1625,49 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
       const zeroAttPct = hTotal > 0 ? ((zeroAtt / hTotal) * 100).toFixed(1) : '0.0';
 
       text += `*HISTORICAL COHORT SUMMARY*\n` +
-        `• Total Enrolled: *${hTotal}*\n` +
-        `• Contests Analyzed: *${numSess}*\n` +
-        `• High Consistency (>=75%): *${highCons}* _(${highConsPct}%)_\n` +
-        `• Zero Participation (0/${numSess}): *${zeroAtt}* _(${zeroAttPct}%)_\n`;
+        `- Total Enrolled Students: *${hTotal}*\n` +
+        `- Contests Analyzed: *${numSess}*\n` +
+        `- High Consistency (>=75%): *${highCons}* (${highConsPct}%)\n` +
+        `- Zero Participation (0/${numSess}): *${zeroAtt}* (${zeroAttPct}%)\n`;
 
       if (sessions.length > 0) {
         text += `\n*SESSION-WISE PARTICIPATION*\n`;
         sessions.slice(-6).forEach((sp: any) => {
           const spDate = parseAnyDateString(sp.date) || sp.date || '';
-          const spRate = sp.rate ? ` _(${sp.rate})_` : '';
-          text += `• Contest ${sp.contestNum}${spDate ? ` _(${spDate})_` : ''}: *${sp.attended ?? 0}*${spRate}\n`;
+          const spRate = sp.rate ? ` (${sp.rate})` : '';
+          text += `- Contest ${sp.contestNum}${spDate ? ` (${spDate})` : ''}: *${sp.attended ?? 0}*${spRate}\n`;
         });
       }
     } else if (isWeeklyPerformance && lastContestTitle) {
       const lwPct = total > 0 ? ((lwAtt / total) * 100).toFixed(1) : '0.0';
       const delta = attended - lwAtt;
-      text += `*PARTICIPATION (WEEK-ON-WEEK)*\n` +
-        `• Total Enrolled: *${total}*\n` +
-        `• Current Week: *${attended}* _(${attPct}%)_\n` +
-        `• Last Week: *${lwAtt}* _(${lwPct}%)_\n` +
-        `• Net Change: *${delta >= 0 ? '+' : ''}${delta}*\n\n` +
+      const isPctMode = targetFormat === 'percentage';
+      const cPctW = (n: number) => (attended > 0 ? ((n / attended) * 100).toFixed(1) : '0.0');
+      const lPctW = (n: number) => (lwAtt > 0 ? ((n / lwAtt) * 100).toFixed(1) : '0.0');
+      text += `*PARTICIPATION COMPARISON*\n` +
+        `- Total Enrolled Students: *${total}*\n` +
+        `- Current Week Attendance: *${attended}* (${attPct}%)\n` +
+        `- Last Week Attendance: *${lwAtt}* (${lwPct}%)\n` +
+        `- Attendance Change: *${delta >= 0 ? '+' : ''}${delta}*\n\n` +
         `*PROBLEM SOLVE BREAKDOWN (CURRENT WEEK vs LAST WEEK)*\n` +
-        `• 4/4 Questions Solved — Current Week: *${q4}* | Last Week: *${lw4}*\n` +
-        `• 3/4 Questions Solved — Current Week: *${q3}* | Last Week: *${lw3}*\n` +
-        `• 2/4 Questions Solved — Current Week: *${q2}* | Last Week: *${lw2}*\n` +
-        `• 1/4 Questions Solved — Current Week: *${q1}* | Last Week: *${lw1}*\n` +
-        `• 0 Questions Solved — Current Week: *${q0}* | Last Week: *${lw0}*\n` +
-        `• Absent — Current Week: *${absent}* | Last Week: *${lwAbs}*\n`;
+        `- 4/4 Questions Solved: Current Week *${q4}*${isPctMode ? ` (${cPctW(q4)}%)` : ''} | Last Week *${lw4}*${isPctMode ? ` (${lPctW(lw4)}%)` : ''}\n` +
+        `- 3/4 Questions Solved: Current Week *${q3}*${isPctMode ? ` (${cPctW(q3)}%)` : ''} | Last Week *${lw3}*${isPctMode ? ` (${lPctW(lw3)}%)` : ''}\n` +
+        `- 2/4 Questions Solved: Current Week *${q2}*${isPctMode ? ` (${cPctW(q2)}%)` : ''} | Last Week *${lw2}*${isPctMode ? ` (${lPctW(lw2)}%)` : ''}\n` +
+        `- 1/4 Questions Solved: Current Week *${q1}*${isPctMode ? ` (${cPctW(q1)}%)` : ''} | Last Week *${lw1}*${isPctMode ? ` (${lPctW(lw1)}%)` : ''}\n` +
+        `- 0 Questions Solved: Current Week *${q0}*${isPctMode ? ` (${cPctW(q0)}%)` : ''} | Last Week *${lw0}*${isPctMode ? ` (${lPctW(lw0)}%)` : ''}\n` +
+        `- Absent / Not Participated: Current Week *${absent}* | Last Week *${lwAbs}*\n`;
+    } else if (isFiveWeekTrend && report?.metrics) {
+      const m = report.metrics;
+      const t5 = Number(m.totalStudents ?? total);
+      text += `*FIVE-WEEK TREND OVERVIEW*\n` +
+        `- Total Enrolled Students: *${t5}*\n` +
+        `- Consistent Solvers (5/5): *${m.fiveContestConsistentSolvers ?? 0}*\n` +
+        `- Improving Students: *${m.improvingStudents ?? 0}*\n` +
+        `- Stable Students: *${m.stableStudents ?? 0}*\n` +
+        `- Declining Students: *${m.decliningStudents ?? 0}*\n` +
+        `- Follow-Up Required: *${m.followUpStudents ?? 0}*\n` +
+        `- Total 5-Week Solves: *${Number(m.total5WeekSolves ?? 0).toLocaleString()}*\n` +
+        `- Average 5-Week Solved: *${m.average5WeekSolves ?? 0}*\n`;
     } else if (!isContestCentric && report?.metrics && (report.metrics.verifiedStudents !== undefined || report.metrics.activeSolvers !== undefined)) {
       const m = report.metrics;
       const verified = Number(m.verifiedStudents ?? report?.verified_students ?? 0);
@@ -1681,44 +1678,66 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
       const actPct = total > 0 ? ((active / total) * 100).toFixed(1) : '0.0';
 
       text += `*COHORT PERFORMANCE OVERVIEW*\n` +
-        `• Total Enrolled: *${total}*\n` +
-        `• Verified Profiles: *${verified}* _(${verPct}%)_\n` +
-        `• Active Solvers: *${active}* _(${actPct}%)_\n` +
-        `• Total Problems Solved: *${totSolved.toLocaleString()}*\n` +
-        `• Average Solved: *${avgSolved}*\n`;
+        `- Total Enrolled Students: *${total}*\n` +
+        `- Verified Profiles: *${verified}* (${verPct}%)\n` +
+        `- Active Solvers: *${active}* (${actPct}%)\n` +
+        `- Total Problems Solved: *${totSolved.toLocaleString()}*\n` +
+        `- Average Solved: *${avgSolved}*\n`;
 
       if (m.easySolved !== undefined || m.mediumSolved !== undefined || m.hardSolved !== undefined) {
-        text += `• Difficulty Split: Easy *${m.easySolved ?? 0}* | Med *${m.mediumSolved ?? 0}* | Hard *${m.hardSolved ?? 0}*\n`;
+        text += `- Difficulty Split: Easy *${m.easySolved ?? 0}* | Med *${m.mediumSolved ?? 0}* | Hard *${m.hardSolved ?? 0}*\n`;
+      }
+
+      if (isCutoffReport && Array.isArray(report?.cutoffBandSummary) && report.cutoffBandSummary.length > 0) {
+        const activeBands = report.cutoffBandSummary.filter((b: any) => Number(b.total ?? 0) > 0);
+        if (activeBands.length > 0) {
+          text += `\n*12TH TNEA CUTOFF BREAKDOWN*\n`;
+          activeBands.slice(0, 6).forEach((b: any) => {
+            text += `- ${b.band || b.label || 'Band'}: *${b.total ?? 0}* students\n`;
+          });
+        }
       }
 
       if (distAttendedSum > 0 || hasExplicitDist) {
-        text += `\n*LATEST CONTEST SOLVE BREAKDOWN*\n` +
-          `• Attended: *${attended}* _(${attPct}%)_  |  Absent: *${absent}* _(${absPct}%)_\n` +
-          `• 4/4 Questions Solved: *${q4}*\n` +
-          `• 3/4 Questions Solved: *${q3}*\n` +
-          `• 2/4 Questions Solved: *${q2}*\n` +
-          `• 1/4 Questions Solved: *${q1}*\n` +
-          `• 0 Questions Solved: *${q0}*\n`;
+        text += `\n*PROBLEM SOLVE BREAKDOWN*\n` +
+          `- Total Attended: *${attended}* (${attPct}%)\n` +
+          `- Absent / Not Participated: *${absent}* (${absPct}%)\n` +
+          `- 4/4 Questions Solved: *${q4}*\n` +
+          `- 3/4 Questions Solved: *${q3}*\n` +
+          `- 2/4 Questions Solved: *${q2}*\n` +
+          `- 1/4 Questions Solved: *${q1}*\n` +
+          `- 0 Questions Solved: *${q0}*\n`;
       }
     } else {
+      const pctOfAtt = (n: number) => (attended > 0 ? ((n / attended) * 100).toFixed(1) : '0.0');
+      const isPctMode = targetFormat === 'percentage';
       text += `*PARTICIPATION OVERVIEW*\n` +
-        `• Total Enrolled: *${total}*\n` +
-        `• Attended: *${attended}* _(${attPct}%)_\n` +
-        `• Absent: *${absent}* _(${absPct}%)_\n\n` +
-        `*PROBLEM SOLVE BREAKDOWN*\n` +
-        `• 4/4 Questions Solved: *${q4}*\n` +
-        `• 3/4 Questions Solved: *${q3}*\n` +
-        `• 2/4 Questions Solved: *${q2}*\n` +
-        `• 1/4 Questions Solved: *${q1}*\n` +
-        `• 0 Questions Solved: *${q0}*\n`;
+        `- Total Enrolled Students: *${total}*\n` +
+        `- Total Attended: *${attended}* (${attPct}%)\n` +
+        `- Absent / Not Participated: *${absent}* (${absPct}%)\n\n` +
+        `*PROBLEM SOLVE BREAKDOWN${isPctMode ? ' (% OF ATTENDED)' : ''}*\n` +
+        `- 4/4 Questions Solved: *${q4}*${isPctMode ? ` (${pctOfAtt(q4)}%)` : ''}\n` +
+        `- 3/4 Questions Solved: *${q3}*${isPctMode ? ` (${pctOfAtt(q3)}%)` : ''}\n` +
+        `- 2/4 Questions Solved: *${q2}*${isPctMode ? ` (${pctOfAtt(q2)}%)` : ''}\n` +
+        `- 1/4 Questions Solved: *${q1}*${isPctMode ? ` (${pctOfAtt(q1)}%)` : ''}\n` +
+        `- 0 Questions Solved: *${q0}*${isPctMode ? ` (${pctOfAtt(q0)}%)` : ''}\n`;
+      if (isPctMode) {
+        const activeSolversCnt = q4 + q3 + q2 + q1;
+        const highPerfCnt = q4 + q3;
+        const overallPassPct = total > 0 ? ((activeSolversCnt / total) * 100).toFixed(1) : '0.0';
+        text += `\n*PASS & SOLVE RATE ANALYTICS*\n` +
+          `- Active Solvers (1+ Solved): *${activeSolversCnt}* (${pctOfAtt(activeSolversCnt)}% of attended | ${overallPassPct}% overall)\n` +
+          `- High Performers (3+/4 Solved): *${highPerfCnt}* (${pctOfAtt(highPerfCnt)}% of attended)\n`;
+      }
     }
 
     if (batchRatingList.length > 0) {
       text += `\n*RATING > 1500 BENCHMARK*\n`;
       batchRatingList.slice(0, 3).forEach(b => {
-        text += `• ${b.name}: *${b.count}*\n`;
+        text += `- ${b.name}: *${b.count}*\n`;
       });
     }
+    text += `\n`;
 
     // 7. FORMAT-SPECIFIC STUDENT LIST EXPANSIONS
     const solvers4 = allRows.filter((r: any) => isRowAttended(r) && getRowSolved(r) >= 4);
@@ -1740,63 +1759,67 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
 
     // FORMAT 2: SOLVERS DIRECTORY (WITH STUDENT NAMES)
     if (targetFormat === 'solvers') {
-      text += `\n*SOLVERS DIRECTORY*\n` +
-        `──────────────────\n`;
+      text += `*STUDENT SOLVERS DIRECTORY*\n` +
+        `----------------------------------------\n`;
 
       if (solvers4.length > 0) {
-        text += `*4/4 Questions Solved — ${solvers4.length}*\n`;
+        text += `*4/4 SOLVERS (ALL PROBLEMS SOLVED) - ${solvers4.length} ${solvers4.length === 1 ? 'Student' : 'Students'}:*\n`;
         solvers4.forEach((s: any, idx: number) => {
           const reg = getCleanReg(s);
           const dept = getCleanDept(s);
-          const deptSuffix = (!isSingleDept && dept) ? ` • ${dept}` : '';
+          const deptSuffix = (!isSingleDept && dept) ? ` - ${dept}` : '';
           text += `${idx + 1}. ${getCleanName(s)}${reg ? ` (${reg})` : ''}${deptSuffix}\n`;
         });
         text += `\n`;
       } else {
-        text += `• 4/4 Questions Solved: *0*\n`;
+        text += `*4/4 Solvers:* 0 students\n\n`;
       }
 
       if (solvers3.length > 0) {
-        text += `*3/4 Questions Solved — ${solvers3.length}*\n`;
+        text += `*3/4 SOLVERS - ${solvers3.length} ${solvers3.length === 1 ? 'Student' : 'Students'}:*\n`;
         const limit3 = solvers3.slice(0, 25);
         limit3.forEach((s: any, idx: number) => {
           const reg = getCleanReg(s);
           const dept = getCleanDept(s);
-          const deptSuffix = (!isSingleDept && dept) ? ` • ${dept}` : '';
+          const deptSuffix = (!isSingleDept && dept) ? ` - ${dept}` : '';
           text += `${idx + 1}. ${getCleanName(s)}${reg ? ` (${reg})` : ''}${deptSuffix}\n`;
         });
         if (solvers3.length > 25) {
-          text += `_...and ${solvers3.length - 25} more (see Excel report)_\n`;
+          text += `... and ${solvers3.length - 25} more solvers (see full list in attached Excel)\n`;
         }
         text += `\n`;
       } else {
-        text += `• 3/4 Questions Solved: *0*\n`;
+        text += `*3/4 Solvers:* 0 students\n\n`;
       }
 
       if (solvers2.length > 0) {
-        text += `*2/4 Questions Solved — ${solvers2.length}*\n`;
+        text += `*2/4 SOLVERS - ${solvers2.length} ${solvers2.length === 1 ? 'Student' : 'Students'}:*\n`;
         const limit2 = solvers2.slice(0, 15);
         limit2.forEach((s: any, idx: number) => {
           const reg = getCleanReg(s);
           const dept = getCleanDept(s);
-          const deptSuffix = (!isSingleDept && dept) ? ` • ${dept}` : '';
+          const deptSuffix = (!isSingleDept && dept) ? ` - ${dept}` : '';
           text += `${idx + 1}. ${getCleanName(s)}${reg ? ` (${reg})` : ''}${deptSuffix}\n`;
         });
         if (solvers2.length > 15) {
-          text += `_...and ${solvers2.length - 15} more (see Excel report)_\n`;
+          text += `... and ${solvers2.length - 15} more solvers (see attached Excel)\n`;
         }
         text += `\n`;
       } else {
-        text += `• 2/4 Questions Solved: *0*\n`;
+        text += `*2/4 Solvers:* 0 students\n\n`;
       }
 
-      text += `• 1/4 Questions Solved: *${solvers1.length}*${solvers1.length > 0 ? ' _(detailed list in Excel)_' : ''}\n`;
+      if (solvers1.length > 0) {
+        text += `*1/4 Solvers:* ${solvers1.length} ${solvers1.length === 1 ? 'student' : 'students'} (detailed list in Excel report)\n\n`;
+      } else {
+        text += `*1/4 Solvers:* 0 students\n\n`;
+      }
     }
 
     // FORMAT 3: TOP PERFORMERS & LEADERBOARD
     if (targetFormat === 'leaderboard') {
-      text += `\n*TOP PERFORMERS*\n` +
-        `──────────────────\n`;
+      text += `*TOP PERFORMERS / LEADERBOARD*\n` +
+        `----------------------------------------\n`;
       const sourceList = (report?.officialLeaderboard && Array.isArray(report.officialLeaderboard) && report.officialLeaderboard.length > 0)
         ? report.officialLeaderboard
         : ((report?.topStudents && Array.isArray(report.topStudents) && report.topStudents.length > 0)
@@ -1817,20 +1840,22 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
           const solved = getRowSolved(s);
           const rating = s.contest_rating || s.rating;
           const score = s.score !== undefined && s.score !== '-' ? s.score : (solved * 3);
-          text += `${idx + 1}. *${name}*${reg ? ` (${reg})` : ''}${dept ? ` [${dept}]` : ''} — *${solved}/4*${score ? ` • Score: ${score}` : ''}${rating ? ` • Rating: ${rating}` : ''}\n`;
+          text += `${idx + 1}. ${name}${reg ? ` (${reg})` : ''}${dept ? ` [${dept}]` : ''} - *${solved}/4 Solved*${score ? ` | Score: ${score}` : ''}${rating ? ` | Rating: ${rating}` : ''}\n`;
         });
         if (sourceList.length > 20) {
-          text += `_...and ${sourceList.length - 20} more in full leaderboard_\n`;
+          text += `... and ${sourceList.length - 20} more students in full official leaderboard\n`;
         }
       } else {
-        text += `_No participant ranking records found for this cohort._\n`;
+        text += `No participant ranking records found for this cohort.\n`;
       }
+      text += `\n`;
     }
 
     // FORMAT 4: ABSENTEES DIRECTORY (FOR FACULTY MENTOR FOLLOW-UP)
     if (targetFormat === 'absentees') {
-      text += `\n*ABSENTEES FOLLOW-UP (${absentRows.length})*\n` +
-        `──────────────────\n`;
+      text += `*ABSENT / NON-PARTICIPATED STUDENTS (FOLLOW-UP)*\n` +
+        `----------------------------------------\n` +
+        `Total Absentees: *${absentRows.length} students*\n\n`;
       if (absentRows.length > 0) {
         const deptMap = new Map<string, any[]>();
         absentRows.forEach((s: any) => {
@@ -1841,7 +1866,7 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
         if (deptMap.size > 1 && absentRows.length > 20) {
           let globalIdx = 1;
           deptMap.forEach((students, dept) => {
-            text += `*[${dept}] — ${students.length}*\n`;
+            text += `*[${dept}] - ${students.length} students:*\n`;
             students.forEach((s: any) => {
               const name = getCleanName(s);
               const reg = getCleanReg(s);
@@ -1854,14 +1879,14 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
             const name = getCleanName(s);
             const reg = getCleanReg(s);
             const dept = getCleanDept(s);
-            text += `${idx + 1}. ${name}${reg ? ` (${reg})` : ''}${dept ? ` • ${dept}` : ''}\n`;
+            text += `${idx + 1}. ${name}${reg ? ` (${reg})` : ''}${dept ? ` - ${dept}` : ''}\n`;
           });
           text += `\n`;
         }
-        text += `*Action:* _Faculty mentors are requested to follow up with the non-participating students above._\n`;
       } else {
-        text += `_100% Attendance achieved. Zero absentees recorded._\n`;
+        text += `100% Attendance achieved! Zero absentees recorded for this session.\n\n`;
       }
+      text += `*Action Required:* Faculty mentors are requested to follow up with the non-participating students listed above.\n\n`;
     }
 
     return text.trim();
@@ -1869,7 +1894,7 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
 
   const handleShareWhatsApp = async (
     mode: 'message' | 'file' = 'message',
-    formatOverride?: 'summary' | 'solvers' | 'leaderboard' | 'absentees'
+    formatOverride?: WhatsAppShareFormat
   ) => {
     if (isSharingWhatsApp) return;
     setIsSharingWhatsApp(true);
@@ -5080,68 +5105,37 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
                           </div>
                         </button>
 
-                        {/* Format picker — collapsible */}
+                        {/* Format picker — collapsible (5 Presets) */}
                         {showFormatPicker && (
                           <div className="border-t border-green-200/80 dark:border-green-800/60 p-3 space-y-2 bg-white/50 dark:bg-green-950/20">
                             <div className="flex items-center justify-between mb-2">
-                              <span className="text-[10px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400">SUMMARY TEXT FORMAT</span>
+                              <span className="text-[10px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400">SUMMARY TEXT FORMAT (5 TYPES)</span>
                               <span className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded-md bg-green-100 dark:bg-green-900 text-green-700 dark:text-green-300">
-                                {shareFormat === 'summary' ? 'NORMAL' : shareFormat === 'solvers' ? 'NAMES' : shareFormat === 'leaderboard' ? 'TOP' : 'ABSENT'}
+                                {(WHATSAPP_REPORT_PRESETS.find(p => p.id === shareFormat) || WHATSAPP_REPORT_PRESETS[0]).badge}
                               </span>
                             </div>
 
                             <div className="grid grid-cols-2 gap-2">
-                              {/* Normal Summary */}
-                              <button
-                                type="button"
-                                onClick={() => { handleShareWhatsApp('message', 'summary'); setShowFormatPicker(false); setMoreMenuOpen(false); }}
-                                className={`flex flex-col items-start p-2.5 rounded-xl border-2 transition-all cursor-pointer text-left ${shareFormat === 'summary' ? 'border-green-500 bg-green-50 dark:bg-green-950/40' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-green-300'}`}
-                              >
-                                <div className="flex items-center justify-between w-full mb-0.5">
-                                  <span className="text-[11px] font-black text-slate-900 dark:text-white">Normal Summary</span>
-                                  {shareFormat === 'summary' && <Check className="w-3 h-3 text-green-600" />}
-                                </div>
-                                <span className="text-[10px] text-slate-500 dark:text-slate-400">KPIs without names</span>
-                              </button>
-
-                              {/* With Solvers */}
-                              <button
-                                type="button"
-                                onClick={() => { handleShareWhatsApp('message', 'solvers'); setShowFormatPicker(false); setMoreMenuOpen(false); }}
-                                className={`flex flex-col items-start p-2.5 rounded-xl border-2 transition-all cursor-pointer text-left ${shareFormat === 'solvers' ? 'border-green-500 bg-green-50 dark:bg-green-950/40' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-green-300'}`}
-                              >
-                                <div className="flex items-center justify-between w-full mb-0.5">
-                                  <span className="text-[11px] font-black text-slate-900 dark:text-white">With Solvers</span>
-                                  {shareFormat === 'solvers' && <Check className="w-3 h-3 text-green-600" />}
-                                </div>
-                                <span className="text-[10px] text-slate-500 dark:text-slate-400">Names for 4/4, 3/4, 2/4</span>
-                              </button>
-
-                              {/* Top Solvers */}
-                              <button
-                                type="button"
-                                onClick={() => { handleShareWhatsApp('message', 'leaderboard'); setShowFormatPicker(false); setMoreMenuOpen(false); }}
-                                className={`flex flex-col items-start p-2.5 rounded-xl border-2 transition-all cursor-pointer text-left ${shareFormat === 'leaderboard' ? 'border-green-500 bg-green-50 dark:bg-green-950/40' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-green-300'}`}
-                              >
-                                <div className="flex items-center justify-between w-full mb-0.5">
-                                  <span className="text-[11px] font-black text-slate-900 dark:text-white">Top Solvers</span>
-                                  {shareFormat === 'leaderboard' && <Check className="w-3 h-3 text-green-600" />}
-                                </div>
-                                <span className="text-[10px] text-slate-500 dark:text-slate-400">Rank &amp; score leaders</span>
-                              </button>
-
-                              {/* Absentees List */}
-                              <button
-                                type="button"
-                                onClick={() => { handleShareWhatsApp('message', 'absentees'); setShowFormatPicker(false); setMoreMenuOpen(false); }}
-                                className={`flex flex-col items-start p-2.5 rounded-xl border-2 transition-all cursor-pointer text-left ${shareFormat === 'absentees' ? 'border-green-500 bg-green-50 dark:bg-green-950/40' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-green-300'}`}
-                              >
-                                <div className="flex items-center justify-between w-full mb-0.5">
-                                  <span className="text-[11px] font-black text-slate-900 dark:text-white">Absentees List</span>
-                                  {shareFormat === 'absentees' && <Check className="w-3 h-3 text-green-600" />}
-                                </div>
-                                <span className="text-[10px] text-slate-500 dark:text-slate-400">Follow-up roster</span>
-                              </button>
+                              {WHATSAPP_REPORT_PRESETS.map((preset, idx) => (
+                                <button
+                                  key={preset.id}
+                                  type="button"
+                                  onClick={() => {
+                                    setShareFormat(preset.id);
+                                    setSavedWhatsAppShareFormat(preset.id);
+                                    handleShareWhatsApp('message', preset.id);
+                                    setShowFormatPicker(false);
+                                    setMoreMenuOpen(false);
+                                  }}
+                                  className={`flex flex-col items-start p-2.5 rounded-xl border-2 transition-all cursor-pointer text-left ${idx === WHATSAPP_REPORT_PRESETS.length - 1 ? 'col-span-2' : ''} ${shareFormat === preset.id ? 'border-green-500 bg-green-50 dark:bg-green-950/40' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-green-300'}`}
+                                >
+                                  <div className="flex items-center justify-between w-full mb-0.5">
+                                    <span className="text-[11px] font-black text-slate-900 dark:text-white">{preset.shortLabel}</span>
+                                    {shareFormat === preset.id && <Check className="w-3 h-3 text-green-600" />}
+                                  </div>
+                                  <span className="text-[10px] text-slate-500 dark:text-slate-400 line-clamp-1">{preset.description}</span>
+                                </button>
+                              ))}
                             </div>
 
                             {/* Copy Summary Text */}
@@ -5246,7 +5240,7 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
 
                     <div className="border-t border-slate-100 dark:border-slate-800 my-1" />
 
-                    {/* WhatsApp 4-format sub-menu */}
+                    {/* WhatsApp 5-format sub-menu */}
                     <button
                       onClick={() => { handleShareWhatsApp('message', shareFormat); setMoreMenuOpen(false); }}
                       className="w-full flex items-center gap-2.5 px-3 py-2 text-left text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-green-50 dark:hover:bg-green-950/40 hover:text-green-600 dark:hover:text-green-400 rounded-xl transition-colors cursor-pointer"
@@ -5255,20 +5249,23 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
                         <Share2 className="w-4 h-4" />
                       </div>
                       <div className="flex flex-col min-w-0 flex-1">
-                        <span className="truncate">WhatsApp ({shareFormat === 'summary' ? 'Normal' : shareFormat === 'solvers' ? 'With Names' : shareFormat === 'leaderboard' ? 'Top Solvers' : 'Absentees'})</span>
+                        <span className="truncate">WhatsApp ({(WHATSAPP_REPORT_PRESETS.find(p => p.id === shareFormat) || WHATSAPP_REPORT_PRESETS[0]).shortLabel})</span>
                         <span className="text-[10px] text-slate-400 font-normal truncate">Tap to share · change format below</span>
                       </div>
                     </button>
-                    {/* Format mini-grid */}
+                    {/* Format mini-grid (5 presets) */}
                     <div className="grid grid-cols-2 gap-1 px-1 pb-1">
-                      {(['summary', 'solvers', 'leaderboard', 'absentees'] as const).map(fmt => (
+                      {WHATSAPP_REPORT_PRESETS.map((preset, idx) => (
                         <button
-                          key={fmt}
+                          key={preset.id}
                           type="button"
-                          onClick={() => setShareFormat(fmt)}
-                          className={`text-[10px] font-bold py-1 px-2 rounded-lg border transition-all cursor-pointer ${shareFormat === fmt ? 'border-green-500 bg-green-50 dark:bg-green-950/40 text-green-700 dark:text-green-300' : 'border-slate-200 dark:border-slate-700 text-slate-500 hover:border-green-300'}`}
+                          onClick={() => {
+                            setShareFormat(preset.id);
+                            setSavedWhatsAppShareFormat(preset.id);
+                          }}
+                          className={`text-[10px] font-bold py-1 px-2 rounded-lg border transition-all cursor-pointer ${idx === WHATSAPP_REPORT_PRESETS.length - 1 ? 'col-span-2' : ''} ${shareFormat === preset.id ? 'border-green-500 bg-green-50 dark:bg-green-950/40 text-green-700 dark:text-green-300' : 'border-slate-200 dark:border-slate-700 text-slate-500 hover:border-green-300'}`}
                         >
-                          {fmt === 'summary' ? 'Normal' : fmt === 'solvers' ? 'With Names' : fmt === 'leaderboard' ? 'Top Solvers' : 'Absentees'}
+                          {preset.shortLabel}
                         </button>
                       ))}
                     </div>

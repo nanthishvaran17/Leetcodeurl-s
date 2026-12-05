@@ -469,10 +469,10 @@ def seed_database():
         else:
             admin_user.role = "Admin"
             admin_user.is_active = True
-            if admin_pass:
+            is_ephemeral = getattr(settings, "ADMIN_PASSWORD_IS_EPHEMERAL", False)
+            if admin_pass and (not admin_user.hashed_password or (not is_ephemeral and not verify_password(admin_pass, admin_user.hashed_password))):
                 from backend.routes.auth import verify_password
-                if not verify_password(admin_pass, admin_user.hashed_password):
-                    admin_user.hashed_password = get_password_hash(admin_pass)
+                admin_user.hashed_password = get_password_hash(admin_pass)
             db.commit()
 
 

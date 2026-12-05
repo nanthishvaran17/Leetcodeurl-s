@@ -1338,11 +1338,11 @@ export const AuditLogPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="flex justify-end pt-2 border-t border-slate-100 dark:border-navy-800">
+            <div className="flex justify-end pt-3 border-t border-slate-200 dark:border-navy-800">
               <button
                 type="button"
                 onClick={() => setShowPurgeModal(false)}
-                className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-navy-800 cursor-pointer"
+                className="px-5 py-2.5 rounded-xl text-xs font-black text-slate-800 dark:text-slate-100 bg-white dark:bg-navy-900 border border-slate-300 dark:border-navy-700 hover:bg-slate-100 dark:hover:bg-navy-800 cursor-pointer min-h-[42px] shadow-2xs transition-all"
               >
                 Cancel
               </button>

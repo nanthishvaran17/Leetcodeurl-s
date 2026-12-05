@@ -54,6 +54,7 @@ class Settings(BaseSettings):
     ADMIN_EMAIL: str = os.environ.get("ADMIN_EMAIL", "nanthishvaran17@gmail.com")
     ADMIN_USERNAME: str = os.environ.get("ADMIN_USERNAME", "admin")
     ADMIN_PASSWORD: str = os.environ.get("ADMIN_PASSWORD", "")
+    ADMIN_PASSWORD_IS_EPHEMERAL: bool = False
 
     # Server & Timezone
     HOST: str = "0.0.0.0"
@@ -141,6 +142,7 @@ class Settings(BaseSettings):
 
             if not self.ADMIN_PASSWORD or len(self.ADMIN_PASSWORD) < 12 or self.ADMIN_PASSWORD.lower() in WEAK_PASSWORDS:
                 self.ADMIN_PASSWORD = secrets.token_urlsafe(16)
+                self.ADMIN_PASSWORD_IS_EPHEMERAL = True
 
             if not self.ADMIN_EMAIL or "@" not in self.ADMIN_EMAIL:
                 self.ADMIN_EMAIL = "nanthishvaran17@gmail.com"
@@ -155,6 +157,7 @@ class Settings(BaseSettings):
                 self.OTP_HMAC_SECRET = secrets.token_urlsafe(32)
             if not self.ADMIN_PASSWORD or self.ADMIN_PASSWORD.lower() in WEAK_PASSWORDS:
                 self.ADMIN_PASSWORD = secrets.token_urlsafe(16)
+                self.ADMIN_PASSWORD_IS_EPHEMERAL = True
             if not self.DATABASE_URL:
                 self.DATABASE_URL = "sqlite:///./data/leetcode_tracker.db"
 

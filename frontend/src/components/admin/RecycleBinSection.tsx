@@ -313,7 +313,7 @@ export const RecycleBinSection: React.FC = () => {
           </button>
         </div>
 
-        <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+        <p className="text-xs font-medium text-slate-600 dark:text-slate-300 leading-relaxed">
           Deleted staff and students are safely archived here. Restore accounts without re-creating them, or permanently purge them.
         </p>
       </div>
@@ -412,7 +412,7 @@ export const RecycleBinSection: React.FC = () => {
             placeholder="Search name, reg no, ID..."
             autoComplete="off"
             spellCheck={false}
-            className="w-full h-11 sm:h-10 pl-10 pr-9 text-sm sm:text-xs font-semibold rounded-xl border border-slate-200 dark:border-navy-700 bg-white dark:bg-navy-900 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 placeholder:font-medium focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none shadow-2xs"
+            className="w-full h-11 sm:h-10 pl-10 pr-9 text-sm sm:text-xs font-semibold rounded-xl border border-slate-300 dark:border-navy-600 bg-white dark:bg-navy-900 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 placeholder:font-medium focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none shadow-2xs"
           />
           <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-indigo-500">
             <Search className="w-4 h-4 stroke-[2.2]" />
@@ -533,7 +533,7 @@ export const RecycleBinSection: React.FC = () => {
                               return next;
                             })
                           }
-                          className="!min-h-0 mt-1 text-slate-400 hover:text-indigo-600 cursor-pointer shrink-0"
+                          className="!min-h-0 mt-2.5 text-slate-400 hover:text-indigo-600 cursor-pointer shrink-0"
                           aria-label={`Select ${displayName}`}
                         >
                           {isChecked ? <CheckSquare className="w-4 h-4 text-indigo-600" /> : <Square className="w-4 h-4" />}
@@ -567,26 +567,26 @@ export const RecycleBinSection: React.FC = () => {
                             </span>
                           </div>
 
-                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-600 dark:text-slate-300">
-                            <span className="font-mono font-bold text-indigo-600 dark:text-indigo-400">
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-semibold text-slate-900 dark:text-slate-100">
+                            <span className="font-mono font-black text-indigo-700 dark:text-indigo-300">
                               {item.institutional_id}
                             </span>
                             {item.email && (
-                              <span className="inline-flex items-center gap-1 break-all">
-                                <Mail className="w-3 h-3 text-slate-400 shrink-0" />
-                                {item.email}
+                              <span className="inline-flex items-center gap-1.5 break-all text-slate-900 dark:text-slate-100 font-semibold">
+                                <Mail className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 shrink-0" />
+                                <span>{item.email}</span>
                               </span>
                             )}
                             {phoneDisplay && (
-                              <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-300 font-semibold">
+                              <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-300 font-bold">
                                 <Phone className="w-3 h-3 shrink-0" />
                                 {phoneDisplay}
                               </span>
                             )}
                           </div>
 
-                          <div className="text-[10px] font-semibold text-slate-400 flex items-center gap-1 flex-wrap">
-                            <Clock className="w-3 h-3" />
+                          <div className="text-[10.5px] font-bold text-slate-600 dark:text-slate-300 flex items-center gap-1 flex-wrap">
+                            <Clock className="w-3 h-3 text-slate-500 dark:text-slate-400" />
                             <span>Deleted {formatBinDate(item.deleted_at)}</span>
                             {item.deleted_by && <span>&bull; by {item.deleted_by}</span>}
                           </div>
@@ -598,7 +598,7 @@ export const RecycleBinSection: React.FC = () => {
                           type="button"
                           disabled={busyKey !== null}
                           onClick={() => handleRestoreStaff(item)}
-                          className="h-9 px-3.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-xs font-black inline-flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 disabled:opacity-50"
+                          className="h-9 px-3.5 rounded-xl bg-emerald-100/90 hover:bg-emerald-200/90 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/70 text-emerald-800 dark:text-emerald-200 border border-emerald-300 dark:border-emerald-700/80 text-xs font-black inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-95 disabled:opacity-50"
                         >
                           {isBusy ? <RefreshCcw className="w-3.5 h-3.5 animate-spin" /> : <RotateCcw className="w-3.5 h-3.5" />}
                           <span>Restore Account</span>
@@ -615,7 +615,7 @@ export const RecycleBinSection: React.FC = () => {
                               subtitle: `Account "${item.username}" (${item.institutional_id}) and all its audit references will be permanently wiped.`
                             })
                           }
-                          className="h-9 px-3.5 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 text-xs font-black inline-flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 disabled:opacity-50"
+                          className="h-9 px-3.5 rounded-xl bg-rose-100/90 hover:bg-rose-200/90 dark:bg-rose-950/60 dark:hover:bg-rose-900/70 text-rose-800 dark:text-rose-200 border border-rose-300 dark:border-rose-700/80 text-xs font-black inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-95 disabled:opacity-50"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                           <span>Delete Forever</span>
@@ -694,7 +694,7 @@ export const RecycleBinSection: React.FC = () => {
                               return next;
                             })
                           }
-                          className="!min-h-0 mt-1 text-slate-400 hover:text-indigo-600 cursor-pointer shrink-0"
+                          className="!min-h-0 mt-2.5 text-slate-400 hover:text-indigo-600 cursor-pointer shrink-0"
                           aria-label={`Select ${st.name}`}
                         >
                           {isChecked ? <CheckSquare className="w-4 h-4 text-indigo-600" /> : <Square className="w-4 h-4" />}
@@ -720,13 +720,15 @@ export const RecycleBinSection: React.FC = () => {
                             </span>
                           </div>
 
-                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-600 dark:text-slate-300">
-                            <span className="font-mono font-bold text-amber-600 dark:text-amber-400">{st.reg_no}</span>
-                            {st.username && <span className="font-mono text-slate-500">@{st.username}</span>}
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-semibold text-slate-900 dark:text-slate-100">
+                            <span className="font-mono font-black text-amber-700 dark:text-amber-400">{st.reg_no}</span>
+                            {st.username && (
+                              <span className="font-mono font-bold text-indigo-700 dark:text-indigo-300">@{st.username}</span>
+                            )}
                             {st.email && (
-                              <span className="inline-flex items-center gap-1 break-all">
-                                <Mail className="w-3 h-3 text-slate-400 shrink-0" />
-                                {st.email}
+                              <span className="inline-flex items-center gap-1.5 break-all text-slate-900 dark:text-slate-100 font-semibold">
+                                <Mail className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 shrink-0" />
+                                <span>{st.email}</span>
                               </span>
                             )}
                           </div>
@@ -738,7 +740,7 @@ export const RecycleBinSection: React.FC = () => {
                           type="button"
                           disabled={busyKey !== null}
                           onClick={() => handleRestoreStudent(st)}
-                          className="h-9 px-3.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-xs font-black inline-flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 disabled:opacity-50"
+                          className="h-9 px-3.5 rounded-xl bg-emerald-100/90 hover:bg-emerald-200/90 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/70 text-emerald-800 dark:text-emerald-200 border border-emerald-300 dark:border-emerald-700/80 text-xs font-black inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-95 disabled:opacity-50"
                         >
                           {isBusy ? <RefreshCcw className="w-3.5 h-3.5 animate-spin" /> : <RotateCcw className="w-3.5 h-3.5" />}
                           <span>Restore Student</span>
@@ -755,7 +757,7 @@ export const RecycleBinSection: React.FC = () => {
                               subtitle: `Student ${st.reg_no} and all their solved stats, contest records, and history will be permanently wiped.`
                             })
                           }
-                          className="h-9 px-3.5 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 text-xs font-black inline-flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 disabled:opacity-50"
+                          className="h-9 px-3.5 rounded-xl bg-rose-100/90 hover:bg-rose-200/90 dark:bg-rose-950/60 dark:hover:bg-rose-900/70 text-rose-800 dark:text-rose-200 border border-rose-300 dark:border-rose-700/80 text-xs font-black inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-95 disabled:opacity-50"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                           <span>Delete Forever</span>
@@ -796,7 +798,7 @@ export const RecycleBinSection: React.FC = () => {
                 type="button"
                 disabled={busyKey === 'confirm-purge'}
                 onClick={() => setConfirmPurge(null)}
-                className="flex-1 px-4 py-2.5 rounded-xl font-extrabold text-xs bg-slate-100 dark:bg-navy-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 cursor-pointer"
+                className="flex-1 px-4 py-2.5 rounded-xl font-extrabold text-xs bg-white dark:bg-navy-900 text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-navy-800 border border-slate-300 dark:border-navy-700 shadow-xs transition-all cursor-pointer min-h-[42px]"
               >
                 Cancel
               </button>

@@ -1615,7 +1615,7 @@ export const StudentDataIssuesPage: React.FC = () => {
       {/* 8. REPAIR USERNAME MODAL */}
       <AnimatePresence>
         {repairStudent && (
-          <div className="fixed inset-0 w-full max-w-full h-screen z-[1000000] flex items-center justify-center p-4 bg-slate-900/40 dark:bg-black/80 backdrop-blur-sm">
+          <div role="dialog" aria-modal="true" className="fixed inset-0 w-full max-w-full h-screen z-[1000000] flex items-center justify-center p-4 bg-slate-900/40 dark:bg-black/80 backdrop-blur-sm">
             <motion.div
               initial={{ opacity: 0, scale: 0.92, y: 15 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -1717,8 +1717,9 @@ export const StudentDataIssuesPage: React.FC = () => {
               {/* Action Buttons */}
               <div className="flex items-center space-x-3 pt-2">
                 <button
+                  type="button"
                   onClick={() => setRepairStudent(null)}
-                  className="flex-1 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-extrabold text-xs cursor-pointer border border-slate-200 dark:border-transparent transition-colors"
+                  className="flex-1 py-2.5 rounded-xl bg-white dark:bg-navy-900 hover:bg-slate-100 dark:hover:bg-navy-800 text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white font-extrabold text-xs cursor-pointer border border-slate-300 dark:border-navy-700 shadow-xs transition-colors min-h-[42px]"
                 >
                   Cancel
                 </button>
@@ -1748,7 +1749,7 @@ export const StudentDataIssuesPage: React.FC = () => {
       {/* 9. SAVE CUSTOM VIEW MODAL */}
       <AnimatePresence>
         {showSaveViewModal && (
-          <div className="fixed inset-0 z-[1000000] flex items-center justify-center p-4 bg-black/85 animate-modal-backdrop">
+          <div role="dialog" aria-modal="true" className="fixed inset-0 z-[1000000] flex items-center justify-center p-4 bg-black/85 animate-modal-backdrop">
             <motion.div
               initial={{ opacity: 0, scale: 0.92, y: 15 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -1800,8 +1801,9 @@ export const StudentDataIssuesPage: React.FC = () => {
 
               <div className="flex items-center space-x-3 pt-2">
                 <button
+                  type="button"
                   onClick={() => setShowSaveViewModal(false)}
-                  className="flex-1 py-2.5 rounded-xl bg-slate-100 dark:bg-navy-800 hover:bg-slate-200 dark:hover:bg-navy-700 text-slate-700 dark:text-slate-300 font-bold text-xs cursor-pointer"
+                  className="flex-1 py-2.5 rounded-xl bg-white dark:bg-navy-900 hover:bg-slate-100 dark:hover:bg-navy-800 text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white font-bold text-xs cursor-pointer border border-slate-300 dark:border-navy-700 shadow-xs transition-colors min-h-[42px]"
                 >
                   Cancel
                 </button>

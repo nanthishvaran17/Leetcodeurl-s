@@ -295,3 +295,50 @@ class WhatsAppAuthService:
 
 
 whatsapp_auth_service = WhatsAppAuthService()
+
+
+def normalize_and_validate_phone(
+    db: Session,
+    model_cls: Any,
+    raw_phone: Optional[str],
+    exclude_id: Optional[int] = None,
+    allow_empty: bool = True,
+) -> Optional[str]:
+    """Normalize a phone number to E.164 (+91XXXXXXXXXX), enforce 10-15 digits, and check uniqueness."""
+    if raw_phone is None:
+        if not allow_empty:
+            from fastapi import HTTPException
+            raise HTTPException(status_code=400, detail="Mobile number is required.")
+        return None
+    stripped = str(raw_phone).strip()
+    if not stripped:
+        if not allow_empty:
+            from fastapi import HTTPException
+            raise HTTPException(status_code=400, detail="Mobile number is required.")
+        return None
+
+    from fastapi import HTTPException
+    normalized = WhatsAppAuthService.normalize_phone_number(stripped)
+    digits = re.sub(r"\D", "", normalized)
+    if len(digits) < 10 or len(digits) > 15:
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid mobile number. Please enter a valid 10-digit mobile number (e.g. +91 9876543210)."
+        )
+
+    variants = WhatsAppAuthService.get_phone_variants(normalized)
+    dup_q = db.query(model_cls).filter(or_(*[model_cls.phone_number == v for v in variants]))
+    if exclude_id is not None:
+        dup_q = dup_q.filter(model_cls.id != exclude_id)
+    existing_owner = dup_q.first()
+    if existing_owner:
+        if hasattr(existing_owner, "reg_no"):
+            raise HTTPException(
+                status_code=400,
+                detail=f"Mobile number '{normalized}' is already assigned to student {existing_owner.reg_no} ({existing_owner.name})."
+            )
+        raise HTTPException(
+            status_code=400,
+            detail=f"Mobile number '{normalized}' is already registered to another account."
+        )
+    return normalized
