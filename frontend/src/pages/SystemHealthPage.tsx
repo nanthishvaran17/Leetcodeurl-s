@@ -741,7 +741,7 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
             <div>
               <h1 className="text-xl sm:text-3xl md:text-4xl font-black text-white tracking-tight leading-tight">
                 NANDHA INSTITUTIONAL{' '}
-                <span className="bg-clip-text text-transparent bg-gradient-to-r from-amber-300 via-orange-200 to-indigo-200">
+                <span className="text-slate-300 font-bold">
                   OPERATIONS CENTER
                 </span>
               </h1>

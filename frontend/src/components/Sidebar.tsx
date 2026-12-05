@@ -237,7 +237,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, isOpe
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.18 }}
-            className="fixed inset-0 bg-slate-950/85 dark:bg-black/90"
+            className="fixed inset-0 bg-slate-950/65 dark:bg-black/75 backdrop-blur-xs"
             onClick={onClose}
           />
 
@@ -268,37 +268,39 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, isOpe
                 triggerHaptic('light');
               }
             }}
-            className="relative w-[76vw] max-w-[275px] sm:max-w-[295px] h-full shadow-2xl bg-white dark:bg-[#0c1322] pt-[max(0.75rem,env(safe-area-inset-top,0.75rem))] pb-[max(0.75rem,env(safe-area-inset-bottom,0.75rem))] px-3.5 sm:px-4 flex flex-col justify-between overflow-hidden z-10 border-r border-slate-200/80 dark:border-white/[0.08]"
+            className="relative w-[80vw] max-w-[288px] sm:max-w-[304px] h-full shadow-2xl bg-white dark:bg-gradient-to-b dark:from-[#0b1020] dark:via-[#070b14] dark:to-[#04060d] pt-[max(0.75rem,env(safe-area-inset-top,0.75rem))] pb-[max(0.75rem,env(safe-area-inset-bottom,0.75rem))] px-3.5 sm:px-4 flex flex-col justify-between overflow-hidden z-10 border-r border-slate-200/80 dark:border-white/[0.08]"
           >
+            {/* Dark Mode Ambient Brand Glow */}
+            <div className="hidden dark:block pointer-events-none absolute -top-20 -left-16 w-56 h-56 rounded-full bg-indigo-500/15 blur-3xl" />
+            <div className="hidden dark:block pointer-events-none absolute bottom-12 -right-20 w-48 h-48 rounded-full bg-violet-500/10 blur-3xl" />
+
             {/* Region 1: Fixed Header with clean breathing room */}
-            <div className="flex items-center justify-between pb-3.5 border-b border-slate-100 dark:border-white/[0.06] shrink-0 mb-1.5 relative z-10">
+            <div className="flex items-center justify-between gap-2 pb-3.5 border-b border-slate-100 dark:border-white/[0.07] shrink-0 mb-1.5 relative z-10">
               <button
                 type="button"
                 onClick={() => {
                   setActiveTab('dashboard');
                   onClose();
                 }}
-                className="flex items-center space-x-3 p-1 -m-1 rounded-xl hover:bg-slate-100/80 dark:hover:bg-white/[0.05] active:scale-[0.98] transition-all text-left cursor-pointer min-w-0 group"
+                className="flex items-center gap-2.5 py-1 px-1.5 -ml-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-white/[0.05] active:scale-[0.98] transition-all text-left cursor-pointer min-w-0 flex-1 group"
                 aria-label="Return to Institutional Dashboard"
               >
                 <div className="shrink-0 transition-transform group-hover:scale-105">
                   <CollegeLogo size={32} className="w-8 h-8" />
                 </div>
                 <div className="flex flex-col min-w-0">
-                  <span className="text-xs sm:text-[13px] font-extrabold text-slate-900 dark:text-white uppercase tracking-wider truncate leading-tight group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors font-display">
+                  <span className="text-[11.5px] sm:text-[13px] font-extrabold text-slate-900 dark:text-white uppercase tracking-wider truncate leading-tight group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors font-display">
                     Nandha Intelligence
                   </span>
-                  <div className="flex items-center gap-1.5 mt-0.5">
-                    <span className="text-[10px] sm:text-[10.5px] font-bold tracking-wider text-brand-600 dark:text-brand-400 uppercase truncate">
-                      Institutional Platform
-                    </span>
-                  </div>
+                  <span className="text-[9.5px] sm:text-[10.5px] font-bold tracking-wider text-brand-600 dark:text-indigo-400 uppercase truncate mt-0.5">
+                    Institutional Platform
+                  </span>
                 </div>
               </button>
               <button
                 type="button"
                 onClick={onClose}
-                className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100/80 dark:text-slate-400 dark:hover:text-white dark:hover:bg-white/[0.06] cursor-pointer min-w-[32px] min-h-[32px] flex items-center justify-center transition-all shrink-0 ml-1 active:scale-95 border border-transparent hover:border-slate-200/60 dark:hover:border-white/10"
+                className="p-1.5 rounded-xl bg-slate-100/70 dark:bg-white/[0.06] text-slate-500 hover:text-slate-800 hover:bg-slate-200/70 dark:text-slate-300 dark:hover:text-white dark:hover:bg-white/[0.12] cursor-pointer min-w-[34px] min-h-[34px] flex items-center justify-center transition-all shrink-0 active:scale-95 border border-slate-200/70 dark:border-white/[0.09]"
                 aria-label="Close Navigation Menu"
               >
                 <X className="w-4 h-4" />
@@ -307,17 +309,17 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, isOpe
 
             {/* Region 2: Independently Scrollable Menu with Clean Micro-Spacing & Hidden Scrollbar */}
             <div
-              className="space-y-3 overflow-y-auto pr-0.5 flex-1 min-h-0 pt-1.5 pb-2 relative z-10 touch-pan-y [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              className="space-y-3 overflow-y-auto pr-0.5 flex-1 min-h-0 pt-1 pb-4 relative z-10 touch-pan-y [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
               style={{
                 WebkitOverflowScrolling: 'touch',
                 overscrollBehaviorY: 'contain'
               }}
             >
               {sections.map((section, sIdx) => (
-                <div key={sIdx} className="space-y-1">
-                  {/* Clean Section Header (No annoying OS tooltips) */}
-                  <div className="px-2 pt-2.5 pb-0.5 flex items-center justify-between select-none">
-                    <span className="text-[10px] font-mono font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider">
+                <div key={sIdx} className={`space-y-1 ${sIdx > 0 ? 'pt-2 border-t border-slate-100/90 dark:border-white/[0.05]' : ''}`}>
+                  {/* Clean Section Header */}
+                  <div className="px-2 pt-1 pb-1 flex items-center justify-between select-none">
+                    <span className="text-[10px] font-mono font-bold text-slate-500 dark:text-slate-400/80 uppercase tracking-[0.12em]">
                       {section.title}
                     </span>
                   </div>
@@ -341,20 +343,20 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, isOpe
                             setActiveTab(item.id);
                             if (window.innerWidth < 1024) onClose();
                           }}
-                          className={`w-full min-h-[38px] sm:min-h-[40px] flex items-center justify-between px-2.5 py-1.5 sm:py-2 rounded-xl text-left cursor-pointer select-none transition-all duration-150 group active:scale-[0.98] ${isActive
-                            ? 'bg-gradient-to-r from-brand-600 to-brand-700 text-white font-bold shadow-md shadow-brand-500/20'
-                            : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-white/[0.06]'
+                          className={`relative w-full min-h-[40px] flex items-center justify-between px-2.5 py-2 rounded-xl text-left cursor-pointer select-none transition-all duration-150 group active:scale-[0.98] ${isActive
+                            ? 'bg-gradient-to-r from-brand-600 via-indigo-600 to-violet-600 text-white font-bold shadow-[0_6px_18px_-4px_rgba(79,70,229,0.55)] ring-1 ring-white/20'
+                            : 'text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.05] border border-transparent dark:hover:border-white/[0.06]'
                             }`}
                         >
                           {/* Left Icon + Label */}
-                          <div className="flex items-center space-x-2.5 min-w-0 flex-1 pr-1 relative z-10">
-                            <div className={`w-4 h-4 flex items-center justify-center shrink-0 transition-colors ${isActive
-                              ? 'text-white'
-                              : 'text-slate-400 dark:text-slate-400 group-hover:text-brand-600 dark:group-hover:text-brand-400'
+                          <div className="flex items-center gap-2.5 min-w-0 flex-1 pr-1 relative z-10">
+                            <div className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors ${isActive
+                              ? 'bg-white/20 text-white shadow-inner'
+                              : 'bg-slate-100 dark:bg-white/[0.05] text-slate-500 dark:text-slate-400 group-hover:text-brand-600 dark:group-hover:text-indigo-300 group-hover:bg-brand-50 dark:group-hover:bg-indigo-500/15'
                               }`}>
-                              <Icon className="w-4 h-4 shrink-0" />
+                              <Icon className="w-3.5 h-3.5 shrink-0" />
                             </div>
-                            <span className={`text-[12px] sm:text-[12.5px] tracking-tight leading-tight whitespace-nowrap truncate transition-colors ${isActive ? 'font-bold text-white' : 'font-medium'
+                            <span className={`text-[12.5px] tracking-tight leading-tight whitespace-nowrap truncate transition-colors ${isActive ? 'font-bold text-white' : 'font-semibold'
                               }`}>
                               {item.label}
                             </span>
@@ -363,15 +365,15 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, isOpe
                           {/* Badges & Consistent Right-Aligned Arrow */}
                           <div className="flex items-center space-x-1.5 shrink-0 ml-auto relative z-10">
                             {item.badge && (
-                              <span className={`px-1.5 py-0.5 text-[8.5px] font-bold rounded-md uppercase tracking-wider transition-all duration-150 shrink-0 inline-flex items-center gap-1 ${isActive
-                                ? 'bg-white/20 text-white font-bold'
+                              <span className={`px-1.5 py-0.5 text-[8.5px] font-bold rounded-md uppercase tracking-wider transition-all duration-150 shrink-0 inline-flex items-center gap-1 border ${isActive
+                                ? 'bg-white/20 text-white border-white/25 font-bold'
                                 : item.badgeColor === 'purple'
-                                  ? 'bg-purple-500/15 text-purple-600 dark:text-purple-400'
+                                  ? 'bg-purple-500/12 text-purple-700 dark:text-purple-300 border-purple-500/20 dark:border-purple-400/25'
                                   : item.badgeColor === 'indigo'
-                                    ? 'bg-brand-500/15 text-brand-600 dark:text-brand-400'
+                                    ? 'bg-brand-500/12 text-brand-700 dark:text-indigo-300 border-brand-500/20 dark:border-indigo-400/25'
                                     : item.badgeColor === 'rose'
-                                      ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400'
-                                      : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                                      ? 'bg-rose-500/12 text-rose-700 dark:text-rose-300 border-rose-500/20 dark:border-rose-400/25'
+                                      : 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/20 dark:border-emerald-400/25'
                                 }`}>
                                 {item.pulse && (
                                   <span className="flex h-1.5 w-1.5 relative">
@@ -383,9 +385,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, isOpe
                               </span>
                             )}
 
-                            <ChevronRight className={`w-3 h-3 shrink-0 transition-all duration-150 ${isActive
-                              ? 'text-white/80 opacity-100 translate-x-0.5'
-                              : 'opacity-0 group-hover:opacity-60 group-hover:translate-x-0.5 text-slate-600 dark:text-slate-300'
+                            <ChevronRight className={`w-3.5 h-3.5 shrink-0 transition-all duration-150 ${isActive
+                              ? 'text-white opacity-100 translate-x-0.5'
+                              : 'opacity-0 group-hover:opacity-70 group-hover:translate-x-0.5 text-slate-500 dark:text-slate-300'
                               }`} />
                           </div>
                         </button>
@@ -399,20 +401,23 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, isOpe
             </div>
 
             {/* Region 3: Static Sunday Session Window Card (Pinned at bottom, never scrolls) */}
-            <div className="shrink-0 relative z-10 border-t border-slate-200/80 dark:border-white/[0.08] pt-2 mt-auto">
-              <div className="p-2.5 rounded-xl bg-slate-900/90 dark:bg-navy-900/90 text-white border border-brand-500/25 shadow-xs text-xs space-y-1 relative overflow-hidden group cursor-default">
-                <div className="absolute top-0 right-0 -mt-4 -mr-4 w-12 h-12 bg-brand-500/10 rounded-full blur-xl pointer-events-none" />
-                <div className="flex items-center space-x-2 relative z-10">
-                  <Calendar className="w-3.5 h-3.5 text-brand-400 shrink-0" />
-                  <span className="text-white text-[11px] font-bold tracking-wide">Sunday Session Window</span>
+            <div className="shrink-0 relative z-10 border-t border-slate-200/80 dark:border-white/[0.08] pt-2.5 mt-auto">
+              <div className="p-3 rounded-2xl bg-slate-900 dark:bg-white/[0.04] text-white border border-slate-800 dark:border-white/[0.09] shadow-sm text-xs space-y-1.5 relative overflow-hidden group cursor-default">
+                <div className="absolute top-0 right-0 -mt-4 -mr-4 w-16 h-16 bg-indigo-500/15 rounded-full blur-xl pointer-events-none" />
+                <div className="flex items-center justify-between gap-2 relative z-10">
+                  <div className="flex items-center space-x-2">
+                    <Calendar className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+                    <span className="text-white text-[11px] font-bold tracking-wide">Sunday Session Window</span>
+                  </div>
+                  <span className="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.7)] shrink-0" />
                 </div>
-                <p className="text-[10px] text-slate-300 leading-snug font-medium relative z-10">
-                  Official Window: <b className="text-brand-400 font-bold">08:00 AM – 09:30 AM IST</b>.<br />
-                  Continuous tracking & live sync.
+                <p className="text-[10.5px] text-slate-300 leading-snug font-medium relative z-10">
+                  Official Window: <b className="text-indigo-300 font-bold">08:00 AM – 09:30 AM IST</b>.<br />
+                  Continuous tracking &amp; live sync.
                 </p>
-                <div className="pt-1 border-t border-slate-800/80 relative z-10">
-                  <p className="text-[9px] text-slate-400 font-medium tracking-wide">
-                    Nandha Engineering College • Erode
+                <div className="pt-1.5 border-t border-white/[0.08] relative z-10">
+                  <p className="text-[9.5px] text-slate-400 font-medium tracking-wide">
+                    Nandha Engineering College &bull; Erode
                   </p>
                 </div>
               </div>

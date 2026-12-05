@@ -28,15 +28,10 @@ export const AccessDeniedPage: React.FC<AccessDeniedPageProps> = ({
 
   return (
     <div className="min-h-[70vh] flex flex-col items-center justify-center px-4 py-12 text-center">
-      {/* Glow */}
-      <div className="absolute inset-0 pointer-events-none overflow-hidden">
-        <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] rounded-full bg-red-500/5 blur-3xl" />
-      </div>
-
       {/* Lock Icon */}
       <div className="relative mb-8">
-        <div className="w-24 h-24 rounded-3xl bg-gradient-to-br from-red-500/20 to-rose-600/20 border border-red-500/30 flex items-center justify-center shadow-2xl shadow-red-500/10">
-          <ShieldOff className="w-12 h-12 text-red-400" />
+        <div className="w-24 h-24 rounded-3xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center shadow-sm">
+          <ShieldOff className="w-12 h-12 text-rose-500 dark:text-rose-400" />
         </div>
         <div className="absolute -top-1 -right-1 w-6 h-6 rounded-full bg-red-500 flex items-center justify-center">
           <Lock className="w-3 h-3 text-white" />

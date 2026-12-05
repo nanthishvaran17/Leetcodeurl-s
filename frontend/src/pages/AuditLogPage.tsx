@@ -535,12 +535,8 @@ export const AuditLogPage: React.FC = () => {
   return (
     <div className="space-y-6 pt-0 pb-32 sm:pb-16 animate-slideUp">
       
-      {/* HEADER - SLEEK MODERN MOBILE & DESKTOP HERO */}
-      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white p-3.5 sm:p-6 md:p-8 shadow-2xl border border-indigo-500/20">
-        <div className="absolute inset-0 rounded-2xl sm:rounded-3xl overflow-hidden pointer-events-none">
-          <div className="absolute top-0 right-0 -mt-16 -mr-16 w-96 h-96 bg-indigo-500/8 rounded-full blur-3xl"></div>
-          <div className="absolute bottom-0 left-0 -mb-16 -ml-16 w-72 h-72 bg-brand-500/6 rounded-full blur-3xl"></div>
-        </div>
+      {/* HEADER - CLEAN INSTITUTIONAL HERO */}
+      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-[#111622] text-white p-3.5 sm:p-6 md:p-8 shadow-sm border border-white/[0.08]">
         <div className="relative z-10 flex flex-col xl:flex-row xl:items-center justify-between gap-3 sm:gap-6">
           <div className="space-y-1.5 sm:space-y-2.5 max-w-2xl min-w-0">
             {/* Mobile Top Row: Pill Badge + Quick Refresh */}
@@ -564,7 +560,7 @@ export const AuditLogPage: React.FC = () => {
 
             <h1 className="text-lg sm:text-2xl md:text-3xl lg:text-4xl font-black tracking-tight text-white leading-snug break-words">
               Audit Log <br />
-              <span className="bg-clip-text text-transparent bg-gradient-to-r from-indigo-400 via-sky-300 to-violet-400">Institutional Activity Trail</span>
+              <span className="text-slate-300 font-bold">Institutional Activity Trail</span>
             </h1>
             <p className="text-[11px] sm:text-xs md:text-sm text-slate-300 font-medium sm:font-semibold leading-relaxed line-clamp-2 sm:line-clamp-none">
               Real-time database audit log recording administrator identity, logins, page visits, report generation, email dispatches & setting modifications. Click any log entry to inspect full event telemetry.

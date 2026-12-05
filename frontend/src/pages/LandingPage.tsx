@@ -483,6 +483,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   };
 
   const handleRefreshStudent = useCallback(async (studentId: number) => {
+    if (!studentId || Number(studentId) <= 0) {
+      await fetchFilteredStudents();
+      return;
+    }
     setRefreshingId(studentId);
     try {
       const res = await api.post(`/students/${studentId}/refresh`);
@@ -1007,17 +1011,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-        className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-br from-[#0c1222] via-[#090d1a] to-[#05070e] text-white p-4 sm:p-8 md:p-10 border border-white/[0.09] shadow-sm"
+        className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-[#111622] text-white p-4 sm:p-8 md:p-10 border border-white/[0.08] shadow-sm"
       >
-        {/* Ambient Radial Mesh Glow */}
-        <div className="absolute top-0 right-0 -mr-20 -mt-20 w-96 h-96 rounded-full bg-gradient-to-br from-indigo-500/15 via-brand-500/10 to-transparent blur-3xl pointer-events-none" />
-        <div className="absolute bottom-0 left-1/3 -mb-20 w-80 h-80 rounded-full bg-emerald-500/10 blur-3xl pointer-events-none" />
-
         <div className="relative z-10 max-w-4xl space-y-4 sm:space-y-6">
           <div className="space-y-2 sm:space-y-3">
             <h1 className="text-2xl sm:text-3xl md:text-5xl font-extrabold tracking-tight leading-tight sm:leading-[1.15] font-display">
               LeetCode Performance <br />
-              <span className="bg-clip-text text-transparent bg-gradient-to-r from-emerald-400 via-teal-300 to-indigo-300">
+              <span className="text-slate-300 font-bold">
                 Institutional Intelligence Platform
               </span>
             </h1>

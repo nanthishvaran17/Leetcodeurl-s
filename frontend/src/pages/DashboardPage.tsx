@@ -617,7 +617,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
       <section
         aria-label="Institutional workspace overview"
         style={heroPreset.containerStyle}
-        className={`stagger-1 relative overflow-hidden rounded-2xl sm:rounded-3xl p-5 sm:p-7 lg:p-8 transition-colors duration-300 ${heroPreset.containerClass}`}
+        className={`stagger-1 relative overflow-hidden rounded-2xl sm:rounded-3xl p-4 sm:p-7 lg:p-8 transition-colors duration-300 ${heroPreset.containerClass}`}
       >
         {/* Subtle top hairline — clean architectural surface without noisy dot-matrix or neon blobs */}
         <div className={`absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent ${heroPreset.topHairlineClass} to-transparent pointer-events-none`} />
@@ -625,12 +625,12 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
         <div className="relative z-10 flex flex-col xl:flex-row xl:items-center justify-between gap-5 xl:gap-8">
           {/* Left: Telemetry Strip, Executive Greeting & Concise Scope */}
           <div className="space-y-3 min-w-0 flex-1 max-w-full">
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-1.5 sm:gap-2 flex-nowrap min-w-0 w-full">
               <button
                 type="button"
                 onClick={() => setShowSyncHistory(true)}
                 title="View live synchronization history"
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border backdrop-blur-sm shadow-2xs transition-colors cursor-pointer ${liveStatus.color}`}
+                className={`inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-[11px] font-semibold border backdrop-blur-sm shadow-2xs transition-colors cursor-pointer whitespace-nowrap shrink-0 ${liveStatus.color}`}
               >
                 <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${liveStatus.dot}`} />
                 <span>{liveStatus.label}</span>
@@ -641,13 +641,18 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                 return (
                   <span
                     style={heroPreset.scopePillStyle}
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium backdrop-blur-sm border shadow-2xs tabular-nums ${heroPreset.scopePillClass}`}
+                    className={`inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-[11px] font-medium backdrop-blur-sm border shadow-2xs tabular-nums min-w-0 whitespace-nowrap ${heroPreset.scopePillClass}`}
+                    title={`${(canonicalTotal ?? totalStudents).toLocaleString()} Students${deptCount > 0 ? ` • ${deptCount} ${deptCount === 1 ? 'Department' : 'Departments'}` : ''}`}
                   >
-                    <span>{(canonicalTotal ?? totalStudents).toLocaleString()} Students</span>
+                    <span className="shrink-0">{(canonicalTotal ?? totalStudents).toLocaleString()} Students</span>
                     {deptCount > 0 && (
                       <>
-                        <span className={heroPreset.scopeDividerClass}>•</span>
-                        <span>{deptCount} {deptCount === 1 ? 'Department' : 'Departments'}</span>
+                        <span className={`${heroPreset.scopeDividerClass} shrink-0`}>•</span>
+                        <span className="truncate">
+                          {deptCount}{' '}
+                          <span className="sm:hidden">{deptCount === 1 ? 'Dept' : 'Depts'}</span>
+                          <span className="hidden sm:inline">{deptCount === 1 ? 'Department' : 'Departments'}</span>
+                        </span>
                       </>
                     )}
                   </span>

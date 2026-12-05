@@ -748,8 +748,7 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
 
       {/* 1. RICH INSTITUTIONAL PAGE HEADER BANNER */}
       <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-r from-navy-950 via-slate-900 to-indigo-950 text-white p-4 sm:p-6 md:p-8 shadow-xl border border-brand-500/25">
-        <div className="absolute -right-10 -bottom-10 w-52 h-52 bg-brand-500/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute right-32 top-0 w-36 h-36 bg-teal-500/10 rounded-full blur-2xl pointer-events-none" />
+        <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(circle_at_95%_95%,rgba(99,102,241,0.14),transparent_42%),radial-gradient(circle_at_80%_0%,rgba(20,184,166,0.1),transparent_35%)]" />
 
         <div className="relative z-10 flex flex-col gap-3 sm:gap-4">
           {/* Top Row: Pill Badge + Role / Status Tag */}
@@ -774,9 +773,9 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
           <div className="space-y-1 sm:space-y-2">
             <h1 className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-black tracking-tight text-white leading-tight">
               {isAdmin ? (
-                <>Admin System <span className="bg-clip-text text-transparent bg-gradient-to-r from-brand-400 via-teal-300 to-indigo-300">Control Center</span></>
+                <>Admin System <span className="text-slate-300 font-bold">Control Center</span></>
               ) : (
-                <>Account & Profile <span className="bg-clip-text text-transparent bg-gradient-to-r from-brand-400 via-teal-300 to-indigo-300">Settings</span></>
+                <>Account & Profile <span className="text-slate-300 font-bold">Settings</span></>
               )}
             </h1>
 
@@ -1103,7 +1102,7 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
 
             {/* Live Scheduler Execution & Status Control Header */}
             <div className="p-4 sm:p-6 rounded-2xl sm:rounded-3xl bg-gradient-to-r from-brand-900 via-indigo-950 to-navy-950 text-white shadow-2xl border border-brand-500/30 relative overflow-hidden">
-              <div className="absolute top-0 right-0 w-96 h-96 bg-brand-500/10 rounded-full blur-3xl pointer-events-none" />
+              <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(circle_at_100%_0%,rgba(99,102,241,0.16),transparent_45%)]" />
 
               <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 relative z-10">
                 <div className="space-y-1">
@@ -1786,7 +1785,7 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
         {(activeSectionFilter === 'ALL' || activeSectionFilter === 'integrity') && (
           <div className="glass-card p-3.5 sm:p-6 rounded-2xl sm:rounded-3xl border-2 border-emerald-500/40 bg-gradient-to-br from-emerald-500/10 via-teal-500/5 to-transparent space-y-5 animate-fade-in shadow-xl relative overflow-hidden">
             {/* Ambient Background Glow */}
-            <div className="absolute top-0 right-0 w-80 h-80 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
+            <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(circle_at_100%_0%,rgba(16,185,129,0.12),transparent_45%)]" />
 
             {/* Section Header Bar */}
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-emerald-500/20 pb-4 relative z-10">
@@ -3141,7 +3140,7 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
 
       {/* FLOATING ACTION BAR FOR UNSAVED CHANGES */}
       {changedKeys.length > 0 && typeof document !== 'undefined' && createPortal(
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[99999] w-[95%] max-w-2xl bg-slate-900/95 dark:bg-navy-950/95 text-white p-3.5 sm:p-4 rounded-2xl border-2 border-amber-500/60 shadow-[0_20px_50px_rgba(0,0,0,0.5)] backdrop-blur-xl animate-fade-in flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[99999] w-[95%] max-w-2xl bg-slate-900/95 dark:bg-navy-950/95 text-white p-3.5 sm:p-4 rounded-2xl border-2 border-amber-500/60 shadow-[0_20px_50px_rgba(0,0,0,0.5)] backdrop-blur-sm animate-fade-in flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0 w-full sm:w-auto">
             <div className="p-2 rounded-xl bg-amber-500/20 text-amber-400 border border-amber-500/30 shrink-0">
               <AlertTriangle className="w-5 h-5 animate-pulse" />

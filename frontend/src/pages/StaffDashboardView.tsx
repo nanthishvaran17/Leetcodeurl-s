@@ -565,10 +565,8 @@ NEC LeetCode Intelligence Portal`;
 
       <LiveContestPanel />
 
-      {/* Staff Mentoring Header Banner — 2026 Bento Architecture */}
-      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-br from-[#0c1222] via-[#090d1a] to-[#05070e] text-white p-3.5 sm:p-7 md:p-8 shadow-2xl border border-white/[0.08]">
-        {/* Ambient Radial Mesh Glow */}
-        <div className="absolute top-0 right-0 -mr-16 -mt-16 w-80 h-80 rounded-full bg-gradient-to-br from-indigo-500/15 via-brand-500/10 to-transparent blur-3xl pointer-events-none" />
+      {/* Staff Mentoring Header Banner */}
+      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-[#111622] text-white p-3.5 sm:p-7 md:p-8 shadow-sm border border-white/[0.08]">
 
         <div className="relative z-10 flex items-center justify-between flex-wrap gap-4">
           <div className="space-y-3 flex-1 min-w-0 max-w-full">
@@ -616,9 +614,9 @@ NEC LeetCode Intelligence Portal`;
         <div
           onClick={() => handleCardFilterClick('ALL')}
           title="Click to view all assigned students"
-          className={`p-2.5 sm:p-5 rounded-xl sm:rounded-3xl border-2 transition-all duration-200 cursor-pointer shadow-subtle hover:shadow-md hover:-translate-y-0.5 active:scale-[0.98] ${filterStatus === 'ALL'
-            ? 'bg-indigo-50/90 dark:bg-indigo-950/50 border-brand-500 ring-2 ring-inset ring-brand-500/30 shadow-indigo-500/10'
-            : 'glass-panel border-slate-200/80 dark:border-white/10 hover:border-brand-500/40'
+          className={`p-2.5 sm:p-5 rounded-xl sm:rounded-3xl border transition-all duration-200 cursor-pointer shadow-2xs hover:shadow-md hover:-translate-y-0.5 active:scale-[0.98] ${filterStatus === 'ALL'
+            ? 'bg-slate-50 dark:bg-[#171E2E] border-brand-500/80 dark:border-brand-400/60 ring-1 ring-brand-500/30'
+            : 'bg-white dark:bg-[#111622] border-slate-200/90 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.16]'
             }`}
         >
           <div className="flex items-center justify-between gap-1 mb-2">
@@ -649,9 +647,9 @@ NEC LeetCode Intelligence Portal`;
         <div
           onClick={() => handleCardFilterClick('ACTIVE')}
           title="Click to filter active solvers"
-          className={`p-2.5 sm:p-5 rounded-xl sm:rounded-3xl border-2 transition-all duration-200 cursor-pointer shadow-subtle hover:shadow-md hover:-translate-y-0.5 active:scale-[0.98] ${filterStatus === 'ACTIVE'
-            ? 'bg-emerald-50/90 dark:bg-emerald-950/50 border-emerald-500 ring-2 ring-inset ring-emerald-500/30 shadow-emerald-500/10'
-            : 'glass-panel border-slate-200/80 dark:border-white/10 hover:border-emerald-500/40'
+          className={`p-2.5 sm:p-5 rounded-xl sm:rounded-3xl border transition-all duration-200 cursor-pointer shadow-2xs hover:shadow-md hover:-translate-y-0.5 active:scale-[0.98] ${filterStatus === 'ACTIVE'
+            ? 'bg-slate-50 dark:bg-[#171E2E] border-emerald-500/80 dark:border-emerald-400/60 ring-1 ring-emerald-500/30'
+            : 'bg-white dark:bg-[#111622] border-slate-200/90 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.16]'
             }`}
         >
           <div className="flex items-center justify-between gap-1 mb-2">
@@ -677,9 +675,9 @@ NEC LeetCode Intelligence Portal`;
         <div
           onClick={() => handleCardFilterClick('COMPLETED')}
           title="Click to filter students with 100+ solved"
-          className={`p-2.5 sm:p-5 rounded-xl sm:rounded-3xl border-2 transition-all duration-200 cursor-pointer shadow-subtle hover:shadow-md hover:-translate-y-0.5 active:scale-[0.98] ${filterStatus === 'COMPLETED'
-            ? 'bg-purple-50/90 dark:bg-purple-950/50 border-purple-500 ring-2 ring-inset ring-purple-500/30 shadow-purple-500/10'
-            : 'glass-panel border-slate-200/80 dark:border-white/10 hover:border-purple-500/40'
+          className={`p-2.5 sm:p-5 rounded-xl sm:rounded-3xl border transition-all duration-200 cursor-pointer shadow-2xs hover:shadow-md hover:-translate-y-0.5 active:scale-[0.98] ${filterStatus === 'COMPLETED'
+            ? 'bg-slate-50 dark:bg-[#171E2E] border-purple-500/80 dark:border-purple-400/60 ring-1 ring-purple-500/30'
+            : 'bg-white dark:bg-[#111622] border-slate-200/90 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.16]'
             }`}
         >
           <div className="flex items-center justify-between gap-1 mb-2">
@@ -705,9 +703,9 @@ NEC LeetCode Intelligence Portal`;
         <div
           onClick={() => handleCardFilterClick('ATTENTION')}
           title="Click to filter students needing attention"
-          className={`p-2.5 sm:p-5 rounded-xl sm:rounded-3xl border-2 transition-all duration-200 cursor-pointer shadow-subtle hover:shadow-md hover:-translate-y-0.5 active:scale-[0.98] ${filterStatus === 'ATTENTION'
-            ? 'bg-amber-50/90 dark:bg-amber-950/50 border-amber-500 ring-2 ring-inset ring-amber-500/30 shadow-amber-500/10'
-            : 'glass-panel border-slate-200/80 dark:border-white/10 hover:border-amber-500/40'
+          className={`p-2.5 sm:p-5 rounded-xl sm:rounded-3xl border transition-all duration-200 cursor-pointer shadow-2xs hover:shadow-md hover:-translate-y-0.5 active:scale-[0.98] ${filterStatus === 'ATTENTION'
+            ? 'bg-slate-50 dark:bg-[#171E2E] border-amber-500/80 dark:border-amber-400/60 ring-1 ring-amber-500/30'
+            : 'bg-white dark:bg-[#111622] border-slate-200/90 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.16]'
             }`}
         >
           <div className="flex items-center justify-between gap-1 mb-2">
@@ -733,9 +731,9 @@ NEC LeetCode Intelligence Portal`;
         <div
           onClick={() => handleCardFilterClick('UNRESPONSIVE')}
           title="Click to filter students who haven't solved anything in a week"
-          className={`p-2.5 sm:p-5 rounded-xl sm:rounded-3xl border-2 transition-all duration-200 cursor-pointer shadow-subtle hover:shadow-md hover:-translate-y-0.5 active:scale-[0.98] ${filterStatus === 'UNRESPONSIVE'
-            ? 'bg-orange-50/90 dark:bg-orange-950/50 border-orange-500 ring-2 ring-inset ring-orange-500/30 shadow-orange-500/10'
-            : 'glass-panel border-slate-200/80 dark:border-white/10 hover:border-orange-500/40'
+          className={`p-2.5 sm:p-5 rounded-xl sm:rounded-3xl border transition-all duration-200 cursor-pointer shadow-2xs hover:shadow-md hover:-translate-y-0.5 active:scale-[0.98] ${filterStatus === 'UNRESPONSIVE'
+            ? 'bg-slate-50 dark:bg-[#171E2E] border-orange-500/80 dark:border-orange-400/60 ring-1 ring-orange-500/30'
+            : 'bg-white dark:bg-[#111622] border-slate-200/90 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.16]'
             }`}
         >
           <div className="flex items-center justify-between gap-1 mb-2">
@@ -761,9 +759,9 @@ NEC LeetCode Intelligence Portal`;
         <div
           onClick={() => handleCardFilterClick('AT_RISK')}
           title="Click to filter at-risk students"
-          className={`p-2.5 sm:p-5 rounded-xl sm:rounded-3xl border-2 transition-all duration-200 cursor-pointer shadow-subtle hover:shadow-md hover:-translate-y-0.5 active:scale-[0.98] ${filterStatus === 'AT_RISK'
-            ? 'bg-rose-50/90 dark:bg-rose-950/50 border-rose-500 ring-2 ring-inset ring-rose-500/30 shadow-rose-500/10'
-            : 'glass-panel border-slate-200/80 dark:border-white/10 hover:border-rose-500/40'
+          className={`p-2.5 sm:p-5 rounded-xl sm:rounded-3xl border transition-all duration-200 cursor-pointer shadow-2xs hover:shadow-md hover:-translate-y-0.5 active:scale-[0.98] ${filterStatus === 'AT_RISK'
+            ? 'bg-slate-50 dark:bg-[#171E2E] border-rose-500/80 dark:border-rose-400/60 ring-1 ring-rose-500/30'
+            : 'bg-white dark:bg-[#111622] border-slate-200/90 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.16]'
             }`}
         >
           <div className="flex items-center justify-between gap-1 mb-2">
@@ -789,9 +787,9 @@ NEC LeetCode Intelligence Portal`;
         <div
           onClick={() => handleCardFilterClick('IN_PROGRESS')}
           title="Click to filter students in progress towards 100 target"
-          className={`p-2.5 sm:p-5 rounded-xl sm:rounded-3xl border-2 transition-all duration-200 cursor-pointer shadow-subtle hover:shadow-md hover:-translate-y-0.5 active:scale-[0.98] ${filterStatus === 'IN_PROGRESS'
-            ? 'bg-sky-50/90 dark:bg-sky-950/50 border-sky-500 ring-2 ring-inset ring-sky-500/30 shadow-sky-500/10'
-            : 'glass-panel border-slate-200/80 dark:border-white/10 hover:border-sky-500/40'
+          className={`p-2.5 sm:p-5 rounded-xl sm:rounded-3xl border transition-all duration-200 cursor-pointer shadow-2xs hover:shadow-md hover:-translate-y-0.5 active:scale-[0.98] ${filterStatus === 'IN_PROGRESS'
+            ? 'bg-slate-50 dark:bg-[#171E2E] border-sky-500/80 dark:border-sky-400/60 ring-1 ring-sky-500/30'
+            : 'bg-white dark:bg-[#111622] border-slate-200/90 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.16]'
             }`}
         >
           <div className="flex items-center justify-between gap-1 mb-2">

@@ -127,7 +127,7 @@ export const HallOfFameKioskPage: React.FC = () => {
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
               </span>
             </div>
-            <h1 className="text-xl font-extrabold tracking-tight bg-gradient-to-r from-white via-slate-200 to-slate-400 bg-clip-text text-transparent">
+            <h1 className="text-xl font-extrabold tracking-tight text-white">
               Nandha LeetCode Intelligence — Hall of Fame
             </h1>
           </div>

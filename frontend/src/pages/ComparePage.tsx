@@ -508,15 +508,14 @@ export const ComparePage: React.FC = () => {
   return (
     <div className="space-y-5 sm:space-y-8 py-1 sm:py-2 pb-32 sm:pb-20 w-full max-w-full overflow-x-hidden animate-fade-in">
 
-      {/* Header Banner — Ultra-Modern Comparison Arena */}
-      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-br from-[#0c1222] via-[#090d1a] to-[#05070e] text-white p-4 sm:p-7 md:p-8 shadow-2xl border border-indigo-500/30">
-        <div className="absolute top-0 right-0 -mr-20 -mt-20 w-96 h-96 rounded-full bg-gradient-to-br from-indigo-500/20 via-brand-500/15 to-transparent blur-3xl pointer-events-none" />
+      {/* Header Banner */}
+      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-[#111622] text-white p-4 sm:p-7 md:p-8 shadow-sm border border-white/[0.08]">
 
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-1.5 min-w-0">
             <div className="flex items-center gap-2.5 flex-wrap">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-500/15 border border-brand-400/30 text-brand-300 text-[11px] font-black uppercase tracking-wider shadow-sm">
-                <Swords className="w-3.5 h-3.5 text-brand-400" />
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/[0.06] border border-white/10 text-slate-300 text-[11px] font-bold uppercase tracking-wider">
+                <Swords className="w-3.5 h-3.5 text-slate-400" />
                 <span>Comparison Arena</span>
               </span>
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/[0.06] text-slate-200 text-[11px] font-semibold border border-white/10">
@@ -526,9 +525,9 @@ export const ComparePage: React.FC = () => {
 
             <h1 className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-display font-black tracking-tight text-white uppercase">
               {compareMode === 'STUDENT' ? (
-                <>STUDENT <span className="bg-clip-text text-transparent bg-gradient-to-r from-brand-400 via-indigo-300 to-purple-400">VERSUS ARENA</span></>
+                <>STUDENT <span className="text-slate-300 font-bold">VERSUS ARENA</span></>
               ) : (
-                <>GROUP & BATCH <span className="bg-clip-text text-transparent bg-gradient-to-r from-brand-400 via-indigo-300 to-purple-400">ANALYTICS</span></>
+                <>GROUP & BATCH <span className="text-slate-300 font-bold">ANALYTICS</span></>
               )}
             </h1>
             <p className="text-xs sm:text-sm text-slate-200 font-medium max-w-2xl">
@@ -2101,22 +2100,22 @@ export const ComparePage: React.FC = () => {
                     </div>
 
                     <div className="grid grid-cols-2 gap-2.5 text-center">
-                      <div className="p-3 rounded-2xl bg-brand-50 dark:bg-brand-950/40 border border-brand-200 dark:border-brand-800">
-                        <p className="text-[10px] text-brand-600 dark:text-brand-400 font-bold uppercase">Total Students</p>
-                        <p className="text-xl font-black text-slate-900 dark:text-white mt-0.5">{groupAData.total_students}</p>
+                      <div className="p-3 rounded-2xl bg-slate-50 dark:bg-[#171E2E] border border-slate-200/80 dark:border-white/[0.08]">
+                        <p className="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase">Total Students</p>
+                        <p className="text-xl font-black text-slate-900 dark:text-white mt-0.5 tabular-nums">{groupAData.total_students}</p>
                       </div>
 
-                      <div className="p-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800">
+                      <div className="p-3 rounded-2xl bg-slate-50 dark:bg-[#171E2E] border border-slate-200/80 dark:border-white/[0.08]">
                         <p className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold uppercase">Avg Solved</p>
-                        <p className="text-xl font-black text-emerald-600 dark:text-emerald-400 mt-0.5">{groupAData.avg_solved}</p>
+                        <p className="text-xl font-black text-emerald-600 dark:text-emerald-400 mt-0.5 tabular-nums">{groupAData.avg_solved}</p>
                       </div>
 
-                      <div className="p-3 rounded-2xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800">
+                      <div className="p-3 rounded-2xl bg-slate-50 dark:bg-[#171E2E] border border-slate-200/80 dark:border-white/[0.08]">
                         <p className="text-[10px] text-indigo-600 dark:text-indigo-400 font-bold uppercase">Active Rate</p>
-                        <p className="text-xl font-black text-indigo-600 dark:text-indigo-400 mt-0.5">{groupAData.participation_rate}%</p>
+                        <p className="text-xl font-black text-indigo-600 dark:text-indigo-400 mt-0.5 tabular-nums">{groupAData.participation_rate}%</p>
                       </div>
 
-                      <div className="p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800">
+                      <div className="p-3 rounded-2xl bg-slate-50 dark:bg-[#171E2E] border border-slate-200/80 dark:border-white/[0.08]">
                         <p className="text-[10px] text-amber-600 dark:text-amber-400 font-bold uppercase">Top Ranker</p>
                         <p className="text-xs font-black text-amber-600 dark:text-amber-400 mt-1 truncate">{groupAData.top_student_name}</p>
                       </div>
@@ -2165,22 +2164,22 @@ export const ComparePage: React.FC = () => {
                     </div>
 
                     <div className="grid grid-cols-2 gap-2.5 text-center">
-                      <div className="p-3 rounded-2xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800">
-                        <p className="text-[10px] text-indigo-600 dark:text-indigo-400 font-bold uppercase">Total Students</p>
-                        <p className="text-xl font-black text-slate-900 dark:text-white mt-0.5">{groupBData.total_students}</p>
+                      <div className="p-3 rounded-2xl bg-slate-50 dark:bg-[#171E2E] border border-slate-200/80 dark:border-white/[0.08]">
+                        <p className="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase">Total Students</p>
+                        <p className="text-xl font-black text-slate-900 dark:text-white mt-0.5 tabular-nums">{groupBData.total_students}</p>
                       </div>
 
-                      <div className="p-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800">
+                      <div className="p-3 rounded-2xl bg-slate-50 dark:bg-[#171E2E] border border-slate-200/80 dark:border-white/[0.08]">
                         <p className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold uppercase">Avg Solved</p>
-                        <p className="text-xl font-black text-emerald-600 dark:text-emerald-400 mt-0.5">{groupBData.avg_solved}</p>
+                        <p className="text-xl font-black text-emerald-600 dark:text-emerald-400 mt-0.5 tabular-nums">{groupBData.avg_solved}</p>
                       </div>
 
-                      <div className="p-3 rounded-2xl bg-brand-50 dark:bg-brand-950/40 border border-brand-200 dark:border-brand-800">
+                      <div className="p-3 rounded-2xl bg-slate-50 dark:bg-[#171E2E] border border-slate-200/80 dark:border-white/[0.08]">
                         <p className="text-[10px] text-brand-600 dark:text-brand-400 font-bold uppercase">Active Rate</p>
-                        <p className="text-xl font-black text-brand-600 dark:text-brand-400 mt-0.5">{groupBData.participation_rate}%</p>
+                        <p className="text-xl font-black text-brand-600 dark:text-brand-400 mt-0.5 tabular-nums">{groupBData.participation_rate}%</p>
                       </div>
 
-                      <div className="p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800">
+                      <div className="p-3 rounded-2xl bg-slate-50 dark:bg-[#171E2E] border border-slate-200/80 dark:border-white/[0.08]">
                         <p className="text-[10px] text-amber-600 dark:text-amber-400 font-bold uppercase">Top Ranker</p>
                         <p className="text-xs font-black text-amber-600 dark:text-amber-400 mt-1 truncate">{groupBData.top_student_name}</p>
                       </div>
@@ -2234,22 +2233,22 @@ export const ComparePage: React.FC = () => {
                     </div>
 
                     <div className="grid grid-cols-2 gap-3 text-center">
-                      <div className="p-4 rounded-2xl bg-brand-50 dark:bg-brand-950/40 border border-brand-200 dark:border-brand-800">
-                        <p className="text-xs text-brand-600 dark:text-brand-400 font-bold">Total Students</p>
-                        <p className="text-2xl font-black text-slate-900 dark:text-white mt-1">{groupAData.total_students}</p>
+                      <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#171E2E] border border-slate-200/80 dark:border-white/[0.08]">
+                        <p className="text-xs text-slate-500 dark:text-slate-400 font-bold">Total Students</p>
+                        <p className="text-2xl font-black text-slate-900 dark:text-white mt-1 tabular-nums">{groupAData.total_students}</p>
                       </div>
 
-                      <div className="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800">
+                      <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#171E2E] border border-slate-200/80 dark:border-white/[0.08]">
                         <p className="text-xs text-emerald-600 dark:text-emerald-400 font-bold">Avg Solved / Student</p>
-                        <p className="text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1">{groupAData.avg_solved}</p>
+                        <p className="text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1 tabular-nums">{groupAData.avg_solved}</p>
                       </div>
 
-                      <div className="p-4 rounded-2xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800">
+                      <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#171E2E] border border-slate-200/80 dark:border-white/[0.08]">
                         <p className="text-xs text-indigo-600 dark:text-indigo-400 font-bold">Active Participation</p>
-                        <p className="text-2xl font-black text-indigo-600 dark:text-indigo-400 mt-1">{groupAData.participation_rate}%</p>
+                        <p className="text-2xl font-black text-indigo-600 dark:text-indigo-400 mt-1 tabular-nums">{groupAData.participation_rate}%</p>
                       </div>
 
-                      <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800">
+                      <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#171E2E] border border-slate-200/80 dark:border-white/[0.08]">
                         <p className="text-xs text-amber-600 dark:text-amber-400 font-bold">Top Ranker</p>
                         <p className="text-sm font-black text-amber-600 dark:text-amber-400 mt-1 truncate">{groupAData.top_student_name}</p>
                       </div>
@@ -2296,22 +2295,22 @@ export const ComparePage: React.FC = () => {
                     </div>
 
                     <div className="grid grid-cols-2 gap-3 text-center">
-                      <div className="p-4 rounded-2xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800">
-                        <p className="text-xs text-indigo-600 dark:text-indigo-400 font-bold">Total Students</p>
-                        <p className="text-2xl font-black text-slate-900 dark:text-white mt-1">{groupBData.total_students}</p>
+                      <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#171E2E] border border-slate-200/80 dark:border-white/[0.08]">
+                        <p className="text-xs text-slate-500 dark:text-slate-400 font-bold">Total Students</p>
+                        <p className="text-2xl font-black text-slate-900 dark:text-white mt-1 tabular-nums">{groupBData.total_students}</p>
                       </div>
 
-                      <div className="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800">
+                      <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#171E2E] border border-slate-200/80 dark:border-white/[0.08]">
                         <p className="text-xs text-emerald-600 dark:text-emerald-400 font-bold">Avg Solved / Student</p>
-                        <p className="text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1">{groupBData.avg_solved}</p>
+                        <p className="text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1 tabular-nums">{groupBData.avg_solved}</p>
                       </div>
 
-                      <div className="p-4 rounded-2xl bg-brand-50 dark:bg-brand-950/40 border border-brand-200 dark:border-brand-800">
+                      <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#171E2E] border border-slate-200/80 dark:border-white/[0.08]">
                         <p className="text-xs text-brand-600 dark:text-brand-400 font-bold">Active Participation</p>
-                        <p className="text-2xl font-black text-brand-600 dark:text-brand-400 mt-1">{groupBData.participation_rate}%</p>
+                        <p className="text-2xl font-black text-brand-600 dark:text-brand-400 mt-1 tabular-nums">{groupBData.participation_rate}%</p>
                       </div>
 
-                      <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800">
+                      <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#171E2E] border border-slate-200/80 dark:border-white/[0.08]">
                         <p className="text-xs text-amber-600 dark:text-amber-400 font-bold">Top Ranker</p>
                         <p className="text-sm font-black text-amber-600 dark:text-amber-400 mt-1 truncate">{groupBData.top_student_name}</p>
                       </div>

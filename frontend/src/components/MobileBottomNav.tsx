@@ -219,7 +219,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
         shouldShow ? 'translate-y-0 opacity-100' : 'translate-y-24 opacity-0 pointer-events-none'
       }`}
     >
-      <div className="mobile-bottom-nav-island relative h-[64px] rounded-full bg-white/95 dark:bg-[#0B1222]/95 backdrop-blur-xl transform-gpu will-change-transform border border-slate-200/95 dark:border-white/15 shadow-[0_12px_36px_rgba(15,23,42,0.14)] dark:shadow-[0_18px_48px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.14)] px-2.5 py-1.5 flex items-center justify-around ring-1 ring-slate-900/5 dark:ring-white/10">
+      <div className="mobile-bottom-nav-island relative h-[64px] rounded-full bg-white/95 dark:bg-[#12141A]/95 backdrop-blur-xl transform-gpu will-change-transform border border-slate-200/95 dark:border-white/[0.1] shadow-[0_12px_36px_rgba(15,23,42,0.14)] dark:shadow-[0_18px_48px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.08)] px-2.5 py-1.5 flex items-center justify-around ring-1 ring-slate-900/5 dark:ring-white/[0.06]">
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const isActive = 
@@ -247,7 +247,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
               <div
                 className={`relative px-3.5 py-1 rounded-full transition-all duration-200 flex items-center justify-center ${
                   isActive
-                    ? 'bg-brand-500/15 dark:bg-brand-500/25 text-brand-600 dark:text-brand-300 ring-1 ring-brand-500/20 dark:ring-brand-400/35 shadow-[0_2px_10px_rgba(99,102,241,0.16)] dark:shadow-[0_0_16px_rgba(99,102,241,0.32)]'
+                    ? 'bg-brand-500/15 dark:bg-white/[0.12] text-brand-600 dark:text-white ring-1 ring-brand-500/20 dark:ring-white/[0.16] shadow-[0_2px_10px_rgba(99,102,241,0.16)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]'
                     : 'bg-transparent'
                 }`}
               >

@@ -495,8 +495,9 @@ const LeaderboardTableComponent: React.FC<LeaderboardTableProps> = ({
     try {
       await api.delete(`/students/${deletingStudent.id}?soft_delete=true`);
       notify.success('Student Deactivated', `Student record for ${deletingStudent.name} deactivated.`, { category: 'STUDENT DEACTIVATION' });
-      if (onDeleteStudent) onDeleteStudent(deletingStudent);
       setDeletingStudent(null);
+      queryClient.invalidateQueries({ queryKey: ['students'] });
+      queryClient.invalidateQueries({ queryKey: ['students-master'] });
       if (onRefreshStudent) onRefreshStudent(0);
     } catch (err: any) {
       notify.error('Deactivation Failed', err?.response?.data?.detail || err.message || 'Failed to deactivate student.', { category: 'STUDENT DEACTIVATION' });
@@ -564,9 +565,13 @@ const LeaderboardTableComponent: React.FC<LeaderboardTableProps> = ({
     return () => window.removeEventListener('pull_to_refresh', handlePull);
   }, []);
 
-  const memoizedHandleDelete = useCallback((s: any, e: any) => {
-    setDeletingStudent(s);
-  }, []);
+  const memoizedHandleDelete = useCallback((s: any, _e?: any) => {
+    if (onDeleteStudent) {
+      onDeleteStudent(s);
+    } else {
+      setDeletingStudent(s);
+    }
+  }, [onDeleteStudent]);
 
   const memoizedHandleRefresh = useCallback(async (id: number | string) => {
     const idStr = String(id);

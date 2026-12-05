@@ -208,87 +208,67 @@ export const Post930SolversView: React.FC<Post930SolversViewProps> = ({ onSelect
         </div>
       </div>
 
-      {/* Summary KPI Grid — 5 2026 SaaS Bento Cards */}
+      {/* Summary KPI Grid — Clean Neutral Matte Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
-        {/* 1. Students Detected */}
-        <div className="relative overflow-hidden p-4 sm:p-5 rounded-3xl border border-indigo-200/90 dark:border-indigo-500/25 bg-gradient-to-br from-indigo-50/90 via-white to-blue-50/40 dark:from-indigo-950/40 dark:via-slate-900/80 dark:to-slate-950 shadow-md shadow-indigo-100/40 dark:shadow-black/40 space-y-2">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[10px] font-black uppercase text-indigo-700 dark:text-indigo-300 tracking-wider">
-              Students Detected
-            </span>
-            <div className="w-7 h-7 rounded-xl bg-indigo-500/15 border border-indigo-500/20 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
-              <Users className="w-3.5 h-3.5" />
+        {[
+          {
+            key: 'detected',
+            label: 'Students Detected',
+            value: summary.students_detected,
+            desc: 'Verified post-window solvers',
+            valClass: 'text-slate-900 dark:text-white',
+            icon: <Users className="w-4 h-4 text-indigo-500/80 shrink-0" />,
+          },
+          {
+            key: 'problems',
+            label: 'Post-9:30 Problems',
+            value: `+${summary.total_post_solves}`,
+            desc: 'Deduplicated problem solves',
+            valClass: 'text-amber-600 dark:text-amber-400',
+            icon: <Activity className="w-4 h-4 text-amber-500/80 shrink-0" />,
+          },
+          {
+            key: 'submissions',
+            label: 'Post-9:30 Submissions',
+            value: summary.total_post_submissions || summary.total_post_solves,
+            desc: 'Total submission attempts',
+            valClass: 'text-purple-600 dark:text-purple-400',
+            icon: <Clock className="w-4 h-4 text-purple-500/80 shrink-0" />,
+          },
+          {
+            key: 'earliest',
+            label: 'Earliest Activity',
+            value: summary.earliest_activity,
+            desc: 'First qualifying solve',
+            valClass: 'text-slate-900 dark:text-white text-base sm:text-lg',
+            icon: <Clock className="w-4 h-4 text-emerald-500/80 shrink-0" />,
+          },
+          {
+            key: 'latest',
+            label: 'Latest Activity',
+            value: summary.latest_activity,
+            desc: 'Most recent solve',
+            valClass: 'text-slate-900 dark:text-white text-base sm:text-lg',
+            icon: <TrendingUp className="w-4 h-4 text-cyan-500/80 shrink-0" />,
+            spanClass: 'col-span-2 sm:col-span-1',
+          },
+        ].map((card) => (
+          <div
+            key={card.key}
+            className={`p-4 sm:p-5 rounded-2xl border border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#111622] shadow-xs space-y-2 ${card.spanClass || ''}`}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400 tracking-wider truncate">
+                {card.label}
+              </span>
+              {card.icon}
             </div>
+            <p className={`text-2xl sm:text-3xl font-display font-bold tabular-nums truncate ${card.valClass}`}>
+              {card.value}
+            </p>
+            <p className="text-[10px] font-medium text-slate-500 dark:text-slate-400 truncate">{card.desc}</p>
           </div>
-          <p className="text-2xl sm:text-3xl font-black font-mono text-indigo-950 dark:text-white">
-            {summary.students_detected}
-          </p>
-          <p className="text-[10px] font-bold text-indigo-700/80 dark:text-indigo-300/80 truncate">Verified post-window solvers</p>
-        </div>
-
-        {/* 2. Post-9:30 Problems */}
-        <div className="relative overflow-hidden p-4 sm:p-5 rounded-3xl border border-amber-200/90 dark:border-amber-500/25 bg-gradient-to-br from-amber-50/90 via-white to-orange-50/40 dark:from-amber-950/40 dark:via-slate-900/80 dark:to-slate-950 shadow-md shadow-amber-100/40 dark:shadow-black/40 space-y-2">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[10px] font-black uppercase text-amber-700 dark:text-amber-300 tracking-wider">
-              Post-9:30 Problems
-            </span>
-            <div className="w-7 h-7 rounded-xl bg-amber-500/15 border border-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-              <Activity className="w-3.5 h-3.5" />
-            </div>
-          </div>
-          <p className="text-2xl sm:text-3xl font-black font-mono text-amber-600 dark:text-amber-400">
-            +{summary.total_post_solves}
-          </p>
-          <p className="text-[10px] font-bold text-amber-700/80 dark:text-amber-300/80 truncate">Deduplicated problem solves</p>
-        </div>
-
-        {/* 3. Post-9:30 Submissions */}
-        <div className="relative overflow-hidden p-4 sm:p-5 rounded-3xl border border-purple-200/90 dark:border-purple-500/25 bg-gradient-to-br from-purple-50/90 via-white to-violet-50/40 dark:from-purple-950/40 dark:via-slate-900/80 dark:to-slate-950 shadow-md shadow-purple-100/40 dark:shadow-black/40 space-y-2">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[10px] font-black uppercase text-purple-700 dark:text-purple-300 tracking-wider">
-              Post-9:30 Submissions
-            </span>
-            <div className="w-7 h-7 rounded-xl bg-purple-500/15 border border-purple-500/20 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
-              <Clock className="w-3.5 h-3.5" />
-            </div>
-          </div>
-          <p className="text-2xl sm:text-3xl font-black font-mono text-purple-600 dark:text-purple-400">
-            {summary.total_post_submissions || summary.total_post_solves}
-          </p>
-          <p className="text-[10px] font-bold text-purple-700/80 dark:text-purple-300/80 truncate">Total submission attempts</p>
-        </div>
-
-        {/* 4. Earliest Activity */}
-        <div className="relative overflow-hidden p-4 sm:p-5 rounded-3xl border border-emerald-200/90 dark:border-emerald-500/25 bg-gradient-to-br from-emerald-50/90 via-white to-teal-50/40 dark:from-emerald-950/40 dark:via-slate-900/80 dark:to-slate-950 shadow-md shadow-emerald-100/40 dark:shadow-black/40 space-y-2">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[10px] font-black uppercase text-emerald-700 dark:text-emerald-300 tracking-wider">
-              Earliest Activity
-            </span>
-            <div className="w-7 h-7 rounded-xl bg-emerald-500/15 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-              <Clock className="w-3.5 h-3.5" />
-            </div>
-          </div>
-          <p className="text-base sm:text-lg font-black font-mono text-slate-900 dark:text-white truncate">
-            {summary.earliest_activity}
-          </p>
-          <p className="text-[10px] font-bold text-emerald-700/80 dark:text-emerald-300/80 truncate">First qualifying solve</p>
-        </div>
-
-        {/* 5. Latest Activity */}
-        <div className="relative overflow-hidden p-4 sm:p-5 rounded-3xl border border-cyan-200/90 dark:border-cyan-500/25 bg-gradient-to-br from-cyan-50/90 via-white to-sky-50/40 dark:from-cyan-950/40 dark:via-slate-900/80 dark:to-slate-950 shadow-md shadow-cyan-100/40 dark:shadow-black/40 space-y-2 col-span-2 sm:col-span-1">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[10px] font-black uppercase text-cyan-700 dark:text-cyan-300 tracking-wider">
-              Latest Activity
-            </span>
-            <div className="w-7 h-7 rounded-xl bg-cyan-500/15 border border-cyan-500/20 text-cyan-600 dark:text-cyan-400 flex items-center justify-center shrink-0">
-              <TrendingUp className="w-3.5 h-3.5" />
-            </div>
-          </div>
-          <p className="text-base sm:text-lg font-black font-mono text-slate-900 dark:text-white truncate">
-            {summary.latest_activity}
-          </p>
-          <p className="text-[10px] font-bold text-cyan-700/80 dark:text-cyan-300/80 truncate">Most recent solve</p>
-        </div>
+        ))}
       </div>
 
       {/* Filters & Search Control Bar - Uniform Responsive Grid */}

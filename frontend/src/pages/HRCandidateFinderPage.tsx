@@ -2118,16 +2118,16 @@ export const HRCandidateFinderPage: React.FC = () => {
   return (
     <div ref={pageContainerRef} className="space-y-6 pb-32 sm:pb-12 text-slate-900 dark:text-slate-100">
 
-      {/* HEADER (RICH GLOWING INSTITUTIONAL GRADIENT) */}
-      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-r from-navy-950 via-slate-900 to-indigo-950 text-white p-4 sm:p-6 md:p-8 shadow-lg border border-brand-500/30">
+      {/* HEADER */}
+      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-[#111622] text-white p-4 sm:p-6 md:p-8 shadow-sm border border-white/[0.08]">
         <div className="relative z-10 flex items-center justify-between flex-wrap gap-3 sm:gap-4">
           <div className="space-y-1.5 sm:space-y-2.5 max-w-2xl">
-            <div className="inline-flex items-center space-x-2 px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full bg-brand-500/20 border border-brand-400/30 text-brand-300 text-[11px] sm:text-xs font-black">
-              <Filter className="w-3.5 h-3.5 text-brand-400" />
+            <div className="inline-flex items-center space-x-2 px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full bg-white/[0.06] border border-white/10 text-slate-300 text-[11px] sm:text-xs font-bold">
+              <Filter className="w-3.5 h-3.5 text-slate-400" />
               <span>PLACEMENT & HIRING PORTAL</span>
             </div>
             <h1 className="text-xl sm:text-3xl md:text-4xl font-black tracking-tight text-white">
-              Placement & <span className="bg-clip-text text-transparent bg-gradient-to-r from-brand-400 via-teal-300 to-indigo-300">Hiring Portal</span>
+              Placement & <span className="text-slate-300 font-bold">Hiring Portal</span>
             </h1>
             <p className="text-[11px] sm:text-xs md:text-sm text-slate-300 font-bold tracking-wide">
               Define recruitment criteria & precision filter top technical talent tailored to institutional benchmarks.
@@ -2471,23 +2471,23 @@ export const HRCandidateFinderPage: React.FC = () => {
         </div>
 
         {/* SECTION 1: ACADEMIC FILTERS */}
-        <div className={`rounded-2xl border transition-all duration-300 overflow-hidden ${desktopAccordions.academic
-          ? "bg-gradient-to-br from-blue-50/80 via-indigo-50/40 to-slate-50/50 dark:from-navy-950/90 dark:via-blue-950/40 dark:to-navy-900/80 border-blue-400/80 dark:border-blue-500/60 shadow-lg shadow-blue-500/5 ring-1 ring-blue-500/20"
-          : "bg-slate-50/60 dark:bg-navy-950/60 border-slate-200/90 dark:border-navy-800 hover:border-blue-300/80 dark:hover:border-blue-700/60 shadow-2xs"
+        <div className={`rounded-2xl border transition-all duration-200 overflow-hidden ${desktopAccordions.academic
+          ? "bg-slate-50/90 dark:bg-[#171E2E] border-blue-400/60 dark:border-blue-500/40 shadow-sm"
+          : "bg-white dark:bg-[#111622] border-slate-200/90 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.16] shadow-2xs"
           }`}>
           <button
             type="button"
             onClick={() => toggleDesktopAccordion('academic')}
-            className="w-full p-4 flex items-center justify-between text-left cursor-pointer hover:bg-blue-500/5 transition-colors"
+            className="w-full p-4 flex items-center justify-between text-left cursor-pointer hover:bg-slate-100/60 dark:hover:bg-white/[0.03] transition-colors"
           >
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 text-white flex items-center justify-center shadow-md shadow-blue-500/20 shrink-0">
+              <div className="w-8 h-8 rounded-xl bg-blue-50 dark:bg-blue-500/15 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
                 <Users className="w-4 h-4" />
               </div>
               <div className="flex items-center gap-2 flex-wrap min-w-0">
                 <span className="text-xs font-black text-slate-800 dark:text-slate-100 uppercase tracking-wider">Academic Criteria</span>
                 {accordionSections[0].activeCount > 0 && (
-                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-blue-600 text-white shadow-xs animate-pulse">
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-600 text-white">
                     {accordionSections[0].activeCount} Active
                   </span>
                 )}
@@ -2501,30 +2501,30 @@ export const HRCandidateFinderPage: React.FC = () => {
             <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform duration-300 ${desktopAccordions.academic ? "rotate-180 text-blue-500 font-bold" : ""}`} />
           </button>
           {desktopAccordions.academic && (
-            <div className="px-5 pb-5 pt-1 border-t border-blue-200/60 dark:border-blue-900/40 animate-fadeIn">
+            <div className="px-5 pb-5 pt-1 border-t border-slate-200/70 dark:border-white/[0.06] animate-fadeIn">
               {renderAcademicSection()}
             </div>
           )}
         </div>
 
         {/* SECTION 2: STUDENT IDENTITY */}
-        <div className={`rounded-2xl border transition-all duration-300 overflow-hidden ${desktopAccordions.identity
-          ? "bg-gradient-to-br from-purple-50/80 via-fuchsia-50/40 to-slate-50/50 dark:from-purple-950/60 dark:via-navy-950/90 dark:to-purple-900/40 border-purple-400/80 dark:border-purple-500/60 shadow-lg shadow-purple-500/5 ring-1 ring-purple-500/20"
-          : "bg-slate-50/60 dark:bg-navy-950/60 border-slate-200/90 dark:border-navy-800 hover:border-purple-300/80 dark:hover:border-purple-700/60 shadow-2xs"
+        <div className={`rounded-2xl border transition-all duration-200 overflow-hidden ${desktopAccordions.identity
+          ? "bg-slate-50/90 dark:bg-[#171E2E] border-purple-400/60 dark:border-purple-500/40 shadow-sm"
+          : "bg-white dark:bg-[#111622] border-slate-200/90 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.16] shadow-2xs"
           }`}>
           <button
             type="button"
             onClick={() => toggleDesktopAccordion('identity')}
-            className="w-full p-4 flex items-center justify-between text-left cursor-pointer hover:bg-purple-500/5 transition-colors"
+            className="w-full p-4 flex items-center justify-between text-left cursor-pointer hover:bg-slate-100/60 dark:hover:bg-white/[0.03] transition-colors"
           >
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-purple-500 to-fuchsia-600 text-white flex items-center justify-center shadow-md shadow-purple-500/20 shrink-0">
+              <div className="w-8 h-8 rounded-xl bg-purple-50 dark:bg-purple-500/15 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
                 <Search className="w-4 h-4" />
               </div>
               <div className="flex items-center gap-2 flex-wrap min-w-0">
                 <span className="text-xs font-black text-slate-800 dark:text-slate-100 uppercase tracking-wider">Student Identity</span>
                 {accordionSections[1].activeCount > 0 && (
-                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-purple-600 text-white shadow-xs animate-pulse">
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-600 text-white">
                     {accordionSections[1].activeCount} Active
                   </span>
                 )}
@@ -2538,30 +2538,30 @@ export const HRCandidateFinderPage: React.FC = () => {
             <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform duration-300 ${desktopAccordions.identity ? "rotate-180 text-purple-500 font-bold" : ""}`} />
           </button>
           {desktopAccordions.identity && (
-            <div className="px-5 pb-5 pt-1 border-t border-purple-200/60 dark:border-purple-900/40 animate-fadeIn">
+            <div className="px-5 pb-5 pt-1 border-t border-slate-200/70 dark:border-white/[0.06] animate-fadeIn">
               {renderIdentitySection()}
             </div>
           )}
         </div>
 
         {/* SECTION 3: CODING PERFORMANCE */}
-        <div className={`rounded-2xl border transition-all duration-300 overflow-hidden ${desktopAccordions.coding
-          ? "bg-gradient-to-br from-emerald-50/80 via-teal-50/40 to-slate-50/50 dark:from-emerald-950/60 dark:via-navy-950/90 dark:to-teal-900/40 border-emerald-400/80 dark:border-emerald-500/60 shadow-lg shadow-emerald-500/5 ring-1 ring-emerald-500/20"
-          : "bg-slate-50/60 dark:bg-navy-950/60 border-slate-200/90 dark:border-navy-800 hover:border-emerald-300/80 dark:hover:border-emerald-700/60 shadow-2xs"
+        <div className={`rounded-2xl border transition-all duration-200 overflow-hidden ${desktopAccordions.coding
+          ? "bg-slate-50/90 dark:bg-[#171E2E] border-emerald-400/60 dark:border-emerald-500/40 shadow-sm"
+          : "bg-white dark:bg-[#111622] border-slate-200/90 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.16] shadow-2xs"
           }`}>
           <button
             type="button"
             onClick={() => toggleDesktopAccordion('coding')}
-            className="w-full p-4 flex items-center justify-between text-left cursor-pointer hover:bg-emerald-500/5 transition-colors"
+            className="w-full p-4 flex items-center justify-between text-left cursor-pointer hover:bg-slate-100/60 dark:hover:bg-white/[0.03] transition-colors"
           >
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shadow-md shadow-emerald-500/20 shrink-0">
+              <div className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
                 <Code2 className="w-4 h-4" />
               </div>
               <div className="flex items-center gap-2 flex-wrap min-w-0">
                 <span className="text-xs font-black text-slate-800 dark:text-slate-100 uppercase tracking-wider">Coding Performance</span>
                 {accordionSections[2].activeCount > 0 && (
-                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-600 text-white shadow-xs animate-pulse">
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-600 text-white">
                     {accordionSections[2].activeCount} Active
                   </span>
                 )}
@@ -2575,30 +2575,30 @@ export const HRCandidateFinderPage: React.FC = () => {
             <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform duration-300 ${desktopAccordions.coding ? "rotate-180 text-emerald-500 font-bold" : ""}`} />
           </button>
           {desktopAccordions.coding && (
-            <div className="px-5 pb-5 pt-1 border-t border-emerald-200/60 dark:border-emerald-900/40 animate-fadeIn">
+            <div className="px-5 pb-5 pt-1 border-t border-slate-200/70 dark:border-white/[0.06] animate-fadeIn">
               {renderCodingSection()}
             </div>
           )}
         </div>
 
         {/* SECTION 4: CONTEST PERFORMANCE */}
-        <div className={`rounded-2xl border transition-all duration-300 overflow-hidden ${desktopAccordions.contest
-          ? "bg-gradient-to-br from-amber-50/80 via-orange-50/40 to-slate-50/50 dark:from-amber-950/60 dark:via-navy-950/90 dark:to-orange-900/40 border-amber-400/80 dark:border-amber-500/60 shadow-lg shadow-amber-500/5 ring-1 ring-amber-500/20"
-          : "bg-slate-50/60 dark:bg-navy-950/60 border-slate-200/90 dark:border-navy-800 hover:border-amber-300/80 dark:hover:border-amber-700/60 shadow-2xs"
+        <div className={`rounded-2xl border transition-all duration-200 overflow-hidden ${desktopAccordions.contest
+          ? "bg-slate-50/90 dark:bg-[#171E2E] border-amber-400/60 dark:border-amber-500/40 shadow-sm"
+          : "bg-white dark:bg-[#111622] border-slate-200/90 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.16] shadow-2xs"
           }`}>
           <button
             type="button"
             onClick={() => toggleDesktopAccordion('contest')}
-            className="w-full p-4 flex items-center justify-between text-left cursor-pointer hover:bg-amber-500/5 transition-colors"
+            className="w-full p-4 flex items-center justify-between text-left cursor-pointer hover:bg-slate-100/60 dark:hover:bg-white/[0.03] transition-colors"
           >
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 text-white flex items-center justify-center shadow-md shadow-amber-500/20 shrink-0">
+              <div className="w-8 h-8 rounded-xl bg-amber-50 dark:bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
                 <Award className="w-4 h-4" />
               </div>
               <div className="flex items-center gap-2 flex-wrap min-w-0">
                 <span className="text-xs font-black text-slate-800 dark:text-slate-100 uppercase tracking-wider">Contest Performance</span>
                 {accordionSections[3].activeCount > 0 && (
-                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-amber-600 text-white shadow-xs animate-pulse">
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-600 text-white">
                     {accordionSections[3].activeCount} Active
                   </span>
                 )}
@@ -2607,30 +2607,30 @@ export const HRCandidateFinderPage: React.FC = () => {
             <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform duration-300 ${desktopAccordions.contest ? "rotate-180 text-amber-500 font-bold" : ""}`} />
           </button>
           {desktopAccordions.contest && (
-            <div className="px-5 pb-5 pt-1 border-t border-amber-200/60 dark:border-amber-900/40 animate-fadeIn">
+            <div className="px-5 pb-5 pt-1 border-t border-slate-200/70 dark:border-white/[0.06] animate-fadeIn">
               {renderContestSection()}
             </div>
           )}
         </div>
 
         {/* SECTION 5: RESULTS OPTIONS */}
-        <div className={`rounded-2xl border transition-all duration-300 overflow-hidden ${desktopAccordions.results
-          ? "bg-gradient-to-br from-cyan-50/80 via-slate-50/40 to-blue-50/50 dark:from-cyan-950/60 dark:via-navy-950/90 dark:to-slate-900/80 border-cyan-400/80 dark:border-cyan-500/60 shadow-lg shadow-cyan-500/5 ring-1 ring-cyan-500/20"
-          : "bg-slate-50/60 dark:bg-navy-950/60 border-slate-200/90 dark:border-navy-800 hover:border-cyan-300/80 dark:hover:border-cyan-700/60 shadow-2xs"
+        <div className={`rounded-2xl border transition-all duration-200 overflow-hidden ${desktopAccordions.results
+          ? "bg-slate-50/90 dark:bg-[#171E2E] border-cyan-400/60 dark:border-cyan-500/40 shadow-sm"
+          : "bg-white dark:bg-[#111622] border-slate-200/90 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.16] shadow-2xs"
           }`}>
           <button
             type="button"
             onClick={() => toggleDesktopAccordion('results')}
-            className="w-full p-4 flex items-center justify-between text-left cursor-pointer hover:bg-cyan-500/5 transition-colors"
+            className="w-full p-4 flex items-center justify-between text-left cursor-pointer hover:bg-slate-100/60 dark:hover:bg-white/[0.03] transition-colors"
           >
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-cyan-600 to-slate-700 text-white flex items-center justify-center shadow-md shadow-cyan-500/20 shrink-0">
+              <div className="w-8 h-8 rounded-xl bg-cyan-50 dark:bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 flex items-center justify-center shrink-0">
                 <BarChart2 className="w-4 h-4" />
               </div>
               <div className="flex items-center gap-2 flex-wrap min-w-0">
                 <span className="text-xs font-black text-slate-800 dark:text-slate-100 uppercase tracking-wider">Results & Sorting Options</span>
                 {accordionSections[4].activeCount > 0 && (
-                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-cyan-600 text-white shadow-xs animate-pulse">
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-600 text-white">
                     {accordionSections[4].activeCount} Active
                   </span>
                 )}
@@ -2639,7 +2639,7 @@ export const HRCandidateFinderPage: React.FC = () => {
             <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform duration-300 ${desktopAccordions.results ? "rotate-180 text-cyan-500 font-bold" : ""}`} />
           </button>
           {desktopAccordions.results && (
-            <div className="px-5 pb-5 pt-1 border-t border-cyan-200/60 dark:border-cyan-900/40 animate-fadeIn">
+            <div className="px-5 pb-5 pt-1 border-t border-slate-200/70 dark:border-white/[0.06] animate-fadeIn">
               {renderResultsSection()}
             </div>
           )}

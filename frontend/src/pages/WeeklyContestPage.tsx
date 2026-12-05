@@ -2518,13 +2518,11 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
   return (
     <div className="w-full max-w-full overflow-x-hidden space-y-6 sm:space-y-10 pt-0 animate-fade-in pb-40 sm:pb-32 md:pb-16">
 
-      {/* 1. SLEEK 2026 INSTITUTIONAL HERO HEADER */}
-      <div className={`relative overflow-hidden rounded-2xl sm:rounded-3xl text-white p-3.5 sm:p-5 md:p-6 border transition-all duration-500 ${isLive
-        ? 'bg-gradient-to-br from-[#0c1222] via-[#090d1a] to-[#05070e] border-emerald-500/40 shadow-emerald-500/10'
-        : 'bg-gradient-to-br from-[#0c1222] via-[#090d1a] to-[#05070e] border-white/[0.09]'
+      {/* 1. SLEEK INSTITUTIONAL HERO HEADER */}
+      <div className={`relative overflow-hidden rounded-2xl sm:rounded-3xl text-white p-3.5 sm:p-5 md:p-6 border transition-all duration-300 ${isLive
+        ? 'bg-[#111622] border-emerald-500/35'
+        : 'bg-[#111622] border-white/[0.08]'
         }`}>
-        {/* Ambient Radial Mesh Glow */}
-        <div className="absolute top-0 right-0 -mr-20 -mt-20 w-80 h-80 rounded-full bg-gradient-to-br from-indigo-500/15 via-brand-500/10 to-transparent blur-3xl pointer-events-none" />
 
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4">
           {/* Left Context Info */}
@@ -2560,11 +2558,11 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                 <h1 className="text-lg sm:text-xl md:text-2xl font-display tracking-tight text-white uppercase font-black">
                   {['faculty', 'staff', 'professor', 'faculty mentor', 'staff mentor', 'faculty_mentor', 'staff_mentor'].includes((user?.role || '').trim().toLowerCase()) ? (
                     <>
-                      MY <span className="bg-clip-text text-transparent bg-gradient-to-r from-brand-400 via-teal-300 to-indigo-300 font-extrabold">{activeSessionObj?.contestName || 'WEEKLY CONTEST'}</span>
+                      MY <span className="text-slate-300 font-bold">{activeSessionObj?.contestName || 'WEEKLY CONTEST'}</span>
                     </>
                   ) : (
                     <>
-                      {activeSessionObj?.contestName || 'WEEKLY CONTEST'} <span className="bg-clip-text text-transparent bg-gradient-to-r from-brand-400 via-teal-300 to-indigo-300 font-extrabold">DASHBOARD</span>
+                      {activeSessionObj?.contestName || 'WEEKLY CONTEST'} <span className="text-slate-400 font-bold">DASHBOARD</span>
                     </>
                   )}
                 </h1>
@@ -4714,12 +4712,11 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                         : 'border border-slate-200/80 dark:border-navy-700/80 hover:border-emerald-500/50 shadow-2xs'
                         }`}
                     >
-                      <div className="absolute top-0 right-0 w-16 h-16 bg-emerald-500/5 rounded-full blur-xl pointer-events-none" />
                       <div className="flex items-center justify-between w-full">
                         <span className="text-[9px] sm:text-[10px] font-extrabold uppercase text-emerald-600 dark:text-emerald-400 tracking-wider flex items-center">
                           Public
                         </span>
-                        <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-md sm:rounded-lg bg-emerald-500/15 flex items-center justify-center text-emerald-500 group-hover:scale-110 transition-transform">
+                        <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-md sm:rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-500">
                           <Award className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
                         </div>
                       </div>
@@ -4759,13 +4756,12 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                           : 'border border-slate-200/80 dark:border-navy-700/80 hover:border-purple-500/50 shadow-2xs'
                           }`}
                       >
-                        <div className="absolute top-0 right-0 w-16 h-16 bg-purple-500/5 rounded-full blur-xl pointer-events-none" />
                         <div className="flex items-center justify-between w-full">
                           <span className="text-[9px] sm:text-[10px] font-extrabold uppercase text-purple-600 dark:text-purple-400 tracking-wider flex items-center gap-1">
                             <span className="w-1.5 h-1.5 rounded-full bg-purple-500" />
                             Virtual
                           </span>
-                          <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-md sm:rounded-lg bg-purple-500/15 flex items-center justify-center text-purple-500 group-hover:scale-110 transition-transform">
+                          <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-md sm:rounded-lg bg-purple-500/10 flex items-center justify-center text-purple-500">
                             <CheckCircle2 className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
                           </div>
                         </div>

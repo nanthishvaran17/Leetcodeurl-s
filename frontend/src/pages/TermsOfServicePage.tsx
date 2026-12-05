@@ -492,8 +492,7 @@ export const TermsOfServicePage: React.FC = () => {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
 
               {/* Member 1: Lead Developer (Mr. S. Nanthish) - First! */}
-              <div className="p-5 rounded-2xl bg-white dark:bg-navy-900/90 border-2 border-indigo-500/50 dark:border-indigo-400/40 shadow-md hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between gap-4 relative overflow-hidden group">
-                <div className="absolute top-0 right-0 w-28 h-28 bg-indigo-500/10 rounded-full blur-2xl group-hover:bg-indigo-500/20 transition-all pointer-events-none" />
+              <div className="p-5 rounded-2xl bg-white dark:bg-[#111622] border border-slate-200/90 dark:border-white/[0.1] shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between gap-4 relative overflow-hidden group">
 
                 <div className="space-y-3 relative z-10">
                   <div className="flex items-center justify-between gap-2">
@@ -541,8 +540,7 @@ export const TermsOfServicePage: React.FC = () => {
               </div>
 
               {/* Member 2: Security Head (Mr. Mohammed Affan J A) - Second! */}
-              <div className="p-5 rounded-2xl bg-white dark:bg-navy-900/90 border-2 border-cyan-500/30 dark:border-cyan-500/20 shadow-sm hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between gap-4 relative overflow-hidden group">
-                <div className="absolute top-0 right-0 w-28 h-28 bg-cyan-500/10 rounded-full blur-2xl group-hover:bg-cyan-500/20 transition-all pointer-events-none" />
+              <div className="p-5 rounded-2xl bg-white dark:bg-[#111622] border border-slate-200/90 dark:border-white/[0.08] shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between gap-4 relative overflow-hidden group">
 
                 <div className="space-y-3 relative z-10">
                   <div className="flex items-center justify-between gap-2">
@@ -583,8 +581,7 @@ export const TermsOfServicePage: React.FC = () => {
               </div>
 
               {/* Member 3: Testing Head (Mr. B. Kavin) - Third! */}
-              <div className="p-5 rounded-2xl bg-white dark:bg-navy-900/90 border-2 border-purple-500/30 dark:border-purple-500/20 shadow-sm hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between gap-4 relative overflow-hidden group">
-                <div className="absolute top-0 right-0 w-28 h-28 bg-purple-500/10 rounded-full blur-2xl group-hover:bg-purple-500/20 transition-all pointer-events-none" />
+              <div className="p-5 rounded-2xl bg-white dark:bg-[#111622] border border-slate-200/90 dark:border-white/[0.08] shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between gap-4 relative overflow-hidden group">
 
                 <div className="space-y-3 relative z-10">
                   <div className="flex items-center justify-between gap-2">
@@ -817,11 +814,8 @@ export const TermsOfServicePage: React.FC = () => {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, ease: "easeOut" }}
-          className="relative rounded-3xl bg-gradient-to-br from-slate-900 via-navy-950 to-indigo-950 text-white p-6 sm:p-10 lg:p-12 border border-slate-800 shadow-2xl overflow-hidden mb-10 group"
+          className="relative rounded-3xl bg-[#111622] text-white p-6 sm:p-10 lg:p-12 border border-white/[0.08] shadow-sm overflow-hidden mb-10 group"
         >
-          {/* Subtle Ambient Background Light */}
-          <div className="absolute top-0 right-0 w-96 h-96 bg-indigo-500/15 rounded-full blur-3xl pointer-events-none animate-pulse" />
-          <div className="absolute bottom-0 left-1/3 w-80 h-80 bg-blue-500/15 rounded-full blur-3xl pointer-events-none" />
 
           <div className="relative z-10 max-w-3xl space-y-4">
 
@@ -849,7 +843,7 @@ export const TermsOfServicePage: React.FC = () => {
 
             <h2 className="text-2xl sm:text-4xl lg:text-5xl font-black text-white tracking-tight leading-tight">
               Terms of Service & <br className="hidden sm:block" />
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-indigo-300 to-purple-400">
+              <span className="text-slate-300 font-bold">
                 Operational Framework
               </span>
             </h2>

@@ -25,7 +25,7 @@ import {
   playTone,
   playSelectedNotificationChime,
 } from '../utils/audioChime';
-import api from '../services/api';
+import api, { invalidateApiCache } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useTheme, HERO_BANNER_THEMES, HeroBannerTheme, getHeroBannerPreset, normalizeHex } from '../context/ThemeContext';
 import { useNotification } from '../context/NotificationContext';
@@ -43,31 +43,15 @@ import { downloadManager } from '../services/download/downloadManager';
 import { triggerHaptic } from '../utils/haptics';
 import { copyToClipboard } from '../utils/clipboard';
 import {
-  TIMEZONE_PRESETS,
-  getAllSupportedTimeZones,
-  getBrowserTimeZone,
   getSavedTimeZonePreference,
   setSavedTimeZonePreference,
   resolveEffectiveTimeZone,
   getTimeZoneShortLabel,
-  getTimeZoneOffsetLabel,
-  getTimeZoneBadgeText,
   formatInUserTimeZone,
   formatTimeInUserTimeZone,
 } from '../utils/timezone';
-import {
-  WHATSAPP_REPORT_PRESETS,
-  WhatsAppShareFormat,
-  CustomTemplatesMap,
-  TEMPLATE_VARIABLES,
-  WHATSAPP_CUSTOM_TEMPLATES_KEY,
-  buildPresetSamplePreview,
-  getSavedWhatsAppShareFormat,
-  setSavedWhatsAppShareFormat,
-  getSavedCustomTemplates,
-  saveCustomTemplateForFormat,
-  resetCustomTemplateForFormat,
-} from '../utils/whatsappReportPresets';
+
+const AppPreferencesTab = React.lazy(() => import('./settings/AppPreferencesTab'));
 
 const getCroppedImg = (imageSrc: string, pixelCrop: any): Promise<string> => {
   const canvas = document.createElement('canvas');
@@ -754,25 +738,6 @@ const DeleteAccountPanel: React.FC<{ notify: any }> = ({ notify }) => {
   );
 };
 
-const LiveTimeClock: React.FC<{ timeZonePref: string }> = React.memo(({ timeZonePref }) => {
-  const [clock, setClock] = useState<string>(() =>
-    formatTimeInUserTimeZone(new Date(), { hour: '2-digit', minute: '2-digit', hour12: true }, 'en-US', false, timeZonePref)
-  );
-
-  useEffect(() => {
-    const updateClock = () => {
-      setClock(
-        formatTimeInUserTimeZone(new Date(), { hour: '2-digit', minute: '2-digit', hour12: true }, 'en-US', false, timeZonePref)
-      );
-    };
-    updateClock();
-    const timer = setInterval(updateClock, 15000);
-    return () => clearInterval(timer);
-  }, [timeZonePref]);
-
-  return <>{clock}</>;
-});
-
 export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
   useEscapeKey(onBack, Boolean(onBack));
   const { user, logout } = useAuth();
@@ -830,11 +795,34 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
   const [showLogoutConfirmModal, setShowLogoutConfirmModal] = useState<boolean>(false);
   const lastLocalAppearanceEditRef = useRef<number>(0);
   const lastLocalTimezoneEditRef = useRef<number>(0);
-  const timezonePickerRef = useRef<HTMLDivElement | null>(null);
+
+  const persistAppearanceMetadata = (
+    metadataPatch: Record<string, any>,
+    topLevelFields?: { theme?: string; accent_color?: string; card_theme?: string }
+  ) => {
+    const editedAt = Date.now();
+    lastLocalAppearanceEditRef.current = editedAt;
+    const fullMeta = { ...metadataPatch, appearance_updated_at: editedAt };
+    try {
+      localStorage.setItem('nec_appearance_updated_at', String(editedAt));
+      const storedUserRaw = localStorage.getItem('user');
+      if (storedUserRaw) {
+        const parsedUser = JSON.parse(storedUserRaw);
+        parsedUser.profile_metadata = { ...(parsedUser.profile_metadata || {}), ...fullMeta };
+        localStorage.setItem('user', JSON.stringify(parsedUser));
+      }
+    } catch { }
+    invalidateApiCache('/auth/me');
+    try {
+      api.put('/auth/profile', {
+        ...(topLevelFields || {}),
+        profile_metadata: fullMeta,
+      }).then(() => {
+        invalidateApiCache('/auth/me');
+      }).catch(() => { });
+    } catch { }
+  };
   const [userTimeZonePref, setUserTimeZonePref] = useState<string>(() => getSavedTimeZonePreference((user as any)?.profile_metadata));
-  const [isTimezoneDropdownOpen, setIsTimezoneDropdownOpen] = useState<boolean>(false);
-  const [timezoneSearchQuery, setTimezoneSearchQuery] = useState<string>('');
-  const [isSavingTimezone, setIsSavingTimezone] = useState<boolean>(false);
 
   const [selectedNotificationTone, setSelectedNotificationTone] = useState<string>(() => {
     try {
@@ -861,250 +849,14 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
     notify.info(`${meta.label} (${meta.badge || 'Studio'}) Selected`, `${meta.sublabel} • Applied to all alerts & downloads.`, { category: 'AUDIO', duration: 3000 });
   };
 
-  // Executive Institutional Workstation Preferences & Plan Settings
-  const [uiDensity, setUiDensity] = useState<'compact' | 'standard' | 'comfortable'>(() => {
-    return (typeof window !== 'undefined' && localStorage.getItem('nec_ui_density') as any) || 'standard';
-  });
-  const [liveSyncInterval, setLiveSyncInterval] = useState<number>(() => {
-    return (typeof window !== 'undefined' && Number(localStorage.getItem('nec_live_sync_interval'))) || 30;
-  });
-  const [autoVerifyContest, setAutoVerifyContest] = useState<boolean>(() => {
-    return (typeof window !== 'undefined' && localStorage.getItem('nec_auto_verify_contest') !== 'false');
-  });
-  const [autoSundayReports, setAutoSundayReports] = useState<boolean>(() => {
-    return (typeof window !== 'undefined' && localStorage.getItem('nec_auto_sunday_reports') !== 'false');
-  });
-  const [presentationShield, setPresentationShield] = useState<boolean>(() => {
-    return (typeof window !== 'undefined' && localStorage.getItem('nec_presentation_shield') === 'true');
-  });
-  const [hapticEnabled, setHapticEnabled] = useState<boolean>(() => {
-    return (typeof window !== 'undefined' && localStorage.getItem('nec_haptics_enabled') !== 'false');
-  });
-  const [defaultLandingTab, setDefaultLandingTab] = useState<string>(() => {
-    return (typeof window !== 'undefined' && localStorage.getItem('nec_default_landing_tab')) || 'dashboard';
-  });
-  const [whatsappReportPreset, setWhatsappReportPreset] = useState<WhatsAppShareFormat>(() => getSavedWhatsAppShareFormat());
-  const [customWhatsappTemplates, setCustomWhatsappTemplates] = useState<CustomTemplatesMap>(() => getSavedCustomTemplates((user as any)?.profile_metadata));
-  const [isEditingWhatsappTemplate, setIsEditingWhatsappTemplate] = useState<boolean>(false);
-  const [whatsappTemplateDraft, setWhatsappTemplateDraft] = useState<string>('');
-  const [isSavingWhatsappTemplate, setIsSavingWhatsappTemplate] = useState<boolean>(false);
-  const whatsappTextareaRef = useRef<HTMLTextAreaElement | null>(null);
-
   useEffect(() => {
     const meta = (user as any)?.profile_metadata;
     if (!meta) return;
-    const merged = getSavedCustomTemplates(meta);
-    if (Object.keys(merged).length > 0) {
-      setCustomWhatsappTemplates(merged);
-      try {
-        if (typeof window !== 'undefined') {
-          localStorage.setItem(WHATSAPP_CUSTOM_TEMPLATES_KEY, JSON.stringify(merged));
-        }
-      } catch { }
-    }
-    if (meta.whatsapp_report_preset && typeof window !== 'undefined' && !localStorage.getItem('nec_whatsapp_report_preset')) {
-      setSavedWhatsAppShareFormat(meta.whatsapp_report_preset);
-      setWhatsappReportPreset(meta.whatsapp_report_preset);
-    }
     if (meta.timezone && Date.now() - lastLocalTimezoneEditRef.current > 5000) {
       const synced = setSavedTimeZonePreference(meta.timezone);
       setUserTimeZonePref(synced);
     }
   }, [user]);
-
-  // Clock state isolated in <LiveTimeClock /> so 15s tick never re-renders AccountProfileSettings
-
-  useEffect(() => {
-    if (!isTimezoneDropdownOpen) return;
-    const handleOutside = (e: MouseEvent) => {
-      if (timezonePickerRef.current && !timezonePickerRef.current.contains(e.target as Node)) {
-        setIsTimezoneDropdownOpen(false);
-      }
-    };
-    const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setIsTimezoneDropdownOpen(false);
-    };
-    document.addEventListener('mousedown', handleOutside);
-    document.addEventListener('keydown', handleEsc);
-    return () => {
-      document.removeEventListener('mousedown', handleOutside);
-      document.removeEventListener('keydown', handleEsc);
-    };
-  }, [isTimezoneDropdownOpen]);
-
-  const filteredTimezoneOptions = useMemo(() => {
-    const q = timezoneSearchQuery.trim().toLowerCase();
-    const presetIds = new Set(TIMEZONE_PRESETS.map((p) => p.id));
-    if (!q) return TIMEZONE_PRESETS;
-    const matchedPresets = TIMEZONE_PRESETS.filter(
-      (p) =>
-        p.id.toLowerCase().includes(q) ||
-        p.label.toLowerCase().includes(q) ||
-        p.region.toLowerCase().includes(q) ||
-        p.shortHint.toLowerCase().includes(q)
-    );
-    const extraSupported = getAllSupportedTimeZones()
-      .filter((tz) => !presetIds.has(tz) && tz.toLowerCase().includes(q))
-      .slice(0, 25)
-      .map((tz) => ({
-        id: tz,
-        label: tz,
-        region: `${getTimeZoneShortLabel(tz)} • ${getTimeZoneOffsetLabel(tz)}`,
-        shortHint: getTimeZoneShortLabel(tz),
-      }));
-    return [...matchedPresets, ...extraSupported];
-  }, [timezoneSearchQuery]);
-
-  const handleSelectTimeZone = async (nextTz: string) => {
-    lastLocalTimezoneEditRef.current = Date.now();
-    const saved = setSavedTimeZonePreference(nextTz);
-    setUserTimeZonePref(saved);
-    setIsTimezoneDropdownOpen(false);
-    setTimezoneSearchQuery('');
-    triggerHaptic('selection');
-    setClientInfo((prev: any) => ({
-      ...prev,
-      timezone: resolveEffectiveTimeZone(saved),
-      timeStr: formatTimeInUserTimeZone(new Date(), { hour: '2-digit', minute: '2-digit', second: '2-digit' }, 'en-US', false, saved),
-    }));
-    try {
-      const storedUserRaw = localStorage.getItem('user');
-      if (storedUserRaw) {
-        const parsedUser = JSON.parse(storedUserRaw);
-        parsedUser.profile_metadata = { ...(parsedUser.profile_metadata || {}), timezone: saved };
-        localStorage.setItem('user', JSON.stringify(parsedUser));
-      }
-    } catch { }
-    setIsSavingTimezone(true);
-    try {
-      await api.put('/auth/profile', { profile_metadata: { timezone: saved } });
-    } catch {
-      // Local persistence still applies immediately
-    } finally {
-      setIsSavingTimezone(false);
-    }
-    notify.success(
-      'Timezone Updated',
-      `Active timezone set to ${getTimeZoneBadgeText(saved)}.`,
-      { category: 'SYSTEM', duration: 2800 }
-    );
-  };
-
-  interface PlannerTask {
-    id: string;
-    text: string;
-    completed: boolean;
-    priority: 'urgent' | 'high' | 'normal';
-    badge?: string;
-  }
-
-  const defaultPlannerTasks: PlannerTask[] = [
-    { id: 't1', text: 'Sync Weekly Contest authentic rankings & live finish timings', completed: true, priority: 'urgent', badge: 'WC LIVE' },
-    { id: 't2', text: 'Verify 686 enrolled student profiles across all departments', completed: true, priority: 'high', badge: 'ROSTER' },
-    { id: 't3', text: 'Compile & Export 17 Executive Departmental Reports', completed: false, priority: 'urgent', badge: 'REPORTS' },
-    { id: 't4', text: 'Audit inactive student profiles with 5+ days dormancy', completed: false, priority: 'high', badge: 'AUDIT' },
-    { id: 't5', text: 'Stage Weekly Directives for Department HODs & Staff Mentors', completed: false, priority: 'normal', badge: 'HOD HUB' }
-  ];
-
-  const [plannerTasks, setPlannerTasks] = useState<PlannerTask[]>(() => {
-    try {
-      if (typeof window !== 'undefined') {
-        const stored = localStorage.getItem('nec_institutional_planner_tasks');
-        if (stored) return JSON.parse(stored);
-      }
-    } catch { }
-    return defaultPlannerTasks;
-  });
-  const [newPlannerInput, setNewPlannerInput] = useState('');
-  const [checklistNotesTab, setChecklistNotesTab] = useState<'checklist' | 'notes'>('checklist');
-  const [taskFilter, setTaskFilter] = useState<'all' | 'pending' | 'done'>('all');
-  const [newTaskPriority, setNewTaskPriority] = useState<'urgent' | 'high' | 'normal'>('high');
-  const [showTaskTemplates, setShowTaskTemplates] = useState<boolean>(false);
-  const [editingTaskId, setEditingTaskId] = useState<string | null>(null);
-  const [editingTaskText, setEditingTaskText] = useState<string>('');
-
-  const handleToggleTask = (taskId: string) => {
-    setPlannerTasks(prev => {
-      const updated = prev.map(t => t.id === taskId ? { ...t, completed: !t.completed } : t);
-      try { localStorage.setItem('nec_institutional_planner_tasks', JSON.stringify(updated)); } catch { }
-      return updated;
-    });
-    playChimeSound();
-    triggerHaptic('selection');
-  };
-
-  const handleAddTask = (textToAdd?: string, priorityOverride?: 'urgent' | 'high' | 'normal', badgeOverride?: string) => {
-    const text = (textToAdd || newPlannerInput).trim();
-    if (!text) return;
-    const priority = priorityOverride ?? newTaskPriority;
-    const newTask: PlannerTask = {
-      id: 'task_' + Date.now(),
-      text,
-      completed: false,
-      priority,
-      badge: badgeOverride
-    };
-    setPlannerTasks(prev => {
-      const updated = [newTask, ...prev];
-      try { localStorage.setItem('nec_institutional_planner_tasks', JSON.stringify(updated)); } catch { }
-      return updated;
-    });
-    if (!textToAdd) setNewPlannerInput('');
-    if (taskFilter === 'done') setTaskFilter('all');
-    playChimeSound();
-    triggerHaptic('success');
-  };
-
-  const handleDeleteTask = (taskId: string) => {
-    setPlannerTasks(prev => {
-      const updated = prev.filter(t => t.id !== taskId);
-      try { localStorage.setItem('nec_institutional_planner_tasks', JSON.stringify(updated)); } catch { }
-      return updated;
-    });
-    if (editingTaskId === taskId) {
-      setEditingTaskId(null);
-      setEditingTaskText('');
-    }
-    triggerHaptic('warning');
-  };
-
-  const handleStartEditTask = (task: PlannerTask) => {
-    setEditingTaskId(task.id);
-    setEditingTaskText(task.text);
-  };
-
-  const handleSaveEditTask = () => {
-    if (!editingTaskId) return;
-    const trimmed = editingTaskText.trim();
-    if (!trimmed) {
-      handleDeleteTask(editingTaskId);
-      return;
-    }
-    setPlannerTasks(prev => {
-      const updated = prev.map(t => t.id === editingTaskId ? { ...t, text: trimmed } : t);
-      try { localStorage.setItem('nec_institutional_planner_tasks', JSON.stringify(updated)); } catch { }
-      return updated;
-    });
-    setEditingTaskId(null);
-    setEditingTaskText('');
-    triggerHaptic('selection');
-  };
-
-  const handleClearCompletedTasks = () => {
-    setPlannerTasks(prev => {
-      const updated = prev.filter(t => !t.completed);
-      try { localStorage.setItem('nec_institutional_planner_tasks', JSON.stringify(updated)); } catch { }
-      return updated;
-    });
-    triggerHaptic('warning');
-    notify.success('Cleared completed tasks.', '', { category: 'ADMIN' });
-  };
-
-  const handleRestoreDefaultTasks = () => {
-    setPlannerTasks(defaultPlannerTasks);
-    try { localStorage.setItem('nec_institutional_planner_tasks', JSON.stringify(defaultPlannerTasks)); } catch { }
-    triggerHaptic('selection');
-  };
 
   // Mobile profile sub-section filter & accordion states for authentic app ergonomics
   const [profileSubSection, setProfileSubSection] = useState<'all' | 'contact' | 'academic' | 'institutional' | 'links'>('all');
@@ -1237,9 +989,6 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
   const [scopusId, setScopusId] = useState<string>(() => localStorage.getItem('nec_user_scopus') || '');
   const [leetcodeHandle, setLeetcodeHandle] = useState<string>(() => localStorage.getItem('nec_user_leetcode') || '');
 
-  // Faculty Scratchpad / Sticky Notes
-  const [facultyNotes, setFacultyNotes] = useState<string>(() => localStorage.getItem('nec_faculty_notes') ?? '• Review Weekly Contest solving roster\n• Prepare Data Structures lab problem set\n• Follow up on pending mentees submissions');
-
   // Notification & Privacy Preferences
   const [emailContestAlerts, setEmailContestAlerts] = useState<boolean>(() => localStorage.getItem('pref_contest_email') !== 'false');
   const [weeklyDigestAlerts, setWeeklyDigestAlerts] = useState<boolean>(() => localStorage.getItem('pref_weekly_digest') !== 'false');
@@ -1352,7 +1101,6 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
     );
   };
 
-  const [showClearNotesConfirm, setShowClearNotesConfirm] = useState<boolean>(false);
   const [showIdCardModal, setShowIdCardModal] = useState<boolean>(false);
   const [showQrEnlargeModal, setShowQrEnlargeModal] = useState<boolean>(false);
   const [isSavingCard, setIsSavingCard] = useState<boolean>(false);
@@ -1406,21 +1154,6 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
   const [showPresetAvatarPicker, setShowPresetAvatarPicker] = useState<boolean>(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [customAccentDraft, setCustomAccentDraft] = useState<string>(customAccentHex || '#3b82f6');
-  const [customHeroDraft, setCustomHeroDraft] = useState<string>(heroCustomColor || '#132238');
-  const [customHeroTextDraft, setCustomHeroTextDraft] = useState<string>(heroCustomTextColor || '#ffffff');
-
-  useEffect(() => {
-    setCustomAccentDraft(customAccentHex);
-  }, [customAccentHex]);
-
-  useEffect(() => {
-    setCustomHeroDraft(heroCustomColor);
-  }, [heroCustomColor]);
-
-  useEffect(() => {
-    setCustomHeroTextDraft(heroCustomTextColor);
-  }, [heroCustomTextColor]);
 
   // Active Sessions
   const [sessions, setSessions] = useState<any[]>([]);
@@ -1602,7 +1335,7 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
     if (!userSyncKey) return;
     const fetchMe = async () => {
       try {
-        const res = await api.get('/auth/me');
+        const res = await api.get('/auth/me', { params: { force_refresh: true } });
         if (res.data?.user) {
           const u = res.data.user;
           setFullName(u.full_name || u.username || '');
@@ -1637,42 +1370,43 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
             setSelectedCardTheme(m.card_theme);
             try { localStorage.setItem('nec_card_theme', m.card_theme); } catch { }
           }
-          // Only hydrate appearance from server if user hasn't just switched theme/accent locally
-          if (Date.now() - lastLocalAppearanceEditRef.current > 5000) {
-            if (m.accent_custom_color) {
-              const normAcc = normalizeHex(m.accent_custom_color);
-              if (normAcc) setCustomAccentDraft(normAcc);
-            }
+          // Hydrate appearance from server ONLY on an unconfigured device or when server has a newer timestamp
+          const localUpdatedAt = Number((typeof window !== 'undefined' && localStorage.getItem('nec_appearance_updated_at')) || '0');
+          const serverUpdatedAt = Number(m.appearance_updated_at || 0);
+          const hasExplicitLocalTheme = Boolean(
+            typeof window !== 'undefined' &&
+            (localStorage.getItem('nec_theme_mode') || localStorage.getItem('theme_user_set'))
+          );
+          const shouldHydrateAppearance =
+            Date.now() - lastLocalAppearanceEditRef.current > 5000 &&
+            (!hasExplicitLocalTheme || (serverUpdatedAt > 0 && serverUpdatedAt > localUpdatedAt));
+
+          if (shouldHydrateAppearance) {
             if (m.accent_color) {
               if (m.accent_color === 'custom' && m.accent_custom_color) {
-                setCustomAccentHex(m.accent_custom_color);
+                setCustomAccentHex(m.accent_custom_color, undefined, true);
               } else {
-                setAccentColor(m.accent_color);
+                setAccentColor(m.accent_color, undefined, true);
               }
-            }
-            if (m.hero_custom_color) {
-              const normHero = normalizeHex(m.hero_custom_color);
-              if (normHero) setCustomHeroDraft(normHero);
             }
             if (m.hero_custom_text) {
               const normHeroText = normalizeHex(m.hero_custom_text);
               if (normHeroText) {
-                setCustomHeroTextDraft(normHeroText);
-                setHeroCustomTextColor(normHeroText);
+                setHeroCustomTextColor(normHeroText, undefined, true);
               }
             }
             if (m.hero_theme) {
               if (m.hero_theme === 'custom' && m.hero_custom_color) {
-                setHeroCustomColor(m.hero_custom_color);
+                setHeroCustomColor(m.hero_custom_color, undefined, true);
               } else if (HERO_BANNER_THEMES.some((t) => t.id === m.hero_theme)) {
-                setHeroTheme(m.hero_theme as HeroBannerTheme);
+                setHeroTheme(m.hero_theme as HeroBannerTheme, undefined, true);
               }
             }
             if (m.theme) {
               if (m.theme === 'system') {
-                setSystemTheme();
+                setSystemTheme(undefined, true);
               } else if (m.theme === 'dark' || m.theme === 'light') {
-                setTheme(m.theme);
+                setTheme(m.theme, undefined, true);
               }
             }
           }
@@ -1846,7 +1580,6 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
     }
   };
 
-  const [notesSaveStatus, setNotesSaveStatus] = useState<'saved' | 'saving'>('saved');
   const [isPlayingAudioTest, setIsPlayingAudioTest] = useState<boolean>(false);
 
   const handleTestAudioChime = () => {
@@ -1988,48 +1721,6 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
       '',
       { category: 'ADMIN' }
     );
-  };
-
-  const [notesCopied, setNotesCopied] = useState<boolean>(false);
-  const notesSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const handleFacultyNotesChange = (val: string) => {
-    setFacultyNotes(val);
-    setNotesSaveStatus('saving');
-    try { localStorage.setItem('nec_faculty_notes', val); } catch { }
-    if (notesSaveTimerRef.current) clearTimeout(notesSaveTimerRef.current);
-    notesSaveTimerRef.current = setTimeout(() => setNotesSaveStatus('saved'), 300);
-  };
-
-  const handleCopyNotes = async () => {
-    if (!facultyNotes || !facultyNotes.trim()) {
-      notify.info('Quick notes are empty.', '', { category: 'ADMIN' });
-      return;
-    }
-    const ok = await copyToClipboard(facultyNotes);
-    if (ok) {
-      setNotesCopied(true);
-      notify.success('Notes copied to clipboard.', '', { category: 'ADMIN', duration: 2000 });
-      setTimeout(() => setNotesCopied(false), 2000);
-    } else {
-      notify.error('Copy Failed', 'Unable to copy notes to clipboard.', { category: 'ADMIN' });
-    }
-  };
-
-  const handleClearNotes = () => {
-    setShowClearNotesConfirm(true);
-  };
-
-  const handleConfirmClearNotes = () => {
-    handleFacultyNotesChange('');
-    setShowClearNotesConfirm(false);
-    notify.success('Scratchpad cleared.', '', { category: 'ADMIN' });
-  };
-
-  const handleInsertNoteTemplate = (template: string) => {
-    const updated = facultyNotes && facultyNotes.trim() ? `${facultyNotes}\n${template}` : template;
-    handleFacultyNotesChange(updated);
-    notify.success('Added note item to scratchpad.', '', { category: 'ADMIN' });
   };
 
   // Profile Completeness calculation
@@ -2205,7 +1896,6 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
     localStorage.setItem('nec_user_orcid', orcidId);
     localStorage.setItem('nec_user_scopus', scopusId);
     localStorage.setItem('nec_user_leetcode', leetcodeHandle);
-    localStorage.setItem('nec_faculty_notes', facultyNotes);
     localStorage.setItem('pref_contest_email', String(emailContestAlerts));
     localStorage.setItem('pref_weekly_digest', String(weeklyDigestAlerts));
     localStorage.setItem('pref_audit_alerts', String(systemAuditAlerts));
@@ -2259,11 +1949,16 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
         leetcode_handle: leetcodeHandle,
         card_theme: selectedCardTheme,
         accent_color: accentColor,
-        accent_custom_color: customAccentHex,
-        hero_theme: heroTheme,
-        hero_custom_color: heroCustomColor,
-        hero_custom_text: heroCustomTextColor,
-        theme: themeMode
+        theme: themeMode,
+        profile_metadata: {
+          accent_color: accentColor,
+          accent_custom_color: customAccentHex,
+          hero_theme: heroTheme,
+          hero_custom_color: heroCustomColor,
+          hero_custom_text: heroCustomTextColor,
+          theme: themeMode,
+          appearance_updated_at: Number(localStorage.getItem('nec_appearance_updated_at') || Date.now()),
+        },
       };
 
       if (newPassword && currentPassword) {
@@ -2273,6 +1968,7 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
 
       const res = await api.put('/auth/profile', payload);
       if (res.data?.success) {
+        invalidateApiCache('/auth/me');
         setSuccessMessage('Your profile details, qualifications, and security preferences have been updated successfully.');
         notify.success('Profile Updated', `Account details saved for ${fullName || user?.username || 'user'}.`, { category: 'ADMIN' });
         if (toastAudioAlerts) playChimeSound();
@@ -2281,7 +1977,7 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
         setConfirmPassword('');
 
         try {
-          const sessionRes = await api.get('/auth/me');
+          const sessionRes = await api.get('/auth/me', { params: { force_refresh: true } });
           if (sessionRes.data?.user) {
             window.dispatchEvent(new CustomEvent('nec_user_profile_updated', { detail: sessionRes.data.user }));
           }
@@ -2462,6 +2158,20 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
   );
   const departmentName = (user as any)?.department_code || user?.department || 'INSTITUTIONAL';
   const roleName = user?.role || 'Faculty Mentor';
+  const compactRoleBadge = useMemo(() => {
+    const r = (user?.role || '').trim().toLowerCase().replace(/_/g, ' ');
+    if (!r) return 'STAFF';
+    if (r === 'super admin' || r === 'superadmin') return 'SUPER ADMIN';
+    if (r === 'admin' || r === 'administrator') return 'ADMIN';
+    if (r === 'principal') return 'PRINCIPAL';
+    if (r === 'vice principal') return 'VICE PRINCIPAL';
+    if (r === 'hod' || r.includes('head of') || r.includes('department hod')) return 'HOD';
+    if (r.includes('placement')) return 'PLACEMENT';
+    if (r.includes('staff') || r.includes('faculty') || r.includes('professor') || r.includes('mentor')) return 'STAFF';
+    if (r.includes('management') || r === 'director') return r === 'director' ? 'DIRECTOR' : 'MANAGEMENT';
+    if (r.includes('student')) return 'STUDENT';
+    return r.toUpperCase();
+  }, [user?.role]);
   const createdAtFormatted = (user as any)?.created_at ? new Date((user as any).created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'Academic Session 2025–26';
 
   // Dynamic Role-Aware Security Report Descriptor
@@ -2644,7 +2354,6 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
         }
       }
       if (imported.preferences?.notes) {
-        setFacultyNotes(imported.preferences.notes);
         localStorage.setItem('nec_faculty_notes', imported.preferences.notes);
       }
       if (imported.preferences?.card_theme) {
@@ -2726,7 +2435,7 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
         show_phone_to_students: showPhoneToStudents,
         show_cabin_in_directory: showCabinInDirectory,
         card_theme: selectedCardTheme,
-        notes: facultyNotes
+        notes: localStorage.getItem('nec_faculty_notes') || ''
       },
       account_status: 'ACTIVE & VERIFIED',
       exported_at: new Date().toISOString()
@@ -4067,14 +3776,14 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
           </div>
 
           {/* Profile Card with Quick Light/Dark Mode Switcher */}
-          <div className="bg-white dark:bg-navy-900 rounded-3xl p-4 sm:p-5 border border-slate-200/90 dark:border-navy-800 shadow-xs flex items-center gap-4 transition-all">
+          <div className="bg-white dark:bg-[#12141A] rounded-3xl p-3.5 sm:p-5 border border-slate-200/90 dark:border-white/[0.08] shadow-xs dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.04),0_8px_24px_rgba(0,0,0,0.4)] flex items-center gap-3 sm:gap-4 transition-all">
             {/* Circular Avatar with Green Checkmark Badge */}
             <div
-              className="relative shrink-0 w-16 h-16 sm:w-20 sm:h-20 cursor-pointer group select-none"
+              className="relative shrink-0 w-14 h-14 sm:w-20 sm:h-20 cursor-pointer group select-none"
               onClick={() => { if (profilePhoto) setShowPhotoZoom(true); }}
               title="Click to view photo"
             >
-              <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full overflow-hidden border-2 border-indigo-200 dark:border-indigo-800 bg-slate-100 dark:bg-navy-950 flex items-center justify-center relative shadow-sm">
+              <div className="w-14 h-14 sm:w-20 sm:h-20 rounded-full overflow-hidden border-2 border-indigo-200 dark:border-indigo-800 bg-slate-100 dark:bg-navy-950 flex items-center justify-center relative shadow-sm">
                 {profilePhoto ? (
                   <img
                     src={profilePhoto}
@@ -4082,21 +3791,24 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
                   />
                 ) : (
-                  <div className="w-full h-full bg-gradient-to-tr from-brand-600 to-brand-700 text-white font-black text-2xl sm:text-3xl flex items-center justify-center">
+                  <div className="w-full h-full bg-gradient-to-tr from-brand-600 to-brand-700 text-white font-black text-xl sm:text-3xl flex items-center justify-center">
                     {(fullName || user?.username || 'N').charAt(0).toUpperCase()}
                   </div>
                 )}
               </div>
               {/* Verified Badge */}
-              <span className="absolute -bottom-0.5 -right-0.5 w-5 h-5 sm:w-5.5 sm:h-5.5 rounded-full bg-emerald-500 border-2 border-white dark:border-navy-900 shadow-sm flex items-center justify-center text-white z-10" title="Verified Account">
-                <Check className="w-3 h-3 stroke-[3]" />
+              <span className="absolute -bottom-0.5 -right-0.5 w-4.5 h-4.5 sm:w-5.5 sm:h-5.5 rounded-full bg-emerald-500 border-2 border-white dark:border-navy-900 shadow-sm flex items-center justify-center text-white z-10" title="Verified Account">
+                <Check className="w-2.5 h-2.5 sm:w-3 sm:h-3 stroke-[3]" />
               </span>
             </div>
 
-            {/* Profile Credentials */}
+            {/* Profile Credentials — Strictly Single-Line Rows on Mobile */}
             <div className="min-w-0 flex-1 space-y-1">
-              <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white tracking-tight break-words select-text">
+              <div className="flex items-center gap-1.5 min-w-0 flex-nowrap">
+                <h2
+                  className="text-[15px] sm:text-lg font-black text-slate-900 dark:text-white tracking-tight truncate min-w-0 select-text"
+                  title={fullName || user?.username || 'nanthishvaran17'}
+                >
                   {fullName || user?.username || 'nanthishvaran17'}
                 </h2>
                 <button
@@ -4111,42 +3823,52 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                     <Copy className="w-3.5 h-3.5" />
                   )}
                 </button>
-                <span className="px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider bg-purple-100 dark:bg-purple-950/70 text-purple-700 dark:text-purple-300 border border-purple-200/70 dark:border-purple-800/70">
-                  {roleName?.toUpperCase() || 'ADMIN'}
+                <span className="px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider bg-purple-100 dark:bg-purple-950/70 text-purple-700 dark:text-purple-300 border border-purple-200/70 dark:border-purple-800/70 whitespace-nowrap shrink-0">
+                  {compactRoleBadge}
                 </span>
               </div>
 
-              <div className="flex items-start gap-1.5 text-xs font-bold text-slate-600 dark:text-slate-300">
-                <User className="w-3.5 h-3.5 text-amber-500 shrink-0 mt-0.5" />
-                <span className="break-words">{designation || roleName || 'Admin'} &bull; {institutionalId}</span>
+              <div
+                className="flex items-center gap-1.5 text-xs font-bold text-slate-600 dark:text-slate-300 min-w-0"
+                title={`${designation || roleName || 'Staff'} • ${institutionalId}`}
+              >
+                <User className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                <span className="truncate min-w-0">{designation || roleName || 'Staff'}</span>
+                <span className="text-slate-300 dark:text-slate-600 shrink-0">&bull;</span>
+                <span className="shrink-0 font-mono text-[11px] text-slate-500 dark:text-slate-400 whitespace-nowrap">{institutionalId}</span>
               </div>
 
-              <div className="text-xs text-slate-600 dark:text-slate-300 font-medium break-all">
+              <div
+                className="text-xs text-slate-600 dark:text-slate-300 font-medium truncate"
+                title={user?.email || 'nanthishvaran17@gmail.com'}
+              >
                 {user?.email || 'nanthishvaran17@gmail.com'}
               </div>
 
-              <div className="text-xs text-slate-600 dark:text-slate-300 font-mono font-bold">
+              <div className="text-xs text-slate-600 dark:text-slate-300 font-mono font-bold truncate">
                 {phoneNumber || '9042020879'}
               </div>
 
               {/* Action Buttons: Edit profile + Quick Theme Toggle */}
-              <div className="flex items-center gap-2 pt-1.5 flex-wrap">
+              <div className="flex items-center gap-2 pt-1.5 flex-nowrap">
                 <button
                   type="button"
                   onClick={() => setActiveTab('profile')}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border border-purple-300 dark:border-purple-700 text-purple-700 dark:text-purple-300 bg-purple-50/60 dark:bg-purple-950/40 hover:bg-purple-100 dark:hover:bg-purple-900/40 transition-all cursor-pointer active:scale-95 shadow-2xs"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 dark:border-white/[0.12] text-slate-800 dark:text-zinc-100 bg-slate-50 dark:bg-white/[0.06] hover:bg-slate-100 dark:hover:bg-white/[0.1] transition-all cursor-pointer active:scale-95 shadow-2xs whitespace-nowrap shrink-0"
                 >
-                  <Edit3 className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
+                  <Edit3 className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400 shrink-0" />
                   <span>Edit Profile</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={(e) => {
+                    const nextTheme = theme === 'dark' ? 'light' : 'dark';
                     toggleTheme({ x: e.clientX, y: e.clientY });
                     triggerHaptic('light');
+                    persistAppearanceMetadata({ theme: nextTheme }, { theme: nextTheme });
                   }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border border-slate-200 dark:border-navy-700 text-slate-700 dark:text-slate-200 bg-slate-100/80 dark:bg-navy-800/80 hover:bg-slate-200 dark:hover:bg-navy-700 transition-all cursor-pointer active:scale-95 shadow-2xs"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 dark:border-white/[0.12] text-slate-700 dark:text-zinc-200 bg-slate-100/80 dark:bg-white/[0.05] hover:bg-slate-200 dark:hover:bg-white/[0.1] transition-all cursor-pointer active:scale-95 shadow-2xs whitespace-nowrap shrink-0"
                   title="Toggle Light / Dark theme"
                 >
                   {theme === 'dark' ? (
@@ -4167,55 +3889,55 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
 
           {/* GROUP 1: ACCOUNT & IDENTITY */}
           <div className="space-y-1.5">
-            <span className="text-[11px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300 px-2">
+            <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-zinc-400 px-2">
               Account &amp; Identity
             </span>
-            <div className="bg-white dark:bg-navy-900 rounded-2xl border border-slate-200/90 dark:border-navy-800 shadow-xs divide-y divide-slate-100 dark:divide-navy-800/80 overflow-hidden">
+            <div className="bg-white dark:bg-[#12141A] rounded-2xl border border-slate-200/90 dark:border-white/[0.08] shadow-xs dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.04),0_8px_24px_rgba(0,0,0,0.35)] divide-y divide-slate-100 dark:divide-white/[0.06] overflow-hidden">
               {/* 1. Account & Profile */}
               <button
                 type="button"
                 onClick={() => setActiveTab('profile')}
-                className="w-full flex items-center justify-between p-3.5 sm:p-4 hover:bg-slate-50/80 dark:hover:bg-navy-800/50 transition-colors text-left group cursor-pointer"
+                className="w-full flex items-center justify-between p-3.5 sm:p-4 hover:bg-slate-50/80 dark:hover:bg-white/[0.03] active:bg-slate-100/70 dark:active:bg-white/[0.05] transition-colors text-left group cursor-pointer"
               >
                 <div className="flex items-center gap-3.5 min-w-0">
-                  <div className="w-10 h-10 rounded-xl bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 border border-purple-200/60 dark:border-purple-900/60 flex items-center justify-center shrink-0">
+                  <div className="w-9 h-9 rounded-xl bg-slate-100/90 dark:bg-white/[0.06] text-slate-700 dark:text-zinc-200 border border-slate-200/80 dark:border-white/[0.08] flex items-center justify-center shrink-0 group-hover:text-brand-600 dark:group-hover:text-white transition-colors">
                     <User className="w-5 h-5" />
                   </div>
                   <div className="min-w-0">
-                    <div className="text-sm font-black text-slate-900 dark:text-white group-hover:text-purple-600 dark:group-hover:text-purple-400 transition-colors">
+                    <div className="text-[14px] font-semibold text-slate-900 dark:text-zinc-100 transition-colors">
                       Account &amp; Profile
                     </div>
-                    <div className="text-xs font-medium text-slate-600 dark:text-slate-300 leading-snug">
+                    <div className="text-xs font-normal text-slate-500 dark:text-zinc-400 leading-snug">
                       Personal details, contact info, photo
                     </div>
                   </div>
                 </div>
-                <ChevronRight className="w-4 h-4 text-slate-400 group-hover:translate-x-0.5 transition-transform shrink-0" />
+                <ChevronRight className="w-4 h-4 text-slate-400 dark:text-zinc-500 group-hover:translate-x-0.5 transition-transform shrink-0" />
               </button>
 
               {/* 2. Digital ID Card */}
               <button
                 type="button"
                 onClick={() => setActiveTab('id_card')}
-                className="w-full flex items-center justify-between p-3.5 sm:p-4 hover:bg-slate-50/80 dark:hover:bg-navy-800/50 transition-colors text-left group cursor-pointer"
+                className="w-full flex items-center justify-between p-3.5 sm:p-4 hover:bg-slate-50/80 dark:hover:bg-white/[0.03] active:bg-slate-100/70 dark:active:bg-white/[0.05] transition-colors text-left group cursor-pointer"
               >
                 <div className="flex items-center gap-3.5 min-w-0">
-                  <div className="w-10 h-10 rounded-xl bg-cyan-50 dark:bg-cyan-950/60 text-cyan-600 dark:text-cyan-400 border border-cyan-200/60 dark:border-cyan-900/60 flex items-center justify-center shrink-0">
+                  <div className="w-9 h-9 rounded-xl bg-slate-100/90 dark:bg-white/[0.06] text-slate-700 dark:text-zinc-200 border border-slate-200/80 dark:border-white/[0.08] flex items-center justify-center shrink-0 group-hover:text-brand-600 dark:group-hover:text-white transition-colors">
                     <FileBadge className="w-5 h-5" />
                   </div>
                   <div className="min-w-0">
-                    <div className="text-sm font-black text-slate-900 dark:text-white group-hover:text-cyan-600 dark:group-hover:text-cyan-400 transition-colors flex items-center gap-2">
+                    <div className="text-[14px] font-semibold text-slate-900 dark:text-zinc-100 transition-colors flex items-center gap-2">
                       <span>Digital ID Card</span>
-                      <span className="px-1.5 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider bg-cyan-100 dark:bg-cyan-950/80 text-cyan-700 dark:text-cyan-300 border border-cyan-200 dark:border-cyan-800">
+                      <span className="px-1.5 py-0.5 rounded-md text-[9px] font-bold uppercase tracking-wider bg-slate-100 dark:bg-white/[0.08] text-slate-700 dark:text-zinc-300 border border-slate-200/80 dark:border-white/[0.1]">
                         PVC BADGE
                       </span>
                     </div>
-                    <div className="text-xs font-medium text-slate-600 dark:text-slate-300 leading-snug">
+                    <div className="text-xs font-normal text-slate-500 dark:text-zinc-400 leading-snug">
                       Official PVC identity badge, QR code &amp; NFC
                     </div>
                   </div>
                 </div>
-                <ChevronRight className="w-4 h-4 text-slate-400 group-hover:translate-x-0.5 transition-transform shrink-0" />
+                <ChevronRight className="w-4 h-4 text-slate-400 dark:text-zinc-500 group-hover:translate-x-0.5 transition-transform shrink-0" />
               </button>
 
               {/* Optional: Staff Mentorship Hub */}
@@ -4223,25 +3945,25 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                 <button
                   type="button"
                   onClick={() => setActiveTab('mentorship')}
-                  className="w-full flex items-center justify-between p-3.5 sm:p-4 hover:bg-slate-50/80 dark:hover:bg-navy-800/50 transition-colors text-left group cursor-pointer"
+                  className="w-full flex items-center justify-between p-3.5 sm:p-4 hover:bg-slate-50/80 dark:hover:bg-white/[0.03] active:bg-slate-100/70 dark:active:bg-white/[0.05] transition-colors text-left group cursor-pointer"
                 >
                   <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 border border-amber-200/60 dark:border-amber-900/60 flex items-center justify-center shrink-0">
+                    <div className="w-9 h-9 rounded-xl bg-slate-100/90 dark:bg-white/[0.06] text-slate-700 dark:text-zinc-200 border border-slate-200/80 dark:border-white/[0.08] flex items-center justify-center shrink-0 group-hover:text-brand-600 dark:group-hover:text-white transition-colors">
                       <GraduationCap className="w-5 h-5" />
                     </div>
                     <div className="min-w-0">
-                      <div className="text-sm font-black text-slate-900 dark:text-white group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors flex items-center gap-2">
+                      <div className="text-[14px] font-semibold text-slate-900 dark:text-zinc-100 transition-colors flex items-center gap-2">
                         <span>Mentorship Hub</span>
-                        <span className="px-1.5 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider bg-amber-100 dark:bg-amber-950/80 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                        <span className="px-1.5 py-0.5 rounded-md text-[9px] font-bold uppercase tracking-wider bg-slate-100 dark:bg-white/[0.08] text-slate-700 dark:text-zinc-300 border border-slate-200/80 dark:border-white/[0.1]">
                           FACULTY
                         </span>
                       </div>
-                      <div className="text-xs font-medium text-slate-600 dark:text-slate-300 leading-snug">
+                      <div className="text-xs font-normal text-slate-500 dark:text-zinc-400 leading-snug">
                         Assigned students, reviews &amp; progress
                       </div>
                     </div>
                   </div>
-                  <ChevronRight className="w-4 h-4 text-slate-400 group-hover:translate-x-0.5 transition-transform shrink-0" />
+                  <ChevronRight className="w-4 h-4 text-slate-400 dark:text-zinc-500 group-hover:translate-x-0.5 transition-transform shrink-0" />
                 </button>
               )}
             </div>
@@ -4249,143 +3971,143 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
 
           {/* GROUP 2: SECURITY & PREFERENCES */}
           <div className="space-y-1.5 pt-1">
-            <span className="text-[11px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300 px-2">
+            <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-zinc-400 px-2">
               Security &amp; Preferences
             </span>
-            <div className="bg-white dark:bg-navy-900 rounded-2xl border border-slate-200/90 dark:border-navy-800 shadow-xs divide-y divide-slate-100 dark:divide-navy-800/80 overflow-hidden">
+            <div className="bg-white dark:bg-[#12141A] rounded-2xl border border-slate-200/90 dark:border-white/[0.08] shadow-xs dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.04),0_8px_24px_rgba(0,0,0,0.35)] divide-y divide-slate-100 dark:divide-white/[0.06] overflow-hidden">
               {/* Security & Login */}
               <button
                 type="button"
                 onClick={() => setActiveTab('security')}
-                className="w-full flex items-center justify-between p-3.5 sm:p-4 hover:bg-slate-50/80 dark:hover:bg-navy-800/50 transition-colors text-left group cursor-pointer"
+                className="w-full flex items-center justify-between p-3.5 sm:p-4 hover:bg-slate-50/80 dark:hover:bg-white/[0.03] active:bg-slate-100/70 dark:active:bg-white/[0.05] transition-colors text-left group cursor-pointer"
               >
                 <div className="flex items-center gap-3.5 min-w-0">
-                  <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border border-emerald-200/60 dark:border-emerald-900/60 flex items-center justify-center shrink-0">
+                  <div className="w-9 h-9 rounded-xl bg-slate-100/90 dark:bg-white/[0.06] text-slate-700 dark:text-zinc-200 border border-slate-200/80 dark:border-white/[0.08] flex items-center justify-center shrink-0 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
                     <ShieldCheck className="w-5 h-5" />
                   </div>
                   <div className="min-w-0">
-                    <div className="text-sm font-black text-slate-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
+                    <div className="text-[14px] font-semibold text-slate-900 dark:text-zinc-100 transition-colors">
                       Security &amp; Login
                     </div>
-                    <div className="text-xs font-medium text-slate-600 dark:text-slate-300 leading-snug">
+                    <div className="text-xs font-normal text-slate-500 dark:text-zinc-400 leading-snug">
                       Password, two-step verification, devices
                     </div>
                   </div>
                 </div>
-                <ChevronRight className="w-4 h-4 text-slate-400 group-hover:translate-x-0.5 transition-transform shrink-0" />
+                <ChevronRight className="w-4 h-4 text-slate-400 dark:text-zinc-500 group-hover:translate-x-0.5 transition-transform shrink-0" />
               </button>
 
               {/* Privacy & Permissions */}
               <button
                 type="button"
                 onClick={() => setActiveTab('privacy')}
-                className="w-full flex items-center justify-between p-3.5 sm:p-4 hover:bg-slate-50/80 dark:hover:bg-navy-800/50 transition-colors text-left group cursor-pointer"
+                className="w-full flex items-center justify-between p-3.5 sm:p-4 hover:bg-slate-50/80 dark:hover:bg-white/[0.03] active:bg-slate-100/70 dark:active:bg-white/[0.05] transition-colors text-left group cursor-pointer"
               >
                 <div className="flex items-center gap-3.5 min-w-0">
-                  <div className="w-10 h-10 rounded-xl bg-pink-50 dark:bg-pink-950/60 text-pink-600 dark:text-pink-400 border border-pink-200/60 dark:border-pink-900/60 flex items-center justify-center shrink-0">
+                  <div className="w-9 h-9 rounded-xl bg-slate-100/90 dark:bg-white/[0.06] text-slate-700 dark:text-zinc-200 border border-slate-200/80 dark:border-white/[0.08] flex items-center justify-center shrink-0 group-hover:text-brand-600 dark:group-hover:text-white transition-colors">
                     <Lock className="w-5 h-5" />
                   </div>
                   <div className="min-w-0">
-                    <div className="text-sm font-black text-slate-900 dark:text-white group-hover:text-pink-600 dark:group-hover:text-pink-400 transition-colors">
+                    <div className="text-[14px] font-semibold text-slate-900 dark:text-zinc-100 transition-colors">
                       Privacy &amp; Permissions
                     </div>
-                    <div className="text-xs font-medium text-slate-600 dark:text-slate-300 leading-snug">
+                    <div className="text-xs font-normal text-slate-500 dark:text-zinc-400 leading-snug">
                       Visibility, data access, blocked users
                     </div>
                   </div>
                 </div>
-                <ChevronRight className="w-4 h-4 text-slate-400 group-hover:translate-x-0.5 transition-transform shrink-0" />
+                <ChevronRight className="w-4 h-4 text-slate-400 dark:text-zinc-500 group-hover:translate-x-0.5 transition-transform shrink-0" />
               </button>
 
               {/* Notifications */}
               <button
                 type="button"
                 onClick={() => setActiveTab('notifications')}
-                className="w-full flex items-center justify-between p-3.5 sm:p-4 hover:bg-slate-50/80 dark:hover:bg-navy-800/50 transition-colors text-left group cursor-pointer"
+                className="w-full flex items-center justify-between p-3.5 sm:p-4 hover:bg-slate-50/80 dark:hover:bg-white/[0.03] active:bg-slate-100/70 dark:active:bg-white/[0.05] transition-colors text-left group cursor-pointer"
               >
                 <div className="flex items-center gap-3.5 min-w-0">
-                  <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 border border-amber-200/60 dark:border-amber-900/60 flex items-center justify-center shrink-0">
+                  <div className="w-9 h-9 rounded-xl bg-slate-100/90 dark:bg-white/[0.06] text-slate-700 dark:text-zinc-200 border border-slate-200/80 dark:border-white/[0.08] flex items-center justify-center shrink-0 group-hover:text-brand-600 dark:group-hover:text-white transition-colors">
                     <Bell className="w-5 h-5" />
                   </div>
                   <div className="min-w-0">
-                    <div className="text-sm font-black text-slate-900 dark:text-white group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors">
+                    <div className="text-[14px] font-semibold text-slate-900 dark:text-zinc-100 transition-colors">
                       Notifications
                     </div>
-                    <div className="text-xs font-medium text-slate-600 dark:text-slate-300 leading-snug">
+                    <div className="text-xs font-normal text-slate-500 dark:text-zinc-400 leading-snug">
                       Push, email and WhatsApp alerts
                     </div>
                   </div>
                 </div>
-                <ChevronRight className="w-4 h-4 text-slate-400 group-hover:translate-x-0.5 transition-transform shrink-0" />
+                <ChevronRight className="w-4 h-4 text-slate-400 dark:text-zinc-500 group-hover:translate-x-0.5 transition-transform shrink-0" />
               </button>
 
               {/* App Preferences */}
               <button
                 type="button"
                 onClick={() => setActiveTab('preferences')}
-                className="w-full flex items-center justify-between p-3.5 sm:p-4 hover:bg-slate-50/80 dark:hover:bg-navy-800/50 transition-colors text-left group cursor-pointer"
+                className="w-full flex items-center justify-between p-3.5 sm:p-4 hover:bg-slate-50/80 dark:hover:bg-white/[0.03] active:bg-slate-100/70 dark:active:bg-white/[0.05] transition-colors text-left group cursor-pointer"
               >
                 <div className="flex items-center gap-3.5 min-w-0">
-                  <div className="w-10 h-10 rounded-xl bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400 border border-sky-200/60 dark:border-sky-900/60 flex items-center justify-center shrink-0">
+                  <div className="w-9 h-9 rounded-xl bg-slate-100/90 dark:bg-white/[0.06] text-slate-700 dark:text-zinc-200 border border-slate-200/80 dark:border-white/[0.08] flex items-center justify-center shrink-0 group-hover:text-brand-600 dark:group-hover:text-white transition-colors">
                     <Sliders className="w-5 h-5" />
                   </div>
                   <div className="min-w-0">
-                    <div className="text-sm font-black text-slate-900 dark:text-white group-hover:text-sky-600 dark:group-hover:text-sky-400 transition-colors">
+                    <div className="text-[14px] font-semibold text-slate-900 dark:text-zinc-100 transition-colors">
                       App Preferences
                     </div>
-                    <div className="text-xs font-medium text-slate-600 dark:text-slate-300 leading-snug">
+                    <div className="text-xs font-normal text-slate-500 dark:text-zinc-400 leading-snug">
                       Language, theme, display density
                     </div>
                   </div>
                 </div>
-                <ChevronRight className="w-4 h-4 text-slate-400 group-hover:translate-x-0.5 transition-transform shrink-0" />
+                <ChevronRight className="w-4 h-4 text-slate-400 dark:text-zinc-500 group-hover:translate-x-0.5 transition-transform shrink-0" />
               </button>
             </div>
           </div>
 
           {/* GROUP 3: SUPPORT & SESSION */}
           <div className="space-y-1.5 pt-1">
-            <span className="text-[11px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300 px-2">
+            <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-zinc-400 px-2">
               Support &amp; Session
             </span>
-            <div className="bg-white dark:bg-navy-900 rounded-2xl border border-slate-200/90 dark:border-navy-800 shadow-xs divide-y divide-slate-100 dark:divide-navy-800/80 overflow-hidden">
+            <div className="bg-white dark:bg-[#12141A] rounded-2xl border border-slate-200/90 dark:border-white/[0.08] shadow-xs dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.04),0_8px_24px_rgba(0,0,0,0.35)] divide-y divide-slate-100 dark:divide-white/[0.06] overflow-hidden">
               {/* Help & Support */}
               <button
                 type="button"
                 onClick={() => { setActiveTab('help'); triggerHaptic('selection'); }}
-                className="w-full flex items-center justify-between p-3.5 sm:p-4 hover:bg-slate-50/80 dark:hover:bg-navy-800/50 transition-colors text-left group cursor-pointer"
+                className="w-full flex items-center justify-between p-3.5 sm:p-4 hover:bg-slate-50/80 dark:hover:bg-white/[0.03] active:bg-slate-100/70 dark:active:bg-white/[0.05] transition-colors text-left group cursor-pointer"
               >
                 <div className="flex items-center gap-3.5 min-w-0">
-                  <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-navy-800 text-slate-600 dark:text-slate-300 border border-slate-200/60 dark:border-navy-700/60 flex items-center justify-center shrink-0">
+                  <div className="w-9 h-9 rounded-xl bg-slate-100/90 dark:bg-white/[0.06] text-slate-700 dark:text-zinc-200 border border-slate-200/80 dark:border-white/[0.08] flex items-center justify-center shrink-0 group-hover:text-brand-600 dark:group-hover:text-white transition-colors">
                     <HelpCircle className="w-5 h-5" />
                   </div>
                   <div className="min-w-0">
-                    <div className="text-sm font-black text-slate-900 dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors">
+                    <div className="text-[14px] font-semibold text-slate-900 dark:text-zinc-100 transition-colors">
                       Help &amp; Support
                     </div>
-                    <div className="text-xs font-medium text-slate-600 dark:text-slate-300 leading-snug">
+                    <div className="text-xs font-normal text-slate-500 dark:text-zinc-400 leading-snug">
                       FAQs, contact support, send feedback
                     </div>
                   </div>
                 </div>
-                <ChevronRight className="w-4 h-4 text-slate-400 group-hover:translate-x-0.5 transition-transform shrink-0" />
+                <ChevronRight className="w-4 h-4 text-slate-400 dark:text-zinc-500 group-hover:translate-x-0.5 transition-transform shrink-0" />
               </button>
 
               {/* Log out */}
               <button
                 type="button"
                 onClick={() => setShowLogoutConfirmModal(true)}
-                className="w-full flex items-center justify-between p-3.5 sm:p-4 hover:bg-rose-50/60 dark:hover:bg-rose-950/30 transition-colors text-left group cursor-pointer"
+                className="w-full flex items-center justify-between p-3.5 sm:p-4 hover:bg-slate-50/80 dark:hover:bg-white/[0.03] active:bg-rose-500/10 transition-colors text-left group cursor-pointer"
               >
                 <div className="flex items-center gap-3.5 min-w-0">
-                  <div className="w-10 h-10 rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 border border-rose-200/60 dark:border-rose-900/60 flex items-center justify-center shrink-0">
+                  <div className="w-9 h-9 rounded-xl bg-rose-50/80 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-200/60 dark:border-rose-500/20 flex items-center justify-center shrink-0">
                     <LogOut className="w-5 h-5" />
                   </div>
                   <div className="min-w-0">
-                    <div className="text-sm font-black text-rose-600 dark:text-rose-400">
+                    <div className="text-[14px] font-semibold text-rose-600 dark:text-rose-400">
                       Log out
                     </div>
-                    <div className="text-xs font-medium text-slate-600 dark:text-slate-300 leading-snug">
+                    <div className="text-xs font-normal text-slate-500 dark:text-zinc-400 leading-snug">
                       Sign out from your account
                     </div>
                   </div>
@@ -4431,9 +4153,9 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                   <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">
                     Settings &amp; Preferences
                   </h1>
-                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-purple-100 text-purple-700 dark:bg-purple-950/70 dark:text-purple-300 border border-purple-200/80 dark:border-purple-800/80 shadow-2xs flex items-center gap-1.5">
+                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-purple-100 text-purple-700 dark:bg-purple-950/70 dark:text-purple-300 border border-purple-200/80 dark:border-purple-800/80 shadow-2xs flex items-center gap-1.5 whitespace-nowrap">
                     <span className="w-1.5 h-1.5 rounded-full bg-purple-500 animate-pulse" />
-                    <span>{roleName?.toUpperCase() || 'ADMIN'}</span>
+                    <span>{compactRoleBadge}</span>
                   </span>
                 </div>
                 <p className="text-xs font-medium text-slate-600 dark:text-slate-300 mt-0.5">
@@ -4469,7 +4191,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
             {/* DESKTOP-ONLY LEFT NAVIGATION SIDEBAR */}
             <div className="hidden lg:block lg:w-[320px] xl:w-[340px] shrink-0 sticky top-6 space-y-4">
               {/* Desktop Profile Summary Card */}
-              <div className="bg-white dark:bg-navy-900 rounded-3xl p-5 border border-slate-200/90 dark:border-navy-800 shadow-xs space-y-4">
+              <div className="bg-white dark:bg-[#12141A] rounded-3xl p-5 border border-slate-200/90 dark:border-white/[0.08] shadow-xs dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] space-y-4">
                 <div className="flex items-center gap-3.5">
                   <div
                     className="relative shrink-0 w-16 h-16 cursor-pointer group select-none"
@@ -4495,8 +4217,11 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                   </div>
 
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <h2 className="text-base font-black text-slate-900 dark:text-white tracking-tight break-words select-text">
+                    <div className="flex items-center gap-1.5 min-w-0 flex-nowrap">
+                      <h2
+                        className="text-base font-black text-slate-900 dark:text-white tracking-tight truncate min-w-0 select-text"
+                        title={fullName || user?.username || 'nanthishvaran17'}
+                      >
                         {fullName || user?.username || 'nanthishvaran17'}
                       </h2>
                       <button
@@ -4512,13 +4237,14 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                         )}
                       </button>
                     </div>
-                    <div className="flex items-center gap-1.5 text-xs font-bold text-slate-600 dark:text-slate-300 mt-0.5 flex-wrap">
-                      <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider bg-purple-100 dark:bg-purple-950/70 text-purple-700 dark:text-purple-300 border border-purple-200/70 dark:border-purple-800/70">
-                        {roleName?.toUpperCase() || 'ADMIN'}
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-slate-600 dark:text-slate-300 mt-0.5 min-w-0 flex-nowrap">
+                      <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider bg-purple-100 dark:bg-purple-950/70 text-purple-700 dark:text-purple-300 border border-purple-200/70 dark:border-purple-800/70 whitespace-nowrap shrink-0">
+                        {compactRoleBadge}
                       </span>
-                      <span className="text-slate-400">&bull; {institutionalId}</span>
+                      <span className="text-slate-400 shrink-0">&bull;</span>
+                      <span className="text-slate-500 dark:text-slate-400 font-mono text-[11px] truncate min-w-0">{institutionalId}</span>
                     </div>
-                    <div className="text-[11px] text-slate-600 dark:text-slate-300 font-mono break-all mt-1">
+                    <div className="text-[11px] text-slate-600 dark:text-slate-300 font-mono truncate mt-1" title={user?.email || 'nanthishvaran17@gmail.com'}>
                       {user?.email || 'nanthishvaran17@gmail.com'}
                     </div>
                   </div>
@@ -4541,7 +4267,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
               </div>
 
               {/* Desktop Navigation Menu Card with Framer-Motion */}
-              <div className="bg-white dark:bg-navy-900 rounded-3xl border border-slate-200/90 dark:border-navy-800 shadow-xs p-2 space-y-1">
+              <div className="bg-white dark:bg-[#12141A] rounded-3xl border border-slate-200/90 dark:border-white/[0.08] shadow-xs dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] p-2 space-y-1">
                 {[
                   { id: 'profile', label: 'Account & Profile', desc: 'Personal details, bio, photo', icon: User, color: 'text-purple-600 dark:text-purple-400', bg: 'bg-purple-50 dark:bg-purple-950/60' },
                   { id: 'security', label: 'Security & Login', desc: 'Password, 2FA, passkeys', icon: ShieldCheck, color: 'text-emerald-600 dark:text-emerald-400', bg: 'bg-emerald-50 dark:bg-emerald-950/60' },
@@ -4561,13 +4287,13 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                       onClick={() => setActiveTab(item.id as any)}
                       className={`w-full flex items-center justify-between p-3 rounded-2xl transition-colors transition-transform duration-150 hover:translate-x-0.5 active:scale-[0.98] text-left cursor-pointer group select-none ${isActive
                         ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-sm font-black'
-                        : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-navy-800/60 font-bold'
+                        : 'text-slate-700 dark:text-zinc-300 hover:bg-slate-100/80 dark:hover:bg-white/[0.04] font-medium'
                         }`}
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-colors ${isActive
                           ? 'bg-white/20 dark:bg-slate-900/20 text-white dark:text-slate-900'
-                          : `${item.bg} ${item.color}`
+                          : 'bg-slate-100/90 dark:bg-white/[0.05] border border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-zinc-200'
                           }`}>
                           <Icon className="w-4 h-4" />
                         </div>
@@ -4593,14 +4319,14 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                   );
                 })}
 
-                <div className="pt-1 border-t border-slate-100 dark:border-navy-800">
+                <div className="pt-1 border-t border-slate-100 dark:border-white/[0.06]">
                   <button
                     type="button"
                     onClick={() => setShowLogoutConfirmModal(true)}
-                    className="w-full flex items-center justify-between p-3 rounded-2xl hover:bg-rose-50 dark:hover:bg-rose-950/30 text-rose-600 dark:text-rose-400 transition-colors transition-transform duration-150 hover:translate-x-0.5 active:scale-[0.98] text-left cursor-pointer group"
+                    className="w-full flex items-center justify-between p-3 rounded-2xl hover:bg-slate-100/80 dark:hover:bg-white/[0.04] active:bg-rose-500/10 text-rose-600 dark:text-rose-400 transition-colors transition-transform duration-150 hover:translate-x-0.5 active:scale-[0.98] text-left cursor-pointer group"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-9 h-9 rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0 border border-rose-200/60 dark:border-rose-900/60">
+                      <div className="w-9 h-9 rounded-xl bg-rose-50/80 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0 border border-rose-200/60 dark:border-rose-500/20">
                         <LogOut className="w-4 h-4" />
                       </div>
                       <div>
@@ -5621,8 +5347,8 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
 
                     {/* 0. Clean White Security Posture Telemetry Hero Card */}
                     <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-white dark:bg-navy-900 text-slate-900 dark:text-white border border-slate-200/90 dark:border-navy-800 shadow-md shadow-slate-900/[0.04]">
-                      {/* Soft Light Ambient Accent */}
-                      <div className="absolute -top-16 -right-16 w-56 h-56 rounded-full bg-gradient-to-br from-emerald-100/70 via-indigo-100/50 to-transparent dark:from-emerald-500/15 dark:via-indigo-500/10 blur-3xl pointer-events-none" />
+                      {/* Soft Light Ambient Accent (Zero Blur Filter Overhead) */}
+                      <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(circle_at_92%_0%,rgba(16,185,129,0.12),transparent_42%),radial-gradient(circle_at_100%_20%,rgba(99,102,241,0.08),transparent_38%)]" />
 
                       <div className="relative z-10 p-4 sm:p-6 space-y-4">
                         {/* Header Row */}
@@ -6443,7 +6169,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                               <div className="text-sm font-black text-slate-900 dark:text-white">
                                 Share Contact with Mentees
                               </div>
-                              <div className="text-xs font-medium text-slate-600 dark:text-slate-300 leading-snug">
+                              <div className="text-xs font-normal text-slate-500 dark:text-zinc-400 leading-snug">
                                 Allow students assigned to your mentoring cohort to view your contact.
                               </div>
                             </div>
@@ -6468,7 +6194,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                               <div className="text-sm font-black text-slate-900 dark:text-white">
                                 Show Office / Cabin Number
                               </div>
-                              <div className="text-xs font-medium text-slate-600 dark:text-slate-300 leading-snug">
+                              <div className="text-xs font-normal text-slate-500 dark:text-zinc-400 leading-snug">
                                 Display room/cabin on internal college directory and mentor search.
                               </div>
                             </div>
@@ -6786,1662 +6512,38 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                 )}
 
                 {/* ========================================================================= */}
-                {/* CATEGORY E: APP PREFERENCES — Clean, Human-Crafted Settings */}
+                {/* CATEGORY E: APP PREFERENCES — Lazy-loaded & Memoized for Instant Responsiveness */}
                 {/* ========================================================================= */}
                 {effectiveTab === 'preferences' && (
-                  <div className="space-y-4 sm:space-y-6 animate-fade-in">
-                    {/* 1. Clean App & Institutional Identity Header */}
-                    <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-navy-900 border border-slate-200/90 dark:border-navy-800 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                      <div className="flex items-center gap-3.5 min-w-0">
-                        <div className="w-11 h-11 rounded-2xl bg-brand-500/10 text-brand-600 dark:text-brand-400 flex items-center justify-center shrink-0 border border-brand-500/20">
-                          <Sliders className="w-5 h-5" />
-                        </div>
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <h3 className="text-base font-bold text-slate-900 dark:text-white font-display">
-                              Nandha LeetCode Tracker
-                            </h3>
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                              v4.6.9 • Live
-                            </span>
-                          </div>
-                          <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
-                            Nandha Engineering College, Erode
-                          </p>
-                        </div>
+                  <React.Suspense
+                    fallback={
+                      <div className="space-y-4 animate-pulse">
+                        <div className="h-20 rounded-2xl bg-white dark:bg-navy-900 border border-slate-200/80 dark:border-navy-800" />
+                        <div className="h-64 rounded-2xl bg-white dark:bg-navy-900 border border-slate-200/80 dark:border-navy-800" />
                       </div>
-
-                      <div ref={timezonePickerRef} className="relative flex items-center gap-2 self-stretch sm:self-auto justify-between sm:justify-end pt-3 sm:pt-0 border-t sm:border-t-0 border-slate-100 dark:border-navy-800/80 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setIsTimezoneDropdownOpen(prev => !prev);
-                            setTimezoneSearchQuery('');
-                          }}
-                          className={`w-full sm:w-auto flex items-center justify-between sm:justify-start gap-2 px-3 py-1.5 rounded-xl border text-xs transition-all cursor-pointer active:scale-[0.98] ${isTimezoneDropdownOpen
-                            ? 'bg-brand-50/70 dark:bg-brand-950/40 border-brand-500 ring-2 ring-brand-500/20 text-brand-700 dark:text-brand-300'
-                            : 'bg-slate-50 dark:bg-navy-950 border-slate-200/80 dark:border-navy-800 hover:border-brand-400 dark:hover:border-brand-500 text-slate-600 dark:text-slate-300'
-                            }`}
-                          title="Click to change active timezone"
-                        >
-                          <div className="flex items-center gap-2 min-w-0">
-                            {isSavingTimezone ? (
-                              <Loader2 className="w-3.5 h-3.5 text-brand-500 animate-spin shrink-0" />
-                            ) : (
-                              <Clock className="w-3.5 h-3.5 text-brand-500 shrink-0" />
-                            )}
-                            <span className="font-medium shrink-0">Timezone:</span>
-                            <span className="font-mono font-semibold text-slate-900 dark:text-white truncate">
-                              {getTimeZoneBadgeText(userTimeZonePref)}
-                            </span>
-                            <span className="hidden md:inline-flex items-center px-1.5 py-0.5 rounded-md bg-white dark:bg-navy-900 border border-slate-200/80 dark:border-navy-700 text-[10px] font-mono font-bold text-brand-600 dark:text-brand-400 shrink-0">
-                              <LiveTimeClock timeZonePref={userTimeZonePref} />
-                            </span>
-                          </div>
-                          <ChevronDown className={`w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform duration-200 ${isTimezoneDropdownOpen ? 'rotate-180 text-brand-500' : ''}`} />
-                        </button>
-
-                        {isTimezoneDropdownOpen && (
-                          <div className="absolute z-[120] top-full left-0 sm:left-auto sm:right-0 mt-2 w-full sm:w-80 bg-white dark:bg-navy-950 border border-slate-200 dark:border-navy-700 rounded-2xl shadow-2xl overflow-hidden animate-in fade-in slide-in-from-top-2 duration-150">
-                            <div className="px-3.5 py-2.5 bg-slate-50/90 dark:bg-navy-900/90 border-b border-slate-200/80 dark:border-navy-800 flex items-center justify-between gap-2">
-                              <div className="min-w-0">
-                                <p className="text-[11px] font-black uppercase tracking-wider text-slate-700 dark:text-slate-200">
-                                  Select Timezone
-                                </p>
-                                <p className="text-[10px] font-mono text-slate-500 dark:text-slate-400 truncate">
-                                  Now: <LiveTimeClock timeZonePref={userTimeZonePref} /> ({getTimeZoneOffsetLabel(userTimeZonePref)})
-                                </p>
-                              </div>
-                              {userTimeZonePref !== 'Asia/Kolkata' && (
-                                <button
-                                  type="button"
-                                  onClick={() => handleSelectTimeZone('Asia/Kolkata')}
-                                  className="px-2 py-1 rounded-lg bg-white dark:bg-navy-950 border border-slate-200 dark:border-navy-700 hover:border-brand-400 text-[10px] font-bold text-brand-600 dark:text-brand-400 cursor-pointer shrink-0"
-                                >
-                                  Reset IST
-                                </button>
-                              )}
-                            </div>
-
-                            <div className="p-2 border-b border-slate-100 dark:border-navy-800/80">
-                              <div className="relative flex items-center">
-                                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 pointer-events-none" />
-                                <input
-                                  type="text"
-                                  value={timezoneSearchQuery}
-                                  onChange={(e) => setTimezoneSearchQuery(e.target.value)}
-                                  placeholder="Search city or zone (e.g. Dubai, UTC, New_York)..."
-                                  autoFocus
-                                  className="w-full pl-8 pr-3 py-1.5 rounded-xl bg-slate-50 dark:bg-navy-900 border border-slate-200 dark:border-navy-700 text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-hidden focus:border-brand-500"
-                                />
-                              </div>
-                            </div>
-
-                            <div className="max-h-64 overflow-y-auto p-1.5 space-y-1 custom-scrollbar">
-                              {filteredTimezoneOptions.length === 0 ? (
-                                <div className="py-6 text-center text-xs text-slate-500 dark:text-slate-400">
-                                  No matching timezones found
-                                </div>
-                              ) : (
-                                filteredTimezoneOptions.map((opt) => {
-                                  const isActive = userTimeZonePref === opt.id;
-                                  const subText =
-                                    opt.id === 'auto'
-                                      ? `Detected: ${getBrowserTimeZone()} (${getTimeZoneShortLabel('auto')})`
-                                      : opt.region;
-                                  const timePreview = formatTimeInUserTimeZone(
-                                    new Date(),
-                                    { hour: '2-digit', minute: '2-digit', hour12: true },
-                                    'en-US',
-                                    false,
-                                    opt.id
-                                  );
-
-                                  return (
-                                    <button
-                                      key={opt.id}
-                                      type="button"
-                                      onClick={() => handleSelectTimeZone(opt.id)}
-                                      className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-left transition-colors cursor-pointer ${isActive
-                                        ? 'bg-brand-50 dark:bg-brand-950/60 border border-brand-200 dark:border-brand-800 text-brand-700 dark:text-brand-300'
-                                        : 'hover:bg-slate-50 dark:hover:bg-navy-900 text-slate-700 dark:text-slate-200 border border-transparent'
-                                        }`}
-                                    >
-                                      <div className="min-w-0 flex-1">
-                                        <div className="flex items-center gap-1.5">
-                                          <span className="text-xs font-bold truncate">{opt.label}</span>
-                                          <span className="text-[9.5px] font-mono font-semibold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-navy-800 text-slate-600 dark:text-slate-300 shrink-0">
-                                            {timePreview}
-                                          </span>
-                                        </div>
-                                        <p className="text-[10px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                                          {subText}
-                                        </p>
-                                      </div>
-                                      {isActive && <Check className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400 stroke-[3] shrink-0" />}
-                                    </button>
-                                  );
-                                })
-                              )}
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* 2. Appearance & Theme */}
-                    <div className="bg-white dark:bg-navy-900 rounded-2xl p-4 sm:p-6 border border-slate-200/90 dark:border-navy-800 shadow-xs space-y-4">
-                      <div className="flex items-center justify-between gap-3 flex-wrap border-b border-slate-100 dark:border-navy-800/80 pb-3">
-                        <div className="flex items-center gap-3 min-w-0">
-                          <div className="w-10 h-10 rounded-2xl bg-brand-50 text-brand-600 dark:bg-brand-950/70 dark:text-brand-400 flex items-center justify-center shrink-0 border border-brand-200/60 dark:border-brand-800/60 shadow-2xs">
-                            <Palette className="w-5 h-5" />
-                          </div>
-                          <div className="min-w-0">
-                            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                              Appearance
-                            </h3>
-                            <p className="text-xs text-slate-600 dark:text-slate-300">Choose how Nandha LeetCode looks on your device</p>
-                          </div>
-                        </div>
-                        <div className="shrink-0 flex items-center">
-                          <span className="text-[11px] font-medium px-3 py-1 rounded-full bg-slate-100 dark:bg-navy-800 text-slate-700 dark:text-slate-300 capitalize border border-slate-200/80 dark:border-navy-700 whitespace-nowrap inline-flex items-center justify-center">
-                            {themeMode === 'system' ? `Auto (${theme})` : `${theme} Mode`}
-                          </span>
-                        </div>
-                      </div>
-
-                      {/* Interactive Live Preview Theme Switcher */}
-                      <div className="grid grid-cols-3 gap-2.5">
-                        {/* Light Mode Card */}
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            lastLocalAppearanceEditRef.current = Date.now();
-                            setTheme('light', { x: e.clientX, y: e.clientY });
-                            triggerHaptic('selection');
-                            try { api.put('/auth/profile', { theme: 'light', profile_metadata: { theme: 'light' } }).catch(() => { }); } catch { }
-                          }}
-                          className={`group p-2 sm:p-2.5 rounded-2xl border text-left cursor-pointer active:scale-[0.98] transition-transform select-none ${themeMode === 'light'
-                            ? 'border-brand-500 bg-brand-50/50 dark:bg-brand-950/30 ring-2 ring-brand-500/25 shadow-sm'
-                            : 'border-slate-200/90 dark:border-navy-800 bg-slate-50/70 dark:bg-navy-950/50 hover:border-slate-300 dark:hover:border-navy-700'
-                            }`}
-                        >
-                          <div className="h-12 sm:h-14 rounded-xl bg-slate-100 border border-slate-200/90 p-1.5 flex flex-col justify-between overflow-hidden mb-2 shadow-2xs">
-                            <div className="flex items-center justify-between">
-                              <div className="flex items-center gap-1">
-                                <span className="w-1.5 h-1.5 rounded-full bg-rose-400" />
-                                <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
-                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                              </div>
-                              <span className="w-5 h-1.5 rounded-full bg-brand-500/80" />
-                            </div>
-                            <div className="bg-white rounded-md p-1 border border-slate-200/80 space-y-1">
-                              <div className="w-3/4 h-1 rounded-full bg-slate-300" />
-                              <div className="w-1/2 h-1 rounded-full bg-brand-500/40" />
-                            </div>
-                          </div>
-                          <div className="flex items-center justify-between gap-1 px-0.5">
-                            <div className="flex items-center gap-1.5 min-w-0">
-                              <Sun className={`w-3.5 h-3.5 shrink-0 ${themeMode === 'light' ? 'text-amber-500 stroke-[2.5]' : 'text-slate-500 dark:text-slate-400'}`} />
-                              <span className="text-xs font-bold text-slate-900 dark:text-white truncate">Light</span>
-                            </div>
-                            {themeMode === 'light' && <Check className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400 stroke-[3] shrink-0" />}
-                          </div>
-                        </button>
-
-                        {/* Dark Mode Card */}
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            lastLocalAppearanceEditRef.current = Date.now();
-                            setTheme('dark', { x: e.clientX, y: e.clientY });
-                            triggerHaptic('selection');
-                            try { api.put('/auth/profile', { theme: 'dark', profile_metadata: { theme: 'dark' } }).catch(() => { }); } catch { }
-                          }}
-                          className={`group p-2 sm:p-2.5 rounded-2xl border text-left cursor-pointer active:scale-[0.98] transition-transform select-none ${themeMode === 'dark'
-                            ? 'border-brand-500 bg-brand-50/50 dark:bg-brand-950/30 ring-2 ring-brand-500/25 shadow-sm'
-                            : 'border-slate-200/90 dark:border-navy-800 bg-slate-50/70 dark:bg-navy-950/50 hover:border-slate-300 dark:hover:border-navy-700'
-                            }`}
-                        >
-                          <div className="h-12 sm:h-14 rounded-xl bg-[#070a12] border border-slate-800 p-1.5 flex flex-col justify-between overflow-hidden mb-2 shadow-2xs">
-                            <div className="flex items-center justify-between">
-                              <div className="flex items-center gap-1">
-                                <span className="w-1.5 h-1.5 rounded-full bg-rose-500/80" />
-                                <span className="w-1.5 h-1.5 rounded-full bg-amber-500/80" />
-                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500/80" />
-                              </div>
-                              <span className="w-5 h-1.5 rounded-full bg-brand-400" />
-                            </div>
-                            <div className="bg-[#0f172a] rounded-md p-1 border border-slate-800/90 space-y-1">
-                              <div className="w-3/4 h-1 rounded-full bg-slate-600" />
-                              <div className="w-1/2 h-1 rounded-full bg-brand-400/70" />
-                            </div>
-                          </div>
-                          <div className="flex items-center justify-between gap-1 px-0.5">
-                            <div className="flex items-center gap-1.5 min-w-0">
-                              <Moon className={`w-3.5 h-3.5 shrink-0 ${themeMode === 'dark' ? 'text-brand-400 stroke-[2.5]' : 'text-slate-500 dark:text-slate-400'}`} />
-                              <span className="text-xs font-bold text-slate-900 dark:text-white truncate">Dark</span>
-                            </div>
-                            {themeMode === 'dark' && <Check className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400 stroke-[3] shrink-0" />}
-                          </div>
-                        </button>
-
-                        {/* System Mode Card */}
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            lastLocalAppearanceEditRef.current = Date.now();
-                            setSystemTheme({ x: e.clientX, y: e.clientY });
-                            triggerHaptic('selection');
-                            try { api.put('/auth/profile', { theme: 'system', profile_metadata: { theme: 'system' } }).catch(() => { }); } catch { }
-                          }}
-                          className={`group p-2 sm:p-2.5 rounded-2xl border text-left cursor-pointer active:scale-[0.98] transition-transform select-none ${themeMode === 'system'
-                            ? 'border-brand-500 bg-brand-50/50 dark:bg-brand-950/30 ring-2 ring-brand-500/25 shadow-sm'
-                            : 'border-slate-200/90 dark:border-navy-800 bg-slate-50/70 dark:bg-navy-950/50 hover:border-slate-300 dark:hover:border-navy-700'
-                            }`}
-                        >
-                          <div className="h-12 sm:h-14 rounded-xl border border-slate-300/80 dark:border-slate-700 overflow-hidden mb-2 grid grid-cols-2 shadow-2xs">
-                            <div className="bg-slate-100 p-1.5 flex flex-col justify-between">
-                              <span className="w-3 h-1 rounded-full bg-brand-500/70" />
-                              <div className="bg-white rounded-sm p-1 space-y-1 border border-slate-200">
-                                <div className="w-full h-1 rounded-full bg-slate-300" />
-                                <div className="w-2/3 h-1 rounded-full bg-brand-500/40" />
-                              </div>
-                            </div>
-                            <div className="bg-[#070a12] p-1.5 flex flex-col justify-between">
-                              <span className="w-3 h-1 rounded-full bg-brand-400 self-end" />
-                              <div className="bg-[#0f172a] rounded-sm p-1 space-y-1 border border-slate-800">
-                                <div className="w-full h-1 rounded-full bg-slate-600" />
-                                <div className="w-2/3 h-1 rounded-full bg-brand-400/70" />
-                              </div>
-                            </div>
-                          </div>
-                          <div className="flex items-center justify-between gap-1 px-0.5">
-                            <div className="flex items-center gap-1.5 min-w-0">
-                              <Monitor className={`w-3.5 h-3.5 shrink-0 ${themeMode === 'system' ? 'text-brand-500 stroke-[2.5]' : 'text-slate-500 dark:text-slate-400'}`} />
-                              <span className="text-xs font-bold text-slate-900 dark:text-white truncate">System</span>
-                            </div>
-                            {themeMode === 'system' && <Check className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400 stroke-[3] shrink-0" />}
-                          </div>
-                        </button>
-                      </div>
-
-                      {/* Accent Color Palette Selector */}
-                      <div className="pt-2">
-                        <div className="flex items-center justify-between mb-2.5 flex-wrap gap-2">
-                          <div className="flex items-center gap-2">
-                            <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                              Accent Color Theme
-                            </span>
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-brand-500/10 text-brand-600 dark:text-brand-400 border border-brand-500/20 capitalize">
-                              {accentColor === 'custom' ? `Custom (${customAccentHex.toUpperCase()})` : accentColor}
-                            </span>
-                          </div>
-                          {accentColor !== 'indigo' && (
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                lastLocalAppearanceEditRef.current = Date.now();
-                                setAccentColor('indigo', { x: e.clientX, y: e.clientY });
-                                triggerHaptic('selection');
-                                try {
-                                  api.put('/auth/profile', { accent_color: 'indigo', profile_metadata: { accent_color: 'indigo' } }).catch(() => { });
-                                } catch { }
-                              }}
-                              className="text-[11px] font-bold text-brand-600 dark:text-brand-400 hover:underline cursor-pointer active:scale-95"
-                            >
-                              Reset to Default
-                            </button>
-                          )}
-                        </div>
-                        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5">
-                          {[
-                            { id: 'indigo', label: 'Indigo', sub: 'Default', hex: '#4F46E5', glow: 'rgba(79,70,229,0.28)' },
-                            { id: 'cyan', label: 'Cyan', sub: 'Cyber', hex: '#06B6D4', glow: 'rgba(6,182,212,0.28)' },
-                            { id: 'emerald', label: 'Emerald', sub: 'Mint', hex: '#10B981', glow: 'rgba(16,185,129,0.28)' },
-                            { id: 'violet', label: 'Violet', sub: 'Prestige', hex: '#8B5CF6', glow: 'rgba(139,92,246,0.28)' },
-                            { id: 'amber', label: 'Amber', sub: 'Gold', hex: '#F59E0B', glow: 'rgba(245,158,11,0.28)' },
-                            { id: 'rose', label: 'Rose', sub: 'Ruby', hex: '#F43F5E', glow: 'rgba(244,63,94,0.28)' },
-                          ].map(acc => {
-                            const isSelected = accentColor === acc.id;
-                            return (
-                              <button
-                                key={acc.id}
-                                type="button"
-                                onClick={(e) => {
-                                  lastLocalAppearanceEditRef.current = Date.now();
-                                  setAccentColor(acc.id, { x: e.clientX, y: e.clientY });
-                                  triggerHaptic('selection');
-                                  try {
-                                    api.put('/auth/profile', { accent_color: acc.id, profile_metadata: { accent_color: acc.id } }).catch(() => { });
-                                  } catch { }
-                                }}
-                                style={isSelected ? { boxShadow: `0 8px 20px -6px ${acc.glow}` } : undefined}
-                                className={`p-2.5 rounded-2xl border text-left cursor-pointer active:scale-95 transition-transform ${isSelected
-                                  ? 'border-brand-500 bg-brand-50/60 dark:bg-brand-950/40 ring-2 ring-brand-500/25'
-                                  : 'border-slate-200 dark:border-navy-800 bg-slate-50/60 dark:bg-navy-950/50 hover:border-slate-300 dark:hover:border-navy-700'
-                                  }`}
-                              >
-                                <div className="flex items-center justify-between mb-2">
-                                  <span
-                                    className="w-5 h-5 rounded-full shrink-0 ring-2 ring-white dark:ring-navy-900 shadow-sm"
-                                    style={{
-                                      backgroundColor: acc.hex,
-                                      boxShadow: `0 0 12px ${acc.glow}`,
-                                    }}
-                                  />
-                                  {isSelected ? (
-                                    <span className="w-4 h-4 rounded-full bg-brand-600 text-white flex items-center justify-center shadow-2xs">
-                                      <Check className="w-2.5 h-2.5 stroke-[3]" />
-                                    </span>
-                                  ) : (
-                                    <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                                      {acc.sub}
-                                    </span>
-                                  )}
-                                </div>
-                                <div className="text-xs font-bold text-slate-900 dark:text-white truncate">{acc.label}</div>
-                                <div className="text-[10px] font-mono text-slate-500 dark:text-slate-400 truncate">{acc.hex}</div>
-                              </button>
-                            );
-                          })}
-
-                          {/* Custom Accent Color Card */}
-                          <label
-                            className={`p-2.5 rounded-2xl border text-left cursor-pointer active:scale-95 transition-transform block ${accentColor === 'custom'
-                              ? 'border-brand-500 bg-brand-50/60 dark:bg-brand-950/40 ring-2 ring-brand-500/25'
-                              : 'border-dashed border-slate-300 dark:border-navy-700 bg-slate-50/60 dark:bg-navy-950/50 hover:border-brand-400'
-                              }`}
-                            title="Pick any custom accent color"
-                          >
-                            <div className="flex items-center justify-between mb-2">
-                              <span
-                                className="w-5 h-5 rounded-full shrink-0 ring-2 ring-white dark:ring-navy-900 shadow-sm"
-                                style={{
-                                  background: accentColor === 'custom'
-                                    ? customAccentHex
-                                    : 'conic-gradient(from 0deg, #ef4444, #f59e0b, #10b981, #3b82f6, #8b5cf6, #ef4444)',
-                                }}
-                              />
-                              <input
-                                type="color"
-                                value={customAccentHex}
-                                onChange={(e) => {
-                                  const val = e.target.value;
-                                  lastLocalAppearanceEditRef.current = Date.now();
-                                  setCustomAccentDraft(val);
-                                  setCustomAccentHex(val);
-                                  try {
-                                    api.put('/auth/profile', {
-                                      accent_color: 'custom',
-                                      profile_metadata: { accent_color: 'custom', accent_custom_color: val },
-                                    }).catch(() => { });
-                                  } catch { }
-                                }}
-                                className="sr-only"
-                                aria-label="Choose custom accent color"
-                              />
-                              {accentColor === 'custom' ? (
-                                <span className="w-4 h-4 rounded-full bg-brand-600 text-white flex items-center justify-center shadow-2xs">
-                                  <Check className="w-2.5 h-2.5 stroke-[3]" />
-                                </span>
-                              ) : (
-                                <span className="text-[9px] font-bold uppercase tracking-wider text-brand-500">Pick</span>
-                              )}
-                            </div>
-                            <div className="text-xs font-bold text-slate-900 dark:text-white truncate">Custom</div>
-                            <div className="text-[10px] font-mono text-slate-500 dark:text-slate-400 truncate uppercase">{customAccentHex}</div>
-                          </label>
-                        </div>
-                      </div>
-
-                      {/* Dashboard Hero Banner Color Theme Selector (4 Presets + 5th Custom Background & Text Color) */}
-                      <div className="pt-3 border-t border-slate-100 dark:border-navy-800/80 space-y-3">
-                        <div className="flex items-center justify-between gap-2 flex-wrap">
-                          <div className="flex items-center gap-2">
-                            <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                              Dashboard Hero Banner Color
-                            </span>
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-900 text-white dark:bg-white/10 dark:text-slate-200 border border-slate-700/40 dark:border-white/15">
-                              {heroTheme === 'custom'
-                                ? `Custom (${heroCustomColor.toUpperCase()})`
-                                : getHeroBannerPreset(heroTheme, heroCustomColor, heroCustomTextColor).label}
-                            </span>
-                          </div>
-                          {heroTheme !== 'obsidian' && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                lastLocalAppearanceEditRef.current = Date.now();
-                                setHeroTheme('obsidian');
-                                triggerHaptic('selection');
-                                try {
-                                  api.put('/auth/profile', { profile_metadata: { hero_theme: 'obsidian' } }).catch(() => { });
-                                } catch { }
-                              }}
-                              className="text-[11px] font-bold text-brand-600 dark:text-brand-400 hover:underline cursor-pointer active:scale-95"
-                            >
-                              Reset to Dark Default
-                            </button>
-                          )}
-                        </div>
-                        <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                          Choose from 4 curated presets (Dark Obsidian default) or pick Custom to set your own background &amp; text colors.
-                        </p>
-
-                        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
-                          {HERO_BANNER_THEMES.map((preset) => {
-                            const isSelected = heroTheme === preset.id;
-                            return (
-                              <button
-                                key={preset.id}
-                                type="button"
-                                onClick={() => {
-                                  lastLocalAppearanceEditRef.current = Date.now();
-                                  setHeroTheme(preset.id);
-                                  triggerHaptic('selection');
-                                  try {
-                                    api.put('/auth/profile', { profile_metadata: { hero_theme: preset.id } }).catch(() => { });
-                                  } catch { }
-                                }}
-                                className={`group p-2 rounded-2xl border text-left cursor-pointer active:scale-[0.97] transition-all select-none ${isSelected
-                                  ? 'border-brand-500 bg-brand-50/60 dark:bg-brand-950/35 ring-2 ring-brand-500/25 shadow-sm'
-                                  : 'border-slate-200/90 dark:border-navy-800 bg-slate-50/70 dark:bg-navy-950/50 hover:border-slate-300 dark:hover:border-navy-700'
-                                  }`}
-                              >
-                                <div
-                                  className="h-12 rounded-xl p-1.5 flex flex-col justify-between overflow-hidden mb-2 shadow-2xs"
-                                  style={{
-                                    background: preset.previewBg,
-                                    border: `1px solid ${preset.previewBorder}`,
-                                  }}
-                                >
-                                  <div className="flex items-center justify-between">
-                                    <span
-                                      className="w-4 h-1 rounded-full opacity-90"
-                                      style={{ backgroundColor: preset.isDark ? '#34d399' : '#059669' }}
-                                    />
-                                    {isSelected && (
-                                      <span className="w-3.5 h-3.5 rounded-full bg-brand-500 text-white flex items-center justify-center">
-                                        <Check className="w-2 h-2 stroke-[3]" />
-                                      </span>
-                                    )}
-                                  </div>
-                                  <div className="space-y-1">
-                                    <div
-                                      className="w-2/3 h-1.5 rounded-full"
-                                      style={{ backgroundColor: preset.isDark ? 'rgba(255,255,255,0.85)' : 'rgba(15,23,42,0.8)' }}
-                                    />
-                                    <div
-                                      className="w-full h-2 rounded-md"
-                                      style={{ backgroundColor: preset.accentHex }}
-                                    />
-                                  </div>
-                                </div>
-                                <div className="text-xs font-bold text-slate-900 dark:text-white truncate">{preset.label}</div>
-                                <div className="text-[10px] font-medium text-slate-500 dark:text-slate-400 truncate">{preset.sub}</div>
-                              </button>
-                            );
-                          })}
-
-                          {/* 5th Option: Custom Background & Text Color */}
-                          {(() => {
-                            const customCardPreset = getHeroBannerPreset('custom', customHeroDraft, customHeroTextDraft);
-                            const isCustomSelected = heroTheme === 'custom';
-                            return (
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  const bg = normalizeHex(customHeroDraft) || heroCustomColor;
-                                  const txt = normalizeHex(customHeroTextDraft) || heroCustomTextColor;
-                                  lastLocalAppearanceEditRef.current = Date.now();
-                                  setHeroCustomColor(bg);
-                                  setHeroCustomTextColor(txt);
-                                  triggerHaptic('selection');
-                                  try {
-                                    api.put('/auth/profile', {
-                                      profile_metadata: {
-                                        hero_theme: 'custom',
-                                        hero_custom_color: bg,
-                                        hero_custom_text: txt,
-                                      },
-                                    }).catch(() => { });
-                                  } catch { }
-                                }}
-                                className={`group p-2 rounded-2xl border text-left cursor-pointer active:scale-[0.97] transition-all select-none ${isCustomSelected
-                                  ? 'border-brand-500 bg-brand-50/60 dark:bg-brand-950/35 ring-2 ring-brand-500/25 shadow-sm'
-                                  : 'border-dashed border-slate-300 dark:border-navy-700 bg-slate-50/70 dark:bg-navy-950/50 hover:border-brand-400'
-                                  }`}
-                              >
-                                <div
-                                  className="h-12 rounded-xl p-1.5 flex flex-col justify-between overflow-hidden mb-2 shadow-2xs"
-                                  style={{
-                                    background: customCardPreset.previewBg,
-                                    border: `1px solid ${customCardPreset.previewBorder}`,
-                                  }}
-                                >
-                                  <div className="flex items-center justify-between">
-                                    <span
-                                      className="w-4 h-1 rounded-full opacity-90"
-                                      style={{ backgroundColor: normalizeHex(customHeroTextDraft) || '#ffffff' }}
-                                    />
-                                    {isCustomSelected ? (
-                                      <span className="w-3.5 h-3.5 rounded-full bg-brand-500 text-white flex items-center justify-center">
-                                        <Check className="w-2 h-2 stroke-[3]" />
-                                      </span>
-                                    ) : (
-                                      <Palette className="w-3 h-3 text-white/80" />
-                                    )}
-                                  </div>
-                                  <div className="space-y-1">
-                                    <div
-                                      className="w-2/3 h-1.5 rounded-full"
-                                      style={{ backgroundColor: normalizeHex(customHeroTextDraft) || '#ffffff' }}
-                                    />
-                                    <div
-                                      className="w-full h-2 rounded-md"
-                                      style={{ backgroundColor: 'rgba(255,255,255,0.28)' }}
-                                    />
-                                  </div>
-                                </div>
-                                <div className="text-xs font-bold text-slate-900 dark:text-white truncate">Custom</div>
-                                <div className="text-[10px] font-medium text-slate-500 dark:text-slate-400 truncate">Bg &amp; Text</div>
-                              </button>
-                            );
-                          })()}
-                        </div>
-
-                        {/* Custom Background + Text Color Studio (shown cleanly when Custom is active or toggled) */}
-                        {(() => {
-                          const customPreset = getHeroBannerPreset('custom', customHeroDraft, customHeroTextDraft);
-                          const isCustomActive = heroTheme === 'custom';
-
-                          const applyCustomColors = (bgInput: string, textInput: string) => {
-                            const normBg = normalizeHex(bgInput);
-                            const normTxt = normalizeHex(textInput);
-                            if (!normBg || !normTxt) return;
-                            lastLocalAppearanceEditRef.current = Date.now();
-                            setCustomHeroDraft(normBg);
-                            setCustomHeroTextDraft(normTxt);
-                            setHeroCustomColor(normBg);
-                            setHeroCustomTextColor(normTxt);
-                            triggerHaptic('selection');
-                            try {
-                              api.put('/auth/profile', {
-                                profile_metadata: {
-                                  hero_theme: 'custom',
-                                  hero_custom_color: normBg,
-                                  hero_custom_text: normTxt,
-                                },
-                              }).catch(() => { });
-                            } catch { }
-                          };
-
-                          const activeBg = normalizeHex(customHeroDraft) || heroCustomColor;
-                          const activeText = normalizeHex(customHeroTextDraft) || heroCustomTextColor;
-
-                          return (
-                            <div
-                              className={`rounded-2xl p-3.5 sm:p-4 border transition-all space-y-3.5 ${isCustomActive
-                                ? 'border-brand-500/70 bg-brand-50/40 dark:bg-brand-950/20 ring-1 ring-brand-500/20'
-                                : 'border-slate-200/90 dark:border-navy-800 bg-slate-50/70 dark:bg-navy-950/50'
-                                }`}
-                            >
-                              {/* Live Mini Banner Preview with User's Chosen Background & Text */}
-                              <div
-                                className="rounded-xl p-3 sm:p-3.5 border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
-                                style={customPreset.containerStyle}
-                              >
-                                <div className="min-w-0">
-                                  <div className="text-[10px] font-medium" style={customPreset.eyebrowStyle}>
-                                    Welcome back,
-                                  </div>
-                                  <div className="text-sm font-bold tracking-tight truncate" style={customPreset.titleStyle}>
-                                    Admin Preview
-                                  </div>
-                                  <div className="text-[10.5px] truncate" style={customPreset.descStyle}>
-                                    Live preview of your selected background &amp; text colors.
-                                  </div>
-                                </div>
-                                <div className="flex items-center gap-1.5 shrink-0">
-                                  <span
-                                    className="px-2.5 py-1 rounded-lg text-[10px] font-semibold"
-                                    style={customPreset.primaryBtnStyle}
-                                  >
-                                    Fetch Live Data
-                                  </span>
-                                  <span
-                                    className="px-2.5 py-1 rounded-lg text-[10px] font-semibold border"
-                                    style={customPreset.secondaryBtnStyle}
-                                  >
-                                    Import
-                                  </span>
-                                </div>
-                              </div>
-
-                              {/* Two-Column Controls: Background Color + Text Color */}
-                              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                                {/* Background Color Picker */}
-                                <div className="p-3 rounded-xl bg-white/80 dark:bg-navy-900/70 border border-slate-200/80 dark:border-white/[0.08] space-y-2.5">
-                                  <div className="flex items-center justify-between gap-2">
-                                    <div className="flex items-center gap-2.5 min-w-0">
-                                      <label
-                                        className="relative w-8 h-8 rounded-lg cursor-pointer shrink-0 border border-slate-300/80 dark:border-white/20 shadow-2xs overflow-hidden"
-                                        style={{ backgroundColor: activeBg }}
-                                        title="Pick custom background color"
-                                      >
-                                        <input
-                                          type="color"
-                                          value={activeBg}
-                                          onChange={(e) => applyCustomColors(e.target.value, activeText)}
-                                          className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                                          aria-label="Choose custom hero background color"
-                                        />
-                                      </label>
-                                      <div className="min-w-0">
-                                        <div className="text-xs font-bold text-slate-900 dark:text-white">Background Color</div>
-                                        <div className="text-[10px] text-slate-500 dark:text-slate-400">Card gradient base</div>
-                                      </div>
-                                    </div>
-                                    <input
-                                      type="text"
-                                      value={customHeroDraft}
-                                      onChange={(e) => {
-                                        const val = e.target.value;
-                                        setCustomHeroDraft(val);
-                                        if (normalizeHex(val)) {
-                                          applyCustomColors(val, activeText);
-                                        }
-                                      }}
-                                      placeholder="#132238"
-                                      maxLength={7}
-                                      aria-label="Custom hero background hex color"
-                                      className="w-24 h-8 px-2 rounded-lg bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 text-[11px] font-mono font-bold text-slate-900 dark:text-white uppercase focus:outline-none focus:ring-2 focus:ring-brand-500/40"
-                                    />
-                                  </div>
-                                  <div className="flex items-center gap-1.5 flex-wrap">
-                                    {['#0B192C', '#1A103D', '#072E28', '#310B1E', '#18181B', '#1E293B', '#EEF2FF'].map((bgHex) => (
-                                      <button
-                                        key={bgHex}
-                                        type="button"
-                                        onClick={() => applyCustomColors(bgHex, activeText)}
-                                        title={`Background ${bgHex}`}
-                                        style={{ backgroundColor: bgHex }}
-                                        className={`w-5 h-5 rounded-md border transition-transform cursor-pointer hover:scale-110 ${isCustomActive && activeBg.toLowerCase() === bgHex.toLowerCase()
-                                          ? 'ring-2 ring-brand-500 ring-offset-1 dark:ring-offset-navy-900 border-white'
-                                          : 'border-slate-300/60 dark:border-white/25'
-                                          }`}
-                                      />
-                                    ))}
-                                  </div>
-                                </div>
-
-                                {/* Text Color Picker */}
-                                <div className="p-3 rounded-xl bg-white/80 dark:bg-navy-900/70 border border-slate-200/80 dark:border-white/[0.08] space-y-2.5">
-                                  <div className="flex items-center justify-between gap-2">
-                                    <div className="flex items-center gap-2.5 min-w-0">
-                                      <label
-                                        className="relative w-8 h-8 rounded-lg cursor-pointer shrink-0 border border-slate-300/80 dark:border-white/20 shadow-2xs overflow-hidden"
-                                        style={{ backgroundColor: activeText }}
-                                        title="Pick custom text color"
-                                      >
-                                        <input
-                                          type="color"
-                                          value={activeText}
-                                          onChange={(e) => applyCustomColors(activeBg, e.target.value)}
-                                          className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                                          aria-label="Choose custom hero text color"
-                                        />
-                                      </label>
-                                      <div className="min-w-0">
-                                        <div className="text-xs font-bold text-slate-900 dark:text-white">Text Color</div>
-                                        <div className="text-[10px] text-slate-500 dark:text-slate-400">Heading &amp; labels</div>
-                                      </div>
-                                    </div>
-                                    <input
-                                      type="text"
-                                      value={customHeroTextDraft}
-                                      onChange={(e) => {
-                                        const val = e.target.value;
-                                        setCustomHeroTextDraft(val);
-                                        if (normalizeHex(val)) {
-                                          applyCustomColors(activeBg, val);
-                                        }
-                                      }}
-                                      placeholder="#FFFFFF"
-                                      maxLength={7}
-                                      aria-label="Custom hero text hex color"
-                                      className="w-24 h-8 px-2 rounded-lg bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 text-[11px] font-mono font-bold text-slate-900 dark:text-white uppercase focus:outline-none focus:ring-2 focus:ring-brand-500/40"
-                                    />
-                                  </div>
-                                  <div className="flex items-center gap-1.5 flex-wrap">
-                                    {['#FFFFFF', '#E2E8F0', '#FDE68A', '#A7F3D0', '#93C5FD', '#FDA4AF', '#0F172A'].map((txtHex) => (
-                                      <button
-                                        key={txtHex}
-                                        type="button"
-                                        onClick={() => applyCustomColors(activeBg, txtHex)}
-                                        title={`Text ${txtHex}`}
-                                        style={{ backgroundColor: txtHex }}
-                                        className={`w-5 h-5 rounded-md border transition-transform cursor-pointer hover:scale-110 ${isCustomActive && activeText.toLowerCase() === txtHex.toLowerCase()
-                                          ? 'ring-2 ring-brand-500 ring-offset-1 dark:ring-offset-navy-900 border-slate-900 dark:border-white'
-                                          : 'border-slate-300/80 dark:border-white/25'
-                                          }`}
-                                      />
-                                    ))}
-                                  </div>
-                                </div>
-                              </div>
-                            </div>
-                          );
-                        })()}
-                      </div>
-                    </div>
-
-                    {/* 2B. WhatsApp & Report Share Format (5 Presets) */}
-                    <div className="bg-white dark:bg-navy-900 rounded-2xl p-4 sm:p-6 border border-slate-200/90 dark:border-navy-800 shadow-xs space-y-4">
-                      <div className="flex items-center justify-between gap-3 flex-wrap border-b border-slate-100 dark:border-navy-800/80 pb-3">
-                        <div className="flex items-center gap-3 min-w-0">
-                          <div className="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-600 dark:bg-emerald-950/70 dark:text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-200/60 dark:border-emerald-800/60 shadow-2xs">
-                            <Share2 className="w-5 h-5" />
-                          </div>
-                          <div className="min-w-0">
-                            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                              WhatsApp Report Format (5 Types)
-                            </h3>
-                            <p className="text-xs text-slate-600 dark:text-slate-300">
-                              Select the default report message style used across all reports
-                            </p>
-                          </div>
-                        </div>
-                        <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">
-                          {(WHATSAPP_REPORT_PRESETS.find(p => p.id === whatsappReportPreset) || WHATSAPP_REPORT_PRESETS[0]).shortLabel}
-                        </span>
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-                        {WHATSAPP_REPORT_PRESETS.map(preset => {
-                          const isSelected = whatsappReportPreset === preset.id;
-                          const hasCustom = Boolean(customWhatsappTemplates[preset.id]?.trim());
-                          return (
-                            <button
-                              key={preset.id}
-                              type="button"
-                              onClick={() => {
-                                setWhatsappReportPreset(preset.id);
-                                setSavedWhatsAppShareFormat(preset.id);
-                                if (isEditingWhatsappTemplate) {
-                                  setWhatsappTemplateDraft(customWhatsappTemplates[preset.id] || preset.defaultTemplate);
-                                }
-                                triggerHaptic('selection');
-                                try {
-                                  api.put('/auth/profile', {
-                                    profile_metadata: { whatsapp_report_preset: preset.id }
-                                  }).catch(() => { });
-                                } catch { }
-                                notify.success(
-                                  'Report Format Updated',
-                                  `${preset.title} is now active for all shared reports.`,
-                                  { category: 'SHARE', duration: 2200 }
-                                );
-                              }}
-                              className={`p-3 rounded-xl border-2 text-left transition-all cursor-pointer active:scale-98 flex flex-col justify-between gap-1.5 ${isSelected
-                                ? 'border-emerald-500 bg-emerald-50/50 dark:bg-emerald-950/40 ring-2 ring-emerald-500/20 shadow-xs'
-                                : 'border-slate-200 dark:border-navy-800 bg-slate-50/50 dark:bg-navy-950/50 hover:border-emerald-300 dark:hover:border-emerald-700'
-                                }`}
-                            >
-                              <div className="flex items-center justify-between gap-2 w-full">
-                                <span className="text-xs font-black text-slate-900 dark:text-white leading-snug">
-                                  {preset.title}
-                                </span>
-                                <div className="flex items-center gap-1 shrink-0">
-                                  {hasCustom && (
-                                    <span className="text-[8.5px] font-black uppercase px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200 border border-amber-300/70 dark:border-amber-700">
-                                      EDITED
-                                    </span>
-                                  )}
-                                  {isSelected ? (
-                                    <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 stroke-[3]" />
-                                  ) : (
-                                    <span className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-navy-800 text-slate-600 dark:text-slate-400 shrink-0">
-                                      {preset.badge}
-                                    </span>
-                                  )}
-                                </div>
-                              </div>
-                              <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-snug">
-                                {preset.description}
-                              </p>
-                            </button>
-                          );
-                        })}
-                      </div>
-
-                      {/* Template Editor & Live Sample Preview of Selected Format */}
-                      {(() => {
-                        const activePreset = WHATSAPP_REPORT_PRESETS.find(p => p.id === whatsappReportPreset) || WHATSAPP_REPORT_PRESETS[0];
-                        const savedCustomForActive = customWhatsappTemplates[activePreset.id];
-                        const isCustomized = Boolean(savedCustomForActive && savedCustomForActive.trim());
-                        const previewText = buildPresetSamplePreview(
-                          activePreset,
-                          user,
-                          isEditingWhatsappTemplate ? whatsappTemplateDraft : savedCustomForActive
-                        );
-
-                        const handleInsertToken = (token: string) => {
-                          const el = whatsappTextareaRef.current;
-                          if (!el) {
-                            setWhatsappTemplateDraft(prev => prev + token);
-                            return;
-                          }
-                          const start = el.selectionStart ?? whatsappTemplateDraft.length;
-                          const end = el.selectionEnd ?? whatsappTemplateDraft.length;
-                          const updated = whatsappTemplateDraft.slice(0, start) + token + whatsappTemplateDraft.slice(end);
-                          setWhatsappTemplateDraft(updated);
-                          requestAnimationFrame(() => {
-                            el.focus();
-                            el.setSelectionRange(start + token.length, start + token.length);
-                          });
-                        };
-
-                        const handleSaveTemplate = async () => {
-                          setIsSavingWhatsappTemplate(true);
-                          const nextMap = saveCustomTemplateForFormat(activePreset.id, whatsappTemplateDraft);
-                          setCustomWhatsappTemplates(nextMap);
-                          try {
-                            await api.put('/auth/profile', {
-                              profile_metadata: {
-                                whatsapp_report_preset: activePreset.id,
-                                whatsapp_custom_templates: nextMap,
-                              }
-                            });
-                          } catch {
-                            // Local persistence still applies immediately
-                          } finally {
-                            setIsSavingWhatsappTemplate(false);
-                            setIsEditingWhatsappTemplate(false);
-                            triggerHaptic('selection');
-                            notify.success(
-                              'Custom Format Saved',
-                              `${activePreset.title} saved. All future shared reports in this mode will use your edited format.`,
-                              { category: 'SHARE', duration: 2800 }
-                            );
-                          }
-                        };
-
-                        const handleResetTemplate = async () => {
-                          const nextMap = resetCustomTemplateForFormat(activePreset.id);
-                          setCustomWhatsappTemplates(nextMap);
-                          setWhatsappTemplateDraft(activePreset.defaultTemplate);
-                          setIsEditingWhatsappTemplate(false);
-                          try {
-                            await api.put('/auth/profile', {
-                              profile_metadata: { whatsapp_custom_templates: nextMap }
-                            });
-                          } catch { }
-                          triggerHaptic('selection');
-                          notify.info('Default Format Restored', `${activePreset.title} reset to built-in template.`, { category: 'SHARE', duration: 2200 });
-                        };
-
-                        return (
-                          <div className="rounded-xl border border-slate-200 dark:border-navy-800 bg-slate-50 dark:bg-navy-950 p-3.5 space-y-3">
-                            <div className="flex items-center justify-between gap-2 flex-wrap border-b border-slate-200/80 dark:border-navy-800/80 pb-2">
-                              <div className="flex items-center gap-2 min-w-0">
-                                <span className="text-[10px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300">
-                                  {isEditingWhatsappTemplate ? `Editing: ${activePreset.title}` : 'Selected Format Preview'}
-                                </span>
-                                {isCustomized && (
-                                  <span className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200 border border-amber-300/70">
-                                    CUSTOM SAVED
-                                  </span>
-                                )}
-                              </div>
-
-                              <div className="flex items-center gap-1.5 flex-wrap">
-                                {!isEditingWhatsappTemplate ? (
-                                  <>
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        setWhatsappTemplateDraft(savedCustomForActive || activePreset.defaultTemplate);
-                                        setIsEditingWhatsappTemplate(true);
-                                      }}
-                                      className="px-2.5 py-1 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-[10.5px] font-bold inline-flex items-center gap-1 cursor-pointer active:scale-95 transition-all shadow-2xs"
-                                    >
-                                      <Edit3 className="w-3 h-3" />
-                                      <span>Edit Format</span>
-                                    </button>
-                                    {isCustomized && (
-                                      <button
-                                        type="button"
-                                        onClick={handleResetTemplate}
-                                        className="px-2 py-1 rounded-lg bg-white dark:bg-navy-900 border border-rose-200 dark:border-rose-800 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-[10px] font-bold text-rose-600 dark:text-rose-400 inline-flex items-center gap-1 cursor-pointer active:scale-95 transition-all"
-                                      >
-                                        <RotateCw className="w-3 h-3" />
-                                        <span>Reset</span>
-                                      </button>
-                                    )}
-                                    <button
-                                      type="button"
-                                      onClick={async () => {
-                                        await copyToClipboard(previewText);
-                                        triggerHaptic('selection');
-                                        notify.success('Sample Copied', `${activePreset.title} sample copied to clipboard.`, { category: 'SHARE', duration: 1800 });
-                                      }}
-                                      className="px-2 py-1 rounded-lg bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-700 hover:border-emerald-400 text-[10px] font-bold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 cursor-pointer active:scale-95 transition-all"
-                                    >
-                                      <Copy className="w-3 h-3" />
-                                      <span>Copy Sample</span>
-                                    </button>
-                                  </>
-                                ) : (
-                                  <>
-                                    <button
-                                      type="button"
-                                      disabled={isSavingWhatsappTemplate}
-                                      onClick={handleSaveTemplate}
-                                      className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-[10.5px] font-bold inline-flex items-center gap-1 cursor-pointer active:scale-95 transition-all shadow-2xs"
-                                    >
-                                      {isSavingWhatsappTemplate ? <Loader2 className="w-3 h-3 animate-spin" /> : <Save className="w-3 h-3" />}
-                                      <span>Save Format</span>
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={handleResetTemplate}
-                                      className="px-2 py-1 rounded-lg bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-700 hover:border-amber-400 text-[10px] font-bold text-amber-700 dark:text-amber-300 inline-flex items-center gap-1 cursor-pointer active:scale-95 transition-all"
-                                    >
-                                      <RotateCw className="w-3 h-3" />
-                                      <span>Reset Default</span>
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() => setIsEditingWhatsappTemplate(false)}
-                                      className="px-2 py-1 rounded-lg bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-700 text-[10px] font-bold text-slate-600 dark:text-slate-300 inline-flex items-center gap-1 cursor-pointer active:scale-95 transition-all"
-                                    >
-                                      <X className="w-3 h-3" />
-                                      <span>Cancel</span>
-                                    </button>
-                                  </>
-                                )}
-                              </div>
-                            </div>
-
-                            {isEditingWhatsappTemplate && (
-                              <div className="space-y-2.5">
-                                <div className="space-y-1">
-                                  <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 block">
-                                    Tap any field below to insert at cursor:
-                                  </span>
-                                  <div className="flex flex-wrap gap-1">
-                                    {TEMPLATE_VARIABLES.map(v => (
-                                      <button
-                                        key={v.token}
-                                        type="button"
-                                        onClick={() => handleInsertToken(v.token)}
-                                        className="px-2 py-0.5 rounded-md bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-700 hover:border-brand-400 text-[10px] font-mono font-bold text-brand-700 dark:text-brand-300 cursor-pointer active:scale-95 transition-all"
-                                        title={`Insert ${v.token}`}
-                                      >
-                                        + {v.label}
-                                      </button>
-                                    ))}
-                                  </div>
-                                </div>
-                                <textarea
-                                  ref={whatsappTextareaRef}
-                                  rows={12}
-                                  value={whatsappTemplateDraft}
-                                  onChange={e => setWhatsappTemplateDraft(e.target.value)}
-                                  className="w-full p-3 rounded-xl border-2 border-brand-300 dark:border-brand-700 bg-white dark:bg-navy-900 text-[11.5px] font-mono text-slate-900 dark:text-white outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 leading-relaxed"
-                                  placeholder="Customize your WhatsApp report format using {placeholders}..."
-                                />
-                                <div className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                                  Live Rendered Preview
-                                </div>
-                              </div>
-                            )}
-
-                            <pre className="text-[11px] font-mono text-slate-800 dark:text-slate-200 whitespace-pre-wrap break-words leading-relaxed max-h-72 overflow-y-auto pr-1">
-                              {previewText}
-                            </pre>
-                          </div>
-                        );
-                      })()}
-                    </div>
-
-                    {/* 3. Live Contest Updates & Automation */}
-                    <div className="bg-white dark:bg-navy-900 rounded-2xl p-4 sm:p-6 border border-slate-200/90 dark:border-navy-800 shadow-xs space-y-4">
-                      <div className="flex items-center justify-between gap-3 border-b border-slate-100 dark:border-navy-800/80 pb-3">
-                        <div className="flex items-center gap-3 min-w-0">
-                          <div className="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-600 dark:bg-emerald-950/70 dark:text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-200/60 dark:border-emerald-800/60 shadow-2xs">
-                            <Activity className="w-5 h-5" />
-                          </div>
-                          <div className="min-w-0">
-                            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                              Live Contest Updates
-                            </h3>
-                            <p className="text-xs text-slate-600 dark:text-slate-300">Settings for Sunday live contest tracking and report automation</p>
-                          </div>
-                        </div>
-                        <span className="px-2.5 py-1 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                          Active
-                        </span>
-                      </div>
-
-                      {/* Contest Live Sync Interval Cadence */}
-                      <div>
-                        <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-2">
-                          Live Sync Frequency
-                        </span>
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                          {[
-                            { sec: 15, label: 'Fast (15s)', desc: 'Best during active contest' },
-                            { sec: 30, label: 'Balanced (30s)', desc: 'Recommended default' },
-                            { sec: 60, label: 'Power Saver (60s)', desc: 'Low data usage' },
-                          ].map(cad => (
-                            <button
-                              key={cad.sec}
-                              type="button"
-                              onClick={() => {
-                                setLiveSyncInterval(cad.sec);
-                                try { localStorage.setItem('nec_live_sync_interval', String(cad.sec)); } catch { }
-                                triggerHaptic('selection');
-                              }}
-                              className={`p-3 rounded-xl border text-left transition-all cursor-pointer active:scale-95 ${liveSyncInterval === cad.sec
-                                ? 'border-brand-500 bg-brand-50/40 dark:bg-brand-950/40 ring-2 ring-brand-500/20'
-                                : 'border-slate-200 dark:border-navy-800 bg-slate-50/50 dark:bg-navy-950/50 hover:border-slate-300'
-                                }`}
-                            >
-                              <div className="text-xs font-bold text-slate-900 dark:text-white">{cad.label}</div>
-                              <div className="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5">{cad.desc}</div>
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-
-                      {/* Automation Toggles */}
-                      <div className="pt-2 space-y-2.5 border-t border-slate-100 dark:border-navy-800/80">
-                        <div className="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50/80 dark:bg-navy-950/60 border border-slate-200/80 dark:border-navy-800">
-                          <div className="min-w-0 pr-3">
-                            <div className="text-xs font-bold text-slate-900 dark:text-white">Auto-verify contest solvers</div>
-                            <div className="text-[11px] text-slate-600 dark:text-slate-300">Verifies finish timestamps directly against LeetCode contest rankings</div>
-                          </div>
-                          <div
-                            role="switch"
-                            aria-checked={autoVerifyContest}
-                            onClick={() => {
-                              const next = !autoVerifyContest;
-                              setAutoVerifyContest(next);
-                              try {
-                                localStorage.setItem('nec_auto_verify_contest', String(next));
-                                if (next) {
-                                  notify.success('Auto-Verification Enabled', 'Contest solver timings will be verified against LeetCode.');
-                                } else {
-                                  notify.info('Auto-Verification Paused', 'Manual verification mode enabled.');
-                                }
-                              } catch { }
-                              triggerHaptic('selection');
-                            }}
-                            className={`w-12 h-7 rounded-full p-1 transition-colors duration-200 ease-in-out shrink-0 cursor-pointer ${autoVerifyContest ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-navy-700'
-                              }`}
-                          >
-                            <div
-                              className={`w-5 h-5 rounded-full bg-white shadow-md transform transition-transform duration-200 ease-in-out ${autoVerifyContest ? 'translate-x-5' : 'translate-x-0'
-                                }`}
-                            />
-                          </div>
-                        </div>
-
-                        <div className="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50/80 dark:bg-navy-950/60 border border-slate-200/80 dark:border-navy-800">
-                          <div className="min-w-0 pr-3">
-                            <div className="text-xs font-bold text-slate-900 dark:text-white">Auto-generate Sunday 10:00 AM reports</div>
-                            <div className="text-[11px] text-slate-600 dark:text-slate-300">Prepares all department Excel and PDF performance reports right after contest closing</div>
-                          </div>
-                          <div
-                            role="switch"
-                            aria-checked={autoSundayReports}
-                            onClick={() => {
-                              const next = !autoSundayReports;
-                              setAutoSundayReports(next);
-                              try {
-                                localStorage.setItem('nec_auto_sunday_reports', String(next));
-                                if (next) {
-                                  notify.success('Sunday Reports Enabled', 'All department reports will be prepared every Sunday morning.');
-                                } else {
-                                  notify.info('Sunday Reports Disabled', 'Automatic report generation disabled.');
-                                }
-                              } catch { }
-                              triggerHaptic('selection');
-                            }}
-                            className={`w-12 h-7 rounded-full p-1 transition-colors duration-200 ease-in-out shrink-0 cursor-pointer ${autoSundayReports ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-navy-700'
-                              }`}
-                          >
-                            <div
-                              className={`w-5 h-5 rounded-full bg-white shadow-md transform transition-transform duration-200 ease-in-out ${autoSundayReports ? 'translate-x-5' : 'translate-x-0'
-                                }`}
-                            />
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* 4. Display & Privacy Mode */}
-                    <div className="bg-white dark:bg-navy-900 rounded-2xl p-4 sm:p-6 border border-slate-200/90 dark:border-navy-800 shadow-xs space-y-4">
-                      <div className="flex items-center justify-between gap-3 border-b border-slate-100 dark:border-navy-800/80 pb-3">
-                        <div className="flex items-center gap-3 min-w-0">
-                          <div className="w-10 h-10 rounded-2xl bg-sky-50 text-sky-600 dark:bg-sky-950/70 dark:text-sky-400 flex items-center justify-center shrink-0 border border-sky-200/60 dark:border-sky-800/60 shadow-2xs">
-                            <ShieldCheck className="w-5 h-5" />
-                          </div>
-                          <div className="min-w-0">
-                            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                              Display &amp; Privacy
-                            </h3>
-                            <p className="text-xs text-slate-600 dark:text-slate-300">Classroom smartboard safeguards and mobile haptic feedback</p>
-                          </div>
-                        </div>
-                        {presentationShield && (
-                          <span className="px-2.5 py-1 rounded-full text-[10px] font-semibold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
-                            Shield Active
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="space-y-2.5">
-                        {/* Classroom / Auditorium Mode */}
-                        <div className="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50/80 dark:bg-navy-950/60 border border-slate-200/80 dark:border-navy-800">
-                          <div className="min-w-0 pr-3">
-                            <div className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                              <EyeOff className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400" />
-                              Auditorium &amp; Projector Mode
-                            </div>
-                            <div className="text-[11px] text-slate-600 dark:text-slate-300">Hides student phone numbers and emails when presenting on projectors or shared screens</div>
-                          </div>
-                          <div
-                            role="switch"
-                            aria-checked={presentationShield}
-                            onClick={() => {
-                              const next = !presentationShield;
-                              setPresentationShield(next);
-                              try {
-                                localStorage.setItem('nec_presentation_shield', String(next));
-                                if (typeof document !== 'undefined') {
-                                  if (next) {
-                                    document.body.classList.add('presentation-shield-active');
-                                    document.documentElement.setAttribute('data-presentation-shield', 'true');
-                                    notify.success('Projector Shield Active', 'Student contact details are blurred for screen sharing.');
-                                  } else {
-                                    document.body.classList.remove('presentation-shield-active');
-                                    document.documentElement.removeAttribute('data-presentation-shield');
-                                    notify.info('Projector Shield Disabled', 'Contact details are visible again.');
-                                  }
-                                }
-                              } catch { }
-                              triggerHaptic('selection');
-                            }}
-                            className={`w-12 h-7 rounded-full p-1 transition-colors duration-200 ease-in-out shrink-0 cursor-pointer ${presentationShield ? 'bg-brand-600' : 'bg-slate-300 dark:bg-navy-700'
-                              }`}
-                          >
-                            <div
-                              className={`w-5 h-5 rounded-full bg-white shadow-md transform transition-transform duration-200 ease-in-out ${presentationShield ? 'translate-x-5' : 'translate-x-0'
-                                }`}
-                            />
-                          </div>
-                        </div>
-
-                        {/* Tactile Haptics */}
-                        <div
-                          onClick={() => {
-                            const next = !hapticEnabled;
-                            setHapticEnabled(next);
-                            try { localStorage.setItem('nec_haptics_enabled', String(next)); } catch { }
-                            triggerHaptic('selection');
-                          }}
-                          className="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50/80 dark:bg-navy-950/60 border border-slate-200/80 dark:border-navy-800 hover:bg-slate-100/60 dark:hover:bg-navy-900/60 transition-colors cursor-pointer select-none"
-                        >
-                          <div className="min-w-0 pr-3">
-                            <div className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                              <Smartphone className="w-3.5 h-3.5 text-indigo-500" />
-                              Touch Haptics (Mobile &amp; Tablet)
-                            </div>
-                            <div className="text-[11px] text-slate-600 dark:text-slate-300">Provides subtle vibration feedback when tapping buttons and toggles</div>
-                          </div>
-                          <div
-                            role="switch"
-                            aria-checked={hapticEnabled}
-                            className={`w-12 h-7 rounded-full p-1 transition-colors duration-200 ease-in-out shrink-0 ${hapticEnabled ? 'bg-indigo-600' : 'bg-slate-300 dark:bg-navy-700'
-                              }`}
-                          >
-                            <div
-                              className={`w-5 h-5 rounded-full bg-white shadow-md transform transition-transform duration-200 ease-in-out ${hapticEnabled ? 'translate-x-5' : 'translate-x-0'
-                                }`}
-                            />
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* 5. Checklist & Quick Notes */}
-                    {(() => {
-                      const completedCount = plannerTasks.filter(t => t.completed).length;
-                      const pendingCount = plannerTasks.length - completedCount;
-                      const totalCount = plannerTasks.length;
-                      const pct = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
-                      const filteredTasks = plannerTasks.filter(t => {
-                        if (taskFilter === 'pending') return !t.completed;
-                        if (taskFilter === 'done') return t.completed;
-                        return true;
-                      });
-                      const noteLines = facultyNotes.trim() ? facultyNotes.trim().split(/\r?\n/).length : 0;
-                      const noteChars = facultyNotes.length;
-
-                      return (
-                        <div className="bg-white dark:bg-navy-900 rounded-2xl p-4 sm:p-6 border border-slate-200/90 dark:border-navy-800 shadow-xs space-y-4">
-                          {/* Card Header */}
-                          <div className="flex items-start sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-navy-800/80 pb-3.5 flex-wrap">
-                            <div className="flex items-center gap-3 min-w-0">
-                              <div className="w-10 h-10 rounded-2xl bg-violet-50 text-violet-600 dark:bg-violet-950/70 dark:text-violet-400 flex items-center justify-center shrink-0 border border-violet-200/60 dark:border-violet-800/60 shadow-2xs">
-                                <CheckSquare className="w-5 h-5" />
-                              </div>
-                              <div className="min-w-0">
-                                <h3 className="text-sm font-bold text-slate-900 dark:text-white font-display">
-                                  Checklist &amp; Notes
-                                </h3>
-                                <p className="text-xs text-slate-600 dark:text-slate-300">
-                                  Organize your weekly action items and personal reminders
-                                </p>
-                              </div>
-                            </div>
-
-                            {/* Clean Progress Summary Pill */}
-                            <div className="flex items-center gap-2.5 bg-slate-50 dark:bg-navy-950/70 px-3 py-1.5 rounded-full border border-slate-200/80 dark:border-navy-800">
-                              <div className="w-16 sm:w-20 bg-slate-200/80 dark:bg-navy-800 rounded-full h-1.5 overflow-hidden">
-                                <div
-                                  className="bg-gradient-to-r from-brand-500 to-emerald-500 h-full rounded-full transition-all duration-300"
-                                  style={{ width: `${pct}%` }}
-                                />
-                              </div>
-                              <span className="text-[11px] font-bold text-slate-700 dark:text-slate-200 whitespace-nowrap tabular-nums">
-                                {completedCount}/{totalCount} Done
-                              </span>
-                            </div>
-                          </div>
-
-                          {/* Clean Segmented Mode Switcher: Checklist vs Quick Notes */}
-                          <div className="grid grid-cols-2 p-1 rounded-2xl bg-slate-100 dark:bg-navy-950 border border-slate-200/80 dark:border-navy-800 gap-1">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setChecklistNotesTab('checklist');
-                                triggerHaptic('selection');
-                              }}
-                              className={`py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer ${checklistNotesTab === 'checklist'
-                                ? 'bg-white dark:bg-navy-800 text-slate-900 dark:text-white shadow-sm'
-                                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                                }`}
-                            >
-                              <CheckSquare className={`w-3.5 h-3.5 ${checklistNotesTab === 'checklist' ? 'text-brand-600 dark:text-brand-400' : ''}`} />
-                              <span>Checklist</span>
-                              <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums ${pendingCount > 0
-                                ? 'bg-brand-500/12 text-brand-700 dark:text-brand-300'
-                                : 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300'
-                                }`}>
-                                {pendingCount > 0 ? `${pendingCount} left` : 'All done'}
-                              </span>
-                            </button>
-
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setChecklistNotesTab('notes');
-                                triggerHaptic('selection');
-                              }}
-                              className={`py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer ${checklistNotesTab === 'notes'
-                                ? 'bg-white dark:bg-navy-800 text-slate-900 dark:text-white shadow-sm'
-                                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                                }`}
-                            >
-                              <FileText className={`w-3.5 h-3.5 ${checklistNotesTab === 'notes' ? 'text-violet-600 dark:text-violet-400' : ''}`} />
-                              <span>Quick Notes</span>
-                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 tabular-nums">
-                                <span className={`w-1.5 h-1.5 rounded-full ${notesSaveStatus === 'saving' ? 'bg-amber-500 animate-pulse' : 'bg-emerald-500'}`} />
-                                {notesSaveStatus === 'saving' ? 'Saving' : `${noteLines || 0}L`}
-                              </span>
-                            </button>
-                          </div>
-
-                          {/* =================================================== */}
-                          {/* VIEW 1: CLEAN INTERACTIVE CHECKLIST                 */}
-                          {/* =================================================== */}
-                          {checklistNotesTab === 'checklist' && (
-                            <div className="space-y-3.5">
-                              {/* Task Composer Bar */}
-                              <div className="p-2 rounded-2xl border border-slate-200 dark:border-navy-700 bg-slate-50/80 dark:bg-navy-950/70 focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-500/15 transition-all space-y-2 sm:space-y-0 sm:flex sm:items-center sm:gap-2">
-                                <input
-                                  type="text"
-                                  value={newPlannerInput}
-                                  onChange={e => setNewPlannerInput(e.target.value)}
-                                  onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleAddTask(); } }}
-                                  placeholder="Add a task and press Enter..."
-                                  className="w-full sm:flex-1 px-2.5 py-1.5 bg-transparent text-xs sm:text-[13px] font-semibold text-slate-900 dark:text-white outline-none placeholder:text-slate-500"
-                                />
-
-                                <div className="flex items-center justify-between sm:justify-end gap-2 pt-1.5 sm:pt-0 border-t sm:border-t-0 border-slate-200/70 dark:border-navy-800">
-                                  {/* Compact Priority Dots */}
-                                  <div className="flex items-center gap-1 bg-white dark:bg-navy-900 px-2 py-1 rounded-xl border border-slate-200/80 dark:border-navy-800" title="Task priority">
-                                    {[
-                                      { id: 'urgent' as const, label: 'Urgent', dot: 'bg-rose-500' },
-                                      { id: 'high' as const, label: 'Priority', dot: 'bg-amber-500' },
-                                      { id: 'normal' as const, label: 'Normal', dot: 'bg-brand-500' },
-                                    ].map(p => (
-                                      <button
-                                        key={p.id}
-                                        type="button"
-                                        onClick={() => setNewTaskPriority(p.id)}
-                                        className={`px-1.5 py-0.5 rounded-lg text-[10px] font-bold flex items-center gap-1 transition-all cursor-pointer ${newTaskPriority === p.id
-                                          ? 'bg-slate-100 dark:bg-navy-800 text-slate-900 dark:text-white'
-                                          : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
-                                          }`}
-                                      >
-                                        <span className={`w-2 h-2 rounded-full ${p.dot}`} />
-                                        <span className="hidden xs:inline">{p.label}</span>
-                                      </button>
-                                    ))}
-                                  </div>
-
-                                  <button
-                                    type="button"
-                                    onClick={() => handleAddTask()}
-                                    disabled={!newPlannerInput.trim()}
-                                    className="px-3.5 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-45 disabled:pointer-events-none text-white font-bold text-xs flex items-center gap-1.5 cursor-pointer active:scale-95 transition-all shadow-xs shrink-0"
-                                  >
-                                    <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-                                    <span>Add</span>
-                                  </button>
-                                </div>
-                              </div>
-
-                              {/* Slim Filter & Actions Bar */}
-                              <div className="flex items-center justify-between gap-2 flex-wrap">
-                                <div className="inline-flex items-center gap-1 bg-slate-100/80 dark:bg-navy-950/70 p-1 rounded-xl border border-slate-200/70 dark:border-navy-800">
-                                  {([
-                                    { id: 'all', label: `All (${totalCount})` },
-                                    { id: 'pending', label: `To Do (${pendingCount})` },
-                                    { id: 'done', label: `Done (${completedCount})` },
-                                  ] as const).map(f => (
-                                    <button
-                                      key={f.id}
-                                      type="button"
-                                      onClick={() => setTaskFilter(f.id)}
-                                      className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${taskFilter === f.id
-                                        ? 'bg-white dark:bg-navy-800 text-slate-900 dark:text-white shadow-2xs'
-                                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                                        }`}
-                                    >
-                                      {f.label}
-                                    </button>
-                                  ))}
-                                </div>
-
-                                <div className="flex items-center gap-1.5">
-                                  <button
-                                    type="button"
-                                    onClick={() => setShowTaskTemplates(prev => !prev)}
-                                    className={`px-2.5 py-1 rounded-xl text-[11px] font-bold border inline-flex items-center gap-1 cursor-pointer active:scale-95 transition-all ${showTaskTemplates
-                                      ? 'bg-brand-50 dark:bg-brand-950/50 text-brand-700 dark:text-brand-300 border-brand-300 dark:border-brand-700'
-                                      : 'bg-slate-50 dark:bg-navy-950 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-navy-800 hover:border-slate-300'
-                                      }`}
-                                  >
-                                    <Sparkles className="w-3 h-3" />
-                                    <span>Templates</span>
-                                  </button>
-                                  {completedCount > 0 && (
-                                    <button
-                                      type="button"
-                                      onClick={handleClearCompletedTasks}
-                                      className="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-rose-50/70 dark:bg-rose-950/30 text-rose-600 dark:text-rose-400 border border-rose-200/70 dark:border-rose-900/50 hover:bg-rose-100/70 dark:hover:bg-rose-950/50 cursor-pointer active:scale-95 transition-all"
-                                    >
-                                      Clear Done
-                                    </button>
-                                  )}
-                                </div>
-                              </div>
-
-                              {/* Optional Collapsible Suggestions Tray (hidden by default so view stays super clean) */}
-                              {showTaskTemplates && (
-                                <div className="p-3 rounded-2xl bg-slate-50/90 dark:bg-navy-950/60 border border-slate-200/80 dark:border-navy-800 space-y-2">
-                                  <div className="text-[11px] font-bold text-slate-600 dark:text-slate-300">
-                                    Tap to add a quick preset task:
-                                  </div>
-                                  <div className="flex flex-wrap gap-1.5">
-                                    {[
-                                      { label: '+ Contest Solvers Roster Sync', text: 'Sync Weekly Contest solvers roster & verify timings', priority: 'urgent' as const },
-                                      { label: '+ Export Department Reports', text: 'Export weekly department PDF & Word performance reports', priority: 'high' as const },
-                                      { label: '+ Follow Up Inactive Students', text: 'Follow up with students who have not solved this week', priority: 'normal' as const },
-                                    ].map(tpl => (
-                                      <button
-                                        key={tpl.label}
-                                        type="button"
-                                        onClick={() => {
-                                          handleAddTask(tpl.text, tpl.priority);
-                                          setShowTaskTemplates(false);
-                                        }}
-                                        className="px-3 py-1.5 rounded-xl text-[11px] font-bold bg-white dark:bg-navy-900 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-navy-700 hover:border-brand-400 hover:text-brand-700 dark:hover:text-brand-300 cursor-pointer active:scale-95 transition-all shadow-2xs"
-                                      >
-                                        {tpl.label}
-                                      </button>
-                                    ))}
-                                  </div>
-                                </div>
-                              )}
-
-                              {/* Clean Task List */}
-                              <div className="space-y-2">
-                                {filteredTasks.length > 0 ? (
-                                  filteredTasks.map((task) => {
-                                    const isEditing = editingTaskId === task.id;
-                                    const priorityMeta =
-                                      task.priority === 'urgent'
-                                        ? { dot: 'bg-rose-500', pill: 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300', label: 'Urgent' }
-                                        : task.priority === 'high'
-                                          ? { dot: 'bg-amber-500', pill: 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300', label: 'Priority' }
-                                          : { dot: 'bg-brand-500', pill: '', label: '' };
-
-                                    return (
-                                      <div
-                                        key={task.id}
-                                        className={`group p-3 rounded-xl border flex items-start sm:items-center justify-between gap-3 transition-all ${task.completed
-                                          ? 'bg-slate-50/90 dark:bg-navy-950/45 border-slate-200/70 dark:border-navy-800/60'
-                                          : 'bg-white dark:bg-navy-950 border-slate-200 dark:border-navy-800 shadow-2xs hover:border-brand-400/60 dark:hover:border-brand-600/60'
-                                          }`}
-                                      >
-                                        {isEditing ? (
-                                          <div className="flex items-center gap-2 flex-1 min-w-0">
-                                            <input
-                                              type="text"
-                                              value={editingTaskText}
-                                              onChange={e => setEditingTaskText(e.target.value)}
-                                              onKeyDown={e => {
-                                                if (e.key === 'Enter') { e.preventDefault(); handleSaveEditTask(); }
-                                                if (e.key === 'Escape') { setEditingTaskId(null); setEditingTaskText(''); }
-                                              }}
-                                              autoFocus
-                                              className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg border border-brand-400 dark:border-brand-600 bg-white dark:bg-navy-900 text-xs font-semibold text-slate-900 dark:text-white outline-none"
-                                            />
-                                            <button
-                                              type="button"
-                                              onClick={handleSaveEditTask}
-                                              className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold cursor-pointer shrink-0"
-                                            >
-                                              Save
-                                            </button>
-                                            <button
-                                              type="button"
-                                              onClick={() => { setEditingTaskId(null); setEditingTaskText(''); }}
-                                              className="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 dark:hover:text-white cursor-pointer shrink-0"
-                                              title="Cancel"
-                                            >
-                                              <X className="w-3.5 h-3.5" />
-                                            </button>
-                                          </div>
-                                        ) : (
-                                          <>
-                                            <button
-                                              type="button"
-                                              onClick={() => handleToggleTask(task.id)}
-                                              className="flex items-start sm:items-center gap-3 min-w-0 flex-1 text-left cursor-pointer"
-                                            >
-                                              <span className={`w-5 h-5 rounded-lg flex items-center justify-center shrink-0 transition-colors border mt-0.5 sm:mt-0 ${task.completed
-                                                ? 'bg-emerald-500 border-emerald-500 text-white shadow-2xs'
-                                                : 'border-slate-300 dark:border-navy-700 bg-white dark:bg-navy-900 group-hover:border-brand-500'
-                                                }`}>
-                                                {task.completed && <Check className="w-3.5 h-3.5 stroke-[3]" />}
-                                              </span>
-                                              <span className={`text-xs sm:text-[13px] font-semibold leading-snug break-words whitespace-normal ${task.completed
-                                                ? 'line-through text-slate-500 dark:text-slate-400'
-                                                : 'text-slate-800 dark:text-slate-100'
-                                                }`}>
-                                                {task.text}
-                                              </span>
-                                            </button>
-
-                                            <div className="flex items-center gap-1.5 shrink-0">
-                                              {!task.completed && priorityMeta.label && (
-                                                <span className={`hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${priorityMeta.pill}`}>
-                                                  <span className={`w-1.5 h-1.5 rounded-full ${priorityMeta.dot}`} />
-                                                  {priorityMeta.label}
-                                                </span>
-                                              )}
-                                              {!task.completed && !priorityMeta.label && (
-                                                <span className={`w-2 h-2 rounded-full ${priorityMeta.dot} mr-1 hidden sm:inline-block`} />
-                                              )}
-                                              <button
-                                                type="button"
-                                                onClick={() => handleStartEditTask(task)}
-                                                className="p-1.5 rounded-lg text-slate-500 hover:text-brand-600 hover:bg-brand-50 dark:hover:bg-brand-950/40 transition-colors cursor-pointer"
-                                                title="Edit task"
-                                              >
-                                                <Edit3 className="w-3.5 h-3.5" />
-                                              </button>
-                                              <button
-                                                type="button"
-                                                onClick={() => handleDeleteTask(task.id)}
-                                                className="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
-                                                title="Delete task"
-                                              >
-                                                <Trash2 className="w-3.5 h-3.5" />
-                                              </button>
-                                            </div>
-                                          </>
-                                        )}
-                                      </div>
-                                    );
-                                  })
-                                ) : (
-                                  <div className="py-7 px-4 text-center rounded-2xl border border-dashed border-slate-200 dark:border-navy-800 bg-slate-50/50 dark:bg-navy-950/30 space-y-2">
-                                    <CheckCircle className="w-6 h-6 mx-auto text-emerald-500" />
-                                    <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
-                                      {taskFilter === 'pending'
-                                        ? 'All tasks completed! Great job.'
-                                        : taskFilter === 'done'
-                                          ? 'No completed tasks yet.'
-                                          : 'Your checklist is empty. Add a task above!'}
-                                    </p>
-                                    {totalCount === 0 && (
-                                      <button
-                                        type="button"
-                                        onClick={handleRestoreDefaultTasks}
-                                        className="px-3 py-1.5 rounded-xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-700 text-[11px] font-bold text-brand-600 dark:text-brand-400 hover:border-brand-400 cursor-pointer"
-                                      >
-                                        Load Starter Checklist
-                                      </button>
-                                    )}
-                                  </div>
-                                )}
-                              </div>
-                            </div>
-                          )}
-
-                          {/* =================================================== */}
-                          {/* VIEW 2: CLEAN QUICK NOTES PAD                       */}
-                          {/* =================================================== */}
-                          {checklistNotesTab === 'notes' && (
-                            <div className="space-y-3">
-                              {/* Dedicated Non-Overlapping Toolbar */}
-                              <div className="flex items-center justify-between gap-2 flex-wrap px-1">
-                                <div className="flex items-center gap-2 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
-                                  <span className="inline-flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400 font-bold">
-                                    <span className={`w-2 h-2 rounded-full ${notesSaveStatus === 'saving' ? 'bg-amber-500 animate-pulse' : 'bg-emerald-500'}`} />
-                                    {notesSaveStatus === 'saving' ? 'Saving...' : 'Saved locally'}
-                                  </span>
-                                  <span className="text-slate-400">•</span>
-                                  <span className="tabular-nums">{noteLines} lines · {noteChars} chars</span>
-                                </div>
-
-                                <div className="flex items-center gap-1.5">
-                                  <button
-                                    type="button"
-                                    onClick={() => handleInsertNoteTemplate(`• [${new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })}] `)}
-                                    className="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-slate-50 dark:bg-navy-950 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-navy-800 hover:border-brand-400 flex items-center gap-1 cursor-pointer active:scale-95 transition-all"
-                                  >
-                                    <Plus className="w-3 h-3" />
-                                    <span>Date Bullet</span>
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={handleCopyNotes}
-                                    className="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-slate-50 dark:bg-navy-950 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-navy-800 hover:border-brand-400 flex items-center gap-1 cursor-pointer active:scale-95 transition-all"
-                                  >
-                                    {notesCopied ? <CheckCheck className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
-                                    <span>{notesCopied ? 'Copied' : 'Copy'}</span>
-                                  </button>
-                                  {facultyNotes && (
-                                    <button
-                                      type="button"
-                                      onClick={handleClearNotes}
-                                      className="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-rose-50/70 dark:bg-rose-950/30 text-rose-600 dark:text-rose-400 border border-rose-200/70 dark:border-rose-900/50 hover:bg-rose-100/70 flex items-center gap-1 cursor-pointer active:scale-95 transition-all"
-                                    >
-                                      <Trash2 className="w-3 h-3" />
-                                      <span>Clear</span>
-                                    </button>
-                                  )}
-                                </div>
-                              </div>
-
-                              {/* Spacious Readable Notes Surface */}
-                              <textarea
-                                rows={6}
-                                value={facultyNotes}
-                                onChange={e => handleFacultyNotesChange(e.target.value)}
-                                placeholder="Write meeting reminders, student follow-ups, or contest observations here..."
-                                className="w-full p-4 rounded-2xl border border-slate-200 dark:border-navy-700 bg-slate-50/80 dark:bg-navy-950/70 text-[13px] leading-relaxed font-medium text-slate-900 dark:text-slate-100 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15 resize-y placeholder:text-slate-500"
-                              />
-
-                              {/* Clean Quick Note Snippets */}
-                              <div className="flex flex-wrap items-center gap-1.5">
-                                <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 mr-1">
-                                  Quick add:
-                                </span>
-                                {[
-                                  '• Weekly Contest review: ',
-                                  '• Mentee follow-up: ',
-                                  '• Lab preparation: ',
-                                ].map(snippet => (
-                                  <button
-                                    key={snippet}
-                                    type="button"
-                                    onClick={() => handleInsertNoteTemplate(snippet)}
-                                    className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-navy-950 dark:hover:bg-navy-800 text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-navy-800 cursor-pointer active:scale-95 transition-all"
-                                  >
-                                    {snippet.replace('• ', '+ ').replace(': ', '')}
-                                  </button>
-                                ))}
-                              </div>
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })()}
-                  </div>
+                    }
+                  >
+                    <AppPreferencesTab
+                      user={user}
+                      lastLocalAppearanceEditRef={lastLocalAppearanceEditRef}
+                      lastLocalTimezoneEditRef={lastLocalTimezoneEditRef}
+                      onTimezoneSynced={(saved) => {
+                        setUserTimeZonePref(saved);
+                        setClientInfo((prev: any) => ({
+                          ...prev,
+                          timezone: resolveEffectiveTimeZone(saved),
+                          timeStr: formatTimeInUserTimeZone(
+                            new Date(),
+                            { hour: '2-digit', minute: '2-digit', second: '2-digit' },
+                            'en-US',
+                            false,
+                            saved
+                          ),
+                        }));
+                      }}
+                    />
+                  </React.Suspense>
                 )}
-
                 {/* TAB 4: DIGITAL IDENTITY CARD — Authentic Institutional PVC Badge */}
                 {/* ========================================================================= */}
                 {effectiveTab === 'id_card' && (
@@ -8551,9 +6653,8 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                         {(idCardSide === 'front' || idCardSide === 'both') && (
                           <div className={`w-full max-w-[340px] sm:max-w-md rounded-3xl bg-gradient-to-br ${currentCardTheme.bg} p-4 sm:p-6 text-white shadow-2xl border-2 ${currentCardTheme.border} relative overflow-hidden space-y-3.5 sm:space-y-5 animate-fade-in`}>
 
-                            {/* Holographic Watermark Glow */}
-                            <div className="absolute top-0 right-0 w-64 h-64 bg-amber-400/10 rounded-full blur-3xl pointer-events-none" />
-                            <div className="absolute -bottom-10 -left-10 w-64 h-64 bg-indigo-500/15 rounded-full blur-3xl pointer-events-none" />
+                            {/* Lightweight Radial Glow */}
+                            <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(circle_at_100%_0%,rgba(251,191,36,0.12),transparent_45%),radial-gradient(circle_at_0%_100%,rgba(99,102,241,0.14),transparent_45%)]" />
 
                             {/* Official Institution Header with Real College Logo & 25 Years Silver Jubilee Logo */}
                             <div className="flex items-center justify-between border-b border-white/20 pb-3 relative z-10 gap-2">
@@ -8741,8 +6842,8 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                         {(idCardSide === 'back' || idCardSide === 'both') && (
                           <div className={`w-full max-w-[340px] sm:max-w-md rounded-3xl bg-gradient-to-br ${currentCardTheme.bg} p-4 sm:p-6 text-white shadow-2xl border-2 ${currentCardTheme.border} relative overflow-hidden space-y-3.5 sm:space-y-4 animate-fade-in`}>
 
-                            {/* Holographic Watermark glow */}
-                            <div className="absolute top-0 left-0 w-64 h-64 bg-indigo-500/15 rounded-full blur-3xl pointer-events-none" />
+                            {/* Lightweight Radial Glow */}
+                            <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(circle_at_0%_0%,rgba(99,102,241,0.14),transparent_45%)]" />
 
                             {/* Magnetic Stripe across top */}
                             <div className="-mx-6 -mt-6 h-9 bg-slate-950 border-b border-white/20 relative flex items-center px-4">
@@ -9691,49 +7792,6 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
         </GlobalModalBackdrop>
       )}
 
-      {/* Centered Clear Scratchpad Notes Confirmation Modal */}
-      {showClearNotesConfirm && (
-        <GlobalModalBackdrop
-          isOpen={showClearNotesConfirm}
-          onClose={() => setShowClearNotesConfirm(false)}
-          className="flex items-center justify-center p-4 z-[9999]"
-        >
-          <div className="relative w-full max-w-sm bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-2xl space-y-5 text-center animate-in fade-in zoom-in-95 duration-200">
-            {/* Trash / Red Alert Icon */}
-            <div className="w-14 h-14 mx-auto rounded-2xl bg-rose-100 dark:bg-rose-950/80 border border-rose-300 dark:border-rose-800 flex items-center justify-center text-rose-600 dark:text-rose-400 shadow-sm">
-              <Trash2 className="w-7 h-7" />
-            </div>
-
-            <div className="space-y-1.5">
-              <h3 className="text-base font-black text-slate-900 dark:text-white">
-                Clear Scratchpad Notes?
-              </h3>
-              <p className="text-xs font-medium text-slate-600 dark:text-slate-400 leading-relaxed">
-                Are you sure you want to delete all notes from your private faculty scratchpad? This action cannot be undone.
-              </p>
-            </div>
-
-            <div className="flex items-center justify-center gap-3 pt-2">
-              <button
-                type="button"
-                onClick={() => setShowClearNotesConfirm(false)}
-                className="flex-1 py-2.5 px-4 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold transition-colors cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirmClearNotes}
-                className="flex-1 py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-black shadow-md shadow-rose-600/20 transition-all cursor-pointer flex items-center justify-center gap-1.5 active:scale-95"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-                <span>Clear Notes</span>
-              </button>
-            </div>
-          </div>
-        </GlobalModalBackdrop>
-      )}
-
       {/* ========================================================================= */}
       {/* HIGH-RESOLUTION IN-APP PVC ID BADGE MODAL (Mobile APK & Web Responsive) */}
       {/* ========================================================================= */}
@@ -10146,7 +8204,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
       {/* MODAL: LOGOUT CONFIRMATION (Apple iOS Alert / Cupertino Style) */}
       {showLogoutConfirmModal && (
         <GlobalModalBackdrop isOpen={showLogoutConfirmModal} onClose={() => setShowLogoutConfirmModal(false)} className="flex items-center justify-center p-4">
-          <div className="relative max-w-[340px] w-full bg-white/85 dark:bg-[#1c1c1e]/85 backdrop-blur-2xl backdrop-saturate-180 rounded-[28px] p-6 border border-black/[0.08] dark:border-white/[0.12] shadow-[0_20px_50px_rgba(0,0,0,0.18)] dark:shadow-[0_25px_65px_rgba(0,0,0,0.6)] space-y-4 animate-scale-up text-slate-900 dark:text-slate-100 text-center select-none">
+          <div className="relative max-w-[340px] w-full bg-white/95 dark:bg-[#1c1c1e]/95 backdrop-blur-md rounded-[28px] p-6 border border-black/[0.08] dark:border-white/[0.12] shadow-[0_20px_50px_rgba(0,0,0,0.18)] dark:shadow-[0_25px_65px_rgba(0,0,0,0.6)] space-y-4 animate-scale-up text-slate-900 dark:text-slate-100 text-center select-none">
             <div className="w-14 h-14 rounded-full bg-rose-500/10 dark:bg-rose-500/20 text-rose-500 dark:text-rose-400 flex items-center justify-center mx-auto ring-8 ring-rose-500/[0.05] dark:ring-rose-400/[0.08] shadow-inner transition-transform">
               <LogOut className="w-6 h-6 ml-0.5" strokeWidth={2.2} />
             </div>

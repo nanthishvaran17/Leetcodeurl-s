@@ -155,7 +155,7 @@ export const AIControlCenterPage: React.FC<{ onNavigateTab?: (tab: string) => vo
             </div>
 
             <h1 className="text-2xl sm:text-3xl md:text-4xl font-black tracking-tight">
-              Institutional <span className="bg-clip-text text-transparent bg-gradient-to-r from-brand-400 via-teal-300 to-indigo-300">AI Control Center</span>
+              Institutional <span className="text-slate-300 font-bold">AI Control Center</span>
             </h1>
 
             <p className="text-xs sm:text-sm text-slate-300 font-bold tracking-wide">

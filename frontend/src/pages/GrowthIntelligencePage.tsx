@@ -372,23 +372,19 @@ export const GrowthIntelligencePage: React.FC = () => {
     <div className="space-y-8 py-2 pb-32 sm:pb-20 animate-slideUp">
 
       {/* Executive Header Banner */}
-      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-r from-navy-950 via-slate-900 to-indigo-950 text-white p-3.5 sm:p-7 md:p-8 shadow-2xl border border-brand-500/30 backdrop-blur-xl transition-all duration-300">
-        <div className="absolute inset-0 rounded-3xl overflow-hidden pointer-events-none">
-          <div className="absolute top-0 right-0 -mt-10 -mr-10 w-96 h-96 bg-brand-500/10 rounded-full blur-3xl"></div>
-          <div className="absolute bottom-0 left-1/3 -mb-10 w-80 h-80 bg-amber-500/10 rounded-full blur-3xl"></div>
-        </div>
+      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-[#111622] text-white p-3.5 sm:p-7 md:p-8 shadow-sm border border-white/[0.08] transition-all duration-300">
 
         <div className="relative z-10 space-y-6">
           {/* Header Title Section */}
           <div className="flex items-start sm:items-center gap-3.5 sm:gap-4">
-            <div className="p-2.5 sm:p-3 rounded-2xl bg-amber-500/20 text-amber-300 border border-amber-500/30 shrink-0 shadow-lg shadow-amber-500/10 mt-0.5 sm:mt-0">
-              <BarChart2 className="w-7 h-7 sm:w-8 sm:h-8 stroke-[2.2]" />
+            <div className="p-2.5 sm:p-3 rounded-2xl bg-white/[0.06] text-slate-200 border border-white/[0.1] shrink-0 mt-0.5 sm:mt-0">
+              <BarChart2 className="w-7 h-7 sm:w-8 sm:h-8 stroke-[2]" />
             </div>
             <div>
               <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-white flex flex-wrap items-center gap-x-2.5 leading-tight">
                 <span className="whitespace-nowrap">Growth Intelligence</span>
-                <span className="text-amber-300 font-extrabold">&amp;</span>
-                <span className="bg-clip-text text-transparent bg-gradient-to-r from-amber-300 via-yellow-200 to-amber-400 whitespace-nowrap">
+                <span className="text-slate-400 font-bold">&amp;</span>
+                <span className="text-slate-300 font-bold whitespace-nowrap">
                   Time Machine
                 </span>
               </h1>
@@ -488,65 +484,56 @@ export const GrowthIntelligencePage: React.FC = () => {
         </div>
       )}
 
-      {/* College Aggregate Delta Metrics KPI Grid — Luxury 2026 Bento Grid */}
+      {/* College Aggregate Delta Metrics KPI Grid */}
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
-        
-        {/* 1. Total Solved Growth */}
-        <div className="relative overflow-hidden p-4 sm:p-5 rounded-2xl sm:rounded-3xl bg-gradient-to-br from-white via-slate-50/50 to-white dark:from-[#0a1120] dark:via-[#0c162c] dark:to-[#0a1120] border border-emerald-500/30 dark:border-emerald-500/25 shadow-xl shadow-emerald-500/5 space-y-2 backdrop-blur-xl transition-all hover:scale-[1.01]">
-          <div className="flex items-center justify-between text-[11px] font-black uppercase tracking-wider gap-2">
-            <span className="text-emerald-700 dark:text-emerald-300 truncate">Total Solved Growth</span>
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-500/20 to-teal-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-500/30 shadow-xs">
-              <BarChart2 className="w-4 h-4 stroke-[2.2]" />
+        {[
+          {
+            key: 'total',
+            label: 'Total Solved Growth',
+            value: collegeDelta?.delta_total ?? 0,
+            desc: 'Problems solved in selected period',
+            valueClass: 'text-slate-900 dark:text-white',
+            icon: <BarChart2 className="w-4 h-4 text-slate-400 dark:text-slate-500 shrink-0" />,
+          },
+          {
+            key: 'easy',
+            label: 'Easy Solved',
+            value: collegeDelta?.easy_solved ?? 0,
+            desc: 'Foundation skill building',
+            valueClass: 'text-emerald-600 dark:text-emerald-400',
+            icon: <CheckCircle2 className="w-4 h-4 text-emerald-500/80 shrink-0" />,
+          },
+          {
+            key: 'medium',
+            label: 'Medium Solved',
+            value: collegeDelta?.medium_solved ?? 0,
+            desc: 'Interview readiness problems',
+            valueClass: 'text-amber-600 dark:text-amber-400',
+            icon: <Layers className="w-4 h-4 text-amber-500/80 shrink-0" />,
+          },
+          {
+            key: 'hard',
+            label: 'Hard Solved',
+            value: collegeDelta?.hard_solved ?? 0,
+            desc: 'Advanced DSA mastery',
+            valueClass: 'text-rose-600 dark:text-rose-400',
+            icon: <Target className="w-4 h-4 text-rose-500/80 shrink-0" />,
+          },
+        ].map((card) => (
+          <div
+            key={card.key}
+            className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#111622] border border-slate-200/90 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.16] shadow-xs space-y-2 transition-all"
+          >
+            <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider gap-2">
+              <span className="text-slate-500 dark:text-slate-400 truncate">{card.label}</span>
+              {card.icon}
             </div>
-          </div>
-          <div className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-slate-900 dark:text-white font-mono">
-            {collegeDelta?.delta_total ?? 0}
-          </div>
-          <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400 leading-snug">Problems solved in selected period</p>
-        </div>
-
-        {/* 2. Easy Solved */}
-        <div className="relative overflow-hidden p-4 sm:p-5 rounded-2xl sm:rounded-3xl bg-gradient-to-br from-white via-slate-50/50 to-white dark:from-[#0a1120] dark:via-[#0c162c] dark:to-[#0a1120] border border-emerald-500/25 dark:border-emerald-500/20 shadow-xl shadow-emerald-500/5 space-y-2 backdrop-blur-xl transition-all hover:scale-[1.01]">
-          <div className="flex items-center justify-between text-[11px] font-black uppercase tracking-wider gap-2">
-            <span className="text-emerald-700 dark:text-emerald-300 truncate">Easy Solved</span>
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-500/20 to-teal-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-500/30 shadow-xs">
-              <CheckCircle2 className="w-4 h-4 stroke-[2.2]" />
+            <div className={`text-2xl sm:text-3xl lg:text-4xl font-display font-bold tracking-tight tabular-nums ${card.valueClass}`}>
+              {card.value}
             </div>
+            <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400 leading-snug">{card.desc}</p>
           </div>
-          <div className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-emerald-600 dark:text-emerald-400 font-mono">
-            {collegeDelta?.easy_solved ?? 0}
-          </div>
-          <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400 leading-snug">Foundation skill building</p>
-        </div>
-
-        {/* 3. Medium Solved */}
-        <div className="relative overflow-hidden p-4 sm:p-5 rounded-2xl sm:rounded-3xl bg-gradient-to-br from-white via-slate-50/50 to-white dark:from-[#0a1120] dark:via-[#1c1508] dark:to-[#0a1120] border border-amber-500/25 dark:border-amber-500/20 shadow-xl shadow-amber-500/5 space-y-2 backdrop-blur-xl transition-all hover:scale-[1.01]">
-          <div className="flex items-center justify-between text-[11px] font-black uppercase tracking-wider gap-2">
-            <span className="text-amber-700 dark:text-amber-300 truncate">Medium Solved</span>
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-amber-500/20 to-yellow-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 border border-amber-500/30 shadow-xs">
-              <Layers className="w-4 h-4 stroke-[2.2]" />
-            </div>
-          </div>
-          <div className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-amber-600 dark:text-amber-400 font-mono">
-            {collegeDelta?.medium_solved ?? 0}
-          </div>
-          <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400 leading-snug">Interview readiness problems</p>
-        </div>
-
-        {/* 4. Hard Solved */}
-        <div className="relative overflow-hidden p-4 sm:p-5 rounded-2xl sm:rounded-3xl bg-gradient-to-br from-white via-slate-50/50 to-white dark:from-[#0a1120] dark:via-[#1f0e13] dark:to-[#0a1120] border border-rose-500/25 dark:border-rose-500/20 shadow-xl shadow-rose-500/5 space-y-2 backdrop-blur-xl transition-all hover:scale-[1.01]">
-          <div className="flex items-center justify-between text-[11px] font-black uppercase tracking-wider gap-2">
-            <span className="text-rose-700 dark:text-rose-300 truncate">Hard Solved</span>
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-rose-500/20 to-red-500/20 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0 border border-rose-500/30 shadow-xs">
-              <Target className="w-4 h-4 stroke-[2.2]" />
-            </div>
-          </div>
-          <div className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-rose-600 dark:text-rose-400 font-mono">
-            {collegeDelta?.hard_solved ?? 0}
-          </div>
-          <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400 leading-snug">Advanced DSA mastery</p>
-        </div>
-
+        ))}
       </div>
 
       {/* Main Section: Top Improvers Leaderboard */}
@@ -1086,31 +1073,31 @@ export const GrowthIntelligencePage: React.FC = () => {
 
                                 {/* Growth Breakdown Grid */}
                                 <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs">
-                                  <div className="p-3.5 rounded-2xl bg-white dark:bg-navy-950 border border-slate-200 dark:border-navy-800 shadow-sm">
-                                    <span className="text-[10px] font-black uppercase text-slate-600 dark:text-slate-300">Total Solved</span>
-                                    <div className="text-lg font-black text-slate-900 dark:text-white mt-0.5">{imp.total_solved}</div>
+                                  <div className="p-3.5 rounded-2xl bg-white dark:bg-[#111622] border border-slate-200/90 dark:border-white/[0.08] shadow-xs">
+                                    <span className="text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400">Total Solved</span>
+                                    <div className="text-lg font-bold text-slate-900 dark:text-white mt-0.5 tabular-nums">{imp.total_solved}</div>
                                   </div>
-                                  <div className="p-3.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/40 shadow-sm">
-                                    <span className="text-[10px] font-extrabold uppercase text-emerald-600 dark:text-emerald-400">Easy Solved</span>
-                                    <div className="text-lg font-black text-emerald-900 dark:text-emerald-100 mt-0.5">
-                                      {imp.easy_solved} <span className="text-xs font-bold text-emerald-600">(+{imp.delta_easy})</span>
+                                  <div className="p-3.5 rounded-2xl bg-white dark:bg-[#111622] border border-slate-200/90 dark:border-white/[0.08] shadow-xs">
+                                    <span className="text-[10px] font-bold uppercase text-emerald-600 dark:text-emerald-400">Easy Solved</span>
+                                    <div className="text-lg font-bold text-slate-900 dark:text-white mt-0.5 tabular-nums">
+                                      {imp.easy_solved} <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">(+{imp.delta_easy})</span>
                                     </div>
                                   </div>
-                                  <div className="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/40 shadow-sm">
-                                    <span className="text-[10px] font-extrabold uppercase text-amber-600 dark:text-amber-400">Medium Solved</span>
-                                    <div className="text-lg font-black text-amber-900 dark:text-amber-100 mt-0.5">
-                                      {imp.medium_solved} <span className="text-xs font-bold text-amber-600">(+{imp.delta_medium})</span>
+                                  <div className="p-3.5 rounded-2xl bg-white dark:bg-[#111622] border border-slate-200/90 dark:border-white/[0.08] shadow-xs">
+                                    <span className="text-[10px] font-bold uppercase text-amber-600 dark:text-amber-400">Medium Solved</span>
+                                    <div className="text-lg font-bold text-slate-900 dark:text-white mt-0.5 tabular-nums">
+                                      {imp.medium_solved} <span className="text-xs font-semibold text-amber-600 dark:text-amber-400">(+{imp.delta_medium})</span>
                                     </div>
                                   </div>
-                                  <div className="p-3.5 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/40 shadow-sm">
-                                    <span className="text-[10px] font-extrabold uppercase text-rose-600 dark:text-rose-400">Hard Solved</span>
-                                    <div className="text-lg font-black text-rose-900 dark:text-rose-100 mt-0.5">
-                                      {imp.hard_solved} <span className="text-xs font-bold text-rose-600">(+{imp.delta_hard})</span>
+                                  <div className="p-3.5 rounded-2xl bg-white dark:bg-[#111622] border border-slate-200/90 dark:border-white/[0.08] shadow-xs">
+                                    <span className="text-[10px] font-bold uppercase text-rose-600 dark:text-rose-400">Hard Solved</span>
+                                    <div className="text-lg font-bold text-slate-900 dark:text-white mt-0.5 tabular-nums">
+                                      {imp.hard_solved} <span className="text-xs font-semibold text-rose-600 dark:text-rose-400">(+{imp.delta_hard})</span>
                                     </div>
                                   </div>
-                                  <div className="p-3.5 rounded-2xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-900/40 shadow-sm col-span-2 sm:col-span-1">
-                                    <span className="text-[10px] font-extrabold uppercase text-indigo-600 dark:text-indigo-400">Period Delta</span>
-                                    <div className="text-lg font-black text-indigo-900 dark:text-indigo-100 mt-0.5">+{imp.delta_solved}</div>
+                                  <div className="p-3.5 rounded-2xl bg-white dark:bg-[#111622] border border-slate-200/90 dark:border-white/[0.08] shadow-xs col-span-2 sm:col-span-1">
+                                    <span className="text-[10px] font-bold uppercase text-indigo-600 dark:text-indigo-400">Period Delta</span>
+                                    <div className="text-lg font-bold text-slate-900 dark:text-white mt-0.5 tabular-nums">+{imp.delta_solved}</div>
                                   </div>
                                 </div>
 

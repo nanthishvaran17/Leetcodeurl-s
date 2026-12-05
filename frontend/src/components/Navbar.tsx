@@ -81,7 +81,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   return (
     <>
       <header
-        className="sticky top-0 z-40 bg-white/90 dark:bg-[#070A14]/90 backdrop-blur-xl border-b border-slate-200/90 dark:border-white/[0.08] transition-all shadow-subtle dark:shadow-[0_4px_30px_rgba(0,0,0,0.6),inset_0_-1px_0_rgba(255,255,255,0.05)] pt-safe-top"
+        className="sticky top-0 z-40 bg-white/90 dark:bg-[#090B0F]/90 backdrop-blur-xl border-b border-slate-200/90 dark:border-white/[0.07] transition-all shadow-subtle dark:shadow-[0_4px_24px_rgba(0,0,0,0.55),inset_0_-1px_0_rgba(255,255,255,0.04)] pt-safe-top"
         style={{ paddingTop: 'max(env(safe-area-inset-top, 0px), 0px)' }}
       >
         <div className="w-full max-w-full mx-auto px-3.5 sm:px-6 lg:px-8">
@@ -213,8 +213,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                       <div className="text-xs font-extrabold text-slate-900 dark:text-white truncate max-w-[120px]">
                         {user.full_name || user.displayName || user.name || user.username}
                       </div>
-                      <div className="text-[10px] text-brand-600 dark:text-brand-400 font-bold uppercase tracking-wider">
-                        {user.role || 'User'}
+                      <div className="text-[10px] text-brand-600 dark:text-brand-400 font-bold uppercase tracking-wider truncate max-w-[120px] whitespace-nowrap">
+                        {(user.role || 'User').replace(/_/g, ' ')}
                       </div>
                     </div>
                   </button>

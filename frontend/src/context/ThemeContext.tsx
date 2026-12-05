@@ -342,14 +342,14 @@ interface ThemeContextType {
   theme: Theme;
   themeMode: ThemeMode;
   toggleTheme: (origin?: ThemeTransitionOrigin) => void;
-  setTheme: (theme: Theme, origin?: ThemeTransitionOrigin) => void;
-  setSystemTheme: (origin?: ThemeTransitionOrigin) => void;
+  setTheme: (theme: Theme, origin?: ThemeTransitionOrigin, skipTransition?: boolean) => void;
+  setSystemTheme: (origin?: ThemeTransitionOrigin, skipTransition?: boolean) => void;
   accentColor: string;
-  setAccentColor: (color: string, origin?: ThemeTransitionOrigin) => void;
+  setAccentColor: (color: string, origin?: ThemeTransitionOrigin, skipTransition?: boolean) => void;
   customAccentHex: string;
   setCustomAccentHex: (hex: string, origin?: ThemeTransitionOrigin, skipTransition?: boolean) => void;
   heroTheme: HeroBannerTheme;
-  setHeroTheme: (heroTheme: HeroBannerTheme, origin?: ThemeTransitionOrigin) => void;
+  setHeroTheme: (heroTheme: HeroBannerTheme, origin?: ThemeTransitionOrigin, skipTransition?: boolean) => void;
   heroCustomColor: string;
   setHeroCustomColor: (hex: string, origin?: ThemeTransitionOrigin, skipTransition?: boolean) => void;
   heroCustomTextColor: string;
@@ -446,35 +446,36 @@ const ACCENT_PALETTES: Record<string, Record<string, string>> = {
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 function getInitialThemeMode(): ThemeMode {
-  if (typeof window === 'undefined') return 'system';
+  if (typeof window === 'undefined') return 'dark';
   try {
-    const saved = localStorage.getItem('theme') as Theme;
-    const userSet = localStorage.getItem('theme_user_set');
-    if (userSet && (saved === 'dark' || saved === 'light')) {
+    const explicitMode = localStorage.getItem('nec_theme_mode');
+    if (explicitMode === 'dark' || explicitMode === 'light' || explicitMode === 'system') {
+      return explicitMode;
+    }
+    const saved = localStorage.getItem('theme') as Theme | null;
+    if (saved === 'dark' || saved === 'light') {
       return saved;
     }
     return 'system';
   } catch (_) {
-    return 'system';
+    return 'dark';
   }
 }
 
 function getInitialTheme(): Theme {
   if (typeof window === 'undefined') return 'dark';
   try {
-    const saved = localStorage.getItem('theme') as Theme;
-    const userSet = localStorage.getItem('theme_user_set');
-    if (userSet && (saved === 'dark' || saved === 'light')) {
-      return saved;
+    const mode = getInitialThemeMode();
+    if (mode === 'dark' || mode === 'light') {
+      return mode;
     }
-    // If not manually locked by user, check device system dark mode preference
     if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
       return 'dark';
     }
     if (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) {
       return 'light';
     }
-    return saved === 'light' ? 'light' : 'dark';
+    return 'dark';
   } catch (_) {
     return 'dark';
   }
@@ -542,8 +543,6 @@ function withInstantPaint(fn: () => void) {
   const root = window.document.documentElement;
   root.classList.add('theme-switching');
   fn();
-  // Force synchronous style recalculation while transitions are paused, then re-enable next frame
-  void root.offsetHeight;
   if (themeSwitchTimer !== null) {
     window.cancelAnimationFrame(themeSwitchTimer);
   }
@@ -575,6 +574,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }, []);
 
   const lastWaveTsRef = useRef<number>(0);
+  const inFlightViewTransitionRef = useRef<boolean>(false);
 
   const spawnRadialColorWave = (
     pt: { x: number; y: number },
@@ -582,12 +582,13 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     rippleHex?: string
   ) => {
     if (typeof window === 'undefined' || !rippleHex) return;
+    if (window.innerWidth < 1024) return;
     const prefersReducedMotion =
       window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (prefersReducedMotion) return;
 
     const now = Date.now();
-    if (now - lastWaveTsRef.current < 160) return;
+    if (now - lastWaveTsRef.current < 240) return;
     lastWaveTsRef.current = now;
 
     const { r, g, b } = hexToRgb(rippleHex);
@@ -618,7 +619,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         { transform: 'translate(-50%, -50%) scale(1.06)', opacity: 0 },
       ],
       {
-        duration: 560,
+        duration: 420,
         easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
         fill: 'forwards',
       }
@@ -628,7 +629,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       if (wave.parentNode) wave.parentNode.removeChild(wave);
     };
     anim.onfinish = cleanup;
-    window.setTimeout(cleanup, 650);
+    window.setTimeout(cleanup, 500);
   };
 
   const runRadialThemeTransition = (
@@ -636,7 +637,8 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     commitStateFn: () => void,
     origin?: ThemeTransitionOrigin,
     rippleHex?: string,
-    skipTransition?: boolean
+    skipTransition?: boolean,
+    useViewTransition: boolean = false
   ) => {
     if (typeof window === 'undefined') {
       commitStateFn();
@@ -645,19 +647,21 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
     const prefersReducedMotion =
       window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const pt = resolveOrigin(origin, lastPointerRef.current);
-    const endRadius = Math.hypot(
-      Math.max(pt.x, window.innerWidth - pt.x),
-      Math.max(pt.y, window.innerHeight - pt.y)
-    );
+    const isMobileViewport = window.innerWidth < 1024;
 
-    if (skipTransition || prefersReducedMotion) {
+    if (skipTransition || !origin || prefersReducedMotion || isMobileViewport || !useViewTransition || inFlightViewTransitionRef.current) {
       withInstantPaint(() => {
         applyDomFn();
         commitStateFn();
       });
       return;
     }
+
+    const pt = resolveOrigin(origin, lastPointerRef.current);
+    const endRadius = Math.hypot(
+      Math.max(pt.x, window.innerWidth - pt.x),
+      Math.max(pt.y, window.innerHeight - pt.y)
+    );
 
     if (rippleHex) {
       spawnRadialColorWave(pt, endRadius, rippleHex);
@@ -674,6 +678,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
     const root = window.document.documentElement;
     root.classList.add('theme-switching');
+    inFlightViewTransitionRef.current = true;
 
     try {
       const transition = startVT.call(document, () => {
@@ -693,7 +698,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
               ],
             },
             {
-              duration: 480,
+              duration: 380,
               easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
               pseudoElement: '::view-transition-new(root)',
             }
@@ -704,9 +709,11 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       transition.finished
         .catch(() => {})
         .finally(() => {
+          inFlightViewTransitionRef.current = false;
           root.classList.remove('theme-switching');
         });
     } catch (_) {
+      inFlightViewTransitionRef.current = false;
       withInstantPaint(() => {
         applyDomFn();
         commitStateFn();
@@ -773,20 +780,19 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   }, [theme, accentColor, customAccentHex]);
 
-  // Listen to mobile system dark mode preference changes in real-time
+  const themeModeRef = useRef<ThemeMode>(themeMode);
+  themeModeRef.current = themeMode;
+
+  // Listen to mobile system dark mode preference changes ONLY when user explicitly chose 'system' mode
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return;
     const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
 
     const handleSystemThemeChange = (e: MediaQueryListEvent) => {
-      // Automatically adapt to phone system settings if user hasn't locked theme
-      const isUserLocked = localStorage.getItem('theme_user_set');
-      if (!isUserLocked) {
-        const nextTheme: Theme = e.matches ? 'dark' : 'light';
-        withInstantPaint(() => applyThemeToDOM(nextTheme));
-        setThemeMode('system');
-        setTheme(nextTheme);
-      }
+      if (themeModeRef.current !== 'system') return;
+      const nextTheme: Theme = e.matches ? 'dark' : 'light';
+      withInstantPaint(() => applyThemeToDOM(nextTheme));
+      setTheme(nextTheme);
     };
 
     if (mediaQuery.addEventListener) {
@@ -798,58 +804,101 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   }, []);
 
+  const markLocalAppearanceUpdated = () => {
+    try {
+      localStorage.setItem('nec_appearance_updated_at', String(Date.now()));
+    } catch (_) {}
+  };
+
   const toggleTheme = (origin?: ThemeTransitionOrigin) => {
     const next: Theme = theme === 'dark' ? 'light' : 'dark';
+    try {
+      localStorage.setItem('theme', next);
+      localStorage.setItem('nec_theme_mode', next);
+      localStorage.setItem('theme_user_set', 'true');
+    } catch (_) {}
+    markLocalAppearanceUpdated();
     runRadialThemeTransition(
       () => applyThemeToDOM(next),
       () => {
         setThemeMode(next);
         setTheme(next);
       },
-      origin
+      origin,
+      undefined,
+      false,
+      true
     );
-    try {
-      localStorage.setItem('theme', next);
-      localStorage.setItem('theme_user_set', 'true');
-    } catch (_) {}
   };
 
-  const handleSetTheme = (newTheme: Theme, origin?: ThemeTransitionOrigin) => {
+  const handleSetTheme = (newTheme: Theme, origin?: ThemeTransitionOrigin, skipTransition?: boolean) => {
+    try {
+      localStorage.setItem('theme', newTheme);
+      localStorage.setItem('nec_theme_mode', newTheme);
+      localStorage.setItem('theme_user_set', 'true');
+    } catch (_) {}
+    if (!skipTransition) {
+      markLocalAppearanceUpdated();
+    }
+    if (themeMode === newTheme && theme === newTheme) {
+      applyThemeToDOM(newTheme);
+      return;
+    }
     runRadialThemeTransition(
       () => applyThemeToDOM(newTheme),
       () => {
         setThemeMode(newTheme);
         setTheme(newTheme);
       },
-      origin
+      origin,
+      undefined,
+      skipTransition,
+      true
     );
-    try {
-      localStorage.setItem('theme', newTheme);
-      localStorage.setItem('theme_user_set', 'true');
-    } catch (_) {}
   };
 
-  const handleSetSystemTheme = (origin?: ThemeTransitionOrigin) => {
-    try {
-      localStorage.removeItem('theme_user_set');
-    } catch (_) {}
+  const handleSetSystemTheme = (origin?: ThemeTransitionOrigin, skipTransition?: boolean) => {
     const isDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
     const sysTheme: Theme = isDark ? 'dark' : 'light';
+    try {
+      localStorage.setItem('nec_theme_mode', 'system');
+      localStorage.setItem('theme_user_set', 'true');
+      localStorage.setItem('theme', sysTheme);
+    } catch (_) {}
+    if (!skipTransition) {
+      markLocalAppearanceUpdated();
+    }
+    if (themeMode === 'system' && theme === sysTheme) {
+      applyThemeToDOM(sysTheme);
+      return;
+    }
     runRadialThemeTransition(
       () => applyThemeToDOM(sysTheme),
       () => {
         setThemeMode('system');
         setTheme(sysTheme);
       },
-      origin
+      origin,
+      undefined,
+      skipTransition,
+      true
     );
-    try {
-      localStorage.setItem('theme', sysTheme);
-    } catch (_) {}
   };
 
-  const handleSetAccentColor = (color: string, origin?: ThemeTransitionOrigin) => {
+  const handleSetAccentColor = (color: string, origin?: ThemeTransitionOrigin, skipTransition?: boolean) => {
     const safeColor = color === 'custom' ? 'custom' : (ACCENT_PALETTES[color] ? color : 'indigo');
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.setItem('nec_accent_color', safeColor);
+      } catch (_) {}
+    }
+    if (!skipTransition) {
+      markLocalAppearanceUpdated();
+    }
+    if (accentColor === safeColor) {
+      applyAccentToDOM(safeColor);
+      return;
+    }
     const rippleHex =
       safeColor === 'custom'
         ? customAccentHex
@@ -860,13 +909,10 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         setAccentColor(safeColor);
       },
       origin,
-      rippleHex
+      skipTransition ? undefined : rippleHex,
+      skipTransition,
+      false
     );
-    if (typeof window !== 'undefined') {
-      try {
-        localStorage.setItem('nec_accent_color', safeColor);
-      } catch (_) {}
-    }
   };
 
   const handleSetCustomAccentHex = (
@@ -876,6 +922,19 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   ) => {
     const safeHex = normalizeHex(hex);
     if (!safeHex) return;
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.setItem('nec_accent_custom_color', safeHex);
+        localStorage.setItem('nec_accent_color', 'custom');
+      } catch (_) {}
+    }
+    if (!skipTransition) {
+      markLocalAppearanceUpdated();
+    }
+    if (accentColor === 'custom' && customAccentHex === safeHex) {
+      applyAccentToDOM('custom', safeHex);
+      return;
+    }
     runRadialThemeTransition(
       () => applyAccentToDOM('custom', safeHex),
       () => {
@@ -883,86 +942,69 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         setAccentColor('custom');
       },
       origin,
-      safeHex,
-      skipTransition
+      skipTransition ? undefined : safeHex,
+      skipTransition,
+      false
     );
-    if (typeof window !== 'undefined') {
-      try {
-        localStorage.setItem('nec_accent_custom_color', safeHex);
-        localStorage.setItem('nec_accent_color', 'custom');
-      } catch (_) {}
-    }
   };
 
-  const handleSetHeroTheme = (nextHero: HeroBannerTheme, origin?: ThemeTransitionOrigin) => {
+  const handleSetHeroTheme = (nextHero: HeroBannerTheme, _origin?: ThemeTransitionOrigin, skipTransition?: boolean) => {
     const safeHero: HeroBannerTheme =
       nextHero === 'custom' || HERO_BANNER_THEMES.some((t) => t.id === nextHero)
         ? nextHero
         : 'obsidian';
-    const preset = getHeroBannerPreset(safeHero, heroCustomColor, heroCustomTextColor);
-    runRadialThemeTransition(
-      () => {},
-      () => {
-        setHeroThemeState(safeHero);
-      },
-      origin,
-      preset.accentHex
-    );
     if (typeof window !== 'undefined') {
       try {
         localStorage.setItem('nec_hero_theme', safeHero);
       } catch (_) {}
     }
+    if (!skipTransition) {
+      markLocalAppearanceUpdated();
+    }
+    if (heroTheme === safeHero) return;
+    setHeroThemeState(safeHero);
   };
 
   const handleSetHeroCustomColor = (
     hex: string,
-    origin?: ThemeTransitionOrigin,
+    _origin?: ThemeTransitionOrigin,
     skipTransition?: boolean
   ) => {
     const safeHex = normalizeHex(hex);
     if (!safeHex) return;
-    runRadialThemeTransition(
-      () => {},
-      () => {
-        setHeroCustomColorState(safeHex);
-        setHeroThemeState('custom');
-      },
-      origin,
-      safeHex,
-      skipTransition
-    );
     if (typeof window !== 'undefined') {
       try {
         localStorage.setItem('nec_hero_custom_color', safeHex);
         localStorage.setItem('nec_hero_theme', 'custom');
       } catch (_) {}
     }
+    if (!skipTransition) {
+      markLocalAppearanceUpdated();
+    }
+    if (heroTheme === 'custom' && heroCustomColor === safeHex) return;
+    setHeroCustomColorState(safeHex);
+    setHeroThemeState('custom');
   };
 
   const handleSetHeroCustomTextColor = (
     hex: string,
-    origin?: ThemeTransitionOrigin,
+    _origin?: ThemeTransitionOrigin,
     skipTransition?: boolean
   ) => {
     const safeHex = normalizeHex(hex);
     if (!safeHex) return;
-    runRadialThemeTransition(
-      () => {},
-      () => {
-        setHeroCustomTextColorState(safeHex);
-        setHeroThemeState('custom');
-      },
-      origin,
-      safeHex,
-      skipTransition
-    );
     if (typeof window !== 'undefined') {
       try {
         localStorage.setItem('nec_hero_custom_text', safeHex);
         localStorage.setItem('nec_hero_theme', 'custom');
       } catch (_) {}
     }
+    if (!skipTransition) {
+      markLocalAppearanceUpdated();
+    }
+    if (heroTheme === 'custom' && heroCustomTextColor === safeHex) return;
+    setHeroCustomTextColorState(safeHex);
+    setHeroThemeState('custom');
   };
 
   return (

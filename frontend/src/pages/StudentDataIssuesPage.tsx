@@ -700,8 +700,8 @@ export const StudentDataIssuesPage: React.FC = () => {
   return (
     <div className="space-y-6 pb-32 sm:pb-20 animate-fade-in text-slate-900 dark:text-slate-100 font-sans">
 
-      {/* 1. TOP HERO BANNER (MATCHING INSTITUTIONAL GRADIENT) */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-navy-950 via-slate-900 to-indigo-950 text-white p-6 md:p-8 shadow-xl border border-brand-500/30">
+      {/* 1. TOP HERO BANNER */}
+      <div className="relative overflow-hidden rounded-3xl bg-[#111622] text-white p-6 md:p-8 shadow-sm border border-white/[0.08]">
 
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="space-y-2.5 max-w-2xl">
@@ -713,7 +713,7 @@ export const StudentDataIssuesPage: React.FC = () => {
             </div>
 
             <h1 className="text-2xl sm:text-3xl md:text-4xl font-black tracking-tight text-white">
-              Student Data Issues & <span className="bg-clip-text text-transparent bg-gradient-to-r from-amber-400 via-teal-300 to-indigo-300">Recovery Center</span>
+              Student Data Issues & <span className="text-slate-300 font-bold">Recovery Center</span>
             </h1>
 
             <p className="text-xs md:text-sm text-slate-300 font-bold tracking-wide">

@@ -774,36 +774,36 @@ const KPI_TONE_CLASSES: Record<ActionKPICardProps['tone'], {
   base: string; active: string; bar: string; title: string; num: string; sub: string;
 }> = {
   rose: {
-    base: 'bg-rose-50/80 dark:bg-rose-950/30 border-rose-200 dark:border-rose-900/60 hover:border-rose-400 dark:hover:border-rose-700 hover:bg-rose-100/60',
-    active: 'bg-rose-100/90 dark:bg-rose-950/70 border-rose-500 dark:border-rose-500 ring-2 ring-rose-500/25 shadow-rose-500/10',
+    base: 'bg-white dark:bg-[#111622] border-slate-200/90 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.16]',
+    active: 'bg-slate-50 dark:bg-[#171E2E] border-rose-500/70 dark:border-rose-400/60 ring-1 ring-rose-500/25',
     bar: 'bg-rose-600 dark:bg-rose-500',
-    title: 'text-rose-700 dark:text-rose-400',
+    title: 'text-slate-500 dark:text-slate-400',
     num: 'text-rose-600 dark:text-rose-400',
-    sub: 'text-rose-700/80 dark:text-rose-300/80',
+    sub: 'text-slate-500 dark:text-slate-400',
   },
   amber: {
-    base: 'bg-amber-50/80 dark:bg-amber-950/30 border-amber-200 dark:border-amber-900/60 hover:border-amber-400 dark:hover:border-amber-700 hover:bg-amber-100/60',
-    active: 'bg-amber-100/90 dark:bg-amber-950/70 border-amber-500 dark:border-amber-500 ring-2 ring-amber-500/25 shadow-amber-500/10',
+    base: 'bg-white dark:bg-[#111622] border-slate-200/90 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.16]',
+    active: 'bg-slate-50 dark:bg-[#171E2E] border-amber-500/70 dark:border-amber-400/60 ring-1 ring-amber-500/25',
     bar: 'bg-amber-600 dark:bg-amber-500',
-    title: 'text-amber-800 dark:text-amber-400',
+    title: 'text-slate-500 dark:text-slate-400',
     num: 'text-amber-600 dark:text-amber-400',
-    sub: 'text-amber-800/80 dark:text-amber-300/80',
+    sub: 'text-slate-500 dark:text-slate-400',
   },
   blue: {
-    base: 'bg-blue-50/80 dark:bg-blue-950/30 border-blue-200 dark:border-blue-900/60 hover:border-blue-400 dark:hover:border-blue-700 hover:bg-blue-100/60',
-    active: 'bg-blue-100/90 dark:bg-blue-950/70 border-blue-500 dark:border-blue-500 ring-2 ring-blue-500/25 shadow-blue-500/10',
+    base: 'bg-white dark:bg-[#111622] border-slate-200/90 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.16]',
+    active: 'bg-slate-50 dark:bg-[#171E2E] border-blue-500/70 dark:border-blue-400/60 ring-1 ring-blue-500/25',
     bar: 'bg-blue-600 dark:bg-blue-500',
-    title: 'text-blue-700 dark:text-blue-400',
+    title: 'text-slate-500 dark:text-slate-400',
     num: 'text-blue-600 dark:text-blue-400',
-    sub: 'text-blue-700/80 dark:text-blue-300/80',
+    sub: 'text-slate-500 dark:text-slate-400',
   },
   emerald: {
-    base: 'bg-emerald-50/80 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-900/60 hover:border-emerald-400 dark:hover:border-emerald-700 hover:bg-emerald-100/60',
-    active: 'bg-emerald-100/90 dark:bg-emerald-950/70 border-emerald-500 dark:border-emerald-500 ring-2 ring-emerald-500/25 shadow-emerald-500/10',
+    base: 'bg-white dark:bg-[#111622] border-slate-200/90 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.16]',
+    active: 'bg-slate-50 dark:bg-[#171E2E] border-emerald-500/70 dark:border-emerald-400/60 ring-1 ring-emerald-500/25',
     bar: 'bg-emerald-600 dark:bg-emerald-500',
-    title: 'text-emerald-700 dark:text-emerald-400',
+    title: 'text-slate-500 dark:text-slate-400',
     num: 'text-emerald-600 dark:text-emerald-400',
-    sub: 'text-emerald-700/80 dark:text-emerald-300/80',
+    sub: 'text-slate-500 dark:text-slate-400',
   },
 };
 
@@ -1773,9 +1773,7 @@ export const FacultyActionCenter: React.FC = () => {
   return (
     <div className="w-full max-w-full min-w-0 overflow-x-hidden space-y-3 sm:space-y-5 pb-36 sm:pb-16 animate-fade-in font-sans">
       {/* Executive Header Banner */}
-      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl p-4 sm:p-7 md:p-8 shadow-2xl border border-indigo-500/30 bg-gradient-to-br from-[#070a14] via-[#0d1424] to-[#121128] text-white flex flex-col justify-center">
-        <div className="absolute top-0 right-0 w-80 h-80 bg-brand-500/15 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute bottom-0 left-1/4 w-52 h-52 bg-indigo-500/15 rounded-full blur-3xl pointer-events-none" />
+      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl p-4 sm:p-7 md:p-8 shadow-sm border border-white/[0.08] bg-[#111622] text-white flex flex-col justify-center">
 
         <div className="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-6">
           <div className="space-y-1.5 sm:space-y-2.5 w-full sm:max-w-2xl flex-1 min-w-0">
@@ -1801,7 +1799,7 @@ export const FacultyActionCenter: React.FC = () => {
 
             <h1 className="text-[clamp(1.32rem,6vw,1.65rem)] sm:text-3xl md:text-4xl font-black tracking-tight leading-tight text-white drop-shadow-sm whitespace-nowrap">
               <span className="text-white">Faculty </span>
-              <span className="bg-clip-text text-transparent bg-gradient-to-r from-rose-400 via-amber-300 to-brand-300">Action Center</span>
+              <span className="text-slate-300 font-bold">Action Center</span>
             </h1>
 
             <p className="text-xs sm:text-sm text-slate-200/90 font-medium leading-relaxed">

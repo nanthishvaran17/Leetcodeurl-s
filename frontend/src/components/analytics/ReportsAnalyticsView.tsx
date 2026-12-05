@@ -127,8 +127,8 @@ export const ReportsAnalyticsView: React.FC<ReportsAnalyticsProps> = ({
             </span>
           </div>
 
-          {/* Mobile: Sleek App-Style Bento Option Rows | Desktop: 3-Column Bento Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 sm:gap-3.5">
+          {/* 3-Column Single-Row Bento Selector on Mobile & Desktop */}
+          <div className="grid grid-cols-3 items-stretch gap-2 sm:gap-3.5">
             {reportTypes.map((rt) => {
               const isSelected = reportType === rt.id;
               return (
@@ -136,14 +136,14 @@ export const ReportsAnalyticsView: React.FC<ReportsAnalyticsProps> = ({
                   key={rt.id}
                   type="button"
                   onClick={() => setReportType(rt.id)}
-                  className={`group relative p-3 sm:p-4 rounded-2xl text-left transition-all duration-200 cursor-pointer border touch-manipulation active:scale-[0.985] flex md:flex-col items-center md:items-start justify-between gap-3 md:gap-2.5 ${
+                  className={`group relative p-2.5 sm:p-4 rounded-2xl text-left transition-all duration-200 cursor-pointer border touch-manipulation active:scale-[0.98] flex flex-col justify-between gap-2 sm:gap-3 min-w-0 ${
                     isSelected 
-                      ? 'bg-indigo-50/70 dark:bg-indigo-500/15 border-indigo-600 dark:border-indigo-400 ring-1 ring-indigo-600/20 shadow-sm shadow-indigo-500/10' 
+                      ? 'bg-indigo-50/80 dark:bg-indigo-500/15 border-indigo-600 dark:border-indigo-400 ring-1 ring-indigo-600/20 shadow-sm shadow-indigo-500/10' 
                       : 'bg-white dark:bg-white/[0.03] border-slate-200 dark:border-white/10 hover:border-indigo-300 dark:hover:border-white/25'
                   }`}
                 >
-                  <div className="flex md:flex-col items-center md:items-start gap-3 md:gap-2.5 min-w-0 flex-1">
-                    <div className={`w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center shrink-0 transition-all ${
+                  <div className="flex items-center justify-between gap-1.5 w-full">
+                    <div className={`w-8 h-8 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center shrink-0 transition-all ${
                       isSelected 
                         ? 'bg-gradient-to-br from-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-500/25' 
                         : 'bg-indigo-50 dark:bg-white/10 text-indigo-700 dark:text-slate-200 border border-indigo-100 dark:border-white/10'
@@ -151,25 +151,25 @@ export const ReportsAnalyticsView: React.FC<ReportsAnalyticsProps> = ({
                       {rt.icon}
                     </div>
 
-                    <div className="min-w-0 flex-1">
-                      <h5 className={`font-extrabold text-[13px] sm:text-sm tracking-tight leading-tight ${
-                        isSelected ? 'text-indigo-800 dark:text-indigo-200' : 'text-slate-900 dark:text-white'
-                      }`}>
-                        {rt.shortTitle}
-                      </h5>
-                      <p className="text-[11.5px] sm:text-xs text-slate-700 dark:text-slate-300 font-semibold leading-snug mt-0.5">
-                        {rt.subtitle}
-                      </p>
+                    {/* Selection Indicator */}
+                    <div className={`w-4 h-4 sm:w-5 sm:h-5 rounded-full flex items-center justify-center shrink-0 transition-all ${
+                      isSelected
+                        ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-500/30'
+                        : 'border-2 border-slate-300 dark:border-white/20 bg-white dark:bg-transparent'
+                    }`}>
+                      {isSelected && <Check className="w-2.5 h-2.5 sm:w-3 sm:h-3 stroke-[3]" />}
                     </div>
                   </div>
 
-                  {/* Selection Indicator */}
-                  <div className={`md:absolute md:top-3.5 md:right-3.5 w-6 h-6 rounded-full flex items-center justify-center shrink-0 transition-all ${
-                    isSelected
-                      ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-500/30'
-                      : 'border-2 border-slate-300 dark:border-white/20 bg-white dark:bg-transparent'
-                  }`}>
-                    {isSelected && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+                  <div className="min-w-0 w-full">
+                    <h5 className={`font-black text-[11px] sm:text-sm tracking-wide leading-tight truncate ${
+                      isSelected ? 'text-indigo-800 dark:text-indigo-200' : 'text-slate-900 dark:text-white'
+                    }`}>
+                      {rt.shortTitle}
+                    </h5>
+                    <p className="text-[10px] sm:text-xs text-slate-700 dark:text-slate-300 font-semibold leading-snug mt-0.5 line-clamp-2">
+                      {rt.subtitle}
+                    </p>
                   </div>
                 </button>
               );

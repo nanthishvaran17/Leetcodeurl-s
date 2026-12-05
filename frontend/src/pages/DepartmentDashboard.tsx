@@ -331,17 +331,13 @@ export const DepartmentDashboard: React.FC<DepartmentDashboardProps> = ({ onSele
     <div className="space-y-3 sm:space-y-6 pb-40 sm:pb-24 animate-fade-in">
 
       {/* Header Banner */}
-      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-r from-navy-950 via-slate-900 to-indigo-950 text-white p-3.5 sm:p-8 shadow-2xl border border-brand-500/30 backdrop-blur-xl transition-all duration-300">
-        {/* Animated Decorative Ambient Light Beams */}
-        <div className="absolute -top-24 -left-24 w-96 h-96 bg-brand-500/15 rounded-full blur-3xl animate-pulse pointer-events-none" />
-        <div className="absolute -bottom-24 -right-24 w-96 h-96 bg-purple-500/15 rounded-full blur-3xl animate-pulse pointer-events-none delay-1000" />
-        <div className="absolute top-0 inset-x-0 h-[1px] bg-gradient-to-r from-transparent via-brand-400/50 to-transparent" />
+      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-[#111622] text-white p-3.5 sm:p-8 shadow-sm border border-white/[0.08] transition-all duration-300">
 
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-3.5 max-w-2xl">
             <div className="space-y-1.5">
               <h1 className="text-2xl sm:text-3xl md:text-4xl font-display font-black tracking-tight leading-tight">
-                Department & Academic <span className="bg-clip-text text-transparent bg-gradient-to-r from-amber-300 via-yellow-200 to-amber-400">Year Dashboard</span>
+                Department & Academic <span className="text-slate-300 font-bold">Year Dashboard</span>
               </h1>
               <p className="text-xs md:text-sm text-slate-300 font-bold tracking-wide leading-relaxed">
                 Filter students by Department, Academic Year, Name & Performance side-by-side

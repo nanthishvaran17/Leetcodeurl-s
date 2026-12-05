@@ -257,7 +257,7 @@ export const DataQualityPage: React.FC<DataQualityPageProps> = ({ onNavigateTab,
     <div className="w-full max-w-full min-w-0 overflow-x-hidden space-y-5 sm:space-y-6 animate-fade-in pb-32 sm:pb-20 font-sans">
       
       {/* Hero Banner with Rich Styling */}
-      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-r from-navy-950 via-slate-900 to-indigo-950 text-white p-4 sm:p-7 md:p-8 shadow-xl border border-slate-700/80 dark:border-brand-500/30 w-full min-w-0">
+      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-[#111622] text-white p-4 sm:p-7 md:p-8 shadow-sm border border-white/[0.08] w-full min-w-0">
 
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4 sm:gap-6 min-w-0">
           <div className="space-y-2 sm:space-y-3 flex-1 min-w-0">
@@ -275,7 +275,7 @@ export const DataQualityPage: React.FC<DataQualityPageProps> = ({ onNavigateTab,
             </div>
 
             <h1 className="text-xl sm:text-3xl md:text-4xl font-black tracking-tight leading-tight">
-              Data Quality &amp; <span className="bg-clip-text text-transparent bg-gradient-to-r from-amber-400 via-orange-300 to-rose-300">Profile Health</span>
+              Data Quality &amp; <span className="text-slate-300 font-bold">Profile Health</span>
             </h1>
 
             <p className="text-xs sm:text-sm text-slate-300 font-medium tracking-wide line-clamp-2 sm:line-clamp-none leading-relaxed">

@@ -27,15 +27,23 @@
   <script>
     (function() {
       try {
+        var mode = localStorage.getItem('nec_theme_mode');
         var saved = localStorage.getItem('theme');
         var userSet = localStorage.getItem('theme_user_set');
-        var isDark = false;
-        if (userSet && (saved === 'dark' || saved === 'light')) {
+        var isDark = true;
+        if (mode === 'light') {
+          isDark = false;
+        } else if (mode === 'dark') {
+          isDark = true;
+        } else if (mode === 'system') {
+          isDark = !(window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches);
+          if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) isDark = true;
+        } else if (userSet && (saved === 'dark' || saved === 'light')) {
           isDark = (saved === 'dark');
-        } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-          isDark = true;
-        } else if (saved === 'dark' || !saved) {
-          isDark = true;
+        } else if (saved === 'dark' || saved === 'light') {
+          isDark = (saved === 'dark');
+        } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) {
+          isDark = false;
         }
         if (isDark) {
           document.documentElement.classList.add('dark');

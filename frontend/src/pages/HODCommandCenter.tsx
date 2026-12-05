@@ -1835,8 +1835,8 @@ export const HODCommandCenter: React.FC = () => {
 
 
 
-  {/* 1. HEADER - SLEEK MODERN MOBILE & DESKTOP HERO */}
-  <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-br from-navy-950 via-slate-900 to-indigo-950 text-white p-3.5 sm:p-7 md:p-8 shadow-xl border border-brand-500/30 backdrop-blur-md">
+  {/* 1. HEADER - CLEAN INSTITUTIONAL HERO */}
+  <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-[#111622] text-white p-3.5 sm:p-7 md:p-8 shadow-sm border border-white/[0.08]">
     <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-6">
       
       {/* Title & Metadata */}
@@ -1859,19 +1859,19 @@ export const HODCommandCenter: React.FC = () => {
         <h1 className="text-lg sm:text-2xl md:text-3xl lg:text-4xl font-black tracking-tight text-white uppercase max-w-full sm:max-w-3xl lg:max-w-4xl leading-snug">
           {['principal', 'management', 'director'].includes((user?.role || '').trim().toLowerCase()) ? (
             <>
-              Campus Executive <span className="bg-clip-text text-transparent bg-gradient-to-r from-brand-400 via-teal-300 to-indigo-300">Overview</span>
+              Campus Executive <span className="text-slate-300 font-bold">Overview</span>
             </>
           ) : ['faculty', 'staff', 'professor', 'faculty mentor', 'staff mentor', 'faculty_mentor', 'staff_mentor'].includes((user?.role || '').trim().toLowerCase()) ? (
             <>
-              Faculty <span className="bg-clip-text text-transparent bg-gradient-to-r from-brand-400 via-teal-300 to-indigo-300">Action Center</span>
+              Faculty <span className="text-slate-300 font-bold">Action Center</span>
             </>
           ) : isDepartmentalHod ? (
             <>
-              Department <span className="bg-clip-text text-transparent bg-gradient-to-r from-brand-400 via-teal-300 to-indigo-300">Leadership</span>
+              Department <span className="text-slate-300 font-bold">Leadership</span>
             </>
           ) : (
             <>
-              Institutional <span className="bg-clip-text text-transparent bg-gradient-to-r from-brand-400 via-teal-300 to-indigo-300">Performance Overview</span>
+              Institutional <span className="text-slate-300 font-bold">Performance Overview</span>
             </>
           )}
         </h1>
@@ -2255,7 +2255,7 @@ export const HODCommandCenter: React.FC = () => {
   <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3 lg:gap-3.5 mb-3.5 sm:mb-5 min-w-0 w-full max-w-full px-0.5 sm:px-0">
     {/* Card 1: Total Staff */}
     <Card 
-      className={`p-3 sm:p-3.5 flex flex-col justify-between h-full min-h-[96px] sm:min-h-[104px] min-w-0 max-w-full rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-navy-900/90 shadow-2xs transition-all hover:-translate-y-0.5 hover:shadow-md cursor-pointer group ${staffWorkloadFilter !== 'ALL' ? 'ring-2 ring-indigo-500/40 bg-indigo-50/40 dark:bg-indigo-950/30' : ''}`}
+      className={`p-3 sm:p-3.5 flex flex-col justify-between h-full min-h-[96px] sm:min-h-[104px] min-w-0 max-w-full rounded-2xl border border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#111622] shadow-2xs transition-all hover:-translate-y-0.5 hover:shadow-md cursor-pointer group ${staffWorkloadFilter !== 'ALL' ? 'ring-1 ring-indigo-500/40 bg-slate-50 dark:bg-[#171E2E] border-indigo-400/60' : ''}`}
       onClick={() => {
         setStaffWorkloadFilter('ALL');
         document.getElementById('staff-performance-section')?.scrollIntoView({ behavior: 'smooth' });
@@ -2282,7 +2282,7 @@ export const HODCommandCenter: React.FC = () => {
 
     {/* Card 2: Total Students */}
     <Card 
-      className="p-3 sm:p-3.5 flex flex-col justify-between h-full min-h-[96px] sm:min-h-[104px] min-w-0 max-w-full rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-navy-900/90 shadow-2xs transition-all hover:-translate-y-0.5 hover:shadow-md cursor-pointer group"
+      className="p-3 sm:p-3.5 flex flex-col justify-between h-full min-h-[96px] sm:min-h-[104px] min-w-0 max-w-full rounded-2xl border border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#111622] shadow-2xs transition-all hover:-translate-y-0.5 hover:shadow-md cursor-pointer group"
       onClick={() => {
         setSelectedStatus('ALL');
         setAllocationFilter('ALL');
@@ -2311,7 +2311,7 @@ export const HODCommandCenter: React.FC = () => {
 
     {/* Card 3: Allocated */}
     <Card 
-      className={`p-3 sm:p-3.5 flex flex-col justify-between h-full min-h-[96px] sm:min-h-[104px] min-w-0 max-w-full rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-navy-900/90 shadow-2xs transition-all hover:-translate-y-0.5 hover:shadow-md cursor-pointer group ${allocationFilter === 'ALLOCATED' ? 'ring-2 ring-brand-500/50 bg-brand-50/50 dark:bg-brand-950/40 border-brand-300' : ''}`}
+      className={`p-3 sm:p-3.5 flex flex-col justify-between h-full min-h-[96px] sm:min-h-[104px] min-w-0 max-w-full rounded-2xl border border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#111622] shadow-2xs transition-all hover:-translate-y-0.5 hover:shadow-md cursor-pointer group ${allocationFilter === 'ALLOCATED' ? 'ring-1 ring-brand-500/40 bg-slate-50 dark:bg-[#171E2E] border-brand-400/60' : ''}`}
       onClick={() => {
         if (allocationFilter === 'ALLOCATED') {
           setAllocationFilter('ALL');
@@ -2342,7 +2342,7 @@ export const HODCommandCenter: React.FC = () => {
 
     {/* Card 4: Completed */}
     <Card 
-      className={`p-3 sm:p-3.5 flex flex-col justify-between h-full min-h-[96px] sm:min-h-[104px] min-w-0 max-w-full rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-navy-900/90 shadow-2xs transition-all hover:-translate-y-0.5 hover:shadow-md cursor-pointer group ${selectedStatus === 'COMPLETED' ? 'ring-2 ring-emerald-500/50 bg-emerald-50/60 dark:bg-emerald-950/40 border-emerald-300' : ''}`}
+      className={`p-3 sm:p-3.5 flex flex-col justify-between h-full min-h-[96px] sm:min-h-[104px] min-w-0 max-w-full rounded-2xl border border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#111622] shadow-2xs transition-all hover:-translate-y-0.5 hover:shadow-md cursor-pointer group ${selectedStatus === 'COMPLETED' ? 'ring-1 ring-emerald-500/40 bg-slate-50 dark:bg-[#171E2E] border-emerald-400/60' : ''}`}
       onClick={() => {
         if (selectedStatus === 'COMPLETED') {
           setSelectedStatus('ALL');
@@ -2375,7 +2375,7 @@ export const HODCommandCenter: React.FC = () => {
 
     {/* Card 5: Pending */}
     <Card 
-      className={`p-3 sm:p-3.5 flex flex-col justify-between h-full min-h-[96px] sm:min-h-[104px] min-w-0 max-w-full rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-navy-900/90 shadow-2xs transition-all hover:-translate-y-0.5 hover:shadow-md cursor-pointer group ${selectedStatus === 'PENDING' ? 'ring-2 ring-amber-500/50 bg-amber-50/60 dark:bg-amber-950/40 border-amber-300' : ''}`}
+      className={`p-3 sm:p-3.5 flex flex-col justify-between h-full min-h-[96px] sm:min-h-[104px] min-w-0 max-w-full rounded-2xl border border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#111622] shadow-2xs transition-all hover:-translate-y-0.5 hover:shadow-md cursor-pointer group ${selectedStatus === 'PENDING' ? 'ring-1 ring-amber-500/40 bg-slate-50 dark:bg-[#171E2E] border-amber-400/60' : ''}`}
       onClick={() => {
         if (selectedStatus === 'PENDING') {
           setSelectedStatus('ALL');
@@ -2408,7 +2408,7 @@ export const HODCommandCenter: React.FC = () => {
 
     {/* Card 6: Progress (Redesigned with Apple Bento Balance) */}
     <Card 
-      className="p-3 sm:p-3.5 flex flex-col justify-between h-full min-h-[96px] sm:min-h-[104px] min-w-0 max-w-full rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-navy-900/90 shadow-2xs transition-all hover:-translate-y-0.5 hover:shadow-md cursor-pointer group"
+      className="p-3 sm:p-3.5 flex flex-col justify-between h-full min-h-[96px] sm:min-h-[104px] min-w-0 max-w-full rounded-2xl border border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#111622] shadow-2xs transition-all hover:-translate-y-0.5 hover:shadow-md cursor-pointer group"
       onClick={() => {
         document.getElementById('staff-performance-section')?.scrollIntoView({ behavior: 'smooth' });
       }}

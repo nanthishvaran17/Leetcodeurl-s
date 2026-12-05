@@ -27,15 +27,23 @@
   <script>
     (function() {
       try {
+        var mode = localStorage.getItem('nec_theme_mode');
         var saved = localStorage.getItem('theme');
         var userSet = localStorage.getItem('theme_user_set');
-        var isDark = false;
-        if (userSet && (saved === 'dark' || saved === 'light')) {
+        var isDark = true;
+        if (mode === 'light') {
+          isDark = false;
+        } else if (mode === 'dark') {
+          isDark = true;
+        } else if (mode === 'system') {
+          isDark = !(window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches);
+          if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) isDark = true;
+        } else if (userSet && (saved === 'dark' || saved === 'light')) {
           isDark = (saved === 'dark');
-        } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-          isDark = true;
-        } else if (saved === 'dark' || !saved) {
-          isDark = true;
+        } else if (saved === 'dark' || saved === 'light') {
+          isDark = (saved === 'dark');
+        } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) {
+          isDark = false;
         }
         if (isDark) {
           document.documentElement.classList.add('dark');
@@ -145,22 +153,22 @@
 
   <!-- Pre-paint CSS -->
   <link rel="stylesheet" href="/pre-paint.css" />
-  <script type="module" crossorigin src="/assets/index-BmjbMqOY.js"></script>
+  <script type="module" crossorigin src="/assets/index-ClsdbiGL.js"></script>
   <link rel="modulepreload" crossorigin href="/assets/vendor-react-TDl6vYKr.js">
   <link rel="modulepreload" crossorigin href="/assets/vendor-capacitor-BZ588q4v.js">
   <link rel="modulepreload" crossorigin href="/assets/vendor-query-DS1GJtm6.js">
   <link rel="modulepreload" crossorigin href="/assets/vendor-firebase-DGs4TZrW.js">
   <link rel="modulepreload" crossorigin href="/assets/vendor-network-Djv5XBeH.js">
-  <link rel="modulepreload" crossorigin href="/assets/app-core-services-DTuNBlhE.js">
-  <link rel="modulepreload" crossorigin href="/assets/app-state-BB4TAype.js">
+  <link rel="modulepreload" crossorigin href="/assets/app-core-services-CwxBIDtn.js">
+  <link rel="modulepreload" crossorigin href="/assets/app-state-BHCbEAfl.js">
   <link rel="modulepreload" crossorigin href="/assets/vendor-framer-B-xWkYKA.js">
-  <link rel="modulepreload" crossorigin href="/assets/vendor-icons-BRsOJ-Ie.js">
+  <link rel="modulepreload" crossorigin href="/assets/vendor-icons-BTs1YKPI.js">
   <link rel="modulepreload" crossorigin href="/assets/CollegeLogo-CzcBcnu8.js">
   <link rel="modulepreload" crossorigin href="/assets/vendor-ui-utils-DeRmtv56.js">
   <link rel="modulepreload" crossorigin href="/assets/vendor-authn-CAkU1J_u.js">
-  <link rel="modulepreload" crossorigin href="/assets/app-components-settings-Df4GkQ9l.js">
+  <link rel="modulepreload" crossorigin href="/assets/app-components-settings-BJlT_3ru.js">
   <link rel="stylesheet" crossorigin href="/assets/app-components-settings-BvtdHBMA.css">
-  <link rel="stylesheet" crossorigin href="/assets/index-0-8JHIZG.css">
+  <link rel="stylesheet" crossorigin href="/assets/index-DVMASHEv.css">
 </head>
 
 <body class="bg-[#F8FAFC] text-slate-900 dark:bg-[#060813] dark:text-slate-100 antialiased font-sans w-full">

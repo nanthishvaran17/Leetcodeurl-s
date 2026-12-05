@@ -488,22 +488,7 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-[#070A14] text-slate-800 dark:text-slate-100 flex flex-col justify-between selection:bg-emerald-500 selection:text-white font-sans transition-colors duration-200">
-      
-      {/* Background Ambience */}
-      <div className="fixed inset-0 overflow-hidden pointer-events-none">
-        {isForensicDoc ? (
-          <>
-            <div className="absolute -top-40 left-1/2 -translate-x-1/2 w-[700px] h-[400px] bg-brand-500/10 dark:bg-brand-500/15 rounded-full blur-3xl"></div>
-            <div className="absolute top-1/3 -right-40 w-96 h-96 bg-cyan-500/10 dark:bg-cyan-500/15 rounded-full blur-3xl"></div>
-          </>
-        ) : (
-          <>
-            <div className="absolute -top-40 left-1/2 -translate-x-1/2 w-[700px] h-[400px] bg-emerald-500/10 dark:bg-emerald-500/15 rounded-full blur-3xl"></div>
-            <div className="absolute top-1/3 -right-40 w-96 h-96 bg-amber-500/10 dark:bg-amber-500/10 rounded-full blur-3xl"></div>
-          </>
-        )}
-      </div>
+    <div className="min-h-screen bg-slate-50 dark:bg-[#090C12] text-slate-800 dark:text-slate-100 flex flex-col justify-between selection:bg-emerald-500 selection:text-white font-sans transition-colors duration-200">
 
       {/* Top Navbar */}
       <header className="relative z-10 border-b border-slate-200/80 dark:border-slate-800/80 bg-white/80 dark:bg-slate-900/60 backdrop-blur-md px-4 sm:px-8 py-3.5 flex items-center justify-between max-w-6xl mx-auto w-full transition-colors">

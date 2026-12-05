@@ -140,108 +140,88 @@ export const StudentDashboardView: React.FC = () => {
       {studentData && (
         <div className="space-y-5 sm:space-y-8">
 
-          {/* Key Metrics Row — 2x2 Bento Glass Grid on Mobile matching DashboardPage */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+          {/* Key Metrics Row — Clean Neutral Executive Cards */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
 
-            {/* Total Solved — Sapphire Bento */}
-            <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl p-3.5 sm:p-5 bg-gradient-to-b from-blue-100/70 via-white to-blue-50/40 dark:from-blue-950/40 dark:via-[#0c1424] dark:to-[#0c1424] backdrop-blur-xl border border-blue-300/80 dark:border-blue-700/80 shadow-[0_2px_14px_-2px_rgba(59,130,246,0.14)] flex flex-col justify-between min-h-[140px] sm:min-h-[164px]">
+            {/* Total Solved */}
+            <div className="rounded-2xl p-4 sm:p-5 bg-white dark:bg-[#111622] border border-slate-200/90 dark:border-white/[0.08] shadow-xs flex flex-col justify-between min-h-[136px] sm:min-h-[156px]">
               <div>
-                <div className="flex items-center justify-between mb-2 sm:mb-2.5">
-                  <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white flex items-center justify-center shadow-sm shadow-blue-500/25 shrink-0">
-                    <Award className="w-4 h-4 sm:w-5 sm:h-5" />
-                  </div>
-                  <span className="inline-flex items-center px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full text-[9px] sm:text-[10px] font-bold uppercase tracking-wider bg-blue-100 dark:bg-blue-950/70 text-blue-700 dark:text-blue-300 border border-blue-300/80 dark:border-blue-800/80">
-                    Solved
+                <div className="flex items-center justify-between gap-2 mb-3">
+                  <span className="text-[10.5px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">
+                    Total Solved
                   </span>
+                  <Award className="w-4 h-4 text-slate-400 dark:text-slate-500 shrink-0" />
                 </div>
-                <div className="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider text-blue-700 dark:text-blue-300 truncate">
-                  Total Solved
-                </div>
-                <h3 className="text-xl sm:text-3xl font-display font-black text-blue-600 dark:text-blue-400 tracking-tight mt-0.5 sm:mt-1">
+                <h3 className="text-2xl sm:text-3xl font-display font-bold text-slate-900 dark:text-white tracking-tight tabular-nums">
                   {reportedTotal}
                 </h3>
               </div>
-              <div className="pt-2 mt-2 border-t border-blue-200/70 dark:border-blue-900/50 text-[9.5px] sm:text-xs text-blue-800/80 dark:text-blue-200/80 font-bold truncate">
-                College Rank: #{studentData.college_rank || '—'}
+              <div className="pt-2.5 mt-3 border-t border-slate-100 dark:border-white/[0.06] text-[10.5px] sm:text-xs text-slate-500 dark:text-slate-400 font-medium truncate">
+                College Rank: <span className="text-slate-700 dark:text-slate-200 font-semibold">#{studentData.college_rank || '—'}</span>
               </div>
             </div>
 
-            {/* Contest Rating — Amber Bento */}
-            <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl p-3.5 sm:p-5 bg-gradient-to-b from-amber-100/70 via-white to-amber-50/40 dark:from-amber-950/40 dark:via-[#0c1424] dark:to-[#0c1424] backdrop-blur-xl border border-amber-300/80 dark:border-amber-700/80 shadow-[0_2px_14px_-2px_rgba(245,158,11,0.14)] flex flex-col justify-between min-h-[140px] sm:min-h-[164px]">
+            {/* Contest Rating */}
+            <div className="rounded-2xl p-4 sm:p-5 bg-white dark:bg-[#111622] border border-slate-200/90 dark:border-white/[0.08] shadow-xs flex flex-col justify-between min-h-[136px] sm:min-h-[156px]">
               <div>
-                <div className="flex items-center justify-between mb-2 sm:mb-2.5">
-                  <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-gradient-to-tr from-amber-500 to-orange-500 text-white flex items-center justify-center shadow-sm shadow-amber-500/25 shrink-0">
-                    <Star className="w-4 h-4 sm:w-5 sm:h-5 fill-white" />
-                  </div>
-                  <span className="inline-flex items-center px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full text-[9px] sm:text-[10px] font-bold uppercase tracking-wider bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border border-amber-300/80 dark:border-amber-800/80">
-                    Rating
+                <div className="flex items-center justify-between gap-2 mb-3">
+                  <span className="text-[10.5px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">
+                    Contest Rating
                   </span>
+                  <Star className="w-4 h-4 text-amber-500/80 shrink-0" />
                 </div>
-                <div className="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider text-amber-800 dark:text-amber-300 truncate">
-                  Contest Rating
-                </div>
-                <h3 className="text-xl sm:text-3xl font-display font-black text-amber-600 dark:text-amber-400 tracking-tight mt-0.5 sm:mt-1">
+                <h3 className="text-2xl sm:text-3xl font-display font-bold text-slate-900 dark:text-white tracking-tight tabular-nums">
                   {(() => {
                     const r = studentData.stats?.contest_rating ?? (studentData as any).contest_rating;
                     return (r && Number(r) > 0 && Math.round(Number(r)) !== 1500) ? Math.round(Number(r)) : 'Unrated';
                   })()}
                 </h3>
               </div>
-              <div className="pt-2 mt-2 border-t border-amber-200/70 dark:border-amber-900/50 text-[9.5px] sm:text-xs text-amber-800/80 dark:text-amber-200/80 font-bold truncate">
-                Global: {studentData.stats?.contest_global_ranking ? `#${studentData.stats.contest_global_ranking}` : 'N/A'}
+              <div className="pt-2.5 mt-3 border-t border-slate-100 dark:border-white/[0.06] text-[10.5px] sm:text-xs text-slate-500 dark:text-slate-400 font-medium truncate">
+                Global: <span className="text-slate-700 dark:text-slate-200 font-semibold">{studentData.stats?.contest_global_ranking ? `#${studentData.stats.contest_global_ranking}` : 'N/A'}</span>
               </div>
             </div>
 
-            {/* Weekly Progress — Emerald Bento */}
-            <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl p-3.5 sm:p-5 bg-gradient-to-b from-emerald-100/70 via-white to-emerald-50/40 dark:from-emerald-950/40 dark:via-[#0c1424] dark:to-[#0c1424] backdrop-blur-xl border border-emerald-300/80 dark:border-emerald-700/80 shadow-[0_2px_14px_-2px_rgba(16,185,129,0.14)] flex flex-col justify-between min-h-[140px] sm:min-h-[164px]">
+            {/* Weekly Progress */}
+            <div className="rounded-2xl p-4 sm:p-5 bg-white dark:bg-[#111622] border border-slate-200/90 dark:border-white/[0.08] shadow-xs flex flex-col justify-between min-h-[136px] sm:min-h-[156px]">
               <div>
-                <div className="flex items-center justify-between mb-2 sm:mb-2.5">
-                  <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-gradient-to-tr from-emerald-600 to-teal-500 text-white flex items-center justify-center shadow-sm shadow-emerald-500/25 shrink-0">
-                    <TrendingUp className="w-4 h-4 sm:w-5 sm:h-5" />
-                  </div>
-                  <span className="inline-flex items-center px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full text-[9px] sm:text-[10px] font-bold uppercase tracking-wider bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-300/80 dark:border-emerald-800/80">
-                    Weekly
+                <div className="flex items-center justify-between gap-2 mb-3">
+                  <span className="text-[10.5px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">
+                    Weekly Progress
                   </span>
-                </div>
-                <div className="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-300 truncate">
-                  Weekly Progress
+                  <TrendingUp className="w-4 h-4 text-emerald-500/80 shrink-0" />
                 </div>
                 {hasActivityData ? (
-                  <h3 className="text-xl sm:text-3xl font-display font-black text-emerald-600 dark:text-emerald-400 tracking-tight mt-0.5 sm:mt-1">
+                  <h3 className="text-2xl sm:text-3xl font-display font-bold text-emerald-600 dark:text-emerald-400 tracking-tight tabular-nums">
                     +{studentData.weekly_progress || 0}
                   </h3>
                 ) : (
-                  <p className="text-xs text-slate-500 dark:text-slate-400 font-bold mt-1">Pending sync</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 font-semibold mt-1">Pending sync</p>
                 )}
               </div>
-              <div className="pt-2 mt-2 border-t border-emerald-200/70 dark:border-emerald-900/50 text-[9.5px] sm:text-xs text-emerald-800/80 dark:text-emerald-200/80 font-bold truncate">
+              <div className="pt-2.5 mt-3 border-t border-slate-100 dark:border-white/[0.06] text-[10.5px] sm:text-xs text-slate-500 dark:text-slate-400 font-medium truncate">
                 {hasActivityData ? 'Active Coding Trend' : 'Awaiting Sunday sync'}
               </div>
             </div>
 
-            {/* Active Streak — Violet/Rose Bento */}
-            <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl p-3.5 sm:p-5 bg-gradient-to-b from-purple-100/70 via-white to-purple-50/40 dark:from-purple-950/40 dark:via-[#0c1424] dark:to-[#0c1424] backdrop-blur-xl border border-purple-300/80 dark:border-purple-700/80 shadow-[0_2px_14px_-2px_rgba(168,85,247,0.14)] flex flex-col justify-between min-h-[140px] sm:min-h-[164px]">
+            {/* Active Streak */}
+            <div className="rounded-2xl p-4 sm:p-5 bg-white dark:bg-[#111622] border border-slate-200/90 dark:border-white/[0.08] shadow-xs flex flex-col justify-between min-h-[136px] sm:min-h-[156px]">
               <div>
-                <div className="flex items-center justify-between mb-2 sm:mb-2.5">
-                  <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-gradient-to-tr from-purple-600 to-indigo-600 text-white flex items-center justify-center shadow-sm shadow-purple-500/25 shrink-0">
-                    <Activity className="w-4 h-4 sm:w-5 sm:h-5" />
-                  </div>
-                  <span className="inline-flex items-center px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full text-[9px] sm:text-[10px] font-bold uppercase tracking-wider bg-purple-100 dark:bg-purple-950/70 text-purple-700 dark:text-purple-300 border border-purple-300/80 dark:border-purple-800/80">
-                    Streak
+                <div className="flex items-center justify-between gap-2 mb-3">
+                  <span className="text-[10.5px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">
+                    Active Streak
                   </span>
-                </div>
-                <div className="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider text-purple-700 dark:text-purple-300 truncate">
-                  Active Streak
+                  <Activity className="w-4 h-4 text-indigo-500/80 shrink-0" />
                 </div>
                 {hasActivityData ? (
-                  <h3 className="text-xl sm:text-3xl font-display font-black text-purple-600 dark:text-purple-300 tracking-tight mt-0.5 sm:mt-1">
-                    {studentData.streak_count || 0} Days
+                  <h3 className="text-2xl sm:text-3xl font-display font-bold text-slate-900 dark:text-white tracking-tight tabular-nums">
+                    {studentData.streak_count || 0} <span className="text-xs sm:text-sm font-semibold text-slate-400 dark:text-slate-500">Days</span>
                   </h3>
                 ) : (
-                  <p className="text-xs text-slate-500 dark:text-slate-400 font-bold mt-1">0 Days</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 font-semibold mt-1">0 Days</p>
                 )}
               </div>
-              <div className="pt-2 mt-2 border-t border-purple-200/70 dark:border-purple-900/50 text-[9.5px] sm:text-xs text-purple-800/80 dark:text-purple-200/80 font-bold truncate">
+              <div className="pt-2.5 mt-3 border-t border-slate-100 dark:border-white/[0.06] text-[10.5px] sm:text-xs text-slate-500 dark:text-slate-400 font-medium truncate">
                 {hasActivityData ? `Consistency: ${studentData.consistency_score || 0}%` : 'Solve daily to build'}
               </div>
             </div>
@@ -249,10 +229,10 @@ export const StudentDashboardView: React.FC = () => {
           </div>
 
           {/* Difficulty Breakdown */}
-          <div className="glass-card p-3.5 sm:p-6 rounded-2xl sm:rounded-3xl border space-y-3 sm:space-y-4 shadow-xl">
+          <div className="bg-white dark:bg-[#111622] p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200/90 dark:border-white/[0.08] space-y-3 sm:space-y-4 shadow-xs">
             <div className="flex items-center justify-between flex-wrap gap-2">
-              <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white flex items-center space-x-2">
-                <Layers className="w-4 h-4 sm:w-5 sm:h-5 text-brand-500" />
+              <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white flex items-center space-x-2">
+                <Layers className="w-4 h-4 sm:w-5 sm:h-5 text-slate-500 dark:text-slate-400" />
                 <span>Difficulty Distribution</span>
               </h3>
               {!isDataConsistent && (
@@ -262,20 +242,20 @@ export const StudentDashboardView: React.FC = () => {
               )}
             </div>
 
-            <div className="grid grid-cols-3 gap-2 sm:gap-4 text-center">
-              <div className="p-2.5 sm:p-4 rounded-xl sm:rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800">
-                <p className="text-[10px] sm:text-xs font-bold text-emerald-700 dark:text-emerald-300 uppercase tracking-wider truncate">Easy</p>
-                <p className="text-lg sm:text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1">{easyCount}</p>
+            <div className="grid grid-cols-3 gap-2.5 sm:gap-4 text-center">
+              <div className="p-3 sm:p-4 rounded-xl sm:rounded-2xl bg-slate-50 dark:bg-[#171E2E] border border-slate-200/80 dark:border-white/[0.08]">
+                <p className="text-[10px] sm:text-xs font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider truncate">Easy</p>
+                <p className="text-lg sm:text-2xl font-bold text-slate-900 dark:text-white mt-1 tabular-nums">{easyCount}</p>
               </div>
 
-              <div className="p-2.5 sm:p-4 rounded-xl sm:rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800">
-                <p className="text-[10px] sm:text-xs font-bold text-amber-700 dark:text-amber-300 uppercase tracking-wider truncate">Medium</p>
-                <p className="text-lg sm:text-2xl font-black text-amber-600 dark:text-amber-400 mt-1">{medCount}</p>
+              <div className="p-3 sm:p-4 rounded-xl sm:rounded-2xl bg-slate-50 dark:bg-[#171E2E] border border-slate-200/80 dark:border-white/[0.08]">
+                <p className="text-[10px] sm:text-xs font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider truncate">Medium</p>
+                <p className="text-lg sm:text-2xl font-bold text-slate-900 dark:text-white mt-1 tabular-nums">{medCount}</p>
               </div>
 
-              <div className="p-2.5 sm:p-4 rounded-xl sm:rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800">
-                <p className="text-[10px] sm:text-xs font-bold text-rose-700 dark:text-rose-300 uppercase tracking-wider truncate">Hard</p>
-                <p className="text-lg sm:text-2xl font-black text-rose-600 dark:text-rose-400 mt-1">{hardCount}</p>
+              <div className="p-3 sm:p-4 rounded-xl sm:rounded-2xl bg-slate-50 dark:bg-[#171E2E] border border-slate-200/80 dark:border-white/[0.08]">
+                <p className="text-[10px] sm:text-xs font-bold text-rose-600 dark:text-rose-400 uppercase tracking-wider truncate">Hard</p>
+                <p className="text-lg sm:text-2xl font-bold text-slate-900 dark:text-white mt-1 tabular-nums">{hardCount}</p>
               </div>
             </div>
           </div>

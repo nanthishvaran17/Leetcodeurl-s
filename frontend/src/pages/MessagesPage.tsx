@@ -980,7 +980,7 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onNavigateTab }) => 
 
           <div>
             <h1 className="text-[13px] xs:text-sm sm:text-lg md:text-xl font-black tracking-tight sm:tracking-wider leading-tight text-white uppercase whitespace-nowrap">
-              INSTITUTIONAL <span className="inline-block bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 via-teal-300 to-indigo-300 whitespace-nowrap">INTELLIGENCE HUB</span>
+              INSTITUTIONAL <span className="inline-block text-slate-300 font-bold whitespace-nowrap">INTELLIGENCE HUB</span>
             </h1>
             {/* Desktop Subtitle (Single Line) */}
             <p className="hidden sm:flex text-xs text-slate-300 font-semibold mt-0.5 tracking-wide flex-wrap items-center gap-1.5">

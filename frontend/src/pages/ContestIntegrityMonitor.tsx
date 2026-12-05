@@ -294,10 +294,8 @@ export const ContestIntegrityMonitor: React.FC = () => {
       {/* FULL WIDTH MAIN CONTAINER */}
       <div className="w-full space-y-4 sm:space-y-6">
 
-        {/* 5. PAGE HERO SECTION (DARK NAVY GRADIENT MATCHING MENTORING DASHBOARD) */}
-        <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-r from-slate-950 via-slate-900 to-indigo-950 text-white p-4 sm:p-7 shadow-xl border border-indigo-500/30 flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6 w-full">
-          {/* Subtle Background Radial Glow */}
-          <div className="absolute -right-10 -top-10 w-64 h-64 bg-purple-600/20 rounded-full blur-3xl pointer-events-none" />
+        {/* 5. PAGE HERO SECTION */}
+        <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-[#111622] text-white p-4 sm:p-7 shadow-sm border border-white/[0.08] flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6 w-full">
 
           <div className="relative z-10 space-y-2 max-w-3xl">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-500/20 border border-purple-400/30 text-purple-300 text-[10px] sm:text-xs font-black">

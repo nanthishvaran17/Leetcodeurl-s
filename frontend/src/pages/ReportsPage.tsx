@@ -519,7 +519,7 @@ export const ReportsPage: React.FC = () => {
     <div className="w-full max-w-full overflow-x-hidden box-border space-y-6 sm:space-y-8 pt-0 pb-32 sm:pb-12 animate-fade-in">
 
       {/* Header Banner */}
-      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-r from-navy-950 via-slate-900 to-indigo-950 text-white p-3.5 sm:p-8 shadow-lg border border-brand-500/30">
+      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-[#111622] text-white p-3.5 sm:p-8 shadow-sm border border-white/[0.08]">
 
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5">
           <div className="space-y-2 sm:space-y-3 max-w-2xl">
@@ -527,11 +527,11 @@ export const ReportsPage: React.FC = () => {
             <h1 className="text-2xl sm:text-3xl md:text-4xl font-black tracking-tight uppercase">
               {['faculty', 'staff', 'professor', 'faculty mentor', 'staff mentor', 'faculty_mentor', 'staff_mentor'].includes((user?.role || '').trim().toLowerCase()) ? (
                 <>
-                  MY <span className="bg-clip-text text-transparent bg-gradient-to-r from-brand-400 via-teal-300 to-indigo-300">EXPORT SUITE</span>
+                  MY <span className="text-slate-300 font-bold">EXPORT SUITE</span>
                 </>
               ) : (
                 <>
-                  Reports & <span className="bg-clip-text text-transparent bg-gradient-to-r from-brand-400 via-teal-300 to-indigo-300">Export Center</span>
+                  Reports & <span className="text-slate-300 font-bold">Export Center</span>
                 </>
               )}
             </h1>
