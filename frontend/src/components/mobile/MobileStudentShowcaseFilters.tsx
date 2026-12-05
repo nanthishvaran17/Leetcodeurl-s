@@ -162,7 +162,7 @@ export const MobileStudentShowcaseFilters: React.FC<MobileStudentShowcaseFilters
             animate={{ y: 0 }}
             exit={{ y: '100%' }}
             transition={{ type: 'spring', damping: 28, stiffness: 300 }}
-            className="relative z-10 w-full sm:max-w-xl md:max-w-2xl max-h-[88vh] bg-white dark:bg-navy-950 rounded-t-[32px] sm:rounded-[32px] border-t sm:border border-slate-200 dark:border-white/[0.1] shadow-2xl flex flex-col overflow-hidden text-slate-900 dark:text-white"
+            className="relative z-10 w-full sm:max-w-xl md:max-w-2xl max-h-[92vh] bg-white dark:bg-navy-950 rounded-t-[32px] sm:rounded-[32px] border-t sm:border border-slate-200 dark:border-white/[0.1] shadow-2xl flex flex-col overflow-hidden text-slate-900 dark:text-white"
           >
             {/* Grab Handle */}
             <SwipeHandle
@@ -312,29 +312,29 @@ export const MobileStudentShowcaseFilters: React.FC<MobileStudentShowcaseFilters
                     )}
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                     {collegeOptions.map((opt) => {
                       const isSelected = selectedCollege.toLowerCase() === opt.value.toLowerCase();
                       return (
                         <button
                           key={opt.value}
                           onClick={() => onSelectCollege?.(opt.value)}
-                          className={`p-2.5 rounded-2xl text-left border transition-all active:scale-95 cursor-pointer flex items-center justify-between space-x-2 ${
+                          className={`p-3.5 min-h-[60px] rounded-2xl text-left border transition-all active:scale-95 cursor-pointer flex items-center justify-between space-x-2 ${
                             isSelected
                               ? 'bg-brand-600 text-white border-brand-600 shadow-md shadow-brand-500/20'
                               : 'bg-slate-100 dark:bg-navy-900 border-slate-200 dark:border-white/[0.08] text-slate-800 dark:text-slate-200 hover:border-slate-300'
                           }`}
                         >
                           <div className="min-w-0">
-                            <span className="font-extrabold text-xs block truncate">{opt.label}</span>
+                            <span className="font-extrabold text-xs sm:text-sm block leading-snug">{opt.label}</span>
                             {opt.badge && (
-                              <span className={`text-[10px] font-semibold ${isSelected ? 'text-white/80' : 'text-slate-500'}`}>
+                              <span className={`text-[11px] font-semibold block mt-0.5 ${isSelected ? 'text-white/80' : 'text-slate-500'}`}>
                                 {opt.badge}
                               </span>
                             )}
                           </div>
                           {opt.count !== undefined && (
-                            <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full shrink-0 ${
+                            <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full shrink-0 ${
                               isSelected ? 'bg-white/20 text-white' : 'bg-slate-200 dark:bg-navy-800 text-slate-600 dark:text-slate-400'
                             }`}>
                               {opt.count}
@@ -378,7 +378,7 @@ export const MobileStudentShowcaseFilters: React.FC<MobileStudentShowcaseFilters
                     </div>
                   )}
 
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 gap-2.5">
                     {deptList.map((dept) => {
                       const isSelected = 
                         (selectedDept === 'all' && dept.value === 'all') ||
@@ -388,15 +388,15 @@ export const MobileStudentShowcaseFilters: React.FC<MobileStudentShowcaseFilters
                         <button
                           key={dept.value}
                           onClick={() => onSelectDept(dept.value)}
-                          className={`p-2.5 rounded-2xl text-left border transition-all active:scale-95 cursor-pointer flex items-center justify-between space-x-2 ${
+                          className={`w-full p-3.5 min-h-[58px] rounded-2xl text-left border transition-all active:scale-[0.98] cursor-pointer flex items-center justify-between gap-3 ${
                             isSelected
                               ? 'bg-gradient-to-r from-brand-600 to-indigo-600 text-white border-transparent shadow-md shadow-brand-500/20'
                               : 'bg-slate-50 dark:bg-navy-900/80 border-slate-200/90 dark:border-white/[0.08] text-slate-800 dark:text-slate-200 hover:border-brand-500/40'
                           }`}
                         >
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center justify-between gap-1">
-                              <span className={`text-[10px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-md ${
+                          <div className="min-w-0 flex-1 space-y-1">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className={`text-[11px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md ${
                                 isSelected
                                   ? 'bg-white/20 text-white'
                                   : 'bg-brand-500/10 text-brand-600 dark:text-brand-400'
@@ -404,25 +404,20 @@ export const MobileStudentShowcaseFilters: React.FC<MobileStudentShowcaseFilters
                                 {dept.code}
                               </span>
                               {dept.student_count !== undefined && (
-                                <span className={`text-[10px] font-bold font-mono px-1.5 py-0.5 rounded-md ${
+                                <span className={`text-[11px] font-bold font-mono px-2 py-0.5 rounded-md ${
                                   isSelected
                                     ? 'bg-white/20 text-white'
                                     : 'bg-slate-200/80 dark:bg-navy-800 text-slate-600 dark:text-slate-300'
                                 }`}>
-                                  {dept.student_count}
+                                  {dept.value === 'all' ? `${dept.student_count} total` : `${dept.student_count} students`}
                                 </span>
                               )}
                             </div>
-                            <p className={`text-[11px] font-bold truncate mt-1 ${isSelected ? 'text-white' : 'text-slate-700 dark:text-slate-300'}`}>
+                            <p className={`text-xs sm:text-sm font-bold leading-snug break-words ${isSelected ? 'text-white' : 'text-slate-800 dark:text-slate-200'}`}>
                               {dept.label}
                             </p>
-                            {dept.student_count !== undefined && (
-                              <p className={`text-[9px] font-semibold mt-0.5 ${isSelected ? 'text-white/80' : 'text-slate-600 dark:text-slate-300'}`}>
-                                {dept.value === 'all' ? `${dept.student_count} total enrolled` : `${dept.student_count} students`}
-                              </p>
-                            )}
                           </div>
-                          {isSelected && <Check className="w-4 h-4 shrink-0 text-white stroke-[3]" />}
+                          {isSelected && <Check className="w-5 h-5 shrink-0 text-white stroke-[3]" />}
                         </button>
                       );
                     })}
@@ -448,7 +443,7 @@ export const MobileStudentShowcaseFilters: React.FC<MobileStudentShowcaseFilters
                     )}
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-2 gap-2.5">
                     {yearOptions.map((opt) => {
                       const isSelected = 
                         (yearLevel === 'all' && opt.value === 'all') ||
@@ -458,21 +453,21 @@ export const MobileStudentShowcaseFilters: React.FC<MobileStudentShowcaseFilters
                         <button
                           key={opt.value}
                           onClick={() => onSelectYear(opt.value)}
-                          className={`p-2.5 rounded-2xl text-left border transition-all active:scale-95 cursor-pointer flex items-center justify-between space-x-2 ${
+                          className={`p-3.5 min-h-[68px] rounded-2xl text-left border transition-all active:scale-95 cursor-pointer flex items-center justify-between space-x-2 ${
                             isSelected
                               ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white border-transparent shadow-md shadow-indigo-500/20'
                               : 'bg-slate-50 dark:bg-navy-900/80 border-slate-200/90 dark:border-white/[0.08] text-slate-800 dark:text-slate-200 hover:border-indigo-500/40'
                           }`}
                         >
-                          <div className="min-w-0 flex-1">
-                            <span className={`text-[10px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-md ${
+                          <div className="min-w-0 flex-1 space-y-1">
+                            <span className={`inline-block text-[11px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md ${
                               isSelected
                                 ? 'bg-white/20 text-white'
                                 : 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400'
                             }`}>
                               {opt.badge || opt.value}
                             </span>
-                            <p className={`text-[11px] font-bold truncate mt-1 ${isSelected ? 'text-white' : 'text-slate-700 dark:text-slate-300'}`}>
+                            <p className={`text-xs sm:text-sm font-bold leading-snug ${isSelected ? 'text-white' : 'text-slate-800 dark:text-slate-200'}`}>
                               {opt.label}
                             </p>
                           </div>

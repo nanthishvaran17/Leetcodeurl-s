@@ -559,34 +559,24 @@ export const DepartmentDashboard: React.FC<DepartmentDashboardProps> = ({ onSele
           </div>
         )}
 
-        {/* Mobile View: Dedicated Sleek Filter Control Bar (< 768px) */}
-        <div className="block md:hidden space-y-2.5 pt-0.5">
-          {/* Mobile Name Search */}
-          <ModernSearchInput
-            value={nameSearch}
-            onChange={(val) => {
-              setNameSearch(val);
-              setDisplayCount(32);
-            }}
-            onSelectStudent={onSelectStudent}
-            placeholder="Search name, reg no, user..."
-          />
+        {/* Mobile View: Search Bar + Single App-Style Filter Button (< 768px) */}
+        <div className="flex md:hidden items-center gap-2 pt-0.5 w-full">
+          <div className="flex-1 min-w-0">
+            <ModernSearchInput
+              value={nameSearch}
+              onChange={(val) => {
+                setNameSearch(val);
+                setDisplayCount(32);
+              }}
+              onSelectStudent={onSelectStudent}
+              placeholder="Search name, reg no, user..."
+            />
+          </div>
 
           <MobileFilterQuickBar
             activeFiltersCount={activeFiltersCount}
-            activeSortLabel={activeSortLabel}
-            canFilterCollege={canFilterCollege}
-            selectedCollege={selectedCollege}
-            activeCollegeLabel={activeCollegeLabel}
-            selectedDept={selectedDept}
-            activeDeptLabel={activeDeptLabel}
-            yearLevel={yearLevel}
-            activeYearLabel={activeYearLabel}
-            solvedFilter={solvedFilter}
-            activePerformanceLabel={activePerformanceLabel}
-            isDeptLocked={isStaffUser}
-            onOpenTab={(tab) => {
-              setMobileFilterTab(tab);
+            onOpenFilter={() => {
+              setMobileFilterTab('all');
               setIsMobileFilterOpen(true);
             }}
           />

@@ -1387,37 +1387,29 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </div>
         </div>
 
-        {/* Modern 2026 Student Performance Search Bar with Autocomplete Suggestions */}
-        <StudentPerformanceSearch
-          value={nameSearch}
-          onChange={(val) => {
-            setNameSearch(val);
-            setDisplayCount(32);
-          }}
-          students={students}
-          onSelectStudent={onSelectStudent}
-          placeholder="Search name or reg no..."
-        />
+        {/* Search Bar + Single App-Style Mobile Filter Button */}
+        <div className="flex md:block items-center gap-2 w-full">
+          <div className="flex-1 min-w-0">
+            <StudentPerformanceSearch
+              value={nameSearch}
+              onChange={(val) => {
+                setNameSearch(val);
+                setDisplayCount(32);
+              }}
+              students={students}
+              onSelectStudent={onSelectStudent}
+              placeholder="Search name or reg no..."
+            />
+          </div>
 
-        {/* Mobile View: Dedicated Sleek Filter Control Bar */}
-        <MobileFilterQuickBar
-          activeFiltersCount={activeFiltersCount}
-          activeSortLabel={activeSortLabel}
-          canFilterCollege={canFilterCollege}
-          selectedCollege={selectedCollege}
-          activeCollegeLabel={activeCollegeLabel}
-          selectedDept={selectedDept}
-          activeDeptLabel={activeDeptLabel}
-          yearLevel={yearLevel}
-          activeYearLabel={activeYearLabel}
-          solvedFilter={solvedFilter}
-          activePerformanceLabel={activePerformanceLabel}
-          isDeptLocked={false}
-          onOpenTab={(tab) => {
-            setMobileFilterTab(tab);
-            setIsMobileFilterOpen(true);
-          }}
-        />
+          <MobileFilterQuickBar
+            activeFiltersCount={activeFiltersCount}
+            onOpenFilter={() => {
+              setMobileFilterTab('all');
+              setIsMobileFilterOpen(true);
+            }}
+          />
+        </div>
 
         {/* Desktop View: Full 5-Column Responsive Grid */}
         <div className="hidden md:grid md:grid-cols-2 lg:grid-cols-5 gap-2.5 sm:gap-3.5">
