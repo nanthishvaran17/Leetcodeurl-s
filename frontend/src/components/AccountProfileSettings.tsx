@@ -16,6 +16,7 @@ import {
   Sun, Moon, Monitor, LogOut
 } from 'lucide-react';
 import { NotificationSoundSelect } from './NotificationSoundSelect';
+import { HelpSupportHub } from './HelpSupportHub';
 import {
   playGalaxyCelestialChime,
   playAppleGlassChime,
@@ -806,7 +807,6 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
   const effectiveTab = activeTab === 'menu' ? 'profile' : activeTab;
   const [showHelpModal, setShowHelpModal] = useState<boolean>(false);
   const [showLogoutConfirmModal, setShowLogoutConfirmModal] = useState<boolean>(false);
-  const [expandedFaqIndex, setExpandedFaqIndex] = useState<number | null>(0);
   const lastLocalAppearanceEditRef = useRef<number>(0);
   const lastLocalTimezoneEditRef = useRef<number>(0);
   const timezonePickerRef = useRef<HTMLDivElement | null>(null);
@@ -8834,302 +8834,18 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                 )}
 
                 {/* ========================================================================= */}
-                {/* TAB 8: HELP & SUPPORT HUB (FIRST-CLASS SUBVIEW PAGE) */}
+                {/* TAB 8: HELP & SUPPORT HUB (REDESIGNED CLEAN SELF-SERVE HUB) */}
                 {/* ========================================================================= */}
                 {effectiveTab === 'help' && (
-                  <div className="space-y-4 sm:space-y-5 animate-fade-in">
-                    {/* 1. Official Campus IT Helpdesk Card */}
-                    <div className="bg-white/95 dark:bg-navy-900 rounded-2xl sm:rounded-3xl p-4 sm:p-5 border border-slate-200/90 dark:border-navy-800 shadow-sm space-y-4">
-                      <div className="flex items-center justify-between border-b border-slate-100 dark:border-navy-800 pb-3 flex-wrap gap-2">
-                        <div className="flex items-center gap-2.5">
-                          <div className="w-10 h-10 rounded-2xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/70 dark:text-indigo-400 flex items-center justify-center shrink-0 border border-indigo-200/60 dark:border-indigo-800/60">
-                            <Mail className="w-5 h-5" />
-                          </div>
-                          <div>
-                            <h3 className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-wider">
-                              Campus IT Helpdesk
-                            </h3>
-                            <p className="text-xs font-medium text-slate-600 dark:text-slate-300">Direct technical support &amp; administrative desk</p>
-                          </div>
-                        </div>
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800">
-                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                          Desk Active
-                        </span>
-                      </div>
-
-                      <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-navy-950/80 border border-slate-200/80 dark:border-navy-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div className="space-y-1">
-                          <div className="text-[10px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300">Official IT Desk Email</div>
-                          <div className="text-xs sm:text-sm font-mono font-bold text-slate-900 dark:text-white break-all">
-                            nanthishvaran17@gmail.com
-                          </div>
-                          <div className="text-[11px] text-slate-600 dark:text-slate-300">Main Campus • Administrative Block A-102</div>
-                        </div>
-
-                        <div className="flex items-center gap-2 shrink-0">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              navigator.clipboard.writeText('nanthishvaran17@gmail.com');
-                              triggerHaptic('success');
-                              notify.success('Email Copied to Clipboard!', 'nanthishvaran17@gmail.com', { category: 'ADMIN' });
-                            }}
-                            className="flex-1 sm:flex-none px-3 py-2 rounded-xl border border-slate-300 dark:border-navy-700 bg-white dark:bg-navy-900 hover:bg-slate-100 dark:hover:bg-navy-800 text-slate-800 dark:text-slate-200 text-xs font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 shadow-2xs"
-                          >
-                            <Copy className="w-3.5 h-3.5 text-indigo-500" />
-                            <span>Copy Email</span>
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => {
-                              triggerHaptic('selection');
-                              window.open('mailto:nanthishvaran17@gmail.com?subject=Campus%20IT%20Support%20Request', '_system');
-                            }}
-                            className="flex-1 sm:flex-none px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 shadow-xs shadow-indigo-600/30"
-                          >
-                            <Mail className="w-3.5 h-3.5" />
-                            <span>Open Email App</span>
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* 2. Direct Topic Resolution Tiles */}
-                    <div className="bg-white/95 dark:bg-navy-900 rounded-2xl sm:rounded-3xl p-4 sm:p-5 border border-slate-200/90 dark:border-navy-800 shadow-sm space-y-3.5">
-                      <div className="flex items-center justify-between border-b border-slate-100 dark:border-navy-800 pb-3">
-                        <div className="flex items-center gap-2.5">
-                          <div className="w-10 h-10 rounded-2xl bg-amber-50 text-amber-600 dark:bg-amber-950/70 dark:text-amber-400 flex items-center justify-center shrink-0 border border-amber-200/60 dark:border-amber-800/60">
-                            <Sparkles className="w-5 h-5" />
-                          </div>
-                          <div>
-                            <h3 className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-wider">
-                              Quick Resolution Topics
-                            </h3>
-                            <p className="text-xs font-medium text-slate-600 dark:text-slate-300">Direct navigation to self-serve settings</p>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                        {/* 1. Designation Correction */}
-                        <button
-                          type="button"
-                          onClick={() => {
-                            triggerHaptic('selection');
-                            window.open('mailto:nanthishvaran17@gmail.com?subject=Designation%20Correction%20Request', '_system');
-                          }}
-                          className="p-3.5 rounded-2xl border border-slate-200/90 dark:border-navy-800 bg-slate-50/70 dark:bg-navy-950/60 hover:bg-slate-100 dark:hover:bg-navy-800 transition-all text-left flex items-center justify-between gap-3 group cursor-pointer active:scale-98"
-                        >
-                          <div className="flex items-center gap-3 min-w-0">
-                            <div className="w-9 h-9 rounded-xl bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
-                              <GraduationCap className="w-4.5 h-4.5" />
-                            </div>
-                            <div className="min-w-0">
-                              <div className="text-xs font-black text-slate-900 dark:text-white group-hover:text-purple-600 dark:group-hover:text-purple-400 transition-colors">
-                                Designation / Dept Correction
-                              </div>
-                              <div className="text-[10px] text-slate-600 dark:text-slate-300 font-medium truncate">
-                                Request update from IT Registrar
-                              </div>
-                            </div>
-                          </div>
-                          <ChevronRight className="w-4 h-4 text-slate-400 group-hover:translate-x-0.5 transition-transform shrink-0" />
-                        </button>
-
-                        {/* 2. LeetCode Metric Sync */}
-                        <button
-                          type="button"
-                          onClick={() => {
-                            triggerHaptic('selection');
-                            setActiveTab('profile');
-                            setProfileSubSection('links');
-                          }}
-                          className="p-3.5 rounded-2xl border border-slate-200/90 dark:border-navy-800 bg-slate-50/70 dark:bg-navy-950/60 hover:bg-slate-100 dark:hover:bg-navy-800 transition-all text-left flex items-center justify-between gap-3 group cursor-pointer active:scale-98"
-                        >
-                          <div className="flex items-center gap-3 min-w-0">
-                            <div className="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-                              <Terminal className="w-4.5 h-4.5" />
-                            </div>
-                            <div className="min-w-0">
-                              <div className="text-xs font-black text-slate-900 dark:text-white group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors">
-                                LeetCode Handle Sync
-                              </div>
-                              <div className="text-[10px] text-slate-600 dark:text-slate-300 font-medium truncate">
-                                Configure crawler handle &amp; links
-                              </div>
-                            </div>
-                          </div>
-                          <ChevronRight className="w-4 h-4 text-slate-400 group-hover:translate-x-0.5 transition-transform shrink-0" />
-                        </button>
-
-                        {/* 3. Security & Biometrics */}
-                        <button
-                          type="button"
-                          onClick={() => {
-                            triggerHaptic('selection');
-                            setActiveTab('security');
-                          }}
-                          className="p-3.5 rounded-2xl border border-slate-200/90 dark:border-navy-800 bg-slate-50/70 dark:bg-navy-950/60 hover:bg-slate-100 dark:hover:bg-navy-800 transition-all text-left flex items-center justify-between gap-3 group cursor-pointer active:scale-98"
-                        >
-                          <div className="flex items-center gap-3 min-w-0">
-                            <div className="w-9 h-9 rounded-xl bg-violet-50 dark:bg-violet-950/60 text-violet-600 dark:text-violet-400 flex items-center justify-center shrink-0">
-                              <Fingerprint className="w-4.5 h-4.5" />
-                            </div>
-                            <div className="min-w-0">
-                              <div className="text-xs font-black text-slate-900 dark:text-white group-hover:text-violet-600 dark:group-hover:text-violet-400 transition-colors">
-                                Face ID &amp; 2-Factor Auth
-                              </div>
-                              <div className="text-[10px] text-slate-600 dark:text-slate-300 font-medium truncate">
-                                Manage passkeys, devices &amp; OTP
-                              </div>
-                            </div>
-                          </div>
-                          <ChevronRight className="w-4 h-4 text-slate-400 group-hover:translate-x-0.5 transition-transform shrink-0" />
-                        </button>
-
-                        {/* 4. Digital ID Card */}
-                        <button
-                          type="button"
-                          onClick={() => {
-                            triggerHaptic('selection');
-                            setActiveTab('id_card');
-                          }}
-                          className="p-3.5 rounded-2xl border border-slate-200/90 dark:border-navy-800 bg-slate-50/70 dark:bg-navy-950/60 hover:bg-slate-100 dark:hover:bg-navy-800 transition-all text-left flex items-center justify-between gap-3 group cursor-pointer active:scale-98"
-                        >
-                          <div className="flex items-center gap-3 min-w-0">
-                            <div className="w-9 h-9 rounded-xl bg-cyan-50 dark:bg-cyan-950/60 text-cyan-600 dark:text-cyan-400 flex items-center justify-center shrink-0">
-                              <FileBadge className="w-4.5 h-4.5" />
-                            </div>
-                            <div className="min-w-0">
-                              <div className="text-xs font-black text-slate-900 dark:text-white group-hover:text-cyan-600 dark:group-hover:text-cyan-400 transition-colors">
-                                Digital ID Card &amp; PVC Print
-                              </div>
-                              <div className="text-[10px] text-slate-600 dark:text-slate-300 font-medium truncate">
-                                Download 300 DPI high-res badge
-                              </div>
-                            </div>
-                          </div>
-                          <ChevronRight className="w-4 h-4 text-slate-400 group-hover:translate-x-0.5 transition-transform shrink-0" />
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* 3. Frequently Asked Questions Accordion */}
-                    <div className="bg-white/95 dark:bg-navy-900 rounded-2xl sm:rounded-3xl p-4 sm:p-5 border border-slate-200/90 dark:border-navy-800 shadow-sm space-y-3.5">
-                      <div className="flex items-center justify-between border-b border-slate-100 dark:border-navy-800 pb-3">
-                        <div className="flex items-center gap-2.5">
-                          <div className="w-10 h-10 rounded-2xl bg-cyan-50 text-cyan-600 dark:bg-cyan-950/70 dark:text-cyan-400 flex items-center justify-center shrink-0 border border-cyan-200/60 dark:border-cyan-800/60">
-                            <HelpCircle className="w-5 h-5" />
-                          </div>
-                          <div>
-                            <h3 className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-wider">
-                              Frequently Asked Questions
-                            </h3>
-                            <p className="text-xs font-medium text-slate-600 dark:text-slate-300">Quick solutions for common portal workflows</p>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="space-y-2.5">
-                        {[
-                          {
-                            q: 'How does LeetCode automated metric sync work?',
-                            a: 'NANDHA INTELLIGENCE uses an asynchronous multi-threaded GraphQL crawler that checks your registered LeetCode handle every 30 minutes. It tracks total solves, weekly contest rating, and activity streaks automatically without requiring your LeetCode password.',
-                            btnLabel: 'View LeetCode Handle',
-                            btnColor: 'bg-amber-600 hover:bg-amber-700 text-white',
-                            icon: Terminal,
-                            onAction: () => {
-                              setActiveTab('profile');
-                              setProfileSubSection('links');
-                            }
-                          },
-                          {
-                            q: 'Can students see my personal phone number?',
-                            a: 'By default, your mobile phone number is hidden. You can choose to share it exclusively with students assigned to your mentoring cohort under Settings > Privacy & Permissions. Principal, HOD, and campus administrators retain scoped contact visibility.',
-                            btnLabel: 'Open Privacy Settings',
-                            btnColor: 'bg-pink-600 hover:bg-pink-700 text-white',
-                            icon: Lock,
-                            onAction: () => {
-                              setActiveTab('privacy');
-                            }
-                          },
-                          {
-                            q: 'How do I enable 2-Factor Authentication (2FA) or Biometrics?',
-                            a: 'Navigate to Settings > Security & Login. You can register hardware passkeys with Face ID, Touch ID, device Fingerprint scanners, or Windows Hello for instant single-tap logins. You can also scan a dynamic QR code for Google Authenticator / TOTP.',
-                            btnLabel: 'Set Up Face ID & Biometrics',
-                            btnColor: 'bg-violet-600 hover:bg-violet-700 text-white',
-                            icon: Fingerprint,
-                            onAction: () => {
-                              setActiveTab('security');
-                            }
-                          },
-                          {
-                            q: 'How can I change my official designation or department?',
-                            a: 'Official institutional credentials (Designation, Department, and Faculty ID) are verified through the college registrar database. If corrections are needed, please submit a request to the campus IT Admin desk using the form above.',
-                            btnLabel: 'Copy IT Desk Email',
-                            btnColor: 'bg-slate-900 hover:bg-black dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-900',
-                            icon: Copy,
-                            onAction: () => {
-                              navigator.clipboard.writeText('nanthishvaran17@gmail.com');
-                              notify.success('Email Copied to Clipboard!', 'nanthishvaran17@gmail.com', { category: 'ADMIN' });
-                            }
-                          },
-                          {
-                            q: 'How do I download or print my Digital ID Card?',
-                            a: 'Switch to the Digital ID Card module from Settings. You can flip between Front and Back sides, select your favorite card theme, and download a 300 DPI high-resolution PNG image suitable for PVC badge printers.',
-                            btnLabel: 'Open Digital ID Card',
-                            btnColor: 'bg-cyan-600 hover:bg-cyan-700 text-white',
-                            icon: FileBadge,
-                            onAction: () => {
-                              setActiveTab('id_card');
-                            }
-                          }
-                        ].map((faq, index) => {
-                          const isExpanded = expandedFaqIndex === index;
-                          const IconComponent = faq.icon;
-                          return (
-                            <div
-                              key={index}
-                              className="rounded-2xl border border-slate-200/90 dark:border-navy-800 bg-slate-50/60 dark:bg-navy-950/60 overflow-hidden transition-all"
-                            >
-                              <button
-                                type="button"
-                                onClick={() => setExpandedFaqIndex(isExpanded ? null : index)}
-                                className="w-full p-3.5 flex items-center justify-between text-left gap-3 cursor-pointer group select-none"
-                              >
-                                <span className="text-xs font-black text-slate-900 dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors">
-                                  {faq.q}
-                                </span>
-                                <ChevronDown
-                                  className={`w-4 h-4 text-slate-400 shrink-0 transition-transform duration-200 ${isExpanded ? 'rotate-180 text-brand-600 dark:text-brand-400' : ''}`}
-                                />
-                              </button>
-                              {isExpanded && (
-                                <div className="px-3.5 pb-3.5 pt-1 space-y-3 border-t border-slate-200/50 dark:border-navy-800/60 animate-fade-in">
-                                  <div className="text-xs font-bold text-slate-600 dark:text-slate-300 leading-relaxed">
-                                    {faq.a}
-                                  </div>
-                                  {faq.onAction && (
-                                    <button
-                                      type="button"
-                                      onClick={faq.onAction}
-                                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer shadow-2xs active:scale-95 ${faq.btnColor}`}
-                                    >
-                                      <IconComponent className="w-3.5 h-3.5" />
-                                      <span>{faq.btnLabel}</span>
-                                      <ChevronRight className="w-3.5 h-3.5 ml-0.5" />
-                                    </button>
-                                  )}
-                                </div>
-                              )}
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  </div>
+                  <HelpSupportHub
+                    onNavigateTab={(tab, subSection) => {
+                      setActiveTab(tab);
+                      if (subSection === 'links') setProfileSubSection('links');
+                    }}
+                    onNotifySuccess={(title, message) => {
+                      notify.success(title, message || '', { category: 'ADMIN', duration: 2200 });
+                    }}
+                  />
                 )}
 
                 {/* 4. STATIC / FIXED STICKY ACTION BAR (Rendered on mobile, plus desktop in-form save strip) */}
@@ -10084,187 +9800,56 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
       {/* MODAL: HELP & SUPPORT / FAQ */}
       {showHelpModal && (
         <GlobalModalBackdrop isOpen={showHelpModal} onClose={() => setShowHelpModal(false)} className="flex items-center justify-center p-3 sm:p-4">
-          <div className="relative max-w-lg w-full bg-white dark:bg-navy-900 rounded-3xl p-5 sm:p-6 border-2 border-slate-200 dark:border-navy-700 shadow-2xl space-y-4 animate-scale-up text-slate-900 dark:text-slate-100 max-h-[88vh] flex flex-col">
+          <div className="relative max-w-lg w-full bg-white dark:bg-navy-900 rounded-3xl p-4 sm:p-5 border border-slate-200 dark:border-navy-700 shadow-2xl space-y-4 animate-scale-up text-slate-900 dark:text-slate-100 max-h-[88vh] flex flex-col">
             {/* Header */}
-            <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-navy-800 shrink-0">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-navy-800 shrink-0">
               <div className="flex items-center gap-2.5">
-                <div className="w-10 h-10 rounded-2xl bg-brand-50 text-brand-600 dark:bg-brand-950/70 dark:text-brand-400 flex items-center justify-center shrink-0 border border-brand-200 dark:border-brand-800">
-                  <HelpCircle className="w-5 h-5" />
+                <div className="w-9 h-9 rounded-2xl bg-brand-50 text-brand-600 dark:bg-brand-950/70 dark:text-brand-400 flex items-center justify-center shrink-0 border border-brand-200/60 dark:border-brand-800">
+                  <HelpCircle className="w-4.5 h-4.5" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-black text-slate-950 dark:text-white uppercase tracking-wider">
+                  <h3 className="text-sm font-bold text-slate-950 dark:text-white font-display">
                     Help &amp; Support Hub
                   </h3>
-                  <p className="text-[11px] text-slate-600 dark:text-slate-300 font-bold">Frequently asked questions &amp; campus IT support</p>
+                  <p className="text-[11px] text-slate-600 dark:text-slate-300 font-medium">
+                    Quick guides, shortcuts &amp; campus IT desk
+                  </p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setShowHelpModal(false)}
-                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-navy-800 dark:hover:bg-navy-700 text-slate-600 dark:text-slate-300 flex items-center justify-center transition-all cursor-pointer active:scale-95"
+                className="min-h-0 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-navy-800 dark:hover:bg-navy-700 text-slate-600 dark:text-slate-300 flex items-center justify-center transition-all cursor-pointer active:scale-95"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            {/* Interactive FAQs */}
-            <div className="overflow-y-auto space-y-2.5 pr-1 custom-scrollbar flex-1">
-              {[
-                {
-                  q: 'How does LeetCode automated metric sync work?',
-                  a: 'NANDHA INTELLIGENCE uses an asynchronous multi-threaded GraphQL crawler that checks your registered LeetCode handle every 30 minutes. It tracks total solves, weekly contest rating, and activity streaks automatically without requiring your LeetCode password.',
-                  btnLabel: 'View LeetCode Handle',
-                  btnColor: 'bg-amber-600 hover:bg-amber-700 text-white',
-                  icon: Terminal,
-                  onAction: () => {
-                    setShowHelpModal(false);
-                    setActiveTab('profile');
-                    setProfileSubSection('links');
-                  }
-                },
-                {
-                  q: 'Can students see my personal phone number?',
-                  a: 'By default, your mobile phone number is hidden. You can choose to share it exclusively with students assigned to your mentoring cohort under Settings > Privacy & Permissions. Principal, HOD, and campus administrators retain scoped contact visibility.',
-                  btnLabel: 'Open Privacy Settings',
-                  btnColor: 'bg-pink-600 hover:bg-pink-700 text-white',
-                  icon: Lock,
-                  onAction: () => {
-                    setShowHelpModal(false);
-                    setActiveTab('privacy');
-                  }
-                },
-                {
-                  q: 'How do I enable 2-Factor Authentication (2FA) or Biometrics?',
-                  a: 'Navigate to Settings > Security & Login. You can register hardware passkeys with Face ID, Touch ID, device Fingerprint scanners, or Windows Hello for instant single-tap logins. You can also scan a dynamic QR code for Google Authenticator / TOTP.',
-                  btnLabel: 'Set Up Face ID & Biometrics',
-                  btnColor: 'bg-violet-600 hover:bg-violet-700 text-white',
-                  icon: Fingerprint,
-                  onAction: () => {
-                    setShowHelpModal(false);
-                    setActiveTab('security');
-                  }
-                },
-                {
-                  q: 'How can I change my official designation or department?',
-                  a: 'Official institutional credentials (Designation, Department, and Faculty ID) are verified through the college registrar database. If corrections are needed, please submit a request to the campus IT Admin desk.',
-                  btnLabel: 'Email IT Desk',
-                  btnColor: 'bg-slate-900 hover:bg-black dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-900',
-                  icon: Mail,
-                  href: 'mailto:nanthishvaran17@gmail.com?subject=IT%20Desk%20Designation%20Correction%20Request'
-                },
-                {
-                  q: 'How do I download or print my Digital ID Card?',
-                  a: 'Switch to the Digital ID Card module from Settings. You can flip between Front and Back sides, select your favorite card theme, and download a 300 DPI high-resolution PNG image suitable for PVC badge printers.',
-                  btnLabel: 'Open Digital ID Card',
-                  btnColor: 'bg-cyan-600 hover:bg-cyan-700 text-white',
-                  icon: FileBadge,
-                  onAction: () => {
-                    setShowHelpModal(false);
-                    setActiveTab('id_card');
-                  }
-                }
-              ].map((faq, index) => {
-                const isExpanded = expandedFaqIndex === index;
-                const IconComponent = faq.icon;
-                return (
-                  <div
-                    key={index}
-                    className="rounded-2xl border border-slate-200/90 dark:border-navy-800 bg-slate-50/60 dark:bg-navy-950/60 overflow-hidden transition-all"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => setExpandedFaqIndex(isExpanded ? null : index)}
-                      className="w-full p-3.5 flex items-center justify-between text-left gap-3 cursor-pointer group select-none"
-                    >
-                      <span className="text-xs font-black text-slate-900 dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors">
-                        {faq.q}
-                      </span>
-                      <ChevronDown
-                        className={`w-4 h-4 text-slate-400 shrink-0 transition-transform duration-200 ${isExpanded ? 'rotate-180 text-brand-600 dark:text-brand-400' : ''}`}
-                      />
-                    </button>
-                    {isExpanded && (
-                      <div className="px-3.5 pb-3.5 pt-1 space-y-3 border-t border-slate-200/50 dark:border-navy-800/60 animate-fade-in">
-                        <div className="text-xs font-bold text-slate-600 dark:text-slate-300 leading-relaxed">
-                          {faq.a}
-                        </div>
-                        {faq.onAction && (
-                          <button
-                            type="button"
-                            onClick={faq.onAction}
-                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer shadow-2xs active:scale-95 ${faq.btnColor}`}
-                          >
-                            <IconComponent className="w-3.5 h-3.5" />
-                            <span>{faq.btnLabel}</span>
-                            <ChevronRight className="w-3.5 h-3.5 ml-0.5" />
-                          </button>
-                        )}
-                        {faq.href && (
-                          <a
-                            href={faq.href}
-                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer shadow-2xs active:scale-95 ${faq.btnColor}`}
-                          >
-                            <IconComponent className="w-3.5 h-3.5" />
-                            <span>{faq.btnLabel}</span>
-                            <ChevronRight className="w-3.5 h-3.5 ml-0.5" />
-                          </a>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
+            <div className="overflow-y-auto pr-1 custom-scrollbar flex-1">
+              <HelpSupportHub
+                compact={true}
+                onNavigateTab={(tab, subSection) => {
+                  setShowHelpModal(false);
+                  setActiveTab(tab);
+                  if (subSection === 'links') setProfileSubSection('links');
+                }}
+                onNotifySuccess={(title, message) => {
+                  notify.success(title, message || '', { category: 'ADMIN', duration: 2200 });
+                }}
+              />
             </div>
 
-            {/* Redesigned Clean Campus IT Support Card & Bottom Actions */}
-            <div className="pt-3 border-t border-slate-200 dark:border-navy-800 shrink-0 space-y-3">
-              <div className="p-3 rounded-2xl bg-slate-50 dark:bg-navy-950/80 border border-slate-200/80 dark:border-navy-800 flex items-center justify-between gap-3">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 border border-indigo-200/60 dark:border-indigo-800/60">
-                    <Mail className="w-4 h-4" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="text-[10px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300">Campus IT Helpdesk</div>
-                    <div className="text-xs font-mono font-bold text-slate-900 dark:text-white truncate">nanthishvaran17@gmail.com</div>
-                  </div>
-                </div>
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      navigator.clipboard.writeText('nanthishvaran17@gmail.com');
-                      notify.success('Email copied to clipboard!', 'nanthishvaran17@gmail.com', { category: 'ADMIN' });
-                    }}
-                    title="Copy Email"
-                    className="p-2 rounded-xl bg-white dark:bg-navy-900 hover:bg-slate-100 dark:hover:bg-navy-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-navy-700 transition-all cursor-pointer active:scale-95 shadow-2xs"
-                  >
-                    <Copy className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowHelpModal(false);
-                      setActiveTab('help');
-                    }}
-                    className="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-black transition-all shrink-0 cursor-pointer active:scale-95 shadow-xs"
-                  >
-                    Contact Desk
-                  </button>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between gap-3">
-                <span className="text-[11px] font-semibold text-slate-400">
-                  Nandha Engineering College (Autonomous)
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setShowHelpModal(false)}
-                  className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-900 text-xs font-black transition-all cursor-pointer active:scale-95 shadow-xs"
-                >
-                  Close
-                </button>
-              </div>
+            <div className="pt-2.5 border-t border-slate-100 dark:border-navy-800 flex items-center justify-between gap-3 shrink-0">
+              <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                Nandha Engineering College
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowHelpModal(false)}
+                className="min-h-0 h-9 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-900 text-xs font-bold transition-all cursor-pointer active:scale-95"
+              >
+                Close
+              </button>
             </div>
           </div>
         </GlobalModalBackdrop>

@@ -1110,17 +1110,17 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         initial={{ opacity: 0, y: 15 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.2, duration: 0.45 }}
-        className="mt-4 sm:mt-8 mb-4 sm:mb-8 space-y-2 sm:space-y-3"
+        className="mt-3 sm:mt-6 mb-4 sm:mb-6 space-y-2"
       >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-2.5 px-1 sm:px-2 py-0.5 sm:py-1">
-          <div className="flex items-center space-x-2.5">
-            <div className="w-2.5 h-2.5 rounded-full bg-brand-500 shadow-[0_0_8px_rgba(99,102,241,0.8)] animate-pulse shrink-0" />
-            <span className="text-xs sm:text-sm font-black text-slate-800 dark:text-slate-200 uppercase tracking-wide">
-              {summaryData?.is_session_live ? 'Live Sunday Monitoring Session' : 'Next Sunday Session Timer'}
+        <div className="flex items-center justify-between gap-2 px-0.5 sm:px-1">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="w-2 h-2 rounded-full bg-brand-500 shadow-[0_0_8px_rgba(99,102,241,0.8)] animate-pulse shrink-0" />
+            <span className="text-[11px] sm:text-xs font-black text-slate-800 dark:text-slate-200 uppercase tracking-wider truncate">
+              {summaryData?.is_session_live ? 'Live Sunday Session' : 'Next Sunday Session'}
             </span>
           </div>
-          <span className="text-[11px] sm:text-xs font-extrabold px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-full border shadow-xs whitespace-nowrap self-start sm:self-auto transition-colors text-brand-600 dark:text-brand-400 bg-brand-50 dark:bg-brand-950/80 border-brand-200/80 dark:border-brand-500/40">
-            Official Window: 08:00 AM – 09:30 AM IST
+          <span className="text-[10px] sm:text-xs font-extrabold px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full border shadow-2xs whitespace-nowrap shrink-0 transition-colors text-brand-700 dark:text-brand-300 bg-brand-50 dark:bg-brand-950/80 border-brand-300/80 dark:border-brand-500/40">
+            08:00 – 09:30 AM IST
           </span>
         </div>
         <CountdownTimer targetSeconds={summaryData?.next_session_countdown_seconds ?? 0} isLive={summaryData?.is_session_live} />
