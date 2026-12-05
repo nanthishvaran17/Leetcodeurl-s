@@ -994,9 +994,9 @@ export const StudentEditOverlay: React.FC<StudentEditOverlayProps> = ({
               </div>
               <div className="min-w-0">
                 <h3 id="edit-student-dialog-title" className="text-sm sm:text-base font-black text-white tracking-tight truncate">EDIT STUDENT RECORD</h3>
-                <p className="text-[11px] sm:text-xs text-slate-300 font-mono font-medium truncate">
-                  <span>{student.reg_no || student.register_number || 'ID: ' + student.id}</span>
-                  {name && <span className="text-slate-400 font-sans"> · {name}</span>}
+                <p className="text-[11px] sm:text-xs text-slate-200 font-mono font-semibold truncate">
+                  <span className="text-white">{student.reg_no || student.register_number || 'ID: ' + student.id}</span>
+                  {name && <span className="text-indigo-100 font-sans font-semibold"> · {name}</span>}
                 </p>
               </div>
             </div>

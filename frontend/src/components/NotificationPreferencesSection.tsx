@@ -2,8 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { 
   Bell, Smartphone, Mail, CheckCircle2, AlertTriangle, AlertCircle, 
   Send, FileSpreadsheet, Loader2, Shield, Calendar, FileText, Award, Megaphone, Sliders,
-  Volume2, Play, Check, Sparkles, VolumeX
+  Volume2
 } from 'lucide-react';
+import { NotificationSoundSelect } from './NotificationSoundSelect';
 import { useGlobalNotifications, type NotificationPreferences } from '../context/GlobalNotificationContext';
 import { useAuth } from '../context/AuthContext';
 import { requestPushPermissionAndGetToken } from '../services/firebasePush';
@@ -403,231 +404,27 @@ export const NotificationPreferencesSection: React.FC = () => {
         </div>
       </div>
 
-      {/* Notification Sound Timbre Studio & Live Preview */}
-      <div className="glass-card p-6 rounded-3xl border border-slate-200 dark:border-navy-700 space-y-4 shadow-sm bg-gradient-to-br from-indigo-500/[0.03] to-purple-500/[0.03]">
-        <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-navy-800">
+      {/* Notification Sound Tone Selector (Option-Based) */}
+      <div className="glass-card p-5 sm:p-6 rounded-3xl border border-slate-200 dark:border-navy-700 space-y-4 shadow-sm">
+        <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-navy-800 flex-wrap gap-2">
           <div className="flex items-center gap-2">
-            <Volume2 size={18} className="text-indigo-500" />
+            <Volume2 size={18} className="text-brand-600 dark:text-brand-400" />
             <h3 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white uppercase tracking-wider">
-              Notification Sound Studio (Live Preview)
+              Notification Sound Studio
             </h3>
           </div>
-          <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
-            Click to test & pick your favourite tone
+          <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300">
+            Select an option to preview &amp; apply
           </span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-          {/* Tone 1: Samsung Galaxy Celestial */}
-          <div
-            onClick={() => handleSelectTone('galaxy')}
-            className={`p-4 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between gap-3 ${
-              selectedTone === 'galaxy'
-                ? 'bg-violet-500/15 border-violet-500/50 shadow-md ring-2 ring-violet-500/30'
-                : 'bg-white dark:bg-navy-900/60 border-slate-200 dark:border-navy-800 hover:border-slate-300'
-            }`}
-          >
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-black text-slate-900 dark:text-white flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-violet-500" />
-                  Galaxy Celestial
-                </span>
-                {selectedTone === 'galaxy' && (
-                  <span className="text-[9px] font-black px-2 py-0.5 rounded-full bg-violet-600 text-white flex items-center gap-0.5 shadow-xs">
-                    <Check size={10} strokeWidth={3} /> Active
-                  </span>
-                )}
-              </div>
-              <p className="text-[10.5px] text-slate-500 dark:text-slate-400 leading-snug font-medium">
-                4-note ascending celestial harp breeze. Opulent, satisfying & executive.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={(e) => { e.stopPropagation(); handleSelectTone('galaxy'); }}
-              className="w-full py-2 px-3 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-[11px] font-bold flex items-center justify-center gap-1.5 transition-all shadow-xs cursor-pointer active:scale-95"
-            >
-              <Play size={12} className="fill-current" />
-              <span>Listen &amp; Select</span>
-            </button>
-          </div>
-
-          {/* Tone 2: Apple Aurora Crystal Glass */}
-          <div
-            onClick={() => handleSelectTone('apple')}
-            className={`p-4 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between gap-3 ${
-              selectedTone === 'apple'
-                ? 'bg-indigo-500/15 border-indigo-500/50 shadow-md ring-2 ring-indigo-500/30'
-                : 'bg-white dark:bg-navy-900/60 border-slate-200 dark:border-navy-800 hover:border-slate-300'
-            }`}
-          >
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-black text-slate-900 dark:text-white flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-indigo-500" />
-                  Apple Aurora Glass
-                </span>
-                {selectedTone === 'apple' && (
-                  <span className="text-[9px] font-black px-2 py-0.5 rounded-full bg-indigo-600 text-white flex items-center gap-0.5 shadow-xs">
-                    <Check size={10} strokeWidth={3} /> Active
-                  </span>
-                )}
-              </div>
-              <p className="text-[10.5px] text-slate-500 dark:text-slate-400 leading-snug font-medium">
-                Acoustic crystal glass tri-tone bell. Prestigious, velvety & ultra-clean.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={(e) => { e.stopPropagation(); handleSelectTone('apple'); }}
-              className="w-full py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold flex items-center justify-center gap-1.5 transition-all shadow-xs cursor-pointer active:scale-95"
-            >
-              <Play size={12} className="fill-current" />
-              <span>Listen &amp; Select</span>
-            </button>
-          </div>
-
-          {/* Tone 3: Google Pixel Velvet Pop */}
-          <div
-            onClick={() => handleSelectTone('pixel')}
-            className={`p-4 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between gap-3 ${
-              selectedTone === 'pixel' || selectedTone === 'whatsapp'
-                ? 'bg-emerald-500/15 border-emerald-500/50 shadow-md ring-2 ring-emerald-500/30'
-                : 'bg-white dark:bg-navy-900/60 border-slate-200 dark:border-navy-800 hover:border-slate-300'
-            }`}
-          >
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-black text-slate-900 dark:text-white flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                  Pixel Velvet Pop
-                </span>
-                {(selectedTone === 'pixel' || selectedTone === 'whatsapp') && (
-                  <span className="text-[9px] font-black px-2 py-0.5 rounded-full bg-emerald-600 text-white flex items-center gap-0.5 shadow-xs">
-                    <Check size={10} strokeWidth={3} /> Active
-                  </span>
-                )}
-              </div>
-              <p className="text-[10.5px] text-slate-500 dark:text-slate-400 leading-snug font-medium">
-                Warm organic marimba &amp; kalimba glissando pop. Bubbly, natural &amp; friendly.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={(e) => { e.stopPropagation(); handleSelectTone('pixel'); }}
-              className="w-full py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold flex items-center justify-center gap-1.5 transition-all shadow-xs cursor-pointer active:scale-95"
-            >
-              <Play size={12} className="fill-current" />
-              <span>Listen &amp; Select</span>
-            </button>
-          </div>
-
-          {/* Tone 4: Silicon Valley Tech Knock */}
-          <div
-            onClick={() => handleSelectTone('tech')}
-            className={`p-4 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between gap-3 ${
-              selectedTone === 'tech'
-                ? 'bg-cyan-500/15 border-cyan-500/50 shadow-md ring-2 ring-cyan-500/30'
-                : 'bg-white dark:bg-navy-900/60 border-slate-200 dark:border-navy-800 hover:border-slate-300'
-            }`}
-          >
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-black text-slate-900 dark:text-white flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-cyan-500" />
-                  Tech Knock &amp; Ding
-                </span>
-                {selectedTone === 'tech' && (
-                  <span className="text-[9px] font-black px-2 py-0.5 rounded-full bg-cyan-600 text-white flex items-center gap-0.5 shadow-xs">
-                    <Check size={10} strokeWidth={3} /> Active
-                  </span>
-                )}
-              </div>
-              <p className="text-[10.5px] text-slate-500 dark:text-slate-400 leading-snug font-medium">
-                Tactile wood transient punch + digital crystal ping. Punchy, crisp &amp; sharp.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={(e) => { e.stopPropagation(); handleSelectTone('tech'); }}
-              className="w-full py-2 px-3 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white text-[11px] font-bold flex items-center justify-center gap-1.5 transition-all shadow-xs cursor-pointer active:scale-95"
-            >
-              <Play size={12} className="fill-current" />
-              <span>Listen &amp; Select</span>
-            </button>
-          </div>
-
-          {/* Tone 5: Cyberpunk Neon Shimmer */}
-          <div
-            onClick={() => handleSelectTone('neon')}
-            className={`p-4 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between gap-3 ${
-              selectedTone === 'neon'
-                ? 'bg-amber-500/15 border-amber-500/50 shadow-md ring-2 ring-amber-500/30'
-                : 'bg-white dark:bg-navy-900/60 border-slate-200 dark:border-navy-800 hover:border-slate-300'
-            }`}
-          >
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-black text-slate-900 dark:text-white flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-amber-500" />
-                  Cyberpunk Neon
-                </span>
-                {selectedTone === 'neon' && (
-                  <span className="text-[9px] font-black px-2 py-0.5 rounded-full bg-amber-600 text-white flex items-center gap-0.5 shadow-xs">
-                    <Check size={10} strokeWidth={3} /> Active
-                  </span>
-                )}
-              </div>
-              <p className="text-[10.5px] text-slate-500 dark:text-slate-400 leading-snug font-medium">
-                Futuristic kinetic dual-chime with metallic vibrato. Victorious &amp; impressive.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={(e) => { e.stopPropagation(); handleSelectTone('neon'); }}
-              className="w-full py-2 px-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white text-[11px] font-bold flex items-center justify-center gap-1.5 transition-all shadow-xs cursor-pointer active:scale-95"
-            >
-              <Play size={12} className="fill-current" />
-              <span>Listen &amp; Select</span>
-            </button>
-          </div>
-
-          {/* Tone 6: Silent / Mute (None) */}
-          <div
-            onClick={() => handleSelectTone('none')}
-            className={`p-4 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between gap-3 ${
-              selectedTone === 'none' || selectedTone === 'silent'
-                ? 'bg-rose-500/15 border-rose-500/50 shadow-md ring-2 ring-rose-500/30'
-                : 'bg-white dark:bg-navy-900/60 border-slate-200 dark:border-navy-800 hover:border-slate-300'
-            }`}
-          >
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-black text-slate-900 dark:text-white flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-rose-500" />
-                  Silent / Mute
-                </span>
-                {(selectedTone === 'none' || selectedTone === 'silent') && (
-                  <span className="text-[9px] font-black px-2 py-0.5 rounded-full bg-rose-600 text-white flex items-center gap-0.5 shadow-xs">
-                    <Check size={10} strokeWidth={3} /> Active
-                  </span>
-                )}
-              </div>
-              <p className="text-[10.5px] text-slate-500 dark:text-slate-400 leading-snug font-medium">
-                Zero audio playback. Alerts, toasts &amp; downloads arrive 100% silently.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={(e) => { e.stopPropagation(); handleSelectTone('none'); }}
-              className="w-full py-2 px-3 rounded-xl bg-slate-700 hover:bg-slate-800 text-white text-[11px] font-bold flex items-center justify-center gap-1.5 transition-all shadow-xs cursor-pointer active:scale-95"
-            >
-              <VolumeX size={13} />
-              <span>Select Mute</span>
-            </button>
-          </div>
-        </div>
+        <NotificationSoundSelect
+          id="prefs-notification-sound-select"
+          value={selectedTone}
+          onChange={(tone) => handleSelectTone(tone)}
+          title="Active Alert Tone"
+          subtitle="Applied across notifications, alerts, and completed downloads"
+        />
       </div>
 
       {/* Category Subscriptions Section */}

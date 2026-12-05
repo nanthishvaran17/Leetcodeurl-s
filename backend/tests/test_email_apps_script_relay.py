@@ -110,7 +110,9 @@ def test_send_email_uses_apps_script_and_fails_over_to_resend(monkeypatch):
     monkeypatch.delenv("BREVO_API_KEY", raising=False)
     monkeypatch.delenv("SMTP_PASSWORD", raising=False)
 
-    with patch("backend.services.email_service.send_email_via_apps_script", return_value=(False, "QUOTA_EXCEEDED")) as m_gas, \
+    with patch("backend.services.email_service.get_all_smtp_accounts", return_value=[]), \
+         patch("backend.services.email_service.get_all_brevo_keys", return_value=[]), \
+         patch("backend.services.email_service.send_email_via_apps_script", return_value=(False, "QUOTA_EXCEEDED")) as m_gas, \
          patch("backend.services.email_service.send_email_via_resend", return_value=(True, "resend-msg-1")) as m_resend, \
          patch("backend.services.email_service._log_to_db"):
         ok, msg_id = send_email(

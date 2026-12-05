@@ -1,15 +1,55 @@
 import React, { memo, useState } from 'react';
 import { useStudentEntity } from '../stores/studentLiveStore';
-import { Clock, AlertCircle, Award, TrendingUp, RefreshCw, Trash2, Edit3, Eye, ExternalLink, ChevronRight, ChevronDown, ChevronUp, MoreHorizontal, Check } from 'lucide-react';
+import { Clock, AlertCircle, Award, TrendingUp, RefreshCw, Trash2, Edit3, Eye, ChevronDown, ChevronUp, Check, Trophy } from 'lucide-react';
 import { formatStudentYearBadge, formatDepartmentCode, deriveDepartmentFromRegNo } from '../utils/filterUtils';
 import { triggerHaptic } from '../utils/haptics';
 
 function getRankBadge(rank?: number) {
-  if (!rank || rank <= 0) return <span className="inline-flex items-center justify-center h-5 px-2 rounded-full text-[9.5px] font-bold bg-slate-100 dark:bg-navy-800 text-slate-500 dark:text-slate-400 border border-slate-300 dark:border-navy-700 shrink-0">Unranked</span>;
-  if (rank === 1) return <span className="inline-flex items-center justify-center h-5 px-2 rounded-full text-[10px] font-black bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-500 text-white shadow-sm shadow-amber-500/30 border border-amber-300/60 shrink-0">#1</span>;
-  if (rank === 2) return <span className="inline-flex items-center justify-center h-5 px-2 rounded-full text-[10px] font-black bg-gradient-to-r from-slate-400 via-slate-500 to-slate-600 text-white shadow-sm shadow-slate-500/20 border border-slate-300/60 shrink-0">#2</span>;
+  if (!rank || rank <= 0) return <span className="inline-flex items-center justify-center h-5 px-2 rounded-full text-[9.5px] font-bold bg-slate-100 dark:bg-navy-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-navy-700 shrink-0">Unranked</span>;
+  if (rank === 1) return <span className="inline-flex items-center justify-center gap-1 h-5 px-2 rounded-full text-[10px] font-black bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-500 text-white shadow-sm shadow-amber-500/30 border border-amber-300/60 shrink-0"><Trophy className="w-2.5 h-2.5 stroke-[2.5]" />#1</span>;
+  if (rank === 2) return <span className="inline-flex items-center justify-center h-5 px-2 rounded-full text-[10px] font-black bg-gradient-to-r from-slate-500 via-slate-400 to-slate-600 text-white shadow-sm shadow-slate-500/20 border border-slate-300/60 shrink-0">#2</span>;
   if (rank === 3) return <span className="inline-flex items-center justify-center h-5 px-2 rounded-full text-[10px] font-black bg-gradient-to-r from-amber-700 via-orange-600 to-orange-500 text-white shadow-sm shadow-amber-700/20 border border-amber-600/60 shrink-0">#3</span>;
+  if (rank <= 10) return <span className="inline-flex items-center justify-center h-5 px-2 rounded-full text-[10px] font-extrabold bg-brand-50 dark:bg-brand-950/60 text-brand-700 dark:text-brand-300 border border-brand-200/80 dark:border-brand-700/60 shrink-0">#{rank}</span>;
   return <span className="inline-flex items-center justify-center h-5 px-2 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-navy-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-navy-700 shrink-0">#{rank}</span>;
+}
+
+function getMobileAvatarGradient(rank: number | undefined, deptCode: string, college?: string): string {
+  if (rank === 1) return 'from-amber-500 via-amber-400 to-yellow-600 shadow-amber-500/25';
+  if (rank === 2) return 'from-slate-500 via-slate-400 to-slate-600 shadow-slate-500/20';
+  if (rank === 3) return 'from-orange-600 via-amber-600 to-amber-700 shadow-orange-500/25';
+  if ((college || '').toUpperCase() === 'NCT') return 'from-teal-600 to-emerald-600 shadow-teal-500/20';
+  const d = deptCode.toUpperCase();
+  if (d.includes('AI') || d.includes('DS')) return 'from-violet-600 to-purple-600 shadow-violet-500/20';
+  if (d.includes('CS')) return 'from-brand-600 to-indigo-600 shadow-brand-500/20';
+  if (d.includes('EC') || d.includes('EE')) return 'from-sky-600 to-blue-600 shadow-sky-500/20';
+  if (d.includes('IT')) return 'from-cyan-600 to-teal-600 shadow-cyan-500/20';
+  if (d.includes('ME') || d.includes('CE')) return 'from-amber-600 to-orange-600 shadow-amber-500/20';
+  return 'from-indigo-600 to-slate-700 shadow-indigo-500/20';
+}
+
+function getMobileCardBorderAccent(rank?: number): string {
+  if (rank === 1) return 'border-amber-300/90 dark:border-amber-500/40 bg-gradient-to-b from-amber-50/40 via-white to-white dark:from-amber-950/15 dark:via-[#0c1424] dark:to-[#0c1424]';
+  if (rank === 2) return 'border-slate-300 dark:border-slate-500/40';
+  if (rank === 3) return 'border-orange-300/80 dark:border-orange-500/35';
+  if (rank && rank <= 10) return 'border-brand-200/80 dark:border-brand-500/25';
+  return 'border-slate-200/90 dark:border-white/10';
+}
+
+function getContestStatusPillMeta(status?: string) {
+  const s = (status || 'NOT_ATTENDED').toUpperCase();
+  if (s === 'PUBLIC_ATTENDED' || s === 'PUBLIC' || s === 'ATTENDED') {
+    return { dot: 'bg-emerald-500', label: 'Public', pill: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300' };
+  }
+  if (s === 'VIRTUAL_ATTENDED' || s === 'VIRTUAL') {
+    return { dot: 'bg-violet-500', label: 'Virtual', pill: 'bg-violet-50 text-violet-700 dark:bg-violet-950/60 dark:text-violet-300' };
+  }
+  if (s === 'PENDING_USERNAME' || s === 'NO_HANDLE') {
+    return { dot: 'bg-slate-400', label: 'Pending', pill: 'bg-slate-100 text-slate-600 dark:bg-navy-800 dark:text-slate-300' };
+  }
+  if (s === 'DATA_ERROR' || s === 'SOURCE_ERROR' || s === 'CONFLICT' || s === 'INVALID_USERNAME') {
+    return { dot: 'bg-amber-500', label: 'Error', pill: 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300' };
+  }
+  return { dot: 'bg-slate-300 dark:bg-slate-600', label: 'Missed', pill: 'bg-slate-100 text-slate-600 dark:bg-navy-800 dark:text-slate-400' };
 }
 
 function parseUtcTime(ts?: string): number {
@@ -236,151 +276,281 @@ export const FastStudentRow = memo(({
   const easySolved = student.easy_solved ?? student.stats?.easy_solved ?? 0;
   const mediumSolved = student.medium_solved ?? student.stats?.medium_solved ?? 0;
   const hardSolved = student.hard_solved ?? student.stats?.hard_solved ?? 0;
+  const difficultySum = Math.max(0, easySolved + mediumSolved + hardSolved);
+  const easyPct = difficultySum > 0 ? Math.round((easySolved / difficultySum) * 100) : 0;
+  const mediumPct = difficultySum > 0 ? Math.round((mediumSolved / difficultySum) * 100) : 0;
+  const hardPct = difficultySum > 0 ? Math.max(0, 100 - easyPct - mediumPct) : 0;
+
+  const deptCode = getDeptCode(student);
+  const rankInfo = getRankBadgeInfo(student);
+  const ratingDisplay = getContestRatingDisplay(student);
+  const contestMeta = getContestStatusPillMeta(student.contest_status);
+  const avatarGradient = getMobileAvatarGradient(isSolver ? effectiveCollegeRank : undefined, deptCode, student.college);
+  const tierCardClass = getMobileCardBorderAccent(isSolver ? effectiveCollegeRank : undefined);
+  const initials = (student.name || 'User')
+    .split(' ')
+    .filter(Boolean)
+    .map((n: string) => n[0])
+    .slice(0, 2)
+    .join('')
+    .toUpperCase();
 
   return (
     <div
       style={style}
-      className="w-full max-w-full min-w-0 md:min-w-[1100px] mb-2.5 md:mb-0"
+      className="w-full max-w-full min-w-0 md:min-w-[1100px]"
     >
-      {/* MOBILE LAYOUT (ULTRA-PREMIUM COMPACT ACCORDION CARD) */}
-      <div 
+      {/* MOBILE LAYOUT (CLEAN TIERED LEADERBOARD CARD) */}
+      <div
         className={`!flex md:!hidden flex-col w-full max-w-full bg-white dark:bg-[#0c1424] rounded-2xl border transition-all duration-200 relative overflow-hidden shadow-xs hover:shadow-md touch-manipulation ${
-          isSelected 
-            ? 'border-brand-500 ring-2 ring-brand-500/30 bg-brand-500/[0.04] dark:bg-brand-950/20' 
-            : 'border-slate-200/90 dark:border-white/10'
+          isSelected
+            ? 'border-brand-500 ring-2 ring-brand-500/25 bg-brand-500/[0.03] dark:bg-brand-950/20'
+            : tierCardClass
         }`}
       >
+        {/* Subtle Rank Accent Top Strip for Top 3 */}
+        {isSolver && effectiveCollegeRank && effectiveCollegeRank <= 3 && (
+          <div
+            className={`h-1 w-full ${
+              effectiveCollegeRank === 1
+                ? 'bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500'
+                : effectiveCollegeRank === 2
+                  ? 'bg-gradient-to-r from-slate-400 via-slate-300 to-slate-500'
+                  : 'bg-gradient-to-r from-orange-500 via-amber-600 to-orange-400'
+            }`}
+          />
+        )}
+
         {/* Compact Card Header - Tap to Expand/Collapse */}
-        <div 
+        <div
           onClick={handleToggleExpand}
-          className="flex items-start gap-2.5 p-3 cursor-pointer select-none active:bg-slate-50 dark:active:bg-white/[0.03] transition-colors"
+          className="flex items-center gap-3 p-3.5 cursor-pointer select-none active:bg-slate-50/90 dark:active:bg-white/[0.03] transition-colors"
         >
-          {/* Avatar with Tap-to-Select Micro Toggle */}
-          <div 
+          {/* Avatar with Selection Toggle + Live Contest Status Dot */}
+          <div
             onClick={handleAvatarSelect}
-            className="relative shrink-0 cursor-pointer group/avatar pt-0.5"
+            className="relative shrink-0 cursor-pointer"
             title="Tap to select student"
           >
-            <div className={`w-10 h-10 rounded-2xl flex items-center justify-center font-black text-xs shadow-md transition-all ${
-              isSelected 
-                ? 'bg-brand-600 text-white ring-2 ring-brand-500 ring-offset-2' 
-                : 'bg-gradient-to-br from-brand-600 via-indigo-600 to-purple-600 text-white shadow-brand-500/20'
-            }`}>
-              {isSelected ? (
-                <Check size={16} strokeWidth={3} />
+            <div
+              className={`w-11 h-11 rounded-2xl flex items-center justify-center font-black text-xs shadow-sm transition-all ${
+                isSelected
+                  ? 'bg-brand-600 text-white ring-2 ring-brand-500 ring-offset-2 dark:ring-offset-[#0c1424]'
+                  : `bg-gradient-to-br ${avatarGradient} text-white`
+              }`}
+            >
+              {isSelected ? <Check size={17} strokeWidth={3} /> : initials}
+            </div>
+            <span
+              className={`absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full border-2 border-white dark:border-[#0c1424] ${contestMeta.dot}`}
+              title={`Contest: ${contestMeta.label}`}
+            />
+          </div>
+
+          {/* Center Identity */}
+          <div className="flex flex-col min-w-0 flex-1">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <span className="font-extrabold text-[13.5px] sm:text-sm text-slate-900 dark:text-white truncate uppercase tracking-tight">
+                {(student.name || '').toUpperCase()}
+              </span>
+              {isSolver ? (
+                getRankBadge(effectiveCollegeRank)
               ) : (
-                (student.name || 'User')
-                  .split(' ')
-                  .map((n: string) => n[0])
-                  .slice(0, 2)
-                  .join('')
-                  .toUpperCase()
+                <span className="inline-flex items-center justify-center h-5 px-2 rounded-full text-[9.5px] font-bold bg-slate-100 dark:bg-navy-800 text-slate-600 dark:text-slate-300 shrink-0">
+                  Unranked
+                </span>
+              )}
+            </div>
+
+            <div className="flex items-center gap-1.5 text-[11px] text-slate-600 dark:text-slate-300 font-semibold mt-0.5 truncate">
+              <span className="font-mono font-bold text-slate-800 dark:text-slate-200 shrink-0">{student.reg_no}</span>
+              <span className="text-slate-300 dark:text-slate-600">·</span>
+              <span className="truncate">{deptCode} {formatStudentYearBadge(student)}</span>
+              <span className="text-slate-300 dark:text-slate-600">·</span>
+              <span className={`font-bold shrink-0 ${
+                (student.college || 'NEC').toUpperCase() === 'NCT'
+                  ? 'text-teal-700 dark:text-teal-300'
+                  : 'text-indigo-700 dark:text-indigo-300'
+              }`}>
+                {student.college || 'NEC'}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2 mt-0.5 min-w-0">
+              {student.username ? (
+                <span className="text-[11px] font-semibold text-brand-600 dark:text-brand-400 truncate">
+                  @{student.username}
+                </span>
+              ) : (
+                <span className="text-[11px] text-slate-500 dark:text-slate-400 italic font-medium">
+                  Not Linked
+                </span>
               )}
             </div>
           </div>
 
-          {/* Student Identity & Stats */}
-          <div className="flex flex-col min-w-0 flex-1 space-y-1">
-            {/* Row 1: Student Name + Rank Badge + Expand Chevron */}
-            <div className="flex items-center justify-between gap-1.5 min-w-0">
-              <div className="flex items-center gap-1.5 min-w-0 flex-1 pr-1">
-                <span className="font-black text-sm text-slate-900 dark:text-white break-words leading-snug uppercase tracking-tight">
-                  {(student.name || '').toUpperCase()}
-                </span>
-                <div className="shrink-0">
-                  {isSolver ? getRankBadge(effectiveCollegeRank) : <span className="inline-flex items-center justify-center h-5 px-2 rounded-full text-[9.5px] font-bold bg-slate-100 dark:bg-navy-800 text-slate-500 shrink-0">Unranked</span>}
-                </div>
-              </div>
-
-              <div className="shrink-0 flex items-center justify-center w-7 h-7 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors">
-                {isExpanded ? (
-                  <ChevronUp size={18} className="stroke-[2.5] text-brand-600 dark:text-brand-400" />
-                ) : (
-                  <ChevronDown size={18} className="stroke-[2.5]" />
-                )}
-              </div>
-            </div>
-
-            {/* Row 2: Reg No • College • Dept & Year Badge */}
-            <div className="flex items-center gap-1.5 text-xs text-slate-700 dark:text-slate-300 font-mono min-w-0 overflow-hidden">
-              <span className="font-bold text-slate-800 dark:text-slate-200 shrink-0">{student.reg_no}</span>
-              <span className="shrink-0 text-slate-300 dark:text-slate-600">•</span>
-              <span className={`px-1.5 py-0.5 rounded-md font-bold text-[9.5px] shrink-0 border ${
-                ((student.college || 'NEC').toUpperCase() === 'NCT')
-                  ? 'bg-teal-500/10 text-teal-700 dark:text-teal-300 border-teal-500/30'
-                  : 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border-indigo-500/30'
+          {/* Right Hero Solved Stat + Expand Chevron */}
+          <div className="flex items-center gap-2 shrink-0 pl-1">
+            <div className={`text-right transition-transform ${flashSolved ? 'scale-110' : ''}`}>
+              <div className={`text-lg font-black font-mono leading-none tabular-nums ${
+                (totalSolved ?? 0) > 0
+                  ? 'text-emerald-600 dark:text-emerald-400'
+                  : 'text-slate-400 dark:text-slate-500'
               }`}>
-                {student.college || 'NEC'}
-              </span>
-              <span className="px-1.5 py-0.5 rounded-md bg-brand-500/10 text-brand-700 dark:text-brand-300 font-bold text-[10px] border border-brand-500/20 truncate">
-                {getDeptCode(student)} {formatStudentYearBadge(student)}
-              </span>
+                {totalSolved ?? '—'}
+              </div>
+              <div className="text-[9.5px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mt-0.5">
+                Solved
+              </div>
             </div>
 
-            {/* Row 3: LeetCode Username (Left) + Solved Count Pill (Right) */}
-            <div className="flex items-center justify-between gap-2 min-w-0 pt-0.5">
-              <div className="flex items-center min-w-0 flex-1">
-                {student.username ? (
-                  <span className="text-[11px] font-semibold text-brand-600 dark:text-brand-400 break-all">
-                    @{student.username}
-                  </span>
-                ) : (
-                  <span className="text-[10.5px] text-slate-600 dark:text-slate-400 italic font-medium">
-                    Not Linked
-                  </span>
-                )}
-              </div>
-
-              {/* Solved Pill */}
-              <div className={`shrink-0 px-2 py-0.5 rounded-lg inline-flex items-center gap-1 bg-emerald-500/10 border border-emerald-500/25 text-emerald-700 dark:text-emerald-300 ${flashSolved ? 'scale-110 transition-transform' : ''}`}>
-                <span className="text-[9px] font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400">SOLVED</span>
-                <span className="text-xs font-black font-mono">{totalSolved ?? '—'}</span>
-              </div>
+            <div className={`w-7 h-7 rounded-full flex items-center justify-center transition-colors ${
+              isExpanded
+                ? 'bg-brand-50 dark:bg-brand-950/60 text-brand-600 dark:text-brand-400'
+                : 'bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-slate-300'
+            }`}>
+              {isExpanded ? <ChevronUp size={16} className="stroke-[2.5]" /> : <ChevronDown size={16} className="stroke-[2.5]" />}
             </div>
           </div>
         </div>
 
         {/* EXPANDED ACCORDION DRAWER */}
         {isExpanded && (
-          <div className="px-3.5 pb-3.5 pt-1 border-t border-slate-100 dark:border-white/[0.08] bg-slate-50/60 dark:bg-white/[0.01] space-y-3 animate-fade-in">
-            {/* 1. Problem Difficulty Breakdown Pills */}
-            <div className="grid grid-cols-3 gap-2">
-              <div className="bg-emerald-500/10 border border-emerald-500/20 rounded-xl p-2 text-center">
-                <span className="text-[9.5px] font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider block">Easy</span>
-                <span className="text-sm font-black font-mono text-emerald-700 dark:text-emerald-300">{easySolved}</span>
+          <div className="px-3.5 pb-3.5 pt-3 border-t border-slate-100 dark:border-white/[0.08] bg-slate-50/70 dark:bg-white/[0.015] space-y-2.5 animate-fade-in">
+            {/* 1. Unique Radial Gauge Difficulty Breakdown (3 Circular Progress Rings) */}
+            <div className="rounded-xl bg-white dark:bg-[#08101f] border border-slate-200/80 dark:border-white/10 p-3 shadow-2xs space-y-2.5">
+              <div className="flex items-center justify-between text-[11px]">
+                <span className="font-bold text-slate-800 dark:text-slate-100">
+                  Problem Breakdown
+                </span>
+                <span className="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-navy-900 border border-slate-200/80 dark:border-navy-800 font-mono font-bold text-[10.5px] text-slate-700 dark:text-slate-200 tabular-nums">
+                  {difficultySum} Total
+                </span>
               </div>
-              <div className="bg-amber-500/10 border border-amber-500/20 rounded-xl p-2 text-center">
-                <span className="text-[9.5px] font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider block">Medium</span>
-                <span className="text-sm font-black font-mono text-amber-700 dark:text-amber-300">{mediumSolved}</span>
-              </div>
-              <div className="bg-rose-500/10 border border-rose-500/20 rounded-xl p-2 text-center">
-                <span className="text-[9.5px] font-bold text-rose-600 dark:text-rose-400 uppercase tracking-wider block">Hard</span>
-                <span className="text-sm font-black font-mono text-rose-700 dark:text-rose-300">{hardSolved}</span>
+
+              <div className="grid grid-cols-3 gap-2">
+                {[
+                  {
+                    key: 'easy',
+                    label: 'Easy',
+                    count: easySolved,
+                    pct: easyPct,
+                    strokeClass: 'text-emerald-500',
+                    trackClass: 'text-emerald-500/15 dark:text-emerald-400/15',
+                    labelClass: 'text-emerald-700 dark:text-emerald-400',
+                    pillClass: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300',
+                  },
+                  {
+                    key: 'medium',
+                    label: 'Medium',
+                    count: mediumSolved,
+                    pct: mediumPct,
+                    strokeClass: 'text-amber-500',
+                    trackClass: 'text-amber-500/15 dark:text-amber-400/15',
+                    labelClass: 'text-amber-700 dark:text-amber-400',
+                    pillClass: 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300',
+                  },
+                  {
+                    key: 'hard',
+                    label: 'Hard',
+                    count: hardSolved,
+                    pct: hardPct,
+                    strokeClass: 'text-rose-500',
+                    trackClass: 'text-rose-500/15 dark:text-rose-400/15',
+                    labelClass: 'text-rose-700 dark:text-rose-400',
+                    pillClass: 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300',
+                  },
+                ].map((tier) => {
+                  const radius = 19;
+                  const circumference = 2 * Math.PI * radius;
+                  const visualPct = tier.count > 0 ? Math.max(5, tier.pct) : 0;
+                  const dashOffset = circumference * (1 - visualPct / 100);
+
+                  return (
+                    <div
+                      key={tier.key}
+                      className="rounded-xl bg-slate-50/80 dark:bg-white/[0.025] border border-slate-200/70 dark:border-white/[0.08] py-2.5 px-1.5 flex flex-col items-center justify-center text-center gap-1.5"
+                    >
+                      <div className="relative w-12 h-12 flex items-center justify-center">
+                        <svg className="w-12 h-12 -rotate-90" viewBox="0 0 48 48" aria-hidden="true">
+                          <circle
+                            cx="24"
+                            cy="24"
+                            r={radius}
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="4"
+                            className={tier.trackClass}
+                          />
+                          {visualPct > 0 && (
+                            <circle
+                              cx="24"
+                              cy="24"
+                              r={radius}
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="4"
+                              strokeLinecap="round"
+                              strokeDasharray={circumference}
+                              strokeDashoffset={dashOffset}
+                              className={`${tier.strokeClass} transition-all duration-500 ease-out`}
+                            />
+                          )}
+                        </svg>
+                        <span className="absolute inset-0 flex items-center justify-center text-[13px] font-black font-mono text-slate-900 dark:text-white tabular-nums">
+                          {tier.count}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center justify-center gap-1 flex-wrap">
+                        <span className={`text-[10.5px] font-extrabold ${tier.labelClass}`}>
+                          {tier.label}
+                        </span>
+                        <span className={`px-1.5 py-0.2 rounded-full text-[9.5px] font-bold tabular-nums ${tier.pillClass}`}>
+                          {tier.pct}%
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </div>
 
-            {/* 2. Contest Rating & Global Standing */}
-            <div className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-white dark:bg-[#070e1c] border border-slate-200/80 dark:border-white/10 text-xs">
-              <div className="flex items-center gap-2">
-                <Award size={15} className="text-amber-500 shrink-0" />
-                <span className="text-slate-700 dark:text-slate-300 font-bold">Contest Rating:</span>
-                <span className="font-black text-amber-600 dark:text-amber-400">{getContestRatingDisplay(student)}</span>
+            {/* 2. 2-Column Contest Rating & Standing Tiles (Centered) */}
+            <div className="grid grid-cols-2 gap-2">
+              <div className="rounded-xl bg-white dark:bg-[#08101f] border border-slate-200/80 dark:border-white/10 p-2.5 flex flex-col items-center justify-center text-center min-w-0">
+                <div className="text-[10px] font-bold text-slate-600 dark:text-slate-400 flex items-center justify-center gap-1">
+                  <Award size={12} className="text-brand-600 dark:text-brand-400 shrink-0" />
+                  <span>Rating</span>
+                  <span className={`px-1.5 py-0.5 rounded-md text-[9px] font-bold shrink-0 ${contestMeta.pill}`}>
+                    {contestMeta.label}
+                  </span>
+                </div>
+                <div className="text-sm font-black font-mono text-slate-900 dark:text-white mt-1 tabular-nums">
+                  {ratingDisplay}
+                </div>
               </div>
-              <div className="flex items-center gap-1.5 font-bold text-slate-700 dark:text-slate-300">
-                <span className="text-slate-700 dark:text-slate-300">Rank:</span>
-                <span className="text-indigo-600 dark:text-indigo-400 font-mono font-black">{getContestRankDisplay(student)}</span>
+
+              <div className="rounded-xl bg-white dark:bg-[#08101f] border border-slate-200/80 dark:border-white/10 p-2.5 flex flex-col items-center justify-center text-center min-w-0">
+                <div className="text-[10px] font-bold text-slate-600 dark:text-slate-400 flex items-center justify-center gap-1 max-w-full">
+                  <TrendingUp size={12} className="text-brand-600 dark:text-brand-400 shrink-0" />
+                  <span className="truncate">{rankInfo.label}</span>
+                </div>
+                <div className="text-sm font-black font-mono text-brand-600 dark:text-brand-400 mt-1 truncate max-w-full tabular-nums">
+                  {rankInfo.value}
+                </div>
               </div>
             </div>
 
-            {/* 3. Action Buttons with Full 44px Touch Targets */}
-            <div className="flex items-center gap-2 pt-1">
+            {/* 3. Cohesive Action Dock */}
+            <div className="flex items-center gap-2 pt-0.5">
               <button
                 type="button"
                 onClick={handleMobileProfileView}
-                className="flex-1 min-h-[44px] px-3 rounded-xl bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-500 hover:to-indigo-500 active:scale-95 text-white font-black text-xs shadow-md shadow-brand-500/20 transition-all touch-manipulation cursor-pointer flex items-center justify-center gap-1.5"
+                className="flex-1 h-11 px-3 rounded-xl bg-brand-600 hover:bg-brand-700 active:scale-[0.98] text-white font-bold text-xs shadow-sm shadow-brand-500/20 transition-all touch-manipulation cursor-pointer flex items-center justify-center gap-1.5"
               >
-                <Eye size={14} className="stroke-[2.2]" />
-                <span>Full Profile</span>
+                <Eye size={15} className="stroke-[2.2]" />
+                <span>View Full Profile</span>
               </button>
 
               {onRefresh && (
@@ -388,11 +558,11 @@ export const FastStudentRow = memo(({
                   type="button"
                   onClick={handleMobileRefresh}
                   disabled={isSyncing}
-                  className="min-h-[44px] min-w-[44px] rounded-xl text-slate-600 hover:text-emerald-600 dark:text-slate-300 dark:hover:text-emerald-400 bg-white dark:bg-navy-800 flex items-center justify-center border border-slate-200 dark:border-white/10 shadow-xs active:scale-90 touch-manipulation cursor-pointer shrink-0"
+                  className="h-11 w-11 rounded-xl bg-white dark:bg-navy-900 border border-slate-200/90 dark:border-white/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 flex items-center justify-center shadow-2xs active:scale-95 touch-manipulation cursor-pointer shrink-0 transition-colors"
                   title="Refresh Stats"
                   aria-label="Refresh Stats"
                 >
-                  <RefreshCw size={15} className={`shrink-0 ${isSyncing ? 'animate-spin text-brand-500' : ''}`} />
+                  <RefreshCw size={15} className={isSyncing ? 'animate-spin text-brand-500' : ''} />
                 </button>
               )}
 
@@ -400,11 +570,11 @@ export const FastStudentRow = memo(({
                 <button
                   type="button"
                   onClick={handleMobileEdit}
-                  className="min-h-[44px] min-w-[44px] rounded-xl text-amber-700 dark:text-amber-300 hover:text-amber-800 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 shadow-xs active:scale-95 touch-manipulation cursor-pointer flex items-center justify-center shrink-0 font-bold"
+                  className="h-11 w-11 rounded-xl bg-brand-50 dark:bg-brand-950/50 border border-brand-200/90 dark:border-brand-700/60 text-brand-600 dark:text-brand-400 hover:bg-brand-100 dark:hover:bg-brand-900/60 flex items-center justify-center shadow-2xs active:scale-95 touch-manipulation cursor-pointer shrink-0 transition-colors"
                   title="Edit Student Details"
                   aria-label="Edit Student Details"
                 >
-                  <Edit3 size={15} className="shrink-0 text-amber-600 dark:text-amber-400" />
+                  <Edit3 size={15} />
                 </button>
               )}
 
@@ -412,11 +582,11 @@ export const FastStudentRow = memo(({
                 <button
                   type="button"
                   onClick={handleMobileDelete}
-                  className="min-h-[44px] min-w-[44px] rounded-xl text-rose-600 hover:text-rose-700 dark:text-rose-400 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 shadow-xs active:scale-95 touch-manipulation cursor-pointer flex items-center justify-center shrink-0"
+                  className="h-11 w-11 rounded-xl bg-white dark:bg-navy-900 border border-slate-200/90 dark:border-white/10 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 flex items-center justify-center shadow-2xs active:scale-95 touch-manipulation cursor-pointer shrink-0 transition-colors"
                   title="Deactivate Student"
                   aria-label="Deactivate Student"
                 >
-                  <Trash2 size={15} className="shrink-0 text-rose-500" />
+                  <Trash2 size={15} />
                 </button>
               )}
             </div>
@@ -554,7 +724,7 @@ export const FastStudentRow = memo(({
         <div className="px-3 flex items-center justify-center text-center" onClick={(e) => e.stopPropagation()}>
           <div className="flex items-center justify-center gap-1 transition-opacity">
             <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); onView(student, e); }} className="p-1.5 rounded-xl text-brand-600 hover:bg-brand-50 dark:hover:bg-brand-950/50" title="View"><Eye className="w-4 h-4" /></button>
-            <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); onEdit(student, e); }} className="p-1.5 rounded-xl text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/50" title="Edit"><Edit3 className="w-4 h-4" /></button>
+            <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); onEdit(student, e); }} className="p-1.5 rounded-xl text-brand-600 dark:text-brand-400 hover:bg-brand-50 dark:hover:bg-brand-950/50" title="Edit"><Edit3 className="w-4 h-4" /></button>
             <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); onRefresh?.((student || initialStudent).id); }} disabled={isSyncing} className={`p-1.5 rounded-xl ${isSyncing ? 'text-brand-500' : 'text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/50'}`} title="Refresh Stats"><RefreshCw className={`w-4 h-4 ${isSyncing ? 'animate-spin' : ''}`} /></button>
             <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); onDelete(student, e); }} className="p-1.5 rounded-xl text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50" title="Delete"><Trash2 className="w-4 h-4" /></button>
           </div>

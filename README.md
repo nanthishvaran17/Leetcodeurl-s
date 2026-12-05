@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="https://nandha-leetcode.duckdns.org"><img alt="Live Platform" src="docs/assets/badges/live_platform.svg"></a>
-  <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/releases/latest"><img alt="Version 4.6.6" src="https://img.shields.io/badge/Release-v4.6.6-blue.svg?style=flat-square"></a>
+  <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/releases/latest"><img alt="Version 4.6.7" src="https://img.shields.io/badge/Release-v4.6.7-blue.svg?style=flat-square"></a>
   <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/tree/main/releases/android"><img alt="Download Android APK" src="docs/assets/badges/android_apk.svg"></a>
   <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/CODE_OF_CONDUCT.md"><img alt="Code of Conduct" src="https://img.shields.io/badge/Code%20of%20Conduct-v2.1-4baaaa.svg?style=flat-square"></a>
   <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/CONTRIBUTING.md"><img alt="Contributing" src="https://img.shields.io/badge/PRs-Welcome-brightgreen.svg?style=flat-square"></a>
@@ -35,12 +35,21 @@
 </div>
 
 > [!IMPORTANT]
-> ### 📢 What's New in Version 4.6.6 (Production Release — Build 106 Milestone)
-> - **👥 Next-Gen Mobile Staff Directory & Full Role Coverage (`StaffManagement.tsx`)**: Replaced cramped mobile cards with a dual-mode **Directory List / Spacious Cards** switcher, full non-truncated ID/email/phone display, 1-tap **Call / WhatsApp / Email / Copy** Quick-Action Bottom Sheet, interactive **Mentees** KPI filter, custom mobile Department & Sort pills, and filter tabs for all 9 institutional roles (`Faculty`, `HOD`, `Staff`, `STC`, `PLC`, `Principal`, `Management`, `Admins`, `Super Admin`).
-> - **🪪 Polished Staff Detail Drawer (`StaffDetailDrawer.tsx`)**: Compact aligned hero header with proper multi-letter initials, accurate departmental scope resolution (`IT`, `CSE(CS)`, `CSE(IOT)`), live `last_login`/`created_at` formatting, direct phone contact link, and an **Edit Account & Scope** action for non-mentoring leadership roles.
-> - **♻️ Admin-Only Unified Recycle Bin & Safe Soft-Delete (`RecycleBinSection.tsx`)**: Soft-deletes staff (`Deleted_Staff`) and batch student deletions by default, providing an **Admin-only Recycle Bin** in Settings to restore deleted staff or students without re-creating accounts—or permanently purge them with multi-select bulk actions.
-> - **🛡️ Hardened Role-Based Access Control**: Separated `Principal`, `Management`, `STC`, and `PLC` cleanly from `Admins`, and enforced strict Administrator-only access on Recycle Bin restoration and permanent deletions.
-> - **📱 Production Android Release v4.6.6 (VersionCode 106)**: Native Capacitor 7 Release APK compiled with latest frontend assets and signed with `nandha-release-key.jks` (APK Signature Scheme v1/v2 + zipalign).
+> ### 📢 What's New in Version 4.6.7 (Platform Release — December 2026)
+> - **✉️ Lifetime-Free Multi-Provider Email Engine (`email_service.py`, `deploy/google_apps_script_email_relay.gs`)**: Engineered a zero-expiration **Google Apps Script Gmail Relay (HTTPS Port 443)** with automatic multi-account pool rotation (`APPS_SCRIPT_EMAIL_URL` + `_2.._6` / `APPS_SCRIPT_EMAIL_URLS`), quota-cooldown caching, and automatic failover to **Gmail SMTP (500+/day per account)**, **Brevo (multi-key rotation)**, and **Resend**. Works seamlessly on AWS EC2, Docker, and SMTP-restricted cloud hosts with zero credit card or 90-day API key expiry.
+> - **📊 Clean `Student_Import_Sample.xlsx` Formatting (`students.py`)**: Fixed Excel `"Number Stored as Text"` warning triangles by writing `MOBILE NUMBER` as real integers (`number_format = "0"`), applied crisp full-grid thin borders across all 12 header & data cells, widened column dimensions to prevent AutoFilter dropdown clipping (`ACCOMMODATION`, `12TH CUT-OFF`, `MOBILE NUMBER`), extended AutoFilter across `A1:L7` (including `SECONDARY LEETCODE LINK`), and standardized center/left alignment.
+> - **🎛️ Streamlined Mobile Filter & Sort Bar (`MobileFilterQuickBar.tsx`, `DepartmentDashboard.tsx`, `LandingPage.tsx`)**: Replaced redundant bulky mobile buttons with a single compact, zero-overflow pill bar (`Filters` badge, `Sort` chip, and concise `College` / `Dept` / `Year` / `Solved` chips), single-row top header controls, and a mobile active-scope summary aligned cleanly beside the student count pill.
+> - **🛡️ Verified End-to-End & AWS Production Ready**: Updated `docker-compose.prod.yml` & `deploy/docker-compose.prod.yml` environment pass-throughs, plus automated pytest suites for the Apps Script relay pool and sample Excel round-trip import.
+
+<details>
+<summary><b>Previous Highlight: Version 4.6.6 (Build 106 — Mobile Staff Directory, Recycle Bin & Signed Android APK)</b></summary>
+
+- **👥 Next-Gen Mobile Staff Directory & Full Role Coverage (`StaffManagement.tsx`)**: Dual-mode Directory List / Spacious Cards switcher, full non-truncated ID/email/phone display, 1-tap Call / WhatsApp / Email / Copy Quick-Action Bottom Sheet, interactive Mentees KPI filter, and filter tabs for all 9 institutional roles.
+- **🪪 Polished Staff Detail Drawer (`StaffDetailDrawer.tsx`)**: Compact aligned hero header, accurate departmental scope resolution (`IT`, `CSE(CS)`, `CSE(IOT)`), live `last_login`/`created_at` formatting, and Edit Account & Scope action.
+- **♻️ Admin-Only Unified Recycle Bin (`RecycleBinSection.tsx`)**: Soft-deletes staff (`Deleted_Staff`) and batch student deletions by default with single/bulk restoration or permanent purge.
+- **📱 Production Android Release v4.6.6 (VersionCode 106)**: Native Capacitor 7 Release APK signed with `nandha-release-key.jks`.
+
+</details>
 
 ---
 
@@ -273,7 +282,7 @@ In institutional academic governance, an erroneous evaluation can adversely affe
 | **Mobile & Desktop** | Capacitor 7 (Android Native App with 60 FPS GPU acceleration), Electron (Windows Desktop) |
 | **Backend Core** | FastAPI (Async ASGI), Python 3.10+, SQLAlchemy 2.0 ORM, APScheduler, Pydantic v2 |
 | **Database & Caching** | PostgreSQL 16 (Production) / SQLite WAL (Local Zero-Config), In-Memory TTL Cache |
-| **Cloud & Real-Time** | Firebase Cloud Firestore & Web Push (live event bus & PWA notifications), DuckDNS SSL |
+| **Cloud, Email & Real-Time** | Google Apps Script HTTPS Relay + Multi-Account Gmail SMTP Failover (500+/day), Brevo/Resend Failover, Firebase Firestore & Web Push, DuckDNS SSL |
 | **Reporting & Export** | OpenPyXL (15-Sheet Collegiate Workbook), ReportLab (HMAC Verifiable PDF Engine) |
 | **Infrastructure & CI/CD** | Multi-Stage Docker, Docker Compose, Nginx SSL Proxy, GitHub Actions Workflows |
 
@@ -409,6 +418,7 @@ Leetcodeurl-s/
 │   │   └── utils/              # Export formatters, haptics, and calculation helpers
 │   ├── android/                # Capacitor Android project files & Gradle configuration
 │   └── package.json            # Frontend dependencies & build scripts
+├── deploy/                     # AWS / Render / Docker Compose & Apps Script email relay template
 ├── releases/
 │   └── android/                # Production compiled & signed Android APK releases
 ├── docs/                       # Architectural diagrams, badges, and showcase screenshots
@@ -456,7 +466,7 @@ Leetcodeurl-s/
 | **Contributing** | Multi-Platform Development Guide & PR Rules | [CONTRIBUTING.md](https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/CONTRIBUTING.md) |
 | **Security Policy** | Zero-Trust SLAs, Disclosure & Hall of Fame | [SECURITY.md](https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/SECURITY.md) |
 | **Help & Support** | Help Desk, Mentorship & Contact Channels | [SUPPORT.md](https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/SUPPORT.md) |
-| **Changelog** | Production Release Notes (v4.6.6) | [CHANGELOG.md](https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/CHANGELOG.md) |
+| **Changelog** | Production Release Notes (v4.6.7) | [CHANGELOG.md](https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/CHANGELOG.md) |
 | **Citation** | Academic & Institutional Citation Metadata | [CITATION.cff](https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/CITATION.cff) |
 | **License** | Open-Source Permissive License | [MIT License](https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/LICENSE) |
 

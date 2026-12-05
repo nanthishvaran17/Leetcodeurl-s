@@ -21,7 +21,7 @@ import { useFilters } from '../context/FilterContext';
 import { useScrollLock } from '../hooks/useScrollLock';
 import { useEscapeKey } from '../hooks/useEscapeKey';
 const MobileFilterDrawer = React.lazy(() => import('../components/MobileFilterDrawer').then(m => ({ default: m.MobileFilterDrawer })));
-import { normalizeDepartment, normalizeAcademicYear } from '../utils/filterUtils';
+import { normalizeDepartment, normalizeAcademicYear, formatDepartmentCode, formatStudentYearBadge } from '../utils/filterUtils';
 import { isGlobalAccessRole } from '../services/auth/authTypes';
 import { ModernSearchInput } from '../components/ui/ModernSearchInput';
 import { BatchDeleteModal } from '../components/BatchDeleteModal';
@@ -785,16 +785,19 @@ export const StudentMasterPage: React.FC<StudentMasterPageProps> = ({
         </div>
 
         {/* Results Counter & Active Filter Pills */}
-        <div className="pt-2 border-t border-slate-100 dark:border-navy-800/80 space-y-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
-          {/* Top Line: Showing count & Polished Quick Reset Pill */}
+        <div className="pt-2.5 border-t border-slate-100 dark:border-navy-800/80 space-y-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
+          {/* Top Line: Showing count & Slim Pill Reset */}
           <div className="flex items-center justify-between gap-2 px-0.5">
-            <div className="min-w-0 text-xs">
+            <div className="min-w-0 flex items-center gap-2 text-xs">
+              <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${filters.isFilteringActive ? 'bg-brand-500' : 'bg-emerald-500'}`} />
               {filters.isFilteringActive ? (
                 <span className="text-slate-600 dark:text-slate-300">
-                  Showing <span className="text-slate-900 dark:text-white font-bold">{displayedStudents.length}</span> of <span className="text-slate-900 dark:text-white font-bold">{serverTotalCount}</span> students
+                  Showing <span className="text-slate-900 dark:text-white font-extrabold tabular-nums">{displayedStudents.length}</span> of <span className="text-slate-900 dark:text-white font-extrabold tabular-nums">{serverTotalCount}</span> students
                 </span>
               ) : (
-                <span className="text-slate-600 dark:text-slate-300">Showing all <span className="text-slate-900 dark:text-white font-bold">{serverTotalCount}</span> students</span>
+                <span className="text-slate-600 dark:text-slate-300">
+                  Showing all <span className="text-slate-900 dark:text-white font-extrabold tabular-nums">{serverTotalCount}</span> students
+                </span>
               )}
             </div>
 
@@ -805,44 +808,61 @@ export const StudentMasterPage: React.FC<StudentMasterPageProps> = ({
                   setLocalSearch('');
                   filters.resetFilters();
                 }}
-                className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold text-rose-600 dark:text-rose-400 bg-rose-50/90 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-900/50 border border-rose-200/80 dark:border-rose-900/60 shadow-xs transition-all active:scale-95 cursor-pointer"
+                className="shrink-0 min-h-0 h-7 inline-flex items-center gap-1.5 px-3 rounded-full text-[11px] font-bold text-rose-600 dark:text-rose-400 bg-rose-50/90 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-900/50 border border-rose-200/80 dark:border-rose-900/60 shadow-2xs transition-all active:scale-95 cursor-pointer"
                 title="Reset all filters and search"
               >
-                <RotateCcw className="w-3 h-3 text-rose-500" />
-                <span>Reset Filters</span>
+                <RotateCcw className="w-3 h-3 text-rose-500 shrink-0" />
+                <span>Reset</span>
               </button>
             )}
           </div>
 
-          {/* Active Filter Tags */}
+          {/* Sleek Rounded Pill Filter Tags */}
           {((filters.college !== 'ALL') || (filters.department !== 'ALL') || (filters.academicYear !== 'ALL')) && (
-            <div className="flex flex-wrap items-center gap-1.5 px-0.5 pt-0.5">
-              {/* Active College Tag */}
-              {filters.college !== 'ALL' && (
-                <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10.5px] font-bold border ${filters.college === 'NCT'
-                    ? 'bg-teal-50 dark:bg-teal-950/50 border-teal-200 dark:border-teal-800 text-teal-700 dark:text-teal-300'
-                    : 'bg-indigo-50 dark:bg-indigo-950/50 border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300'
-                  }`}>
-                  College: {filters.college}
-                  <button type="button" onClick={() => filters.setCollege('ALL')} className="hover:text-rose-500 ml-0.5 cursor-pointer">✕</button>
-                </span>
-              )}
-
-              {/* Active Department Tag */}
-              {filters.department !== 'ALL' && (
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-brand-50 dark:bg-brand-950/50 border border-brand-200 dark:border-brand-800 text-brand-700 dark:text-brand-300 text-[10.5px] font-bold">
-                  Dept: {filters.department}
-                  <button type="button" onClick={() => filters.setDepartment('ALL')} className="hover:text-rose-500 ml-0.5 cursor-pointer">✕</button>
-                </span>
-              )}
-
-              {/* Active Year Tag */}
-              {filters.academicYear !== 'ALL' && (
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 text-[10.5px] font-bold">
-                  Year: {filters.academicYear}
-                  <button type="button" onClick={() => filters.setAcademicYear('ALL')} className="hover:text-rose-500 ml-0.5 cursor-pointer">✕</button>
-                </span>
-              )}
+            <div className="flex flex-wrap items-center gap-1.5 px-0.5">
+              {[
+                filters.college !== 'ALL' && {
+                  key: 'college',
+                  label: 'College',
+                  value: filters.college,
+                  onClear: () => filters.setCollege('ALL'),
+                  toneClass: filters.college === 'NCT'
+                    ? 'bg-teal-50/90 dark:bg-teal-950/50 border-teal-200/90 dark:border-teal-800/70 text-teal-800 dark:text-teal-200'
+                    : 'bg-indigo-50/90 dark:bg-indigo-950/50 border-indigo-200/90 dark:border-indigo-800/70 text-indigo-800 dark:text-indigo-200',
+                },
+                filters.department !== 'ALL' && {
+                  key: 'department',
+                  label: 'Dept',
+                  value: formatDepartmentCode(filters.department),
+                  onClear: () => filters.setDepartment('ALL'),
+                  toneClass: 'bg-brand-50/90 dark:bg-brand-950/50 border-brand-200/90 dark:border-brand-800/70 text-brand-800 dark:text-brand-200',
+                },
+                filters.academicYear !== 'ALL' && {
+                  key: 'year',
+                  label: 'Year',
+                  value: formatStudentYearBadge({ year_level: filters.academicYear }),
+                  onClear: () => filters.setAcademicYear('ALL'),
+                  toneClass: 'bg-violet-50/90 dark:bg-violet-950/50 border-violet-200/90 dark:border-violet-800/70 text-violet-800 dark:text-violet-200',
+                },
+              ]
+                .filter((chip): chip is NonNullable<typeof chip> => Boolean(chip))
+                .map((chip) => (
+                  <span
+                    key={chip.key}
+                    className={`min-h-0 h-7 inline-flex items-center gap-1.5 pl-2.5 pr-1.5 rounded-full border text-[11px] font-bold shadow-2xs transition-all ${chip.toneClass}`}
+                  >
+                    <span className="opacity-75 font-semibold">{chip.label}:</span>
+                    <span className="font-extrabold">{chip.value}</span>
+                    <button
+                      type="button"
+                      onClick={chip.onClear}
+                      aria-label={`Remove ${chip.label} filter`}
+                      className="min-h-0 h-4 w-4 rounded-full inline-flex items-center justify-center hover:bg-black/10 dark:hover:bg-white/15 transition-colors cursor-pointer shrink-0"
+                    >
+                      <X className="w-2.5 h-2.5 stroke-[2.75]" />
+                    </button>
+                  </span>
+                ))}
             </div>
           )}
         </div>

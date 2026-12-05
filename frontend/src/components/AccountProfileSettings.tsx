@@ -10,11 +10,12 @@ import {
   Briefcase, Link as LinkIcon, FileText, Send, Printer,
   QrCode, ExternalLink, Terminal, Activity, Edit3, CheckSquare, Plus, Square,
   AlertTriangle, Sliders, ShieldX, Copy, CheckCheck,
-  RotateCw, RefreshCcw, Volume2, VolumeX, Sparkles, Search, UploadCloud,
+  RotateCw, RefreshCcw, Volume2, Sparkles, Search, UploadCloud,
   Fingerprint, MessageSquare, Compass, Cpu, Palette, ChevronRight, ChevronDown,
   Trophy, BookmarkCheck, FileBadge, Users, ArrowLeft, HelpCircle,
-  Sun, Moon, Monitor, LogOut, Play
+  Sun, Moon, Monitor, LogOut
 } from 'lucide-react';
+import { NotificationSoundSelect } from './NotificationSoundSelect';
 import {
   playGalaxyCelestialChime,
   playAppleGlassChime,
@@ -6789,183 +6790,15 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                           </div>
                         </div>
 
-                        {/* 5. Notification Sound Studio (Click to Preview) */}
-                        <div className="p-4 sm:p-5 bg-gradient-to-br from-indigo-500/[0.04] via-purple-500/[0.03] to-pink-500/[0.04] dark:from-indigo-950/30 dark:via-purple-950/20 dark:to-pink-950/20 border-t border-slate-100 dark:border-navy-800 space-y-3">
-                          <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-2">
-                              <Volume2 size={16} className="text-indigo-500 shrink-0" />
-                              <span className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider">
-                                Top 5 World-Class Sound Studio (Click to Preview)
-                              </span>
-                            </div>
-                            <span className="text-[10px] font-bold text-slate-600 dark:text-slate-300 hidden sm:inline">
-                              Active sound tone for alerts, notifications & downloads
-                            </span>
-                          </div>
-
-                          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-2.5">
-                            {/* Option 1: Galaxy Celestial */}
-                            <div
-                              onClick={() => handleSelectNotificationTone('galaxy')}
-                              className={`p-3 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between gap-2 active:scale-95 touch-manipulation ${selectedNotificationTone === 'galaxy'
-                                ? 'bg-purple-500/15 border-purple-500/50 shadow-xs ring-1 ring-purple-500/30'
-                                : 'bg-white dark:bg-navy-900/80 border-slate-200/80 dark:border-white/10 hover:border-slate-300'
-                                }`}
-                            >
-                              <div className="flex items-center justify-between w-full">
-                                <span className="text-xs font-black text-purple-700 dark:text-purple-300 truncate">Galaxy Celestial</span>
-                                {selectedNotificationTone === 'galaxy' && (
-                                  <span className="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-purple-600 text-white flex items-center gap-0.5 shrink-0">
-                                    <Check size={9} />
-                                  </span>
-                                )}
-                              </div>
-                              <span className="text-[10px] text-slate-600 dark:text-slate-300 font-medium truncate">4-Note Harp</span>
-                              <button
-                                type="button"
-                                onClick={(e) => { e.stopPropagation(); handleSelectNotificationTone('galaxy'); }}
-                                className="w-full mt-1 py-1.5 px-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-[10.5px] font-bold flex items-center justify-center gap-1.5 transition-all shadow-xs cursor-pointer active:scale-95"
-                              >
-                                <Play size={10} className="fill-current" />
-                                <span>Play</span>
-                              </button>
-                            </div>
-
-                            {/* Option 2: Apple Aurora Glass */}
-                            <div
-                              onClick={() => handleSelectNotificationTone('apple')}
-                              className={`p-3 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between gap-2 active:scale-95 touch-manipulation ${selectedNotificationTone === 'apple'
-                                ? 'bg-indigo-500/15 border-indigo-500/50 shadow-xs ring-1 ring-indigo-500/30'
-                                : 'bg-white dark:bg-navy-900/80 border-slate-200/80 dark:border-white/10 hover:border-slate-300'
-                                }`}
-                            >
-                              <div className="flex items-center justify-between w-full">
-                                <span className="text-xs font-black text-indigo-700 dark:text-indigo-300 truncate">Apple Aurora</span>
-                                {selectedNotificationTone === 'apple' && (
-                                  <span className="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-indigo-600 text-white flex items-center gap-0.5 shrink-0">
-                                    <Check size={9} />
-                                  </span>
-                                )}
-                              </div>
-                              <span className="text-[10px] text-slate-600 dark:text-slate-300 font-medium truncate">Crystal Glass</span>
-                              <button
-                                type="button"
-                                onClick={(e) => { e.stopPropagation(); handleSelectNotificationTone('apple'); }}
-                                className="w-full mt-1 py-1.5 px-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[10.5px] font-bold flex items-center justify-center gap-1.5 transition-all shadow-xs cursor-pointer active:scale-95"
-                              >
-                                <Play size={10} className="fill-current" />
-                                <span>Play</span>
-                              </button>
-                            </div>
-
-                            {/* Option 3: Pixel Velvet */}
-                            <div
-                              onClick={() => handleSelectNotificationTone('pixel')}
-                              className={`p-3 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between gap-2 active:scale-95 touch-manipulation ${selectedNotificationTone === 'pixel' || selectedNotificationTone === 'whatsapp'
-                                ? 'bg-emerald-500/15 border-emerald-500/50 shadow-xs ring-1 ring-emerald-500/30'
-                                : 'bg-white dark:bg-navy-900/80 border-slate-200/80 dark:border-white/10 hover:border-slate-300'
-                                }`}
-                            >
-                              <div className="flex items-center justify-between w-full">
-                                <span className="text-xs font-black text-emerald-700 dark:text-emerald-300 truncate">Pixel Velvet</span>
-                                {(selectedNotificationTone === 'pixel' || selectedNotificationTone === 'whatsapp') && (
-                                  <span className="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-emerald-600 text-white flex items-center gap-0.5 shrink-0">
-                                    <Check size={9} />
-                                  </span>
-                                )}
-                              </div>
-                              <span className="text-[10px] text-slate-600 dark:text-slate-300 font-medium truncate">Warm Kalimba</span>
-                              <button
-                                type="button"
-                                onClick={(e) => { e.stopPropagation(); handleSelectNotificationTone('pixel'); }}
-                                className="w-full mt-1 py-1.5 px-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[10.5px] font-bold flex items-center justify-center gap-1.5 transition-all shadow-xs cursor-pointer active:scale-95"
-                              >
-                                <Play size={10} className="fill-current" />
-                                <span>Play</span>
-                              </button>
-                            </div>
-
-                            {/* Option 4: Tech Studio Knock */}
-                            <div
-                              onClick={() => handleSelectNotificationTone('tech')}
-                              className={`p-3 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between gap-2 active:scale-95 touch-manipulation ${selectedNotificationTone === 'tech'
-                                ? 'bg-cyan-500/15 border-cyan-500/50 shadow-xs ring-1 ring-cyan-500/30'
-                                : 'bg-white dark:bg-navy-900/80 border-slate-200/80 dark:border-white/10 hover:border-slate-300'
-                                }`}
-                            >
-                              <div className="flex items-center justify-between w-full">
-                                <span className="text-xs font-black text-cyan-700 dark:text-cyan-300 truncate">Tech Knock</span>
-                                {selectedNotificationTone === 'tech' && (
-                                  <span className="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-cyan-600 text-white flex items-center gap-0.5 shrink-0">
-                                    <Check size={9} />
-                                  </span>
-                                )}
-                              </div>
-                              <span className="text-[10px] text-slate-600 dark:text-slate-300 font-medium truncate">Studio Ping</span>
-                              <button
-                                type="button"
-                                onClick={(e) => { e.stopPropagation(); handleSelectNotificationTone('tech'); }}
-                                className="w-full mt-1 py-1.5 px-2 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white text-[10.5px] font-bold flex items-center justify-center gap-1.5 transition-all shadow-xs cursor-pointer active:scale-95"
-                              >
-                                <Play size={10} className="fill-current" />
-                                <span>Play</span>
-                              </button>
-                            </div>
-
-                            {/* Option 5: Cyber Neon */}
-                            <div
-                              onClick={() => handleSelectNotificationTone('neon')}
-                              className={`p-3 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between gap-2 active:scale-95 touch-manipulation ${selectedNotificationTone === 'neon'
-                                ? 'bg-amber-500/15 border-amber-500/50 shadow-xs ring-1 ring-amber-500/30'
-                                : 'bg-white dark:bg-navy-900/80 border-slate-200/80 dark:border-white/10 hover:border-slate-300'
-                                }`}
-                            >
-                              <div className="flex items-center justify-between w-full">
-                                <span className="text-xs font-black text-amber-700 dark:text-amber-300 truncate">Cyber Neon</span>
-                                {selectedNotificationTone === 'neon' && (
-                                  <span className="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-amber-600 text-white flex items-center gap-0.5 shrink-0">
-                                    <Check size={9} />
-                                  </span>
-                                )}
-                              </div>
-                              <span className="text-[10px] text-slate-600 dark:text-slate-300 font-medium truncate">Future Shimmer</span>
-                              <button
-                                type="button"
-                                onClick={(e) => { e.stopPropagation(); handleSelectNotificationTone('neon'); }}
-                                className="w-full mt-1 py-1.5 px-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-[10.5px] font-bold flex items-center justify-center gap-1.5 transition-all shadow-xs cursor-pointer active:scale-95"
-                              >
-                                <Play size={10} className="fill-current" />
-                                <span>Play</span>
-                              </button>
-                            </div>
-
-                            {/* Option 6: Silent / Mute (None) */}
-                            <div
-                              onClick={() => handleSelectNotificationTone('none')}
-                              className={`p-3 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between gap-2 active:scale-95 touch-manipulation ${selectedNotificationTone === 'none' || selectedNotificationTone === 'silent'
-                                ? 'bg-rose-500/15 border-rose-500/50 shadow-xs ring-1 ring-rose-500/30'
-                                : 'bg-white dark:bg-navy-900/80 border-slate-200/80 dark:border-white/10 hover:border-slate-300'
-                                }`}
-                            >
-                              <div className="flex items-center justify-between w-full">
-                                <span className="text-xs font-black text-rose-700 dark:text-rose-300 truncate">Silent / Mute</span>
-                                {(selectedNotificationTone === 'none' || selectedNotificationTone === 'silent') && (
-                                  <span className="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-rose-600 text-white flex items-center gap-0.5 shrink-0">
-                                    <Check size={9} />
-                                  </span>
-                                )}
-                              </div>
-                              <span className="text-[10px] text-slate-600 dark:text-slate-300 font-medium truncate">No Sound</span>
-                              <button
-                                type="button"
-                                onClick={(e) => { e.stopPropagation(); handleSelectNotificationTone('none'); }}
-                                className="w-full mt-1 py-1.5 px-2 rounded-xl bg-slate-700 hover:bg-slate-800 text-white text-[10.5px] font-bold flex items-center justify-center gap-1.5 transition-all shadow-xs cursor-pointer active:scale-95"
-                              >
-                                <VolumeX size={11} />
-                                <span>Mute</span>
-                              </button>
-                            </div>
-                          </div>
+                        {/* 5. Notification Sound Tone (Option-Based Selector) */}
+                        <div className="p-4 sm:p-5 bg-slate-50/60 dark:bg-navy-950/40 border-t border-slate-100 dark:border-navy-800">
+                          <NotificationSoundSelect
+                            id="account-notification-sound-select"
+                            value={selectedNotificationTone}
+                            onChange={(tone) => handleSelectNotificationTone(tone)}
+                            title="Notification Sound Tone"
+                            subtitle="Choose the alert chime played for notifications and downloads"
+                          />
                         </div>
                       </div>
                     </div>
@@ -7070,7 +6903,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                               Nandha LeetCode Tracker
                             </h3>
                             <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                              v4.6.6 • Live
+                              v4.6.7 • Live
                             </span>
                           </div>
                           <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">

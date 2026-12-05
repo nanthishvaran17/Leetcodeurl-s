@@ -211,7 +211,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
         shouldShow ? 'translate-y-0 opacity-100' : 'translate-y-24 opacity-0 pointer-events-none'
       }`}
     >
-      <div className="mobile-bottom-nav-island relative h-[62px] rounded-full bg-white/85 dark:bg-[#070A14]/85 backdrop-blur-xl transform-gpu will-change-transform border border-slate-200/90 dark:border-white/[0.12] shadow-[0_12px_36px_rgba(0,0,0,0.18)] dark:shadow-[0_18px_50px_rgba(0,0,0,0.8),inset_0_1px_0_rgba(255,255,255,0.15)] px-2 py-1 flex items-center justify-around ring-1 ring-black/5 dark:ring-white/10">
+      <div className="mobile-bottom-nav-island relative h-[62px] rounded-full bg-white/95 dark:bg-[#070A14]/92 backdrop-blur-xl transform-gpu will-change-transform border border-slate-200/95 dark:border-white/[0.12] shadow-[0_12px_36px_rgba(15,23,42,0.14)] dark:shadow-[0_18px_50px_rgba(0,0,0,0.8),inset_0_1px_0_rgba(255,255,255,0.15)] px-2 py-1 flex items-center justify-around ring-1 ring-slate-900/5 dark:ring-white/10">
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const isActive = 
@@ -233,7 +233,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
               className={`relative flex flex-col items-center justify-center flex-1 h-full py-1 px-1 rounded-full transition-all duration-200 active:scale-90 active-spring select-none cursor-pointer touch-manipulation ${
                 isActive 
                   ? 'text-brand-600 dark:text-brand-400 font-black' 
-                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                  : 'text-slate-700 dark:text-slate-300 hover:text-brand-600 dark:hover:text-white'
               }`}
             >
               <div
@@ -259,7 +259,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
                 className={`text-[9.5px] font-extrabold tracking-tight mt-0.5 leading-none transition-all ${
                   isActive
                     ? 'scale-105 text-brand-700 dark:text-white'
-                    : 'text-slate-500 dark:text-slate-400'
+                    : 'text-slate-700 dark:text-slate-300'
                 }`}
               >
                 {tab.label}

@@ -876,8 +876,9 @@ async def get_students(
 @router.get("/sample-excel")
 def download_sample_student_excel():
     """
-    Generates and returns Student_Import_Sample.xlsx with exact required columns:
-    REG NO | NAME | DEPT | YEAR | LEETCODE PROFILE LINK
+    Generates and returns Student_Import_Sample.xlsx with all 12 student import columns:
+    REG NO | NAME | COLLEGE | DEPT | YEAR | BATCH | ACCOMMODATION | 12TH CUT-OFF |
+    EMAIL | MOBILE NUMBER | PRIMARY LEETCODE LINK | SECONDARY LEETCODE LINK
     """
     import io
     from openpyxl import Workbook
@@ -889,19 +890,26 @@ def download_sample_student_excel():
     ws.title = "Students"  # type: ignore
     ws.sheet_view.showGridLines = True  # type: ignore
 
-    headers = ["REG NO", "NAME", "COLLEGE", "DEPT", "YEAR", "BATCH", "ACCOMMODATION", "12TH CUT-OFF", "EMAIL", "MOBILE NUMBER", "PRIMARY LEETCODE LINK", "SECONDARY LEETCODE LINK"]
-    col_widths = [18, 28, 14, 14, 10, 14, 16, 14, 25, 18, 45, 45]
+    headers = [
+        "REG NO", "NAME", "COLLEGE", "DEPT", "YEAR", "BATCH",
+        "ACCOMMODATION", "12TH CUT-OFF", "EMAIL", "MOBILE NUMBER",
+        "PRIMARY LEETCODE LINK", "SECONDARY LEETCODE LINK",
+    ]
+    # Generous widths so header text never clips or collides with Excel AutoFilter arrows
+    col_widths = [18, 24, 15, 15, 14, 16, 22, 20, 30, 22, 42, 42]
 
     navy_fill = PatternFill(start_color="1B365D", end_color="1B365D", fill_type="solid")
     font_header = Font(name="Times New Roman", size=11, bold=True, color="FFFFFF")
+    font_data = Font(name="Times New Roman", size=10, color="0F172A")
     center = Alignment(horizontal="center", vertical="center")
     left = Alignment(horizontal="left", vertical="center")
 
-    thin_border = Border(
-        left=Side(style='thin', color='CBD5E1'),
-        right=Side(style='thin', color='CBD5E1'),
-        top=Side(style='thin', color='CBD5E1'),
-        bottom=Side(style='thin', color='CBD5E1')
+    border_side = Side(style="thin", color="334155")
+    all_borders = Border(
+        left=border_side,
+        right=border_side,
+        top=border_side,
+        bottom=border_side,
     )
 
     for col_idx, (h_text, w) in enumerate(zip(headers, col_widths), start=1):
@@ -909,30 +917,35 @@ def download_sample_student_excel():
         cell.fill = navy_fill
         cell.font = font_header
         cell.alignment = center
+        cell.border = all_borders
         col_letter = get_column_letter(col_idx)
         ws.column_dimensions[col_letter].width = w  # type: ignore
 
     ws.row_dimensions[1].height = 26  # type: ignore
 
+    # Store MOBILE NUMBER as integer with number_format="0" so Excel never shows
+    # the green "Number Stored as Text" warning triangle.
     sample_rows = [
-        ["732223CS001", "DINESH R", "NEC", "CSE(CS)", "IV Year", "2023-2027", "Hostel", 189.5, "dinesh.cs23@college.edu", "9876543210", "https://leetcode.com/u/dinesh_cs/", ""],
-        ["732224CS002", "AJAY A", "NEC", "CSE(CS)", "III Year", "2024-2028", "Hostel", 182.5, "ajay.cs24@college.edu", "9876543211", "https://leetcode.com/u/ajay_cs/", ""],
-        ["732224CI001", "BHARATH K", "NCT", "CSE(IOT)", "III Year", "2024-2028", "Day Scholar", 188.0, "bharath.iot24@college.edu", "9876543212", "https://leetcode.com/u/bharath_iot/", ""],
-        ["732225IT015", "KAVYA S", "NCT", "IT", "II Year", "2025-2029", "Day Scholar", 176.0, "kavya.it25@college.edu", "9876543213", "https://leetcode.com/u/kavya_it/", ""],
-        ["732226EC008", "MANO B", "NEC", "ECE", "I Year", "2026-2030", "Hostel", 184.0, "mano.ec26@college.edu", "9876543214", "https://leetcode.com/u/mano_ece/", ""],
-        ["732224AI012", "NIVETHA P", "NEC", "AIDS", "III Year", "2024-2028", "Hostel", 191.0, "nivetha.ai24@college.edu", "9876543215", "https://leetcode.com/u/nivetha_ai/", ""],
+        ["732223CS001", "DINESH R", "NEC", "CSE(CS)", "IV Year", "2023-2027", "Hostel", 189.5, "dinesh.cs23@college.edu", 9876543210, "https://leetcode.com/u/dinesh_cs/", ""],
+        ["732224CS002", "AJAY A", "NEC", "CSE(CS)", "III Year", "2024-2028", "Hostel", 182.5, "ajay.cs24@college.edu", 9876543211, "https://leetcode.com/u/ajay_cs/", ""],
+        ["732224CI001", "BHARATH K", "NCT", "CSE(IOT)", "III Year", "2024-2028", "Day Scholar", 188, "bharath.iot24@college.edu", 9876543212, "https://leetcode.com/u/bharath_iot/", ""],
+        ["732225IT015", "KAVYA S", "NCT", "IT", "II Year", "2025-2029", "Day Scholar", 176, "kavya.it25@college.edu", 9876543213, "https://leetcode.com/u/kavya_it/", ""],
+        ["732226EC008", "MANO B", "NEC", "ECE", "I Year", "2026-2030", "Hostel", 184, "mano.ec26@college.edu", 9876543214, "https://leetcode.com/u/mano_ece/", ""],
+        ["732224AI012", "NIVETHA P", "NEC", "AIDS", "III Year", "2024-2028", "Hostel", 191, "nivetha.ai24@college.edu", 9876543215, "https://leetcode.com/u/nivetha_ai/", ""],
     ]
 
     for row_idx, r_data in enumerate(sample_rows, start=2):
         ws.row_dimensions[row_idx].height = 20  # type: ignore
         for col_idx, val in enumerate(r_data, start=1):
             c = ws.cell(row=row_idx, column=col_idx, value=val)  # type: ignore
-            c.font = Font(name="Times New Roman", size=10)
-            c.alignment = center if col_idx in (1, 3, 4, 5, 6, 7) else left
-            c.border = thin_border
+            c.font = font_data
+            c.alignment = left if col_idx in (11, 12) else center
+            c.border = all_borders
+            if col_idx == 10:
+                c.number_format = "0"
 
     ws.freeze_panes = "A2"  # type: ignore
-    ws.auto_filter.ref = f"A1:J{len(sample_rows)+1}"  # type: ignore
+    ws.auto_filter.ref = f"A1:{get_column_letter(len(headers))}{len(sample_rows) + 1}"  # type: ignore
 
     output = io.BytesIO()
     wb.save(output)

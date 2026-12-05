@@ -19,6 +19,7 @@ import { getUserCollege, isCollegeFilterAllowed } from '../services/auth/authTyp
 import { studentLiveStore } from '../stores/studentLiveStore';
 const MobileStudentShowcaseFilters = React.lazy(() => import('../components/mobile/MobileStudentShowcaseFilters').then(m => ({ default: m.MobileStudentShowcaseFilters })));
 import { StudentPerformanceSearch } from '../components/StudentPerformanceSearch';
+import { MobileFilterQuickBar } from '../components/ui/MobileFilterQuickBar';
 import { formatInUserTimeZone, formatTimeInUserTimeZone, resolveEffectiveTimeZone } from '../utils/timezone';
 
 function parseUtcTime(ts?: string): number {
@@ -1337,25 +1338,29 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       </div>
 
       {/* Filters Control Bar — 2026 Mobile-Optimized Glass Architecture */}
-      <div className="glass-panel p-3.5 sm:p-6 rounded-3xl border border-slate-200/80 dark:border-white/[0.08] shadow-subtle space-y-3.5 sm:space-y-5 relative z-30 overflow-visible">
+      <div className="glass-panel p-3.5 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200/90 dark:border-white/[0.08] shadow-[0_8px_30px_rgb(15,23,42,0.06)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.35)] space-y-3 sm:space-y-4 relative z-30 overflow-visible">
 
         {/* Header with Title & Controls */}
-        <div className="flex items-center justify-between gap-2.5 border-b border-slate-100 dark:border-white/[0.06] pb-2.5 sm:pb-3.5">
-          <div className="space-y-0.5 min-w-0">
-            <h3 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white flex items-center space-x-1.5 font-display truncate">
-              <Filter className="w-4 h-4 text-brand-500 shrink-0" />
-              <span className="truncate">Student Performance Showcase</span>
-            </h3>
-            <p className="text-[11px] sm:text-xs text-slate-600 dark:text-slate-300 font-medium truncate hidden sm:block">
-              Filter student records by Department, Academic Year, and LeetCode Problem Solved Range
-            </p>
+        <div className="flex items-start sm:items-center justify-between gap-2.5 border-b border-slate-100 dark:border-white/[0.06] pb-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="w-8 h-8 rounded-xl bg-brand-500/10 border border-brand-500/20 text-brand-600 dark:text-brand-400 flex items-center justify-center shrink-0">
+              <Filter className="w-4 h-4" />
+            </span>
+            <div className="space-y-0.5 min-w-0">
+              <h3 className="text-[14px] sm:text-base font-extrabold text-slate-900 dark:text-white font-display tracking-tight truncate">
+                Student Performance Showcase
+              </h3>
+              <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-300 font-medium truncate">
+                Filter by college, department, year &amp; solved range
+              </p>
+            </div>
           </div>
 
-          <div className="flex items-center space-x-2 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0">
             {/* View Mode Switch */}
             <button
               onClick={() => setViewMode(viewMode === 'cards' ? 'table' : 'cards')}
-              className="p-2 sm:p-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 rounded-xl sm:rounded-2xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 transition-all cursor-pointer shadow-2xs flex items-center justify-center active:scale-95 touch-manipulation"
+              className="w-9 h-9 bg-slate-100/90 hover:bg-slate-200/90 dark:bg-slate-800 dark:hover:bg-slate-700 rounded-xl border border-slate-200/90 dark:border-slate-700 text-slate-700 dark:text-slate-300 transition-all cursor-pointer shadow-2xs flex items-center justify-center active:scale-95 touch-manipulation"
               title={viewMode === 'cards' ? 'Switch to Table View' : 'Switch to Grid View'}
             >
               {viewMode === 'cards' ? (
@@ -1368,11 +1373,16 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             {/* Reset Filters Button */}
             <button
               onClick={handleResetFilters}
-              className="flex items-center space-x-1 px-3 py-2 rounded-xl sm:rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-black border border-slate-300 dark:border-slate-700 transition-all cursor-pointer shadow-2xs active:scale-95 touch-manipulation shrink-0"
+              className={`h-9 flex items-center gap-1.5 px-2.5 sm:px-3.5 rounded-xl text-xs font-extrabold border transition-all cursor-pointer shadow-2xs active:scale-95 touch-manipulation shrink-0 ${
+                activeFiltersCount > 0 || nameSearch.trim().length > 0
+                  ? 'bg-rose-500/10 hover:bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/25'
+                  : 'bg-slate-100/90 hover:bg-slate-200/90 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border-slate-200/90 dark:border-slate-700'
+              }`}
               title="Reset all filters to default"
             >
-              <RotateCcw className="w-3.5 h-3.5 text-slate-600 dark:text-slate-400 shrink-0" />
-              <span>Reset</span>
+              <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+              <span className="sm:hidden">Reset</span>
+              <span className="hidden sm:inline">Reset Filters</span>
             </button>
           </div>
         </div>
@@ -1390,133 +1400,24 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         />
 
         {/* Mobile View: Dedicated Sleek Filter Control Bar */}
-        <div className="block md:hidden space-y-2.5">
-          <div className="grid grid-cols-2 gap-2">
-            {/* Primary Mobile Filter Trigger Button (50% Width) */}
-            <button
-              type="button"
-              onClick={() => {
-                setMobileFilterTab('all');
-                setIsMobileFilterOpen(true);
-              }}
-              className="flex items-center justify-between px-3 py-2.5 rounded-2xl bg-slate-100/90 dark:bg-navy-900/90 border border-slate-200/90 dark:border-white/[0.09] text-slate-800 dark:text-slate-100 hover:border-brand-500/40 active:scale-[0.98] transition-all shadow-xs cursor-pointer w-full min-w-0"
-            >
-              <div className="flex items-center space-x-1.5 min-w-0">
-                <div className="p-1.5 rounded-xl bg-brand-500/10 text-brand-600 dark:text-brand-400 shrink-0">
-                  <SlidersHorizontal className="w-3.5 h-3.5" />
-                </div>
-                <span className="text-xs font-black tracking-tight truncate">Filter &amp; Sort</span>
-              </div>
-              <div className="flex items-center space-x-1 shrink-0 ml-1">
-                {activeFiltersCount > 0 ? (
-                  <span className="px-1.5 py-0.5 rounded-full text-[10px] font-black bg-brand-600 text-white shadow-xs">
-                    {activeFiltersCount}
-                  </span>
-                ) : (
-                  <ChevronDown className="w-3.5 h-3.5 text-slate-400 -rotate-90" />
-                )}
-              </div>
-            </button>
-
-            {/* Quick Mobile Sort Trigger Button (50% Width) */}
-            <button
-              type="button"
-              onClick={() => {
-                setMobileFilterTab('sort');
-                setIsMobileFilterOpen(true);
-              }}
-              className="flex items-center justify-between px-3 py-2.5 rounded-2xl bg-slate-100/90 dark:bg-navy-900/90 border border-slate-200/90 dark:border-white/[0.09] text-slate-700 dark:text-slate-200 active:scale-[0.98] transition-all shadow-xs cursor-pointer w-full min-w-0"
-              title="Quick Sort Selection"
-            >
-              <div className="flex items-center space-x-1.5 min-w-0">
-                <div className="p-1.5 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 shrink-0">
-                  <ArrowUpDown className="w-3.5 h-3.5" />
-                </div>
-                <span className="text-xs font-bold truncate">{activeSortLabel}</span>
-              </div>
-              <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0 ml-1" />
-            </button>
-          </div>
-
-          {/* Quick-Filter Horizontal Scrollable Pills */}
-          <div className="flex items-center space-x-1.5 overflow-x-auto no-scrollbar py-0.5 -mx-1 px-1">
-            {/* College Quick Chip */}
-            <button
-              type="button"
-              onClick={() => {
-                setMobileFilterTab('college');
-                setIsMobileFilterOpen(true);
-              }}
-              className={`flex items-center space-x-1 px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold whitespace-nowrap transition-all shrink-0 cursor-pointer border ${selectedCollege !== 'all'
-                  ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border-emerald-500/30'
-                  : 'bg-slate-100/80 dark:bg-navy-900/60 text-slate-600 dark:text-slate-300 border-slate-200/80 dark:border-white/[0.06]'
-                }`}
-            >
-              <Building2 className="w-3 h-3 shrink-0" />
-              <span>College: {activeCollegeLabel}</span>
-              {selectedCollege !== 'all' && (
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0 ml-0.5" />
-              )}
-            </button>
-
-            {/* Department Quick Chip */}
-            <button
-              type="button"
-              onClick={() => {
-                setMobileFilterTab('department');
-                setIsMobileFilterOpen(true);
-              }}
-              className={`flex items-center space-x-1 px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold whitespace-nowrap transition-all shrink-0 cursor-pointer border ${selectedDept !== 'all'
-                  ? 'bg-brand-500/15 text-brand-600 dark:text-brand-300 border-brand-500/30'
-                  : 'bg-slate-100/80 dark:bg-navy-900/60 text-slate-600 dark:text-slate-300 border-slate-200/80 dark:border-white/[0.06]'
-                }`}
-            >
-              <Building2 className="w-3 h-3 shrink-0" />
-              <span>Dept: {activeDeptLabel}</span>
-              {selectedDept !== 'all' && (
-                <span className="w-1.5 h-1.5 rounded-full bg-brand-500 shrink-0 ml-0.5" />
-              )}
-            </button>
-
-            {/* Academic Year Quick Chip */}
-            <button
-              type="button"
-              onClick={() => {
-                setMobileFilterTab('year');
-                setIsMobileFilterOpen(true);
-              }}
-              className={`flex items-center space-x-1 px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold whitespace-nowrap transition-all shrink-0 cursor-pointer border ${yearLevel !== 'all'
-                  ? 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 border-indigo-500/30'
-                  : 'bg-slate-100/80 dark:bg-navy-900/60 text-slate-600 dark:text-slate-300 border-slate-200/80 dark:border-white/[0.06]'
-                }`}
-            >
-              <GraduationCap className="w-3 h-3 shrink-0" />
-              <span>Year: {activeYearLabel}</span>
-              {yearLevel !== 'all' && (
-                <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 shrink-0 ml-0.5" />
-              )}
-            </button>
-
-            {/* Performance Range Quick Chip */}
-            <button
-              type="button"
-              onClick={() => {
-                setMobileFilterTab('performance');
-                setIsMobileFilterOpen(true);
-              }}
-              className={`flex items-center space-x-1 px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold whitespace-nowrap transition-all shrink-0 cursor-pointer border ${solvedFilter !== 'all'
-                  ? 'bg-amber-500/15 text-amber-600 dark:text-amber-300 border-amber-500/30'
-                  : 'bg-slate-100/80 dark:bg-navy-900/60 text-slate-600 dark:text-slate-300 border-slate-200/80 dark:border-white/[0.06]'
-                }`}
-            >
-              <Award className="w-3 h-3 shrink-0" />
-              <span>Solved: {activePerformanceLabel}</span>
-              {solvedFilter !== 'all' && (
-                <span className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0 ml-0.5" />
-              )}
-            </button>
-          </div>
-        </div>
+        <MobileFilterQuickBar
+          activeFiltersCount={activeFiltersCount}
+          activeSortLabel={activeSortLabel}
+          canFilterCollege={canFilterCollege}
+          selectedCollege={selectedCollege}
+          activeCollegeLabel={activeCollegeLabel}
+          selectedDept={selectedDept}
+          activeDeptLabel={activeDeptLabel}
+          yearLevel={yearLevel}
+          activeYearLabel={activeYearLabel}
+          solvedFilter={solvedFilter}
+          activePerformanceLabel={activePerformanceLabel}
+          isDeptLocked={false}
+          onOpenTab={(tab) => {
+            setMobileFilterTab(tab);
+            setIsMobileFilterOpen(true);
+          }}
+        />
 
         {/* Desktop View: Full 5-Column Responsive Grid */}
         <div className="hidden md:grid md:grid-cols-2 lg:grid-cols-5 gap-2.5 sm:gap-3.5">
@@ -1661,8 +1562,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       )}
 
       {/* Student Showcase Display */}
-      <div className="mt-6 space-y-4">
-        <div className="flex items-center justify-between flex-wrap gap-3.5 pb-1">
+      <div className="mt-3 sm:mt-5 space-y-2.5 sm:space-y-3.5">
+        <div className="flex items-center justify-between flex-wrap gap-3">
           <h3 className="font-black text-lg text-slate-900 dark:text-white min-w-0">
             <div className="flex flex-col min-w-0">
               <span className="break-words">

@@ -637,7 +637,7 @@ const LeaderboardTableComponent: React.FC<LeaderboardTableProps> = ({
       )}
 
 
-      <div className="responsive-table-container w-full min-w-0 overflow-x-hidden md:overflow-x-auto md:rounded-2xl md:border md:border-slate-200 md:dark:border-navy-800 md:shadow-sm md:bg-white md:dark:bg-navy-950 flex flex-col space-y-4 md:space-y-0">
+      <div className="responsive-table-container w-full min-w-0 overflow-x-hidden md:overflow-x-auto md:rounded-2xl md:border md:border-slate-200 md:dark:border-navy-800 md:shadow-sm md:bg-white md:dark:bg-navy-950 flex flex-col">
         {/* Table Header Wrapper (Sticky, Executive Clean Light & Dark UI) */}
         <div
           className="!hidden md:!grid bg-slate-100/95 dark:bg-navy-900 text-slate-800 dark:text-slate-100 font-black border-b-2 border-slate-200/90 dark:border-navy-700/90 uppercase tracking-wider text-xs sm:text-[13px] w-full min-w-full md:min-w-[1150px] items-center min-h-[62px] py-4.5 sm:py-5 md:rounded-t-2xl shadow-xs select-none"
@@ -762,7 +762,7 @@ const LeaderboardTableComponent: React.FC<LeaderboardTableProps> = ({
                 }}
               </List>
             ) : (
-              <div className="flex flex-col space-y-3 pb-3 md:pb-0">
+              <div className="flex flex-col gap-2.5 md:gap-0 pb-2 md:pb-0">
                 {paginatedStudents.slice(0, renderedCount).map((student, idx) => (
                   <FastStudentRow
                     key={student.id}
