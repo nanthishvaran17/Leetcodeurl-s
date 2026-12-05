@@ -24,6 +24,8 @@ import {
   resolveWhatsAppInCharge,
   getSavedWhatsAppShareFormat,
   setSavedWhatsAppShareFormat,
+  getCustomTemplateForFormat,
+  renderWhatsAppTemplate,
 } from '../utils/whatsappReportPresets';
 
 const formatStudentName = (name: string) => {
@@ -806,7 +808,7 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
 
   const [isDownloading, setIsDownloading] = useState(false);
   const [isSharingWhatsApp, setIsSharingWhatsApp] = useState(false);
-  const [shareFormat, setShareFormat] = useState<WhatsAppShareFormat>(() => getSavedWhatsAppShareFormat());
+  const [shareFormat, setShareFormat] = useState<WhatsAppShareFormat>(() => getSavedWhatsAppShareFormat((currentUser as any)?.profile_metadata || (userSnapshot as any)?.profile_metadata));
   const [copiedSummary, setCopiedSummary] = useState(false);
   const [showFormatPicker, setShowFormatPicker] = useState(false);
 
@@ -1741,69 +1743,60 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
     solvers3.sort(sortByPerf);
     solvers2.sort(sortByPerf);
 
-    // FORMAT 2: SOLVERS DIRECTORY (WITH STUDENT NAMES)
-    if (targetFormat === 'solvers') {
-      text += `*STUDENT SOLVERS DIRECTORY*\n` +
-        `----------------------------------------\n`;
-
+    const buildSolversBlock = () => {
+      let blk = `*STUDENT SOLVERS DIRECTORY*\n----------------------------------------\n`;
       if (solvers4.length > 0) {
-        text += `*4/4 SOLVERS (ALL PROBLEMS SOLVED) - ${solvers4.length} ${solvers4.length === 1 ? 'Student' : 'Students'}:*\n`;
+        blk += `*4/4 SOLVERS (ALL PROBLEMS SOLVED) - ${solvers4.length} ${solvers4.length === 1 ? 'Student' : 'Students'}:*\n`;
         solvers4.forEach((s: any, idx: number) => {
           const reg = getCleanReg(s);
           const dept = getCleanDept(s);
           const deptSuffix = (!isSingleDept && dept) ? ` - ${dept}` : '';
-          text += `${idx + 1}. ${getCleanName(s)}${reg ? ` (${reg})` : ''}${deptSuffix}\n`;
+          blk += `${idx + 1}. ${getCleanName(s)}${reg ? ` (${reg})` : ''}${deptSuffix}\n`;
         });
-        text += `\n`;
+        blk += `\n`;
       } else {
-        text += `*4/4 Solvers:* 0 students\n\n`;
+        blk += `*4/4 Solvers:* 0 students\n\n`;
       }
-
       if (solvers3.length > 0) {
-        text += `*3/4 SOLVERS - ${solvers3.length} ${solvers3.length === 1 ? 'Student' : 'Students'}:*\n`;
-        const limit3 = solvers3.slice(0, 25);
-        limit3.forEach((s: any, idx: number) => {
+        blk += `*3/4 SOLVERS - ${solvers3.length} ${solvers3.length === 1 ? 'Student' : 'Students'}:*\n`;
+        solvers3.slice(0, 25).forEach((s: any, idx: number) => {
           const reg = getCleanReg(s);
           const dept = getCleanDept(s);
           const deptSuffix = (!isSingleDept && dept) ? ` - ${dept}` : '';
-          text += `${idx + 1}. ${getCleanName(s)}${reg ? ` (${reg})` : ''}${deptSuffix}\n`;
+          blk += `${idx + 1}. ${getCleanName(s)}${reg ? ` (${reg})` : ''}${deptSuffix}\n`;
         });
         if (solvers3.length > 25) {
-          text += `... and ${solvers3.length - 25} more solvers (see full list in attached Excel)\n`;
+          blk += `... and ${solvers3.length - 25} more solvers (see full list in attached Excel)\n`;
         }
-        text += `\n`;
+        blk += `\n`;
       } else {
-        text += `*3/4 Solvers:* 0 students\n\n`;
+        blk += `*3/4 Solvers:* 0 students\n\n`;
       }
-
       if (solvers2.length > 0) {
-        text += `*2/4 SOLVERS - ${solvers2.length} ${solvers2.length === 1 ? 'Student' : 'Students'}:*\n`;
-        const limit2 = solvers2.slice(0, 15);
-        limit2.forEach((s: any, idx: number) => {
+        blk += `*2/4 SOLVERS - ${solvers2.length} ${solvers2.length === 1 ? 'Student' : 'Students'}:*\n`;
+        solvers2.slice(0, 15).forEach((s: any, idx: number) => {
           const reg = getCleanReg(s);
           const dept = getCleanDept(s);
           const deptSuffix = (!isSingleDept && dept) ? ` - ${dept}` : '';
-          text += `${idx + 1}. ${getCleanName(s)}${reg ? ` (${reg})` : ''}${deptSuffix}\n`;
+          blk += `${idx + 1}. ${getCleanName(s)}${reg ? ` (${reg})` : ''}${deptSuffix}\n`;
         });
         if (solvers2.length > 15) {
-          text += `... and ${solvers2.length - 15} more solvers (see attached Excel)\n`;
+          blk += `... and ${solvers2.length - 15} more solvers (see attached Excel)\n`;
         }
-        text += `\n`;
+        blk += `\n`;
       } else {
-        text += `*2/4 Solvers:* 0 students\n\n`;
+        blk += `*2/4 Solvers:* 0 students\n\n`;
       }
-
       if (solvers1.length > 0) {
-        text += `*1/4 Solvers:* ${solvers1.length} ${solvers1.length === 1 ? 'student' : 'students'} (detailed list in Excel report)\n\n`;
+        blk += `*1/4 Solvers:* ${solvers1.length} ${solvers1.length === 1 ? 'student' : 'students'} (detailed list in Excel report)\n\n`;
       } else {
-        text += `*1/4 Solvers:* 0 students\n\n`;
+        blk += `*1/4 Solvers:* 0 students\n\n`;
       }
-    }
+      return blk.trim();
+    };
 
-    // FORMAT 3: TOP PERFORMERS & LEADERBOARD
-    if (targetFormat === 'leaderboard') {
-      text += `*TOP PERFORMERS / LEADERBOARD*\n` +
-        `----------------------------------------\n`;
+    const buildLeaderboardBlock = () => {
+      let blk = `*TOP PERFORMERS / LEADERBOARD*\n----------------------------------------\n`;
       const sourceList = (report?.officialLeaderboard && Array.isArray(report.officialLeaderboard) && report.officialLeaderboard.length > 0)
         ? report.officialLeaderboard
         : ((report?.topStudents && Array.isArray(report.topStudents) && report.topStudents.length > 0)
@@ -1811,8 +1804,7 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
           : allRows.filter(isRowAttended).sort((a: any, b: any) => {
             const solDiff = getRowSolved(b) - getRowSolved(a);
             if (solDiff !== 0) return solDiff;
-            const rDiff = Number(b.contest_rating || b.rating || 0) - Number(a.contest_rating || a.rating || 0);
-            return rDiff;
+            return Number(b.contest_rating || b.rating || 0) - Number(a.contest_rating || a.rating || 0);
           })
         );
       const topList = sourceList.slice(0, 20);
@@ -1824,22 +1816,19 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
           const solved = getRowSolved(s);
           const rating = s.contest_rating || s.rating;
           const score = s.score !== undefined && s.score !== '-' ? s.score : (solved * 3);
-          text += `${idx + 1}. ${name}${reg ? ` (${reg})` : ''}${dept ? ` [${dept}]` : ''} - *${solved}/4 Solved*${score ? ` | Score: ${score}` : ''}${rating ? ` | Rating: ${rating}` : ''}\n`;
+          blk += `${idx + 1}. ${name}${reg ? ` (${reg})` : ''}${dept ? ` [${dept}]` : ''} - *${solved}/4 Solved*${score ? ` | Score: ${score}` : ''}${rating ? ` | Rating: ${rating}` : ''}\n`;
         });
         if (sourceList.length > 20) {
-          text += `... and ${sourceList.length - 20} more students in full official leaderboard\n`;
+          blk += `... and ${sourceList.length - 20} more students in full official leaderboard\n`;
         }
       } else {
-        text += `No participant ranking records found for this cohort.\n`;
+        blk += `No participant ranking records found for this cohort.\n`;
       }
-      text += `\n`;
-    }
+      return blk.trim();
+    };
 
-    // FORMAT 4: ABSENTEES DIRECTORY (FOR FACULTY MENTOR FOLLOW-UP)
-    if (targetFormat === 'absentees') {
-      text += `*ABSENT / NON-PARTICIPATED STUDENTS (FOLLOW-UP)*\n` +
-        `----------------------------------------\n` +
-        `Total Absentees: *${absentRows.length} students*\n\n`;
+    const buildAbsenteesBlock = () => {
+      let blk = `*ABSENT / NON-PARTICIPATED STUDENTS (FOLLOW-UP)*\n----------------------------------------\nTotal Absentees: *${absentRows.length} students*\n\n`;
       if (absentRows.length > 0) {
         const deptMap = new Map<string, any[]>();
         absentRows.forEach((s: any) => {
@@ -1850,27 +1839,96 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
         if (deptMap.size > 1 && absentRows.length > 20) {
           let globalIdx = 1;
           deptMap.forEach((students, dept) => {
-            text += `*[${dept}] - ${students.length} students:*\n`;
+            blk += `*[${dept}] - ${students.length} students:*\n`;
             students.forEach((s: any) => {
               const name = getCleanName(s);
               const reg = getCleanReg(s);
-              text += `${globalIdx++}. ${name}${reg ? ` (${reg})` : ''}\n`;
+              blk += `${globalIdx++}. ${name}${reg ? ` (${reg})` : ''}\n`;
             });
-            text += `\n`;
+            blk += `\n`;
           });
         } else {
           absentRows.forEach((s: any, idx: number) => {
             const name = getCleanName(s);
             const reg = getCleanReg(s);
             const dept = getCleanDept(s);
-            text += `${idx + 1}. ${name}${reg ? ` (${reg})` : ''}${dept ? ` - ${dept}` : ''}\n`;
+            blk += `${idx + 1}. ${name}${reg ? ` (${reg})` : ''}${dept ? ` - ${dept}` : ''}\n`;
           });
-          text += `\n`;
+          blk += `\n`;
         }
       } else {
-        text += `100% Attendance achieved! Zero absentees recorded for this session.\n\n`;
+        blk += `100% Attendance achieved! Zero absentees recorded for this session.\n\n`;
       }
-      text += `*Action Required:* Faculty mentors are requested to follow up with the non-participating students listed above.\n\n`;
+      blk += `*Action Required:* Faculty mentors are requested to follow up with the non-participating students listed above.`;
+      return blk.trim();
+    };
+
+    // Check if the user saved a customized template for this format in App Preferences
+    const userMeta = (currentUser as any)?.profile_metadata || (userSnapshot as any)?.profile_metadata;
+    const customTemplate = getCustomTemplateForFormat(targetFormat, userMeta);
+    if (customTemplate) {
+      const pctOfAtt = (n: number) => `${attended > 0 ? ((n / attended) * 100).toFixed(1) : '0.0'}%`;
+      const pctOfTot = (n: number) => `${total > 0 ? ((n / total) * 100).toFixed(1) : '0.0'}%`;
+      const activeSolversCnt = q4 + q3 + q2 + q1;
+      const highPerfCnt = q4 + q3;
+      const totalSolvesCount = q4 * 4 + q3 * 3 + q2 * 2 + q1 * 1;
+      const avgPerPart = attended > 0 ? (totalSolvesCount / attended).toFixed(2) : '0.00';
+      const customContestDisplay = isWeeklyPerformance
+        ? `${currContestTitle}${lastContestTitle ? ` (Prev: ${lastContestTitle})` : ''}`
+        : isWowIntel
+          ? `${report?.currContest || resolvedContestName} (Prev: ${report?.prevContest || ''})`
+          : resolvedContestName;
+      const cleanTitleSingle = titleLines.map(l => l.replace(/^\*|\*$/g, '')).join(' • ');
+
+      return renderWhatsAppTemplate(customTemplate, {
+        college: 'NANDHA ENGINEERING COLLEGE (AUTONOMOUS)',
+        department: deptLabel,
+        report_title: cleanTitleSingle || 'STUDENT PERFORMANCE REPORT',
+        contest: customContestDisplay || 'Weekly Contest',
+        date: resolvedDate,
+        in_charge_role: inChargeRole || 'In-Charge',
+        in_charge_name: inChargeName,
+        total: String(total),
+        attended: String(attended),
+        attended_pct: `${attPct}%`,
+        absent: String(absent),
+        absent_pct: `${absPct}%`,
+        q4: String(q4),
+        q3: String(q3),
+        q2: String(q2),
+        q1: String(q1),
+        q0: String(q0),
+        q4_pct: pctOfAtt(q4),
+        q3_pct: pctOfAtt(q3),
+        q2_pct: pctOfAtt(q2),
+        q1_pct: pctOfAtt(q1),
+        q0_pct: pctOfAtt(q0),
+        q4_overall_pct: pctOfTot(q4),
+        q3_overall_pct: pctOfTot(q3),
+        q2_overall_pct: pctOfTot(q2),
+        q1_overall_pct: pctOfTot(q1),
+        q0_overall_pct: pctOfTot(q0),
+        active_solvers: String(activeSolversCnt),
+        active_solvers_pct: pctOfAtt(activeSolversCnt),
+        active_solvers_overall_pct: pctOfTot(activeSolversCnt),
+        high_performers: String(highPerfCnt),
+        high_performers_pct: pctOfAtt(highPerfCnt),
+        total_solves: String(totalSolvesCount),
+        avg_solves: avgPerPart,
+        solvers_list: buildSolversBlock(),
+        leaderboard_list: buildLeaderboardBlock(),
+        absentees_list: buildAbsenteesBlock(),
+      });
+    }
+
+    if (targetFormat === 'solvers') {
+      text += `${buildSolversBlock()}\n\n`;
+    }
+    if (targetFormat === 'leaderboard') {
+      text += `${buildLeaderboardBlock()}\n\n`;
+    }
+    if (targetFormat === 'absentees') {
+      text += `${buildAbsenteesBlock()}\n\n`;
     }
 
     return text.trim();

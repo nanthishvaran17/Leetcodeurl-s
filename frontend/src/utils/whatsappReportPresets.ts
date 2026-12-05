@@ -11,6 +11,7 @@ export interface WhatsAppReportPreset {
   title: string;
   description: string;
   badge: string;
+  defaultTemplate: string;
   samplePreview: string;
 }
 
@@ -24,6 +25,7 @@ export interface WhatsAppUserIdentity {
   department?: string | null;
   department_name?: string | null;
   department_code?: string | null;
+  profile_metadata?: Record<string, any> | null;
 }
 
 export interface ResolveInChargeOptions {
@@ -33,6 +35,33 @@ export interface ResolveInChargeOptions {
   staffFallback?: string;
   hodFallback?: string;
 }
+
+export const TEMPLATE_VARIABLES: { token: string; label: string }[] = [
+  { token: '{college}', label: 'College' },
+  { token: '{department}', label: 'Department' },
+  { token: '{report_title}', label: 'Report Title' },
+  { token: '{contest}', label: 'Contest' },
+  { token: '{date}', label: 'Date' },
+  { token: '{in_charge_role}', label: 'Role' },
+  { token: '{in_charge_name}', label: 'Your Name' },
+  { token: '{total}', label: 'Enrolled' },
+  { token: '{attended}', label: 'Attended' },
+  { token: '{attended_pct}', label: 'Attended %' },
+  { token: '{absent}', label: 'Absent' },
+  { token: '{absent_pct}', label: 'Absent %' },
+  { token: '{q4}', label: '4/4 Solved' },
+  { token: '{q3}', label: '3/4 Solved' },
+  { token: '{q2}', label: '2/4 Solved' },
+  { token: '{q1}', label: '1/4 Solved' },
+  { token: '{q0}', label: '0 Solved' },
+  { token: '{active_solvers}', label: '1+ Solvers' },
+  { token: '{high_performers}', label: '3+/4 Solvers' },
+  { token: '{total_solves}', label: 'Total Solves' },
+  { token: '{avg_solves}', label: 'Avg Solves' },
+  { token: '{solvers_list}', label: 'Solvers List' },
+  { token: '{leaderboard_list}', label: 'Leaderboard' },
+  { token: '{absentees_list}', label: 'Absentees List' },
+];
 
 export function resolveWhatsAppInCharge(
   user: WhatsAppUserIdentity | null | undefined,
@@ -126,49 +155,134 @@ export function resolveWhatsAppInCharge(
 }
 
 export const WHATSAPP_REPORT_PRESET_KEY = 'nec_whatsapp_report_preset';
+export const WHATSAPP_CUSTOM_TEMPLATES_KEY = 'nec_whatsapp_custom_templates_v1';
 
-const buildSampleHeader = (
-  deptDisplay: string,
-  roleLabel: string,
-  personName: string
-) => `*NANDHA ENGINEERING COLLEGE (AUTONOMOUS)*
-*${deptDisplay}*
+const TEMPLATE_HEADER = `*{college}*
+*{department}*
 ----------------------------------------
-*WEEKLY CONTEST 530 — STUDENT PERFORMANCE REPORT (III YEAR)*
-*Contest:* Weekly Contest 530
-*Date:* 29.11.2026
-*${roleLabel}:* ${personName}
+*{report_title}*
+*Contest:* {contest}
+*Date:* {date}
+*{in_charge_role}:* {in_charge_name}
 ----------------------------------------`;
 
-const SAMPLE_HEADER = buildSampleHeader(
-  'Department of Computer Science and Engineering (Cyber Security)',
-  'Staff In-Charge',
-  'Faculty Member'
-);
-
-const SAMPLE_COUNTS_SIMPLE = `*PARTICIPATION OVERVIEW*
-- Total Enrolled Students: *63*
-- Total Attended: *41*
-- Absent / Not Participated: *22*
+const TEMPLATE_COUNTS_SIMPLE = `*PARTICIPATION OVERVIEW*
+- Total Enrolled Students: *{total}*
+- Total Attended: *{attended}*
+- Absent / Not Participated: *{absent}*
 
 *PROBLEM SOLVE BREAKDOWN*
-- 4/4 Questions Solved: *1*
-- 3/4 Questions Solved: *6*
-- 2/4 Questions Solved: *20*
-- 1/4 Questions Solved: *14*
-- 0 Questions Solved: *0*`;
+- 4/4 Questions Solved: *{q4}*
+- 3/4 Questions Solved: *{q3}*
+- 2/4 Questions Solved: *{q2}*
+- 1/4 Questions Solved: *{q1}*
+- 0 Questions Solved: *{q0}*`;
 
-const SAMPLE_COUNTS = `*PARTICIPATION OVERVIEW*
-- Total Enrolled Students: *63*
-- Total Attended: *41* (65.1%)
-- Absent / Not Participated: *22* (34.9%)
+const TEMPLATE_COUNTS_WITH_PCT = `*PARTICIPATION OVERVIEW*
+- Total Enrolled Students: *{total}*
+- Total Attended: *{attended}* ({attended_pct})
+- Absent / Not Participated: *{absent}* ({absent_pct})
 
 *PROBLEM SOLVE BREAKDOWN*
-- 4/4 Questions Solved: *1*
-- 3/4 Questions Solved: *6*
-- 2/4 Questions Solved: *20*
-- 1/4 Questions Solved: *14*
-- 0 Questions Solved: *0*`;
+- 4/4 Questions Solved: *{q4}*
+- 3/4 Questions Solved: *{q3}*
+- 2/4 Questions Solved: *{q2}*
+- 1/4 Questions Solved: *{q1}*
+- 0 Questions Solved: *{q0}*`;
+
+const TEMPLATE_PERCENTAGE_BODY = `*PARTICIPATION OVERVIEW*
+- Total Enrolled Students: *{total}* (100.0%)
+- Total Attended: *{attended}* ({attended_pct})
+- Absent / Not Participated: *{absent}* ({absent_pct})
+
+*PROBLEM SOLVE BREAKDOWN (%)*
+- 4/4 Questions Solved: *{q4}* ({q4_pct} attended | {q4_overall_pct} overall)
+- 3/4 Questions Solved: *{q3}* ({q3_pct} attended | {q3_overall_pct} overall)
+- 2/4 Questions Solved: *{q2}* ({q2_pct} attended | {q2_overall_pct} overall)
+- 1/4 Questions Solved: *{q1}* ({q1_pct} attended | {q1_overall_pct} overall)
+- 0 Questions Solved: *{q0}* ({q0_pct} attended | {q0_overall_pct} overall)
+
+*PASS & PERFORMANCE ANALYTICS*
+- Active Solvers (1+ Solved): *{active_solvers}* ({active_solvers_pct} of attended | {active_solvers_overall_pct} overall)
+- High Performers (3+/4 Solved): *{high_performers}* ({high_performers_pct} of attended)
+- Total Contest Solves: *{total_solves}* | Avg per Participant: *{avg_solves}*`;
+
+export function renderWhatsAppTemplate(
+  template: string,
+  variables: Record<string, string | number | undefined | null>
+): string {
+  let out = template;
+  Object.entries(variables).forEach(([key, val]) => {
+    const safeVal = val !== undefined && val !== null ? String(val) : '';
+    out = out.split(`{${key}}`).join(safeVal);
+  });
+  return out.replace(/\n{3,}/g, '\n\n').trim();
+}
+
+const DEFAULT_SAMPLE_VARS: Record<string, string> = {
+  college: 'NANDHA ENGINEERING COLLEGE (AUTONOMOUS)',
+  department: 'Department of Computer Science and Engineering (Cyber Security)',
+  report_title: 'WEEKLY CONTEST 530 — STUDENT PERFORMANCE REPORT (III YEAR)',
+  contest: 'Weekly Contest 530',
+  date: '29.11.2026',
+  in_charge_role: 'Staff In-Charge',
+  in_charge_name: 'Faculty Member',
+  total: '63',
+  attended: '41',
+  attended_pct: '65.1%',
+  absent: '22',
+  absent_pct: '34.9%',
+  q4: '1',
+  q3: '6',
+  q2: '20',
+  q1: '14',
+  q0: '0',
+  q4_pct: '2.4%',
+  q3_pct: '14.6%',
+  q2_pct: '48.8%',
+  q1_pct: '34.1%',
+  q0_pct: '0.0%',
+  q4_overall_pct: '1.6%',
+  q3_overall_pct: '9.5%',
+  q2_overall_pct: '31.7%',
+  q1_overall_pct: '22.2%',
+  q0_overall_pct: '0.0%',
+  active_solvers: '41',
+  active_solvers_pct: '100.0%',
+  active_solvers_overall_pct: '65.1%',
+  high_performers: '7',
+  high_performers_pct: '17.1%',
+  total_solves: '76',
+  avg_solves: '1.85',
+  benchmark_section: '',
+  solvers_list: `*STUDENT SOLVERS DIRECTORY*
+----------------------------------------
+*4/4 SOLVERS (ALL PROBLEMS SOLVED) - 1 Student:*
+1. ARJUN KUMAR S (732224CC008)
+
+*3/4 SOLVERS - 6 Students:*
+1. DIVYA SHREE R (732224CC019)
+2. KAVIN RAJ P (732224CC027)`,
+  leaderboard_list: `*TOP PERFORMERS / LEADERBOARD*
+----------------------------------------
+1. ARJUN KUMAR S (732224CC008) - *4/4 Solved* | Score: 18 | Rating: 1742
+2. DIVYA SHREE R (732224CC019) - *3/4 Solved* | Score: 12 | Rating: 1615
+3. KAVIN RAJ P (732224CC027) - *3/4 Solved* | Score: 12 | Rating: 1580`,
+  absentees_list: `*ABSENT / NON-PARTICIPATED STUDENTS (FOLLOW-UP)*
+----------------------------------------
+Total Absentees: *22 students*
+
+1. KARTHICK M (732224CC014) - CSE(CS)
+2. PRIYANKA V (732224CC031) - CSE(CS)
+
+*Action Required:* Faculty mentors are requested to follow up with the non-participating students listed above.`,
+};
+
+const SUMMARY_TPL = `${TEMPLATE_HEADER}\n\n${TEMPLATE_COUNTS_SIMPLE}`;
+const PERCENTAGE_TPL = `${TEMPLATE_HEADER}\n\n${TEMPLATE_PERCENTAGE_BODY}`;
+const SOLVERS_TPL = `${TEMPLATE_HEADER}\n\n${TEMPLATE_COUNTS_WITH_PCT}\n\n{solvers_list}`;
+const LEADERBOARD_TPL = `${TEMPLATE_HEADER}\n\n${TEMPLATE_COUNTS_WITH_PCT}\n\n{leaderboard_list}`;
+const ABSENTEES_TPL = `${TEMPLATE_HEADER}\n\n${TEMPLATE_COUNTS_WITH_PCT}\n\n{absentees_list}`;
 
 export const WHATSAPP_REPORT_PRESETS: WhatsAppReportPreset[] = [
   {
@@ -177,9 +291,8 @@ export const WHATSAPP_REPORT_PRESETS: WhatsAppReportPreset[] = [
     title: '1. Simple Count Only',
     description: 'Pure counts only — Enrolled, Attended, Absent & 4/4 to 0 solves (no %)',
     badge: 'DEFAULT',
-    samplePreview: `${SAMPLE_HEADER}
-
-${SAMPLE_COUNTS_SIMPLE}`,
+    defaultTemplate: SUMMARY_TPL,
+    samplePreview: renderWhatsAppTemplate(SUMMARY_TPL, DEFAULT_SAMPLE_VARS),
   },
   {
     id: 'percentage',
@@ -187,24 +300,8 @@ ${SAMPLE_COUNTS_SIMPLE}`,
     title: '2. Analytics & Pass Rate (%)',
     description: 'Full header + dual % share, pass rate, total & avg contest solves',
     badge: 'PASS %',
-    samplePreview: `${SAMPLE_HEADER}
-
-*PARTICIPATION OVERVIEW*
-- Total Enrolled Students: *63* (100.0%)
-- Total Attended: *41* (65.1%)
-- Absent / Not Participated: *22* (34.9%)
-
-*PROBLEM SOLVE BREAKDOWN (%)*
-- 4/4 Questions Solved: *1* (2.4% attended | 1.6% overall)
-- 3/4 Questions Solved: *6* (14.6% attended | 9.5% overall)
-- 2/4 Questions Solved: *20* (48.8% attended | 31.7% overall)
-- 1/4 Questions Solved: *14* (34.1% attended | 22.2% overall)
-- 0 Questions Solved: *0* (0.0% attended | 0.0% overall)
-
-*PASS & PERFORMANCE ANALYTICS*
-- Active Solvers (1+ Solved): *41* (100.0% of attended | 65.1% overall)
-- High Performers (3+/4 Solved): *7* (17.1% of attended)
-- Total Contest Solves: *76* | Avg per Participant: *1.85*`,
+    defaultTemplate: PERCENTAGE_TPL,
+    samplePreview: renderWhatsAppTemplate(PERCENTAGE_TPL, DEFAULT_SAMPLE_VARS),
   },
   {
     id: 'solvers',
@@ -212,18 +309,8 @@ ${SAMPLE_COUNTS_SIMPLE}`,
     title: '3. Detailed Data + Solver Names',
     description: 'Full header + counts + student names for 4/4, 3/4 & 2/4 tiers',
     badge: 'NAMES',
-    samplePreview: `${SAMPLE_HEADER}
-
-${SAMPLE_COUNTS}
-
-*STUDENT SOLVERS DIRECTORY*
-----------------------------------------
-*4/4 SOLVERS (ALL PROBLEMS SOLVED) - 1 Student:*
-1. ARJUN KUMAR S (732224CC008)
-
-*3/4 SOLVERS - 6 Students:*
-1. DIVYA SHREE R (732224CC019)
-2. KAVIN RAJ P (732224CC027)`,
+    defaultTemplate: SOLVERS_TPL,
+    samplePreview: renderWhatsAppTemplate(SOLVERS_TPL, DEFAULT_SAMPLE_VARS),
   },
   {
     id: 'leaderboard',
@@ -231,15 +318,8 @@ ${SAMPLE_COUNTS}
     title: '4. Top Performers & Leaderboard',
     description: 'Full header + counts + Top 20 rank, score & LeetCode rating list',
     badge: 'TOP 20',
-    samplePreview: `${SAMPLE_HEADER}
-
-${SAMPLE_COUNTS}
-
-*TOP PERFORMERS / LEADERBOARD*
-----------------------------------------
-1. ARJUN KUMAR S (732224CC008) - *4/4 Solved* | Score: 18 | Rating: 1742
-2. DIVYA SHREE R (732224CC019) - *3/4 Solved* | Score: 12 | Rating: 1615
-3. KAVIN RAJ P (732224CC027) - *3/4 Solved* | Score: 12 | Rating: 1580`,
+    defaultTemplate: LEADERBOARD_TPL,
+    samplePreview: renderWhatsAppTemplate(LEADERBOARD_TPL, DEFAULT_SAMPLE_VARS),
   },
   {
     id: 'absentees',
@@ -247,37 +327,12 @@ ${SAMPLE_COUNTS}
     title: '5. Absentees Follow-Up Roster',
     description: 'Full header + counts + non-participating student follow-up list',
     badge: 'FOLLOW-UP',
-    samplePreview: `${SAMPLE_HEADER}
-
-${SAMPLE_COUNTS}
-
-*ABSENT / NON-PARTICIPATED STUDENTS (FOLLOW-UP)*
-----------------------------------------
-Total Absentees: *22 students*
-
-1. KARTHICK M (732224CC014) - CSE(CS)
-2. PRIYANKA V (732224CC031) - CSE(CS)
-
-*Action Required:* Faculty mentors are requested to follow up with the non-participating students listed above.`,
+    defaultTemplate: ABSENTEES_TPL,
+    samplePreview: renderWhatsAppTemplate(ABSENTEES_TPL, DEFAULT_SAMPLE_VARS),
   },
 ];
 
-export function buildPresetSamplePreview(
-  preset: WhatsAppReportPreset,
-  user?: WhatsAppUserIdentity | null
-): string {
-  if (!user) return preset.samplePreview;
-  const { roleLabel, personName } = resolveWhatsAppInCharge(user);
-  const rawDept = String(
-    user.department_name || user.department || user.department_code || ''
-  ).trim();
-  const deptClean = rawDept.replace(/^Department\s+of\s+/i, '').trim();
-  const deptDisplay = !deptClean || deptClean.toUpperCase() === 'ALL'
-    ? 'All Departments'
-    : `Department of ${deptClean}`;
-  const customHeader = buildSampleHeader(deptDisplay, roleLabel, personName);
-  return preset.samplePreview.replace(SAMPLE_HEADER, customHeader);
-}
+export type CustomTemplatesMap = Partial<Record<WhatsAppShareFormat, string>>;
 
 const VALID_IDS = new Set<WhatsAppShareFormat>([
   'summary',
@@ -287,11 +342,15 @@ const VALID_IDS = new Set<WhatsAppShareFormat>([
   'absentees',
 ]);
 
-export function getSavedWhatsAppShareFormat(): WhatsAppShareFormat {
+export function getSavedWhatsAppShareFormat(profileMeta?: Record<string, any> | null): WhatsAppShareFormat {
   try {
-    if (typeof window === 'undefined') return 'summary';
-    const raw = localStorage.getItem(WHATSAPP_REPORT_PRESET_KEY) as WhatsAppShareFormat | null;
-    return raw && VALID_IDS.has(raw) ? raw : 'summary';
+    if (typeof window !== 'undefined') {
+      const raw = localStorage.getItem(WHATSAPP_REPORT_PRESET_KEY) as WhatsAppShareFormat | null;
+      if (raw && VALID_IDS.has(raw)) return raw;
+    }
+    const metaVal = profileMeta?.whatsapp_report_preset as WhatsAppShareFormat | undefined;
+    if (metaVal && VALID_IDS.has(metaVal)) return metaVal;
+    return 'summary';
   } catch {
     return 'summary';
   }
@@ -305,4 +364,101 @@ export function setSavedWhatsAppShareFormat(format: WhatsAppShareFormat): void {
   } catch {
     // ignore storage errors
   }
+}
+
+export function getSavedCustomTemplates(profileMeta?: Record<string, any> | null): CustomTemplatesMap {
+  const result: CustomTemplatesMap = {};
+  try {
+    if (profileMeta?.whatsapp_custom_templates && typeof profileMeta.whatsapp_custom_templates === 'object') {
+      Object.entries(profileMeta.whatsapp_custom_templates).forEach(([k, v]) => {
+        if (VALID_IDS.has(k as WhatsAppShareFormat) && typeof v === 'string' && v.trim()) {
+          result[k as WhatsAppShareFormat] = v;
+        }
+      });
+    }
+    if (typeof window !== 'undefined') {
+      const raw = localStorage.getItem(WHATSAPP_CUSTOM_TEMPLATES_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          Object.entries(parsed).forEach(([k, v]) => {
+            if (VALID_IDS.has(k as WhatsAppShareFormat) && typeof v === 'string' && v.trim()) {
+              result[k as WhatsAppShareFormat] = v;
+            }
+          });
+        }
+      }
+    }
+  } catch {
+    // ignore parse/storage errors
+  }
+  return result;
+}
+
+export function getCustomTemplateForFormat(
+  format: WhatsAppShareFormat,
+  profileMeta?: Record<string, any> | null
+): string | null {
+  const all = getSavedCustomTemplates(profileMeta);
+  const val = all[format];
+  return val && val.trim().length > 0 ? val : null;
+}
+
+export function saveCustomTemplateForFormat(
+  format: WhatsAppShareFormat,
+  templateText: string
+): CustomTemplatesMap {
+  const current = getSavedCustomTemplates();
+  const next: CustomTemplatesMap = { ...current };
+  if (templateText.trim()) {
+    next[format] = templateText;
+  } else {
+    delete next[format];
+  }
+  try {
+    if (typeof window !== 'undefined') {
+      localStorage.setItem(WHATSAPP_CUSTOM_TEMPLATES_KEY, JSON.stringify(next));
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return next;
+}
+
+export function resetCustomTemplateForFormat(format: WhatsAppShareFormat): CustomTemplatesMap {
+  const current = getSavedCustomTemplates();
+  const next: CustomTemplatesMap = { ...current };
+  delete next[format];
+  try {
+    if (typeof window !== 'undefined') {
+      localStorage.setItem(WHATSAPP_CUSTOM_TEMPLATES_KEY, JSON.stringify(next));
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return next;
+}
+
+export function buildPresetSamplePreview(
+  preset: WhatsAppReportPreset,
+  user?: WhatsAppUserIdentity | null,
+  overrideTemplate?: string | null
+): string {
+  const vars: Record<string, string> = { ...DEFAULT_SAMPLE_VARS };
+  if (user) {
+    const { roleLabel, personName } = resolveWhatsAppInCharge(user);
+    vars.in_charge_role = roleLabel;
+    vars.in_charge_name = personName;
+    const rawDept = String(
+      user.department_name || user.department || user.department_code || ''
+    ).trim();
+    const deptClean = rawDept.replace(/^Department\s+of\s+/i, '').trim();
+    if (deptClean) {
+      vars.department = deptClean.toUpperCase() === 'ALL'
+        ? 'All Departments'
+        : `Department of ${deptClean}`;
+    }
+  }
+  const tplToRender = (overrideTemplate && overrideTemplate.trim()) ? overrideTemplate : preset.defaultTemplate;
+  return renderWhatsAppTemplate(tplToRender, vars);
 }

@@ -44,9 +44,15 @@ import { copyToClipboard } from '../utils/clipboard';
 import {
   WHATSAPP_REPORT_PRESETS,
   WhatsAppShareFormat,
+  CustomTemplatesMap,
+  TEMPLATE_VARIABLES,
+  WHATSAPP_CUSTOM_TEMPLATES_KEY,
   buildPresetSamplePreview,
   getSavedWhatsAppShareFormat,
   setSavedWhatsAppShareFormat,
+  getSavedCustomTemplates,
+  saveCustomTemplateForFormat,
+  resetCustomTemplateForFormat,
 } from '../utils/whatsappReportPresets';
 
 const getCroppedImg = (imageSrc: string, pixelCrop: any): Promise<string> => {
@@ -843,6 +849,29 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
     return (typeof window !== 'undefined' && localStorage.getItem('nec_default_landing_tab')) || 'dashboard';
   });
   const [whatsappReportPreset, setWhatsappReportPreset] = useState<WhatsAppShareFormat>(() => getSavedWhatsAppShareFormat());
+  const [customWhatsappTemplates, setCustomWhatsappTemplates] = useState<CustomTemplatesMap>(() => getSavedCustomTemplates((user as any)?.profile_metadata));
+  const [isEditingWhatsappTemplate, setIsEditingWhatsappTemplate] = useState<boolean>(false);
+  const [whatsappTemplateDraft, setWhatsappTemplateDraft] = useState<string>('');
+  const [isSavingWhatsappTemplate, setIsSavingWhatsappTemplate] = useState<boolean>(false);
+  const whatsappTextareaRef = useRef<HTMLTextAreaElement | null>(null);
+
+  useEffect(() => {
+    const meta = (user as any)?.profile_metadata;
+    if (!meta) return;
+    const merged = getSavedCustomTemplates(meta);
+    if (Object.keys(merged).length > 0) {
+      setCustomWhatsappTemplates(merged);
+      try {
+        if (typeof window !== 'undefined') {
+          localStorage.setItem(WHATSAPP_CUSTOM_TEMPLATES_KEY, JSON.stringify(merged));
+        }
+      } catch { }
+    }
+    if (meta.whatsapp_report_preset && typeof window !== 'undefined' && !localStorage.getItem('nec_whatsapp_report_preset')) {
+      setSavedWhatsAppShareFormat(meta.whatsapp_report_preset);
+      setWhatsappReportPreset(meta.whatsapp_report_preset);
+    }
+  }, [user]);
 
   interface PlannerTask {
     id: string;
@@ -7125,6 +7154,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
                         {WHATSAPP_REPORT_PRESETS.map(preset => {
                           const isSelected = whatsappReportPreset === preset.id;
+                          const hasCustom = Boolean(customWhatsappTemplates[preset.id]?.trim());
                           return (
                             <button
                               key={preset.id}
@@ -7132,7 +7162,15 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                               onClick={() => {
                                 setWhatsappReportPreset(preset.id);
                                 setSavedWhatsAppShareFormat(preset.id);
+                                if (isEditingWhatsappTemplate) {
+                                  setWhatsappTemplateDraft(customWhatsappTemplates[preset.id] || preset.defaultTemplate);
+                                }
                                 triggerHaptic('selection');
+                                try {
+                                  api.put('/auth/profile', {
+                                    profile_metadata: { whatsapp_report_preset: preset.id }
+                                  }).catch(() => { });
+                                } catch { }
                                 notify.success(
                                   'Report Format Updated',
                                   `${preset.title} is now active for all shared reports.`,
@@ -7149,13 +7187,20 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                                 <span className="text-xs font-black text-slate-900 dark:text-white leading-snug">
                                   {preset.title}
                                 </span>
-                                {isSelected ? (
-                                  <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 stroke-[3]" />
-                                ) : (
-                                  <span className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-navy-800 text-slate-600 dark:text-slate-400 shrink-0">
-                                    {preset.badge}
-                                  </span>
-                                )}
+                                <div className="flex items-center gap-1 shrink-0">
+                                  {hasCustom && (
+                                    <span className="text-[8.5px] font-black uppercase px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200 border border-amber-300/70 dark:border-amber-700">
+                                      EDITED
+                                    </span>
+                                  )}
+                                  {isSelected ? (
+                                    <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 stroke-[3]" />
+                                  ) : (
+                                    <span className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-navy-800 text-slate-600 dark:text-slate-400 shrink-0">
+                                      {preset.badge}
+                                    </span>
+                                  )}
+                                </div>
                               </div>
                               <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-snug">
                                 {preset.description}
@@ -7165,38 +7210,195 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                         })}
                       </div>
 
-                      {/* Live Sample Preview of Selected Format */}
-                      <div className="rounded-xl border border-slate-200 dark:border-navy-800 bg-slate-50 dark:bg-navy-950 p-3.5 space-y-2">
-                        <div className="flex items-center justify-between gap-2 flex-wrap border-b border-slate-200/80 dark:border-navy-800/80 pb-2">
-                          <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                            Selected Format Preview
-                          </span>
-                          <div className="flex items-center gap-2">
-                            <span className="text-[10px] font-mono font-bold text-emerald-600 dark:text-emerald-400">
-                              AUTO-APPLIED TO ALL REPORTS
-                            </span>
-                            <button
-                              type="button"
-                              onClick={async () => {
-                                const activePreset = WHATSAPP_REPORT_PRESETS.find(p => p.id === whatsappReportPreset) || WHATSAPP_REPORT_PRESETS[0];
-                                await copyToClipboard(buildPresetSamplePreview(activePreset, user));
-                                triggerHaptic('selection');
-                                notify.success('Sample Copied', `${activePreset.title} sample copied to clipboard.`, { category: 'SHARE', duration: 1800 });
-                              }}
-                              className="px-2 py-1 rounded-lg bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-700 hover:border-emerald-400 text-[10px] font-bold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 cursor-pointer active:scale-95 transition-all"
-                            >
-                              <Copy className="w-3 h-3" />
-                              <span>Copy Sample</span>
-                            </button>
+                      {/* Template Editor & Live Sample Preview of Selected Format */}
+                      {(() => {
+                        const activePreset = WHATSAPP_REPORT_PRESETS.find(p => p.id === whatsappReportPreset) || WHATSAPP_REPORT_PRESETS[0];
+                        const savedCustomForActive = customWhatsappTemplates[activePreset.id];
+                        const isCustomized = Boolean(savedCustomForActive && savedCustomForActive.trim());
+                        const previewText = buildPresetSamplePreview(
+                          activePreset,
+                          user,
+                          isEditingWhatsappTemplate ? whatsappTemplateDraft : savedCustomForActive
+                        );
+
+                        const handleInsertToken = (token: string) => {
+                          const el = whatsappTextareaRef.current;
+                          if (!el) {
+                            setWhatsappTemplateDraft(prev => prev + token);
+                            return;
+                          }
+                          const start = el.selectionStart ?? whatsappTemplateDraft.length;
+                          const end = el.selectionEnd ?? whatsappTemplateDraft.length;
+                          const updated = whatsappTemplateDraft.slice(0, start) + token + whatsappTemplateDraft.slice(end);
+                          setWhatsappTemplateDraft(updated);
+                          requestAnimationFrame(() => {
+                            el.focus();
+                            el.setSelectionRange(start + token.length, start + token.length);
+                          });
+                        };
+
+                        const handleSaveTemplate = async () => {
+                          setIsSavingWhatsappTemplate(true);
+                          const nextMap = saveCustomTemplateForFormat(activePreset.id, whatsappTemplateDraft);
+                          setCustomWhatsappTemplates(nextMap);
+                          try {
+                            await api.put('/auth/profile', {
+                              profile_metadata: {
+                                whatsapp_report_preset: activePreset.id,
+                                whatsapp_custom_templates: nextMap,
+                              }
+                            });
+                          } catch {
+                            // Local persistence still applies immediately
+                          } finally {
+                            setIsSavingWhatsappTemplate(false);
+                            setIsEditingWhatsappTemplate(false);
+                            triggerHaptic('selection');
+                            notify.success(
+                              'Custom Format Saved',
+                              `${activePreset.title} saved. All future shared reports in this mode will use your edited format.`,
+                              { category: 'SHARE', duration: 2800 }
+                            );
+                          }
+                        };
+
+                        const handleResetTemplate = async () => {
+                          const nextMap = resetCustomTemplateForFormat(activePreset.id);
+                          setCustomWhatsappTemplates(nextMap);
+                          setWhatsappTemplateDraft(activePreset.defaultTemplate);
+                          setIsEditingWhatsappTemplate(false);
+                          try {
+                            await api.put('/auth/profile', {
+                              profile_metadata: { whatsapp_custom_templates: nextMap }
+                            });
+                          } catch { }
+                          triggerHaptic('selection');
+                          notify.info('Default Format Restored', `${activePreset.title} reset to built-in template.`, { category: 'SHARE', duration: 2200 });
+                        };
+
+                        return (
+                          <div className="rounded-xl border border-slate-200 dark:border-navy-800 bg-slate-50 dark:bg-navy-950 p-3.5 space-y-3">
+                            <div className="flex items-center justify-between gap-2 flex-wrap border-b border-slate-200/80 dark:border-navy-800/80 pb-2">
+                              <div className="flex items-center gap-2 min-w-0">
+                                <span className="text-[10px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                                  {isEditingWhatsappTemplate ? `Editing: ${activePreset.title}` : 'Selected Format Preview'}
+                                </span>
+                                {isCustomized && (
+                                  <span className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200 border border-amber-300/70">
+                                    CUSTOM SAVED
+                                  </span>
+                                )}
+                              </div>
+
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                {!isEditingWhatsappTemplate ? (
+                                  <>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setWhatsappTemplateDraft(savedCustomForActive || activePreset.defaultTemplate);
+                                        setIsEditingWhatsappTemplate(true);
+                                      }}
+                                      className="px-2.5 py-1 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-[10.5px] font-bold inline-flex items-center gap-1 cursor-pointer active:scale-95 transition-all shadow-2xs"
+                                    >
+                                      <Edit3 className="w-3 h-3" />
+                                      <span>Edit Format</span>
+                                    </button>
+                                    {isCustomized && (
+                                      <button
+                                        type="button"
+                                        onClick={handleResetTemplate}
+                                        className="px-2 py-1 rounded-lg bg-white dark:bg-navy-900 border border-rose-200 dark:border-rose-800 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-[10px] font-bold text-rose-600 dark:text-rose-400 inline-flex items-center gap-1 cursor-pointer active:scale-95 transition-all"
+                                      >
+                                        <RotateCw className="w-3 h-3" />
+                                        <span>Reset</span>
+                                      </button>
+                                    )}
+                                    <button
+                                      type="button"
+                                      onClick={async () => {
+                                        await copyToClipboard(previewText);
+                                        triggerHaptic('selection');
+                                        notify.success('Sample Copied', `${activePreset.title} sample copied to clipboard.`, { category: 'SHARE', duration: 1800 });
+                                      }}
+                                      className="px-2 py-1 rounded-lg bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-700 hover:border-emerald-400 text-[10px] font-bold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 cursor-pointer active:scale-95 transition-all"
+                                    >
+                                      <Copy className="w-3 h-3" />
+                                      <span>Copy Sample</span>
+                                    </button>
+                                  </>
+                                ) : (
+                                  <>
+                                    <button
+                                      type="button"
+                                      disabled={isSavingWhatsappTemplate}
+                                      onClick={handleSaveTemplate}
+                                      className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-[10.5px] font-bold inline-flex items-center gap-1 cursor-pointer active:scale-95 transition-all shadow-2xs"
+                                    >
+                                      {isSavingWhatsappTemplate ? <Loader2 className="w-3 h-3 animate-spin" /> : <Save className="w-3 h-3" />}
+                                      <span>Save Format</span>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={handleResetTemplate}
+                                      className="px-2 py-1 rounded-lg bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-700 hover:border-amber-400 text-[10px] font-bold text-amber-700 dark:text-amber-300 inline-flex items-center gap-1 cursor-pointer active:scale-95 transition-all"
+                                    >
+                                      <RotateCw className="w-3 h-3" />
+                                      <span>Reset Default</span>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setIsEditingWhatsappTemplate(false)}
+                                      className="px-2 py-1 rounded-lg bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-700 text-[10px] font-bold text-slate-600 dark:text-slate-300 inline-flex items-center gap-1 cursor-pointer active:scale-95 transition-all"
+                                    >
+                                      <X className="w-3 h-3" />
+                                      <span>Cancel</span>
+                                    </button>
+                                  </>
+                                )}
+                              </div>
+                            </div>
+
+                            {isEditingWhatsappTemplate && (
+                              <div className="space-y-2.5">
+                                <div className="space-y-1">
+                                  <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 block">
+                                    Tap any field below to insert at cursor:
+                                  </span>
+                                  <div className="flex flex-wrap gap-1">
+                                    {TEMPLATE_VARIABLES.map(v => (
+                                      <button
+                                        key={v.token}
+                                        type="button"
+                                        onClick={() => handleInsertToken(v.token)}
+                                        className="px-2 py-0.5 rounded-md bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-700 hover:border-brand-400 text-[10px] font-mono font-bold text-brand-700 dark:text-brand-300 cursor-pointer active:scale-95 transition-all"
+                                        title={`Insert ${v.token}`}
+                                      >
+                                        + {v.label}
+                                      </button>
+                                    ))}
+                                  </div>
+                                </div>
+                                <textarea
+                                  ref={whatsappTextareaRef}
+                                  rows={12}
+                                  value={whatsappTemplateDraft}
+                                  onChange={e => setWhatsappTemplateDraft(e.target.value)}
+                                  className="w-full p-3 rounded-xl border-2 border-brand-300 dark:border-brand-700 bg-white dark:bg-navy-900 text-[11.5px] font-mono text-slate-900 dark:text-white outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 leading-relaxed"
+                                  placeholder="Customize your WhatsApp report format using {placeholders}..."
+                                />
+                                <div className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                  Live Rendered Preview
+                                </div>
+                              </div>
+                            )}
+
+                            <pre className="text-[11px] font-mono text-slate-800 dark:text-slate-200 whitespace-pre-wrap break-words leading-relaxed max-h-72 overflow-y-auto pr-1">
+                              {previewText}
+                            </pre>
                           </div>
-                        </div>
-                        <pre className="text-[11px] font-mono text-slate-800 dark:text-slate-200 whitespace-pre-wrap break-words leading-relaxed max-h-72 overflow-y-auto pr-1">
-                          {buildPresetSamplePreview(
-                            WHATSAPP_REPORT_PRESETS.find(p => p.id === whatsappReportPreset) || WHATSAPP_REPORT_PRESETS[0],
-                            user
-                          )}
-                        </pre>
-                      </div>
+                        );
+                      })()}
                     </div>
 
                     {/* 3. Live Contest Updates & Automation */}
