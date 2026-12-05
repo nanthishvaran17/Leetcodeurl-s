@@ -3,7 +3,7 @@ import React, { useState, useEffect, lazy, Suspense, useCallback, useMemo, useRe
 import { createPortal } from 'react-dom';
 import { App as CapacitorApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
-import { LogOut, ChevronDown } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import { Navbar } from './components/Navbar';
 import { Sidebar } from './components/Sidebar';
 import type { StudentData } from './components/LeaderboardTable';
@@ -29,6 +29,7 @@ import { OfflineIndicatorBanner } from './components/OfflineIndicatorBanner';
 import { warmupPriorityRoutes } from './utils/pagePrefetch';
 import { AnimatedAppSplashScreen } from './components/AnimatedAppSplashScreen';
 import { useEscapeKey } from './hooks/useEscapeKey';
+import { ExitAppConfirmModal, ExitBackHintToast } from './components/ExitAppConfirmModal';
 
 // Safe lazy import wrapper with automatic chunk reload on Vercel deployment update
 function safeLazy<T extends React.ComponentType<any>>(factory: () => Promise<{ default: T }>) {
@@ -275,6 +276,8 @@ const MainAppContent: React.FC = () => {
   const [showAlertCenterModal, setShowAlertCenterModal] = useState(false);
   const [showCommandPalette, setShowCommandPalette] = useState(false);
   const [showExitConfirmModal, setShowExitConfirmModal] = useState(false);
+  const [showExitBackHint, setShowExitBackHint] = useState(false);
+  const exitBackTimerRef = useRef<number | null>(null);
   const [showShortcutsModal, setShowShortcutsModal] = useState(false);
   const [summaryData, setSummaryData] = useState<any>(() => getCachedSummary());
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
@@ -551,7 +554,7 @@ const MainAppContent: React.FC = () => {
       }
     }
   }, [isAuthenticated]);
-  useScrollLock(showLoginModal || isSidebarOpen || showImportModal || showAlertCenterModal || showMobileFilterDrawer || showShareModal);
+  useScrollLock(showLoginModal || isSidebarOpen || showImportModal || showAlertCenterModal || showMobileFilterDrawer || showShareModal || showExitConfirmModal);
 
 
   // Handle Global Native Deep Link URLs (including Google OAuth callback)
@@ -647,7 +650,21 @@ const MainAppContent: React.FC = () => {
             setActiveTab(isAuthenticated ? 'dashboard' : 'landing');
           } else {
             // User is on ROOT/HOME screen (dashboard or landing) and NO modal is open
-            setShowExitConfirmModal(true);
+            // Two-back-click flow: 1st tap shows sleek floating pill, 2nd tap opens centered Exit popup
+            if (exitBackTimerRef.current !== null) {
+              window.clearTimeout(exitBackTimerRef.current);
+              exitBackTimerRef.current = null;
+              setShowExitBackHint(false);
+              triggerHaptic('medium');
+              setShowExitConfirmModal(true);
+            } else {
+              triggerHaptic('light');
+              setShowExitBackHint(true);
+              exitBackTimerRef.current = window.setTimeout(() => {
+                exitBackTimerRef.current = null;
+                setShowExitBackHint(false);
+              }, 2500);
+            }
           }
         });
       } catch (e) {
@@ -656,6 +673,10 @@ const MainAppContent: React.FC = () => {
     };
     initBackButton();
     return () => {
+      if (exitBackTimerRef.current !== null) {
+        window.clearTimeout(exitBackTimerRef.current);
+        exitBackTimerRef.current = null;
+      }
       if (backListenerHandle && typeof backListenerHandle.remove === 'function') {
         backListenerHandle.remove();
       }
@@ -1570,68 +1591,34 @@ const MainAppContent: React.FC = () => {
             </div>
           )}
 
-          {/* EXIT CONFIRMATION DIALOG */}
-          {showExitConfirmModal && (
-            <div
-              className="fixed inset-0 z-[999999] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/85 dark:bg-black/90 backdrop-blur-md animate-fade-in"
-              onClick={(e) => {
-                if (e.target === e.currentTarget) setShowExitConfirmModal(false);
-              }}
-            >
-              <div
-                className="bg-white dark:bg-navy-950 border-t sm:border border-slate-200 dark:border-navy-800 rounded-t-3xl sm:rounded-3xl shadow-2xl p-6 pb-9 sm:p-7 w-full sm:max-w-sm font-sans relative text-slate-900 dark:text-white overflow-hidden space-y-5 animate-modal-content"
-              >
-                {/* Mobile Drag Indicator Handle */}
-                <SwipeHandle
-                  onClose={() => setShowExitConfirmModal(false)}
-                  className="sm:hidden -mt-2 mb-2 py-1 shrink-0"
-                  pillClassName="bg-slate-300 dark:bg-navy-700"
-                />
+          {/* FIRST BACK-PRESS FLOATING HINT & CENTERED EXIT CONFIRMATION POPUP */}
+          <ExitBackHintToast
+            isOpen={showExitBackHint}
+            onDismiss={() => {
+              if (exitBackTimerRef.current !== null) {
+                window.clearTimeout(exitBackTimerRef.current);
+                exitBackTimerRef.current = null;
+              }
+              setShowExitBackHint(false);
+            }}
+            onQuickExit={() => {
+              triggerHaptic('medium');
+              setShowExitConfirmModal(true);
+            }}
+          />
 
-                <div className="flex items-center gap-3.5">
-                  <div className="p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 border border-amber-200/60 dark:border-amber-800/40 shrink-0">
-                    <LogOut size={22} className="stroke-[2.2]" />
-                  </div>
-                  <div>
-                    <h3 className="font-display text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">
-                      Exit App?
-                    </h3>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5">
-                      LeetCode Tracker
-                    </p>
-                  </div>
-                </div>
-
-                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed font-normal">
-                  Are you sure you want to exit LeetCode Tracker?
-                </p>
-
-                <div className="flex items-center gap-3 pt-1">
-                  <button
-                    type="button"
-                    onClick={() => setShowExitConfirmModal(false)}
-                    className="flex-1 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-navy-700 bg-slate-100 dark:bg-navy-900 hover:bg-slate-200 dark:hover:bg-navy-800 text-slate-700 dark:text-slate-200 font-extrabold text-xs tracking-wider uppercase transition cursor-pointer active:scale-95"
-                  >
-                    CANCEL
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowExitConfirmModal(false);
-                      try {
-                        CapacitorApp.exitApp();
-                      } catch (_e) {
-                        // Fallback for non-Capacitor environment
-                      }
-                    }}
-                    className="flex-1 px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs tracking-wider uppercase transition cursor-pointer shadow-md shadow-rose-600/20 active:scale-95"
-                  >
-                    EXIT
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
+          <ExitAppConfirmModal
+            isOpen={showExitConfirmModal}
+            onClose={() => setShowExitConfirmModal(false)}
+            onConfirmExit={() => {
+              setShowExitConfirmModal(false);
+              try {
+                CapacitorApp.exitApp();
+              } catch (_e) {
+                // Fallback for non-Capacitor environment
+              }
+            }}
+          />
 
           {/* App Update & Notification Banners */}
           <Suspense fallback={null}>
