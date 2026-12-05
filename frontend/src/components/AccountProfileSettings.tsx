@@ -522,8 +522,8 @@ const DeleteAccountPanel: React.FC<{ notify: any }> = ({ notify }) => {
               type="button"
               onClick={() => setIsSheetOpen(true)}
               className={`w-full py-2 px-3 sm:py-2.5 sm:px-3.5 rounded-xl sm:rounded-2xl border-2 flex items-center justify-between gap-2.5 text-left transition-all duration-200 cursor-pointer group active:scale-[0.99] ${selectedReasonObj
-                  ? 'bg-white dark:bg-navy-900 border-rose-300 dark:border-rose-800/80 shadow-xs'
-                  : 'bg-white dark:bg-navy-900 border-slate-200 dark:border-navy-700 hover:border-slate-300 dark:hover:border-navy-600'
+                ? 'bg-white dark:bg-navy-900 border-rose-300 dark:border-rose-800/80 shadow-xs'
+                : 'bg-white dark:bg-navy-900 border-slate-200 dark:border-navy-700 hover:border-slate-300 dark:hover:border-navy-600'
                 }`}
             >
               <div className="flex items-center gap-2.5 min-w-0 flex-1 overflow-hidden">
@@ -680,14 +680,14 @@ const DeleteAccountPanel: React.FC<{ notify: any }> = ({ notify }) => {
                     setReason(opt.id);
                   }}
                   className={`w-full p-2.5 sm:p-3.5 rounded-xl sm:rounded-2xl flex items-center justify-between gap-2.5 sm:gap-3 text-left transition-all duration-150 cursor-pointer active:scale-[0.98] border-2 ${isSelected
-                      ? 'bg-rose-50/70 dark:bg-rose-950/40 border-rose-500 text-rose-950 dark:text-rose-100 shadow-sm'
-                      : 'bg-slate-50/70 dark:bg-navy-950/50 border-slate-200/80 dark:border-navy-800 text-slate-800 dark:text-slate-200 hover:bg-slate-100/80 dark:hover:bg-navy-800/60'
+                    ? 'bg-rose-50/70 dark:bg-rose-950/40 border-rose-500 text-rose-950 dark:text-rose-100 shadow-sm'
+                    : 'bg-slate-50/70 dark:bg-navy-950/50 border-slate-200/80 dark:border-navy-800 text-slate-800 dark:text-slate-200 hover:bg-slate-100/80 dark:hover:bg-navy-800/60'
                     }`}
                 >
                   <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
                     <div className={`w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center shrink-0 border ${isSelected
-                        ? 'bg-rose-500 text-white border-rose-600 shadow-xs'
-                        : opt.iconColor
+                      ? 'bg-rose-500 text-white border-rose-600 shadow-xs'
+                      : opt.iconColor
                       }`}>
                       <OptIcon className="w-4 h-4" />
                     </div>
@@ -710,8 +710,8 @@ const DeleteAccountPanel: React.FC<{ notify: any }> = ({ notify }) => {
 
                   {/* Radio Indicator */}
                   <div className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 border-2 transition-all ${isSelected
-                      ? 'bg-rose-600 border-rose-600 text-white shadow-xs'
-                      : 'border-slate-300 dark:border-navy-600'
+                    ? 'bg-rose-600 border-rose-600 text-white shadow-xs'
+                    : 'border-slate-300 dark:border-navy-600'
                     }`}>
                     {isSelected && <Check className="w-3 h-3 stroke-[3]" />}
                   </div>
@@ -1012,6 +1012,12 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
     return defaultPlannerTasks;
   });
   const [newPlannerInput, setNewPlannerInput] = useState('');
+  const [checklistNotesTab, setChecklistNotesTab] = useState<'checklist' | 'notes'>('checklist');
+  const [taskFilter, setTaskFilter] = useState<'all' | 'pending' | 'done'>('all');
+  const [newTaskPriority, setNewTaskPriority] = useState<'urgent' | 'high' | 'normal'>('high');
+  const [showTaskTemplates, setShowTaskTemplates] = useState<boolean>(false);
+  const [editingTaskId, setEditingTaskId] = useState<string | null>(null);
+  const [editingTaskText, setEditingTaskText] = useState<string>('');
 
   const handleToggleTask = (taskId: string) => {
     setPlannerTasks(prev => {
@@ -1023,22 +1029,24 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
     triggerHaptic('selection');
   };
 
-  const handleAddTask = (textToAdd?: string) => {
+  const handleAddTask = (textToAdd?: string, priorityOverride?: 'urgent' | 'high' | 'normal', badgeOverride?: string) => {
     const text = (textToAdd || newPlannerInput).trim();
     if (!text) return;
+    const priority = priorityOverride ?? newTaskPriority;
     const newTask: PlannerTask = {
       id: 'task_' + Date.now(),
       text,
       completed: false,
-      priority: 'high',
-      badge: 'ACTION'
+      priority,
+      badge: badgeOverride
     };
     setPlannerTasks(prev => {
       const updated = [newTask, ...prev];
       try { localStorage.setItem('nec_institutional_planner_tasks', JSON.stringify(updated)); } catch { }
       return updated;
     });
-    setNewPlannerInput('');
+    if (!textToAdd) setNewPlannerInput('');
+    if (taskFilter === 'done') setTaskFilter('all');
     playChimeSound();
     triggerHaptic('success');
   };
@@ -1049,7 +1057,49 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
       try { localStorage.setItem('nec_institutional_planner_tasks', JSON.stringify(updated)); } catch { }
       return updated;
     });
+    if (editingTaskId === taskId) {
+      setEditingTaskId(null);
+      setEditingTaskText('');
+    }
     triggerHaptic('warning');
+  };
+
+  const handleStartEditTask = (task: PlannerTask) => {
+    setEditingTaskId(task.id);
+    setEditingTaskText(task.text);
+  };
+
+  const handleSaveEditTask = () => {
+    if (!editingTaskId) return;
+    const trimmed = editingTaskText.trim();
+    if (!trimmed) {
+      handleDeleteTask(editingTaskId);
+      return;
+    }
+    setPlannerTasks(prev => {
+      const updated = prev.map(t => t.id === editingTaskId ? { ...t, text: trimmed } : t);
+      try { localStorage.setItem('nec_institutional_planner_tasks', JSON.stringify(updated)); } catch { }
+      return updated;
+    });
+    setEditingTaskId(null);
+    setEditingTaskText('');
+    triggerHaptic('selection');
+  };
+
+  const handleClearCompletedTasks = () => {
+    setPlannerTasks(prev => {
+      const updated = prev.filter(t => !t.completed);
+      try { localStorage.setItem('nec_institutional_planner_tasks', JSON.stringify(updated)); } catch { }
+      return updated;
+    });
+    triggerHaptic('warning');
+    notify.success('Cleared completed tasks.', '', { category: 'ADMIN' });
+  };
+
+  const handleRestoreDefaultTasks = () => {
+    setPlannerTasks(defaultPlannerTasks);
+    try { localStorage.setItem('nec_institutional_planner_tasks', JSON.stringify(defaultPlannerTasks)); } catch { }
+    triggerHaptic('selection');
   };
 
   // Mobile profile sub-section filter & accordion states for authentic app ergonomics
@@ -1877,20 +1927,30 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
     );
   };
 
+  const [notesCopied, setNotesCopied] = useState<boolean>(false);
+  const notesSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   const handleFacultyNotesChange = (val: string) => {
     setFacultyNotes(val);
     setNotesSaveStatus('saving');
-    localStorage.setItem('nec_faculty_notes', val);
-    setTimeout(() => setNotesSaveStatus('saved'), 350);
+    try { localStorage.setItem('nec_faculty_notes', val); } catch { }
+    if (notesSaveTimerRef.current) clearTimeout(notesSaveTimerRef.current);
+    notesSaveTimerRef.current = setTimeout(() => setNotesSaveStatus('saved'), 300);
   };
 
-  const handleCopyNotes = () => {
+  const handleCopyNotes = async () => {
     if (!facultyNotes || !facultyNotes.trim()) {
-      notify.info('Faculty scratchpad is empty.', '', { category: 'ADMIN' });
+      notify.info('Quick notes are empty.', '', { category: 'ADMIN' });
       return;
     }
-    navigator.clipboard.writeText(facultyNotes);
-    notify.success('Faculty scratchpad copied to clipboard.', '', { category: 'ADMIN' });
+    const ok = await copyToClipboard(facultyNotes);
+    if (ok) {
+      setNotesCopied(true);
+      notify.success('Notes copied to clipboard.', '', { category: 'ADMIN', duration: 2000 });
+      setTimeout(() => setNotesCopied(false), 2000);
+    } else {
+      notify.error('Copy Failed', 'Unable to copy notes to clipboard.', { category: 'ADMIN' });
+    }
   };
 
   const handleClearNotes = () => {
@@ -4459,14 +4519,14 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                       type="button"
                       onClick={() => setActiveTab(item.id as any)}
                       className={`w-full flex items-center justify-between p-3 rounded-2xl transition-all text-left cursor-pointer group select-none ${isActive
-                          ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-sm font-black'
-                          : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-navy-800/60 font-bold'
+                        ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-sm font-black'
+                        : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-navy-800/60 font-bold'
                         }`}
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-colors ${isActive
-                            ? 'bg-white/20 dark:bg-slate-900/20 text-white dark:text-slate-900'
-                            : `${item.bg} ${item.color}`
+                          ? 'bg-white/20 dark:bg-slate-900/20 text-white dark:text-slate-900'
+                          : `${item.bg} ${item.color}`
                           }`}>
                           <Icon className="w-4 h-4" />
                         </div>
@@ -4475,8 +4535,8 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                             <span>{item.label}</span>
                             {item.badge && (
                               <span className={`px-1.5 py-0.5 rounded text-[8px] font-black uppercase tracking-wider ${isActive
-                                  ? 'bg-white/20 text-white dark:bg-slate-900/20 dark:text-slate-900'
-                                  : 'bg-cyan-100 text-cyan-800 dark:bg-cyan-950/80 dark:text-cyan-300'
+                                ? 'bg-white/20 text-white dark:bg-slate-900/20 dark:text-slate-900'
+                                : 'bg-cyan-100 text-cyan-800 dark:bg-cyan-950/80 dark:text-cyan-300'
                                 }`}>
                                 {item.badge}
                               </span>
@@ -5115,8 +5175,8 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                                         type="button"
                                         onClick={() => setBloodGroup(bg)}
                                         className={`shrink-0 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 active:scale-95 select-none ${isSelected
-                                            ? 'bg-gradient-to-r from-rose-600 to-red-600 text-white shadow-md shadow-rose-500/30 ring-2 ring-rose-400/50 scale-105'
-                                            : 'bg-white dark:bg-navy-900 text-slate-700 dark:text-slate-200 border border-slate-200/90 dark:border-navy-700 hover:border-rose-300 hover:bg-rose-50/50 dark:hover:bg-rose-950/20 shadow-2xs'
+                                          ? 'bg-gradient-to-r from-rose-600 to-red-600 text-white shadow-md shadow-rose-500/30 ring-2 ring-rose-400/50 scale-105'
+                                          : 'bg-white dark:bg-navy-900 text-slate-700 dark:text-slate-200 border border-slate-200/90 dark:border-navy-700 hover:border-rose-300 hover:bg-rose-50/50 dark:hover:bg-rose-950/20 shadow-2xs'
                                           }`}
                                       >
                                         <span className={`w-2 h-2 rounded-full ${isSelected ? 'bg-white' : 'bg-rose-500'}`} />
@@ -5713,8 +5773,8 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                                 Account Security &amp; Login
                               </h2>
                               <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold ${is2FAEnabled
-                                  ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25'
-                                  : 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/25'
+                                ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25'
+                                : 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/25'
                                 }`}>
                                 <span className={`w-1.5 h-1.5 rounded-full ${is2FAEnabled ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'}`} />
                                 <span>{is2FAEnabled ? '2FA Protected' : 'Action Recommended'}</span>
@@ -5856,8 +5916,8 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                               </label>
                               {newPassword && confirmPassword && (
                                 <span className={`text-[10px] font-black px-2 py-0.5 rounded-full border ${newPassword === confirmPassword
-                                    ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800'
-                                    : 'bg-rose-50 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400 border-rose-200 dark:border-rose-800'
+                                  ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800'
+                                  : 'bg-rose-50 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400 border-rose-200 dark:border-rose-800'
                                   }`}>
                                   {newPassword === confirmPassword ? '✓ Passwords Match' : 'Mismatch'}
                                 </span>
@@ -5909,8 +5969,8 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                                 <div
                                   key={seg}
                                   className={`h-2 rounded-full transition-all duration-300 ${isActive
-                                      ? passwordStrength.color
-                                      : 'bg-slate-200 dark:bg-navy-800'
+                                    ? passwordStrength.color
+                                    : 'bg-slate-200 dark:bg-navy-800'
                                     }`}
                                 />
                               );
@@ -6279,8 +6339,8 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                               setIsAuditLogExpanded(!isAuditLogExpanded);
                             }}
                             className={`px-3 py-1.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all cursor-pointer flex items-center gap-1.5 active:scale-95 border shrink-0 ${isAuditLogExpanded
-                                ? 'bg-purple-100 hover:bg-purple-200 dark:bg-purple-950/80 dark:hover:bg-purple-900/80 text-purple-800 dark:text-purple-200 border-purple-300 dark:border-purple-800'
-                                : 'bg-purple-600 hover:bg-purple-700 text-white border-purple-600 shadow-sm shadow-purple-600/30'
+                              ? 'bg-purple-100 hover:bg-purple-200 dark:bg-purple-950/80 dark:hover:bg-purple-900/80 text-purple-800 dark:text-purple-200 border-purple-300 dark:border-purple-800'
+                              : 'bg-purple-600 hover:bg-purple-700 text-white border-purple-600 shadow-sm shadow-purple-600/30'
                               }`}
                           >
                             <span>{isAuditLogExpanded ? 'Collapse' : `View (${loginHistory.length})`}</span>
@@ -6748,8 +6808,8 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                             <div
                               onClick={() => handleSelectNotificationTone('galaxy')}
                               className={`p-3 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between gap-2 active:scale-95 touch-manipulation ${selectedNotificationTone === 'galaxy'
-                                  ? 'bg-purple-500/15 border-purple-500/50 shadow-xs ring-1 ring-purple-500/30'
-                                  : 'bg-white dark:bg-navy-900/80 border-slate-200/80 dark:border-white/10 hover:border-slate-300'
+                                ? 'bg-purple-500/15 border-purple-500/50 shadow-xs ring-1 ring-purple-500/30'
+                                : 'bg-white dark:bg-navy-900/80 border-slate-200/80 dark:border-white/10 hover:border-slate-300'
                                 }`}
                             >
                               <div className="flex items-center justify-between w-full">
@@ -6775,8 +6835,8 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                             <div
                               onClick={() => handleSelectNotificationTone('apple')}
                               className={`p-3 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between gap-2 active:scale-95 touch-manipulation ${selectedNotificationTone === 'apple'
-                                  ? 'bg-indigo-500/15 border-indigo-500/50 shadow-xs ring-1 ring-indigo-500/30'
-                                  : 'bg-white dark:bg-navy-900/80 border-slate-200/80 dark:border-white/10 hover:border-slate-300'
+                                ? 'bg-indigo-500/15 border-indigo-500/50 shadow-xs ring-1 ring-indigo-500/30'
+                                : 'bg-white dark:bg-navy-900/80 border-slate-200/80 dark:border-white/10 hover:border-slate-300'
                                 }`}
                             >
                               <div className="flex items-center justify-between w-full">
@@ -6802,8 +6862,8 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                             <div
                               onClick={() => handleSelectNotificationTone('pixel')}
                               className={`p-3 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between gap-2 active:scale-95 touch-manipulation ${selectedNotificationTone === 'pixel' || selectedNotificationTone === 'whatsapp'
-                                  ? 'bg-emerald-500/15 border-emerald-500/50 shadow-xs ring-1 ring-emerald-500/30'
-                                  : 'bg-white dark:bg-navy-900/80 border-slate-200/80 dark:border-white/10 hover:border-slate-300'
+                                ? 'bg-emerald-500/15 border-emerald-500/50 shadow-xs ring-1 ring-emerald-500/30'
+                                : 'bg-white dark:bg-navy-900/80 border-slate-200/80 dark:border-white/10 hover:border-slate-300'
                                 }`}
                             >
                               <div className="flex items-center justify-between w-full">
@@ -6829,8 +6889,8 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                             <div
                               onClick={() => handleSelectNotificationTone('tech')}
                               className={`p-3 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between gap-2 active:scale-95 touch-manipulation ${selectedNotificationTone === 'tech'
-                                  ? 'bg-cyan-500/15 border-cyan-500/50 shadow-xs ring-1 ring-cyan-500/30'
-                                  : 'bg-white dark:bg-navy-900/80 border-slate-200/80 dark:border-white/10 hover:border-slate-300'
+                                ? 'bg-cyan-500/15 border-cyan-500/50 shadow-xs ring-1 ring-cyan-500/30'
+                                : 'bg-white dark:bg-navy-900/80 border-slate-200/80 dark:border-white/10 hover:border-slate-300'
                                 }`}
                             >
                               <div className="flex items-center justify-between w-full">
@@ -6856,8 +6916,8 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                             <div
                               onClick={() => handleSelectNotificationTone('neon')}
                               className={`p-3 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between gap-2 active:scale-95 touch-manipulation ${selectedNotificationTone === 'neon'
-                                  ? 'bg-amber-500/15 border-amber-500/50 shadow-xs ring-1 ring-amber-500/30'
-                                  : 'bg-white dark:bg-navy-900/80 border-slate-200/80 dark:border-white/10 hover:border-slate-300'
+                                ? 'bg-amber-500/15 border-amber-500/50 shadow-xs ring-1 ring-amber-500/30'
+                                : 'bg-white dark:bg-navy-900/80 border-slate-200/80 dark:border-white/10 hover:border-slate-300'
                                 }`}
                             >
                               <div className="flex items-center justify-between w-full">
@@ -6883,8 +6943,8 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                             <div
                               onClick={() => handleSelectNotificationTone('none')}
                               className={`p-3 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between gap-2 active:scale-95 touch-manipulation ${selectedNotificationTone === 'none' || selectedNotificationTone === 'silent'
-                                  ? 'bg-rose-500/15 border-rose-500/50 shadow-xs ring-1 ring-rose-500/30'
-                                  : 'bg-white dark:bg-navy-900/80 border-slate-200/80 dark:border-white/10 hover:border-slate-300'
+                                ? 'bg-rose-500/15 border-rose-500/50 shadow-xs ring-1 ring-rose-500/30'
+                                : 'bg-white dark:bg-navy-900/80 border-slate-200/80 dark:border-white/10 hover:border-slate-300'
                                 }`}
                             >
                               <div className="flex items-center justify-between w-full">
@@ -6952,8 +7012,8 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                               type="button"
                               onClick={() => handleInactivityThresholdChange(option.days)}
                               className={`py-2 px-2.5 rounded-xl border text-center transition-all cursor-pointer flex flex-col items-center justify-center gap-0.5 active:scale-95 ${inactivityDaysThreshold === option.days
-                                  ? 'bg-amber-500 text-white border-amber-600 shadow-sm shadow-amber-500/25 font-black ring-2 ring-amber-400/40'
-                                  : 'bg-slate-50 dark:bg-navy-950 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-navy-800 hover:border-amber-400/60 font-bold'
+                                ? 'bg-amber-500 text-white border-amber-600 shadow-sm shadow-amber-500/25 font-black ring-2 ring-amber-400/40'
+                                : 'bg-slate-50 dark:bg-navy-950 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-navy-800 hover:border-amber-400/60 font-bold'
                                 }`}
                             >
                               <div className="flex items-center gap-1">
@@ -7026,11 +7086,10 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                             setIsTimezoneDropdownOpen(prev => !prev);
                             setTimezoneSearchQuery('');
                           }}
-                          className={`w-full sm:w-auto flex items-center justify-between sm:justify-start gap-2 px-3 py-1.5 rounded-xl border text-xs transition-all cursor-pointer active:scale-[0.98] ${
-                            isTimezoneDropdownOpen
+                          className={`w-full sm:w-auto flex items-center justify-between sm:justify-start gap-2 px-3 py-1.5 rounded-xl border text-xs transition-all cursor-pointer active:scale-[0.98] ${isTimezoneDropdownOpen
                               ? 'bg-brand-50/70 dark:bg-brand-950/40 border-brand-500 ring-2 ring-brand-500/20 text-brand-700 dark:text-brand-300'
                               : 'bg-slate-50 dark:bg-navy-950 border-slate-200/80 dark:border-navy-800 hover:border-brand-400 dark:hover:border-brand-500 text-slate-600 dark:text-slate-300'
-                          }`}
+                            }`}
                           title="Click to change active timezone"
                         >
                           <div className="flex items-center gap-2 min-w-0">
@@ -7111,11 +7170,10 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                                       key={opt.id}
                                       type="button"
                                       onClick={() => handleSelectTimeZone(opt.id)}
-                                      className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-left transition-colors cursor-pointer ${
-                                        isActive
+                                      className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-left transition-colors cursor-pointer ${isActive
                                           ? 'bg-brand-50 dark:bg-brand-950/60 border border-brand-200 dark:border-brand-800 text-brand-700 dark:text-brand-300'
                                           : 'hover:bg-slate-50 dark:hover:bg-navy-900 text-slate-700 dark:text-slate-200 border border-transparent'
-                                      }`}
+                                        }`}
                                     >
                                       <div className="min-w-0 flex-1">
                                         <div className="flex items-center gap-1.5">
@@ -7172,8 +7230,8 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                             try { api.put('/auth/profile', { theme: 'light', profile_metadata: { theme: 'light' } }).catch(() => { }); } catch { }
                           }}
                           className={`group p-2 sm:p-2.5 rounded-2xl border text-left cursor-pointer active:scale-[0.98] transition-transform select-none ${themeMode === 'light'
-                              ? 'border-brand-500 bg-brand-50/50 dark:bg-brand-950/30 ring-2 ring-brand-500/25 shadow-sm'
-                              : 'border-slate-200/90 dark:border-navy-800 bg-slate-50/70 dark:bg-navy-950/50 hover:border-slate-300 dark:hover:border-navy-700'
+                            ? 'border-brand-500 bg-brand-50/50 dark:bg-brand-950/30 ring-2 ring-brand-500/25 shadow-sm'
+                            : 'border-slate-200/90 dark:border-navy-800 bg-slate-50/70 dark:bg-navy-950/50 hover:border-slate-300 dark:hover:border-navy-700'
                             }`}
                         >
                           <div className="h-12 sm:h-14 rounded-xl bg-slate-100 border border-slate-200/90 p-1.5 flex flex-col justify-between overflow-hidden mb-2 shadow-2xs">
@@ -7209,8 +7267,8 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                             try { api.put('/auth/profile', { theme: 'dark', profile_metadata: { theme: 'dark' } }).catch(() => { }); } catch { }
                           }}
                           className={`group p-2 sm:p-2.5 rounded-2xl border text-left cursor-pointer active:scale-[0.98] transition-transform select-none ${themeMode === 'dark'
-                              ? 'border-brand-500 bg-brand-50/50 dark:bg-brand-950/30 ring-2 ring-brand-500/25 shadow-sm'
-                              : 'border-slate-200/90 dark:border-navy-800 bg-slate-50/70 dark:bg-navy-950/50 hover:border-slate-300 dark:hover:border-navy-700'
+                            ? 'border-brand-500 bg-brand-50/50 dark:bg-brand-950/30 ring-2 ring-brand-500/25 shadow-sm'
+                            : 'border-slate-200/90 dark:border-navy-800 bg-slate-50/70 dark:bg-navy-950/50 hover:border-slate-300 dark:hover:border-navy-700'
                             }`}
                         >
                           <div className="h-12 sm:h-14 rounded-xl bg-[#070a12] border border-slate-800 p-1.5 flex flex-col justify-between overflow-hidden mb-2 shadow-2xs">
@@ -7246,8 +7304,8 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                             try { api.put('/auth/profile', { theme: 'system', profile_metadata: { theme: 'system' } }).catch(() => { }); } catch { }
                           }}
                           className={`group p-2 sm:p-2.5 rounded-2xl border text-left cursor-pointer active:scale-[0.98] transition-transform select-none ${themeMode === 'system'
-                              ? 'border-brand-500 bg-brand-50/50 dark:bg-brand-950/30 ring-2 ring-brand-500/25 shadow-sm'
-                              : 'border-slate-200/90 dark:border-navy-800 bg-slate-50/70 dark:bg-navy-950/50 hover:border-slate-300 dark:hover:border-navy-700'
+                            ? 'border-brand-500 bg-brand-50/50 dark:bg-brand-950/30 ring-2 ring-brand-500/25 shadow-sm'
+                            : 'border-slate-200/90 dark:border-navy-800 bg-slate-50/70 dark:bg-navy-950/50 hover:border-slate-300 dark:hover:border-navy-700'
                             }`}
                         >
                           <div className="h-12 sm:h-14 rounded-xl border border-slate-300/80 dark:border-slate-700 overflow-hidden mb-2 grid grid-cols-2 shadow-2xs">
@@ -7328,8 +7386,8 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                                 }}
                                 style={isSelected ? { boxShadow: `0 8px 20px -6px ${acc.glow}` } : undefined}
                                 className={`p-2.5 rounded-2xl border text-left cursor-pointer active:scale-95 transition-transform ${isSelected
-                                    ? 'border-brand-500 bg-brand-50/60 dark:bg-brand-950/40 ring-2 ring-brand-500/25'
-                                    : 'border-slate-200 dark:border-navy-800 bg-slate-50/60 dark:bg-navy-950/50 hover:border-slate-300 dark:hover:border-navy-700'
+                                  ? 'border-brand-500 bg-brand-50/60 dark:bg-brand-950/40 ring-2 ring-brand-500/25'
+                                  : 'border-slate-200 dark:border-navy-800 bg-slate-50/60 dark:bg-navy-950/50 hover:border-slate-300 dark:hover:border-navy-700'
                                   }`}
                               >
                                 <div className="flex items-center justify-between mb-2">
@@ -7406,11 +7464,10 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                                   { category: 'SHARE', duration: 2200 }
                                 );
                               }}
-                              className={`p-3 rounded-xl border-2 text-left transition-all cursor-pointer active:scale-98 flex flex-col justify-between gap-1.5 ${
-                                isSelected
+                              className={`p-3 rounded-xl border-2 text-left transition-all cursor-pointer active:scale-98 flex flex-col justify-between gap-1.5 ${isSelected
                                   ? 'border-emerald-500 bg-emerald-50/50 dark:bg-emerald-950/40 ring-2 ring-emerald-500/20 shadow-xs'
                                   : 'border-slate-200 dark:border-navy-800 bg-slate-50/50 dark:bg-navy-950/50 hover:border-emerald-300 dark:hover:border-emerald-700'
-                              }`}
+                                }`}
                             >
                               <div className="flex items-center justify-between gap-2 w-full">
                                 <span className="text-xs font-black text-slate-900 dark:text-white leading-snug">
@@ -7669,8 +7726,8 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                                 triggerHaptic('selection');
                               }}
                               className={`p-3 rounded-xl border text-left transition-all cursor-pointer active:scale-95 ${liveSyncInterval === cad.sec
-                                  ? 'border-brand-500 bg-brand-50/40 dark:bg-brand-950/40 ring-2 ring-brand-500/20'
-                                  : 'border-slate-200 dark:border-navy-800 bg-slate-50/50 dark:bg-navy-950/50 hover:border-slate-300'
+                                ? 'border-brand-500 bg-brand-50/40 dark:bg-brand-950/40 ring-2 ring-brand-500/20'
+                                : 'border-slate-200 dark:border-navy-800 bg-slate-50/50 dark:bg-navy-950/50 hover:border-slate-300'
                                 }`}
                             >
                               <div className="text-xs font-bold text-slate-900 dark:text-white">{cad.label}</div>
@@ -7841,196 +7898,427 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                       </div>
                     </div>
 
-                    {/* 5. Contest Checklist & Quick Notes */}
-                    <div className="bg-white dark:bg-navy-900 rounded-2xl p-4 sm:p-6 border border-slate-200/90 dark:border-navy-800 shadow-xs space-y-4">
-                      <div className="flex items-center justify-between gap-3 border-b border-slate-100 dark:border-navy-800/80 pb-3 flex-wrap">
-                        <div className="flex items-center gap-3 min-w-0">
-                          <div className="w-10 h-10 rounded-2xl bg-purple-50 text-purple-600 dark:bg-purple-950/70 dark:text-purple-400 flex items-center justify-center shrink-0 border border-purple-200/60 dark:border-purple-800/60 shadow-2xs">
-                            <CheckSquare className="w-5 h-5" />
-                          </div>
-                          <div className="min-w-0">
-                            <h3 className="text-sm font-bold text-slate-900 dark:text-white font-display">
-                              Contest Checklist &amp; Notes
-                            </h3>
-                            <p className="text-xs text-slate-600 dark:text-slate-300">Weekly contest reminders, checks, and personal notes</p>
-                          </div>
-                        </div>
+                    {/* 5. Checklist & Quick Notes */}
+                    {(() => {
+                      const completedCount = plannerTasks.filter(t => t.completed).length;
+                      const pendingCount = plannerTasks.length - completedCount;
+                      const totalCount = plannerTasks.length;
+                      const pct = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
+                      const filteredTasks = plannerTasks.filter(t => {
+                        if (taskFilter === 'pending') return !t.completed;
+                        if (taskFilter === 'done') return t.completed;
+                        return true;
+                      });
+                      const noteLines = facultyNotes.trim() ? facultyNotes.trim().split(/\r?\n/).length : 0;
+                      const noteChars = facultyNotes.length;
 
-                        {/* Live Progress Pill */}
-                        {(() => {
-                          const completedCount = plannerTasks.filter(t => t.completed).length;
-                          const total = plannerTasks.length;
-                          const pct = total > 0 ? Math.round((completedCount / total) * 100) : 0;
-                          return (
-                            <div className="flex items-center gap-2">
-                              <div className="w-20 sm:w-24 bg-slate-100 dark:bg-navy-950 rounded-full h-2 overflow-hidden border border-slate-200 dark:border-navy-800">
+                      return (
+                        <div className="bg-white dark:bg-navy-900 rounded-2xl p-4 sm:p-6 border border-slate-200/90 dark:border-navy-800 shadow-xs space-y-4">
+                          {/* Card Header */}
+                          <div className="flex items-start sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-navy-800/80 pb-3.5 flex-wrap">
+                            <div className="flex items-center gap-3 min-w-0">
+                              <div className="w-10 h-10 rounded-2xl bg-violet-50 text-violet-600 dark:bg-violet-950/70 dark:text-violet-400 flex items-center justify-center shrink-0 border border-violet-200/60 dark:border-violet-800/60 shadow-2xs">
+                                <CheckSquare className="w-5 h-5" />
+                              </div>
+                              <div className="min-w-0">
+                                <h3 className="text-sm font-bold text-slate-900 dark:text-white font-display">
+                                  Checklist &amp; Notes
+                                </h3>
+                                <p className="text-xs text-slate-600 dark:text-slate-300">
+                                  Organize your weekly action items and personal reminders
+                                </p>
+                              </div>
+                            </div>
+
+                            {/* Clean Progress Summary Pill */}
+                            <div className="flex items-center gap-2.5 bg-slate-50 dark:bg-navy-950/70 px-3 py-1.5 rounded-full border border-slate-200/80 dark:border-navy-800">
+                              <div className="w-16 sm:w-20 bg-slate-200/80 dark:bg-navy-800 rounded-full h-1.5 overflow-hidden">
                                 <div
-                                  className="bg-gradient-to-r from-brand-500 to-emerald-500 h-full transition-all duration-300"
+                                  className="bg-gradient-to-r from-brand-500 to-emerald-500 h-full rounded-full transition-all duration-300"
                                   style={{ width: `${pct}%` }}
                                 />
                               </div>
-                              <span className="text-[10.5px] font-mono font-bold text-slate-700 dark:text-slate-300 whitespace-nowrap">
-                                {completedCount}/{total} ({pct}%)
+                              <span className="text-[11px] font-bold text-slate-700 dark:text-slate-200 whitespace-nowrap tabular-nums">
+                                {completedCount}/{totalCount} Done
                               </span>
                             </div>
-                          );
-                        })()}
-                      </div>
-
-                      {/* Quick Template Task Injectors */}
-                      <div className="flex flex-wrap gap-1.5 items-center">
-                        <span className="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-wider mr-1">Quick Add:</span>
-                        <button
-                          type="button"
-                          onClick={() => handleAddTask('Sync Weekly Contest 526 Solvers Roster')}
-                          className="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-100 hover:bg-slate-200 dark:bg-navy-950 dark:hover:bg-navy-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-navy-800 cursor-pointer active:scale-95 transition-all"
-                        >
-                          + Contest 526 Roster
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleAddTask('Export All 17 Executive Department Reports')}
-                          className="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-100 hover:bg-slate-200 dark:bg-navy-950 dark:hover:bg-navy-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-navy-800 cursor-pointer active:scale-95 transition-all"
-                        >
-                          + 17 Master Reports
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleAddTask('Follow up with inactive students (< 1 problem solved)')}
-                          className="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-100 hover:bg-slate-200 dark:bg-navy-950 dark:hover:bg-navy-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-navy-800 cursor-pointer active:scale-95 transition-all"
-                        >
-                          + Inactive Follow-up
-                        </button>
-                      </div>
-
-                      {/* Interactive Task Checklist */}
-                      <div className="space-y-2 pt-1">
-                        {plannerTasks.map((task) => (
-                          <div
-                            key={task.id}
-                            className={`p-3 rounded-xl border flex items-start sm:items-center justify-between gap-2.5 sm:gap-3 transition-all select-none ${task.completed
-                                ? 'bg-slate-50/60 dark:bg-navy-950/40 border-slate-200/60 dark:border-navy-800/60 opacity-75'
-                                : 'bg-white dark:bg-navy-950 border-slate-200 dark:border-navy-800 shadow-2xs hover:border-brand-500/40'
-                              }`}
-                          >
-                            <div
-                              onClick={() => handleToggleTask(task.id)}
-                              className="flex items-start sm:items-center gap-3 min-w-0 flex-1 cursor-pointer"
-                            >
-                              <div className={`w-5 h-5 rounded-lg flex items-center justify-center shrink-0 transition-colors border mt-0.5 sm:mt-0 ${task.completed
-                                  ? 'bg-emerald-500 border-emerald-500 text-white'
-                                  : 'border-slate-300 dark:border-navy-700 hover:border-brand-500'
-                                }`}>
-                                {task.completed && <Check className="w-3.5 h-3.5 stroke-[3]" />}
-                              </div>
-                              <div className="min-w-0 flex-1 pr-1">
-                                <span className={`text-xs font-bold block leading-relaxed break-words whitespace-normal ${task.completed
-                                    ? 'line-through text-slate-500 dark:text-slate-400'
-                                    : 'text-slate-800 dark:text-slate-200'
-                                  }`}>
-                                  {task.text}
-                                </span>
-                              </div>
-                            </div>
-
-                            <div className="flex items-center gap-1.5 shrink-0 mt-0.5 sm:mt-0">
-                              {task.badge && (
-                                <span className={`text-[9px] font-mono font-bold px-1.5 py-0.5 rounded uppercase ${task.priority === 'urgent'
-                                    ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400'
-                                    : task.priority === 'high'
-                                      ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
-                                      : 'bg-slate-200 dark:bg-navy-800 text-slate-600 dark:text-slate-400'
-                                  }`}>
-                                  {task.badge}
-                                </span>
-                              )}
-                              <button
-                                type="button"
-                                onClick={() => handleDeleteTask(task.id)}
-                                className="p-1 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
-                                title="Delete task"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
-                            </div>
                           </div>
-                        ))}
-                      </div>
 
-                      {/* Add Custom Task Input */}
-                      <div className="pt-2 flex items-center gap-2">
-                        <input
-                          type="text"
-                          value={newPlannerInput}
-                          onChange={e => setNewPlannerInput(e.target.value)}
-                          onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleAddTask(); } }}
-                          placeholder="Add custom action item..."
-                          className="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-navy-700 bg-slate-50 dark:bg-navy-950 text-xs font-bold text-slate-900 dark:text-white outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => handleAddTask()}
-                          className="px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs flex items-center gap-1.5 cursor-pointer active:scale-95 transition-all shadow-sm shrink-0"
-                        >
-                          <Plus className="w-3.5 h-3.5" />
-                          <span>Add Task</span>
-                        </button>
-                      </div>
-
-                      {/* Expandable Quick Notes Textarea */}
-                      <div className="pt-3 border-t border-slate-100 dark:border-navy-800/80">
-                        <div className="flex items-center justify-between mb-2">
-                          <span className="text-[11px] font-mono font-bold text-slate-400 uppercase tracking-wider">
-                            Quick Scratchpad &amp; Offline Notes
-                          </span>
-                          <span className="text-[9.5px] font-mono text-emerald-600 dark:text-emerald-400 font-bold">
-                            AUTO-SAVED LOCALLY
-                          </span>
-                        </div>
-                        <div className="relative">
-                          <textarea
-                            rows={3}
-                            value={facultyNotes}
-                            onChange={e => handleFacultyNotesChange(e.target.value)}
-                            placeholder="Quick notes or observations..."
-                            className="w-full p-3 pb-9 rounded-xl border border-slate-300 dark:border-navy-700 bg-slate-50 dark:bg-navy-950 text-xs font-medium text-slate-900 dark:text-white outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 resize-none font-mono"
-                          />
-                          <div className="absolute bottom-2 right-2 flex items-center gap-1">
+                          {/* Clean Segmented Mode Switcher: Checklist vs Quick Notes */}
+                          <div className="grid grid-cols-2 p-1 rounded-2xl bg-slate-100 dark:bg-navy-950 border border-slate-200/80 dark:border-navy-800 gap-1">
                             <button
                               type="button"
-                              onClick={handleCopyNotes}
-                              className="px-2 py-1 rounded text-[10px] font-bold bg-white dark:bg-navy-900 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-navy-800 hover:text-brand-600 flex items-center gap-1 cursor-pointer active:scale-95"
+                              onClick={() => {
+                                setChecklistNotesTab('checklist');
+                                triggerHaptic('selection');
+                              }}
+                              className={`py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer ${checklistNotesTab === 'checklist'
+                                ? 'bg-white dark:bg-navy-800 text-slate-900 dark:text-white shadow-sm'
+                                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                                }`}
                             >
-                              <Copy className="w-3 h-3" />
-                              <span>Copy</span>
+                              <CheckSquare className={`w-3.5 h-3.5 ${checklistNotesTab === 'checklist' ? 'text-brand-600 dark:text-brand-400' : ''}`} />
+                              <span>Checklist</span>
+                              <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums ${pendingCount > 0
+                                ? 'bg-brand-500/12 text-brand-700 dark:text-brand-300'
+                                : 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300'
+                                }`}>
+                                {pendingCount > 0 ? `${pendingCount} left` : 'All done'}
+                              </span>
                             </button>
-                            {facultyNotes && (
-                              <button
-                                type="button"
-                                onClick={handleClearNotes}
-                                className="px-2 py-1 rounded text-[10px] font-bold bg-white dark:bg-navy-900 text-rose-600 hover:bg-rose-50 border border-rose-200 flex items-center gap-1 cursor-pointer active:scale-95"
-                              >
-                                <Trash2 className="w-3 h-3" />
-                                <span>Clear</span>
-                              </button>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                    </div>
 
-                    {/* 6. Institutional Accreditation & Compliance Badge */}
-                    <div className="p-3.5 rounded-2xl bg-slate-100/70 dark:bg-navy-950/60 border border-slate-200/80 dark:border-navy-800/80 flex items-center justify-between flex-wrap gap-2 text-xs">
-                      <div className="flex items-center gap-2">
-                        <Building2 className="w-4 h-4 text-brand-600 dark:text-brand-400 shrink-0" />
-                        <span className="font-bold text-slate-800 dark:text-slate-200">
-                          Nandha Engineering College (Autonomous), Erode • NIRF / NBA Compliant
-                        </span>
-                      </div>
-                      <span className="font-mono text-[10px] text-slate-600 dark:text-slate-300 font-bold">
-                        Platform v4.6.6 • Institutional Standard
-                      </span>
-                    </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setChecklistNotesTab('notes');
+                                triggerHaptic('selection');
+                              }}
+                              className={`py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer ${checklistNotesTab === 'notes'
+                                ? 'bg-white dark:bg-navy-800 text-slate-900 dark:text-white shadow-sm'
+                                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                                }`}
+                            >
+                              <FileText className={`w-3.5 h-3.5 ${checklistNotesTab === 'notes' ? 'text-violet-600 dark:text-violet-400' : ''}`} />
+                              <span>Quick Notes</span>
+                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 tabular-nums">
+                                <span className={`w-1.5 h-1.5 rounded-full ${notesSaveStatus === 'saving' ? 'bg-amber-500 animate-pulse' : 'bg-emerald-500'}`} />
+                                {notesSaveStatus === 'saving' ? 'Saving' : `${noteLines || 0}L`}
+                              </span>
+                            </button>
+                          </div>
+
+                          {/* =================================================== */}
+                          {/* VIEW 1: CLEAN INTERACTIVE CHECKLIST                 */}
+                          {/* =================================================== */}
+                          {checklistNotesTab === 'checklist' && (
+                            <div className="space-y-3.5">
+                              {/* Task Composer Bar */}
+                              <div className="p-2 rounded-2xl border border-slate-200 dark:border-navy-700 bg-slate-50/80 dark:bg-navy-950/70 focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-500/15 transition-all space-y-2 sm:space-y-0 sm:flex sm:items-center sm:gap-2">
+                                <input
+                                  type="text"
+                                  value={newPlannerInput}
+                                  onChange={e => setNewPlannerInput(e.target.value)}
+                                  onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleAddTask(); } }}
+                                  placeholder="Add a task and press Enter..."
+                                  className="w-full sm:flex-1 px-2.5 py-1.5 bg-transparent text-xs sm:text-[13px] font-semibold text-slate-900 dark:text-white outline-none placeholder:text-slate-500"
+                                />
+
+                                <div className="flex items-center justify-between sm:justify-end gap-2 pt-1.5 sm:pt-0 border-t sm:border-t-0 border-slate-200/70 dark:border-navy-800">
+                                  {/* Compact Priority Dots */}
+                                  <div className="flex items-center gap-1 bg-white dark:bg-navy-900 px-2 py-1 rounded-xl border border-slate-200/80 dark:border-navy-800" title="Task priority">
+                                    {[
+                                      { id: 'urgent' as const, label: 'Urgent', dot: 'bg-rose-500' },
+                                      { id: 'high' as const, label: 'Priority', dot: 'bg-amber-500' },
+                                      { id: 'normal' as const, label: 'Normal', dot: 'bg-brand-500' },
+                                    ].map(p => (
+                                      <button
+                                        key={p.id}
+                                        type="button"
+                                        onClick={() => setNewTaskPriority(p.id)}
+                                        className={`px-1.5 py-0.5 rounded-lg text-[10px] font-bold flex items-center gap-1 transition-all cursor-pointer ${newTaskPriority === p.id
+                                          ? 'bg-slate-100 dark:bg-navy-800 text-slate-900 dark:text-white'
+                                          : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                                          }`}
+                                      >
+                                        <span className={`w-2 h-2 rounded-full ${p.dot}`} />
+                                        <span className="hidden xs:inline">{p.label}</span>
+                                      </button>
+                                    ))}
+                                  </div>
+
+                                  <button
+                                    type="button"
+                                    onClick={() => handleAddTask()}
+                                    disabled={!newPlannerInput.trim()}
+                                    className="px-3.5 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-45 disabled:pointer-events-none text-white font-bold text-xs flex items-center gap-1.5 cursor-pointer active:scale-95 transition-all shadow-xs shrink-0"
+                                  >
+                                    <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+                                    <span>Add</span>
+                                  </button>
+                                </div>
+                              </div>
+
+                              {/* Slim Filter & Actions Bar */}
+                              <div className="flex items-center justify-between gap-2 flex-wrap">
+                                <div className="inline-flex items-center gap-1 bg-slate-100/80 dark:bg-navy-950/70 p-1 rounded-xl border border-slate-200/70 dark:border-navy-800">
+                                  {([
+                                    { id: 'all', label: `All (${totalCount})` },
+                                    { id: 'pending', label: `To Do (${pendingCount})` },
+                                    { id: 'done', label: `Done (${completedCount})` },
+                                  ] as const).map(f => (
+                                    <button
+                                      key={f.id}
+                                      type="button"
+                                      onClick={() => setTaskFilter(f.id)}
+                                      className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${taskFilter === f.id
+                                        ? 'bg-white dark:bg-navy-800 text-slate-900 dark:text-white shadow-2xs'
+                                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                                        }`}
+                                    >
+                                      {f.label}
+                                    </button>
+                                  ))}
+                                </div>
+
+                                <div className="flex items-center gap-1.5">
+                                  <button
+                                    type="button"
+                                    onClick={() => setShowTaskTemplates(prev => !prev)}
+                                    className={`px-2.5 py-1 rounded-xl text-[11px] font-bold border inline-flex items-center gap-1 cursor-pointer active:scale-95 transition-all ${showTaskTemplates
+                                      ? 'bg-brand-50 dark:bg-brand-950/50 text-brand-700 dark:text-brand-300 border-brand-300 dark:border-brand-700'
+                                      : 'bg-slate-50 dark:bg-navy-950 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-navy-800 hover:border-slate-300'
+                                      }`}
+                                  >
+                                    <Sparkles className="w-3 h-3" />
+                                    <span>Templates</span>
+                                  </button>
+                                  {completedCount > 0 && (
+                                    <button
+                                      type="button"
+                                      onClick={handleClearCompletedTasks}
+                                      className="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-rose-50/70 dark:bg-rose-950/30 text-rose-600 dark:text-rose-400 border border-rose-200/70 dark:border-rose-900/50 hover:bg-rose-100/70 dark:hover:bg-rose-950/50 cursor-pointer active:scale-95 transition-all"
+                                    >
+                                      Clear Done
+                                    </button>
+                                  )}
+                                </div>
+                              </div>
+
+                              {/* Optional Collapsible Suggestions Tray (hidden by default so view stays super clean) */}
+                              {showTaskTemplates && (
+                                <div className="p-3 rounded-2xl bg-slate-50/90 dark:bg-navy-950/60 border border-slate-200/80 dark:border-navy-800 space-y-2">
+                                  <div className="text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                                    Tap to add a quick preset task:
+                                  </div>
+                                  <div className="flex flex-wrap gap-1.5">
+                                    {[
+                                      { label: '+ Contest Solvers Roster Sync', text: 'Sync Weekly Contest solvers roster & verify timings', priority: 'urgent' as const },
+                                      { label: '+ Export Department Reports', text: 'Export weekly department PDF & Word performance reports', priority: 'high' as const },
+                                      { label: '+ Follow Up Inactive Students', text: 'Follow up with students who have not solved this week', priority: 'normal' as const },
+                                    ].map(tpl => (
+                                      <button
+                                        key={tpl.label}
+                                        type="button"
+                                        onClick={() => {
+                                          handleAddTask(tpl.text, tpl.priority);
+                                          setShowTaskTemplates(false);
+                                        }}
+                                        className="px-3 py-1.5 rounded-xl text-[11px] font-bold bg-white dark:bg-navy-900 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-navy-700 hover:border-brand-400 hover:text-brand-700 dark:hover:text-brand-300 cursor-pointer active:scale-95 transition-all shadow-2xs"
+                                      >
+                                        {tpl.label}
+                                      </button>
+                                    ))}
+                                  </div>
+                                </div>
+                              )}
+
+                              {/* Clean Task List */}
+                              <div className="space-y-2">
+                                {filteredTasks.length > 0 ? (
+                                  filteredTasks.map((task) => {
+                                    const isEditing = editingTaskId === task.id;
+                                    const priorityMeta =
+                                      task.priority === 'urgent'
+                                        ? { dot: 'bg-rose-500', pill: 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300', label: 'Urgent' }
+                                        : task.priority === 'high'
+                                          ? { dot: 'bg-amber-500', pill: 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300', label: 'Priority' }
+                                          : { dot: 'bg-brand-500', pill: '', label: '' };
+
+                                    return (
+                                      <div
+                                        key={task.id}
+                                        className={`group p-3 rounded-xl border flex items-start sm:items-center justify-between gap-3 transition-all ${task.completed
+                                          ? 'bg-slate-50/90 dark:bg-navy-950/45 border-slate-200/70 dark:border-navy-800/60'
+                                          : 'bg-white dark:bg-navy-950 border-slate-200 dark:border-navy-800 shadow-2xs hover:border-brand-400/60 dark:hover:border-brand-600/60'
+                                          }`}
+                                      >
+                                        {isEditing ? (
+                                          <div className="flex items-center gap-2 flex-1 min-w-0">
+                                            <input
+                                              type="text"
+                                              value={editingTaskText}
+                                              onChange={e => setEditingTaskText(e.target.value)}
+                                              onKeyDown={e => {
+                                                if (e.key === 'Enter') { e.preventDefault(); handleSaveEditTask(); }
+                                                if (e.key === 'Escape') { setEditingTaskId(null); setEditingTaskText(''); }
+                                              }}
+                                              autoFocus
+                                              className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg border border-brand-400 dark:border-brand-600 bg-white dark:bg-navy-900 text-xs font-semibold text-slate-900 dark:text-white outline-none"
+                                            />
+                                            <button
+                                              type="button"
+                                              onClick={handleSaveEditTask}
+                                              className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold cursor-pointer shrink-0"
+                                            >
+                                              Save
+                                            </button>
+                                            <button
+                                              type="button"
+                                              onClick={() => { setEditingTaskId(null); setEditingTaskText(''); }}
+                                              className="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 dark:hover:text-white cursor-pointer shrink-0"
+                                              title="Cancel"
+                                            >
+                                              <X className="w-3.5 h-3.5" />
+                                            </button>
+                                          </div>
+                                        ) : (
+                                          <>
+                                            <button
+                                              type="button"
+                                              onClick={() => handleToggleTask(task.id)}
+                                              className="flex items-start sm:items-center gap-3 min-w-0 flex-1 text-left cursor-pointer"
+                                            >
+                                              <span className={`w-5 h-5 rounded-lg flex items-center justify-center shrink-0 transition-colors border mt-0.5 sm:mt-0 ${task.completed
+                                                ? 'bg-emerald-500 border-emerald-500 text-white shadow-2xs'
+                                                : 'border-slate-300 dark:border-navy-700 bg-white dark:bg-navy-900 group-hover:border-brand-500'
+                                                }`}>
+                                                {task.completed && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+                                              </span>
+                                              <span className={`text-xs sm:text-[13px] font-semibold leading-snug break-words whitespace-normal ${task.completed
+                                                ? 'line-through text-slate-500 dark:text-slate-400'
+                                                : 'text-slate-800 dark:text-slate-100'
+                                                }`}>
+                                                {task.text}
+                                              </span>
+                                            </button>
+
+                                            <div className="flex items-center gap-1.5 shrink-0">
+                                              {!task.completed && priorityMeta.label && (
+                                                <span className={`hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${priorityMeta.pill}`}>
+                                                  <span className={`w-1.5 h-1.5 rounded-full ${priorityMeta.dot}`} />
+                                                  {priorityMeta.label}
+                                                </span>
+                                              )}
+                                              {!task.completed && !priorityMeta.label && (
+                                                <span className={`w-2 h-2 rounded-full ${priorityMeta.dot} mr-1 hidden sm:inline-block`} />
+                                              )}
+                                              <button
+                                                type="button"
+                                                onClick={() => handleStartEditTask(task)}
+                                                className="p-1.5 rounded-lg text-slate-500 hover:text-brand-600 hover:bg-brand-50 dark:hover:bg-brand-950/40 transition-colors cursor-pointer"
+                                                title="Edit task"
+                                              >
+                                                <Edit3 className="w-3.5 h-3.5" />
+                                              </button>
+                                              <button
+                                                type="button"
+                                                onClick={() => handleDeleteTask(task.id)}
+                                                className="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+                                                title="Delete task"
+                                              >
+                                                <Trash2 className="w-3.5 h-3.5" />
+                                              </button>
+                                            </div>
+                                          </>
+                                        )}
+                                      </div>
+                                    );
+                                  })
+                                ) : (
+                                  <div className="py-7 px-4 text-center rounded-2xl border border-dashed border-slate-200 dark:border-navy-800 bg-slate-50/50 dark:bg-navy-950/30 space-y-2">
+                                    <CheckCircle className="w-6 h-6 mx-auto text-emerald-500" />
+                                    <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                                      {taskFilter === 'pending'
+                                        ? 'All tasks completed! Great job.'
+                                        : taskFilter === 'done'
+                                          ? 'No completed tasks yet.'
+                                          : 'Your checklist is empty. Add a task above!'}
+                                    </p>
+                                    {totalCount === 0 && (
+                                      <button
+                                        type="button"
+                                        onClick={handleRestoreDefaultTasks}
+                                        className="px-3 py-1.5 rounded-xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-700 text-[11px] font-bold text-brand-600 dark:text-brand-400 hover:border-brand-400 cursor-pointer"
+                                      >
+                                        Load Starter Checklist
+                                      </button>
+                                    )}
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          )}
+
+                          {/* =================================================== */}
+                          {/* VIEW 2: CLEAN QUICK NOTES PAD                       */}
+                          {/* =================================================== */}
+                          {checklistNotesTab === 'notes' && (
+                            <div className="space-y-3">
+                              {/* Dedicated Non-Overlapping Toolbar */}
+                              <div className="flex items-center justify-between gap-2 flex-wrap px-1">
+                                <div className="flex items-center gap-2 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                                  <span className="inline-flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400 font-bold">
+                                    <span className={`w-2 h-2 rounded-full ${notesSaveStatus === 'saving' ? 'bg-amber-500 animate-pulse' : 'bg-emerald-500'}`} />
+                                    {notesSaveStatus === 'saving' ? 'Saving...' : 'Saved locally'}
+                                  </span>
+                                  <span className="text-slate-400">•</span>
+                                  <span className="tabular-nums">{noteLines} lines · {noteChars} chars</span>
+                                </div>
+
+                                <div className="flex items-center gap-1.5">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleInsertNoteTemplate(`• [${new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })}] `)}
+                                    className="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-slate-50 dark:bg-navy-950 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-navy-800 hover:border-brand-400 flex items-center gap-1 cursor-pointer active:scale-95 transition-all"
+                                  >
+                                    <Plus className="w-3 h-3" />
+                                    <span>Date Bullet</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={handleCopyNotes}
+                                    className="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-slate-50 dark:bg-navy-950 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-navy-800 hover:border-brand-400 flex items-center gap-1 cursor-pointer active:scale-95 transition-all"
+                                  >
+                                    {notesCopied ? <CheckCheck className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
+                                    <span>{notesCopied ? 'Copied' : 'Copy'}</span>
+                                  </button>
+                                  {facultyNotes && (
+                                    <button
+                                      type="button"
+                                      onClick={handleClearNotes}
+                                      className="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-rose-50/70 dark:bg-rose-950/30 text-rose-600 dark:text-rose-400 border border-rose-200/70 dark:border-rose-900/50 hover:bg-rose-100/70 flex items-center gap-1 cursor-pointer active:scale-95 transition-all"
+                                    >
+                                      <Trash2 className="w-3 h-3" />
+                                      <span>Clear</span>
+                                    </button>
+                                  )}
+                                </div>
+                              </div>
+
+                              {/* Spacious Readable Notes Surface */}
+                              <textarea
+                                rows={6}
+                                value={facultyNotes}
+                                onChange={e => handleFacultyNotesChange(e.target.value)}
+                                placeholder="Write meeting reminders, student follow-ups, or contest observations here..."
+                                className="w-full p-4 rounded-2xl border border-slate-200 dark:border-navy-700 bg-slate-50/80 dark:bg-navy-950/70 text-[13px] leading-relaxed font-medium text-slate-900 dark:text-slate-100 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15 resize-y placeholder:text-slate-500"
+                              />
+
+                              {/* Clean Quick Note Snippets */}
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 mr-1">
+                                  Quick add:
+                                </span>
+                                {[
+                                  '• Weekly Contest review: ',
+                                  '• Mentee follow-up: ',
+                                  '• Lab preparation: ',
+                                ].map(snippet => (
+                                  <button
+                                    key={snippet}
+                                    type="button"
+                                    onClick={() => handleInsertNoteTemplate(snippet)}
+                                    className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-navy-950 dark:hover:bg-navy-800 text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-navy-800 cursor-pointer active:scale-95 transition-all"
+                                  >
+                                    {snippet.replace('• ', '+ ').replace(': ', '')}
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })()}
                   </div>
                 )}
 
@@ -8055,8 +8343,8 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                                 try { api.put('/auth/profile', { card_theme: th.id }).catch(() => { }); } catch { }
                               }}
                               className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all border-2 cursor-pointer whitespace-nowrap active:scale-95 ${selectedCardTheme === th.id
-                                  ? 'bg-brand-600 text-white border-brand-700 shadow-sm'
-                                  : 'bg-slate-100 dark:bg-navy-950 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-navy-800 hover:border-brand-400'
+                                ? 'bg-brand-600 text-white border-brand-700 shadow-sm'
+                                : 'bg-slate-100 dark:bg-navy-950 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-navy-800 hover:border-brand-400'
                                 }`}
                             >
                               {th.name}
@@ -8073,8 +8361,8 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                             type="button"
                             onClick={() => setIdCardSide('front')}
                             className={`px-2.5 py-1.5 rounded-lg text-xs font-black transition-all cursor-pointer ${idCardSide === 'front'
-                                ? 'bg-white dark:bg-navy-800 text-brand-600 dark:text-brand-400 shadow-xs'
-                                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+                              ? 'bg-white dark:bg-navy-800 text-brand-600 dark:text-brand-400 shadow-xs'
+                              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
                               }`}
                           >
                             Front Side
@@ -8083,8 +8371,8 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                             type="button"
                             onClick={() => setIdCardSide('back')}
                             className={`px-2.5 py-1.5 rounded-lg text-xs font-black transition-all cursor-pointer ${idCardSide === 'back'
-                                ? 'bg-white dark:bg-navy-800 text-brand-600 dark:text-brand-400 shadow-xs'
-                                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+                              ? 'bg-white dark:bg-navy-800 text-brand-600 dark:text-brand-400 shadow-xs'
+                              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
                               }`}
                           >
                             Back Side
@@ -8093,8 +8381,8 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                             type="button"
                             onClick={() => setIdCardSide('both')}
                             className={`px-2.5 py-1.5 rounded-lg text-xs font-black transition-all cursor-pointer ${idCardSide === 'both'
-                                ? 'bg-white dark:bg-navy-800 text-brand-600 dark:text-brand-400 shadow-xs'
-                                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+                              ? 'bg-white dark:bg-navy-800 text-brand-600 dark:text-brand-400 shadow-xs'
+                              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
                               }`}
                           >
                             Both Sides
@@ -8180,10 +8468,10 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                                   }}
                                 />
                                 <span className={`px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-black uppercase tracking-wider border shrink-0 ${rawRole.includes('admin')
-                                    ? 'bg-purple-500/25 border-purple-400/40 text-purple-200'
-                                    : rawRole.includes('student')
-                                      ? 'bg-sky-500/25 border-sky-400/40 text-sky-200'
-                                      : 'bg-emerald-500/25 border-emerald-400/40 text-emerald-200'
+                                  ? 'bg-purple-500/25 border-purple-400/40 text-purple-200'
+                                  : rawRole.includes('student')
+                                    ? 'bg-sky-500/25 border-sky-400/40 text-sky-200'
+                                    : 'bg-emerald-500/25 border-emerald-400/40 text-emerald-200'
                                   }`}>
                                   {rawRole.includes('admin') ? 'ADMIN' : rawRole.includes('student') ? 'STUDENT' : 'FACULTY'}
                                 </span>
@@ -8651,10 +8939,10 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                                   <div
                                     key={m.id}
                                     className={`p-3.5 rounded-2xl border transition-all shadow-xs ${isCritical
-                                        ? 'bg-rose-50/50 dark:bg-rose-950/20 border-rose-200/90 dark:border-rose-900/50'
-                                        : isWarning
-                                          ? 'bg-amber-50/50 dark:bg-amber-950/20 border-amber-200/90 dark:border-amber-900/50'
-                                          : 'bg-slate-50/60 dark:bg-navy-900/60 border-slate-200/90 dark:border-navy-800'
+                                      ? 'bg-rose-50/50 dark:bg-rose-950/20 border-rose-200/90 dark:border-rose-900/50'
+                                      : isWarning
+                                        ? 'bg-amber-50/50 dark:bg-amber-950/20 border-amber-200/90 dark:border-amber-900/50'
+                                        : 'bg-slate-50/60 dark:bg-navy-900/60 border-slate-200/90 dark:border-navy-800'
                                       }`}
                                   >
                                     {/* Card Top Row: Student Name, Reg No & Action Button */}
@@ -8671,10 +8959,10 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                                         type="button"
                                         onClick={() => setSelectedMentee({ name: m.name || m.username, regNo: m.reg_no, att, solved: m.total_solved || 0, actionType })}
                                         className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-black transition-all cursor-pointer shrink-0 active:scale-95 shadow-xs ${isCritical
-                                            ? 'bg-rose-500 hover:bg-rose-600 text-white shadow-rose-500/20'
-                                            : isWarning
-                                              ? 'bg-amber-500 hover:bg-amber-600 text-white shadow-amber-500/20'
-                                              : 'bg-brand-600 hover:bg-brand-700 text-white shadow-brand-500/20'
+                                          ? 'bg-rose-500 hover:bg-rose-600 text-white shadow-rose-500/20'
+                                          : isWarning
+                                            ? 'bg-amber-500 hover:bg-amber-600 text-white shadow-amber-500/20'
+                                            : 'bg-brand-600 hover:bg-brand-700 text-white shadow-brand-500/20'
                                           }`}
                                         title={actionType}
                                       >

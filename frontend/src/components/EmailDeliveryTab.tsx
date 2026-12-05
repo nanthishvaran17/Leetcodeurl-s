@@ -807,41 +807,39 @@ export const EmailDeliveryTab: React.FC<{ defaultSection?: 'manual' | 'automated
       
       {/* 1. PROVIDER STATUS BAR (Admins Only) - Modern Native Mobile Card */}
       {!isStaff && (
-        <div className="p-4 sm:p-5 rounded-2xl sm:rounded-3xl bg-white dark:bg-navy-900 border border-slate-200/90 dark:border-navy-800 shadow-xs mb-6 sm:mb-8 transition-all">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 flex items-center justify-center shrink-0 shadow-2xs">
-                <Mail className="w-5 h-5" />
+        <div className="p-3.5 sm:p-4 rounded-2xl sm:rounded-3xl bg-white dark:bg-navy-900 border border-slate-200/90 dark:border-navy-800 shadow-xs mb-6 sm:mb-8 transition-all">
+          <div className="flex items-start sm:items-center justify-between gap-2.5 sm:gap-3.5">
+            <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 flex items-center justify-center shrink-0 shadow-2xs">
+                <Mail className="w-4 h-4 sm:w-5 sm:h-5" />
               </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
                   <h2 className="text-sm sm:text-base font-black text-slate-900 dark:text-white tracking-tight">
                     Brevo Official Email Service
                   </h2>
-                  <span className="inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 font-bold tracking-wide shrink-0">
+                  <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 font-bold tracking-wide shrink-0">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                     Live &amp; Operational
                   </span>
                 </div>
-                <p className="text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5 truncate">
+                <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5 truncate">
                   Institutional Delivery Engine &bull; {lastRefreshedAt ? `Synced ${lastRefreshedAt}` : 'Ready for Dispatch'}
                 </p>
               </div>
             </div>
 
-            {/* Quick Action Controls */}
-            <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100 dark:border-navy-800">
-              <button
-                type="button"
-                onClick={() => fetchAllData(false)}
-                disabled={refreshing}
-                className="px-3.5 py-1.5 min-h-[38px] rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-navy-800 dark:hover:bg-navy-700 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-navy-700 transition-all disabled:opacity-50 cursor-pointer touch-manipulation active:scale-95 flex items-center gap-1.5 text-xs font-bold shadow-2xs"
-                title="Refresh Status"
-              >
-                <RefreshCw className={`w-3.5 h-3.5 text-brand-600 dark:text-brand-400 transition-transform ${refreshing ? 'animate-spin' : ''}`} />
-                <span>Refresh</span>
-              </button>
-            </div>
+            {/* Compact Inline Refresh Button */}
+            <button
+              type="button"
+              onClick={() => fetchAllData(false)}
+              disabled={refreshing}
+              className="shrink-0 self-start sm:self-center px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-navy-800 dark:hover:bg-navy-700 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-navy-700 transition-all disabled:opacity-50 cursor-pointer touch-manipulation active:scale-95 inline-flex items-center gap-1 text-[11px] font-bold shadow-2xs"
+              title="Refresh Status"
+            >
+              <RefreshCw className={`w-3 h-3 text-brand-600 dark:text-brand-400 transition-transform ${refreshing ? 'animate-spin' : ''}`} />
+              <span>Refresh</span>
+            </button>
           </div>
         </div>
       )}
