@@ -257,8 +257,39 @@ def _is_valid_apps_script_url(url: Optional[str]) -> bool:
     return cleaned.startswith("https://script.google.com/macros/") or cleaned.startswith("https://script.googleusercontent.com/")
 
 
+_APPS_SCRIPT_COOLDOWN_UNTIL: Dict[str, float] = {}
+_SMTP_COOLDOWN_UNTIL: Dict[str, float] = {}
+
+
+def clear_email_provider_cooldowns() -> None:
+    """Clears in-memory quota/network cooldowns for Apps Script URLs and SMTP accounts."""
+    _APPS_SCRIPT_COOLDOWN_UNTIL.clear()
+    _SMTP_COOLDOWN_UNTIL.clear()
+
+
+def _is_apps_script_rotatable_error(err: Optional[str]) -> bool:
+    """Returns True when an Apps Script failure should rotate to the next URL/provider."""
+    if not err:
+        return False
+    low = err.lower()
+    return any(
+        tok in low
+        for tok in (
+            "quota", "too many times", "daily limit", "limit exceeded",
+            "429", "401", "403", "unauthorized", "auth_error", "timeout"
+        )
+    )
+
+
+def _is_apps_script_quota_error(err: Optional[str]) -> bool:
+    if not err:
+        return False
+    low = err.lower()
+    return any(tok in low for tok in ("quota", "too many times", "daily limit", "limit exceeded"))
+
+
 def get_apps_script_config() -> Tuple[str, str, str]:
-    """Returns (url, secret, sender_email) for the lifetime-free Google Apps Script Gmail relay."""
+    """Returns (url, secret, sender_email) for the primary Google Apps Script Gmail relay."""
     url = (os.environ.get("APPS_SCRIPT_EMAIL_URL") or getattr(settings, "APPS_SCRIPT_EMAIL_URL", "")).strip()
     secret = (os.environ.get("APPS_SCRIPT_EMAIL_SECRET") or getattr(settings, "APPS_SCRIPT_EMAIL_SECRET", "")).strip()
     sender = (
@@ -269,6 +300,131 @@ def get_apps_script_config() -> Tuple[str, str, str]:
         or "nanthishvaran17@gmail.com"
     ).strip()
     return url, secret, sender
+
+
+def get_all_apps_script_endpoints(include_cooldown: bool = False) -> List[Tuple[str, str, str]]:
+    """
+    Returns deduplicated [(url, secret, sender)] across APPS_SCRIPT_EMAIL_URL,
+    APPS_SCRIPT_EMAIL_URL_2..6, and comma-separated APPS_SCRIPT_EMAIL_URLS.
+    Each free Gmail Apps Script account adds +100/day (+1,500/day on Google Workspace).
+    """
+    _, default_secret, default_sender = get_apps_script_config()
+    candidates: List[Tuple[str, str, str]] = []
+    seen_urls = set()
+
+    def _add(url_val: str, secret_val: str, sender_val: str) -> None:
+        clean_u = (url_val or "").strip()
+        if _is_valid_apps_script_url(clean_u) and clean_u not in seen_urls:
+            seen_urls.add(clean_u)
+            candidates.append((clean_u, (secret_val or default_secret).strip(), (sender_val or default_sender).strip()))
+
+    primary_url = (os.environ.get("APPS_SCRIPT_EMAIL_URL") or getattr(settings, "APPS_SCRIPT_EMAIL_URL", "")).strip()
+    _add(primary_url, default_secret, default_sender)
+
+    for idx in range(2, 11):
+        u = (os.environ.get(f"APPS_SCRIPT_EMAIL_URL_{idx}") or getattr(settings, f"APPS_SCRIPT_EMAIL_URL_{idx}", "")).strip()
+        sec = (os.environ.get(f"APPS_SCRIPT_EMAIL_SECRET_{idx}") or default_secret).strip()
+        snd = (os.environ.get(f"APPS_SCRIPT_SENDER_EMAIL_{idx}") or default_sender).strip()
+        _add(u, sec, snd)
+
+    bulk = (os.environ.get("APPS_SCRIPT_EMAIL_URLS") or getattr(settings, "APPS_SCRIPT_EMAIL_URLS", "")).strip()
+    if bulk:
+        for raw_u in bulk.split(","):
+            _add(raw_u, default_secret, default_sender)
+
+    if include_cooldown:
+        return candidates
+
+    now_ts = time.time()
+    active = [(u, s, snd) for (u, s, snd) in candidates if _APPS_SCRIPT_COOLDOWN_UNTIL.get(u, 0.0) <= now_ts]
+    return active
+
+
+def get_all_smtp_accounts(include_cooldown: bool = False) -> List[Tuple[str, int, str, str]]:
+    """
+    Returns deduplicated [(host, port, username, password)] across SMTP_USERNAME/PASSWORD
+    and SMTP_USERNAME_2..5/PASSWORD_2..5. Each Gmail account adds +500 emails/day on AWS/local.
+    """
+    default_host = os.environ.get("SMTP_HOST") or getattr(settings, "SMTP_HOST", "smtp.gmail.com")
+    default_port = int(os.environ.get("SMTP_PORT") or getattr(settings, "SMTP_PORT", 587))
+    accounts: List[Tuple[str, int, str, str]] = []
+    seen_users = set()
+
+    def _add(host_v: str, port_v: int, user_v: str, pass_v: str) -> None:
+        u = (user_v or "").strip()
+        p = (pass_v or "").replace(" ", "").strip()
+        if u and p and u.lower() not in seen_users:
+            seen_users.add(u.lower())
+            accounts.append((host_v, port_v, u, p))
+
+    _add(
+        default_host,
+        default_port,
+        os.environ.get("SMTP_USERNAME") or getattr(settings, "SMTP_USERNAME", ""),
+        os.environ.get("SMTP_PASSWORD") or getattr(settings, "SMTP_PASSWORD", ""),
+    )
+    for idx in range(2, 6):
+        u = (os.environ.get(f"SMTP_USERNAME_{idx}") or getattr(settings, f"SMTP_USERNAME_{idx}", "")).strip()
+        p = (os.environ.get(f"SMTP_PASSWORD_{idx}") or getattr(settings, f"SMTP_PASSWORD_{idx}", "")).strip()
+        h = (os.environ.get(f"SMTP_HOST_{idx}") or default_host).strip()
+        prt = int(os.environ.get(f"SMTP_PORT_{idx}") or default_port)
+        _add(h, prt, u, p)
+
+    if include_cooldown:
+        return accounts
+
+    now_ts = time.time()
+    return [acc for acc in accounts if _SMTP_COOLDOWN_UNTIL.get(acc[2].lower(), 0.0) <= now_ts]
+
+
+def send_via_apps_script_pool(
+    recipient: str,
+    subject: str,
+    html_body: str,
+    attachments: Optional[List[Tuple[str, bytes]]] = None,
+    text_body: Optional[str] = None,
+    reply_to: Optional[str] = None,
+    inline_images: Optional[Dict[str, Tuple[str, bytes]]] = None,
+    max_retries: int = 2,
+    timeout_seconds: Optional[int] = None,
+) -> Tuple[bool, Optional[str]]:
+    """
+    Rotates across all configured Apps Script Gmail relay URLs until one succeeds
+    or all endpoints are exhausted. Caches quota-exhausted URLs to avoid wasted latency.
+    """
+    endpoints = get_all_apps_script_endpoints(include_cooldown=False)
+    if not endpoints:
+        all_configured = get_all_apps_script_endpoints(include_cooldown=True)
+        if all_configured:
+            return False, "APPS_SCRIPT_ALL_QUOTAS_EXHAUSTED"
+        return False, "APPS_SCRIPT_NOT_CONFIGURED"
+
+    last_err: Optional[str] = None
+    for idx, (url, secret, _) in enumerate(endpoints, 1):
+        ok, res = send_email_via_apps_script(
+            web_app_url=url,
+            recipient=recipient,
+            subject=subject,
+            html_body=html_body,
+            attachments=attachments,
+            text_body=text_body,
+            secret=secret,
+            reply_to=reply_to,
+            inline_images=inline_images,
+            max_retries=max_retries,
+            timeout_seconds=timeout_seconds,
+        )
+        if ok:
+            return True, res
+        last_err = res
+        if _is_apps_script_quota_error(res):
+            _APPS_SCRIPT_COOLDOWN_UNTIL[url] = time.time() + 3600
+            logger.warning(f"[APPS_SCRIPT_QUOTA_ROTATE] Endpoint #{idx} hit daily quota; cooling down and rotating.")
+        if _is_apps_script_rotatable_error(res) and idx < len(endpoints):
+            continue
+        if not _is_apps_script_rotatable_error(res):
+            break
+    return False, last_err or "APPS_SCRIPT_POOL_FAILED"
 
 
 def send_email_via_apps_script(
@@ -358,9 +514,12 @@ def send_email_via_apps_script(
                 resp_json = json.loads(raw_text) if raw_text else {}
                 if resp_json.get("ok"):
                     msg_id = str(resp_json.get("messageId") or f"GAS-{int(time.time() * 1000)}")
+                    rem_quota = resp_json.get("remainingDailyQuota")
+                    if isinstance(rem_quota, (int, float)) and rem_quota <= 0:
+                        _APPS_SCRIPT_COOLDOWN_UNTIL[web_app_url.strip()] = time.time() + 3600
                     logger.info(
                         f"[APPS_SCRIPT_DELIVERY_SUCCESS] Attempt {attempt}/{max_retries} | "
-                        f"MessageID: {msg_id} | QuotaLeft: {resp_json.get('remainingDailyQuota', '?')}"
+                        f"MessageID: {msg_id} | QuotaLeft: {rem_quota if rem_quota is not None else '?'}"
                     )
                     return True, msg_id
                 err_msg = str(resp_json.get("error") or "APPS_SCRIPT_UNKNOWN_ERROR")
@@ -564,18 +723,22 @@ def keep_alive_brevo_keys() -> Dict[str, Any]:
 
 def get_active_email_provider() -> Dict[str, Any]:
     """Returns runtime metadata for the active email delivery provider."""
-    apps_script_url, _, apps_script_sender = get_apps_script_config()
+    apps_script_endpoints = get_all_apps_script_endpoints(include_cooldown=True)
     resend_key = (os.environ.get("RESEND_API_KEY") or getattr(settings, "RESEND_API_KEY", "")).strip()
     brevo_keys = get_all_brevo_keys()
     brevo_key = brevo_keys[0] if brevo_keys else None
+    smtp_accounts = get_all_smtp_accounts(include_cooldown=True)
 
-    if _is_valid_apps_script_url(apps_script_url):
+    if apps_script_endpoints:
+        _, _, primary_sender = apps_script_endpoints[0]
         return {
             "provider": "APPS_SCRIPT_GMAIL",
             "transport": "HTTPS_443",
             "configured": True,
             "is_configured": True,
-            "sender": apps_script_sender,
+            "sender": primary_sender,
+            "endpoints_count": len(apps_script_endpoints),
+            "smtp_accounts_count": len(smtp_accounts),
             "timeout_seconds": 45,
             "max_retries": 2
         }
@@ -604,15 +767,16 @@ def get_active_email_provider() -> Dict[str, Any]:
             "max_retries": 3
         }
     else:
-        smtp_user = os.environ.get("SMTP_USERNAME") or getattr(settings, "SMTP_USERNAME", "")
+        smtp_user = smtp_accounts[0][2] if smtp_accounts else (os.environ.get("SMTP_USERNAME") or getattr(settings, "SMTP_USERNAME", ""))
         is_test = bool(os.environ.get("PYTEST_CURRENT_TEST"))
-        smtp_ok = bool(smtp_user) or is_test
+        smtp_ok = bool(smtp_accounts) or bool(smtp_user) or is_test
         return {
             "provider": "GMAIL_SMTP",
             "transport": "SMTP_587",
             "configured": smtp_ok,
             "is_configured": smtp_ok,
             "sender": smtp_user or "nanthishvaran17@gmail.com",
+            "smtp_accounts_count": len(smtp_accounts),
             "timeout_seconds": 15,
             "max_retries": 1
         }
@@ -851,17 +1015,15 @@ def send_email(
     generated_msg_id = f"MSG-AUTO-{uuid.uuid4().hex[:12].upper()}"
     is_cloud_render = bool(os.environ.get("RENDER") or os.environ.get("RENDER_SERVICE_ID"))
 
-    # Priority 1: Lifetime-Free Google Apps Script HTTPS Relay (Port 443 — Never Expires, Render-Safe)
-    apps_script_url, apps_script_secret, _ = get_apps_script_config()
-    if _is_valid_apps_script_url(apps_script_url):
-        ok, gas_res = send_email_via_apps_script(
-            web_app_url=apps_script_url,
+    # Priority 1: Lifetime-Free Google Apps Script HTTPS Relay Pool (100/day per Gmail, 1,500/day Workspace)
+    apps_script_endpoints = get_all_apps_script_endpoints(include_cooldown=True)
+    if apps_script_endpoints:
+        ok, gas_res = send_via_apps_script_pool(
             recipient=recipient,
             subject=subject,
             html_body=html_body,
             attachments=attachments,
             text_body=text_body,
-            secret=apps_script_secret,
             reply_to=from_email,
         )
         if ok:
@@ -880,61 +1042,70 @@ def send_email(
 
     def _try_direct_smtp() -> Optional[Tuple[bool, Optional[str]]]:
         nonlocal last_error
-        if not (smtp_user and smtp_pass):
+        smtp_accounts = get_all_smtp_accounts(include_cooldown=False)
+        if not smtp_accounts:
             return None
-        try:
-            msg = MIMEMultipart('alternative')
-            msg['From'] = f"Nandha Engineering College — LeetCode Tracker <{from_email}>"
-            msg['To'] = recipient
-            msg['Subject'] = subject
-
-            if text_body:
-                msg.attach(MIMEText(text_body, 'plain', 'utf-8'))
-            if html_body:
-                msg.attach(MIMEText(html_body, 'html', 'utf-8'))
-
-            if attachments:
-                from email.mime.base import MIMEBase
-                from email import encoders
-                for fname, fbytes in attachments:
-                    part = MIMEBase('application', 'octet-stream')
-                    part.set_payload(fbytes)
-                    encoders.encode_base64(part)
-                    part.add_header('Content-Disposition', f'attachment; filename="{fname}"')
-                    msg.attach(part)
-
-            msg['Message-ID'] = f"<{generated_msg_id}@leetcoder.nandha.edu.in>"
-            msg['Date'] = email.utils.formatdate(localtime=True)
-
-            ctx = ssl.create_default_context()
-            server = smtplib.SMTP(smtp_host, smtp_port, timeout=12)
+        for acc_host, acc_port, acc_user, acc_pass in smtp_accounts:
             try:
-                server.ehlo()
-                server.starttls(context=ctx)
-                server.ehlo()
-                server.login(smtp_user, smtp_pass)
-                server.sendmail(from_email, recipient, msg.as_string())
-            finally:
-                try:
-                    server.quit()
-                except Exception:
-                    pass
+                msg = MIMEMultipart('alternative')
+                sender_addr = from_email if from_email and "@" in from_email else acc_user
+                if acc_user.lower() != sender_addr.lower() and sender_addr.endswith("@gmail.com"):
+                    sender_addr = acc_user
+                msg['From'] = f"Nandha Engineering College — LeetCode Tracker <{sender_addr}>"
+                msg['To'] = recipient
+                msg['Subject'] = subject
 
-            logger.info(f"[GMAIL_SMTP_SUCCESS] Email accepted for delivery to {recipient} via {smtp_host}:{smtp_port}")
-            record_email_delivery_diagnostic(
-                recipient=recipient,
-                smtp_server=f"{smtp_host}:{smtp_port}",
-                smtp_response="250 2.0.0 OK Message accepted for delivery",
-                delivery_status=STATUS_SMTP_ACCEPTED,
-                error_code=None,
-                is_permanent=False
-            )
-            _log_to_db(generated_msg_id, recipient, subject, "SENT", None, None, "SMTP", "AUTOMATED")
-            return True, generated_msg_id
-        except Exception as smtp_local_err:
-            logger.warning(f"[GMAIL_SMTP_LOCAL_FAILED] Falling back to HTTPS APIs: {smtp_local_err}")
-            last_error = str(smtp_local_err)
-            return None
+                if text_body:
+                    msg.attach(MIMEText(text_body, 'plain', 'utf-8'))
+                if html_body:
+                    msg.attach(MIMEText(html_body, 'html', 'utf-8'))
+
+                if attachments:
+                    from email.mime.base import MIMEBase
+                    from email import encoders
+                    for fname, fbytes in attachments:
+                        part = MIMEBase('application', 'octet-stream')
+                        part.set_payload(fbytes)
+                        encoders.encode_base64(part)
+                        part.add_header('Content-Disposition', f'attachment; filename="{fname}"')
+                        msg.attach(part)
+
+                msg['Message-ID'] = f"<{generated_msg_id}@leetcoder.nandha.edu.in>"
+                msg['Date'] = email.utils.formatdate(localtime=True)
+
+                ctx = ssl.create_default_context()
+                server = smtplib.SMTP(acc_host, acc_port, timeout=12)
+                try:
+                    server.ehlo()
+                    server.starttls(context=ctx)
+                    server.ehlo()
+                    server.login(acc_user, acc_pass)
+                    server.sendmail(sender_addr, recipient, msg.as_string())
+                finally:
+                    try:
+                        server.quit()
+                    except Exception:
+                        pass
+
+                logger.info(f"[GMAIL_SMTP_SUCCESS] Email accepted for delivery to {recipient} via {acc_host}:{acc_port}")
+                record_email_delivery_diagnostic(
+                    recipient=recipient,
+                    smtp_server=f"{acc_host}:{acc_port}",
+                    smtp_response="250 2.0.0 OK Message accepted for delivery",
+                    delivery_status=STATUS_SMTP_ACCEPTED,
+                    error_code=None,
+                    is_permanent=False
+                )
+                _log_to_db(generated_msg_id, recipient, subject, "SENT", None, None, "SMTP", "AUTOMATED")
+                return True, generated_msg_id
+            except Exception as smtp_local_err:
+                err_str = str(smtp_local_err)
+                low_err = err_str.lower()
+                if any(tok in low_err for tok in ("5.4.5", "daily user sending limit", "quota", "timed out", "unreachable")):
+                    _SMTP_COOLDOWN_UNTIL[acc_user.lower()] = time.time() + 900
+                logger.warning(f"[GMAIL_SMTP_LOCAL_FAILED] Account {mask_email_str(acc_user)} failed: {smtp_local_err}")
+                last_error = err_str
+        return None
 
     # Local dev path: try Direct Gmail SMTP before Brevo/Resend when not on Render
     if not is_cloud_render:
@@ -1440,19 +1611,17 @@ def send_fast_otp_email(recipient: str, otp: str, request_id: Optional[str] = No
     # 4. Direct Gmail SMTP (Port 587 TLS Fallback)
     # ================================================================
 
-    # Priority 0: Google Apps Script Gmail Relay (HTTPS Port 443 — Lifetime Free, Zero Expiration)
-    if _is_valid_apps_script_url(apps_script_url):
+    # Priority 0: Google Apps Script Gmail Relay Pool (HTTPS Port 443 — Lifetime Free, Multi-Account Rotation)
+    if get_all_apps_script_endpoints(include_cooldown=True):
         try:
             t_gas_start = time.time()
             inline_imgs = {"otp_animation.gif": ("otp_animation.gif", gif_bytes)} if gif_bytes else None
-            ok, msg_id_or_err = send_email_via_apps_script(
-                web_app_url=apps_script_url,
+            ok, msg_id_or_err = send_via_apps_script_pool(
                 recipient=clean_rec,
                 subject=subject,
                 html_body=html_body,
                 attachments=None,
                 text_body=text_body,
-                secret=apps_script_secret,
                 reply_to=from_email,
                 inline_images=inline_imgs,
                 max_retries=1,
@@ -1471,9 +1640,9 @@ def send_fast_otp_email(recipient: str, otp: str, request_id: Optional[str] = No
                     is_permanent=False
                 )
                 return True, STATUS_SMTP_ACCEPTED, msg_id_or_err
-            logger.warning(f"[{now_iso}] [OTP] Apps Script error: {msg_id_or_err}")
+            logger.warning(f"[{now_iso}] [OTP] Apps Script pool error: {msg_id_or_err}")
         except Exception as exc:
-            logger.warning(f"[{now_iso}] [OTP] Apps Script exception: {exc}")
+            logger.warning(f"[{now_iso}] [OTP] Apps Script pool exception: {exc}")
 
     # Priority 1: Brevo HTTPS API (Port 443 — Instant ~800ms delivery)
     if brevo_keys:
@@ -2022,7 +2191,6 @@ def _process_email_queue_worker():
             excel_part['Content-Disposition'] = 'attachment; filename="Nandha_Weekly_Report.xlsx"'
             msg.attach(excel_part)
 
-            apps_script_url, apps_script_secret, _ = get_apps_script_config()
             resend_key = (os.environ.get("RESEND_API_KEY") or getattr(settings, "RESEND_API_KEY", "")).strip()
             brevo_keys = get_all_brevo_keys()
             report_attachments = [
@@ -2033,14 +2201,12 @@ def _process_email_queue_worker():
             delivered = False
             err_details = None
 
-            if _is_valid_apps_script_url(apps_script_url):
-                delivered, err_details = send_email_via_apps_script(
-                    web_app_url=apps_script_url,
+            if get_all_apps_script_endpoints(include_cooldown=True):
+                delivered, err_details = send_via_apps_script_pool(
                     recipient=str(log.recipient),
                     subject=str(log.subject),
                     html_body=body_html,
                     attachments=report_attachments,
-                    secret=apps_script_secret,
                     reply_to=from_email,
                 )
 
@@ -2059,22 +2225,24 @@ def _process_email_queue_worker():
                     if delivered or not _is_brevo_rotatable_error(err_details):
                         break
 
-            if not delivered and smtp_user and smtp_pass:
-                try:
-                    server = connect_and_login_smtp(smtp_host, smtp_port, smtp_user, smtp_pass, timeout=15)
+            if not delivered:
+                for acc_host, acc_port, acc_user, acc_pass in get_all_smtp_accounts(include_cooldown=False):
                     try:
-                        server.sendmail(from_email, str(log.recipient), msg.as_string())
-                    finally:
+                        server = connect_and_login_smtp(acc_host, acc_port, acc_user, acc_pass, timeout=15)
                         try:
-                            server.quit()
-                        except Exception:
-                            pass
-                    delivered = True
-                    err_details = None
-                except Exception as exc:
-                    err_details = str(exc)
-                    if "timed out" in err_details.lower():
-                        err_details += " | Render Free Tier blocks outbound SMTP ports 587/465. Set APPS_SCRIPT_EMAIL_URL, RESEND_API_KEY, or BREVO_API_KEY."
+                            server.sendmail(acc_user, str(log.recipient), msg.as_string())
+                        finally:
+                            try:
+                                server.quit()
+                            except Exception:
+                                pass
+                        delivered = True
+                        err_details = None
+                        break
+                    except Exception as exc:
+                        err_details = str(exc)
+                        if "timed out" in err_details.lower():
+                            err_details += " | Outbound SMTP ports 587/465 blocked. Set APPS_SCRIPT_EMAIL_URL, RESEND_API_KEY, or BREVO_API_KEY."
 
             if delivered:
                 log.status = "SENT"  # type: ignore

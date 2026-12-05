@@ -3,13 +3,26 @@ import json
 import os
 from unittest.mock import MagicMock, patch
 
+import pytest
+
 from backend.services.email_service import (
     _is_valid_apps_script_url,
+    clear_email_provider_cooldowns,
     get_active_email_provider,
+    get_all_apps_script_endpoints,
+    get_all_smtp_accounts,
     send_email,
     send_email_via_apps_script,
     send_fast_otp_email,
+    send_via_apps_script_pool,
 )
+
+
+@pytest.fixture(autouse=True)
+def _reset_email_cooldowns():
+    clear_email_provider_cooldowns()
+    yield
+    clear_email_provider_cooldowns()
 
 
 def _mock_http_response(payload: dict):
@@ -130,3 +143,51 @@ def test_send_fast_otp_email_uses_apps_script_first(monkeypatch):
     assert status_code == "SMTP_ACCEPTED"
     assert msg_id == "GAS-OTP-123"
     m_gas.assert_called_once()
+
+
+def test_multi_apps_script_pool_rotates_and_caches_quota_cooldown(monkeypatch):
+    clear_email_provider_cooldowns()
+    monkeypatch.setenv("APPS_SCRIPT_EMAIL_URL", "https://script.google.com/macros/s/AKfycb_ep1/exec")
+    monkeypatch.setenv("APPS_SCRIPT_EMAIL_URL_2", "https://script.google.com/macros/s/AKfycb_ep2/exec")
+    monkeypatch.setenv("APPS_SCRIPT_EMAIL_URLS", "https://script.google.com/macros/s/AKfycb_ep3/exec")
+
+    endpoints = get_all_apps_script_endpoints()
+    assert len(endpoints) == 3
+
+    calls = []
+
+    def fake_send(**kwargs):
+        url = kwargs["web_app_url"]
+        calls.append(url)
+        if "ep1" in url:
+            return False, "APPS_SCRIPT_SEND_ERROR: Service invoked too many times for one day: email."
+        return True, "GAS-EP2-OK"
+
+    with patch("backend.services.email_service.send_email_via_apps_script", side_effect=fake_send):
+        ok1, res1 = send_via_apps_script_pool("a@nandhaengg.org", "Weekly Report", "<p>1</p>")
+        ok2, res2 = send_via_apps_script_pool("b@nandhaengg.org", "Weekly Report", "<p>2</p>")
+
+    assert ok1 is True and res1 == "GAS-EP2-OK"
+    assert ok2 is True and res2 == "GAS-EP2-OK"
+    # Second call skipped ep1 directly due to cached quota cooldown
+    assert calls == [
+        "https://script.google.com/macros/s/AKfycb_ep1/exec",
+        "https://script.google.com/macros/s/AKfycb_ep2/exec",
+        "https://script.google.com/macros/s/AKfycb_ep2/exec",
+    ]
+    clear_email_provider_cooldowns()
+
+
+def test_get_all_smtp_accounts_supports_multi_gmail_500_per_day(monkeypatch):
+    clear_email_provider_cooldowns()
+    monkeypatch.setenv("SMTP_USERNAME", "acc1@gmail.com")
+    monkeypatch.setenv("SMTP_PASSWORD", "abcd efgh ijkl mnop")
+    monkeypatch.setenv("SMTP_USERNAME_2", "acc2@gmail.com")
+    monkeypatch.setenv("SMTP_PASSWORD_2", "qrst uvwx yzab cdef")
+
+    accounts = get_all_smtp_accounts()
+    assert len(accounts) >= 2
+    assert accounts[0][2] == "acc1@gmail.com"
+    assert accounts[0][3] == "abcdefghijklmnop"
+    assert accounts[1][2] == "acc2@gmail.com"
+    assert accounts[1][3] == "qrstuvwxyzabcdef"
