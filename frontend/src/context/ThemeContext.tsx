@@ -325,10 +325,10 @@ function resolveOrigin(
   fallback: { x: number; y: number } | null
 ): { x: number; y: number } {
   if (origin) {
-    if ('clientX' in origin && typeof origin.clientX === 'number') {
+    if ('clientX' in origin && typeof origin.clientX === 'number' && (origin.clientX > 0 || origin.clientY > 0)) {
       return { x: origin.clientX, y: origin.clientY };
     }
-    if ('x' in origin && typeof origin.x === 'number') {
+    if ('x' in origin && typeof origin.x === 'number' && (origin.x > 0 || origin.y > 0)) {
       return { x: origin.x, y: origin.y };
     }
   }
@@ -582,13 +582,12 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     rippleHex?: string
   ) => {
     if (typeof window === 'undefined' || !rippleHex) return;
-    if (window.innerWidth < 1024) return;
     const prefersReducedMotion =
       window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (prefersReducedMotion) return;
 
     const now = Date.now();
-    if (now - lastWaveTsRef.current < 240) return;
+    if (now - lastWaveTsRef.current < 220) return;
     lastWaveTsRef.current = now;
 
     const { r, g, b } = hexToRgb(rippleHex);
@@ -614,12 +613,12 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
     const anim = wave.animate(
       [
-        { transform: 'translate(-50%, -50%) scale(0.04)', opacity: 0.95 },
-        { transform: 'translate(-50%, -50%) scale(0.75)', opacity: 0.55, offset: 0.65 },
+        { transform: 'translate(-50%, -50%) scale(0.04)', opacity: 0.9 },
+        { transform: 'translate(-50%, -50%) scale(0.75)', opacity: 0.5, offset: 0.65 },
         { transform: 'translate(-50%, -50%) scale(1.06)', opacity: 0 },
       ],
       {
-        duration: 420,
+        duration: 440,
         easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
         fill: 'forwards',
       }
@@ -629,7 +628,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       if (wave.parentNode) wave.parentNode.removeChild(wave);
     };
     anim.onfinish = cleanup;
-    window.setTimeout(cleanup, 500);
+    window.setTimeout(cleanup, 520);
   };
 
   const runRadialThemeTransition = (
@@ -647,9 +646,8 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
     const prefersReducedMotion =
       window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const isMobileViewport = window.innerWidth < 1024;
 
-    if (skipTransition || !origin || prefersReducedMotion || isMobileViewport || !useViewTransition || inFlightViewTransitionRef.current) {
+    if (skipTransition || prefersReducedMotion || !useViewTransition || inFlightViewTransitionRef.current) {
       withInstantPaint(() => {
         applyDomFn();
         commitStateFn();
@@ -679,6 +677,10 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     const root = window.document.documentElement;
     root.classList.add('theme-switching');
     inFlightViewTransitionRef.current = true;
+    const safetyTimer = window.setTimeout(() => {
+      inFlightViewTransitionRef.current = false;
+      root.classList.remove('theme-switching');
+    }, 700);
 
     try {
       const transition = startVT.call(document, () => {
@@ -698,7 +700,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
               ],
             },
             {
-              duration: 380,
+              duration: 420,
               easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
               pseudoElement: '::view-transition-new(root)',
             }
@@ -709,10 +711,12 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       transition.finished
         .catch(() => {})
         .finally(() => {
+          window.clearTimeout(safetyTimer);
           inFlightViewTransitionRef.current = false;
           root.classList.remove('theme-switching');
         });
     } catch (_) {
+      window.clearTimeout(safetyTimer);
       inFlightViewTransitionRef.current = false;
       withInstantPaint(() => {
         applyDomFn();
@@ -812,6 +816,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const toggleTheme = (origin?: ThemeTransitionOrigin) => {
     const next: Theme = theme === 'dark' ? 'light' : 'dark';
+    const rippleHex = next === 'dark' ? '#6366f1' : '#f59e0b';
     try {
       localStorage.setItem('theme', next);
       localStorage.setItem('nec_theme_mode', next);
@@ -825,7 +830,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         setTheme(next);
       },
       origin,
-      undefined,
+      rippleHex,
       false,
       true
     );
@@ -844,6 +849,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       applyThemeToDOM(newTheme);
       return;
     }
+    const rippleHex = newTheme === 'dark' ? '#6366f1' : '#f59e0b';
     runRadialThemeTransition(
       () => applyThemeToDOM(newTheme),
       () => {
@@ -851,7 +857,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         setTheme(newTheme);
       },
       origin,
-      undefined,
+      skipTransition ? undefined : rippleHex,
       skipTransition,
       true
     );
@@ -872,6 +878,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       applyThemeToDOM(sysTheme);
       return;
     }
+    const rippleHex = sysTheme === 'dark' ? '#6366f1' : '#f59e0b';
     runRadialThemeTransition(
       () => applyThemeToDOM(sysTheme),
       () => {
@@ -879,7 +886,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         setTheme(sysTheme);
       },
       origin,
-      undefined,
+      skipTransition ? undefined : rippleHex,
       skipTransition,
       true
     );
@@ -911,7 +918,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       origin,
       skipTransition ? undefined : rippleHex,
       skipTransition,
-      false
+      !skipTransition
     );
   };
 

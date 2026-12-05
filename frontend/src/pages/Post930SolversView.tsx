@@ -162,9 +162,8 @@ export const Post930SolversView: React.FC<Post930SolversViewProps> = ({ onSelect
   return (
     <div className="space-y-8 py-2 animate-fade-in pb-36 sm:pb-24">
 
-      {/* Header Banner - Sleek Dark Indigo & Brand Gradient */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-brand-950 via-indigo-950 to-navy-950 text-white p-5 sm:p-8 shadow-2xl border border-brand-500/30">
-        <div className="absolute top-0 right-0 w-96 h-96 bg-brand-500/10 rounded-full blur-3xl pointer-events-none" />
+      {/* Header Banner */}
+      <div className="relative overflow-hidden rounded-3xl bg-[#111622] text-white p-5 sm:p-8 shadow-sm border border-white/[0.08]">
 
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5">
           <div className="space-y-2 max-w-2xl">

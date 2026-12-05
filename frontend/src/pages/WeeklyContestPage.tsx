@@ -354,6 +354,62 @@ const ContestCountdown = memo(({ initialSec }: { initialSec: number }) => {
 });
 
 // Memoized Contest Matrix Row (only re-renders when THIS student's data changes) 
+type MatrixBenchmarkFilter = 'ALL' | 'taken' | 'q4' | 'q3' | 'q2' | 'q1' | 'q0' | 'below_20k' | 'below_5k';
+
+const BENCHMARK_FILTER_LABELS: Record<Exclude<MatrixBenchmarkFilter, 'ALL'>, string> = {
+  taken: 'Taken Count (Attended)',
+  q4: '4/4 Solved',
+  q3: '3/4 Solved',
+  q2: '2/4 Solved',
+  q1: '1/4 Solved',
+  q0: '0/4 — No Solve',
+  below_20k: 'Global Rank < 20,000',
+  below_5k: 'Contest Rank < 5,000',
+};
+
+const parsePositiveRankNumber = (raw: any): number | null => {
+  if (raw === undefined || raw === null || raw === '—' || raw === 'Unrated' || raw === '-') return null;
+  const num = typeof raw === 'number' ? raw : Number(String(raw).replace(/[^0-9]/g, ''));
+  return Number.isFinite(num) && num > 0 ? num : null;
+};
+
+const matchesClientBenchmark = (r: any, benchmark: MatrixBenchmarkFilter): boolean => {
+  if (benchmark === 'ALL') return true;
+  const st = (r.participation_status || r.status || '').toString().toUpperCase();
+  const isParticipant = ['PUBLIC', 'PUBLIC_ATTENDED', 'ATTENDED', 'VIRTUAL', 'VIRTUAL_ATTENDED'].includes(st);
+
+  if (benchmark === 'below_20k') {
+    const gr = parsePositiveRankNumber(r.global_rank ?? r.contest_global_rank ?? r.profile_rank ?? r.site_rank ?? r.stats?.global_rank ?? r.stats?.contest_global_ranking);
+    return gr !== null && gr < 20000;
+  }
+  if (!isParticipant) return false;
+  if (benchmark === 'taken') return true;
+  if (benchmark === 'below_5k') {
+    const cr = parsePositiveRankNumber(r.contest_rank ?? r.rank ?? r.last_contest_rank ?? r.stats?.contest_rank);
+    return cr !== null && cr < 5000;
+  }
+
+  let solved = 0;
+  if (r.total_solved !== undefined && r.total_solved !== null && r.total_solved !== '—') {
+    solved = Number(r.total_solved) || 0;
+  } else if (r.total_contest_solved !== undefined && r.total_contest_solved !== null && r.total_contest_solved !== '—') {
+    solved = Number(r.total_contest_solved) || 0;
+  } else {
+    const q1 = (r.q1 === 1 || r.q1 === '1') ? 1 : 0;
+    const q2 = (r.q2 === 1 || r.q2 === '1') ? 1 : 0;
+    const q3 = (r.q3 === 1 || r.q3 === '1') ? 1 : 0;
+    const q4 = (r.q4 === 1 || r.q4 === '1') ? 1 : 0;
+    solved = q1 + q2 + q3 + q4;
+  }
+
+  if (benchmark === 'q4') return solved >= 4;
+  if (benchmark === 'q3') return solved === 3;
+  if (benchmark === 'q2') return solved === 2;
+  if (benchmark === 'q1') return solved === 1;
+  if (benchmark === 'q0') return solved === 0;
+  return true;
+};
+
 interface RowProps {
   r: any;
   actualIdx: number;
@@ -513,35 +569,36 @@ const MobileContestMatrixCard = memo(({ r, actualIdx, isSelected, onEdit, onDele
   const isNotVerified = r.participation_status === 'NOT_VERIFIED' || r.status === 'NOT_VERIFIED' || r.participation_status === 'PENDING';
   const isNotVerifiedFinal = r.participation_status === 'NOT_VERIFIED_FINAL' || r.status === 'NOT_VERIFIED_FINAL';
 
-  const statusBadge = isPublicAttended
-    ? { cls: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30', dot: 'bg-emerald-500', label: 'PUBLIC' }
+  const statusMeta = isPublicAttended
+    ? { dot: 'bg-emerald-500', text: 'text-emerald-700 dark:text-emerald-400', bg: 'bg-emerald-500/8 dark:bg-emerald-500/10', label: 'Public' }
     : isVirtualAttended
-      ? { cls: 'bg-purple-500/10 text-purple-700 dark:text-purple-300 border-purple-500/30', dot: 'bg-purple-500', label: 'VIRTUAL' }
+      ? { dot: 'bg-violet-500', text: 'text-violet-700 dark:text-violet-400', bg: 'bg-violet-500/8 dark:bg-violet-500/10', label: 'Virtual' }
       : isNotAttended
-        ? { cls: 'bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/30', dot: 'bg-rose-500', label: 'NOT ATTENDED' }
+        ? { dot: 'bg-rose-500', text: 'text-rose-700 dark:text-rose-400', bg: 'bg-rose-500/8 dark:bg-rose-500/10', label: 'Not Attended' }
         : isNotVerifiedFinal
-          ? { cls: 'bg-slate-500/10 text-slate-700 dark:text-slate-300 border-slate-500/30', dot: 'bg-slate-400', label: 'UNVERIFIED' }
+          ? { dot: 'bg-slate-400', text: 'text-slate-600 dark:text-slate-400', bg: 'bg-slate-500/8', label: 'Unverified' }
           : isNotVerified
-            ? { cls: 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border-indigo-500/30', dot: 'bg-indigo-500', label: 'PENDING' }
+            ? { dot: 'bg-indigo-500', text: 'text-indigo-700 dark:text-indigo-400', bg: 'bg-indigo-500/8', label: 'Pending' }
             : isError
-              ? { cls: 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30', dot: 'bg-amber-500', label: 'DATA ERROR' }
-              : { cls: 'bg-slate-500/10 text-slate-600 dark:text-slate-400 border-slate-500/20', dot: 'bg-slate-400', label: 'PENDING' };
+              ? { dot: 'bg-amber-500', text: 'text-amber-700 dark:text-amber-400', bg: 'bg-amber-500/8 dark:bg-amber-500/10', label: 'Data Error' }
+              : { dot: 'bg-slate-400', text: 'text-slate-600 dark:text-slate-400', bg: 'bg-slate-500/8', label: 'Pending' };
+
+  const deptText = typeof r.dept === 'object' ? (r.dept?.code || r.dept?.name || '—') : (r.dept || '—');
+  const rawYearText = typeof r.year === 'object' ? (r.year?.year || r.year?.name || '—') : (r.year || '—');
+  const yearDisplay = String(rawYearText).replace(/\byear\b/i, '').trim() || '—';
 
   const renderMobileQ = (label: string, val: any) => {
     const isSolved = (val === 1 || val === '1');
     const isUnsolved = isAttended && !isSolved && (val === 0 || val === '0');
     return (
-      <div className={`flex flex-col items-center justify-center py-1 px-1.5 rounded-lg border text-[11px] font-mono font-black ${isSolved
-        ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-700 dark:text-emerald-300'
+      <div className={`flex flex-col items-center justify-center py-1 px-1.5 rounded-md text-[10px] font-mono tabular-nums ${isSolved
+        ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 font-semibold'
         : isUnsolved
-          ? 'bg-rose-500/10 border-rose-500/20 text-rose-600 dark:text-rose-400'
-          : 'bg-slate-100 dark:bg-navy-900 border-slate-300 dark:border-navy-700 text-slate-700 dark:text-slate-300'
+          ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400 font-medium'
+          : 'text-slate-400 dark:text-slate-500 font-medium'
         }`}>
-        <span className={`text-[8px] font-sans font-bold uppercase ${isSolved ? 'text-emerald-600 dark:text-emerald-400' :
-          isUnsolved ? 'text-rose-600 dark:text-rose-400' :
-            'text-slate-600 dark:text-slate-400 font-bold'
-          }`}>{label}</span>
-        <span className="font-black text-xs">{isSolved ? '1' : isUnsolved ? '0' : '—'}</span>
+        <span className="text-[8.5px] font-sans uppercase tracking-wide opacity-75">{label}</span>
+        <span className="text-[11px] leading-tight mt-0.5">{isSolved ? '1' : isUnsolved ? '0' : '—'}</span>
       </div>
     );
   };
@@ -553,12 +610,14 @@ const MobileContestMatrixCard = memo(({ r, actualIdx, isSelected, onEdit, onDele
         triggerHaptic('light');
         onSelect(r);
       }}
-      className={`p-3.5 rounded-2xl border transition-all duration-150 cursor-pointer w-full bg-white dark:bg-navy-900 shadow-sm hover:shadow-md space-y-2.5 active:scale-[0.98] touch-manipulation ${isSelected ? 'bg-brand-50/70 dark:bg-brand-950/40 border-brand-300 dark:border-brand-700 ring-1 ring-brand-500/30' : 'border-slate-200/90 dark:border-navy-800'
+      className={`px-3.5 py-3 rounded-xl border transition-colors duration-150 cursor-pointer w-full bg-white dark:bg-[#12141A] touch-manipulation ${isSelected
+        ? 'bg-brand-50/50 dark:bg-brand-950/25 border-brand-400/60 dark:border-brand-500/50 ring-1 ring-brand-500/20'
+        : 'border-slate-200/90 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.15]'
         }`}
     >
-      {/* Top Header: Select Pill + S.No + RegNo + Status Badge */}
+      {/* Row 1: Compact Checkbox + Index + RegNo | Clean Status */}
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 min-w-0">
+        <div className="flex items-center gap-2.5 min-w-0">
           <button
             type="button"
             onClick={(e) => {
@@ -567,122 +626,116 @@ const MobileContestMatrixCard = memo(({ r, actualIdx, isSelected, onEdit, onDele
               triggerHaptic('selection');
               onCheckbox(r.reg_no, !isSelected);
             }}
-            className={`min-w-[42px] min-h-[42px] rounded-xl flex items-center justify-center transition-all touch-manipulation active:scale-90 border cursor-pointer ${isSelected
-              ? 'bg-brand-600 border-brand-600 text-white shadow-sm'
-              : 'bg-slate-100 dark:bg-navy-800 border-slate-300 dark:border-navy-700 text-transparent hover:border-brand-500'
-              }`}
+            className="p-2 -m-2 flex items-center justify-center touch-manipulation cursor-pointer shrink-0"
             title={isSelected ? 'Deselect student' : 'Select student'}
+            aria-label={isSelected ? `Deselect ${r.name}` : `Select ${r.name}`}
           >
-            <Check className={`w-4 h-4 stroke-[3] ${isSelected ? 'opacity-100' : 'opacity-0'}`} />
+            <span className={`w-4 h-4 rounded flex items-center justify-center border transition-colors ${isSelected
+              ? 'bg-brand-600 border-brand-600 text-white'
+              : 'bg-transparent border-slate-300 dark:border-white/20 text-transparent hover:border-slate-400 dark:hover:border-white/40'
+              }`}>
+              <Check className={`w-3 h-3 stroke-[3] ${isSelected ? 'opacity-100' : 'opacity-0'}`} />
+            </span>
           </button>
-          <span className="text-[11px] font-mono font-bold text-slate-400 shrink-0">#{actualIdx + 1}</span>
-          <span className="font-mono font-bold text-xs text-slate-800 dark:text-slate-200 truncate">{r.reg_no}</span>
-        </div>
-
-        <div className="flex items-center gap-1.5 shrink-0">
-          <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 text-[10px] font-extrabold rounded-full border ${statusBadge.cls}`}>
-            <span className={`w-1.5 h-1.5 rounded-full ${statusBadge.dot}`} />
-            {statusBadge.label}
+          <span className="text-[11px] font-mono text-slate-400 dark:text-slate-500 tabular-nums shrink-0">
+            #{actualIdx + 1}
+          </span>
+          <span className="font-mono text-xs font-semibold text-slate-700 dark:text-slate-300 truncate tracking-tight">
+            {r.reg_no}
           </span>
         </div>
+
+        <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10.5px] font-semibold shrink-0 ${statusMeta.bg} ${statusMeta.text}`}>
+          <span className={`w-1.5 h-1.5 rounded-full ${statusMeta.dot}`} />
+          <span>{statusMeta.label}</span>
+        </span>
       </div>
 
-      {/* Middle Row: Student Name + Dept & Year Badges */}
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex flex-col min-w-0 flex-1">
-          <span className="font-black text-sm text-slate-900 dark:text-white truncate uppercase">
-            {(r.name || '').toUpperCase()}
-          </span>
+      {/* Row 2: Name & Handle | Dept · Year */}
+      <div className="flex items-start justify-between gap-2 mt-2">
+        <div className="min-w-0 flex-1">
+          <div className="font-semibold text-[13.5px] text-slate-900 dark:text-slate-100 truncate leading-snug">
+            {r.name || '—'}
+          </div>
           {r.username && (
-            <span className="text-[11px] font-mono font-semibold text-brand-600 dark:text-brand-400 truncate">
+            <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400 truncate mt-0.5">
               @{r.username}
-            </span>
+            </div>
           )}
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
-          <span className="px-2 py-0.5 rounded-md text-[10px] font-mono font-black uppercase bg-slate-100 dark:bg-navy-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-navy-700">
-            {typeof r.dept === 'object' ? (r.dept?.code || r.dept?.name || '—') : (r.dept || '—')}
-          </span>
-          <span className="px-1.5 py-0.5 rounded-md text-[10px] font-mono font-bold bg-slate-100 dark:bg-navy-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-navy-700">
-            Yr {typeof r.year === 'object' ? (r.year?.year || r.year?.name || '—') : (r.year || '—')}
-          </span>
+        <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400 shrink-0 pt-0.5">
+          <span className="font-medium text-slate-700 dark:text-slate-300">{deptText}</span>
+          <span className="mx-1 opacity-40">·</span>
+          <span>{yearDisplay} Yr</span>
         </div>
       </div>
 
-      {/* Bottom Row: Q1-Q4 Grid + Total Solved + Action Buttons */}
-      <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-navy-800/80 gap-2">
-        {/* Q1-Q4 mini score boxes */}
-        <div className="grid grid-cols-4 gap-1 flex-1 max-w-[160px]">
-          {renderMobileQ('Q1', r.q1)}
-          {renderMobileQ('Q2', r.q2)}
-          {renderMobileQ('Q3', r.q3)}
-          {renderMobileQ('Q4', r.q4)}
+      {/* Row 3: Compact Q1–Q4 Strip + Solved Total + Subtle Action Icons */}
+      <div className="flex items-center justify-between pt-2.5 mt-2.5 border-t border-slate-100 dark:border-white/[0.06] gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="grid grid-cols-4 gap-0.5 p-0.5 rounded-lg bg-slate-50 dark:bg-white/[0.03] border border-slate-200/70 dark:border-white/[0.06] w-[132px] shrink-0">
+            {renderMobileQ('Q1', r.q1)}
+            {renderMobileQ('Q2', r.q2)}
+            {renderMobileQ('Q3', r.q3)}
+            {renderMobileQ('Q4', r.q4)}
+          </div>
+
+          <span className={`font-mono text-xs font-semibold tabular-nums shrink-0 ${isVirtualAttended
+            ? 'text-violet-600 dark:text-violet-400'
+            : isPublicAttended
+              ? 'text-emerald-600 dark:text-emerald-400'
+              : 'text-slate-500 dark:text-slate-400'
+            }`}>
+            {isError ? '—/4' : `${r.total_solved ?? 0}/4`}
+            {isVirtualAttended && <span className="ml-0.5 text-[10px] opacity-75">V</span>}
+          </span>
         </div>
 
-        {/* Total Solved Badge */}
-        <div className="flex items-center shrink-0">
-          {isVirtualAttended ? (
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-purple-500/15 text-purple-700 dark:text-purple-300 font-mono font-black text-xs border border-purple-500/30 shadow-2xs">
-              {r.total_solved ?? 0}/4 <span className="text-[9px] opacity-70">(V)</span>
-            </span>
-          ) : isPublicAttended ? (
-            <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-brand-500/15 text-brand-600 dark:text-brand-400 font-mono font-black text-xs border border-brand-500/30 shadow-2xs">
-              {r.total_solved ?? '0'}/4
-            </span>
-          ) : isError ? (
-            <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-navy-800 text-slate-600 dark:text-slate-300 font-mono font-black text-xs border border-slate-300 dark:border-navy-700 shadow-2xs">
-              —/4
-            </span>
-          ) : (
-            <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-navy-800 text-slate-700 dark:text-slate-200 font-mono font-black text-xs border border-slate-300 dark:border-navy-700 shadow-2xs">
-              0/4
-            </span>
-          )}
-        </div>
-
-        {/* Action Buttons with 42px touch targets */}
-        <div className="flex items-center gap-1.5 shrink-0" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
           <button
+            type="button"
             onClick={(e) => {
               e.preventDefault();
               e.stopPropagation();
               triggerHaptic('light');
               onEdit(r);
             }}
-            className="w-10 h-10 min-w-[42px] min-h-[42px] rounded-xl bg-indigo-50 hover:bg-indigo-600 hover:text-white dark:bg-indigo-950/60 dark:hover:bg-indigo-600 text-indigo-600 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800/80 flex items-center justify-center transition-all duration-150 active:scale-90 shadow-2xs cursor-pointer touch-manipulation"
+            className="!min-h-0 w-8 h-8 rounded-lg text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.07] flex items-center justify-center transition-colors active:scale-95 cursor-pointer touch-manipulation"
             title={`Edit ${r.name}`}
             aria-label={`Edit ${r.name}`}
           >
-            <Edit3 className="w-4 h-4 stroke-[2.2]" />
+            <Edit3 className="w-3.5 h-3.5" />
           </button>
           {onQuickSync && (
             <button
+              type="button"
               onClick={(e) => {
                 e.preventDefault();
                 e.stopPropagation();
                 triggerHaptic('medium');
                 onQuickSync(r.reg_no);
               }}
-              className="w-10 h-10 min-w-[42px] min-h-[42px] rounded-xl bg-emerald-50 hover:bg-emerald-600 hover:text-white dark:bg-emerald-950/60 dark:hover:bg-emerald-600 text-emerald-600 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/80 flex items-center justify-center transition-all duration-150 active:scale-90 shadow-2xs cursor-pointer touch-manipulation"
+              className="!min-h-0 w-8 h-8 rounded-lg text-slate-500 hover:text-emerald-600 dark:text-slate-400 dark:hover:text-emerald-400 hover:bg-emerald-500/10 flex items-center justify-center transition-colors active:scale-95 cursor-pointer touch-manipulation"
               title={`Sync ${r.name}`}
               aria-label={`Sync ${r.name}`}
             >
-              <RefreshCw className="w-4 h-4 stroke-[2.2]" />
+              <RefreshCw className="w-3.5 h-3.5" />
             </button>
           )}
           <button
+            type="button"
             onClick={(e) => {
               e.preventDefault();
               e.stopPropagation();
               triggerHaptic('warning');
               onDelete(r);
             }}
-            className="w-10 h-10 min-w-[42px] min-h-[42px] rounded-xl bg-rose-50 hover:bg-rose-600 hover:text-white dark:bg-rose-950/60 dark:hover:bg-rose-600 text-rose-600 dark:text-rose-300 border border-rose-200/80 dark:border-rose-800/80 flex items-center justify-center transition-all duration-150 active:scale-90 shadow-2xs cursor-pointer touch-manipulation"
+            className="!min-h-0 w-8 h-8 rounded-lg text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 hover:bg-rose-500/10 flex items-center justify-center transition-colors active:scale-95 cursor-pointer touch-manipulation"
             title={`Deactivate ${r.name}`}
             aria-label={`Deactivate ${r.name}`}
           >
-            <Trash2 className="w-4 h-4 stroke-[2.2]" />
+            <Trash2 className="w-3.5 h-3.5" />
           </button>
         </div>
       </div>
@@ -774,6 +827,8 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
     }
   }, [isUserStaff, isUserHod, isUserGlobal, userDeptCode, initialDeptFilter, selectedDeptFilter, user?.authorized_department_codes]);
   const [selectedAttendanceFilter, setSelectedAttendanceFilter] = useState<string>('ALL');
+  const [selectedBenchmarkFilter, setSelectedBenchmarkFilter] = useState<MatrixBenchmarkFilter>('ALL');
+  const [hasLoadedMatrix, setHasLoadedMatrix] = useState<boolean>(false);
   const [showMobileStats, setShowMobileStats] = useState<boolean>(() => {
     try {
       return localStorage.getItem('wc_show_mobile_stats') !== 'false';
@@ -848,7 +903,16 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  const handleOpenDetailedRoster = () => {
+  const handleOpenDetailedRoster = (benchmark?: MatrixBenchmarkFilter) => {
+    if (benchmark && benchmark !== 'ALL') {
+      if (selectedBenchmarkFilter === benchmark && showDetailedView) {
+        setSelectedBenchmarkFilter('ALL');
+        setCurrentPage(1);
+        return;
+      }
+      setSelectedBenchmarkFilter(benchmark);
+      setCurrentPage(1);
+    }
     setShowDetailedView(true);
     setSubTab('matrix');
     setTimeout(() => {
@@ -970,7 +1034,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
   useEffect(() => {
     setCurrentPage(1);
     setPreviewPage(1);
-  }, [selectedDeptFilter, selectedYearFilter, selectedAttendanceFilter, debouncedSearchTerm]);
+  }, [selectedDeptFilter, selectedYearFilter, selectedAttendanceFilter, selectedBenchmarkFilter, debouncedSearchTerm]);
 
   // Helper: Detect active Sunday 08:00 AM - 09:30 AM IST contest window
   const isSundayLiveWindowActive = useCallback((): boolean => {
@@ -1312,10 +1376,10 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
 
   useEffect(() => {
     if (selectedSessionId) {
-      fetchSessionDetails(selectedSessionId, selectedDeptFilter, selectedYearFilter, selectedAttendanceFilter);
+      fetchSessionDetails(selectedSessionId, selectedDeptFilter, selectedYearFilter, selectedAttendanceFilter, false, selectedBenchmarkFilter);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedSessionId, selectedDeptFilter, selectedYearFilter, selectedAttendanceFilter, debouncedSearchTerm, currentPage, pageSize]);
+  }, [selectedSessionId, selectedDeptFilter, selectedYearFilter, selectedAttendanceFilter, selectedBenchmarkFilter, debouncedSearchTerm, currentPage, pageSize]);
 
   // Pull-to-refresh listener: clear contest caches and refetch live session telemetry & student matrix
   useEffect(() => {
@@ -1323,12 +1387,12 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
       clearContestCache();
       fetchInitialContestData();
       if (selectedSessionId) {
-        fetchSessionDetails(selectedSessionId, selectedDeptFilter, selectedYearFilter, selectedAttendanceFilter, false);
+        fetchSessionDetails(selectedSessionId, selectedDeptFilter, selectedYearFilter, selectedAttendanceFilter, false, selectedBenchmarkFilter);
       }
     };
     window.addEventListener('pull_to_refresh', handlePull);
     return () => window.removeEventListener('pull_to_refresh', handlePull);
-  }, [selectedSessionId, selectedDeptFilter, selectedYearFilter, selectedAttendanceFilter]);
+  }, [selectedSessionId, selectedDeptFilter, selectedYearFilter, selectedAttendanceFilter, selectedBenchmarkFilter]);
 
   // Auto-switch tab to live matrix view when contest is LIVE
   const isSessionLiveNow = currentSession?.status === 'LIVE';
@@ -1420,7 +1484,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
     // Check SWR Cache for sub-300ms instantaneous hydration
     const cachedSummary = getCachedContestData<any>(`contest_summary_${sessionId}`);
     const cachedQuestions = getCachedContestData<any>(`contest_questions_${sessionId}`);
-    const cachedMatrix = getCachedContestData<any>(`contest_matrix_${sessionId}_${selectedDeptFilter}_${selectedYearFilter}_${selectedAttendanceFilter}_1`);
+    const cachedMatrix = getCachedContestData<any>(`contest_matrix_${sessionId}_${selectedDeptFilter}_${selectedYearFilter}_${selectedAttendanceFilter}_ALL_1`);
 
     if (cachedSummary) {
       setFastSummary(cachedSummary);
@@ -1435,6 +1499,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
 
     if (cachedMatrix) {
       setMatrixRows(cachedMatrix.items || []);
+      setHasLoadedMatrix(true);
       if (cachedMatrix.items && cachedMatrix.items.length >= 10) {
         setAllSessionRows(cachedMatrix.items);
       }
@@ -1442,17 +1507,20 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
       setSessionMetrics(cachedMatrix.metrics || null);
       setDepartmentStats(cachedMatrix.departmentStats || null);
       setYearStats(cachedMatrix.yearStats || null);
+    } else {
+      setHasLoadedMatrix(false);
     }
 
     selectedSessionIdRef.current = sessionId;
     setSelectedSessionId(sessionId);
     setSelectedAttendanceFilter('ALL');
+    setSelectedBenchmarkFilter('ALL');
   };
 
   const abortControllerRef = React.useRef<AbortController | null>(null);
 
 
-  const fetchSessionDetails = async (sessionId: number, dept: string = 'ALL', year: string = 'ALL', attendance: string = 'ALL', silent: boolean = false) => {
+  const fetchSessionDetails = async (sessionId: number, dept: string = 'ALL', year: string = 'ALL', attendance: string = 'ALL', _silent: boolean = false, benchmark: MatrixBenchmarkFilter = selectedBenchmarkFilter) => {
     if (abortControllerRef.current) {
       abortControllerRef.current.abort();
     }
@@ -1472,7 +1540,8 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
     try {
       const searchParam = debouncedSearchTerm ? `&search=${encodeURIComponent(debouncedSearchTerm)}` : '';
       const sortParam = sortConfig ? `&sort_by=${sortConfig.key}` : '';
-      const matrixUrl = `/contests/sessions/${requestedSessionId}/matrix?dept=${dept}&year=${year}&attendance=${attendance}&paginated=true&page=${currentPage}&limit=${pageSize}${searchParam}${sortParam}`;
+      const benchmarkParam = benchmark && benchmark !== 'ALL' ? `&benchmark=${encodeURIComponent(benchmark)}` : '';
+      const matrixUrl = `/contests/sessions/${requestedSessionId}/matrix?dept=${dept}&year=${year}&attendance=${attendance}&paginated=true&page=${currentPage}&limit=${pageSize}${searchParam}${sortParam}${benchmarkParam}`;
 
       // TIER 1: Priority 1 Fast Summary (< 300ms target)
       const summaryPromise = fetchWithCacheDedupe(
@@ -1512,10 +1581,11 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
         if (reqId === latestReqIdRef.current && isCurrentSessionMatch()) {
           const fetchedItems = matRes.data?.items || [];
           setMatrixRows(fetchedItems);
+          setHasLoadedMatrix(true);
           if (fetchedItems.length >= 10 || dept === 'ALL') {
-            setAllSessionRows(prev => (prev.length > fetchedItems.length && attendance !== 'ALL') ? prev : fetchedItems);
+            setAllSessionRows(prev => (prev.length > fetchedItems.length && (attendance !== 'ALL' || benchmark !== 'ALL')) ? prev : fetchedItems);
           }
-          setTotalRows(matRes.data?.total || fetchedItems.length || 0);
+          setTotalRows(matRes.data?.total ?? fetchedItems.length ?? 0);
           setSessionMetrics(matRes.data?.metrics || null);
           setDepartmentStats(matRes.data?.departmentStats || null);
           setYearStats(matRes.data?.yearStats || null);
@@ -1542,7 +1612,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
 
           // Cache first page for instant re-opening
           if (currentPage === 1 && !debouncedSearchTerm) {
-            setCachedContestData(`contest_matrix_${requestedSessionId}_${dept}_${year}_${attendance}_1`, matRes.data);
+            setCachedContestData(`contest_matrix_${requestedSessionId}_${dept}_${year}_${attendance}_${benchmark}_1`, matRes.data);
           }
         }
         return matRes.data;
@@ -2230,26 +2300,45 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
 
     const isVirtualAvailable = sessionMetrics?.virtualDataStatus === 'AVAILABLE' || virtualRows > 0;
 
-    let q4Solved = (isScopeActive && hasMatrixRows)
-      ? (calcQ4 + calcVirt4)
-      : (sessionMetrics?.q4Count ?? sessionMetrics?.['4 Q Solved'] ?? fastSummary?.solvedDistribution?.q4 ?? fastSummary?.q4Count ?? (calcQ4 + calcVirt4));
+    // Use full server-computed scope metrics whenever available (unless client-only college filter is applied)
+    const isClientCollegeScoped = canFilterCollege && selectedCollegeFilter !== 'ALL';
 
-    let q3Solved = (isScopeActive && hasMatrixRows)
-      ? (calcQ3 + calcVirt3)
-      : (sessionMetrics?.q3Count ?? sessionMetrics?.['3 Q Solved'] ?? fastSummary?.solvedDistribution?.q3 ?? fastSummary?.q3Count ?? (calcQ3 + calcVirt3));
+    let q4Solved = (!isClientCollegeScoped && sessionMetrics?.q4Count !== undefined)
+      ? sessionMetrics.q4Count
+      : ((isScopeActive && hasMatrixRows)
+        ? (calcQ4 + calcVirt4)
+        : (sessionMetrics?.q4Count ?? sessionMetrics?.['4 Q Solved'] ?? fastSummary?.solvedDistribution?.q4 ?? fastSummary?.q4Count ?? (calcQ4 + calcVirt4)));
 
-    let q2Solved = (isScopeActive && hasMatrixRows)
-      ? (calcQ2 + calcVirt2)
-      : (sessionMetrics?.q2Count ?? sessionMetrics?.['2 Q Solved'] ?? fastSummary?.solvedDistribution?.q2 ?? fastSummary?.q2Count ?? (calcQ2 + calcVirt2));
+    let q3Solved = (!isClientCollegeScoped && sessionMetrics?.q3Count !== undefined)
+      ? sessionMetrics.q3Count
+      : ((isScopeActive && hasMatrixRows)
+        ? (calcQ3 + calcVirt3)
+        : (sessionMetrics?.q3Count ?? sessionMetrics?.['3 Q Solved'] ?? fastSummary?.solvedDistribution?.q3 ?? fastSummary?.q3Count ?? (calcQ3 + calcVirt3)));
 
-    let q1Solved = (isScopeActive && hasMatrixRows)
-      ? (calcQ1 + calcVirt1)
-      : (sessionMetrics?.q1Count ?? sessionMetrics?.['1 Q Solved'] ?? fastSummary?.solvedDistribution?.q1 ?? fastSummary?.q1Count ?? (calcQ1 + calcVirt1));
+    let q2Solved = (!isClientCollegeScoped && sessionMetrics?.q2Count !== undefined)
+      ? sessionMetrics.q2Count
+      : ((isScopeActive && hasMatrixRows)
+        ? (calcQ2 + calcVirt2)
+        : (sessionMetrics?.q2Count ?? sessionMetrics?.['2 Q Solved'] ?? fastSummary?.solvedDistribution?.q2 ?? fastSummary?.q2Count ?? (calcQ2 + calcVirt2)));
 
-    let virtual4Solved = hasMatrixRows ? calcVirt4 : (sessionMetrics?.virtual4Solved ?? 0);
-    let virtual3Solved = hasMatrixRows ? calcVirt3 : (sessionMetrics?.virtual3Solved ?? 0);
-    let virtual2Solved = hasMatrixRows ? calcVirt2 : (sessionMetrics?.virtual2Solved ?? 0);
-    let virtual1Solved = hasMatrixRows ? calcVirt1 : (sessionMetrics?.virtual1Solved ?? 0);
+    let q1Solved = (!isClientCollegeScoped && sessionMetrics?.q1Count !== undefined)
+      ? sessionMetrics.q1Count
+      : ((isScopeActive && hasMatrixRows)
+        ? (calcQ1 + calcVirt1)
+        : (sessionMetrics?.q1Count ?? sessionMetrics?.['1 Q Solved'] ?? fastSummary?.solvedDistribution?.q1 ?? fastSummary?.q1Count ?? (calcQ1 + calcVirt1)));
+
+    let virtual4Solved = (!isClientCollegeScoped && sessionMetrics?.virtual4Solved !== undefined)
+      ? sessionMetrics.virtual4Solved
+      : (hasMatrixRows ? calcVirt4 : (sessionMetrics?.virtual4Solved ?? 0));
+    let virtual3Solved = (!isClientCollegeScoped && sessionMetrics?.virtual3Solved !== undefined)
+      ? sessionMetrics.virtual3Solved
+      : (hasMatrixRows ? calcVirt3 : (sessionMetrics?.virtual3Solved ?? 0));
+    let virtual2Solved = (!isClientCollegeScoped && sessionMetrics?.virtual2Solved !== undefined)
+      ? sessionMetrics.virtual2Solved
+      : (hasMatrixRows ? calcVirt2 : (sessionMetrics?.virtual2Solved ?? 0));
+    let virtual1Solved = (!isClientCollegeScoped && sessionMetrics?.virtual1Solved !== undefined)
+      ? sessionMetrics.virtual1Solved
+      : (hasMatrixRows ? calcVirt1 : (sessionMetrics?.virtual1Solved ?? 0));
 
     const publicPct = totalRowsVal > 0 ? Math.min(100, Math.max(0, (attendedRows / totalRowsVal) * 100)).toFixed(1) : '0.0';
     const virtualPct = totalRowsVal > 0 ? Math.min(100, Math.max(0, (virtualRows / totalRowsVal) * 100)).toFixed(1) : '0.0';
@@ -2260,13 +2349,15 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
     const topPerformers = sessionMetrics?.topPerformers ?? [];
     const q0Solved = Math.max(0, (attendedRows + virtualRows) - q4Solved - q3Solved - q2Solved - q1Solved);
 
-    const rankBelow20k = (isScopeActive && hasMatrixRows)
-      ? calcRankBelow20k
-      : (sessionMetrics?.rankBelow20000 ?? sessionMetrics?.ranking_below_20000 ?? fastSummary?.ranking_below_20000 ?? calcRankBelow20k);
+    const serverRankBelow20k = sessionMetrics?.rankBelow20000 ?? sessionMetrics?.ranking_below_20000 ?? fastSummary?.ranking_below_20000;
+    const rankBelow20k = (!isClientCollegeScoped && serverRankBelow20k !== undefined)
+      ? serverRankBelow20k
+      : ((isScopeActive && hasMatrixRows) ? calcRankBelow20k : (serverRankBelow20k ?? calcRankBelow20k));
 
-    const rankBelow5k = (isScopeActive && hasMatrixRows)
-      ? calcRankBelow5k
-      : (sessionMetrics?.rankBelow5000 ?? sessionMetrics?.contest_rank_below_5000 ?? fastSummary?.contest_rank_below_5000 ?? calcRankBelow5k);
+    const serverRankBelow5k = sessionMetrics?.rankBelow5000 ?? sessionMetrics?.contest_rank_below_5000 ?? fastSummary?.contest_rank_below_5000;
+    const rankBelow5k = (!isClientCollegeScoped && serverRankBelow5k !== undefined)
+      ? serverRankBelow5k
+      : ((isScopeActive && hasMatrixRows) ? calcRankBelow5k : (serverRankBelow5k ?? calcRankBelow5k));
 
     return {
       totalRows: totalRowsVal,
@@ -2292,7 +2383,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
       totalParticipationPct,
       topPerformers
     };
-  }, [sessionMetrics, fastSummary, matrixRows, selectedDeptFilter, selectedYearFilter, selectedAttendanceFilter, totalRows]);
+  }, [sessionMetrics, fastSummary, matrixRows, canFilterCollege, selectedCollegeFilter, selectedDeptFilter, selectedYearFilter, selectedAttendanceFilter, totalRows]);
 
   // Pre-Indexed Matrix Rows for Ultra-Fast Instant Search & Filtering
   const indexedMatrixRows = useMemo(() => {
@@ -2405,9 +2496,9 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
 
   // Memoized Debounced Filtered Rows with Instant Client-Side Fallback
   const filteredMatrixRows = useMemo(() => {
-    if (matrixRows && matrixRows.length > 0) return matrixRows;
-    return previewDataset;
-  }, [matrixRows, previewDataset]);
+    if (hasLoadedMatrix) return matrixRows;
+    return previewDataset.filter((r: any) => matchesClientBenchmark(r, selectedBenchmarkFilter));
+  }, [hasLoadedMatrix, matrixRows, previewDataset, selectedBenchmarkFilter]);
 
   // Handle Sort Click
   const handleSort = (key: string) => {
@@ -3963,15 +4054,16 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                       setSelectedDeptFilter(isUserHod ? initialDeptFilter : 'ALL');
                       setSelectedYearFilter('ALL');
                       setSelectedAttendanceFilter('ALL');
+                      setSelectedBenchmarkFilter('ALL');
                       setSearchTerm('');
                       setDebouncedSearchTerm('');
                     }}
-                    className={`w-full h-10 min-h-[40px] flex items-center justify-center space-x-2 px-4 rounded-xl text-xs font-black border transition-all cursor-pointer active:scale-95 shadow-xs ${(selectedCollegeFilter !== 'ALL' || selectedDeptFilter !== 'ALL' || selectedYearFilter !== 'ALL' || selectedAttendanceFilter !== 'ALL' || searchTerm !== '')
+                    className={`w-full h-10 min-h-[40px] flex items-center justify-center space-x-2 px-4 rounded-xl text-xs font-black border transition-all cursor-pointer active:scale-95 shadow-xs ${(selectedCollegeFilter !== 'ALL' || selectedDeptFilter !== 'ALL' || selectedYearFilter !== 'ALL' || selectedAttendanceFilter !== 'ALL' || selectedBenchmarkFilter !== 'ALL' || searchTerm !== '')
                       ? 'bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-rose-700 dark:text-rose-300 border-rose-300 dark:border-rose-700/60 ring-1 ring-rose-500/20'
                       : 'bg-slate-50 dark:bg-navy-900 hover:bg-slate-100 dark:hover:bg-navy-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-navy-700 hover:border-slate-300'
                       }`}
                   >
-                    <RotateCcw className={`w-3.5 h-3.5 ${(selectedCollegeFilter !== 'ALL' || selectedDeptFilter !== 'ALL' || selectedYearFilter !== 'ALL' || selectedAttendanceFilter !== 'ALL' || searchTerm !== '')
+                    <RotateCcw className={`w-3.5 h-3.5 ${(selectedCollegeFilter !== 'ALL' || selectedDeptFilter !== 'ALL' || selectedYearFilter !== 'ALL' || selectedAttendanceFilter !== 'ALL' || selectedBenchmarkFilter !== 'ALL' || searchTerm !== '')
                       ? 'text-rose-600 dark:text-rose-400'
                       : 'text-slate-400'
                       }`} />
@@ -5038,8 +5130,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
             )}
 
             {/* Active Cohort Institutional Performance & Ranking Matrix */}
-            <div className="p-5 sm:p-7 rounded-3xl glass-panel relative overflow-hidden border border-brand-500/20 dark:border-brand-500/30 shadow-glass flex flex-col gap-5">
-              <div className="absolute top-0 right-0 w-36 h-36 bg-brand-500/10 rounded-full blur-3xl pointer-events-none" />
+            <div className="p-5 sm:p-7 rounded-3xl glass-panel relative overflow-hidden border border-slate-200/90 dark:border-white/[0.08] shadow-xs flex flex-col gap-5">
 
               {/* Header Row */}
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 relative z-10">
@@ -5116,23 +5207,30 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                     </div>
                     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3.5">
                       {[
-                        { label: '4/4 Solved', count: stats.q4Solved, color: 'text-emerald-700 dark:text-emerald-400', bg: 'bg-emerald-500/10 border-emerald-500/25 hover:border-emerald-500/40', sub: 'All Solved' },
-                        { label: '3/4 Solved', count: stats.q3Solved, color: 'text-purple-700 dark:text-purple-400', bg: 'bg-purple-500/10 border-purple-500/25 hover:border-purple-500/40', sub: '3 Solved' },
-                        { label: '2/4 Solved', count: stats.q2Solved, color: 'text-indigo-700 dark:text-indigo-400', bg: 'bg-indigo-500/10 border-indigo-500/25 hover:border-indigo-500/40', sub: '2 Solved' },
-                        { label: '1/4 Solved', count: stats.q1Solved, color: 'text-amber-700 dark:text-amber-400', bg: 'bg-amber-500/10 border-amber-500/25 hover:border-amber-500/40', sub: '1 Solved' },
-                        { label: '0/4 — No Solve', count: stats.q0Solved, color: 'text-rose-700 dark:text-rose-400', bg: 'bg-rose-500/10 border-rose-500/25 hover:border-rose-500/40 col-span-2 sm:col-span-1', sub: '0 Solved' },
-                      ].map((item, idx) => (
-                        <div
-                          key={idx}
-                          onClick={handleOpenDetailedRoster}
-                          title={`Click to view full roster for ${item.label}`}
-                          className={`p-3 sm:p-3.5 rounded-2xl border text-center flex flex-col items-center justify-center min-h-[76px] shadow-2xs transition-all hover:scale-[1.03] active:scale-95 cursor-pointer touch-manipulation ${item.bg}`}
-                        >
-                          <span className="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider block opacity-90 whitespace-nowrap">{item.label}</span>
-                          <span className={`text-xl sm:text-2xl font-black font-mono leading-none mt-1.5 ${item.color}`}>{item.count}</span>
-                          <span className="text-[9px] sm:text-[10px] font-semibold opacity-70 block mt-1 truncate max-w-full font-mono">{item.sub}</span>
-                        </div>
-                      ))}
+                        { key: 'q4' as MatrixBenchmarkFilter, label: '4/4 Solved', count: stats.q4Solved, color: 'text-emerald-700 dark:text-emerald-400', bg: 'bg-emerald-500/10 border-emerald-500/25 hover:border-emerald-500/40', activeRing: 'ring-2 ring-emerald-500 border-emerald-500 shadow-md', sub: 'All Solved' },
+                        { key: 'q3' as MatrixBenchmarkFilter, label: '3/4 Solved', count: stats.q3Solved, color: 'text-purple-700 dark:text-purple-400', bg: 'bg-purple-500/10 border-purple-500/25 hover:border-purple-500/40', activeRing: 'ring-2 ring-purple-500 border-purple-500 shadow-md', sub: '3 Solved' },
+                        { key: 'q2' as MatrixBenchmarkFilter, label: '2/4 Solved', count: stats.q2Solved, color: 'text-indigo-700 dark:text-indigo-400', bg: 'bg-indigo-500/10 border-indigo-500/25 hover:border-indigo-500/40', activeRing: 'ring-2 ring-indigo-500 border-indigo-500 shadow-md', sub: '2 Solved' },
+                        { key: 'q1' as MatrixBenchmarkFilter, label: '1/4 Solved', count: stats.q1Solved, color: 'text-amber-700 dark:text-amber-400', bg: 'bg-amber-500/10 border-amber-500/25 hover:border-amber-500/40', activeRing: 'ring-2 ring-amber-500 border-amber-500 shadow-md', sub: '1 Solved' },
+                        { key: 'q0' as MatrixBenchmarkFilter, label: '0/4 — No Solve', count: stats.q0Solved, color: 'text-rose-700 dark:text-rose-400', bg: 'bg-rose-500/10 border-rose-500/25 hover:border-rose-500/40 col-span-2 sm:col-span-1', activeRing: 'ring-2 ring-rose-500 border-rose-500 shadow-md', sub: '0 Solved' },
+                      ].map((item) => {
+                        const isActive = selectedBenchmarkFilter === item.key && showDetailedView;
+                        return (
+                          <button
+                            key={item.key}
+                            type="button"
+                            aria-pressed={isActive}
+                            onClick={() => handleOpenDetailedRoster(item.key)}
+                            title={isActive ? `Clear ${item.label} filter` : `Click to filter roster by ${item.label}`}
+                            className={`relative p-3 sm:p-3.5 rounded-2xl border text-center flex flex-col items-center justify-center min-h-[76px] shadow-2xs transition-all hover:scale-[1.03] active:scale-95 cursor-pointer touch-manipulation ${item.bg} ${isActive ? item.activeRing : ''}`}
+                          >
+                            <span className="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider block opacity-90 whitespace-nowrap">{item.label}</span>
+                            <span className={`text-xl sm:text-2xl font-black font-mono leading-none mt-1.5 ${item.color}`}>{item.count}</span>
+                            <span className="text-[9px] sm:text-[10px] font-semibold opacity-70 block mt-1 truncate max-w-full font-mono">
+                              {isActive ? 'Filtering Active ✓' : item.sub}
+                            </span>
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
 
@@ -5148,47 +5246,60 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3.5">
                       {[
                         {
+                          key: 'taken' as MatrixBenchmarkFilter,
                           label: 'Taken Count',
                           count: stats.attendedRows + stats.virtualRows,
                           color: 'text-slate-900 dark:text-white',
                           bg: 'bg-slate-100/80 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700/80 hover:border-slate-300 dark:hover:border-slate-600',
+                          activeRing: 'ring-2 ring-brand-500 border-brand-500 shadow-md',
                           sub: `last_contest_name (${activeSessionObj?.contestNumber || activeSessionObj?.contestName?.match(/\d+/)?.[0] || 'Contest'} - ${activeSessionObj?.sessionDate || 'Session'})`,
                           icon: Users,
                           iconColor: 'text-brand-500'
                         },
                         {
+                          key: 'below_20k' as MatrixBenchmarkFilter,
                           label: 'Below 20000',
                           count: stats.rankBelow20k,
                           color: 'text-sky-700 dark:text-sky-400',
                           bg: 'bg-sky-500/10 border-sky-500/25 hover:border-sky-500/40',
+                          activeRing: 'ring-2 ring-sky-500 border-sky-500 shadow-md',
                           sub: 'global_ranking < 20,000',
                           icon: TrendingUp,
                           iconColor: 'text-sky-500'
                         },
                         {
+                          key: 'below_5k' as MatrixBenchmarkFilter,
                           label: 'Below 5000',
                           count: stats.rankBelow5k,
                           color: 'text-teal-700 dark:text-teal-400',
                           bg: 'bg-teal-500/10 border-teal-500/25 hover:border-teal-500/40',
+                          activeRing: 'ring-2 ring-teal-500 border-teal-500 shadow-md',
                           sub: 'last_contest_rank < 5,000',
                           icon: ShieldCheck,
                           iconColor: 'text-teal-500'
                         },
-                      ].map((item, idx) => (
-                        <div
-                          key={idx}
-                          onClick={handleOpenDetailedRoster}
-                          title={`Click to view full roster for ${item.label} (${item.sub})`}
-                          className={`p-3.5 sm:p-4 rounded-2xl border text-center flex flex-col items-center justify-center min-h-[82px] shadow-2xs transition-all hover:scale-[1.02] active:scale-95 cursor-pointer touch-manipulation ${item.bg}`}
-                        >
-                          <div className="flex items-center gap-1.5 mb-1">
-                            <item.icon className={`w-3.5 h-3.5 ${item.iconColor}`} />
-                            <span className="text-[11px] sm:text-xs font-black uppercase tracking-wider opacity-90">{item.label}</span>
-                          </div>
-                          <span className={`text-2xl sm:text-3xl font-black font-mono leading-none ${item.color}`}>{item.count}</span>
-                          <span className="text-[10px] font-semibold opacity-75 mt-1 font-mono truncate max-w-full">{item.sub}</span>
-                        </div>
-                      ))}
+                      ].map((item) => {
+                        const isActive = selectedBenchmarkFilter === item.key && showDetailedView;
+                        return (
+                          <button
+                            key={item.key}
+                            type="button"
+                            aria-pressed={isActive}
+                            onClick={() => handleOpenDetailedRoster(item.key)}
+                            title={isActive ? `Clear ${item.label} filter` : `Click to filter roster by ${item.label} (${item.sub})`}
+                            className={`relative p-3.5 sm:p-4 rounded-2xl border text-center flex flex-col items-center justify-center min-h-[82px] shadow-2xs transition-all hover:scale-[1.02] active:scale-95 cursor-pointer touch-manipulation ${item.bg} ${isActive ? item.activeRing : ''}`}
+                          >
+                            <div className="flex items-center gap-1.5 mb-1">
+                              <item.icon className={`w-3.5 h-3.5 ${item.iconColor}`} />
+                              <span className="text-[11px] sm:text-xs font-black uppercase tracking-wider opacity-90">{item.label}</span>
+                            </div>
+                            <span className={`text-2xl sm:text-3xl font-black font-mono leading-none ${item.color}`}>{item.count}</span>
+                            <span className="text-[10px] font-semibold opacity-75 mt-1 font-mono truncate max-w-full">
+                              {isActive ? `Filtering Active ✓ (${item.sub})` : item.sub}
+                            </span>
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
                 </div>
@@ -5241,51 +5352,87 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                           </th>
                         </tr>
                       </thead>
-                      <tbody
-                        onClick={handleOpenDetailedRoster}
-                        title="Click to view detailed student roster"
-                        className="font-mono divide-y divide-slate-100 dark:divide-slate-800 cursor-pointer"
-                      >
-                        <tr className="bg-white/80 dark:bg-slate-950/80 hover:bg-brand-50/50 dark:hover:bg-slate-900/60 transition-colors">
+                      <tbody className="font-mono divide-y divide-slate-100 dark:divide-slate-800">
+                        <tr className="bg-white/80 dark:bg-slate-950/80">
                           <td className="py-2.5 sm:py-4 px-1 sm:px-4 border-r border-slate-200 dark:border-slate-700">
-                            <span className="inline-flex items-center justify-center px-1.5 sm:px-4 py-0.5 sm:py-1.5 rounded-lg sm:rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white font-mono font-black text-xs sm:text-base border border-slate-200 dark:border-slate-700 shadow-2xs">
+                            <button
+                              type="button"
+                              onClick={() => handleOpenDetailedRoster('taken')}
+                              title="Filter roster: Taken Count (Attended)"
+                              className={`inline-flex items-center justify-center px-1.5 sm:px-4 py-0.5 sm:py-1.5 rounded-lg sm:rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white font-mono font-black text-xs sm:text-base border border-slate-200 dark:border-slate-700 shadow-2xs cursor-pointer hover:scale-105 active:scale-95 transition-all ${selectedBenchmarkFilter === 'taken' && showDetailedView ? 'ring-2 ring-brand-500 border-brand-500' : ''}`}
+                            >
                               {stats.attendedRows + stats.virtualRows}
-                            </span>
+                            </button>
                           </td>
                           <td className="py-2.5 sm:py-4 px-0.5 sm:px-3 border-r border-slate-200 dark:border-slate-700">
-                            <span className="inline-flex items-center justify-center w-5 h-5 xs:w-6 xs:h-6 sm:w-auto sm:h-auto sm:px-3.5 sm:py-1.5 rounded-md sm:rounded-xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-mono font-black text-[11px] sm:text-base border border-emerald-500/25 shadow-2xs">
+                            <button
+                              type="button"
+                              onClick={() => handleOpenDetailedRoster('q4')}
+                              title="Filter roster: 4/4 Solved"
+                              className={`inline-flex items-center justify-center w-5 h-5 xs:w-6 xs:h-6 sm:w-auto sm:h-auto sm:px-3.5 sm:py-1.5 rounded-md sm:rounded-xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-mono font-black text-[11px] sm:text-base border border-emerald-500/25 shadow-2xs cursor-pointer hover:scale-105 active:scale-95 transition-all ${selectedBenchmarkFilter === 'q4' && showDetailedView ? 'ring-2 ring-emerald-500 border-emerald-500' : ''}`}
+                            >
                               {stats.q4Solved}
-                            </span>
+                            </button>
                           </td>
                           <td className="py-2.5 sm:py-4 px-0.5 sm:px-3 border-r border-slate-200 dark:border-slate-700">
-                            <span className="inline-flex items-center justify-center w-5 h-5 xs:w-6 xs:h-6 sm:w-auto sm:h-auto sm:px-3.5 sm:py-1.5 rounded-md sm:rounded-xl bg-purple-500/10 text-purple-700 dark:text-purple-400 font-mono font-black text-[11px] sm:text-base border border-purple-500/25 shadow-2xs">
+                            <button
+                              type="button"
+                              onClick={() => handleOpenDetailedRoster('q3')}
+                              title="Filter roster: 3/4 Solved"
+                              className={`inline-flex items-center justify-center w-5 h-5 xs:w-6 xs:h-6 sm:w-auto sm:h-auto sm:px-3.5 sm:py-1.5 rounded-md sm:rounded-xl bg-purple-500/10 text-purple-700 dark:text-purple-400 font-mono font-black text-[11px] sm:text-base border border-purple-500/25 shadow-2xs cursor-pointer hover:scale-105 active:scale-95 transition-all ${selectedBenchmarkFilter === 'q3' && showDetailedView ? 'ring-2 ring-purple-500 border-purple-500' : ''}`}
+                            >
                               {stats.q3Solved}
-                            </span>
+                            </button>
                           </td>
                           <td className="py-2.5 sm:py-4 px-0.5 sm:px-3 border-r border-slate-200 dark:border-slate-700">
-                            <span className="inline-flex items-center justify-center w-5 h-5 xs:w-6 xs:h-6 sm:w-auto sm:h-auto sm:px-3.5 sm:py-1.5 rounded-md sm:rounded-xl bg-indigo-500/10 text-indigo-700 dark:text-indigo-400 font-mono font-black text-[11px] sm:text-base border border-indigo-500/25 shadow-2xs">
+                            <button
+                              type="button"
+                              onClick={() => handleOpenDetailedRoster('q2')}
+                              title="Filter roster: 2/4 Solved"
+                              className={`inline-flex items-center justify-center w-5 h-5 xs:w-6 xs:h-6 sm:w-auto sm:h-auto sm:px-3.5 sm:py-1.5 rounded-md sm:rounded-xl bg-indigo-500/10 text-indigo-700 dark:text-indigo-400 font-mono font-black text-[11px] sm:text-base border border-indigo-500/25 shadow-2xs cursor-pointer hover:scale-105 active:scale-95 transition-all ${selectedBenchmarkFilter === 'q2' && showDetailedView ? 'ring-2 ring-indigo-500 border-indigo-500' : ''}`}
+                            >
                               {stats.q2Solved}
-                            </span>
+                            </button>
                           </td>
                           <td className="py-2.5 sm:py-4 px-0.5 sm:px-3 border-r border-slate-200 dark:border-slate-700">
-                            <span className="inline-flex items-center justify-center w-5 h-5 xs:w-6 xs:h-6 sm:w-auto sm:h-auto sm:px-3.5 sm:py-1.5 rounded-md sm:rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-400 font-mono font-black text-[11px] sm:text-base border border-amber-500/25 shadow-2xs">
+                            <button
+                              type="button"
+                              onClick={() => handleOpenDetailedRoster('q1')}
+                              title="Filter roster: 1/4 Solved"
+                              className={`inline-flex items-center justify-center w-5 h-5 xs:w-6 xs:h-6 sm:w-auto sm:h-auto sm:px-3.5 sm:py-1.5 rounded-md sm:rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-400 font-mono font-black text-[11px] sm:text-base border border-amber-500/25 shadow-2xs cursor-pointer hover:scale-105 active:scale-95 transition-all ${selectedBenchmarkFilter === 'q1' && showDetailedView ? 'ring-2 ring-amber-500 border-amber-500' : ''}`}
+                            >
                               {stats.q1Solved}
-                            </span>
+                            </button>
                           </td>
                           <td className="py-2.5 sm:py-4 px-0.5 sm:px-3 border-r border-slate-200 dark:border-slate-700">
-                            <span className="inline-flex items-center justify-center w-5 h-5 xs:w-6 xs:h-6 sm:w-auto sm:h-auto sm:px-3.5 sm:py-1.5 rounded-md sm:rounded-xl bg-rose-500/10 text-rose-700 dark:text-rose-400 font-mono font-black text-[11px] sm:text-base border border-rose-500/25 shadow-2xs">
+                            <button
+                              type="button"
+                              onClick={() => handleOpenDetailedRoster('q0')}
+                              title="Filter roster: 0/4 Solved"
+                              className={`inline-flex items-center justify-center w-5 h-5 xs:w-6 xs:h-6 sm:w-auto sm:h-auto sm:px-3.5 sm:py-1.5 rounded-md sm:rounded-xl bg-rose-500/10 text-rose-700 dark:text-rose-400 font-mono font-black text-[11px] sm:text-base border border-rose-500/25 shadow-2xs cursor-pointer hover:scale-105 active:scale-95 transition-all ${selectedBenchmarkFilter === 'q0' && showDetailedView ? 'ring-2 ring-rose-500 border-rose-500' : ''}`}
+                            >
                               {stats.q0Solved}
-                            </span>
+                            </button>
                           </td>
                           <td className="py-2.5 sm:py-4 px-1 sm:px-4 border-r border-slate-200 dark:border-slate-700 bg-sky-500/[0.03]">
-                            <span className="inline-flex items-center justify-center px-1.5 sm:px-4 py-0.5 sm:py-1.5 rounded-lg sm:rounded-xl bg-sky-500/10 text-sky-700 dark:text-sky-400 font-mono font-black text-xs sm:text-base border border-sky-500/25 shadow-2xs">
+                            <button
+                              type="button"
+                              onClick={() => handleOpenDetailedRoster('below_20k')}
+                              title="Filter roster: Global Rank < 20,000"
+                              className={`inline-flex items-center justify-center px-1.5 sm:px-4 py-0.5 sm:py-1.5 rounded-lg sm:rounded-xl bg-sky-500/10 text-sky-700 dark:text-sky-400 font-mono font-black text-xs sm:text-base border border-sky-500/25 shadow-2xs cursor-pointer hover:scale-105 active:scale-95 transition-all ${selectedBenchmarkFilter === 'below_20k' && showDetailedView ? 'ring-2 ring-sky-500 border-sky-500' : ''}`}
+                            >
                               {stats.rankBelow20k}
-                            </span>
+                            </button>
                           </td>
                           <td className="py-2.5 sm:py-4 px-1 sm:px-4 bg-teal-500/[0.03]">
-                            <span className="inline-flex items-center justify-center px-1.5 sm:px-4 py-0.5 sm:py-1.5 rounded-lg sm:rounded-xl bg-teal-500/10 text-teal-700 dark:text-teal-400 font-mono font-black text-xs sm:text-base border border-teal-500/25 shadow-2xs">
+                            <button
+                              type="button"
+                              onClick={() => handleOpenDetailedRoster('below_5k')}
+                              title="Filter roster: Contest Rank < 5,000"
+                              className={`inline-flex items-center justify-center px-1.5 sm:px-4 py-0.5 sm:py-1.5 rounded-lg sm:rounded-xl bg-teal-500/10 text-teal-700 dark:text-teal-400 font-mono font-black text-xs sm:text-base border border-teal-500/25 shadow-2xs cursor-pointer hover:scale-105 active:scale-95 transition-all ${selectedBenchmarkFilter === 'below_5k' && showDetailedView ? 'ring-2 ring-teal-500 border-teal-500' : ''}`}
+                            >
                               {stats.rankBelow5k}
-                            </span>
+                            </button>
                           </td>
                         </tr>
                       </tbody>
@@ -5298,6 +5445,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
             {/* TOGGLE CTA BUTTON: QUICK VIEW ↔ DETAILED VIEW */}
             <div className="flex justify-center pt-2">
               <button
+                type="button"
                 onClick={() => {
                   if (!showDetailedView) {
                     handleOpenDetailedRoster();
@@ -5315,7 +5463,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                 ) : (
                   <>
                     <ChevronDown className="w-4 h-4 shrink-0" />
-                    <span className="truncate">View Full Breakdown & Student Roster ({totalRows || globalStudents.length || 0} Students)</span>
+                    <span className="truncate">View Full Breakdown &amp; Student Roster ({stats.totalRows || totalRows || globalStudents.length || 0} Students)</span>
                   </>
                 )
                 }
@@ -5325,7 +5473,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
 
           {/* 4. DETAILED VIEW SECTION (LAZY-LOADED ON TOGGLE) */}
           {showDetailedView && (
-            <div ref={detailedViewRef} className="space-y-6 pt-4 border-t border-white/[0.06] animate-fade-in">
+            <div ref={detailedViewRef} className="scroll-mt-20 sm:scroll-mt-24 space-y-6 pt-4 border-t border-white/[0.06] animate-fade-in">
               {/* Detailed View Sub-Tab Switcher - 2026 SaaS Segmented Bento Bar */}
               <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3 border-b border-slate-200/60 dark:border-white/[0.08] pb-3.5">
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-2.5 w-full xl:w-auto flex-1 max-w-4xl">
@@ -5434,27 +5582,32 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
 
               {/* Tab 1: Live Question-Wise Student Matrix Table */}
               {subTab === 'matrix' && (
-                <div className="glass-panel rounded-3xl overflow-hidden shadow-glass border-white/[0.08]">
+                <div className="bg-white dark:bg-[#0D1017] rounded-2xl overflow-hidden border border-slate-200/90 dark:border-white/[0.08] shadow-xs">
                   {/* ACTIVE KPI FILTER BAR */}
-                  {selectedAttendanceFilter !== 'ALL' && (
+                  {(selectedAttendanceFilter !== 'ALL' || selectedBenchmarkFilter !== 'ALL') && (
                     <div className="px-5 py-3.5 bg-brand-500/10 border-b border-brand-500/20 flex flex-wrap items-center justify-between gap-4 animate-fade-in">
                       <div className="flex items-center gap-3 min-w-0 flex-1">
                         <div className="w-8 h-8 rounded-full bg-brand-500/20 flex items-center justify-center text-brand-400 shrink-0">
                           <Filter className="w-4 h-4" />
                         </div>
                         <p className="text-sm font-black text-brand-900 dark:text-brand-100 min-w-0 break-words">
-                          Showing {filteredMatrixRows.length || totalRows} {
+                          Showing {totalRows} {
                             selectedAttendanceFilter === 'DATA_ERROR' ? 'Data Error' :
                               selectedAttendanceFilter === 'ALL_ATTENDED' ? 'Participating' :
                                 selectedAttendanceFilter === 'PUBLIC_ATTENDED' ? 'Public' :
                                   selectedAttendanceFilter === 'VIRTUAL_ATTENDED' ? 'Virtual' :
-                                    selectedAttendanceFilter === 'PUBLIC_NOT_ATTENDED' ? 'Not Attended' : 'Filtered'
+                                    selectedAttendanceFilter === 'PUBLIC_NOT_ATTENDED' ? 'Not Attended' : ''
                           } Students
+                          {selectedBenchmarkFilter !== 'ALL' ? ` • ${BENCHMARK_FILTER_LABELS[selectedBenchmarkFilter]}` : ''}
                         </p>
                       </div>
                       <button
-                        onClick={() => setSelectedAttendanceFilter('ALL')}
-                        className="flex items-center space-x-1.5 px-3 py-1.5 bg-white/10 hover:bg-white/15 border border-brand-400/30 text-brand-300 text-[11px] font-black uppercase tracking-wider rounded-lg transition-all cursor-pointer shadow-sm"
+                        type="button"
+                        onClick={() => {
+                          setSelectedAttendanceFilter('ALL');
+                          setSelectedBenchmarkFilter('ALL');
+                        }}
+                        className="flex items-center space-x-1.5 px-3 py-1.5 bg-brand-600/10 hover:bg-brand-600/20 border border-brand-400/40 text-brand-700 dark:text-brand-300 text-[11px] font-black uppercase tracking-wider rounded-lg transition-all cursor-pointer shadow-sm"
                       >
                         <X className="w-3.5 h-3.5" />
                         <span>Clear Filters</span>
@@ -5463,24 +5616,23 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                   )}
 
                   {/* Table Legend & Top Quick Pagination */}
-                  <div className="px-5 py-3 border-b border-white/[0.06] flex flex-wrap items-center justify-between gap-3 bg-white/[0.03] text-xs font-medium backdrop-blur-md">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-extrabold text-[11px] uppercase tracking-wider text-slate-400 dark:text-slate-500 mr-1">Legend:</span>
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-[10px] font-extrabold border border-emerald-500/20">
+                  <div className="px-4 py-2.5 border-b border-slate-100 dark:border-white/[0.06] flex flex-wrap items-center justify-between gap-2.5 bg-slate-50/70 dark:bg-white/[0.02] text-[11px] font-medium">
+                    <div className="flex items-center gap-3 flex-wrap text-slate-600 dark:text-slate-400">
+                      <span className="inline-flex items-center gap-1.5">
                         <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                        PUBLIC
+                        <span>Public</span>
                       </span>
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-purple-500/10 text-purple-700 dark:text-purple-300 text-[10px] font-extrabold border border-purple-500/20">
-                        <span className="w-1.5 h-1.5 rounded-full bg-purple-500" />
-                        VIRTUAL
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="w-1.5 h-1.5 rounded-full bg-violet-500" />
+                        <span>Virtual</span>
                       </span>
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-500/10 text-rose-700 dark:text-rose-300 text-[10px] font-extrabold border border-rose-500/20">
+                      <span className="inline-flex items-center gap-1.5">
                         <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
-                        NOT ATTENDED
+                        <span>Not Attended</span>
                       </span>
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-300 text-[10px] font-extrabold border border-amber-500/20">
+                      <span className="inline-flex items-center gap-1.5">
                         <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-                        DATA ERROR
+                        <span>Data Error</span>
                       </span>
                     </div>
 
@@ -5568,11 +5720,28 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                     </div>
                   )}
 
-                  {/* MOBILE VIEW: High-density full-width responsive cards (Zero Horizontal Scroll) */}
-                  <div className="block md:hidden p-4 sm:p-5 space-y-4 sm:space-y-5">
+                  {/* MOBILE VIEW: Clean human-crafted student cards */}
+                  <div className="block md:hidden p-3 space-y-2.5">
                     {paginatedMatrixRows.length === 0 ? (
-                      <div className="p-8 text-center text-slate-500 font-bold">
-                        No students found
+                      <div className="p-8 text-center space-y-2">
+                        <p className="text-slate-600 dark:text-slate-300 font-bold text-sm">
+                          {selectedBenchmarkFilter !== 'ALL'
+                            ? `No students matched "${BENCHMARK_FILTER_LABELS[selectedBenchmarkFilter]}"`
+                            : 'No students found'}
+                        </p>
+                        {(selectedBenchmarkFilter !== 'ALL' || selectedAttendanceFilter !== 'ALL') && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedBenchmarkFilter('ALL');
+                              setSelectedAttendanceFilter('ALL');
+                            }}
+                            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-brand-600 text-white text-xs font-black shadow-xs hover:bg-brand-500 cursor-pointer"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                            <span>Show All Students</span>
+                          </button>
+                        )}
                       </div>
                     ) : (
                       paginatedMatrixRows.map((r, idx) => {
@@ -5649,8 +5818,25 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                       <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
                         {paginatedMatrixRows.length === 0 ? (
                           <tr>
-                            <td colSpan={12} className="p-12 text-center text-slate-500 font-bold">
-                              No students found
+                            <td colSpan={12} className="p-12 text-center space-y-3">
+                              <p className="text-slate-600 dark:text-slate-300 font-bold text-sm">
+                                {selectedBenchmarkFilter !== 'ALL'
+                                  ? `No students matched "${BENCHMARK_FILTER_LABELS[selectedBenchmarkFilter]}"`
+                                  : 'No students found'}
+                              </p>
+                              {(selectedBenchmarkFilter !== 'ALL' || selectedAttendanceFilter !== 'ALL') && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setSelectedBenchmarkFilter('ALL');
+                                    setSelectedAttendanceFilter('ALL');
+                                  }}
+                                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-brand-600 text-white text-xs font-black shadow-xs hover:bg-brand-500 cursor-pointer"
+                                >
+                                  <X className="w-3.5 h-3.5" />
+                                  <span>Show All Students</span>
+                                </button>
+                              )}
                             </td>
                           </tr>
                         ) : (

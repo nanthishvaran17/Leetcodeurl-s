@@ -27,21 +27,21 @@ import { useDebounce } from '../hooks/useDebounce';
 import { isValidWhatsAppPhone, formatDisplayPhone, buildWhatsAppDirectUrl } from '../utils/phoneUtils';
 
 // Priority Config (Red=Critical, Orange=High, Amber=Medium, Green=Low)
-const PRIORITY_CONFIG: Record<string, { tw: string; dot: string; icon: React.ReactNode }> = {
-  Critical: { tw: 'bg-red-50/90 dark:bg-red-950/60 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800/80 shadow-xs font-bold', dot: 'bg-red-500 dark:bg-red-400', icon: <ShieldAlert size={12} strokeWidth={3} /> },
-  High: { tw: 'bg-orange-50/90 dark:bg-orange-950/60 text-orange-700 dark:text-orange-300 border border-orange-200 dark:border-orange-800/80 shadow-xs font-bold', dot: 'bg-orange-500 dark:bg-orange-400', icon: <AlertTriangle size={12} strokeWidth={2.5} /> },
-  Medium: { tw: 'bg-amber-50/90 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800/80 shadow-xs font-bold', dot: 'bg-amber-500 dark:bg-amber-400', icon: <Clock size={12} strokeWidth={2.5} /> },
-  Low: { tw: 'bg-emerald-50/90 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/80 shadow-xs font-bold', dot: 'bg-emerald-500 dark:bg-emerald-400', icon: <Activity size={12} strokeWidth={2.5} /> },
+const PRIORITY_CONFIG: Record<string, { tw: string; dot: string; accent: string; icon: React.ReactNode }> = {
+  Critical: { tw: 'bg-rose-50/90 dark:bg-rose-500/10 text-rose-700 dark:text-rose-400 border border-rose-200/80 dark:border-rose-500/20 font-semibold', dot: 'bg-rose-500 dark:bg-rose-400', accent: 'border-l-rose-500', icon: <ShieldAlert size={11} strokeWidth={2.5} /> },
+  High: { tw: 'bg-orange-50/90 dark:bg-orange-500/10 text-orange-700 dark:text-orange-400 border border-orange-200/80 dark:border-orange-500/20 font-semibold', dot: 'bg-orange-500 dark:bg-orange-400', accent: 'border-l-orange-500', icon: <AlertTriangle size={11} strokeWidth={2.5} /> },
+  Medium: { tw: 'bg-amber-50/90 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-200/80 dark:border-amber-500/20 font-semibold', dot: 'bg-amber-500 dark:bg-amber-400', accent: 'border-l-amber-500', icon: <Clock size={11} strokeWidth={2.5} /> },
+  Low: { tw: 'bg-emerald-50/90 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-200/80 dark:border-emerald-500/20 font-semibold', dot: 'bg-emerald-500 dark:bg-emerald-400', accent: 'border-l-emerald-500', icon: <Activity size={11} strokeWidth={2.5} /> },
 };
 
 const STATUS_CONFIG: Record<string, string> = {
-  Pending: 'bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700 font-bold',
-  'In Progress': 'bg-blue-50/90 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800/60 font-bold',
-  Monitoring: 'bg-amber-50/90 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60 font-bold',
-  Completed: 'bg-cyan-50/90 dark:bg-cyan-950/60 text-cyan-700 dark:text-cyan-300 border border-cyan-200 dark:border-cyan-800/60 font-bold',
-  Resolved: 'bg-emerald-50/90 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 font-bold',
-  Overdue: 'bg-rose-50/90 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800/60 font-bold',
-  Escalated: 'bg-purple-50/90 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800/60 font-bold',
+  Pending: 'bg-slate-100/80 dark:bg-white/[0.05] text-slate-600 dark:text-slate-400 border border-slate-200/70 dark:border-white/[0.08] font-medium',
+  'In Progress': 'bg-blue-50/90 dark:bg-blue-500/10 text-blue-700 dark:text-blue-400 border border-blue-200/80 dark:border-blue-500/20 font-medium',
+  Monitoring: 'bg-amber-50/90 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-200/80 dark:border-amber-500/20 font-medium',
+  Completed: 'bg-cyan-50/90 dark:bg-cyan-500/10 text-cyan-700 dark:text-cyan-400 border border-cyan-200/80 dark:border-cyan-500/20 font-medium',
+  Resolved: 'bg-emerald-50/90 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-200/80 dark:border-emerald-500/20 font-medium',
+  Overdue: 'bg-rose-50/90 dark:bg-rose-500/10 text-rose-700 dark:text-rose-400 border border-rose-200/80 dark:border-rose-500/20 font-medium',
+  Escalated: 'bg-purple-50/90 dark:bg-purple-500/10 text-purple-700 dark:text-purple-400 border border-purple-200/80 dark:border-purple-500/20 font-medium',
 };
 
 const HEADER_COLUMN_CONFIG: Record<string, {
@@ -111,10 +111,11 @@ const PriorityBadge: React.FC<{ priority: string; score: number; reason: string 
       <span
         onMouseEnter={() => setShow(true)}
         onMouseLeave={() => setShow(false)}
-        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold cursor-default select-none ${cfg.tw}`}
+        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] leading-tight whitespace-nowrap cursor-default select-none ${cfg.tw}`}
       >
-        {cfg.icon} {priority}
-        <span className="opacity-75 text-[10px]">({score})</span>
+        {cfg.icon}
+        <span>{priority}</span>
+        <span className="opacity-70 font-mono text-[10px]">{score}</span>
       </span>
       {show && (
         <div className="absolute top-[110%] left-0 z-50 w-64 p-3 rounded-xl text-xs bg-slate-900 dark:bg-navy-950 text-white border border-slate-700 dark:border-navy-700 shadow-xl leading-relaxed pointer-events-none">
@@ -774,32 +775,32 @@ const KPI_TONE_CLASSES: Record<ActionKPICardProps['tone'], {
   base: string; active: string; bar: string; title: string; num: string; sub: string;
 }> = {
   rose: {
-    base: 'bg-white dark:bg-[#111622] border-slate-200/90 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.16]',
-    active: 'bg-slate-50 dark:bg-[#171E2E] border-rose-500/70 dark:border-rose-400/60 ring-1 ring-rose-500/25',
+    base: 'bg-white dark:bg-[#12141A] border-slate-200/90 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.16]',
+    active: 'bg-slate-50 dark:bg-[#171A23] border-rose-500/70 dark:border-rose-400/60 ring-1 ring-rose-500/20',
     bar: 'bg-rose-600 dark:bg-rose-500',
     title: 'text-slate-500 dark:text-slate-400',
     num: 'text-rose-600 dark:text-rose-400',
     sub: 'text-slate-500 dark:text-slate-400',
   },
   amber: {
-    base: 'bg-white dark:bg-[#111622] border-slate-200/90 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.16]',
-    active: 'bg-slate-50 dark:bg-[#171E2E] border-amber-500/70 dark:border-amber-400/60 ring-1 ring-amber-500/25',
+    base: 'bg-white dark:bg-[#12141A] border-slate-200/90 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.16]',
+    active: 'bg-slate-50 dark:bg-[#171A23] border-amber-500/70 dark:border-amber-400/60 ring-1 ring-amber-500/20',
     bar: 'bg-amber-600 dark:bg-amber-500',
     title: 'text-slate-500 dark:text-slate-400',
     num: 'text-amber-600 dark:text-amber-400',
     sub: 'text-slate-500 dark:text-slate-400',
   },
   blue: {
-    base: 'bg-white dark:bg-[#111622] border-slate-200/90 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.16]',
-    active: 'bg-slate-50 dark:bg-[#171E2E] border-blue-500/70 dark:border-blue-400/60 ring-1 ring-blue-500/25',
+    base: 'bg-white dark:bg-[#12141A] border-slate-200/90 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.16]',
+    active: 'bg-slate-50 dark:bg-[#171A23] border-blue-500/70 dark:border-blue-400/60 ring-1 ring-blue-500/20',
     bar: 'bg-blue-600 dark:bg-blue-500',
     title: 'text-slate-500 dark:text-slate-400',
     num: 'text-blue-600 dark:text-blue-400',
     sub: 'text-slate-500 dark:text-slate-400',
   },
   emerald: {
-    base: 'bg-white dark:bg-[#111622] border-slate-200/90 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.16]',
-    active: 'bg-slate-50 dark:bg-[#171E2E] border-emerald-500/70 dark:border-emerald-400/60 ring-1 ring-emerald-500/25',
+    base: 'bg-white dark:bg-[#12141A] border-slate-200/90 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.16]',
+    active: 'bg-slate-50 dark:bg-[#171A23] border-emerald-500/70 dark:border-emerald-400/60 ring-1 ring-emerald-500/20',
     bar: 'bg-emerald-600 dark:bg-emerald-500',
     title: 'text-slate-500 dark:text-slate-400',
     num: 'text-emerald-600 dark:text-emerald-400',
@@ -813,18 +814,18 @@ const ActionKPICard: React.FC<ActionKPICardProps> = ({ label, value, subtitle, i
     <button
       type="button"
       onClick={onClick}
-      className={`relative flex flex-col justify-between p-3.5 sm:p-4 md:p-5 rounded-2xl border-2 transition-all duration-200 text-left cursor-pointer active:scale-[0.98] shadow-xs hover:shadow-md overflow-hidden ${active ? cls.active : cls.base
+      className={`relative flex flex-col items-center justify-center text-center p-3.5 sm:p-4 md:p-5 rounded-2xl border transition-all duration-200 cursor-pointer active:scale-[0.98] shadow-xs overflow-hidden ${active ? cls.active : cls.base
         }`}
     >
-      {active && <div className={`absolute left-0 top-1.5 bottom-1.5 w-1.5 ${cls.bar} rounded-r-full`} />}
-      <div className={`flex items-center gap-1.5 text-[11px] sm:text-xs font-black uppercase tracking-wider ${cls.title}`}>
+      {active && <div className={`absolute top-0 left-1/2 -translate-x-1/2 w-12 h-1 ${cls.bar} rounded-b-full`} />}
+      <div className={`flex items-center justify-center gap-1.5 w-full text-[11px] sm:text-xs font-black uppercase tracking-wider ${cls.title}`}>
         {icon}
         <span className="truncate">{label}</span>
       </div>
       <div className={`text-2xl sm:text-3xl font-black font-mono tabular-nums leading-tight my-1 sm:my-1.5 ${cls.num}`}>
         {value}
       </div>
-      <div className={`text-[11px] sm:text-xs font-bold truncate ${cls.sub}`}>
+      <div className={`w-full text-[11px] sm:text-xs font-bold truncate text-center ${cls.sub}`}>
         {subtitle}
       </div>
     </button>
@@ -1125,9 +1126,8 @@ const UpdateModal: React.FC<{
         {/* Unified Scroll Container (Header + Signal Banner + Form Body) */}
         <div className="overflow-y-auto flex-1 min-h-0 custom-scrollbar overscroll-contain touch-pan-y">
 
-          {/* Premium Executive Header */}
-          <div className="relative overflow-hidden p-5 sm:p-6 bg-gradient-to-r from-slate-950 via-navy-950 to-indigo-950 text-white border-b border-slate-800/80">
-            <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
+          {/* Executive Header */}
+          <div className="relative overflow-hidden p-5 sm:p-6 bg-[#111622] text-white border-b border-white/[0.08]">
 
             <div className="relative z-10 flex items-start justify-between gap-4">
               <div className="flex items-start gap-3.5 min-w-0 flex-1">
@@ -1773,7 +1773,7 @@ export const FacultyActionCenter: React.FC = () => {
   return (
     <div className="w-full max-w-full min-w-0 overflow-x-hidden space-y-3 sm:space-y-5 pb-36 sm:pb-16 animate-fade-in font-sans">
       {/* Executive Header Banner */}
-      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl p-4 sm:p-7 md:p-8 shadow-sm border border-white/[0.08] bg-[#111622] text-white flex flex-col justify-center">
+      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl p-4 sm:p-7 md:p-8 shadow-sm border border-white/[0.08] bg-[#12141A] text-white flex flex-col justify-center">
 
         <div className="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-6">
           <div className="space-y-1.5 sm:space-y-2.5 w-full sm:max-w-2xl flex-1 min-w-0">
@@ -1877,7 +1877,7 @@ export const FacultyActionCenter: React.FC = () => {
       )}
 
       {/* Search & Responsive Filter Bar */}
-      <div className="bg-white dark:bg-navy-900 rounded-2xl p-2.5 sm:p-3.5 shadow-sm border border-slate-200 dark:border-navy-800 space-y-2 mb-3 sm:mb-4 transition-all">
+      <div className="bg-white dark:bg-[#12141A] rounded-2xl p-2.5 sm:p-3.5 shadow-sm border border-slate-200/90 dark:border-white/[0.08] space-y-2.5 mb-3 sm:mb-4 transition-all">
         <div className="flex flex-col md:flex-row items-stretch md:items-center gap-2.5 sm:gap-3">
           {/* Search + Mobile Filter Button Container */}
           <div className="flex items-center gap-2 flex-1 min-w-0">
@@ -1987,65 +1987,74 @@ export const FacultyActionCenter: React.FC = () => {
           </div>
         </div>
 
-        {/* Quick Breakdown Pills — reconciles Medium/Pending/Overdue/Escalated with total count */}
+        {/* Quick Breakdown Pills — calm segmented filter tabs */}
         {kpis && (
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-1 pb-0.5">
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-0.5 pb-0.5">
             <button
               type="button"
               onClick={() => { setFilterPriority(''); setFilterStatus(''); setFilterOverdue(false); setFilterEscalated(false); setKpiFilter(''); setPage(1); }}
-              className={`shrink-0 px-2.5 py-1 rounded-lg text-[10.5px] font-bold border transition cursor-pointer ${!filterPriority && !filterStatus && !filterOverdue && !filterEscalated
-                  ? 'bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-navy-950 dark:border-white'
-                  : 'bg-slate-50 dark:bg-navy-950 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-navy-800 hover:border-slate-300'
+              className={`shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer ${!filterPriority && !filterStatus && !filterOverdue && !filterEscalated
+                  ? 'bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-slate-950 dark:border-white'
+                  : 'bg-slate-50/80 dark:bg-white/[0.04] text-slate-600 dark:text-slate-300 border-slate-200/80 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.16]'
                 }`}
             >
-              All ({kpis.total_actions ?? totalCount})
+              <span>All</span>
+              <span className="font-mono tabular-nums opacity-70">{kpis.total_actions ?? totalCount}</span>
             </button>
             {kpis.medium_count > 0 && (
               <button
                 type="button"
                 onClick={() => applyKPIFilter('Medium', 'priority')}
-                className={`shrink-0 px-2.5 py-1 rounded-lg text-[10.5px] font-bold border transition cursor-pointer ${filterPriority === 'Medium'
-                    ? 'bg-amber-500 text-white border-amber-500'
-                    : 'bg-amber-50/70 dark:bg-amber-950/30 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800/60'
+                className={`shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer ${filterPriority === 'Medium'
+                    ? 'bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-slate-950 dark:border-white'
+                    : 'bg-slate-50/80 dark:bg-white/[0.04] text-slate-600 dark:text-slate-300 border-slate-200/80 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.16]'
                   }`}
               >
-                Medium ({kpis.medium_count})
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0" />
+                <span>Medium</span>
+                <span className="font-mono tabular-nums opacity-70">{kpis.medium_count}</span>
               </button>
             )}
             {kpis.pending_count > 0 && (
               <button
                 type="button"
                 onClick={() => applyKPIFilter('Pending', 'status')}
-                className={`shrink-0 px-2.5 py-1 rounded-lg text-[10.5px] font-bold border transition cursor-pointer ${filterStatus === 'Pending'
-                    ? 'bg-indigo-600 text-white border-indigo-600'
-                    : 'bg-slate-50 dark:bg-navy-950 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-navy-800'
+                className={`shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer ${filterStatus === 'Pending'
+                    ? 'bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-slate-950 dark:border-white'
+                    : 'bg-slate-50/80 dark:bg-white/[0.04] text-slate-600 dark:text-slate-300 border-slate-200/80 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.16]'
                   }`}
               >
-                Pending ({kpis.pending_count})
+                <span className="w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0" />
+                <span>Pending</span>
+                <span className="font-mono tabular-nums opacity-70">{kpis.pending_count}</span>
               </button>
             )}
             {kpis.overdue_count > 0 && (
               <button
                 type="button"
                 onClick={() => applyKPIFilter('Overdue', 'overdue')}
-                className={`shrink-0 px-2.5 py-1 rounded-lg text-[10.5px] font-bold border transition cursor-pointer ${filterOverdue
-                    ? 'bg-rose-600 text-white border-rose-600'
-                    : 'bg-rose-50/70 dark:bg-rose-950/30 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800/60'
+                className={`shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer ${filterOverdue
+                    ? 'bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-slate-950 dark:border-white'
+                    : 'bg-slate-50/80 dark:bg-white/[0.04] text-slate-600 dark:text-slate-300 border-slate-200/80 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.16]'
                   }`}
               >
-                Overdue ({kpis.overdue_count})
+                <span className="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0" />
+                <span>Overdue</span>
+                <span className="font-mono tabular-nums opacity-70">{kpis.overdue_count}</span>
               </button>
             )}
             {kpis.escalated_count > 0 && (
               <button
                 type="button"
                 onClick={() => applyKPIFilter('Escalated', 'escalated')}
-                className={`shrink-0 px-2.5 py-1 rounded-lg text-[10.5px] font-bold border transition cursor-pointer ${filterEscalated
-                    ? 'bg-purple-600 text-white border-purple-600'
-                    : 'bg-purple-50/70 dark:bg-purple-950/30 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-800/60'
+                className={`shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer ${filterEscalated
+                    ? 'bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-slate-950 dark:border-white'
+                    : 'bg-slate-50/80 dark:bg-white/[0.04] text-slate-600 dark:text-slate-300 border-slate-200/80 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.16]'
                   }`}
               >
-                Escalated ({kpis.escalated_count})
+                <span className="w-1.5 h-1.5 rounded-full bg-purple-500 shrink-0" />
+                <span>Escalated</span>
+                <span className="font-mono tabular-nums opacity-70">{kpis.escalated_count}</span>
               </button>
             )}
           </div>
@@ -2284,73 +2293,75 @@ export const FacultyActionCenter: React.FC = () => {
         </div>
       ) : (
         <>
-          {/* Bulk Action & Outreach Toolbar — Compact Mobile & Desktop Bar */}
-          <div className="p-2.5 sm:p-4 rounded-2xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-800 shadow-xs flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 sm:gap-3">
-            <div className="flex items-center justify-between sm:justify-start gap-2 flex-wrap">
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={handleSelectAll}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-navy-800 dark:hover:bg-navy-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition-all cursor-pointer border border-slate-200/80 dark:border-navy-700 active:scale-95 touch-manipulation"
-                >
-                  {selectedStudentIds.size === visibleItems.length && visibleItems.length > 0 ? (
-                    <>
-                      <CheckSquare size={15} className="text-emerald-600 dark:text-emerald-400" />
-                      <span>Deselect All</span>
-                    </>
-                  ) : (
-                    <>
-                      <Square size={15} className="text-slate-400" />
-                      <span>Select All ({visibleItems.length})</span>
-                    </>
-                  )}
-                </button>
+          {/* Bulk Action & Outreach Toolbar — Compact Single-Row Selection Bar */}
+          <div className="px-3 py-2.5 sm:px-4 sm:py-3 rounded-2xl bg-white dark:bg-[#12141A] border border-slate-200/90 dark:border-white/[0.08] flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <button
+                type="button"
+                onClick={handleSelectAll}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100/90 hover:bg-slate-200/80 dark:bg-white/[0.05] dark:hover:bg-white/[0.09] text-slate-700 dark:text-slate-200 text-xs font-semibold transition-colors cursor-pointer border border-slate-200/70 dark:border-white/[0.08] active:scale-95 touch-manipulation shrink-0"
+              >
+                {selectedStudentIds.size === visibleItems.length && visibleItems.length > 0 ? (
+                  <>
+                    <CheckSquare size={14} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
+                    <span>Deselect</span>
+                  </>
+                ) : (
+                  <>
+                    <Square size={14} className="text-slate-400 shrink-0" />
+                    <span>Select all ({visibleItems.length})</span>
+                  </>
+                )}
+              </button>
 
-                {selectedStudentIds.size > 0 && (
+              {selectedStudentIds.size > 0 ? (
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <span className="text-xs font-semibold text-slate-600 dark:text-slate-300 tabular-nums truncate">
+                    <span className="text-emerald-600 dark:text-emerald-400 font-bold">{selectedStudentIds.size}</span> selected
+                  </span>
                   <button
                     type="button"
                     onClick={handleClearSelection}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 sm:py-2 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 dark:hover:bg-rose-900/60 text-rose-600 dark:text-rose-400 text-xs font-bold transition-all cursor-pointer border border-rose-200 dark:border-rose-800/80 active:scale-95 touch-manipulation"
+                    title="Clear selection"
+                    className="w-5 h-5 rounded-md bg-slate-100 dark:bg-white/[0.06] text-slate-500 hover:text-rose-500 flex items-center justify-center cursor-pointer transition-colors shrink-0"
                   >
-                    <X size={14} />
-                    <span>Clear</span>
+                    <X size={12} />
                   </button>
-                )}
-              </div>
-
-              <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
-                <strong className="text-emerald-600 dark:text-emerald-400 font-mono font-black">{selectedStudentIds.size}</strong> of {visibleItems.length} selected
-              </span>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  if (selectedStudentIds.size === 0) {
-                    handleSelectAll();
-                  }
-                  setShowBulkWhatsAppModal(true);
-                }}
-                className={`w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2 sm:px-5 sm:py-2.5 rounded-xl text-xs font-black transition-all cursor-pointer shadow-xs active:scale-95 touch-manipulation ${selectedStudentIds.size > 0
-                    ? 'bg-emerald-600 hover:bg-emerald-500 text-white ring-2 ring-emerald-500/30 shadow-emerald-600/20'
-                    : 'bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/50 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700/80'
-                  }`}
-              >
-                <MessageCircle size={15} className="stroke-[2.5]" />
-                <span>
-                  {selectedStudentIds.size > 0
-                    ? `Send Bulk WhatsApp (${selectedStudentIds.size})`
-                    : `Bulk WhatsApp All (${visibleItems.length})`}
+                </div>
+              ) : (
+                <span className="hidden xs:inline text-[11px] font-medium text-slate-400 dark:text-slate-500 truncate">
+                  {visibleItems.length} in view
                 </span>
-              </button>
+              )}
             </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                if (selectedStudentIds.size === 0) {
+                  handleSelectAll();
+                }
+                setShowBulkWhatsAppModal(true);
+              }}
+              className={`shrink-0 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer active:scale-95 touch-manipulation ${selectedStudentIds.size > 0
+                  ? 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-xs'
+                  : 'bg-emerald-500/10 hover:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20'
+                }`}
+            >
+              <MessageCircle size={14} className="stroke-[2.25] shrink-0" />
+              <span className="whitespace-nowrap">
+                {selectedStudentIds.size > 0
+                  ? `WhatsApp (${selectedStudentIds.size})`
+                  : `WhatsApp All (${visibleItems.length})`}
+              </span>
+            </button>
           </div>
 
-          {/* Mobile Intervention Cards (Native iOS/Android App Quality Cards) */}
+          {/* Mobile Intervention Cards — Clean, Uncluttered Typography & Hairline Dividers */}
           <div className="block md:hidden space-y-2.5 pb-4">
             {visibleItems.map((item) => {
               const statusCls = STATUS_CONFIG[item.status] || 'bg-slate-100 text-slate-600 border border-slate-200';
+              const priorityCfg = PRIORITY_CONFIG[item.priority] || PRIORITY_CONFIG.Low;
               const isSelected = selectedStudentIds.has(item.id);
               const isExpanded = expandedRow === item.id;
               const initials = (item.student_name || 'S')
@@ -2360,178 +2371,183 @@ export const FacultyActionCenter: React.FC = () => {
                 .slice(0, 2)
                 .join('')
                 .toUpperCase();
+              const yearLabel = formatYearLevel(item.year_level);
 
               return (
                 <div
                   key={item.id}
                   onClick={() => setExpandedRow(isExpanded ? null : item.id)}
-                  className={`rounded-2xl transition-all duration-200 p-4 space-y-3.5 border touch-manipulation cursor-pointer ${isSelected
-                    ? 'bg-emerald-50/40 dark:bg-emerald-950/20 border-emerald-500 ring-2 ring-emerald-500/20 shadow-sm'
+                  className={`rounded-2xl transition-all duration-200 p-3.5 space-y-3 border touch-manipulation cursor-pointer ${isSelected
+                    ? 'bg-emerald-50/40 dark:bg-emerald-950/15 border-emerald-500/60 ring-1 ring-emerald-500/30'
                     : isExpanded
-                      ? 'bg-indigo-50/20 dark:bg-navy-800/80 border-indigo-300 dark:border-indigo-800 shadow-sm'
-                      : 'bg-white dark:bg-navy-900 border-slate-200/90 dark:border-navy-800 shadow-xs hover:border-slate-300'
+                      ? 'bg-slate-50/70 dark:bg-[#171A23] border-slate-300 dark:border-white/[0.15]'
+                      : 'bg-white dark:bg-[#12141A] border-slate-200/90 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.14]'
                     }`}
                 >
-                  {/* Card Header: Checkbox + Avatar + Name & RegNo + Priority & Status */}
-                  <div className="flex items-start justify-between gap-2.5">
+                  {/* Card Header: Checkbox + Calm Avatar + Single-line Student Meta + Priority */}
+                  <div className="flex items-start justify-between gap-2">
                     <div className="flex items-start gap-2.5 min-w-0 flex-1">
-                      {/* Checkbox Touch Target */}
                       <button
                         type="button"
                         onClick={(e) => { e.stopPropagation(); toggleSelectStudent(item.id); }}
-                        className={`w-9 h-9 rounded-xl border flex items-center justify-center transition-all cursor-pointer shrink-0 mt-0.5 touch-manipulation active:scale-90 ${isSelected
-                          ? 'bg-emerald-500 text-white border-emerald-600 shadow-xs'
-                          : 'bg-slate-50 dark:bg-navy-800 text-slate-400 border-slate-300 dark:border-navy-700 hover:text-slate-600'
+                        className={`min-h-0 w-7 h-7 rounded-lg border flex items-center justify-center transition-colors cursor-pointer shrink-0 mt-1 touch-manipulation active:scale-90 ${isSelected
+                          ? 'bg-emerald-500 text-white border-emerald-600'
+                          : 'bg-slate-50 dark:bg-white/[0.04] text-slate-400 border-slate-200 dark:border-white/[0.1] hover:text-slate-600'
                           }`}
                         aria-label={isSelected ? "Deselect student" : "Select student for bulk outreach"}
                       >
-                        {isSelected ? <CheckSquare size={17} /> : <Square size={17} />}
+                        {isSelected ? <CheckSquare size={14} /> : <Square size={14} />}
                       </button>
 
-                      {/* Student Avatar */}
-                      <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 text-white font-black text-xs flex items-center justify-center shrink-0 shadow-2xs mt-0.5">
-                        {initials}
+                      {/* Calm Initials Avatar with subtle Priority Dot */}
+                      <div className="relative w-9 h-9 rounded-full bg-slate-100 dark:bg-white/[0.06] text-slate-800 dark:text-slate-100 border border-slate-200/80 dark:border-white/[0.1] font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">
+                        <span>{initials}</span>
+                        <span className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full ring-2 ring-white dark:ring-[#12141A] ${priorityCfg.dot}`} />
                       </div>
 
-                      {/* Name & Metadata */}
+                      {/* Name & Single-Line Metadata */}
                       <div className="min-w-0 flex-1">
-                        <h4 className="font-black text-[15px] text-slate-900 dark:text-white break-words leading-snug tracking-tight">
+                        <h4 className="font-bold text-[15px] text-slate-900 dark:text-slate-100 truncate leading-snug tracking-tight">
                           {item.student_name}
                         </h4>
-                        <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold text-slate-500 dark:text-slate-400 mt-0.5">
-                          <span className="font-mono text-slate-700 dark:text-slate-300">{item.reg_no}</span>
-                          <span>&bull;</span>
-                          <span className="text-brand-600 dark:text-brand-400">{item.department_code}</span>
-                          <span>&bull;</span>
-                          <span>{formatYearLevel(item.year_level)}</span>
+                        <div className="flex items-center gap-1.5 text-[11.5px] font-medium text-slate-500 dark:text-slate-400 mt-0.5 whitespace-nowrap overflow-hidden text-ellipsis">
+                          <span className="font-mono text-slate-700 dark:text-slate-300 shrink-0">{item.reg_no}</span>
+                          <span className="text-slate-300 dark:text-slate-600 shrink-0">·</span>
+                          <span className="text-brand-600 dark:text-brand-400 font-semibold truncate">{item.department_code}</span>
+                          {yearLabel && (
+                            <>
+                              <span className="text-slate-300 dark:text-slate-600 shrink-0">·</span>
+                              <span className="shrink-0">{yearLabel}</span>
+                            </>
+                          )}
                         </div>
                       </div>
                     </div>
 
-                    {/* Status & Priority Pills */}
+                    {/* Priority + Quiet Status */}
                     <div className="flex flex-col items-end gap-1 shrink-0" onClick={e => e.stopPropagation()}>
                       <PriorityBadge priority={item.priority} score={item.priority_score} reason={item.priority_score_reason} />
-                      <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${statusCls}`}>
+                      <span className={`text-[10px] px-2 py-0.5 rounded-full leading-tight ${statusCls}`}>
                         {item.status}
                       </span>
                     </div>
                   </div>
 
-                  {/* Signal Alert Banner (Why this student needs intervention) */}
-                  <div className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-900/50 text-xs">
-                    <div className="flex items-center gap-1.5 min-w-0 text-amber-800 dark:text-amber-300 font-bold text-xs">
-                      <AlertTriangle size={14} className="text-amber-600 shrink-0" />
-                      <span className="break-words">{formatSignalLabel(item.signal_type)}</span>
-                    </div>
-                    {item.is_escalated && (
-                      <span className="px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300 border border-purple-200 shrink-0">
-                        Escalated
+                  {/* Left-Accented Signal Strip & Expand Cue */}
+                  <div className={`flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-slate-50/90 dark:bg-white/[0.03] border-l-2 ${priorityCfg.accent}`}>
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span className="text-xs font-semibold text-slate-700 dark:text-slate-200 truncate">
+                        {formatSignalLabel(item.signal_type)}
                       </span>
-                    )}
+                      {item.is_escalated && (
+                        <span className="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-purple-500/15 text-purple-600 dark:text-purple-300 border border-purple-500/20 shrink-0">
+                          Escalated
+                        </span>
+                      )}
+                    </div>
+                    <span className="inline-flex items-center gap-0.5 text-[11px] font-medium text-slate-400 dark:text-slate-500 shrink-0">
+                      <span>{isExpanded ? 'Hide' : 'Details'}</span>
+                      {isExpanded ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+                    </span>
                   </div>
 
-                  {/* Coding Metrics Capsule Row */}
-                  <div className="grid grid-cols-3 gap-2.5 text-center">
-                    <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-navy-950/60 border border-slate-100 dark:border-navy-800">
-                      <div className="text-[10px] uppercase font-bold text-slate-400">Solved</div>
-                      <div className="font-mono font-black text-emerald-600 dark:text-emerald-400 text-sm mt-0.5">
+                  {/* Unified Hairline Telemetry Bar (No Triple Nested Boxes) */}
+                  <div className="grid grid-cols-3 divide-x divide-slate-200/80 dark:divide-white/[0.07] py-2 border-y border-slate-100 dark:border-white/[0.06] text-center">
+                    <div className="px-1">
+                      <div className="text-[10px] uppercase tracking-wider font-medium text-slate-400 dark:text-slate-500">Solved</div>
+                      <div className="font-mono font-bold text-slate-900 dark:text-white text-sm mt-0.5 tabular-nums">
                         {item.total_solved}
                       </div>
                     </div>
-                    <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-navy-950/60 border border-slate-100 dark:border-navy-800">
-                      <div className="text-[10px] uppercase font-bold text-slate-400">Rating</div>
-                      <div className="font-mono font-black text-indigo-600 dark:text-indigo-400 text-sm mt-0.5">
+                    <div className="px-1">
+                      <div className="text-[10px] uppercase tracking-wider font-medium text-slate-400 dark:text-slate-500">Rating</div>
+                      <div className="font-mono font-bold text-slate-900 dark:text-white text-sm mt-0.5 tabular-nums">
                         {Math.round(Number(item.current_rating || 0))}
                       </div>
                     </div>
-                    <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-navy-950/60 border border-slate-100 dark:border-navy-800">
-                      <div className="text-[10px] uppercase font-bold text-slate-400">Breakdown</div>
-                      <div className="font-mono font-bold text-[11px] mt-1 truncate">
-                        <span className="text-emerald-600 dark:text-emerald-400 font-bold">E:{item.easy_solved || 0}</span>
-                        <span className="text-slate-300 dark:text-slate-600 mx-0.5">·</span>
-                        <span className="text-amber-600 dark:text-amber-400 font-bold">M:{item.medium_solved || 0}</span>
-                        <span className="text-slate-300 dark:text-slate-600 mx-0.5">·</span>
-                        <span className="text-rose-600 dark:text-rose-400 font-bold">H:{item.hard_solved || 0}</span>
+                    <div className="px-1">
+                      <div className="text-[10px] uppercase tracking-wider font-medium text-slate-400 dark:text-slate-500">E / M / H</div>
+                      <div className="font-mono font-semibold text-xs mt-0.5 tabular-nums whitespace-nowrap">
+                        <span className="text-emerald-600 dark:text-emerald-400">{item.easy_solved || 0}</span>
+                        <span className="text-slate-300 dark:text-slate-600 mx-1">/</span>
+                        <span className="text-amber-600 dark:text-amber-400">{item.medium_solved || 0}</span>
+                        <span className="text-slate-300 dark:text-slate-600 mx-1">/</span>
+                        <span className="text-rose-600 dark:text-rose-400">{item.hard_solved || 0}</span>
                       </div>
                     </div>
                   </div>
 
-                  {/* Mentor & Student Mobile Row */}
-                  <div className="flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400 px-0.5 flex-wrap">
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <User size={12} className="text-slate-400 shrink-0" />
-                      <span className="text-[11px] font-bold text-slate-700 dark:text-slate-300 break-words">
-                        Mentor: {item.assigned_faculty_name || 'Unassigned'}
+                  {/* Mentor & Contact Line */}
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <div className="flex items-center gap-1.5 min-w-0 text-slate-500 dark:text-slate-400">
+                      <User size={12} className="shrink-0 text-slate-400 dark:text-slate-500" />
+                      <span className="truncate">
+                        Mentor: <span className="font-semibold text-slate-700 dark:text-slate-200">{item.assigned_faculty_name || 'Unassigned'}</span>
                       </span>
                     </div>
-                    <div className="flex items-center gap-2 shrink-0">
+                    <div className="shrink-0" onClick={e => e.stopPropagation()}>
                       {isValidWhatsAppPhone(item.phone_number) ? (
                         <a
                           href={buildWhatsAppDirectUrl(item.phone_number)}
                           target="_blank"
                           rel="noopener noreferrer"
-                          onClick={e => e.stopPropagation()}
                           title={`Direct WhatsApp to ${item.student_name}`}
-                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 font-mono text-[10.5px] font-bold hover:bg-emerald-100 transition shrink-0"
+                          className="inline-flex items-center gap-1 font-mono text-[11px] font-medium text-emerald-600 dark:text-emerald-400 hover:underline"
                         >
-                          <Phone size={10} />
+                          <Phone size={11} className="shrink-0" />
                           <span>{formatDisplayPhone(item.phone_number)}</span>
                         </a>
                       ) : (
                         <button
                           type="button"
-                          onClick={(e) => { e.stopPropagation(); handleWhatsApp(item); }}
-                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800/50 text-[10.5px] font-bold hover:bg-amber-100 transition cursor-pointer shrink-0"
+                          onClick={() => handleWhatsApp(item)}
+                          className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-600 dark:text-amber-400 hover:underline cursor-pointer"
                         >
-                          <Phone size={10} />
-                          <span>+ Add Mobile</span>
+                          <Phone size={11} className="shrink-0" />
+                          <span>+ Add mobile</span>
                         </button>
                       )}
-                      <div className="flex items-center gap-1 text-[10.5px] text-slate-400">
-                        <span>{isExpanded ? 'Less' : 'Details'}</span>
-                        {isExpanded ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
-                      </div>
                     </div>
                   </div>
 
                   {/* Expanded Mobile Detail Drawer */}
                   {isExpanded && (
-                    <div className="p-3 rounded-xl bg-slate-50/90 dark:bg-navy-950/80 border border-slate-200/80 dark:border-navy-800 space-y-2.5 text-xs animate-fade-in" onClick={e => e.stopPropagation()}>
+                    <div className="p-3 rounded-xl bg-slate-50/90 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/[0.07] space-y-2 text-xs animate-fade-in" onClick={e => e.stopPropagation()}>
                       <div>
-                        <div className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-0.5">Recommended Action</div>
-                        <div className="text-xs text-brand-600 dark:text-brand-400 font-bold">{item.recommended_action || '—'}</div>
+                        <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-0.5">Recommended Action</div>
+                        <div className="text-xs text-brand-600 dark:text-brand-400 font-semibold">{item.recommended_action || '—'}</div>
                       </div>
                       <div>
-                        <div className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-0.5">Action Taken</div>
+                        <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-0.5">Action Taken</div>
                         <div className="text-xs text-slate-700 dark:text-slate-300">{item.action_taken || 'No action recorded yet'}</div>
                       </div>
                       {item.faculty_notes && (
                         <div>
-                          <div className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-0.5">Faculty Notes</div>
+                          <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-0.5">Faculty Notes</div>
                           <div className="text-xs text-slate-700 dark:text-slate-300">{item.faculty_notes}</div>
                         </div>
                       )}
                     </div>
                   )}
 
-                  {/* Action Buttons Row — 3 Touch-Friendly Actions */}
-                  <div className="grid grid-cols-12 gap-2 pt-1 border-t border-slate-100 dark:border-navy-800" onClick={e => e.stopPropagation()}>
+                  {/* Action Row — Clear Hierarchy: Primary CTA + Tonal WhatsApp + Quiet Profile Icon */}
+                  <div className="flex items-center gap-2 pt-0.5" onClick={e => e.stopPropagation()}>
                     <button
                       type="button"
                       onClick={() => handleWhatsApp(item)}
                       title="Send WhatsApp Nudge"
-                      className="col-span-5 min-h-[42px] py-2 px-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-black text-xs flex items-center justify-center gap-1.5 cursor-pointer shadow-xs touch-manipulation transition-all"
+                      className="flex-1 h-10 px-3 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/15 active:scale-[0.98] text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 font-semibold text-xs flex items-center justify-center gap-1.5 cursor-pointer touch-manipulation transition-all"
                     >
-                      <MessageCircle size={15} className="stroke-[2.5]" />
+                      <MessageCircle size={14} className="stroke-[2.25] shrink-0" />
                       <span>WhatsApp</span>
                     </button>
 
                     <button
                       type="button"
                       onClick={() => setUpdateItem(item)}
-                      className="col-span-5 min-h-[42px] py-2 px-2.5 rounded-xl bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-500 hover:to-indigo-500 active:scale-95 text-white font-black text-xs flex items-center justify-center gap-1.5 cursor-pointer shadow-xs touch-manipulation transition-all"
+                      className="flex-1 h-10 px-3 rounded-xl bg-brand-600 hover:bg-brand-500 active:scale-[0.98] text-white font-semibold text-xs flex items-center justify-center gap-1.5 cursor-pointer shadow-xs touch-manipulation transition-all"
                     >
-                      <ArrowUpRight size={14} className="stroke-[2.5]" />
+                      <ArrowUpRight size={14} className="stroke-[2.25] shrink-0" />
                       <span>Take Action</span>
                     </button>
 
@@ -2539,7 +2555,8 @@ export const FacultyActionCenter: React.FC = () => {
                       type="button"
                       onClick={() => setViewItem(item)}
                       title="View Coding Profile"
-                      className="col-span-2 min-h-[42px] py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-navy-800 dark:hover:bg-navy-700 active:scale-95 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-navy-700 flex items-center justify-center cursor-pointer touch-manipulation transition-all"
+                      aria-label="View Coding Profile"
+                      className="w-10 h-10 shrink-0 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/[0.05] dark:hover:bg-white/[0.09] active:scale-[0.98] text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-white/[0.08] flex items-center justify-center cursor-pointer touch-manipulation transition-all"
                     >
                       <Eye size={15} />
                     </button>
@@ -2562,7 +2579,7 @@ export const FacultyActionCenter: React.FC = () => {
                 <col style={{ width: '9%' }} />
                 <col style={{ width: '18%' }} />
               </colgroup>
-              <thead className="table-header-group border-b-2 border-slate-200 dark:border-navy-700 bg-slate-100/90 dark:bg-navy-900/90">
+              <thead className="table-header-group border-b border-slate-200 dark:border-white/[0.08] bg-slate-50/90 dark:bg-[#12141A]">
                 <tr>
                   <th className={`${thCls} !w-10 !px-3 select-none text-center`}>
                     <button
@@ -2593,13 +2610,12 @@ export const FacultyActionCenter: React.FC = () => {
                     return (
                       <th
                         key={label}
-                        className={`${thCls} ${isActions ? '!text-center' : ''} ${col ? 'cursor-pointer hover:opacity-85 select-none' : ''
+                        className={`${thCls} ${isActions ? '!text-center' : ''} ${col ? 'cursor-pointer hover:text-slate-900 dark:hover:text-white select-none transition-colors' : ''
                           }`}
                         onClick={() => col && toggleSort(col)}
                       >
                         <div className={`flex items-center ${isActions ? 'justify-center' : 'justify-start'}`}>
-                          <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-black uppercase tracking-wider shadow-2xs transition-all ${cfg?.badgeBg || 'bg-slate-100 border-slate-200'
-                            } ${cfg?.color || 'text-slate-800'}`}>
+                          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                             {cfg?.icon}
                             <span>{label}</span>
                             {col && <SortIcon col={col} />}
@@ -2610,7 +2626,7 @@ export const FacultyActionCenter: React.FC = () => {
                   })}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-navy-700/60">
+              <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06] bg-white dark:bg-[#12141A]">
                 {visibleItems.map((item) => {
                   const statusCls = STATUS_CONFIG[item.status] || 'bg-slate-100 text-slate-600 border border-slate-200';
                   const isExpanded = expandedRow === item.id;
@@ -2686,8 +2702,7 @@ export const FacultyActionCenter: React.FC = () => {
 
                         {/* Signal */}
                         <td className={tdCls}>
-                          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100/90 dark:bg-navy-900 border border-slate-200/80 dark:border-navy-700 text-xs font-semibold text-slate-700 dark:text-slate-300">
-                            <Activity size={12} className="text-brand-500 shrink-0" />
+                          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100/80 dark:bg-white/[0.04] border border-slate-200/70 dark:border-white/[0.08] text-xs font-medium text-slate-700 dark:text-slate-200">
                             <span className="break-words">{formatSignalLabel(item.signal_type)}</span>
                           </div>
                           <div className="flex gap-1.5 flex-wrap mt-1">
@@ -2727,7 +2742,7 @@ export const FacultyActionCenter: React.FC = () => {
                               type="button"
                               onClick={() => setUpdateItem(item)}
                               title="Take Action on Student"
-                              className="shrink-0 px-3 py-1.5 rounded-xl bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-500 hover:to-indigo-500 text-white transition-all cursor-pointer shadow-sm hover:shadow flex items-center gap-1.5 text-xs font-bold active:scale-95 whitespace-nowrap"
+                              className="shrink-0 px-3 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white transition-all cursor-pointer shadow-xs flex items-center gap-1.5 text-xs font-semibold active:scale-95 whitespace-nowrap"
                             >
                               <ArrowUpRight size={13} className="shrink-0" />
                               <span>Take Action</span>

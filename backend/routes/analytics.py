@@ -1319,6 +1319,30 @@ def get_performance_chart(
     return res_dict
 
 
+def _resolve_contest_question_breakdown(h: Any, pw: Any) -> tuple:
+    """Resolve (q1, q2, q3, q4, score, solved) consistently when per-question records exist."""
+    solved = int(h.problems_solved or 0)
+    has_spec = bool(pw and ((pw.q1 or pw.q2 or pw.q3 or pw.q4) or (pw.official_score and pw.official_score > 0)))
+    if has_spec:
+        q1 = 1 if pw.q1 else 0
+        q2 = 1 if pw.q2 else 0
+        q3 = 1 if pw.q3 else 0
+        q4 = 1 if pw.q4 else 0
+        score = int(pw.official_score) if pw.official_score is not None else (q1 * 3 + q2 * 4 + q3 * 5 + q4 * 6)
+        spec_solved = q1 + q2 + q3 + q4
+        if spec_solved == 0 and score >= 18:
+            q1 = q2 = q3 = q4 = 1
+            spec_solved = 4
+        solved = max(solved, spec_solved)
+    else:
+        q1 = 1 if solved >= 1 else 0
+        q2 = 1 if solved >= 2 else 0
+        q3 = 1 if solved >= 3 else 0
+        q4 = 1 if solved >= 4 else 0
+        score = q1 * 3 + q2 * 4 + q3 * 5 + q4 * 6
+    return q1, q2, q3, q4, score, solved
+
+
 @router.get("/contest/aggregate")
 def get_contest_aggregate(
     period: str = Query("30d"),
@@ -1479,20 +1503,7 @@ def get_contest_aggregate(
 
                 # Accurate problem solve breakdown & contest score
                 pw = pw_map.get(c_name.lower().strip())
-                solved = h.problems_solved or 0
-                has_spec = pw and ((pw.q1 or pw.q2 or pw.q3 or pw.q4) or (pw.official_score and pw.official_score > 0))
-                if has_spec:
-                    q1 = 1 if pw.q1 else 0
-                    q2 = 1 if pw.q2 else 0
-                    q3 = 1 if pw.q3 else 0
-                    q4 = 1 if pw.q4 else 0
-                    score = pw.official_score if pw.official_score is not None else (q1 * 3 + q2 * 4 + q3 * 5 + q4 * 6)
-                else:
-                    q1 = 1 if solved >= 1 else 0
-                    q2 = 1 if solved >= 2 else 0
-                    q3 = 1 if solved >= 3 else 0
-                    q4 = 1 if solved >= 4 else 0
-                    score = q1 * 3 + q2 * 4 + q3 * 5 + q4 * 6
+                q1, q2, q3, q4, score, solved = _resolve_contest_question_breakdown(h, pw)
 
                 easy_s = q1
                 med_s = q2 + q3
@@ -1527,6 +1538,9 @@ def get_contest_aggregate(
                     "hard_solved": hard_s,
                 })
 
+            resolved_tot_p = sum(c["problems_solved"] for c in contests_list)
+            avg_s = round(resolved_tot_p / total_c, 1) if total_c > 0 else 0
+
             trend_list = []
             prev_rating = None
             for i, h in enumerate(hist_rows):
@@ -1545,6 +1559,7 @@ def get_contest_aggregate(
                 )
                 c_dt = h.contest_start_time or derive_contest_datetime(h.contest_name) or h.created_at
                 c_date_fmt = c_dt.strftime("%b %d, %Y") if c_dt else None
+                resolved_solved = contests_list[i]["problems_solved"] if i < len(contests_list) else (h.problems_solved or 0)
 
                 trend_list.append({
                     "date": c_name,
@@ -1553,7 +1568,7 @@ def get_contest_aggregate(
                     "formatted_date": c_date_fmt,
                     "avg_rating": cur_rating,
                     "avg_rank": h.contest_rank,
-                    "problems_solved": h.problems_solved or 0
+                    "problems_solved": resolved_solved
                 })
 
             return {
@@ -1564,7 +1579,7 @@ def get_contest_aggregate(
                     "participation_rate": 100.0,
                     "best_rank": best_r,
                     "avg_rank": avg_r,
-                    "problems_solved": tot_p,
+                    "problems_solved": resolved_tot_p,
                     "avg_solved": avg_s,
                     "total_score": tot_score,
                     "avg_score": round(tot_score / total_c, 1) if total_c > 0 else 0,
@@ -1705,20 +1720,7 @@ def get_contest_aggregate(
 
                 # Accurate problem solve breakdown & contest score
                 pw = pw_map.get(c_name.lower().strip())
-                solved = h.problems_solved or 0
-                has_spec = pw and ((pw.q1 or pw.q2 or pw.q3 or pw.q4) or (pw.official_score and pw.official_score > 0))
-                if has_spec:
-                    q1 = 1 if pw.q1 else 0
-                    q2 = 1 if pw.q2 else 0
-                    q3 = 1 if pw.q3 else 0
-                    q4 = 1 if pw.q4 else 0
-                    score = pw.official_score if pw.official_score is not None else (q1 * 3 + q2 * 4 + q3 * 5 + q4 * 6)
-                else:
-                    q1 = 1 if solved >= 1 else 0
-                    q2 = 1 if solved >= 2 else 0
-                    q3 = 1 if solved >= 3 else 0
-                    q4 = 1 if solved >= 4 else 0
-                    score = q1 * 3 + q2 * 4 + q3 * 5 + q4 * 6
+                q1, q2, q3, q4, score, solved = _resolve_contest_question_breakdown(h, pw)
 
                 easy_s = q1
                 med_s = q2 + q3
@@ -1753,6 +1755,9 @@ def get_contest_aggregate(
                     "hard_solved": hard_s,
                 })
 
+            resolved_tot_p = sum(c["problems_solved"] for c in contests_list)
+            avg_s = round(resolved_tot_p / total_c, 1) if total_c > 0 else 0
+
             trend_list = []
             prev_rating = None
             for i, h in enumerate(hist_rows):
@@ -1771,6 +1776,7 @@ def get_contest_aggregate(
                 )
                 c_dt = h.contest_start_time or derive_contest_datetime(h.contest_name) or h.created_at
                 c_date_fmt = c_dt.strftime("%b %d, %Y") if c_dt else None
+                resolved_solved = contests_list[i]["problems_solved"] if i < len(contests_list) else (h.problems_solved or 0)
 
                 trend_list.append({
                     "date": c_name,
@@ -1779,7 +1785,7 @@ def get_contest_aggregate(
                     "formatted_date": c_date_fmt,
                     "avg_rating": cur_rating,
                     "avg_rank": h.contest_rank,
-                    "problems_solved": h.problems_solved or 0
+                    "problems_solved": resolved_solved
                 })
 
             return {
@@ -1790,7 +1796,7 @@ def get_contest_aggregate(
                     "participation_rate": 100.0,
                     "best_rank": best_r,
                     "avg_rank": avg_r,
-                    "problems_solved": tot_p,
+                    "problems_solved": resolved_tot_p,
                     "avg_solved": avg_s,
                     "total_score": tot_score,
                     "avg_score": round(tot_score / total_c, 1) if total_c > 0 else 0,

@@ -2,7 +2,7 @@ import { SwipeHandle } from '../components/SwipeHandle';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useScrollLock } from '../hooks/useScrollLock';
 import { createPortal } from 'react-dom';
-import { ShieldAlert, Clock, Search, Filter, RefreshCw, CheckCircle2, AlertTriangle, UserCheck, X, Eye, Laptop, Terminal, User, Activity, Globe, Settings, Mail, FileText, LogIn, LogOut, Navigation, Download, SlidersHorizontal, ListFilter, Trash2, CheckSquare, Square, Database, AlertOctagon } from 'lucide-react';
+import { ShieldAlert, Clock, Search, Filter, RefreshCw, CheckCircle2, AlertTriangle, UserCheck, X, Eye, Laptop, Terminal, User, Activity, Globe, Settings, Mail, FileText, LogIn, LogOut, Navigation, Download, ListFilter, Trash2, CheckSquare, Square, Database, AlertOctagon } from 'lucide-react';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useNotification } from '../context/NotificationContext';
@@ -357,14 +357,6 @@ export const AuditLogPage: React.FC = () => {
     { value: 'WARNING', label: 'WARNING', badge: 'WARN', badgeColor: 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 border-amber-300 dark:border-amber-700' },
   ], []);
 
-  const limitOptions: DropdownOption[] = useMemo(() => [
-    { value: '5', label: 'Top 5 Logs', badge: '5', badgeColor: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300 border-indigo-300 dark:border-indigo-700' },
-    { value: '10', label: 'Top 10 Logs', badge: '10', badgeColor: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300 border-indigo-300 dark:border-indigo-700' },
-    { value: '25', label: 'Top 25 Logs', badge: '25', badgeColor: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300 border-indigo-300 dark:border-indigo-700' },
-    { value: '50', label: 'Top 50 Logs', badge: '50', badgeColor: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-300 dark:border-slate-700' },
-    { value: '100', label: 'Top 100 Logs', badge: '100', badgeColor: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700' },
-  ], []);
-
   useEffect(() => {
     const controller = new AbortController();
     const timer = setTimeout(() => {
@@ -523,9 +515,9 @@ export const AuditLogPage: React.FC = () => {
           <div className="w-16 h-16 bg-rose-100 dark:bg-rose-500/20 text-rose-600 dark:text-rose-400 rounded-2xl flex items-center justify-center mx-auto shadow-lg shadow-rose-500/20">
             <ShieldAlert className="w-8 h-8" />
           </div>
-          <h2 className="text-lg font-black text-slate-900 dark:text-white">Administrator Access Required</h2>
+          <h2 className="text-lg font-bold text-slate-900 dark:text-white">Administrator Access Required</h2>
           <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-            Audit log tracking and security compliance telemetry are restricted. Contact a System Administrator to enable elevated access for your account.
+            Audit logs are restricted. Contact a System Administrator to request access.
           </p>
         </div>
       </div>
@@ -535,22 +527,21 @@ export const AuditLogPage: React.FC = () => {
   return (
     <div className="space-y-6 pt-0 pb-32 sm:pb-16 animate-slideUp">
       
-      {/* HEADER - CLEAN INSTITUTIONAL HERO */}
-      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-[#111622] text-white p-3.5 sm:p-6 md:p-8 shadow-sm border border-white/[0.08]">
-        <div className="relative z-10 flex flex-col xl:flex-row xl:items-center justify-between gap-3 sm:gap-6">
-          <div className="space-y-1.5 sm:space-y-2.5 max-w-2xl min-w-0">
-            {/* Mobile Top Row: Pill Badge + Quick Refresh */}
+      {/* HEADER */}
+      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-[#111622] text-white p-4 sm:p-6 md:p-7 shadow-sm border border-white/[0.08]">
+        <div className="relative z-10 flex flex-col xl:flex-row xl:items-center justify-between gap-3.5 sm:gap-6">
+          <div className="space-y-1.5 sm:space-y-2 max-w-2xl min-w-0">
+            {/* Mobile Top Row: Label + Quick Refresh */}
             <div className="flex items-center justify-between gap-2">
-              <div className="inline-flex max-w-full items-center space-x-1.5 sm:space-x-2 px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full bg-indigo-500/15 border border-indigo-400/25 text-indigo-300 text-[10px] sm:text-xs font-black">
-                <ShieldAlert className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                <span className="truncate">SYSTEM AUDIT TRAIL</span>
-              </div>
+              <span className="inline-flex max-w-full items-center px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full bg-white/[0.07] border border-white/[0.12] text-slate-300 text-[10px] sm:text-[11px] font-bold tracking-wider uppercase truncate">
+                SYSTEM AUDIT TRAIL
+              </span>
 
               {/* Quick Refresh Icon on Mobile */}
               <button
                 onClick={() => fetchLogs()}
                 disabled={loading}
-                className="sm:hidden inline-flex items-center justify-center w-8 h-8 rounded-xl bg-white/10 hover:bg-white/15 active:scale-90 text-slate-200 border border-white/10 transition-all shadow-xs cursor-pointer disabled:opacity-50"
+                className="sm:hidden inline-flex items-center justify-center w-8 h-8 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] active:scale-90 text-slate-200 border border-white/10 transition-all cursor-pointer disabled:opacity-50"
                 title="Refresh logs"
                 aria-label="Refresh logs"
               >
@@ -558,12 +549,11 @@ export const AuditLogPage: React.FC = () => {
               </button>
             </div>
 
-            <h1 className="text-lg sm:text-2xl md:text-3xl lg:text-4xl font-black tracking-tight text-white leading-snug break-words">
-              Audit Log <br />
-              <span className="text-slate-300 font-bold">Institutional Activity Trail</span>
+            <h1 className="text-xl sm:text-2xl md:text-3xl font-bold tracking-tight text-white leading-tight break-words">
+              Audit Log
             </h1>
-            <p className="text-[11px] sm:text-xs md:text-sm text-slate-300 font-medium sm:font-semibold leading-relaxed line-clamp-2 sm:line-clamp-none">
-              Real-time database audit log recording administrator identity, logins, page visits, report generation, email dispatches & setting modifications. Click any log entry to inspect full event telemetry.
+            <p className="text-xs sm:text-sm text-slate-300/90 font-normal leading-relaxed">
+              Track logins, data updates, exports, and admin activity across the portal.
             </p>
           </div>
 
@@ -623,33 +613,26 @@ export const AuditLogPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Filter Controls — Modern Mobile & Desktop Interface */}
-      <div className="glass-card p-3 sm:p-5 rounded-2xl sm:rounded-3xl border border-slate-200/90 dark:border-slate-800 space-y-3 shadow-xs bg-white/95 dark:bg-navy-950/95 backdrop-blur-md">
+      {/* Filter Controls */}
+      <div className="glass-card p-3.5 sm:p-5 rounded-2xl border border-slate-200/90 dark:border-white/[0.08] space-y-3 shadow-xs bg-white dark:bg-navy-950/90">
         
-        {/* Top Filter Header: Title + Telemetry Count */}
-        <div className="flex items-center justify-between gap-2 pb-0.5">
-          <div className="flex items-center gap-1.5 min-w-0">
-            <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 flex items-center justify-center shrink-0">
-              <SlidersHorizontal className="w-3.5 h-3.5" />
-            </div>
-            <span className="text-[11px] sm:text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white truncate">
-              Audit Filters &amp; Query
-            </span>
-          </div>
+        {/* Top Filter Header */}
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-bold text-slate-800 dark:text-slate-200 truncate">
+            Filter Logs
+          </span>
 
-          <div className="flex items-center gap-1.5 shrink-0">
-            <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-navy-900 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-navy-700">
-              {logs.length} Loaded
-            </span>
-          </div>
+          <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 tabular-nums shrink-0">
+            {logs.length} {logs.length === 1 ? 'record' : 'records'}
+          </span>
         </div>
 
         {/* 1. Search Bar */}
-        <div className="group relative flex items-center w-full h-10 sm:h-11 rounded-2xl bg-white dark:bg-[#0b0f19] border border-purple-200/90 hover:border-purple-400/90 dark:border-purple-500/30 shadow-[0_2px_12px_rgba(168,85,247,0.06)] focus-within:border-purple-500 focus-within:ring-2 focus-within:ring-purple-500/20 transition-all duration-200">
+        <div className="group relative flex items-center w-full h-10 sm:h-11 rounded-xl bg-slate-50 dark:bg-white/[0.04] border border-slate-200 dark:border-white/[0.1] hover:border-slate-300 dark:hover:border-white/[0.18] focus-within:border-indigo-500 dark:focus-within:border-indigo-400 focus-within:ring-2 focus-within:ring-indigo-500/15 transition-all duration-150">
           <input
             id="audit-search-input"
             type="text"
-            placeholder="Search ID, Admin, Action..."
+            placeholder="Search ID, name, email, or action..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             onKeyDown={(e) => {
@@ -658,10 +641,10 @@ export const AuditLogPage: React.FC = () => {
                 fetchLogs();
               }
             }}
-            className="flex-1 w-full min-w-0 bg-transparent text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 text-xs sm:text-sm font-semibold py-2 pl-9 pr-9 focus:outline-none text-left"
+            className="flex-1 w-full min-w-0 bg-transparent text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 text-xs sm:text-sm font-medium py-2 pl-9 pr-9 focus:outline-none text-left"
           />
-          <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 z-10 text-purple-600 dark:text-purple-400 group-focus-within:text-purple-600 transition-colors stroke-[2.5]">
-            <Search className="w-4 h-4 stroke-[2.5]" />
+          <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 z-10 text-slate-400 dark:text-slate-500 group-focus-within:text-indigo-500 dark:group-focus-within:text-indigo-400 transition-colors">
+            <Search className="w-4 h-4" />
           </div>
           {searchTerm && (
             <button
@@ -670,39 +653,39 @@ export const AuditLogPage: React.FC = () => {
               className="absolute inset-y-0 right-0 z-10 flex items-center px-3 text-slate-400 hover:text-rose-500 dark:hover:text-rose-400 transition-colors cursor-pointer"
               title="Clear search"
             >
-              <X className="w-3.5 h-3.5 stroke-[2.5]" />
+              <X className="w-3.5 h-3.5" />
             </button>
           )}
         </div>
 
-        {/* 2. Quick Limit Pills Bar (Top 5, Top 10, Top 25, Top 50, Top 100) */}
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 -mx-0.5 px-0.5">
-          <span className="text-[10px] font-extrabold uppercase text-slate-600 dark:text-slate-300 tracking-wider shrink-0 mr-0.5 flex items-center gap-1">
-            <ListFilter className="w-3 h-3 text-indigo-500" />
-            <span>Show:</span>
+        {/* 2. Quick Limit Bar */}
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+          <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 shrink-0 mr-1 flex items-center gap-1">
+            <ListFilter className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
+            <span>Show</span>
           </span>
           {(['5', '10', '25', '50', '100'] as const).map((cnt) => (
             <button
               key={cnt}
               type="button"
               onClick={() => setLimitFilter(cnt)}
-              className={`px-2.5 py-1 rounded-lg text-[10px] sm:text-[11px] font-black transition-all shrink-0 cursor-pointer active:scale-95 ${
+              className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all shrink-0 cursor-pointer active:scale-95 ${
                 limitFilter === cnt
-                  ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-2xs'
-                  : 'bg-slate-100/80 hover:bg-slate-200/80 dark:bg-navy-900/90 dark:hover:bg-navy-800 text-slate-600 dark:text-slate-300 border border-slate-200/60 dark:border-navy-700/80'
+                  ? 'bg-indigo-600 text-white shadow-xs'
+                  : 'bg-slate-100 hover:bg-slate-200 dark:bg-white/[0.05] dark:hover:bg-white/[0.1] text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-white/[0.08]'
               }`}
             >
-              Top {cnt}
+              {cnt}
             </button>
           ))}
         </div>
 
-        {/* 3. Dropdowns (Role, Status, Limit) */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3 w-full pt-0.5">
+        {/* 3. Role & Status Dropdowns */}
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-3 w-full">
           <div className="min-w-0 w-full">
             <CustomDropdown
               id="audit-role-filter"
-              label="Role Filter"
+              label="Role"
               options={roleOptions}
               value={roleFilter}
               onChange={setRoleFilter}
@@ -714,23 +697,11 @@ export const AuditLogPage: React.FC = () => {
           <div className="min-w-0 w-full">
             <CustomDropdown
               id="audit-status-filter"
-              label="Status Filter"
+              label="Status"
               options={statusOptions}
               value={statusFilter}
               onChange={setStatusFilter}
               icon={Filter}
-              compact={true}
-            />
-          </div>
-
-          <div className="min-w-0 w-full col-span-2 sm:col-span-1">
-            <CustomDropdown
-              id="audit-limit-filter"
-              label="Max Entries"
-              options={limitOptions}
-              value={limitFilter}
-              onChange={setLimitFilter}
-              icon={ListFilter}
               compact={true}
             />
           </div>
@@ -893,7 +864,7 @@ export const AuditLogPage: React.FC = () => {
                       className={`hover:bg-indigo-50/50 dark:hover:bg-indigo-950/20 transition-colors cursor-pointer group ${
                         selectedIds.has(log.id) ? 'bg-rose-50/40 dark:bg-rose-950/20' : ''
                       }`}
-                      title="Click to inspect full audit event telemetry"
+                      title="Click to view log details"
                     >
                       {isAdmin && (
                         <td className="py-3.5 px-3 text-center" onClick={(e) => e.stopPropagation()}>
@@ -913,9 +884,9 @@ export const AuditLogPage: React.FC = () => {
                       </td>
 
                       <td className="py-3.5 px-4">
-                        <div className="flex flex-col">
-                          <span className="font-extrabold text-slate-900 dark:text-white text-xs">{log.admin_name}</span>
-                          <span className="text-[10px] font-semibold text-slate-700 dark:text-slate-300 font-mono">{log.admin_email}</span>
+                        <div className="flex flex-col min-w-0 max-w-[230px]">
+                          <span className="font-extrabold text-slate-900 dark:text-white text-xs truncate whitespace-nowrap" title={log.admin_name}>{log.admin_name}</span>
+                          <span className="text-[10px] font-semibold text-slate-700 dark:text-slate-300 font-mono truncate whitespace-nowrap" title={log.admin_email}>{log.admin_email}</span>
                         </div>
                       </td>
 
@@ -1044,18 +1015,20 @@ export const AuditLogPage: React.FC = () => {
                     </div>
 
                     {/* Footer: Admin info & Timestamp */}
-                    <div className="flex items-center justify-between gap-2 pt-1 text-[11px]">
-                      <div className="flex items-center space-x-2 min-w-0 flex-1">
-                        <div className="w-6 h-6 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 flex items-center justify-center shrink-0">
-                          <User className="w-3 h-3" />
+                    <div className="flex flex-col gap-1.5 pt-1 text-[11px]">
+                      <div className="flex items-center justify-between gap-2 min-w-0">
+                        <div className="flex items-center space-x-2 min-w-0 flex-1">
+                          <div className="w-6 h-6 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 flex items-center justify-center shrink-0">
+                            <User className="w-3 h-3" />
+                          </div>
+                          <span className="font-black text-slate-900 dark:text-white truncate whitespace-nowrap" title={log.admin_name}>{log.admin_name}</span>
                         </div>
-                        <div className="min-w-0">
-                          <span className="font-black text-slate-900 dark:text-white break-words block">{log.admin_name}</span>
-                          <span className="text-[10px] font-mono text-slate-700 dark:text-slate-300 break-all block">{log.admin_email}</span>
-                        </div>
+                        <span className="font-mono font-bold text-slate-700 dark:text-slate-300 text-[10px] bg-slate-100 dark:bg-navy-800 px-2 py-1 rounded-lg shrink-0 whitespace-nowrap border border-slate-200/60 dark:border-navy-700">
+                          {formatAuditDate(log.created_at)}
+                        </span>
                       </div>
-                      <span className="font-mono font-bold text-slate-700 dark:text-slate-300 text-[10px] bg-slate-100 dark:bg-navy-800 px-2 py-1 rounded-lg shrink-0 border border-slate-200/60 dark:border-navy-700">
-                        {formatAuditDate(log.created_at)}
+                      <span className="text-[11px] font-mono text-slate-700 dark:text-slate-300 truncate whitespace-nowrap block w-full" title={log.admin_email}>
+                        {log.admin_email}
                       </span>
                     </div>
                   </div>
@@ -1092,7 +1065,7 @@ export const AuditLogPage: React.FC = () => {
                     {selectedLog.audit_id}
                   </h3>
                   <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
-                    Event Inspection & Telemetry
+                    Event Details
                   </p>
                 </div>
               </div>
@@ -1135,16 +1108,16 @@ export const AuditLogPage: React.FC = () => {
               </div>
 
               {/* Admin Identity Card */}
-              <div className="grid grid-cols-2 gap-3 p-4 rounded-2xl bg-slate-50 dark:bg-navy-900/80 border border-slate-150 dark:border-navy-700/60">
-                <div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 rounded-2xl bg-slate-50 dark:bg-navy-900/80 border border-slate-150 dark:border-navy-700/60">
+                <div className="min-w-0">
                   <span className="font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider text-[10px]">Administrator</span>
-                  <div className="font-black text-slate-900 dark:text-white text-sm mt-1">{selectedLog.admin_name}</div>
-                  <div className="text-slate-700 dark:text-slate-300 text-[11px] font-semibold font-mono mt-0.5">{selectedLog.admin_email}</div>
+                  <div className="font-black text-slate-900 dark:text-white text-sm mt-1 truncate whitespace-nowrap" title={selectedLog.admin_name}>{selectedLog.admin_name}</div>
+                  <div className="text-slate-700 dark:text-slate-300 text-[11px] font-semibold font-mono mt-0.5 truncate whitespace-nowrap" title={selectedLog.admin_email}>{selectedLog.admin_email}</div>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <span className="font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider text-[10px]">IP Address</span>
-                  <div className="font-black text-slate-900 dark:text-white text-sm mt-1 font-mono">{selectedLog.ip_address || '127.0.0.1'}</div>
-                  <div className="text-slate-700 dark:text-slate-300 text-[11px] font-semibold mt-0.5">{formatAuditDate(selectedLog.created_at)}</div>
+                  <div className="font-black text-slate-900 dark:text-white text-sm mt-1 font-mono truncate whitespace-nowrap">{selectedLog.ip_address || '127.0.0.1'}</div>
+                  <div className="text-slate-700 dark:text-slate-300 text-[11px] font-semibold mt-0.5 truncate whitespace-nowrap">{formatAuditDate(selectedLog.created_at)}</div>
                 </div>
               </div>
 

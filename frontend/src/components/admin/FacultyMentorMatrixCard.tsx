@@ -89,27 +89,25 @@ export const FacultyMentorMatrixCard: React.FC<FacultyMentorMatrixCardProps> = (
   return (
     <div
       id="staff-performance-section"
-      className="stagger-4 relative overflow-hidden rounded-2xl sm:rounded-3xl bg-white/95 dark:bg-[#0c1424]/95 backdrop-blur-xl border border-slate-200/90 dark:border-white/10 shadow-lg sm:shadow-xl my-4 sm:my-6 transition-all min-w-0 w-full max-w-full"
+      className="stagger-4 relative overflow-hidden rounded-2xl sm:rounded-3xl bg-white dark:bg-[#12141A] border border-slate-200/90 dark:border-white/[0.08] shadow-sm my-4 sm:my-6 transition-all min-w-0 w-full max-w-full"
     >
-      {/* Decorative ambient gradient backdrop */}
-      <div className="absolute top-0 right-0 w-96 h-96 bg-gradient-to-bl from-indigo-500/10 via-brand-500/5 to-transparent rounded-bl-full pointer-events-none blur-2xl" />
-
       {/* 1. Header & Controls */}
-      <div className="p-3.5 sm:p-7 border-b border-slate-100 dark:border-white/10 relative z-10 space-y-3 sm:space-y-5">
+      <div className="p-3.5 sm:p-6 border-b border-slate-100 dark:border-white/[0.08] relative z-10 space-y-3 sm:space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4">
-          <div className="space-y-1 sm:space-y-1.5">
-            <div className="flex items-center gap-2 sm:gap-2.5">
-              <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-gradient-to-br from-indigo-500 to-brand-600 text-white flex items-center justify-center shadow-md shadow-indigo-500/20 shrink-0">
-                <Users className="w-4 h-4 sm:w-5 sm:h-5" />
+          <div className="space-y-1">
+            <div className="flex items-center gap-2.5 sm:gap-3">
+              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-slate-100 dark:bg-white/[0.06] text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-white/[0.08] flex items-center justify-center shrink-0">
+                <Users className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
               </div>
-              <div>
-                <h3 className="font-display text-sm sm:text-lg font-black tracking-tight text-slate-900 dark:text-white flex flex-wrap items-center gap-1.5 sm:gap-2 min-w-0">
+              <div className="min-w-0">
+                <h3 className="font-display text-sm sm:text-lg font-bold tracking-tight text-slate-900 dark:text-white flex flex-wrap items-center gap-2 min-w-0">
                   <span className="break-words min-w-0">Faculty Mentors Performance &amp; Progress Matrix</span>
-                  <span className="px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-mono font-black uppercase tracking-wider bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300 border border-indigo-200/60 dark:border-indigo-500/30 shrink-0">
-                    Live Telemetry
+                  <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-medium bg-slate-100 text-slate-600 dark:bg-white/[0.06] dark:text-slate-300 border border-slate-200/80 dark:border-white/[0.08] shrink-0">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                    Live
                   </span>
                 </h3>
-                <p className="text-[11px] sm:text-xs text-slate-600 dark:text-slate-300 font-semibold line-clamp-1 sm:line-clamp-none">
+                <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 font-medium line-clamp-1 sm:line-clamp-none">
                   Track mentorship workload, Sunday contest engagement, and completion across staff members
                 </p>
               </div>
@@ -121,7 +119,7 @@ export const FacultyMentorMatrixCard: React.FC<FacultyMentorMatrixCardProps> = (
             {staffWorkloadFilter !== 'ALL' && (
               <button
                 onClick={() => setStaffWorkloadFilter('ALL')}
-                className="h-9 sm:min-h-[40px] px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-[11px] sm:text-xs flex items-center gap-1.5 transition-all cursor-pointer shadow-xs active:scale-95 touch-manipulation"
+                className="h-9 sm:min-h-[38px] px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/[0.05] dark:hover:bg-white/[0.09] text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-white/[0.08] font-semibold text-xs flex items-center gap-1.5 transition-colors cursor-pointer active:scale-95 touch-manipulation"
               >
                 <RotateCcw size={12} className="text-slate-500" />
                 <span>Show All Staff</span>
@@ -129,7 +127,7 @@ export const FacultyMentorMatrixCard: React.FC<FacultyMentorMatrixCardProps> = (
             )}
             <button
               onClick={() => setShowStaffAllocationModal(true)}
-              className="h-9 sm:min-h-[40px] px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl bg-gradient-to-r from-brand-600 via-indigo-600 to-indigo-700 hover:from-brand-500 hover:to-indigo-600 text-white font-black text-[11px] sm:text-xs flex items-center gap-1.5 sm:gap-2 transition-all cursor-pointer shadow-md shadow-indigo-600/20 active:scale-95 touch-manipulation"
+              className="h-9 sm:min-h-[38px] px-3.5 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-semibold text-xs flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs active:scale-95 touch-manipulation"
             >
               <Users size={13} className="shrink-0" />
               <span>Manage Allocation</span>
@@ -138,98 +136,98 @@ export const FacultyMentorMatrixCard: React.FC<FacultyMentorMatrixCardProps> = (
         </div>
 
         {/* 2. Micro Executive Summary Strip (All Interactive) - Compact */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-2 pt-1 min-w-0 max-w-full">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-0.5 min-w-0 max-w-full">
           {/* Total Mentors Card */}
           <div
             onClick={() => {
               setStaffWorkloadFilter('ALL');
               setShowStaffAllocationModal(true);
             }}
-            className="p-2 sm:p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/70 dark:border-white/5 hover:border-indigo-500/50 hover:bg-indigo-50/20 dark:hover:bg-indigo-950/20 transition-all cursor-pointer group active:scale-[0.98] shadow-xs"
+            className="p-2.5 rounded-xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/[0.07] hover:border-slate-300 dark:hover:border-white/[0.14] transition-colors cursor-pointer group active:scale-[0.98]"
             title="Click to open Faculty Allocation & Mentors Manager"
           >
             <div className="flex items-center justify-between">
-              <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 Total Mentors
               </span>
-              <span className="text-[8px] sm:text-[9px] font-bold text-indigo-600 dark:text-indigo-400 opacity-80 group-hover:opacity-100 flex items-center gap-0.5 transition-all">
-                Manage <ChevronRight size={9} className="group-hover:translate-x-0.5 transition-transform" />
+              <span className="text-[10px] font-medium text-brand-600 dark:text-brand-400 flex items-center gap-0.5">
+                Manage <ChevronRight size={10} className="group-hover:translate-x-0.5 transition-transform" />
               </span>
             </div>
-            <div className="mt-0.5 flex items-baseline gap-1">
-              <span className="text-sm sm:text-base font-black font-mono text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+            <div className="mt-1 flex items-baseline gap-1.5">
+              <span className="text-base font-bold font-mono tabular-nums text-slate-900 dark:text-white">
                 {totalStaff}
               </span>
-              <span className="text-[8px] sm:text-[9px] font-bold text-slate-500 dark:text-slate-400">Faculty</span>
+              <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400">Faculty</span>
             </div>
           </div>
 
           {/* Allocated Mentors Filter Card */}
           <div
             onClick={() => setStaffWorkloadFilter(staffWorkloadFilter === 'COMPLETED' ? 'ALL' : 'COMPLETED')}
-            className={`p-2 sm:p-2.5 rounded-xl border transition-all cursor-pointer active:scale-[0.98] shadow-xs ${staffWorkloadFilter === 'COMPLETED'
-                ? 'bg-emerald-500/10 border-emerald-500/40 ring-2 ring-emerald-500/20'
-                : 'bg-slate-50 dark:bg-slate-900/60 border-slate-200/70 dark:border-white/5 hover:border-emerald-500/30'
+            className={`p-2.5 rounded-xl border transition-colors cursor-pointer active:scale-[0.98] ${staffWorkloadFilter === 'COMPLETED'
+                ? 'bg-emerald-500/10 border-emerald-500/40 ring-1 ring-emerald-500/20'
+                : 'bg-slate-50 dark:bg-white/[0.03] border-slate-200/80 dark:border-white/[0.07] hover:border-emerald-500/30'
               }`}
             title="Click to toggle filter for Allocated faculty mentors"
           >
             <div className="flex items-center justify-between">
-              <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Allocated</span>
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Allocated</span>
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
             </div>
-            <div className="mt-0.5 flex items-baseline gap-1">
-              <span className="text-sm sm:text-base font-black font-mono text-emerald-600 dark:text-emerald-400">{allocatedStaff}</span>
-              <span className="text-[8px] sm:text-[9px] font-bold text-slate-500 dark:text-slate-400">Active Duty</span>
+            <div className="mt-1 flex items-baseline gap-1.5">
+              <span className="text-base font-bold font-mono tabular-nums text-emerald-600 dark:text-emerald-400">{allocatedStaff}</span>
+              <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400">Active Duty</span>
             </div>
           </div>
 
           {/* Unallocated Mentors Filter Card */}
           <div
             onClick={() => setStaffWorkloadFilter(staffWorkloadFilter === 'PENDING' ? 'ALL' : 'PENDING')}
-            className={`p-2 sm:p-2.5 rounded-xl border transition-all cursor-pointer active:scale-[0.98] shadow-xs ${staffWorkloadFilter === 'PENDING'
-                ? 'bg-amber-500/10 border-amber-500/40 ring-2 ring-amber-500/20'
-                : 'bg-slate-50 dark:bg-slate-900/60 border-slate-200/70 dark:border-white/5 hover:border-amber-500/30'
+            className={`p-2.5 rounded-xl border transition-colors cursor-pointer active:scale-[0.98] ${staffWorkloadFilter === 'PENDING'
+                ? 'bg-amber-500/10 border-amber-500/40 ring-1 ring-amber-500/20'
+                : 'bg-slate-50 dark:bg-white/[0.03] border-slate-200/80 dark:border-white/[0.07] hover:border-amber-500/30'
               }`}
             title="Click to toggle filter for Unallocated faculty mentors"
           >
             <div className="flex items-center justify-between">
-              <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-wider text-amber-600 dark:text-amber-400">Unallocated</span>
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Unallocated</span>
               <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
             </div>
-            <div className="mt-0.5 flex items-baseline gap-1">
-              <span className="text-sm sm:text-base font-black font-mono text-amber-600 dark:text-amber-400">{unallocatedStaff}</span>
-              <span className="text-[8px] sm:text-[9px] font-bold text-slate-500 dark:text-slate-400">Mentors</span>
+            <div className="mt-1 flex items-baseline gap-1.5">
+              <span className="text-base font-bold font-mono tabular-nums text-amber-600 dark:text-amber-400">{unallocatedStaff}</span>
+              <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400">Mentors</span>
             </div>
           </div>
 
           {/* Sunday Turnout Summary Card */}
           <div
-            className="p-2 sm:p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/70 dark:border-white/5 shadow-xs"
+            className="p-2.5 rounded-xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/[0.07]"
             title="Overall Sunday Contest Attendance Rate"
           >
             <div className="flex items-center justify-between">
-              <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-wider text-indigo-500">
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 Sunday Turnout
               </span>
-              <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
+              <span className="w-1.5 h-1.5 rounded-full bg-brand-500" />
             </div>
-            <div className="mt-0.5 flex items-baseline gap-1">
-              <span className="text-sm sm:text-base font-black font-mono text-indigo-600 dark:text-indigo-400">
+            <div className="mt-1 flex items-baseline gap-1.5">
+              <span className="text-base font-bold font-mono tabular-nums text-slate-900 dark:text-white">
                 {totalSundayAttended}/{totalAssignedMentees}
               </span>
-              <span className="text-[8px] sm:text-[9px] font-mono font-bold text-indigo-500">({overallSundayRate}%)</span>
+              <span className="text-[10px] font-mono font-semibold text-brand-600 dark:text-brand-400">({overallSundayRate}%)</span>
             </div>
           </div>
         </div>
         {/* 3. Search Toolbar */}
         <div className="relative">
-          <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 dark:text-slate-400 pointer-events-none" />
+          <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
           <input
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Search mentor, email, dept..."
-            className="w-full pl-10 pr-4 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-900/80 border border-slate-300/80 dark:border-slate-700 text-slate-900 dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 transition-all font-medium"
+            className="w-full pl-10 pr-4 py-2 text-xs rounded-xl bg-slate-50 dark:bg-white/[0.04] border border-slate-200/90 dark:border-white/[0.08] text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30 transition-all font-medium"
           />
         </div>
       </div>

@@ -37,6 +37,7 @@ import {
 } from '../../context/ThemeContext';
 import { useNotification } from '../../context/NotificationContext';
 import { GlobalModalBackdrop } from '../GlobalModalBackdrop';
+import { ColorStudioModal } from './ColorStudioModal';
 import { playSelectedNotificationChime as playChimeSound } from '../../utils/audioChime';
 import { triggerHaptic } from '../../utils/haptics';
 import { copyToClipboard } from '../../utils/clipboard';
@@ -379,6 +380,7 @@ const AppearanceThemeCard: React.FC<{
   const [customAccentDraft, setCustomAccentDraft] = useState<string>(customAccentHex || '#3b82f6');
   const [customHeroDraft, setCustomHeroDraft] = useState<string>(heroCustomColor || '#132238');
   const [customHeroTextDraft, setCustomHeroTextDraft] = useState<string>(heroCustomTextColor || '#ffffff');
+  const [activeColorPicker, setActiveColorPicker] = useState<'accent' | 'hero-bg' | 'hero-text' | null>(null);
 
   const accentSyncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const heroSyncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -666,13 +668,18 @@ const AppearanceThemeCard: React.FC<{
             );
           })}
 
-          <label
+          <button
+            type="button"
+            onClick={() => {
+              triggerHaptic('selection');
+              setActiveColorPicker('accent');
+            }}
             className={`p-2.5 rounded-2xl border text-left cursor-pointer active:scale-95 transition-transform block ${
               accentColor === 'custom'
                 ? 'border-brand-500 bg-brand-50/60 dark:bg-brand-950/40 ring-2 ring-brand-500/25'
                 : 'border-dashed border-slate-300 dark:border-navy-700 bg-slate-50/60 dark:bg-navy-950/50 hover:border-brand-400'
             }`}
-            title="Pick any custom accent color"
+            title="Open Custom Accent Color Studio"
           >
             <div className="flex items-center justify-between mb-2">
               <span
@@ -684,25 +691,6 @@ const AppearanceThemeCard: React.FC<{
                       : 'conic-gradient(from 0deg, #ef4444, #f59e0b, #10b981, #3b82f6, #8b5cf6, #ef4444)',
                 }}
               />
-              <input
-                type="color"
-                value={customAccentDraft}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  lastLocalAppearanceEditRef.current = Date.now();
-                  setCustomAccentDraft(val);
-                  setCustomAccentHex(val, undefined, true);
-                  if (accentSyncTimerRef.current) clearTimeout(accentSyncTimerRef.current);
-                  accentSyncTimerRef.current = setTimeout(() => {
-                    syncAppearanceToServer(
-                      { accent_color: 'custom', accent_custom_color: val },
-                      { accent_color: 'custom' }
-                    );
-                  }, 350);
-                }}
-                className="sr-only"
-                aria-label="Choose custom accent color"
-              />
               {accentColor === 'custom' ? (
                 <span className="w-4 h-4 rounded-full bg-brand-600 text-white flex items-center justify-center shadow-2xs">
                   <Check className="w-2.5 h-2.5 stroke-[3]" />
@@ -713,7 +701,7 @@ const AppearanceThemeCard: React.FC<{
             </div>
             <div className="text-xs font-bold text-slate-900 dark:text-white truncate">Custom</div>
             <div className="text-[10px] font-mono text-slate-500 dark:text-slate-400 truncate uppercase">{customAccentHex}</div>
-          </label>
+          </button>
         </div>
       </div>
 
@@ -888,19 +876,17 @@ const AppearanceThemeCard: React.FC<{
             <div className="p-3 rounded-xl bg-white/80 dark:bg-navy-900/70 border border-slate-200/80 dark:border-white/[0.08] space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <label
-                    className="relative w-8 h-8 rounded-lg cursor-pointer shrink-0 border border-slate-300/80 dark:border-white/20 shadow-2xs overflow-hidden"
+                  <button
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic('selection');
+                      setActiveColorPicker('hero-bg');
+                    }}
+                    className="relative w-8 h-8 rounded-lg cursor-pointer shrink-0 border border-slate-300/80 dark:border-white/20 shadow-2xs overflow-hidden hover:scale-105 active:scale-95 transition-transform"
                     style={{ backgroundColor: activeBg }}
-                    title="Pick custom background color"
-                  >
-                    <input
-                      type="color"
-                      value={activeBg}
-                      onChange={(e) => applyCustomColors(e.target.value, activeText)}
-                      className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                      aria-label="Choose custom hero background color"
-                    />
-                  </label>
+                    title="Open Background Color Studio"
+                    aria-label="Choose custom hero background color"
+                  />
                   <div className="min-w-0">
                     <div className="text-xs font-bold text-slate-900 dark:text-white">Background Color</div>
                     <div className="text-[10px] text-slate-500 dark:text-slate-400">Card gradient base</div>
@@ -943,19 +929,17 @@ const AppearanceThemeCard: React.FC<{
             <div className="p-3 rounded-xl bg-white/80 dark:bg-navy-900/70 border border-slate-200/80 dark:border-white/[0.08] space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <label
-                    className="relative w-8 h-8 rounded-lg cursor-pointer shrink-0 border border-slate-300/80 dark:border-white/20 shadow-2xs overflow-hidden"
+                  <button
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic('selection');
+                      setActiveColorPicker('hero-text');
+                    }}
+                    className="relative w-8 h-8 rounded-lg cursor-pointer shrink-0 border border-slate-300/80 dark:border-white/20 shadow-2xs overflow-hidden hover:scale-105 active:scale-95 transition-transform"
                     style={{ backgroundColor: activeText }}
-                    title="Pick custom text color"
-                  >
-                    <input
-                      type="color"
-                      value={activeText}
-                      onChange={(e) => applyCustomColors(activeBg, e.target.value)}
-                      className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                      aria-label="Choose custom hero text color"
-                    />
-                  </label>
+                    title="Open Text Color Studio"
+                    aria-label="Choose custom hero text color"
+                  />
                   <div className="min-w-0">
                     <div className="text-xs font-bold text-slate-900 dark:text-white">Text Color</div>
                     <div className="text-[10px] text-slate-500 dark:text-slate-400">Heading &amp; labels</div>
@@ -997,6 +981,58 @@ const AppearanceThemeCard: React.FC<{
           </div>
         </div>
       </div>
+
+      {/* Sleek In-App Color Studio Modal (Replaces OS Color Picker Dialog) */}
+      <ColorStudioModal
+        isOpen={activeColorPicker !== null}
+        onClose={() => setActiveColorPicker(null)}
+        title={
+          activeColorPicker === 'accent'
+            ? 'Custom Accent Color'
+            : activeColorPicker === 'hero-bg'
+              ? 'Hero Background Color'
+              : 'Hero Text Color'
+        }
+        subtitle={
+          activeColorPicker === 'accent'
+            ? 'Live theme accent across buttons, pills & highlights'
+            : activeColorPicker === 'hero-bg'
+              ? 'Custom gradient base for dashboard hero banner'
+              : 'High-contrast heading & label text color'
+        }
+        value={
+          activeColorPicker === 'accent'
+            ? customAccentDraft
+            : activeColorPicker === 'hero-bg'
+              ? activeBg
+              : activeText
+        }
+        presets={
+          activeColorPicker === 'hero-bg'
+            ? ['#0B192C', '#1A103D', '#072E28', '#310B1E', '#18181B', '#1E293B', '#312E81', '#064E3B', '#4C0519', '#EEF2FF']
+            : activeColorPicker === 'hero-text'
+              ? ['#FFFFFF', '#F8FAFC', '#E2E8F0', '#FDE68A', '#A7F3D0', '#93C5FD', '#DDD6FE', '#FDA4AF', '#CBD5E1', '#0F172A']
+              : ['#4F46E5', '#2563EB', '#06B6D4', '#10B981', '#8B5CF6', '#EC4899', '#F43F5E', '#F59E0B', '#14B8A6', '#6366F1']
+        }
+        onChange={(nextHex) => {
+          if (activeColorPicker === 'accent') {
+            lastLocalAppearanceEditRef.current = Date.now();
+            setCustomAccentDraft(nextHex);
+            setCustomAccentHex(nextHex, undefined, true);
+            if (accentSyncTimerRef.current) clearTimeout(accentSyncTimerRef.current);
+            accentSyncTimerRef.current = setTimeout(() => {
+              syncAppearanceToServer(
+                { accent_color: 'custom', accent_custom_color: nextHex },
+                { accent_color: 'custom' }
+              );
+            }, 350);
+          } else if (activeColorPicker === 'hero-bg') {
+            applyCustomColors(nextHex, activeText);
+          } else if (activeColorPicker === 'hero-text') {
+            applyCustomColors(activeBg, nextHex);
+          }
+        }}
+      />
     </div>
   );
 });

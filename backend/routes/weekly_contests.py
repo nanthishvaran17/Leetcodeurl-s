@@ -1476,6 +1476,50 @@ def get_normalized_contest_data(
             pass
     return resp
 
+def _parse_positive_rank_int(val: Any) -> Optional[int]:
+    """Parse a positive integer rank from raw numeric or '#1,234' string values."""
+    if val in (None, "—", "", "Unrated", "-"):
+        return None
+    try:
+        parsed = int(str(val).replace("#", "").replace(",", "").strip())
+        return parsed if parsed > 0 else None
+    except (ValueError, TypeError):
+        return None
+
+
+def _matches_benchmark(row: Dict[str, Any], benchmark: str) -> bool:
+    """Return True if a canonical contest row satisfies the selected benchmark filter."""
+    key = benchmark.strip().lower()
+    if not key or key == "all":
+        return True
+
+    status = str(row.get("status") or "").upper()
+    is_participant = status in ("PUBLIC", "VIRTUAL")
+    solved = int(row.get("total_solved") or 0) if is_participant else 0
+
+    if key == "taken":
+        return is_participant
+    if key == "q4":
+        return is_participant and solved >= 4
+    if key == "q3":
+        return is_participant and solved == 3
+    if key == "q2":
+        return is_participant and solved == 2
+    if key == "q1":
+        return is_participant and solved == 1
+    if key == "q0":
+        return is_participant and solved == 0
+    if key == "below_20k":
+        gr = _parse_positive_rank_int(row.get("global_rank") or row.get("contest_global_rank") or row.get("profile_rank"))
+        return gr is not None and gr < 20000
+    if key == "below_5k":
+        if not is_participant:
+            return False
+        cr = _parse_positive_rank_int(row.get("contest_rank") or row.get("rank"))
+        return cr is not None and cr < 5000
+    return True
+
+
 @router.get("/sessions/{session_id}/matrix")
 def get_session_matrix(
     session_id: int, 
@@ -1484,6 +1528,7 @@ def get_session_matrix(
     paginated: bool = Query(False),
     search: Optional[str] = Query(None),
     sort_by: Optional[str] = Query(None),
+    benchmark: Optional[str] = Query(None),
     dept: Optional[str] = Query(None), 
     year: Optional[str] = Query(None), 
     attendance: Optional[str] = Query(None),
@@ -1519,7 +1564,11 @@ def get_session_matrix(
 
     if paginated:
         rows = canonical_data.get("rows", [])
-        
+
+        # In-memory benchmark filter (q4..q0, taken, below_20k, below_5k)
+        if benchmark and isinstance(benchmark, str) and benchmark.strip().upper() != "ALL":
+            rows = [r for r in rows if _matches_benchmark(r, benchmark)]
+
         # In-memory search filter
         if search and isinstance(search, str) and search.strip():
             s_lower = search.strip().lower()

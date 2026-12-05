@@ -33,7 +33,7 @@ import { normalizeDepartment } from '../utils/filterUtils';
 // Shared Card Component 
 
 const Card: React.FC<{ children: React.ReactNode; className?: string; id?: string; onClick?: () => void }> = ({ children, className = '', id, onClick }) => (
-  <div id={id} onClick={onClick} className={`bg-white dark:bg-navy-950 rounded-xl sm:rounded-2xl border border-slate-200/90 dark:border-navy-800 shadow-xs sm:shadow-sm hover:shadow-md transition-all min-w-0 w-full max-w-full overflow-hidden box-border ${className}`}>
+  <div id={id} onClick={onClick} className={`bg-white dark:bg-[#12141A] rounded-2xl border border-slate-200/90 dark:border-white/[0.08] shadow-xs transition-all min-w-0 w-full max-w-full overflow-hidden box-border ${className}`}>
     {children}
   </div>
 );
@@ -83,87 +83,91 @@ const StudentDetailDrawer: React.FC<{
 
  if (!student) return null;
 
+  const cleanYearLevel = student.year_level
+    ? student.year_level.replace(/(?:\s*Year)+/gi, '').trim() + ' Year'
+    : '';
+
   return createPortal(
-    <div className="fixed inset-0 z-[999999] flex items-end sm:items-stretch justify-center sm:justify-end bg-slate-950/95 dark:bg-black/95 backdrop-blur-xl animate-fade-in p-0" onClick={e => e.target === e.currentTarget && onClose()}>
-      <div className="w-full max-w-md max-h-[92vh] sm:max-h-none sm:h-full bg-white dark:bg-navy-950 sm:border-l border-slate-200 dark:border-navy-700 shadow-2xl rounded-t-3xl sm:rounded-none sm:rounded-l-3xl p-4 sm:p-6 pt-3 sm:pt-7 overflow-y-auto space-y-6 flex flex-col justify-between">
+    <div className="fixed inset-0 z-[999999] flex items-stretch justify-center md:justify-end bg-slate-950/80 dark:bg-black/90 backdrop-blur-md animate-fade-in p-0 m-0" onClick={e => e.target === e.currentTarget && onClose()}>
+      <div className="w-full max-w-none h-[100dvh] md:w-full md:max-w-md md:h-full bg-white dark:bg-[#12141A] md:border-l border-slate-200/90 dark:border-white/[0.08] shadow-2xl rounded-none md:rounded-l-2xl p-4 sm:p-6 pt-3 sm:pt-6 overflow-y-auto space-y-5 flex flex-col justify-between">
         {/* Mobile Swipe / Drag Handle Indicator */}
-        <SwipeHandle onClose={onClose} className="py-1 mb-1" pillClassName="bg-slate-300 dark:bg-navy-700 hover:bg-slate-400" />
-        <div className="space-y-6">
+        <SwipeHandle onClose={onClose} className="md:hidden py-1 mb-0" pillClassName="bg-slate-300 dark:bg-white/20 hover:bg-slate-400" />
+        <div className="space-y-5">
  {/* Header */}
- <div className="flex items-start justify-between pb-4 border-b border-slate-100 dark:border-navy-800">
- <div>
- <span className="px-2 py-0.5 rounded bg-brand-50 dark:bg-brand-950 text-brand-600 text-xs font-bold">
+ <div className="flex items-start justify-between gap-3 pb-4 border-b border-slate-100 dark:border-white/[0.08]">
+ <div className="min-w-0">
+ <span className="inline-block px-2 py-0.5 rounded-md bg-brand-50 dark:bg-brand-500/10 text-brand-700 dark:text-brand-400 border border-brand-200/60 dark:border-brand-500/20 text-[11px] font-mono font-semibold">
  {student.reg_no}
  </span>
- <h3 className="font-display text-lg font-bold text-slate-900 dark:text-white mt-1">
+ <h3 className="font-display text-lg font-bold text-slate-900 dark:text-white mt-1.5 tracking-tight truncate">
  {student.name}
  </h3>
- <p className="text-xs text-slate-700 dark:text-slate-400 font-medium">
- {student.department_code} / {student.year_level} Year
+ <p className="text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5">
+ {student.department_code}{cleanYearLevel ? ` · ${cleanYearLevel}` : ''}
  </p>
  </div>
- <button onClick={onClose} className="p-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-navy-800 transition">
+ <button onClick={onClose} aria-label="Close student inspector" className="p-2 rounded-xl bg-slate-100/80 dark:bg-white/[0.05] text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-white/[0.1] transition cursor-pointer shrink-0">
  <X size={18} />
  </button>
  </div>
 
  {/* Key Metrics Grid */}
  <div className="grid grid-cols-2 gap-3">
- <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-navy-800 border border-slate-100 dark:border-navy-700">
- <div className="text-xs font-extrabold uppercase text-slate-600 dark:text-slate-300 tracking-wider">Total Solved</div>
- <div className="font-display text-2xl font-black text-slate-900 dark:text-white mt-0.5">
+ <div className="p-3.5 rounded-2xl bg-slate-50/90 dark:bg-white/[0.03] border border-slate-200/70 dark:border-white/[0.07]">
+ <div className="text-[11px] font-semibold uppercase text-slate-500 dark:text-slate-400 tracking-wider">Total Solved</div>
+ <div className="font-display text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-white mt-1">
  {student.total_solved}
  </div>
- <div className="text-xs text-emerald-600 font-medium">{student.weekly_change || '+0'} this week</div>
+ <div className="text-xs text-emerald-600 dark:text-emerald-400 font-medium mt-0.5">{student.weekly_change || '+0'} this week</div>
  </div>
- <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-navy-800 border border-slate-100 dark:border-navy-700">
- <div className="text-xs font-extrabold uppercase text-slate-600 dark:text-slate-300 tracking-wider">Contest Rating</div>
- <div 
- className="font-display text-2xl font-black text-brand-600 mt-0.5 cursor-pointer"
+ <div className="p-3.5 rounded-2xl bg-slate-50/90 dark:bg-white/[0.03] border border-slate-200/70 dark:border-white/[0.07]">
+ <div className="text-[11px] font-semibold uppercase text-slate-500 dark:text-slate-400 tracking-wider">Contest Rating</div>
+ <div
+ className="font-display text-2xl font-bold font-mono tabular-nums text-brand-600 dark:text-brand-400 mt-1 cursor-pointer"
  title={student.contest_rating && !isNaN(Number(student.contest_rating)) && Math.round(Number(student.contest_rating)) !== 1500 ? `Exact Rating: ${Number(student.contest_rating).toFixed(3)}` : undefined}
  >
  {student.contest_rating && !isNaN(Number(student.contest_rating)) && Number(student.contest_rating) > 0 && Math.round(Number(student.contest_rating)) !== 1500 ? Math.round(Number(student.contest_rating)).toLocaleString('en-US') : '—'}
  </div>
- <div className="text-xs text-slate-700 dark:text-slate-400">Contest: {student.contest_standing || '—'}</div>
+ <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Contest: {student.contest_standing || '—'}</div>
  </div>
  </div>
 
  {/* Difficulty Breakdown */}
  <div className="space-y-2">
- <h4 className="font-display text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-400">
+ <h4 className="font-display text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
  Problem Difficulty Ratio
  </h4>
- <div className="grid grid-cols-3 gap-2 text-center text-xs">
- <div className="p-2.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 font-bold">
- <div className="text-xs text-emerald-600">Easy</div>
- <div>{student.easy_solved}</div>
+ <div className="grid grid-cols-3 gap-2.5 text-center text-xs">
+ <div className="p-2.5 rounded-xl bg-emerald-50/90 dark:bg-emerald-500/10 border border-emerald-200/60 dark:border-emerald-500/20 text-emerald-700 dark:text-emerald-400">
+ <div className="text-[11px] font-medium opacity-85">Easy</div>
+ <div className="font-mono font-bold text-sm tabular-nums mt-0.5">{student.easy_solved}</div>
  </div>
- <div className="p-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 font-bold">
- <div className="text-xs text-amber-600">Medium</div>
- <div>{student.medium_solved}</div>
+ <div className="p-2.5 rounded-xl bg-amber-50/90 dark:bg-amber-500/10 border border-amber-200/60 dark:border-amber-500/20 text-amber-700 dark:text-amber-400">
+ <div className="text-[11px] font-medium opacity-85">Medium</div>
+ <div className="font-mono font-bold text-sm tabular-nums mt-0.5">{student.medium_solved}</div>
  </div>
- <div className="p-2.5 rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 font-bold">
- <div className="text-xs text-rose-600">Hard</div>
- <div>{student.hard_solved}</div>
+ <div className="p-2.5 rounded-xl bg-rose-50/90 dark:bg-rose-500/10 border border-rose-200/60 dark:border-rose-500/20 text-rose-700 dark:text-rose-400">
+ <div className="text-[11px] font-medium opacity-85">Hard</div>
+ <div className="font-mono font-bold text-sm tabular-nums mt-0.5">{student.hard_solved}</div>
  </div>
  </div>
  </div>
 
  {/* Mentorship Allocation Control */}
- <div className="space-y-2.5">
- <h4 className="font-display text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-400">
+ <div className="space-y-2">
+ <h4 className="font-display text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
  Faculty Mentorship Allocation
  </h4>
- <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-navy-800 border border-slate-100 dark:border-navy-700 space-y-3">
- <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-1.5 sm:gap-3 text-xs">
- <span className="text-slate-700 dark:text-slate-400">Current Mentor:</span>
- <span className="font-bold text-slate-900 dark:text-white truncate">
+ <div className="p-3.5 rounded-2xl bg-slate-50/90 dark:bg-white/[0.03] border border-slate-200/70 dark:border-white/[0.07] space-y-3">
+ <div className="flex items-center justify-between gap-3 text-xs">
+ <span className="text-slate-500 dark:text-slate-400">Current Mentor</span>
+ <span className="font-semibold text-slate-900 dark:text-white truncate">
  {student.assigned_staff || 'Unassigned'}
  </span>
  </div>
  <div>
- <label className="block text-xs font-extrabold uppercase text-slate-600 dark:text-slate-300 mb-1">
- Reassign Faculty Mentor:
+ <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1.5">
+ Reassign Faculty Mentor
  </label>
  <GlobalFilter
  value={""}
@@ -184,33 +188,39 @@ const StudentDetailDrawer: React.FC<{
  </div>
 
  {/* Details list */}
- <div className="space-y-2.5 text-xs">
- <h4 className="font-display text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-400 font-mono">
+ <div className="space-y-2 text-xs">
+ <h4 className="font-display text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
  Operational Attributes
  </h4>
- <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-navy-800 space-y-3 border border-slate-100 dark:border-navy-700">
- <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-1 sm:gap-3">
- <span className="text-slate-700 dark:text-slate-400 shrink-0">LeetCode Username:</span>
- <a href={`https://leetcode.com/${student.leetcode_username}`} target="_blank" rel="noreferrer" className="font-mono font-bold text-brand-600 hover:underline inline-flex items-center gap-1 min-w-0 truncate">
+ <div className="p-3.5 rounded-2xl bg-slate-50/90 dark:bg-white/[0.03] space-y-3 border border-slate-200/70 dark:border-white/[0.07]">
+ <div className="flex items-center justify-between gap-3">
+ <span className="text-slate-500 dark:text-slate-400 shrink-0">LeetCode Username</span>
+ <a href={`https://leetcode.com/${student.leetcode_username}`} target="_blank" rel="noreferrer" className="font-mono font-semibold text-brand-600 dark:text-brand-400 hover:underline inline-flex items-center gap-1 min-w-0 truncate">
  <span className="truncate">@{student.leetcode_username}</span> <ExternalLink size={11} className="shrink-0" />
  </a>
  </div>
- <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-1 sm:gap-3">
- <span className="text-slate-700 dark:text-slate-400 shrink-0">Activity Status:</span>
- <span className={`font-bold font-mono px-2 py-0.5 rounded text-xs w-max ${student.status === 'ACTIVE' ? 'bg-emerald-100 text-emerald-700' : student.status === 'IMPROVING' ? 'bg-brand-100 text-brand-700' : 'bg-rose-100 text-rose-700'}`}>
+ <div className="flex items-center justify-between gap-3">
+ <span className="text-slate-500 dark:text-slate-400 shrink-0">Activity Status</span>
+ <span className={`font-semibold font-mono px-2 py-0.5 rounded-full border text-[10.5px] w-max ${
+   student.status === 'ACTIVE'
+     ? 'bg-emerald-50 text-emerald-700 border-emerald-200/80 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20'
+     : student.status === 'IMPROVING'
+     ? 'bg-brand-50 text-brand-700 border-brand-200/80 dark:bg-brand-500/10 dark:text-brand-400 dark:border-brand-500/20'
+     : 'bg-rose-50 text-rose-700 border-rose-200/80 dark:bg-rose-500/10 dark:text-rose-400 dark:border-rose-500/20'
+ }`}>
  {student.status || 'ACTIVE'}
  </span>
  </div>
- <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-1 sm:gap-3">
- <span className="text-slate-700 dark:text-slate-400 shrink-0">Last Telemetry Sync:</span>
- <span className="font-mono text-slate-600 min-w-0 truncate">{student.last_updated}</span>
+ <div className="flex items-center justify-between gap-3">
+ <span className="text-slate-500 dark:text-slate-400 shrink-0">Last Telemetry Sync</span>
+ <span className="font-mono text-slate-700 dark:text-slate-300 min-w-0 truncate">{student.last_updated}</span>
  </div>
  </div>
  </div>
  </div>
 
- <div className="pt-4 border-t border-slate-100 dark:border-navy-800 flex gap-2">
- <button onClick={onClose} className="w-full py-2.5 rounded-xl bg-slate-100 dark:bg-navy-800 hover:bg-slate-200 text-slate-700 dark:text-slate-200 text-xs font-bold transition">
+ <div className="pt-4 border-t border-slate-100 dark:border-white/[0.08] flex gap-2">
+ <button onClick={onClose} className="w-full py-2.5 rounded-xl bg-slate-100 dark:bg-white/[0.06] hover:bg-slate-200 dark:hover:bg-white/[0.1] text-slate-700 dark:text-slate-200 text-xs font-semibold transition cursor-pointer">
  Close Drawer
  </button>
  </div>
@@ -983,7 +993,7 @@ const ReportHubModal: React.FC<{
  <div className="space-y-4">
  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-5">
  {Object.entries(reportData?.summary_metrics || {}).map(([k, v]: any) => (
- <div key={k} className="p-3 sm:p-5 rounded-2xl bg-slate-50 dark:bg-navy-950 border border-slate-200/90 dark:border-navy-800 shadow-xs">
+ <div key={k} className="p-3 sm:p-5 rounded-2xl bg-slate-50 dark:bg-navy-950 border border-slate-200/90 dark:border-navy-800 shadow-xs text-center flex flex-col items-center justify-center">
  <div className="text-[10px] sm:text-xs text-slate-700 dark:text-slate-400 font-extrabold uppercase tracking-wider leading-snug">{k}</div>
  <div className="text-lg sm:text-2xl font-black text-brand-600 dark:text-brand-400 mt-1 sm:mt-1.5 tracking-tight">{String(v)}</div>
  </div>
@@ -1016,7 +1026,7 @@ const ReportHubModal: React.FC<{
  {/* Summary Cards */}
  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 sm:gap-4">
  {Object.entries(reportData?.summary_metrics || {}).map(([k, v]: any) => (
- <div key={k} className="p-3 sm:p-4 rounded-2xl bg-slate-50 dark:bg-navy-950 border border-slate-200/90 dark:border-navy-800 shadow-xs">
+ <div key={k} className="p-3 sm:p-4 rounded-2xl bg-slate-50 dark:bg-navy-950 border border-slate-200/90 dark:border-navy-800 shadow-xs text-center flex flex-col items-center justify-center">
  <div className="text-[10px] sm:text-xs text-slate-700 dark:text-slate-400 font-extrabold uppercase tracking-wider leading-snug">{k}</div>
  <div className="text-lg sm:text-xl font-black text-brand-600 dark:text-brand-400 mt-1 tracking-tight">{String(v)}</div>
  </div>
@@ -2185,37 +2195,35 @@ export const HODCommandCenter: React.FC = () => {
   })()}
 
   {/* 3. STUDENT COHORT SUMMARY BANNER */}
-  <div className="relative overflow-hidden p-2.5 sm:p-4 rounded-xl sm:rounded-2xl bg-white dark:bg-navy-950/90 border border-slate-200/90 dark:border-white/10 shadow-xs sm:shadow-sm min-w-0 max-w-full">
+  <div className="relative overflow-hidden p-3 sm:p-4 rounded-2xl bg-white dark:bg-[#12141A] border border-slate-200/90 dark:border-white/[0.08] min-w-0 max-w-full">
     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4 min-w-0">
       {/* Left: Cohort Identity */}
-      <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
-        <div className="shrink-0 w-9 h-9 sm:w-11 sm:h-11 flex items-center justify-center rounded-lg sm:rounded-xl bg-gradient-to-br from-brand-500/10 to-indigo-500/10 dark:from-brand-500/20 dark:to-indigo-500/20 text-brand-600 dark:text-brand-400 font-black font-mono text-xs sm:text-base border border-brand-200/70 dark:border-brand-500/30 shadow-2xs">
+      <div className="flex items-center gap-3 min-w-0 flex-1">
+        <div className="shrink-0 w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center rounded-xl bg-slate-100 dark:bg-white/[0.06] text-slate-900 dark:text-white font-bold font-mono text-xs sm:text-sm border border-slate-200/80 dark:border-white/[0.08] tabular-nums">
           {totalInScope}
         </div>
         <div className="min-w-0 flex-1">
-          <div className="font-display text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white truncate">
-            Your Student Cohort ({scopeStaffName} / {scopeDeptCode}{selectedYear !== 'ALL' ? ` / ${selectedYear === '1' ? '1st Year' : selectedYear === '2' ? '2nd Year' : selectedYear === '3' ? '3rd Year' : selectedYear === '4' ? '4th Year' : `Year ${selectedYear}`}` : ''}{selectedSection !== 'ALL' ? ` / Sec ${selectedSection}` : ''})
+          <div className="font-display text-[13px] sm:text-sm font-bold text-slate-900 dark:text-slate-100 truncate tracking-tight">
+            Student Cohort ({scopeStaffName} / {scopeDeptCode}{selectedYear !== 'ALL' ? ` / ${selectedYear === '1' ? '1st Year' : selectedYear === '2' ? '2nd Year' : selectedYear === '3' ? '3rd Year' : selectedYear === '4' ? '4th Year' : `Year ${selectedYear}`}` : ''}{selectedSection !== 'ALL' ? ` / Sec ${selectedSection}` : ''})
           </div>
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] sm:text-xs font-mono mt-0.5">
-            <span className="text-emerald-600 dark:text-emerald-400 font-bold whitespace-nowrap">{activeInScope} Active</span>
-            <span className="text-slate-300 dark:text-slate-600">•</span>
-            <span className="text-rose-600 dark:text-rose-400 font-bold whitespace-nowrap">{inactiveInScope} Inactive</span>
-            <span className="text-slate-300 dark:text-slate-600">•</span>
-            <span className="text-brand-600 dark:text-brand-400 font-bold whitespace-nowrap">{improvingInScope} Improving</span>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] sm:text-xs font-medium mt-0.5 tabular-nums">
+            <span className="text-emerald-600 dark:text-emerald-400 whitespace-nowrap">{activeInScope} Active</span>
+            <span className="text-slate-300 dark:text-slate-600">·</span>
+            <span className="text-rose-600 dark:text-rose-400 whitespace-nowrap">{inactiveInScope} Inactive</span>
+            <span className="text-slate-300 dark:text-slate-600">·</span>
+            <span className="text-brand-600 dark:text-brand-400 whitespace-nowrap">{improvingInScope} Improving</span>
           </div>
         </div>
       </div>
 
-      {/* Right: Meta + Action */}
-      <div className="flex items-center justify-between sm:justify-end gap-1.5 sm:gap-2 shrink-0 min-w-0">
-        {/* High-Contrast Live Telemetry Pill */}
-        <div className="flex items-center gap-1.5 px-2 py-1 sm:px-2.5 sm:py-1 rounded-lg sm:rounded-xl bg-slate-100/90 dark:bg-slate-800/90 border border-slate-200/90 dark:border-white/10 text-[10px] sm:text-xs font-mono shadow-2xs shrink-0">
-          <Clock size={11} className="text-emerald-500 shrink-0" />
-          <span className="text-slate-600 dark:text-slate-300 font-semibold hidden xs:inline">Last Sync:</span>
-          <span className="font-black text-slate-900 dark:text-white tracking-wide">{lastLiveTimestamp}</span>
+      {/* Right: Sync Time + Unassigned Action */}
+      <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0 min-w-0 pt-1 sm:pt-0 border-t sm:border-t-0 border-slate-100 dark:border-white/[0.06]">
+        <div className="flex items-center gap-1.5 text-[11px] sm:text-xs font-mono text-slate-500 dark:text-slate-400 shrink-0 tabular-nums">
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
+          <span className="hidden xs:inline">Synced</span>
+          <span className="font-semibold text-slate-700 dark:text-slate-300">{lastLiveTimestamp}</span>
         </div>
 
-        {/* High-Contrast Interactive Unassigned Students Actions */}
         {summary?.unassigned_student_count ? (
           <div className="flex items-center gap-1.5 shrink-0">
             <button
@@ -2224,17 +2232,16 @@ export const HODCommandCenter: React.FC = () => {
                 notify.info(`Filtered directory to ${summary.unassigned_student_count} unassigned students.`, '', { category: 'ALLOCATION' });
                 document.getElementById('student-directory-section')?.scrollIntoView({ behavior: 'smooth' });
               }}
-              className="px-2 py-1 sm:px-3 sm:py-1.5 rounded-lg sm:rounded-xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/60 dark:hover:bg-amber-900/70 text-amber-900 dark:text-amber-200 font-black text-[10px] sm:text-xs border border-amber-300/80 dark:border-amber-700/60 transition-all flex items-center gap-1 shadow-2xs active:scale-95 cursor-pointer whitespace-nowrap"
+              className="px-2.5 py-1.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/15 text-amber-700 dark:text-amber-400 font-semibold text-[11px] sm:text-xs border border-amber-500/20 transition-colors flex items-center gap-1.5 active:scale-95 cursor-pointer whitespace-nowrap"
               title="Click to view and filter unassigned students in directory below"
             >
-              <UserX size={12} className="text-amber-700 dark:text-amber-400 shrink-0" />
-              <span className="font-mono font-black">{summary.unassigned_student_count}</span>
-              <span className="hidden xs:inline">Unassigned</span>
+              <span className="font-mono font-bold tabular-nums">{summary.unassigned_student_count}</span>
+              <span>Unassigned</span>
             </button>
 
             <button
               onClick={() => setShowStaffAllocationModal(true)}
-              className="px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-lg sm:rounded-xl bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 text-white font-black text-[10px] sm:text-xs border border-amber-600/30 transition-all flex items-center gap-1 shadow-2xs active:scale-95 cursor-pointer whitespace-nowrap"
+              className="px-3 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-semibold text-[11px] sm:text-xs transition-colors flex items-center gap-1.5 active:scale-95 cursor-pointer whitespace-nowrap shadow-xs"
               title="Open Faculty Allocation Manager to assign students"
             >
               <Users size={12} className="shrink-0" />
@@ -2242,8 +2249,8 @@ export const HODCommandCenter: React.FC = () => {
             </button>
           </div>
         ) : (
-          <span className="px-2.5 py-1 rounded-lg sm:rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 font-bold text-[10px] sm:text-xs border border-emerald-300/80 dark:border-emerald-700/60 flex items-center gap-1 shadow-2xs shrink-0">
-            <CheckCircle2 size={12} className="text-emerald-600 dark:text-emerald-400" />
+          <span className="px-2.5 py-1 rounded-xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-semibold text-[11px] sm:text-xs border border-emerald-500/20 flex items-center gap-1.5 shrink-0">
+            <CheckCircle2 size={12} />
             <span>All Assigned</span>
           </span>
         )}
@@ -2251,38 +2258,33 @@ export const HODCommandCenter: React.FC = () => {
     </div>
   </div>
 
-  {/* 4. SIX AUTHORITATIVE HOD KPI CARDS - Modern Apple/Linear Bento */}
-  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3 lg:gap-3.5 mb-3.5 sm:mb-5 min-w-0 w-full max-w-full px-0.5 sm:px-0">
+  {/* 4. SIX AUTHORITATIVE HOD KPI CARDS — Centered Quiet Hierarchy & Tabular Typography */}
+  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3 lg:gap-3.5 mb-3.5 sm:mb-5 min-w-0 w-full max-w-full">
     {/* Card 1: Total Staff */}
-    <Card 
-      className={`p-3 sm:p-3.5 flex flex-col justify-between h-full min-h-[96px] sm:min-h-[104px] min-w-0 max-w-full rounded-2xl border border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#111622] shadow-2xs transition-all hover:-translate-y-0.5 hover:shadow-md cursor-pointer group ${staffWorkloadFilter !== 'ALL' ? 'ring-1 ring-indigo-500/40 bg-slate-50 dark:bg-[#171E2E] border-indigo-400/60' : ''}`}
+    <Card
+      className={`p-3.5 sm:p-4 flex flex-col items-center justify-between text-center h-full min-w-0 max-w-full rounded-2xl border border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#12141A] shadow-none transition-colors hover:border-slate-300 dark:hover:border-white/[0.16] cursor-pointer ${staffWorkloadFilter !== 'ALL' ? 'ring-1 ring-brand-500/40 bg-slate-50 dark:bg-[#171A23] border-brand-500/50' : ''}`}
       onClick={() => {
         setStaffWorkloadFilter('ALL');
         document.getElementById('staff-performance-section')?.scrollIntoView({ behavior: 'smooth' });
       }}
     >
-      <div className="flex items-center justify-between text-indigo-600 dark:text-indigo-400 min-w-0 gap-1.5">
-        <span className="text-[10px] sm:text-[11px] font-black uppercase tracking-wider font-mono text-indigo-700 dark:text-indigo-300 truncate">TOTAL STAFF</span>
-        <div className="w-6 h-6 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200/40 dark:border-indigo-800/40 flex items-center justify-center shrink-0">
-          <Users size={12} className="text-indigo-600 dark:text-indigo-400" />
-        </div>
+      <div className="flex items-center justify-center gap-1.5 min-w-0 w-full">
+        <Users size={13} className="text-slate-400 dark:text-slate-500 shrink-0" />
+        <span className="text-[11px] font-semibold tracking-wide text-slate-500 dark:text-slate-400 truncate">Total Staff</span>
       </div>
-      <div className="my-1 sm:my-1.5 min-w-0">
-        <div className="font-display text-lg sm:text-xl lg:text-2xl font-black text-indigo-600 dark:text-indigo-400 font-mono tracking-tight truncate">
+      <div className="my-1.5 min-w-0 w-full">
+        <div className="font-display text-xl sm:text-2xl font-bold text-slate-900 dark:text-white font-mono tabular-nums tracking-tight truncate">
           {staffList.length > 0 ? visibleStaffList.length : (summary?.kpi_summary?.total_staff ?? 0)}
         </div>
       </div>
-      <div className="flex items-center justify-between text-[9px] sm:text-[10px] text-slate-500 dark:text-slate-400 font-medium min-w-0 gap-1.5 pt-1.5 border-t border-slate-100 dark:border-white/5">
-        <span className="truncate font-semibold">Faculty Mentors</span>
-        <span className="font-mono font-bold text-indigo-600 dark:text-indigo-400 px-1.5 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200/50 dark:border-indigo-800/40 shrink-0 text-[8.5px] sm:text-[9.5px]">
-          Active
-        </span>
+      <div className="text-[11px] text-slate-500 dark:text-slate-400 font-medium truncate w-full text-center">
+        Faculty mentors
       </div>
     </Card>
 
     {/* Card 2: Total Students */}
-    <Card 
-      className="p-3 sm:p-3.5 flex flex-col justify-between h-full min-h-[96px] sm:min-h-[104px] min-w-0 max-w-full rounded-2xl border border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#111622] shadow-2xs transition-all hover:-translate-y-0.5 hover:shadow-md cursor-pointer group"
+    <Card
+      className="p-3.5 sm:p-4 flex flex-col items-center justify-between text-center h-full min-w-0 max-w-full rounded-2xl border border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#12141A] shadow-none transition-colors hover:border-slate-300 dark:hover:border-white/[0.16] cursor-pointer"
       onClick={() => {
         setSelectedStatus('ALL');
         setAllocationFilter('ALL');
@@ -2290,28 +2292,23 @@ export const HODCommandCenter: React.FC = () => {
         document.getElementById('student-directory-section')?.scrollIntoView({ behavior: 'smooth' });
       }}
     >
-      <div className="flex items-center justify-between text-blue-600 dark:text-blue-400 min-w-0 gap-1.5">
-        <span className="text-[10px] sm:text-[11px] font-black uppercase tracking-wider font-mono text-blue-700 dark:text-blue-300 truncate">TOTAL STUDENTS</span>
-        <div className="w-6 h-6 rounded-lg bg-blue-50 dark:bg-blue-950/60 border border-blue-200/40 dark:border-blue-800/40 flex items-center justify-center shrink-0">
-          <BookOpen size={12} className="text-blue-600 dark:text-blue-400" />
-        </div>
+      <div className="flex items-center justify-center gap-1.5 min-w-0 w-full">
+        <BookOpen size={13} className="text-slate-400 dark:text-slate-500 shrink-0" />
+        <span className="text-[11px] font-semibold tracking-wide text-slate-500 dark:text-slate-400 truncate">Total Students</span>
       </div>
-      <div className="my-1 sm:my-1.5 min-w-0">
-        <div className="font-display text-lg sm:text-xl lg:text-2xl font-black text-blue-600 dark:text-blue-400 font-mono tracking-tight truncate">
+      <div className="my-1.5 min-w-0 w-full">
+        <div className="font-display text-xl sm:text-2xl font-bold text-slate-900 dark:text-white font-mono tabular-nums tracking-tight truncate">
           {summary?.kpi_summary?.total_students ?? totalInScope}
         </div>
       </div>
-      <div className="flex items-center justify-between text-[9px] sm:text-[10px] text-slate-500 dark:text-slate-400 font-medium min-w-0 gap-1.5 pt-1.5 border-t border-slate-100 dark:border-white/5">
-        <span className="truncate font-semibold">Enrolled Scope</span>
-        <span className="font-mono font-bold text-blue-600 dark:text-blue-400 px-1.5 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950/60 border border-blue-200/50 dark:border-blue-800/40 shrink-0 text-[8.5px] sm:text-[9.5px]">
-          Scope
-        </span>
+      <div className="text-[11px] text-slate-500 dark:text-slate-400 font-medium truncate w-full text-center">
+        Enrolled scope
       </div>
     </Card>
 
     {/* Card 3: Allocated */}
-    <Card 
-      className={`p-3 sm:p-3.5 flex flex-col justify-between h-full min-h-[96px] sm:min-h-[104px] min-w-0 max-w-full rounded-2xl border border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#111622] shadow-2xs transition-all hover:-translate-y-0.5 hover:shadow-md cursor-pointer group ${allocationFilter === 'ALLOCATED' ? 'ring-1 ring-brand-500/40 bg-slate-50 dark:bg-[#171E2E] border-brand-400/60' : ''}`}
+    <Card
+      className={`p-3.5 sm:p-4 flex flex-col items-center justify-between text-center h-full min-w-0 max-w-full rounded-2xl border border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#12141A] shadow-none transition-colors hover:border-slate-300 dark:hover:border-white/[0.16] cursor-pointer ${allocationFilter === 'ALLOCATED' ? 'ring-1 ring-brand-500/40 bg-slate-50 dark:bg-[#171A23] border-brand-500/50' : ''}`}
       onClick={() => {
         if (allocationFilter === 'ALLOCATED') {
           setAllocationFilter('ALL');
@@ -2321,28 +2318,23 @@ export const HODCommandCenter: React.FC = () => {
         document.getElementById('student-directory-section')?.scrollIntoView({ behavior: 'smooth' });
       }}
     >
-      <div className="flex items-center justify-between text-brand-600 dark:text-brand-400 min-w-0 gap-1.5">
-        <span className="text-[10px] sm:text-[11px] font-black uppercase tracking-wider font-mono text-brand-700 dark:text-brand-300 truncate">ALLOCATED</span>
-        <div className="w-6 h-6 rounded-lg bg-brand-50 dark:bg-brand-950/60 border border-brand-200/40 dark:border-brand-800/40 flex items-center justify-center shrink-0">
-          <UserCheck size={12} className="text-brand-600 dark:text-brand-400" />
-        </div>
+      <div className="flex items-center justify-center gap-1.5 min-w-0 w-full">
+        <UserCheck size={13} className="text-brand-500/80 shrink-0" />
+        <span className="text-[11px] font-semibold tracking-wide text-slate-500 dark:text-slate-400 truncate">Allocated</span>
       </div>
-      <div className="my-1 sm:my-1.5 min-w-0">
-        <div className="font-display text-lg sm:text-xl lg:text-2xl font-black text-brand-600 dark:text-brand-400 font-mono tracking-tight truncate">
+      <div className="my-1.5 min-w-0 w-full">
+        <div className="font-display text-xl sm:text-2xl font-bold text-slate-900 dark:text-white font-mono tabular-nums tracking-tight truncate">
           {summary?.kpi_summary?.total_allocated ?? activeInScope}
         </div>
       </div>
-      <div className="flex items-center justify-between text-[9px] sm:text-[10px] text-slate-500 dark:text-slate-400 font-medium min-w-0 gap-1.5 pt-1.5 border-t border-slate-100 dark:border-white/5">
-        <span className="truncate font-semibold">{summary?.kpi_summary?.unassigned ?? 0} Unassigned</span>
-        <span className="font-mono font-bold text-brand-600 dark:text-brand-400 px-1.5 py-0.5 rounded-md bg-brand-50 dark:bg-brand-950/60 border border-brand-200/50 dark:border-brand-800/40 shrink-0 text-[8.5px] sm:text-[9.5px]">
-          Cohort
-        </span>
+      <div className="text-[11px] text-slate-500 dark:text-slate-400 font-medium truncate tabular-nums w-full text-center">
+        {summary?.kpi_summary?.unassigned ?? 0} unassigned
       </div>
     </Card>
 
     {/* Card 4: Completed */}
-    <Card 
-      className={`p-3 sm:p-3.5 flex flex-col justify-between h-full min-h-[96px] sm:min-h-[104px] min-w-0 max-w-full rounded-2xl border border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#111622] shadow-2xs transition-all hover:-translate-y-0.5 hover:shadow-md cursor-pointer group ${selectedStatus === 'COMPLETED' ? 'ring-1 ring-emerald-500/40 bg-slate-50 dark:bg-[#171E2E] border-emerald-400/60' : ''}`}
+    <Card
+      className={`p-3.5 sm:p-4 flex flex-col items-center justify-between text-center h-full min-w-0 max-w-full rounded-2xl border border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#12141A] shadow-none transition-colors hover:border-slate-300 dark:hover:border-white/[0.16] cursor-pointer ${selectedStatus === 'COMPLETED' ? 'ring-1 ring-emerald-500/40 bg-slate-50 dark:bg-[#171A23] border-emerald-500/50' : ''}`}
       onClick={() => {
         if (selectedStatus === 'COMPLETED') {
           setSelectedStatus('ALL');
@@ -2354,28 +2346,23 @@ export const HODCommandCenter: React.FC = () => {
         document.getElementById('student-directory-section')?.scrollIntoView({ behavior: 'smooth' });
       }}
     >
-      <div className="flex items-center justify-between text-emerald-600 dark:text-emerald-400 min-w-0 gap-1.5">
-        <span className="text-[10px] sm:text-[11px] font-black uppercase tracking-wider font-mono text-emerald-700 dark:text-emerald-300 truncate">COMPLETED</span>
-        <div className="w-6 h-6 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/40 dark:border-emerald-800/40 flex items-center justify-center shrink-0">
-          <CheckCircle2 size={12} className="text-emerald-600 dark:text-emerald-400" />
-        </div>
+      <div className="flex items-center justify-center gap-1.5 min-w-0 w-full">
+        <CheckCircle2 size={13} className="text-emerald-500 shrink-0" />
+        <span className="text-[11px] font-semibold tracking-wide text-slate-500 dark:text-slate-400 truncate">Completed</span>
       </div>
-      <div className="my-1 sm:my-1.5 min-w-0">
-        <div className="font-display text-lg sm:text-xl lg:text-2xl font-black text-emerald-600 dark:text-emerald-400 font-mono tracking-tight truncate">
+      <div className="my-1.5 min-w-0 w-full">
+        <div className="font-display text-xl sm:text-2xl font-bold text-emerald-600 dark:text-emerald-400 font-mono tabular-nums tracking-tight truncate">
           {summary?.kpi_summary?.completed ?? 0}
         </div>
       </div>
-      <div className="flex items-center justify-between text-[9px] sm:text-[10px] text-slate-500 dark:text-slate-400 font-medium min-w-0 gap-1.5 pt-1.5 border-t border-slate-100 dark:border-white/5">
-        <span className="truncate font-semibold">{summary?.kpi_summary?.completed ?? 0} Done</span>
-        <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400 px-1.5 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/50 dark:border-emerald-800/40 shrink-0 text-[8.5px] sm:text-[9.5px]">
-          Target Done
-        </span>
+      <div className="text-[11px] text-slate-500 dark:text-slate-400 font-medium truncate w-full text-center">
+        Target achieved
       </div>
     </Card>
 
     {/* Card 5: Pending */}
-    <Card 
-      className={`p-3 sm:p-3.5 flex flex-col justify-between h-full min-h-[96px] sm:min-h-[104px] min-w-0 max-w-full rounded-2xl border border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#111622] shadow-2xs transition-all hover:-translate-y-0.5 hover:shadow-md cursor-pointer group ${selectedStatus === 'PENDING' ? 'ring-1 ring-amber-500/40 bg-slate-50 dark:bg-[#171E2E] border-amber-400/60' : ''}`}
+    <Card
+      className={`p-3.5 sm:p-4 flex flex-col items-center justify-between text-center h-full min-w-0 max-w-full rounded-2xl border border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#12141A] shadow-none transition-colors hover:border-slate-300 dark:hover:border-white/[0.16] cursor-pointer ${selectedStatus === 'PENDING' ? 'ring-1 ring-amber-500/40 bg-slate-50 dark:bg-[#171A23] border-amber-500/50' : ''}`}
       onClick={() => {
         if (selectedStatus === 'PENDING') {
           setSelectedStatus('ALL');
@@ -2387,71 +2374,57 @@ export const HODCommandCenter: React.FC = () => {
         document.getElementById('student-directory-section')?.scrollIntoView({ behavior: 'smooth' });
       }}
     >
-      <div className="flex items-center justify-between text-amber-600 dark:text-amber-400 min-w-0 gap-1.5">
-        <span className="text-[10px] sm:text-[11px] font-black uppercase tracking-wider font-mono text-amber-700 dark:text-amber-300 truncate">PENDING</span>
-        <div className="w-6 h-6 rounded-lg bg-amber-50 dark:bg-amber-950/60 border border-amber-200/40 dark:border-amber-800/40 flex items-center justify-center shrink-0">
-          <Clock size={12} className="text-amber-600 dark:text-amber-400" />
-        </div>
+      <div className="flex items-center justify-center gap-1.5 min-w-0 w-full">
+        <Clock size={13} className="text-amber-500 shrink-0" />
+        <span className="text-[11px] font-semibold tracking-wide text-slate-500 dark:text-slate-400 truncate">Pending</span>
       </div>
-      <div className="my-1 sm:my-1.5 min-w-0">
-        <div className="font-display text-lg sm:text-xl lg:text-2xl font-black text-amber-600 dark:text-amber-400 font-mono tracking-tight truncate">
+      <div className="my-1.5 min-w-0 w-full">
+        <div className="font-display text-xl sm:text-2xl font-bold text-amber-600 dark:text-amber-400 font-mono tabular-nums tracking-tight truncate">
           {summary?.kpi_summary?.pending ?? 0}
         </div>
       </div>
-      <div className="flex items-center justify-between text-[9px] sm:text-[10px] text-slate-500 dark:text-slate-400 font-medium min-w-0 gap-1.5 pt-1.5 border-t border-slate-100 dark:border-white/5">
-        <span className="truncate font-semibold">In Progress</span>
-        <span className="font-mono font-bold text-amber-600 dark:text-amber-400 px-1.5 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/60 border border-amber-200/50 dark:border-amber-800/40 shrink-0 text-[8.5px] sm:text-[9.5px]">
-          {summary?.kpi_summary?.pending ?? 0} Left
-        </span>
+      <div className="text-[11px] text-slate-500 dark:text-slate-400 font-medium truncate w-full text-center">
+        In progress
       </div>
     </Card>
 
-    {/* Card 6: Progress (Redesigned with Apple Bento Balance) */}
-    <Card 
-      className="p-3 sm:p-3.5 flex flex-col justify-between h-full min-h-[96px] sm:min-h-[104px] min-w-0 max-w-full rounded-2xl border border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#111622] shadow-2xs transition-all hover:-translate-y-0.5 hover:shadow-md cursor-pointer group"
+    {/* Card 6: Progress */}
+    <Card
+      className="p-3.5 sm:p-4 flex flex-col items-center justify-between text-center h-full min-w-0 max-w-full rounded-2xl border border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#12141A] shadow-none transition-colors hover:border-slate-300 dark:hover:border-white/[0.16] cursor-pointer"
       onClick={() => {
         document.getElementById('staff-performance-section')?.scrollIntoView({ behavior: 'smooth' });
       }}
     >
-      <div className="flex items-center justify-between text-indigo-600 dark:text-indigo-400 min-w-0 gap-1.5">
-        <span className="text-[10px] sm:text-[11px] font-black uppercase tracking-wider font-mono text-indigo-700 dark:text-indigo-300 truncate">PROGRESS</span>
-        <div className="w-6 h-6 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200/40 dark:border-indigo-800/40 flex items-center justify-center shrink-0">
-          <Activity size={12} className="text-indigo-600 dark:text-indigo-400" />
-        </div>
+      <div className="flex items-center justify-center gap-1.5 min-w-0 w-full">
+        <span className="text-[11px] font-semibold tracking-wide text-slate-500 dark:text-slate-400 truncate">Progress</span>
+        <span className={`text-[10.5px] font-semibold shrink-0 ${
+          (summary?.kpi_summary?.overall_progress ?? 0) >= 80
+            ? 'text-emerald-600 dark:text-emerald-400' :
+          (summary?.kpi_summary?.overall_progress ?? 0) >= 60
+            ? 'text-amber-600 dark:text-amber-400' :
+            'text-rose-600 dark:text-rose-400'
+        }`}>
+          {(summary?.kpi_summary?.overall_progress ?? 0) >= 80 ? 'On track' :
+           (summary?.kpi_summary?.overall_progress ?? 0) >= 60 ? 'Watch' : 'Low'}
+        </span>
       </div>
-      <div className="my-1 sm:my-1.5 min-w-0">
-        <div className="flex items-baseline justify-between gap-1.5">
-          <span className="font-display text-lg sm:text-xl lg:text-2xl font-black text-slate-900 dark:text-white font-mono tracking-tight">
-            {summary?.kpi_summary?.overall_progress ?? 0}%
-          </span>
-          <span className={`px-1.5 py-0.5 rounded-md text-[8px] sm:text-[8.5px] font-mono font-black uppercase tracking-wider border shadow-2xs ${
-            (summary?.kpi_summary?.overall_progress ?? 0) >= 80 
-              ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border-emerald-300/70 dark:border-emerald-700/60' :
-            (summary?.kpi_summary?.overall_progress ?? 0) >= 60 
-              ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border-amber-300/70 dark:border-amber-700/60' :
-              'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 border-rose-300/70 dark:border-rose-700/60'
-          }`}>
-            {(summary?.kpi_summary?.overall_progress ?? 0) >= 80 ? 'GOOD' :
-             (summary?.kpi_summary?.overall_progress ?? 0) >= 60 ? 'WATCH' : 'ACTION'}
-          </span>
+      <div className="my-1.5 min-w-0 w-full flex flex-col items-center">
+        <div className="font-display text-xl sm:text-2xl font-bold text-slate-900 dark:text-white font-mono tabular-nums tracking-tight">
+          {summary?.kpi_summary?.overall_progress ?? 0}%
         </div>
-        {/* Sleek Gradient Mini Progress Track */}
-        <div className="w-full bg-slate-100 dark:bg-white/10 h-1 sm:h-1.5 rounded-full overflow-hidden mt-1 sm:mt-1.5">
-          <div 
+        <div className="w-full bg-slate-100 dark:bg-white/[0.08] h-1 rounded-full overflow-hidden mt-1.5">
+          <div
             className={`h-full rounded-full transition-all duration-500 ${
-              (summary?.kpi_summary?.overall_progress ?? 0) >= 80 ? 'bg-gradient-to-r from-emerald-500 to-teal-400' :
-              (summary?.kpi_summary?.overall_progress ?? 0) >= 60 ? 'bg-gradient-to-r from-amber-500 to-orange-400' : 
-              'bg-gradient-to-r from-rose-500 to-red-400'
+              (summary?.kpi_summary?.overall_progress ?? 0) >= 80 ? 'bg-emerald-500' :
+              (summary?.kpi_summary?.overall_progress ?? 0) >= 60 ? 'bg-amber-500' :
+              'bg-rose-500'
             }`}
             style={{ width: `${Math.min(100, Math.max(0, summary?.kpi_summary?.overall_progress ?? 0))}%` }}
           />
         </div>
       </div>
-      <div className="flex items-center justify-between text-[9px] sm:text-[10px] text-slate-500 dark:text-slate-400 font-medium min-w-0 gap-1.5 pt-1.5 border-t border-slate-100 dark:border-white/5">
-        <span className="truncate font-semibold">Cohort Pace</span>
-        <span className="font-mono font-bold text-slate-700 dark:text-slate-300 px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-navy-800 border border-slate-200/60 dark:border-white/10 shrink-0 text-[8.5px] sm:text-[9.5px]">
-          {summary?.kpi_summary?.completed ?? 0}/{summary?.kpi_summary?.total_allocated ?? activeInScope}
-        </span>
+      <div className="text-[11px] text-slate-500 dark:text-slate-400 font-medium font-mono tabular-nums truncate w-full text-center">
+        {summary?.kpi_summary?.completed ?? 0} of {summary?.kpi_summary?.total_allocated ?? activeInScope} done
       </div>
     </Card>
   </div>
@@ -2728,9 +2701,9 @@ export const HODCommandCenter: React.FC = () => {
 
  {/* Batch Allocation Floating Bar */}
  {selectedStudentIds.length > 0 && (
- <div className="p-3 rounded-xl bg-brand-50 border border-brand-200 flex flex-wrap items-center justify-between gap-3 animate-fade-in">
- <div className="text-xs font-bold text-brand-900 font-mono">
- Selected {selectedStudentIds.length} students for faculty allocation:
+ <div className="p-3 rounded-xl bg-brand-50 dark:bg-brand-950/30 border border-brand-200 dark:border-brand-500/25 flex flex-wrap items-center justify-between gap-3 animate-fade-in">
+ <div className="text-xs font-semibold text-brand-900 dark:text-brand-200 font-mono">
+ Selected {selectedStudentIds.length} students for allocation:
  </div>
  <div className="flex items-center gap-2">
  <GlobalFilter
@@ -2746,13 +2719,13 @@ export const HODCommandCenter: React.FC = () => {
  <button
  onClick={handleBatchAssignFromTable}
  disabled={!batchTargetFaculty}
- className="px-3.5 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold disabled:opacity-50 transition"
+ className="px-3.5 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-xs font-semibold disabled:opacity-50 transition cursor-pointer"
  >
  Allocate Selected
  </button>
  <button
  onClick={() => setSelectedStudentIds([])}
- className="px-2.5 py-1.5 rounded-lg text-slate-700 dark:text-slate-400 hover:bg-slate-200 text-xs"
+ className="px-2.5 py-1.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-white/[0.06] text-xs font-medium cursor-pointer transition-colors"
  >
  Cancel
  </button>
@@ -2762,24 +2735,29 @@ export const HODCommandCenter: React.FC = () => {
 
  {/* Mobile Select-All Action Bar */}
  {students.length > 0 && !studentsLoading && (
-   <div className="flex md:hidden items-center justify-between px-1 py-0.5 text-[11px] text-slate-600 dark:text-slate-300">
-     <label className="flex items-center gap-2 cursor-pointer select-none">
-       <input
-         type="checkbox"
-         checked={students.length > 0 && selectedStudentIds.length === students.length}
-         onChange={e => {
-           if (e.target.checked) setSelectedStudentIds(students.map(s => s.id));
-           else setSelectedStudentIds([]);
-         }}
-         className="rounded text-brand-600 focus:ring-brand-500 w-3.5 h-3.5 cursor-pointer"
-       />
-       <span className="font-semibold text-slate-700 dark:text-slate-300">Select all on this page ({students.length})</span>
-     </label>
+   <div className="flex md:hidden items-center justify-between px-0.5 py-1 text-xs">
+     <button
+       type="button"
+       onClick={() => {
+         if (selectedStudentIds.length === students.length) setSelectedStudentIds([]);
+         else setSelectedStudentIds(students.map(s => s.id));
+       }}
+       className="min-h-0 py-1 inline-flex items-center gap-2 cursor-pointer select-none text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors"
+     >
+       <span className={`w-[18px] h-[18px] rounded-[5px] border flex items-center justify-center transition-colors ${
+         students.length > 0 && selectedStudentIds.length === students.length
+           ? 'bg-brand-600 border-brand-600 text-white'
+           : 'bg-white dark:bg-white/[0.04] border-slate-300 dark:border-white/[0.16]'
+       }`}>
+         {students.length > 0 && selectedStudentIds.length === students.length && <Check size={12} strokeWidth={3} />}
+       </span>
+       <span className="font-medium">Select all on this page ({students.length})</span>
+     </button>
      {selectedStudentIds.length > 0 && (
        <button
          type="button"
          onClick={() => setSelectedStudentIds([])}
-         className="text-brand-600 dark:text-brand-400 font-bold hover:underline cursor-pointer"
+         className="text-brand-600 dark:text-brand-400 font-semibold hover:underline cursor-pointer text-[11px]"
        >
          Clear ({selectedStudentIds.length})
        </button>
@@ -2787,7 +2765,7 @@ export const HODCommandCenter: React.FC = () => {
    </div>
  )}
 
- {/* Mobile Student Cards (Compact, structured, no horizontal clipping) */}
+ {/* Mobile Student Cards — Clean Hairline Rows & Uncluttered Hierarchy */}
  <div className="block md:hidden space-y-2">
  {studentsLoading ? (
  <div className="py-8 text-center text-slate-600 dark:text-slate-400 text-xs font-medium">Loading live student roster...</div>
@@ -2796,78 +2774,100 @@ export const HODCommandCenter: React.FC = () => {
  ) : (
  students.map(s => {
  const isChecked = selectedStudentIds.includes(s.id);
- const cleanYear = s.year_level ? s.year_level.replace(/(?:\s*Year)+/gi, '').trim() + ' Year' : '';
+ const cleanYear = s.year_level ? s.year_level.replace(/(?:\s*Year)+/gi, '').trim() + ' Yr' : '';
+ const rawDelta = String(s.weekly_change ?? 0);
+ const deltaLabel = rawDelta.startsWith('+') || rawDelta.startsWith('-') ? rawDelta : `+${rawDelta}`;
+ const statusTone =
+   s.status === 'ACTIVE'
+     ? 'bg-emerald-50 text-emerald-700 border-emerald-200/80 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20'
+     : s.status === 'IMPROVING'
+     ? 'bg-brand-50 text-brand-700 border-brand-200/80 dark:bg-brand-500/10 dark:text-brand-400 dark:border-brand-500/20'
+     : 'bg-rose-50 text-rose-700 border-rose-200/80 dark:bg-rose-500/10 dark:text-rose-400 dark:border-rose-500/20';
+
  return (
  <div
  key={s.id}
  onClick={() => setSelectedStudentDetail(s)}
- className={`p-2.5 sm:p-3 rounded-xl border transition cursor-pointer bg-white dark:bg-navy-900 shadow-2xs space-y-1.5 touch-manipulation active:scale-[0.99] ${
- isChecked ? 'border-brand-500 bg-brand-50/40 dark:bg-brand-950/40 ring-1 ring-brand-500/30' : 'border-slate-200/90 dark:border-navy-800 hover:border-brand-300'
+ className={`p-3.5 rounded-2xl border transition-colors cursor-pointer space-y-2.5 touch-manipulation active:scale-[0.99] ${
+ isChecked
+   ? 'bg-brand-50/40 dark:bg-brand-950/20 border-brand-500/60 ring-1 ring-brand-500/30'
+   : 'bg-white dark:bg-[#12141A] border-slate-200/90 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.15]'
  }`}
  >
- {/* Top Row: Checkbox + Name + Reg No + Solved & Status */}
- <div className="flex items-center justify-between gap-1.5">
- <div className="flex items-center gap-2 min-w-0 flex-1">
- <div onClick={e => e.stopPropagation()} className="shrink-0 flex items-center">
- <input
- type="checkbox"
- checked={isChecked}
- onChange={e => {
- if (e.target.checked) setSelectedStudentIds(prev => [...prev, s.id]);
- else setSelectedStudentIds(prev => prev.filter(id => id !== s.id));
+ {/* Top Row: Selection + Identity on Left | Solved + Status on Right */}
+ <div className="flex items-start justify-between gap-2.5">
+ <div className="flex items-start gap-2.5 min-w-0 flex-1">
+ <button
+ type="button"
+ onClick={e => {
+ e.stopPropagation();
+ if (isChecked) setSelectedStudentIds(prev => prev.filter(id => id !== s.id));
+ else setSelectedStudentIds(prev => [...prev, s.id]);
  }}
- className="rounded text-brand-600 focus:ring-brand-500 w-3.5 h-3.5"
- />
- </div>
- <div className="min-w-0 flex-1">
- <span className="font-bold text-xs text-slate-900 dark:text-white break-words leading-snug block">
- {s.name}
+ aria-label={isChecked ? `Deselect ${s.name}` : `Select ${s.name}`}
+ className="min-h-0 p-1.5 -m-1.5 mt-[-3px] rounded-lg flex items-center justify-center shrink-0 cursor-pointer touch-manipulation"
+ >
+ <span className={`w-[18px] h-[18px] rounded-[5px] border flex items-center justify-center transition-colors ${
+ isChecked
+   ? 'bg-brand-600 border-brand-600 text-white'
+   : 'bg-white dark:bg-white/[0.04] border-slate-300 dark:border-white/[0.16] hover:border-slate-400'
+ }`}>
+ {isChecked && <Check size={12} strokeWidth={3} />}
  </span>
- <div className="flex flex-wrap items-center gap-1 text-[10px] text-slate-600 dark:text-slate-300 font-mono">
- <span>{s.reg_no}</span>
- {cleanYear && <span>• {cleanYear}</span>}
+ </button>
+ <div className="min-w-0 flex-1">
+ <div className="font-bold text-[13.5px] text-slate-900 dark:text-slate-100 truncate leading-snug tracking-tight">
+ {s.name}
+ </div>
+ <div className="flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 whitespace-nowrap overflow-hidden text-ellipsis">
+ <span className="font-mono text-slate-600 dark:text-slate-300 shrink-0">{s.reg_no}</span>
+ {cleanYear && (
+ <>
+ <span className="text-slate-300 dark:text-slate-600 shrink-0">·</span>
+ <span className="shrink-0">{cleanYear}</span>
+ </>
+ )}
  {s.leetcode_username && (
- <span className="text-brand-600 dark:text-brand-400 font-bold break-all">@{s.leetcode_username}</span>
+ <>
+ <span className="text-slate-300 dark:text-slate-600 shrink-0">·</span>
+ <span className="text-brand-600 dark:text-brand-400 font-medium truncate">@{s.leetcode_username}</span>
+ </>
  )}
  </div>
  </div>
  </div>
 
- <div className="text-right shrink-0 flex items-center gap-1.5">
- <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400 font-mono">
- {s.total_solved} Solved
+ <div className="shrink-0 flex flex-col items-end gap-1">
+ <div className="flex items-baseline gap-1 font-mono tabular-nums">
+ <span className="text-[13px] font-bold text-slate-900 dark:text-white">{s.total_solved}</span>
+ <span className="text-[10px] text-slate-400 dark:text-slate-500">solved</span>
+ {Number(s.weekly_change ?? 0) !== 0 && (
+ <span className={`text-[10px] font-semibold ${Number(s.weekly_change) > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
+ ({deltaLabel})
  </span>
- <span className={`text-[10px] font-bold font-mono px-1.5 py-0.2 rounded-md ${
- s.status === 'ACTIVE'
- ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300'
- : s.status === 'IMPROVING'
- ? 'bg-brand-50 text-brand-700 border border-brand-200 dark:bg-brand-950/40 dark:text-brand-300'
- : 'bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-300'
- }`}>
+ )}
+ </div>
+ <span className={`text-[9.5px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full border leading-tight ${statusTone}`}>
  {s.status || 'ACTIVE'}
  </span>
  </div>
  </div>
 
- {/* Metrics Strip */}
- <div className="flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg bg-slate-50/90 dark:bg-navy-950/80 border border-slate-100 dark:border-navy-800 text-[11px] font-mono">
- <div className="flex flex-wrap items-center gap-1.5">
- <span className="text-slate-500 text-[10px]">Mentor:</span>
- <span className="font-semibold text-slate-700 dark:text-slate-300 text-[10.5px] break-words">{s.assigned_staff || 'Unassigned'}</span>
+ {/* Clean Hairline Footer: Mentor & Inspect Link */}
+ <div className="pt-2 border-t border-slate-100 dark:border-white/[0.06] flex items-center justify-between gap-2 text-[11px]">
+ <div className="min-w-0 truncate text-slate-500 dark:text-slate-400">
+ Mentor: <span className="font-medium text-slate-700 dark:text-slate-200">{s.assigned_staff || 'Unassigned'}</span>
  </div>
- <div className="flex items-center gap-2 shrink-0 text-[10px]">
- <span className="text-emerald-600 dark:text-emerald-400 font-bold">
- Δ {(() => {
- const w = String(s.weekly_change ?? 0);
- return w.startsWith('+') || w.startsWith('-') ? w : `+${w}`;
- })()}
- </span>
+ <div className="flex items-center gap-2.5 shrink-0">
  {s.contest_standing && s.contest_standing !== '—' && (
- <span className="text-purple-600 dark:text-purple-400 font-bold">
- Rank #{s.contest_standing}
+ <span className="font-mono text-[10.5px] font-medium text-slate-500 dark:text-slate-400">
+ #{s.contest_standing}
  </span>
  )}
- <span className="text-brand-600 dark:text-brand-400 font-bold">Inspect →</span>
+ <span className="inline-flex items-center gap-0.5 font-semibold text-brand-600 dark:text-brand-400">
+ <span>Inspect</span>
+ <ChevronRight size={12} />
+ </span>
  </div>
  </div>
  </div>
@@ -2877,10 +2877,10 @@ export const HODCommandCenter: React.FC = () => {
  </div>
 
  {/* Desktop Table View */}
- <div className="hidden md:block overflow-x-auto table-responsive-container border border-slate-100 dark:border-navy-800 rounded-xl">
+ <div className="hidden md:block overflow-x-auto table-responsive-container border border-slate-200/80 dark:border-white/[0.08] rounded-xl">
  <table className="w-full min-w-[760px] text-left text-xs border-collapse">
  <thead className="table-header-group">
- <tr className="bg-slate-50 dark:bg-navy-800 text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-400 font-mono">
+ <tr className="bg-slate-50 dark:bg-white/[0.03] text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 font-mono">
  <th className="py-3 px-3 w-8">
  <input
  type="checkbox"
@@ -3139,16 +3139,16 @@ export const HODCommandCenter: React.FC = () => {
  </div>
 
  {/* Metrics 3-Col Grid */}
- <div className="grid grid-cols-3 gap-2 pt-1 font-mono text-xs">
- <div className="p-2.5 rounded-xl bg-white dark:bg-navy-900 border border-slate-100 dark:border-navy-800 shadow-sm">
+ <div className="grid grid-cols-3 gap-2 pt-1 font-mono text-xs text-center">
+ <div className="p-2.5 rounded-xl bg-white dark:bg-navy-900 border border-slate-100 dark:border-navy-800 shadow-sm flex flex-col items-center justify-center">
  <div className="text-xs text-slate-600 dark:text-slate-400 font-semibold uppercase">Roster</div>
  <div className="font-extrabold text-slate-900 dark:text-white mt-0.5">{d.student_count}</div>
  <div className="text-xs text-emerald-600 dark:text-emerald-400 font-bold">{d.active_count} active</div>
  </div>
 
- <div className="p-2.5 rounded-xl bg-white dark:bg-navy-900 border border-slate-100 dark:border-navy-800 shadow-sm">
+ <div className="p-2.5 rounded-xl bg-white dark:bg-navy-900 border border-slate-100 dark:border-navy-800 shadow-sm flex flex-col items-center justify-center">
  <div className="text-xs text-slate-600 dark:text-slate-400 font-semibold uppercase">Avg Solved</div>
- <div className="font-extrabold text-slate-900 dark:text-white mt-0.5 flex items-center justify-between">
+ <div className="font-extrabold text-slate-900 dark:text-white mt-0.5 flex items-center justify-center gap-1">
  <span>{d.avg_solved}</span>
  <span className={`text-xs ${d.performance_trend === '↑' ? 'text-emerald-600' : d.performance_trend === '↓' ? 'text-rose-600' : 'text-slate-600 dark:text-slate-400'}`}>
  {d.performance_trend === '↑' ? '↑' : d.performance_trend === '↓' ? '↓' : '—'}
@@ -3157,7 +3157,7 @@ export const HODCommandCenter: React.FC = () => {
  <div className="text-xs text-indigo-600 dark:text-indigo-400 font-bold">{d.active_score || 0}/100 score</div>
  </div>
 
- <div className="p-2.5 rounded-xl bg-white dark:bg-navy-900 border border-slate-100 dark:border-navy-800 shadow-sm">
+ <div className="p-2.5 rounded-xl bg-white dark:bg-navy-900 border border-slate-100 dark:border-navy-800 shadow-sm flex flex-col items-center justify-center">
  <div className="text-xs text-slate-600 dark:text-slate-400 font-semibold uppercase">Mentors</div>
  <div className="font-extrabold text-slate-900 dark:text-white mt-0.5">{d.faculty_mentors || 0}</div>
  <div className="text-xs text-slate-700 dark:text-slate-400 font-bold">
@@ -3724,8 +3724,8 @@ export const HODCommandCenter: React.FC = () => {
             {/* Scrollable Body */}
             <div className="p-4 sm:p-6 overflow-y-auto space-y-5 custom-scrollbar text-xs font-sans">
               {/* Telemetry Metric Cards */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <div className="p-3 rounded-xl bg-slate-50 dark:bg-navy-900/80 border border-slate-200 dark:border-navy-800">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+                <div className="p-3 rounded-xl bg-slate-50 dark:bg-navy-900/80 border border-slate-200 dark:border-navy-800 flex flex-col items-center justify-center">
                   <span className="text-[10px] uppercase font-bold text-slate-600 dark:text-slate-300 block font-mono">Cohort Strength</span>
                   <span className="text-xl font-extrabold text-slate-900 dark:text-white font-mono mt-0.5 block">
                     {selectedYearBenchmark.student_count || 0}
@@ -3733,7 +3733,7 @@ export const HODCommandCenter: React.FC = () => {
                   <span className="text-[11px] text-slate-600 dark:text-slate-300">Total Enrolled</span>
                 </div>
 
-                <div className="p-3 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-800/60">
+                <div className="p-3 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-800/60 flex flex-col items-center justify-center">
                   <span className="text-[10px] uppercase font-bold text-emerald-700 dark:text-emerald-400 block font-mono">Active Solvers</span>
                   <span className="text-xl font-extrabold text-emerald-600 dark:text-emerald-400 font-mono mt-0.5 block">
                     {selectedYearBenchmark.active_count || 0}
@@ -3743,7 +3743,7 @@ export const HODCommandCenter: React.FC = () => {
                   </span>
                 </div>
 
-                <div className="p-3 rounded-xl bg-rose-50/60 dark:bg-rose-950/30 border border-rose-200/70 dark:border-rose-800/60">
+                <div className="p-3 rounded-xl bg-rose-50/60 dark:bg-rose-950/30 border border-rose-200/70 dark:border-rose-800/60 flex flex-col items-center justify-center">
                   <span className="text-[10px] uppercase font-bold text-rose-700 dark:text-rose-400 block font-mono">Inactive Cohort</span>
                   <span className="text-xl font-extrabold text-rose-600 dark:text-rose-400 font-mono mt-0.5 block">
                     {selectedYearBenchmark.inactive_count || Math.max(0, (selectedYearBenchmark.student_count || 0) - (selectedYearBenchmark.active_count || 0))}
@@ -3751,7 +3751,7 @@ export const HODCommandCenter: React.FC = () => {
                   <span className="text-[11px] text-rose-700 dark:text-rose-300 font-semibold">Needs Follow-Up</span>
                 </div>
 
-                <div className="p-3 rounded-xl bg-brand-50/60 dark:bg-brand-950/30 border border-brand-200/70 dark:border-brand-800/60">
+                <div className="p-3 rounded-xl bg-brand-50/60 dark:bg-brand-950/30 border border-brand-200/70 dark:border-brand-800/60 flex flex-col items-center justify-center">
                   <span className="text-[10px] uppercase font-bold text-brand-700 dark:text-brand-400 block font-mono">Health Score</span>
                   <span className="text-xl font-extrabold text-brand-600 dark:text-brand-400 font-mono mt-0.5 block">
                     {selectedYearBenchmark.health_score}
@@ -3932,8 +3932,8 @@ export const HODCommandCenter: React.FC = () => {
             {/* Scrollable Body */}
             <div className="p-3.5 sm:p-6 overflow-y-auto space-y-4 sm:space-y-5 custom-scrollbar text-xs font-sans flex-1 min-h-0">
               {/* Telemetry Metric Strip */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <div className="p-3 rounded-xl bg-slate-50 dark:bg-navy-900/80 border border-slate-200 dark:border-navy-800">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+                <div className="p-3 rounded-xl bg-slate-50 dark:bg-navy-900/80 border border-slate-200 dark:border-navy-800 flex flex-col items-center justify-center">
                   <span className="text-[10px] uppercase font-bold text-slate-600 dark:text-slate-300 block font-mono">Current Solve Rate</span>
                   <span className={`text-xl font-extrabold font-mono mt-0.5 block ${
                     selectedSkillGap.color === 'rose' ? 'text-rose-600' : selectedSkillGap.color === 'amber' ? 'text-amber-600' : 'text-blue-600'
@@ -3943,7 +3943,7 @@ export const HODCommandCenter: React.FC = () => {
                   <span className="text-[11px] text-slate-600 dark:text-slate-300">Telemetry Data</span>
                 </div>
 
-                <div className="p-3 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-800/60">
+                <div className="p-3 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-800/60 flex flex-col items-center justify-center">
                   <span className="text-[10px] uppercase font-bold text-emerald-700 dark:text-emerald-400 block font-mono">Benchmark Target</span>
                   <span className="text-xl font-extrabold text-emerald-600 dark:text-emerald-400 font-mono mt-0.5 block">
                     {selectedSkillGap.target}
@@ -3951,7 +3951,7 @@ export const HODCommandCenter: React.FC = () => {
                   <span className="text-[11px] text-emerald-700 dark:text-emerald-300 font-semibold">Institutional Standard</span>
                 </div>
 
-                <div className="p-3 rounded-xl bg-rose-50/60 dark:bg-rose-950/30 border border-rose-200/70 dark:border-rose-800/60">
+                <div className="p-3 rounded-xl bg-rose-50/60 dark:bg-rose-950/30 border border-rose-200/70 dark:border-rose-800/60 flex flex-col items-center justify-center">
                   <span className="text-[10px] uppercase font-bold text-rose-700 dark:text-rose-400 block font-mono">Deficit Gap</span>
                   <span className="text-xl font-extrabold text-rose-600 dark:text-rose-400 font-mono mt-0.5 block">
                     {selectedSkillGap.deficit}
@@ -3959,7 +3959,7 @@ export const HODCommandCenter: React.FC = () => {
                   <span className="text-[11px] text-rose-700 dark:text-rose-300 font-semibold">Rate Deficit</span>
                 </div>
 
-                <div className="p-3 rounded-xl bg-brand-50/60 dark:bg-brand-950/30 border border-brand-200/70 dark:border-brand-800/60">
+                <div className="p-3 rounded-xl bg-brand-50/60 dark:bg-brand-950/30 border border-brand-200/70 dark:border-brand-800/60 flex flex-col items-center justify-center">
                   <span className="text-[10px] uppercase font-bold text-brand-700 dark:text-brand-400 block font-mono">Intervention</span>
                   <span className="text-xl font-extrabold text-brand-600 dark:text-brand-400 font-mono mt-0.5 block">
                     2-Week

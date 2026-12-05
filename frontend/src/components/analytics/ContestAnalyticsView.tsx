@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import api from '../../services/api';
 import {
-  Loader2, Trophy, Target, Award, AlertCircle, Zap,
+  Loader2, Trophy, Award, AlertCircle,
   CheckCircle2, TrendingUp, TrendingDown, Clock, Search,
   Calendar, Minus, ArrowUpDown, ChevronLeft, ChevronRight, X,
   Flame, Check, ChevronDown
@@ -131,7 +131,13 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
   }, [studentId, period, deptId, yearLevel]);
 
   const rawContests: ContestRecord[] = useMemo(() => {
-    return (data?.contests || []) as ContestRecord[];
+    const list = (data?.contests || []) as ContestRecord[];
+    return list.map((c) => {
+      const fromQ = (c.q1 ?? 0) + (c.q2 ?? 0) + (c.q3 ?? 0) + (c.q4 ?? 0);
+      const rawSolved = Number(c.problems_solved || 0);
+      const resolvedSolved = fromQ > rawSolved ? fromQ : (rawSolved === 0 && (c.score ?? 0) >= 18 ? 4 : rawSolved);
+      return resolvedSolved === rawSolved ? c : { ...c, problems_solved: resolvedSolved };
+    });
   }, [data]);
 
   const selectedContest = useMemo(() => {
@@ -289,69 +295,69 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
   };
 
   return (
-    <div className="space-y-6 animate-fade-in mt-4">
+    <div className="space-y-3.5 sm:space-y-5 animate-fade-in mt-1 sm:mt-3">
       {/* Contest Scope & Week Selector */}
-      <div className="bg-white dark:bg-navy-900 p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-navy-700 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="bg-white dark:bg-navy-900 px-3 py-2.5 sm:px-4 sm:py-3 rounded-xl sm:rounded-2xl border border-slate-200 dark:border-navy-700 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3">
         {/* Left Side: Active Status & Context */}
-        <div className="flex items-center gap-3.5">
-          <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-brand-500 to-indigo-600 flex items-center justify-center text-white shadow-md shadow-brand-500/20 shrink-0">
-            {selectedContest ? <Trophy className="w-5 h-5" /> : <Calendar className="w-5 h-5" />}
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-brand-500 to-indigo-600 flex items-center justify-center text-white shadow-sm shadow-brand-500/20 shrink-0">
+            {selectedContest ? <Trophy className="w-4 h-4" /> : <Calendar className="w-4 h-4" />}
           </div>
-          <div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <h3 className="font-extrabold text-slate-900 dark:text-white text-base">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <h3 className="font-extrabold text-slate-900 dark:text-white text-[13px] sm:text-sm leading-tight">
                 {selectedContest ? selectedContest.contest_name : 'All Contests Performance'}
               </h3>
               {selectedContest ? (
-                <span className={`px-2.5 py-0.5 text-[10px] font-black rounded-full uppercase tracking-wider ${selectedContest.contest_type === 'Biweekly'
+                <span className={`px-1.5 py-0.5 text-[9px] font-black rounded-full uppercase tracking-wider ${selectedContest.contest_type === 'Biweekly'
                   ? 'bg-purple-50 text-purple-600 dark:bg-purple-950/60 dark:text-purple-300 border border-purple-200/60 dark:border-purple-800/60'
                   : 'bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200/60 dark:border-blue-800/60'
                   }`}>
                   {selectedContest.contest_type}
                 </span>
               ) : (
-                <span className="px-2.5 py-0.5 text-[10px] font-black rounded-full uppercase tracking-wider bg-brand-50 text-brand-600 dark:bg-brand-950/60 dark:text-brand-300 border border-brand-200/60 dark:border-brand-800/60">
-                  Full Portfolio • {rawContests.length} Weeks
+                <span className="px-1.5 py-0.5 text-[9px] font-black rounded-full uppercase tracking-wider bg-brand-50 text-brand-600 dark:bg-brand-950/60 dark:text-brand-300 border border-brand-200/60 dark:border-brand-800/60">
+                  {rawContests.length} Weeks
                 </span>
               )}
             </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            <p className="text-[10.5px] sm:text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug truncate">
               {selectedContest
-                ? `Official session on ${selectedContest.formatted_date || selectedContest.date}${selectedContest.finish_time ? ` • Finish Time: ${selectedContest.finish_time}` : ''}`
-                : `Aggregated lifetime averages, totals, and question clearance across all ${rawContests.length} attended contests`}
+                ? `${selectedContest.formatted_date || selectedContest.date}${selectedContest.finish_time ? ` • Finish: ${selectedContest.finish_time}` : ''}`
+                : `Aggregated stats across all ${rawContests.length} attended contests`}
             </p>
           </div>
         </div>
 
-        {/* Right Side: Sleek Custom Popover Dropdown */}
-        <div className="relative w-full md:w-auto" ref={dropdownRef}>
-          <div className="flex items-center gap-2 w-full md:w-auto">
+        {/* Right Side: Compact Filter Pill Dropdown */}
+        <div className="relative w-fit max-w-full self-start sm:self-auto shrink-0" ref={dropdownRef}>
+          <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={() => setIsDropdownOpen(prev => !prev)}
-              className="flex items-center justify-between gap-2.5 sm:gap-3 px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-navy-800 hover:bg-slate-100 dark:hover:bg-navy-700/80 border border-slate-200 dark:border-navy-700 text-xs font-bold text-slate-800 dark:text-slate-100 shadow-xs transition-all cursor-pointer flex-1 md:flex-initial w-full sm:w-auto sm:min-w-[280px]"
+              className="inline-flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg sm:rounded-xl bg-slate-50 dark:bg-navy-800 hover:bg-slate-100 dark:hover:bg-navy-700/80 border border-slate-200 dark:border-navy-700 text-[11px] sm:text-xs font-bold text-slate-800 dark:text-slate-100 shadow-2xs transition-all cursor-pointer max-w-[215px] sm:max-w-[235px]"
             >
-              <div className="flex items-center gap-2 truncate">
+              <div className="flex items-center gap-1.5 truncate min-w-0">
                 {selectedContest ? (
                   <>
                     <span className={`w-2 h-2 rounded-full shrink-0 ${selectedContest.contest_type === 'Biweekly' ? 'bg-purple-500' : 'bg-blue-500'}`}></span>
                     <span className="truncate">{selectedContest.contest_name}</span>
                     <span className="text-[10px] text-purple-600 dark:text-purple-400 font-mono font-extrabold shrink-0">
-                      ({selectedContest.score ?? (selectedContest.problems_solved * 4)} pts)
+                      ({selectedContest.score ?? (selectedContest.problems_solved * 4)})
                     </span>
                   </>
                 ) : (
-                  <span className="truncate">All Contests ({rawContests.length} Weeks)</span>
+                  <span className="truncate">All Contests ({rawContests.length})</span>
                 )}
               </div>
-              <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform duration-200 shrink-0 ${isDropdownOpen ? 'rotate-180' : ''}`} />
+              <ChevronDown className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 shrink-0 ${isDropdownOpen ? 'rotate-180' : ''}`} />
             </button>
 
             {selectedContestId !== 'ALL' && (
               <button
                 type="button"
                 onClick={() => setSelectedContestId('ALL')}
-                className="px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-navy-800 dark:hover:bg-navy-700 text-xs font-bold text-slate-600 dark:text-slate-300 transition-colors cursor-pointer flex items-center gap-1 shadow-xs"
+                className="px-2 py-1.5 rounded-lg sm:rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-navy-800 dark:hover:bg-navy-700 text-[11px] font-bold text-slate-600 dark:text-slate-300 transition-colors cursor-pointer flex items-center gap-1 shadow-2xs shrink-0"
                 title="Reset to All Contests View"
               >
                 <X className="w-3.5 h-3.5" />
@@ -585,65 +591,63 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
 
       {/* KPI Cards Grid - Conditionally rendered based on Single Week vs All Contests */}
       {selectedContest ? (
-        /* SINGLE WEEK VIEW (8 Detailed Metric Cards) */
+        /* SINGLE WEEK VIEW (Clean Centered KPI Cards + Problem Breakdown) */
         <div className="space-y-3.5">
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-3.5">
             {/* 1. Contest Rating */}
-            <div className="bg-white dark:bg-navy-900 p-3 sm:p-4 rounded-2xl border border-slate-200 dark:border-navy-700 shadow-sm flex items-center">
-              <div className="p-2 sm:p-2.5 bg-amber-50 dark:bg-amber-950/40 text-amber-500 rounded-xl mr-2.5 sm:mr-3 shrink-0">
-                <Zap className="w-4 h-4 sm:w-5 sm:h-5" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="text-[10px] sm:text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">Rating</p>
-                <div className="flex items-baseline flex-wrap gap-x-1.5 gap-y-0.5 mt-0.5">
-                  <span className="text-lg sm:text-2xl font-display font-bold text-slate-900 dark:text-white whitespace-nowrap shrink-0">
-                    {selectedContest.rating_after ? Math.round(selectedContest.rating_after).toLocaleString('en-US') : 'Unrated'}
+            <div className="bg-gradient-to-b from-white to-slate-50/70 dark:from-navy-900 dark:to-navy-950/60 px-3.5 py-4 sm:px-4 sm:py-5 rounded-2xl border border-slate-200/90 dark:border-navy-700/80 hover:border-slate-300 dark:hover:border-navy-600 shadow-[0_2px_10px_-3px_rgba(15,23,42,0.06)] dark:shadow-none hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 flex flex-col items-center justify-center text-center gap-2">
+              <p className="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-widest text-slate-500 dark:text-slate-400 truncate max-w-full">
+                Rating
+              </p>
+              <div className="flex items-baseline justify-center flex-wrap gap-1.5">
+                <span className="text-2xl sm:text-[26px] font-display font-extrabold text-slate-900 dark:text-white tracking-tight tabular-nums leading-none whitespace-nowrap">
+                  {selectedContest.rating_after ? Math.round(selectedContest.rating_after).toLocaleString('en-US') : 'Unrated'}
+                </span>
+                {selectedContest.rating_change !== null && selectedContest.rating_change !== undefined && (
+                  <span className={`text-[11px] font-black font-mono tabular-nums whitespace-nowrap ${selectedContest.rating_change >= 0 ? 'text-emerald-500' : 'text-rose-500'}`}>
+                    {selectedContest.rating_change >= 0 ? `+${selectedContest.rating_change}` : selectedContest.rating_change}
                   </span>
-                  {selectedContest.rating_change !== null && selectedContest.rating_change !== undefined && (
-                    <span className={`text-[10px] sm:text-[11px] font-black whitespace-nowrap shrink-0 ${selectedContest.rating_change >= 0 ? 'text-emerald-500' : 'text-rose-500'}`}>
-                      {selectedContest.rating_change >= 0 ? `+${selectedContest.rating_change}` : selectedContest.rating_change}
-                    </span>
-                  )}
-                </div>
+                )}
               </div>
             </div>
 
-            {/* 2. Contest Rank */}
-            <div className="bg-white dark:bg-navy-900 p-3 sm:p-4 rounded-2xl border border-slate-200 dark:border-navy-700 shadow-sm flex items-center">
-              <div className="p-2 sm:p-2.5 bg-indigo-50 dark:bg-indigo-900/20 text-indigo-600 dark:text-indigo-400 rounded-xl mr-2.5 sm:mr-3 shrink-0">
-                <Target className="w-4 h-4 sm:w-5 sm:h-5" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="text-[10px] sm:text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">Global Rank</p>
-                <p className="text-lg sm:text-2xl font-display font-bold text-slate-900 dark:text-white mt-0.5 whitespace-nowrap">
-                  {selectedContest.contest_rank && selectedContest.contest_rank > 0 ? `#${selectedContest.contest_rank.toLocaleString('en-US')}` : '—'}
-                </p>
-              </div>
+            {/* 2. Global Rank */}
+            <div className="bg-gradient-to-b from-white to-slate-50/70 dark:from-navy-900 dark:to-navy-950/60 px-3.5 py-4 sm:px-4 sm:py-5 rounded-2xl border border-slate-200/90 dark:border-navy-700/80 hover:border-slate-300 dark:hover:border-navy-600 shadow-[0_2px_10px_-3px_rgba(15,23,42,0.06)] dark:shadow-none hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 flex flex-col items-center justify-center text-center gap-2">
+              <p className="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-widest text-slate-500 dark:text-slate-400 truncate max-w-full">
+                Global Rank
+              </p>
+              <p className="text-2xl sm:text-[26px] font-display font-extrabold text-slate-900 dark:text-white tracking-tight tabular-nums leading-none whitespace-nowrap">
+                {selectedContest.contest_rank && selectedContest.contest_rank > 0 ? `#${selectedContest.contest_rank.toLocaleString('en-US')}` : '—'}
+              </p>
             </div>
 
             {/* 3. Contest Score */}
-            <div className="bg-white dark:bg-navy-900 p-3 sm:p-4 rounded-2xl border border-slate-200 dark:border-navy-700 shadow-sm flex items-center">
-              <div className="p-2 sm:p-2.5 bg-purple-50 dark:bg-purple-900/20 text-purple-600 dark:text-purple-400 rounded-xl mr-2.5 sm:mr-3 shrink-0">
-                <Flame className="w-4 h-4 sm:w-5 sm:h-5" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="text-[10px] sm:text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">Contest Score</p>
-                <p className="text-lg sm:text-2xl font-display font-bold text-purple-600 dark:text-purple-400 mt-0.5 whitespace-nowrap">
-                  {selectedContest.score ?? (selectedContest.problems_solved * 4)} <span className="text-[11px] sm:text-xs text-slate-400 font-medium">/ 18 pts</span>
-                </p>
+            <div className="bg-gradient-to-b from-white to-slate-50/70 dark:from-navy-900 dark:to-navy-950/60 px-3.5 py-4 sm:px-4 sm:py-5 rounded-2xl border border-purple-200/70 dark:border-purple-900/50 hover:border-purple-300 dark:hover:border-purple-700/70 shadow-[0_2px_10px_-3px_rgba(15,23,42,0.06)] dark:shadow-none hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 flex flex-col items-center justify-center text-center gap-2">
+              <p className="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-widest text-purple-600 dark:text-purple-400 truncate max-w-full">
+                Contest Score
+              </p>
+              <div className="flex items-baseline justify-center gap-1 whitespace-nowrap">
+                <span className="text-2xl sm:text-[26px] font-display font-extrabold text-purple-600 dark:text-purple-400 tracking-tight tabular-nums leading-none">
+                  {selectedContest.score ?? (selectedContest.problems_solved * 4)}
+                </span>
+                <span className="text-xs text-slate-400 dark:text-slate-500 font-semibold">
+                  / 18 pts
+                </span>
               </div>
             </div>
 
             {/* 4. Solved Total */}
-            <div className="bg-white dark:bg-navy-900 p-3 sm:p-4 rounded-2xl border border-slate-200 dark:border-navy-700 shadow-sm flex items-center">
-              <div className="p-2 sm:p-2.5 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 rounded-xl mr-2.5 sm:mr-3 shrink-0">
-                <CheckCircle2 className="w-4 h-4 sm:w-5 sm:h-5" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="text-[10px] sm:text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">Solved</p>
-                <p className="text-lg sm:text-2xl font-display font-bold text-slate-900 dark:text-white mt-0.5 whitespace-nowrap">
-                  {selectedContest.problems_solved || 0} <span className="text-[11px] sm:text-xs text-slate-400 font-medium">/ {selectedContest.total_problems || 4}</span>
-                </p>
+            <div className="bg-gradient-to-b from-white to-slate-50/70 dark:from-navy-900 dark:to-navy-950/60 px-3.5 py-4 sm:px-4 sm:py-5 rounded-2xl border border-emerald-200/70 dark:border-emerald-900/50 hover:border-emerald-300 dark:hover:border-emerald-700/70 shadow-[0_2px_10px_-3px_rgba(15,23,42,0.06)] dark:shadow-none hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 flex flex-col items-center justify-center text-center gap-2">
+              <p className="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-widest text-emerald-600 dark:text-emerald-400 truncate max-w-full">
+                Solved
+              </p>
+              <div className="flex items-baseline justify-center gap-1 whitespace-nowrap">
+                <span className="text-2xl sm:text-[26px] font-display font-extrabold text-slate-900 dark:text-white tracking-tight tabular-nums leading-none">
+                  {selectedContest.problems_solved || 0}
+                </span>
+                <span className="text-xs text-slate-400 dark:text-slate-500 font-semibold">
+                  / {selectedContest.total_problems || 4}
+                </span>
               </div>
             </div>
           </div>

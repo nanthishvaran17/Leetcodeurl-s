@@ -31,6 +31,7 @@ import { useTheme, HERO_BANNER_THEMES, HeroBannerTheme, getHeroBannerPreset, nor
 import { useNotification } from '../context/NotificationContext';
 import { dispatchPortalNotification } from '../context/GlobalNotificationContext';
 import { GlobalModalBackdrop } from './GlobalModalBackdrop';
+import { DateOfBirthModal } from './settings/DateOfBirthModal';
 import { useEscapeKey } from '../hooks/useEscapeKey';
 import { SwipeHandle } from './SwipeHandle';
 import { DynamicQRCode } from './DynamicQRCode';
@@ -925,6 +926,7 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
   const [designation, setDesignation] = useState<string>((user as any)?.designation || '');
   const [phoneNumber, setPhoneNumber] = useState<string>((user as any)?.phone_number || '');
   const [dateOfBirth, setDateOfBirth] = useState<string>(() => parseDOBToDisplay((user as any)?.date_of_birth));
+  const [showDobModal, setShowDobModal] = useState<boolean>(false);
   const [profilePhoto, setProfilePhoto] = useState<string | null>((user as any)?.profile_photo || user?.photoURL || null);
 
   // Extended Academic & Professional Fields
@@ -4858,28 +4860,24 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                                       maxLength={10}
                                       className="w-full bg-transparent text-sm font-mono font-bold text-slate-900 dark:text-white placeholder-slate-400 outline-none"
                                     />
-                                    <div className="relative flex items-center shrink-0">
-                                      <input
-                                        type="date"
-                                        id="acc-settings-dob-picker"
-                                        className="opacity-0 absolute w-7 h-7 cursor-pointer right-0"
-                                        onChange={e => {
-                                          if (e.target.value) {
-                                            const parts = e.target.value.split('-');
-                                            if (parts.length === 3) {
-                                              setDateOfBirth(`${parts[2]}/${parts[1]}/${parts[0]}`);
-                                            }
-                                          }
-                                        }}
-                                      />
-                                      <label
-                                        htmlFor="acc-settings-dob-picker"
-                                        className="p-1.5 rounded-lg bg-slate-100 dark:bg-navy-800 text-slate-600 dark:text-slate-300 hover:bg-amber-100 hover:text-amber-700 cursor-pointer transition-colors"
-                                        title="Pick from calendar"
-                                      >
-                                        <Calendar className="w-3.5 h-3.5" />
-                                      </label>
-                                    </div>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        triggerHaptic('selection');
+                                        setShowDobModal(true);
+                                      }}
+                                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/60 text-amber-700 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-[11px] font-bold cursor-pointer transition-colors shrink-0"
+                                      title="Pick from calendar"
+                                    >
+                                      <Calendar className="w-3.5 h-3.5" />
+                                      <span>Pick</span>
+                                    </button>
+                                    <DateOfBirthModal
+                                      isOpen={showDobModal}
+                                      onClose={() => setShowDobModal(false)}
+                                      value={dateOfBirth}
+                                      onChange={setDateOfBirth}
+                                    />
                                   </div>
                                 </div>
                               </div>
@@ -5400,45 +5398,45 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                         </div>
 
                         {/* 3-Column Bento Status Tiles */}
-                        <div className="grid grid-cols-1 min-[420px]:grid-cols-3 gap-2.5 sm:gap-3">
-                          <div className={`p-3 sm:p-3.5 rounded-2xl border transition-colors space-y-1.5 ${is2FAEnabled
+                        <div className="grid grid-cols-3 gap-1.5 sm:gap-3">
+                          <div className={`p-2.5 sm:p-3.5 rounded-xl sm:rounded-2xl border transition-colors space-y-1 sm:space-y-1.5 min-w-0 ${is2FAEnabled
                             ? 'bg-emerald-50/65 border-emerald-200/80 dark:bg-emerald-950/30 dark:border-emerald-800/50'
                             : 'bg-amber-50/70 border-amber-200/85 dark:bg-amber-950/30 dark:border-amber-800/50'
                             }`}>
-                            <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                              <span className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 ${is2FAEnabled
+                            <div className="flex items-center gap-1 sm:gap-1.5 text-[8.5px] min-[380px]:text-[9.5px] sm:text-[10px] font-black uppercase tracking-tight sm:tracking-wider text-slate-600 dark:text-slate-300">
+                              <span className={`w-5 h-5 sm:w-6 sm:h-6 rounded-md sm:rounded-lg flex items-center justify-center shrink-0 ${is2FAEnabled
                                 ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/60 dark:text-emerald-300'
                                 : 'bg-amber-100 text-amber-700 dark:bg-amber-900/60 dark:text-amber-300'
                                 }`}>
-                                <KeyRound className="w-3.5 h-3.5" />
+                                <KeyRound className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
                               </span>
                               <span className="truncate">2FA Status</span>
                             </div>
-                            <p className={`text-xs sm:text-sm font-black font-mono ${is2FAEnabled ? 'text-emerald-700 dark:text-emerald-300' : 'text-amber-700 dark:text-amber-300'}`}>
+                            <p className={`text-[11px] min-[380px]:text-xs sm:text-sm font-black font-mono truncate ${is2FAEnabled ? 'text-emerald-700 dark:text-emerald-300' : 'text-amber-700 dark:text-amber-300'}`}>
                               {is2FAEnabled ? 'Active' : 'Disabled'}
                             </p>
                           </div>
 
-                          <div className="p-3 sm:p-3.5 rounded-2xl bg-sky-50/65 border border-sky-200/80 dark:bg-sky-950/30 dark:border-sky-800/50 space-y-1.5">
-                            <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                              <span className="w-6 h-6 rounded-lg bg-sky-100 text-sky-700 dark:bg-sky-900/60 dark:text-sky-300 flex items-center justify-center shrink-0">
-                                <Laptop className="w-3.5 h-3.5" />
+                          <div className="p-2.5 sm:p-3.5 rounded-xl sm:rounded-2xl bg-sky-50/65 border border-sky-200/80 dark:bg-sky-950/30 dark:border-sky-800/50 space-y-1 sm:space-y-1.5 min-w-0">
+                            <div className="flex items-center gap-1 sm:gap-1.5 text-[8.5px] min-[380px]:text-[9.5px] sm:text-[10px] font-black uppercase tracking-tight sm:tracking-wider text-slate-600 dark:text-slate-300">
+                              <span className="w-5 h-5 sm:w-6 sm:h-6 rounded-md sm:rounded-lg bg-sky-100 text-sky-700 dark:bg-sky-900/60 dark:text-sky-300 flex items-center justify-center shrink-0">
+                                <Laptop className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
                               </span>
                               <span className="truncate">Sessions</span>
                             </div>
-                            <p className="text-xs sm:text-sm font-black font-mono text-slate-900 dark:text-white">
+                            <p className="text-[11px] min-[380px]:text-xs sm:text-sm font-black font-mono text-slate-900 dark:text-white truncate">
                               {sessions.length || 1} Device{sessions.length > 1 ? 's' : ''}
                             </p>
                           </div>
 
-                          <div className="p-3 sm:p-3.5 rounded-2xl bg-violet-50/65 border border-violet-200/80 dark:bg-violet-950/30 dark:border-violet-800/50 space-y-1.5">
-                            <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                              <span className="w-6 h-6 rounded-lg bg-violet-100 text-violet-700 dark:bg-violet-900/60 dark:text-violet-300 flex items-center justify-center shrink-0">
-                                <Lock className="w-3.5 h-3.5" />
+                          <div className="p-2.5 sm:p-3.5 rounded-xl sm:rounded-2xl bg-violet-50/65 border border-violet-200/80 dark:bg-violet-950/30 dark:border-violet-800/50 space-y-1 sm:space-y-1.5 min-w-0">
+                            <div className="flex items-center gap-1 sm:gap-1.5 text-[8.5px] min-[380px]:text-[9.5px] sm:text-[10px] font-black uppercase tracking-tight sm:tracking-wider text-slate-600 dark:text-slate-300">
+                              <span className="w-5 h-5 sm:w-6 sm:h-6 rounded-md sm:rounded-lg bg-violet-100 text-violet-700 dark:bg-violet-900/60 dark:text-violet-300 flex items-center justify-center shrink-0">
+                                <Lock className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
                               </span>
                               <span className="truncate">Encryption</span>
                             </div>
-                            <p className="text-xs sm:text-sm font-black font-mono text-violet-700 dark:text-violet-300 truncate">
+                            <p className="text-[9.5px] min-[380px]:text-[10.5px] sm:text-sm font-black font-mono tracking-tighter sm:tracking-normal text-violet-700 dark:text-violet-300 truncate">
                               Bcrypt + FIDO2
                             </p>
                           </div>
@@ -7017,36 +7015,36 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                       </div>
 
                       {/* Dynamic Telemetry Metric Cards */}
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-                        <div className="p-3.5 sm:p-5 rounded-2xl bg-gradient-to-br from-blue-500/10 via-brand-500/5 to-transparent border border-blue-200/90 dark:border-blue-500/30 flex items-center justify-between shadow-xs">
+                      <div className="grid grid-cols-3 gap-2 sm:gap-4">
+                        <div className="p-2.5 sm:p-5 rounded-xl sm:rounded-2xl bg-gradient-to-br from-blue-500/10 via-brand-500/5 to-transparent border border-blue-200/90 dark:border-blue-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 shadow-xs min-w-0">
                           <div>
-                            <div className="text-[10px] font-black uppercase tracking-wider text-blue-600 dark:text-blue-400">Assigned Mentees</div>
-                            <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white mt-1 leading-none">{totalMentees}</div>
-                            <div className="text-[10px] font-medium text-slate-600 dark:text-slate-300 mt-1">Official Semester Roster</div>
+                            <div className="text-[9px] sm:text-[10px] font-black uppercase tracking-tight sm:tracking-wider text-blue-600 dark:text-blue-400 truncate"><span className="sm:hidden">Mentees</span><span className="hidden sm:inline">Assigned Mentees</span></div>
+                            <div className="text-xl sm:text-3xl font-black text-slate-900 dark:text-white mt-0.5 sm:mt-1 leading-none">{totalMentees}</div>
+                            <div className="hidden sm:block text-[10px] font-medium text-slate-600 dark:text-slate-300 mt-1">Official Semester Roster</div>
                           </div>
-                          <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-blue-500/15 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
+                          <div className="w-7 h-7 sm:w-11 sm:h-11 rounded-lg sm:rounded-xl bg-blue-500/15 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0 self-end sm:self-auto">
                             <Users className="w-5 h-5" />
                           </div>
                         </div>
 
-                        <div className="p-3.5 sm:p-5 rounded-2xl bg-gradient-to-br from-emerald-500/10 via-teal-500/5 to-transparent border border-emerald-200/90 dark:border-emerald-500/30 flex items-center justify-between shadow-xs">
+                        <div className="p-2.5 sm:p-5 rounded-xl sm:rounded-2xl bg-gradient-to-br from-emerald-500/10 via-teal-500/5 to-transparent border border-emerald-200/90 dark:border-emerald-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 shadow-xs min-w-0">
                           <div>
-                            <div className="text-[10px] font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Avg Attendance</div>
-                            <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white mt-1 leading-none">{avgAttendance}</div>
-                            <div className="text-[10px] font-medium text-slate-600 dark:text-slate-300 mt-1">Institutional Threshold 75%</div>
+                            <div className="text-[9px] sm:text-[10px] font-black uppercase tracking-tight sm:tracking-wider text-emerald-600 dark:text-emerald-400 truncate"><span className="sm:hidden">Attendance</span><span className="hidden sm:inline">Avg Attendance</span></div>
+                            <div className="text-xl sm:text-3xl font-black text-slate-900 dark:text-white mt-0.5 sm:mt-1 leading-none">{avgAttendance}</div>
+                            <div className="hidden sm:block text-[10px] font-medium text-slate-600 dark:text-slate-300 mt-1">Institutional Threshold 75%</div>
                           </div>
-                          <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                          <div className="w-7 h-7 sm:w-11 sm:h-11 rounded-lg sm:rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 self-end sm:self-auto">
                             <CheckCircle className="w-5 h-5" />
                           </div>
                         </div>
 
-                        <div className="p-3.5 sm:p-5 rounded-2xl bg-gradient-to-br from-amber-500/10 via-rose-500/5 to-transparent border border-amber-200/90 dark:border-amber-500/30 flex items-center justify-between shadow-xs">
+                        <div className="p-2.5 sm:p-5 rounded-xl sm:rounded-2xl bg-gradient-to-br from-amber-500/10 via-rose-500/5 to-transparent border border-amber-200/90 dark:border-amber-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 shadow-xs min-w-0">
                           <div>
-                            <div className="text-[10px] font-black uppercase tracking-wider text-amber-600 dark:text-amber-400">Pending Interventions</div>
-                            <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white mt-1 leading-none">{pendingInterventions}</div>
-                            <div className="text-[10px] font-medium text-slate-600 dark:text-slate-300 mt-1">Requires Faculty Review</div>
+                            <div className="text-[9px] sm:text-[10px] font-black uppercase tracking-tight sm:tracking-wider text-amber-600 dark:text-amber-400 truncate"><span className="sm:hidden">Reviews</span><span className="hidden sm:inline">Pending Interventions</span></div>
+                            <div className="text-xl sm:text-3xl font-black text-slate-900 dark:text-white mt-0.5 sm:mt-1 leading-none">{pendingInterventions}</div>
+                            <div className="hidden sm:block text-[10px] font-medium text-slate-600 dark:text-slate-300 mt-1">Requires Faculty Review</div>
                           </div>
-                          <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                          <div className="w-7 h-7 sm:w-11 sm:h-11 rounded-lg sm:rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 self-end sm:self-auto">
                             <AlertTriangle className="w-5 h-5" />
                           </div>
                         </div>
