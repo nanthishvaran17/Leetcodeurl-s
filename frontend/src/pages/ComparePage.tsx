@@ -606,7 +606,7 @@ export const ComparePage: React.FC = () => {
                             #{studentA.college_rank || '—'}
                           </span>
                           <span className="text-xs font-black text-slate-900 dark:text-white break-words">{studentA.name}</span>
-                          <span className="text-[10px] text-slate-400 font-mono shrink-0">({studentA.reg_no})</span>
+                          <span className="text-[10px] text-slate-600 dark:text-slate-300 font-mono shrink-0">({studentA.reg_no})</span>
                         </div>
                         <div className="shrink-0 self-start sm:self-auto">
                           <span className="text-[10px] font-black px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 whitespace-nowrap">
@@ -625,7 +625,7 @@ export const ComparePage: React.FC = () => {
                 {fighterAOpen && !isMobile && (
                   <div className="absolute z-[200] top-full left-0 right-0 mt-1 bg-white dark:bg-navy-950 border border-brand-200 dark:border-navy-700 rounded-xl shadow-xl max-h-72 overflow-y-auto divide-y divide-gray-100 dark:divide-navy-800">
                     {filteredStudentsA.length === 0 ? (
-                      <div className="p-4 text-center text-xs font-bold text-slate-400">No matching student found</div>
+                      <div className="p-4 text-center text-xs font-bold text-slate-600 dark:text-slate-300">No matching student found</div>
                     ) : (
                       filteredStudentsA.map((s) => (
                         <button
@@ -724,7 +724,7 @@ export const ComparePage: React.FC = () => {
 
                       <div className="overflow-y-auto px-4 py-2 space-y-2 overscroll-contain flex-1">
                         {filteredStudentsA.length === 0 ? (
-                          <div className="p-8 text-center text-xs font-bold text-slate-400">No matching student found</div>
+                          <div className="p-8 text-center text-xs font-bold text-slate-600 dark:text-slate-300">No matching student found</div>
                         ) : (
                           filteredStudentsA.map((s) => {
                             const isSelected = studentAId === s.id;
@@ -834,7 +834,7 @@ export const ComparePage: React.FC = () => {
                             #{studentB.college_rank || '—'}
                           </span>
                           <span className="text-xs font-black text-slate-900 dark:text-white break-words">{studentB.name}</span>
-                          <span className="text-[10px] text-slate-400 font-mono shrink-0">({studentB.reg_no})</span>
+                          <span className="text-[10px] text-slate-600 dark:text-slate-300 font-mono shrink-0">({studentB.reg_no})</span>
                         </div>
                         <div className="shrink-0 self-start sm:self-auto">
                           <span className="text-[10px] font-black px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 whitespace-nowrap">
@@ -853,7 +853,7 @@ export const ComparePage: React.FC = () => {
                 {fighterBOpen && !isMobile && (
                   <div className="absolute z-[200] top-full left-0 right-0 mt-1 bg-white dark:bg-navy-950 border border-indigo-200 dark:border-navy-700 rounded-xl shadow-xl max-h-72 overflow-y-auto divide-y divide-gray-100 dark:divide-navy-800">
                     {filteredStudentsB.length === 0 ? (
-                      <div className="p-4 text-center text-xs font-bold text-slate-400">No matching student found</div>
+                      <div className="p-4 text-center text-xs font-bold text-slate-600 dark:text-slate-300">No matching student found</div>
                     ) : (
                       filteredStudentsB.map((s) => (
                         <button
@@ -952,7 +952,7 @@ export const ComparePage: React.FC = () => {
 
                       <div className="overflow-y-auto px-4 py-2 space-y-2 overscroll-contain flex-1">
                         {filteredStudentsB.length === 0 ? (
-                          <div className="p-8 text-center text-xs font-bold text-slate-400">No matching student found</div>
+                          <div className="p-8 text-center text-xs font-bold text-slate-600 dark:text-slate-300">No matching student found</div>
                         ) : (
                           filteredStudentsB.map((s) => {
                             const isSelected = studentBId === s.id;
@@ -1048,7 +1048,7 @@ export const ComparePage: React.FC = () => {
                       </div>
                       <div className="min-w-0 flex-1">
                         <p className="font-extrabold text-xs text-slate-900 dark:text-white break-words leading-snug">{studentA.name}</p>
-                        <span className="text-[10px] text-slate-400 font-mono block truncate">#{studentA.college_rank || '—'} · {studentA.department?.code}</span>
+                        <span className="text-[10px] text-slate-600 dark:text-slate-300 font-mono block truncate">#{studentA.college_rank || '—'} · {studentA.department?.code}</span>
                       </div>
                     </div>
 
@@ -1064,7 +1064,7 @@ export const ComparePage: React.FC = () => {
                       }`}>
                       <div className="min-w-0 flex-1 text-right">
                         <p className="font-extrabold text-xs text-slate-900 dark:text-white break-words leading-snug">{studentB.name}</p>
-                        <span className="text-[10px] text-slate-400 font-mono block truncate">#{studentB.college_rank || '—'} · {studentB.department?.code}</span>
+                        <span className="text-[10px] text-slate-600 dark:text-slate-300 font-mono block truncate">#{studentB.college_rank || '—'} · {studentB.department?.code}</span>
                       </div>
                       <div className={`w-8 h-8 rounded-lg flex items-center justify-center font-black text-xs text-white shrink-0 shadow-xs ${battleResult?.winner === 'B' ? 'bg-gradient-to-tr from-amber-500 to-orange-500' : 'bg-indigo-600'
                         }`}>
@@ -1769,7 +1769,7 @@ export const ComparePage: React.FC = () => {
                       </div>
                       <div className="min-w-0 flex-1">
                         <p className="font-extrabold text-xs text-slate-900 dark:text-white truncate">{groupAData.label}</p>
-                        <span className="text-[10px] text-slate-400 font-mono block truncate">{groupAData.total_students} Students</span>
+                        <span className="text-[10px] text-slate-600 dark:text-slate-300 font-mono block truncate">{groupAData.total_students} Students</span>
                       </div>
                     </div>
 
@@ -1785,7 +1785,7 @@ export const ComparePage: React.FC = () => {
                       }`}>
                       <div className="min-w-0 flex-1 text-right">
                         <p className="font-extrabold text-xs text-slate-900 dark:text-white truncate">{groupBData.label}</p>
-                        <span className="text-[10px] text-slate-400 font-mono block truncate">{groupBData.total_students} Students</span>
+                        <span className="text-[10px] text-slate-600 dark:text-slate-300 font-mono block truncate">{groupBData.total_students} Students</span>
                       </div>
                       <div className={`w-8 h-8 rounded-lg flex items-center justify-center font-black text-xs text-white shrink-0 shadow-xs ${groupWinner?.winner === 'B' ? 'bg-gradient-to-tr from-amber-500 to-orange-500' : 'bg-indigo-600'
                         }`}>

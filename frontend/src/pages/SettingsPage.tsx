@@ -2932,7 +2932,7 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
             {inspectorTab === 'overview' && (
               <div className="space-y-4 animate-fade-in text-xs">
                 <div>
-                  <h4 className="font-bold text-slate-500 dark:text-slate-400 text-[10px] uppercase tracking-wider mb-1">
+                  <h4 className="font-bold text-slate-600 dark:text-slate-300 text-[10px] uppercase tracking-wider mb-1">
                     Institutional Rule Requirement & Policy
                   </h4>
                   <p className="p-3.5 rounded-2xl bg-slate-50 dark:bg-navy-900/60 border border-slate-200 dark:border-navy-800 text-slate-700 dark:text-slate-200 font-medium leading-relaxed">
@@ -2942,15 +2942,15 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
 
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                   <div className="p-3 rounded-xl bg-slate-50 dark:bg-navy-900/50 border border-slate-200 dark:border-navy-800 space-y-0.5">
-                    <span className="text-[10px] font-bold text-slate-400 uppercase">Risk Level</span>
+                    <span className="text-[10px] font-bold text-slate-600 dark:text-slate-300 uppercase">Risk Level</span>
                     <p className="font-black text-xs text-emerald-600 dark:text-emerald-400">CRITICAL SAFETY</p>
                   </div>
                   <div className="p-3 rounded-xl bg-slate-50 dark:bg-navy-900/50 border border-slate-200 dark:border-navy-800 space-y-0.5">
-                    <span className="text-[10px] font-bold text-slate-400 uppercase">Target Scope</span>
+                    <span className="text-[10px] font-bold text-slate-600 dark:text-slate-300 uppercase">Target Scope</span>
                     <p className="font-black text-xs text-slate-900 dark:text-white">Active Roster & Contests</p>
                   </div>
                   <div className="p-3 rounded-xl bg-slate-50 dark:bg-navy-900/50 border border-slate-200 dark:border-navy-800 space-y-0.5">
-                    <span className="text-[10px] font-bold text-slate-400 uppercase">State Machine</span>
+                    <span className="text-[10px] font-bold text-slate-600 dark:text-slate-300 uppercase">State Machine</span>
                     <p className="font-black text-xs text-brand-600 dark:text-brand-400">IMMUTABLE LOCK</p>
                   </div>
                 </div>
@@ -3028,15 +3028,15 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
                     <span className="font-mono font-black text-sm text-emerald-600 dark:text-emerald-400 mt-1">100.0%</span>
                   </div>
                   <div className="p-3 rounded-xl bg-slate-50 dark:bg-navy-900/50 border border-slate-200 dark:border-navy-800 flex flex-col justify-between">
-                    <span className="text-[10px] font-bold text-slate-400 uppercase">Violations</span>
+                    <span className="text-[10px] font-bold text-slate-600 dark:text-slate-300 uppercase">Violations</span>
                     <span className="font-mono font-black text-sm text-slate-900 dark:text-white mt-1">0 Rows</span>
                   </div>
                   <div className="p-3 rounded-xl bg-slate-50 dark:bg-navy-900/50 border border-slate-200 dark:border-navy-800 flex flex-col justify-between">
-                    <span className="text-[10px] font-bold text-slate-400 uppercase">Verification</span>
+                    <span className="text-[10px] font-bold text-slate-600 dark:text-slate-300 uppercase">Verification</span>
                     <span className="font-mono font-bold text-xs text-brand-600 dark:text-brand-400 mt-1">PASSED</span>
                   </div>
                   <div className="p-3 rounded-xl bg-slate-50 dark:bg-navy-900/50 border border-slate-200 dark:border-navy-800 flex flex-col justify-between">
-                    <span className="text-[10px] font-bold text-slate-400 uppercase">Audit Standard</span>
+                    <span className="text-[10px] font-bold text-slate-600 dark:text-slate-300 uppercase">Audit Standard</span>
                     <span className="font-mono font-bold text-xs text-slate-700 dark:text-slate-300 mt-1">ISO/IEC 27001</span>
                   </div>
                 </div>

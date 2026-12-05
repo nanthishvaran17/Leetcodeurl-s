@@ -282,14 +282,14 @@ export const FacultyMentorMatrixCard: React.FC<FacultyMentorMatrixCardProps> = (
                           </span>
                         )}
                       </h4>
-                      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-slate-600 dark:text-slate-300 font-mono font-medium mt-0.5">
+                      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-slate-800 dark:text-slate-200 font-mono font-semibold mt-0.5">
                         {s.full_name && s.full_name !== s.username && (
                           <>
-                            <span className="text-slate-600 dark:text-slate-300 font-semibold break-all">@{s.username}</span>
-                            <span className="text-slate-400 dark:text-slate-600">•</span>
+                            <span className="text-indigo-700 dark:text-indigo-300 font-semibold break-all">@{s.username}</span>
+                            <span className="text-slate-500 dark:text-slate-500">•</span>
                           </>
                         )}
-                        <span className="break-all text-slate-600 dark:text-slate-300">{s.email}</span>
+                        <span className="break-all text-slate-800 dark:text-slate-200">{s.email}</span>
                       </div>
                     </div>
                   </div>
@@ -493,14 +493,14 @@ export const FacultyMentorMatrixCard: React.FC<FacultyMentorMatrixCardProps> = (
                               </span>
                             )}
                           </div>
-                          <div className="text-[11px] text-slate-500 dark:text-slate-400 font-medium flex flex-wrap items-center gap-x-1.5 gap-y-0.5 leading-tight mt-0.5">
+                          <div className="text-[11px] text-slate-700 dark:text-slate-200 font-medium flex flex-wrap items-center gap-x-1.5 gap-y-0.5 leading-tight mt-0.5">
                             {s.full_name && s.full_name !== s.username && (
                               <>
-                                <span className="font-mono text-slate-600 dark:text-slate-300 break-all">@{s.username}</span>
-                                <span className="text-slate-300 dark:text-slate-600">•</span>
+                                <span className="font-mono text-indigo-700 dark:text-indigo-300 font-semibold break-all">@{s.username}</span>
+                                <span className="text-slate-400 dark:text-slate-600">•</span>
                               </>
                             )}
-                            <span className="break-all">{s.email}</span>
+                            <span className="break-all text-slate-800 dark:text-slate-200">{s.email}</span>
                           </div>
                         </div>
                       </div>
@@ -833,7 +833,7 @@ export const FacultyMentorMatrixCard: React.FC<FacultyMentorMatrixCardProps> = (
                                   {deptCode}
                                 </span>
                               </div>
-                              <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono break-all">
+                              <div className="text-[11px] text-slate-800 dark:text-slate-200 font-mono font-semibold break-all">
                                 {s.email}
                               </div>
                             </div>

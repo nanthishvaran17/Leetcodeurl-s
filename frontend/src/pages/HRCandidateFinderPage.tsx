@@ -2883,7 +2883,7 @@ export const HRCandidateFinderPage: React.FC = () => {
                             </div>
                             <div className="min-w-0 flex-1">
                               <div className="font-bold text-slate-900 dark:text-white text-xs leading-tight break-words group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors print:text-slate-900">{c.name}</div>
-                              <div className="text-[10px] text-slate-400 font-mono leading-none break-all print:text-slate-500">{c.username}</div>
+                              <div className="text-[10px] text-slate-700 dark:text-slate-300 font-mono leading-none break-all print:text-slate-600">{c.username}</div>
                             </div>
                           </div>
                         </td>
@@ -3082,7 +3082,7 @@ export const HRCandidateFinderPage: React.FC = () => {
                                 </div>
                                 <div className="flex items-center flex-wrap gap-x-2 gap-y-0.5 text-xs text-slate-500 dark:text-slate-400 font-mono mt-0.5">
                                   {c.username && (
-                                    <span className="break-all font-medium text-slate-500 dark:text-slate-400">@{c.username}</span>
+                                    <span className="break-all font-semibold text-indigo-700 dark:text-indigo-300">@{c.username}</span>
                                   )}
                                   {c.reg_no && (
                                     <>

@@ -39,9 +39,13 @@
         }
         if (isDark) {
           document.documentElement.classList.add('dark');
+          document.documentElement.style.colorScheme = 'dark';
         } else {
           document.documentElement.classList.remove('dark');
+          document.documentElement.style.colorScheme = 'light';
         }
+        var savedAccent = localStorage.getItem('nec_accent_color') || 'indigo';
+        document.documentElement.setAttribute('data-accent', savedAccent);
       } catch (e) {}
     })();
   </script>

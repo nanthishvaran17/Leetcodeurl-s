@@ -1686,7 +1686,7 @@ export const CreateStaffModal: React.FC<CreateStaffModalProps> = ({
                   <button
                     type="button"
                     onClick={handleNextStep}
-                    className="flex-[2] sm:flex-none px-5 sm:px-6 py-3 sm:py-2.5 rounded-xl sm:rounded-2xl text-xs font-black text-white bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-500 hover:to-indigo-500 transition-all shadow-md shadow-brand-500/25 flex items-center justify-center gap-1.5 cursor-pointer min-h-[44px] active:scale-95"
+                    className="flex-1 sm:flex-none px-5 sm:px-6 py-2.5 rounded-xl sm:rounded-2xl text-xs font-black text-white bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-500 hover:to-indigo-500 transition-all shadow-md shadow-brand-500/25 flex items-center justify-center gap-1.5 cursor-pointer min-h-[44px] active:scale-95"
                   >
                     Continue <ChevronRight className="w-4 h-4" />
                   </button>
@@ -1695,7 +1695,7 @@ export const CreateStaffModal: React.FC<CreateStaffModalProps> = ({
                     form="create-staff-form"
                     type="submit"
                     disabled={isSubmitting}
-                    className="flex-[2] sm:flex-none px-5 sm:px-6 py-3 sm:py-2.5 rounded-xl sm:rounded-2xl text-xs font-black text-white bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-500 hover:to-indigo-500 transition-all shadow-lg shadow-brand-500/25 flex items-center justify-center gap-2 cursor-pointer min-h-[44px] active:scale-95"
+                    className="flex-1 sm:flex-none px-5 sm:px-6 py-2.5 rounded-xl sm:rounded-2xl text-xs font-black text-white bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-500 hover:to-indigo-500 transition-all shadow-lg shadow-brand-500/25 flex items-center justify-center gap-2 cursor-pointer min-h-[44px] active:scale-95"
                   >
                     {isSubmitting ? (
                       <>

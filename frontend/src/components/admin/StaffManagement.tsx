@@ -525,7 +525,7 @@ export const StaffManagement: React.FC = () => {
               </span>
             )}
           </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+          <p className="text-xs font-medium text-slate-600 dark:text-slate-300 mt-1">
             Tap any staff member to inspect mentees, contact directly, or manage roles & access.
           </p>
         </div>
@@ -887,7 +887,7 @@ export const StaffManagement: React.FC = () => {
           <div className="bg-white dark:bg-navy-800 rounded-2xl border border-slate-200 dark:border-navy-700 p-14 text-center space-y-3">
             <RefreshCcw className="w-8 h-8 text-brand-500 animate-spin mx-auto" />
             <p className="text-sm font-bold text-slate-700 dark:text-slate-300">Loading staff accounts...</p>
-            <p className="text-xs text-slate-400">Querying authoritative database records.</p>
+            <p className="text-xs font-medium text-slate-600 dark:text-slate-300">Querying authoritative database records.</p>
           </div>
         )}
 
@@ -1567,7 +1567,7 @@ export const StaffManagement: React.FC = () => {
                         <h3 className="font-black text-base text-slate-900 dark:text-white leading-snug break-words">{displayName}</h3>
                         <p className="text-xs font-mono font-bold text-indigo-600 dark:text-indigo-400 break-all">{instId}</p>
                         {s.email && (
-                          <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400 break-all mt-0.5">{s.email}</p>
+                          <p className="text-[11px] font-semibold text-slate-700 dark:text-slate-200 break-all mt-0.5">{s.email}</p>
                         )}
                         <div className="flex items-center gap-1 mt-1.5 flex-wrap">
                           <span className={`px-1.5 py-0.2 rounded text-[9px] font-bold border ${getRoleBadgeClasses(s.role || 'Staff', 'compact')}`}>
@@ -1921,21 +1921,21 @@ export const StaffManagement: React.FC = () => {
                       <div className="grid grid-cols-2 gap-3">
                         <div className="flex flex-col items-center justify-center p-3 rounded-2xl bg-slate-50 dark:bg-navy-900 border border-slate-100 dark:border-navy-800">
                           <Building2 className="w-5 h-5 text-emerald-500 mb-1.5" />
-                          <span className="text-[10px] uppercase font-black text-slate-400">Institutional</span>
+                          <span className="text-[10px] uppercase font-black text-slate-600 dark:text-slate-300">Institutional</span>
                           <span className="text-xs font-bold text-slate-800 dark:text-slate-200 leading-tight break-words w-full text-center">
                             Verified Staff
                           </span>
                         </div>
                         <div className="flex flex-col items-center justify-center p-3 rounded-2xl bg-slate-50 dark:bg-navy-900 border border-slate-100 dark:border-navy-800">
                           <Lock className="w-5 h-5 text-brand-500 mb-1.5" />
-                          <span className="text-[10px] uppercase font-black text-slate-400">Security</span>
+                          <span className="text-[10px] uppercase font-black text-slate-600 dark:text-slate-300">Security</span>
                           <span className="text-xs font-bold text-slate-800 dark:text-slate-200">Active Profile</span>
                         </div>
                       </div>
                     </div>
 
                     <div className="mt-6 border-t border-slate-100 dark:border-navy-800 w-full pt-4 flex justify-center">
-                      <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest flex items-center gap-1.5">
+                      <div className="text-[10px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-widest flex items-center gap-1.5">
                         <Shield className="w-3.5 h-3.5" />
                         Official Admin Control Center
                       </div>

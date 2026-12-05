@@ -990,55 +990,53 @@ Portal: https://leetcode.nandhaengg.org`;
         </div>
 
         {/* Modal Footer */}
-        <div className="p-3 sm:p-4 pb-[max(1rem,env(safe-area-inset-bottom,1rem))] sm:pb-4 border-t border-slate-200 dark:border-navy-800 bg-white dark:bg-navy-950 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] dark:shadow-[0_-4px_20px_rgba(0,0,0,0.35)] flex items-center justify-between gap-2 shrink-0">
+        <div className="p-3 sm:p-4 pb-[max(1rem,env(safe-area-inset-bottom,1rem))] sm:pb-4 border-t border-slate-200 dark:border-navy-800 bg-white dark:bg-navy-950 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] dark:shadow-[0_-4px_20px_rgba(0,0,0,0.35)] shrink-0">
           {activeTab === 'queue' ? (
-            <>
-              <div className="flex items-center gap-1.5 shrink-0">
+            <div className="grid grid-cols-2 sm:flex sm:items-center sm:justify-between gap-2.5">
+              <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={onClose}
-                  className="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-navy-700 bg-white dark:bg-navy-900 hover:bg-slate-100 dark:hover:bg-navy-800 text-slate-800 dark:text-slate-100 text-xs font-bold transition cursor-pointer min-h-[44px] shadow-2xs"
+                  className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl border border-slate-300 dark:border-navy-700 bg-white dark:bg-navy-900 hover:bg-slate-100 dark:hover:bg-navy-800 text-slate-800 dark:text-slate-100 text-xs font-bold transition cursor-pointer min-h-[44px] flex items-center justify-center shadow-2xs"
                 >
                   Cancel
                 </button>
                 <button
                   type="button"
                   onClick={handleExportCSV}
-                  className="p-2.5 rounded-xl border border-slate-200 dark:border-navy-700 hover:bg-slate-100 dark:hover:bg-navy-800 text-slate-600 dark:text-slate-300 transition cursor-pointer"
+                  className="min-h-[44px] min-w-[44px] p-2.5 rounded-xl border border-slate-300 dark:border-navy-700 bg-white dark:bg-navy-900 hover:bg-slate-100 dark:hover:bg-navy-800 text-slate-600 dark:text-slate-300 transition cursor-pointer flex items-center justify-center shadow-2xs"
                   title="Export Contacts CSV"
                 >
                   <Download size={15} />
                 </button>
               </div>
 
-              <div className="flex items-center gap-2 flex-1 sm:flex-initial justify-end">
-                <button
-                  type="button"
-                  onClick={handleSendEmailCurrent}
-                  className="px-3 sm:px-3.5 py-2.5 rounded-xl border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 active:scale-95 text-indigo-700 dark:text-indigo-300 font-bold text-xs transition-all flex items-center gap-1.5 cursor-pointer shadow-xs shrink-0"
-                  title="Send via Email and advance to next student"
-                >
-                  <Mail size={15} />
-                  <span className="hidden sm:inline">Send Email</span>
-                  <span className="sm:hidden">Email</span>
-                </button>
+              <button
+                type="button"
+                onClick={handleSendEmailCurrent}
+                className="w-full sm:w-auto sm:ml-auto min-h-[44px] px-3.5 py-2.5 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-white dark:bg-navy-900 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 active:scale-95 text-indigo-700 dark:text-indigo-300 font-bold text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs"
+                title="Send via Email and advance to next student"
+              >
+                <Mail size={15} />
+                <span className="hidden sm:inline">Send Email</span>
+                <span className="sm:hidden">Email</span>
+              </button>
 
-                <button
-                  type="button"
-                  onClick={handleSendCurrentAndNext}
-                  className="flex-1 sm:flex-initial min-h-[44px] px-4 sm:px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-black text-xs sm:text-sm shadow-md shadow-emerald-600/30 transition-all flex items-center justify-center gap-2 cursor-pointer touch-manipulation"
-                >
-                  <MessageCircle size={18} className="stroke-[2.5]" />
-                  <span>Send via WhatsApp &amp; Next &rarr;</span>
-                </button>
-              </div>
-            </>
+              <button
+                type="button"
+                onClick={handleSendCurrentAndNext}
+                className="col-span-2 sm:col-span-1 w-full sm:w-auto min-h-[44px] px-4 sm:px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-black text-xs sm:text-sm shadow-md shadow-emerald-600/30 transition-all flex items-center justify-center gap-2 cursor-pointer touch-manipulation"
+              >
+                <MessageCircle size={18} className="stroke-[2.5]" />
+                <span>Send via WhatsApp &amp; Next &rarr;</span>
+              </button>
+            </div>
           ) : (
-            <>
+            <div className="flex items-center justify-between gap-2.5">
               <button
                 type="button"
                 onClick={handleExportCSV}
-                className="px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-navy-700 hover:bg-slate-100 dark:hover:bg-navy-800 text-slate-700 dark:text-slate-300 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-xs"
+                className="flex-1 sm:flex-initial min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-navy-700 bg-white dark:bg-navy-900 hover:bg-slate-100 dark:hover:bg-navy-800 text-slate-700 dark:text-slate-200 text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs"
                 title="Download CSV for records"
               >
                 <Download size={14} />
@@ -1048,11 +1046,11 @@ Portal: https://leetcode.nandhaengg.org`;
               <button
                 type="button"
                 onClick={onClose}
-                className="px-6 py-2.5 rounded-xl bg-slate-900 hover:bg-black dark:bg-white dark:hover:bg-slate-200 text-white dark:text-slate-900 text-xs font-black transition cursor-pointer active:scale-95 shadow-sm"
+                className="flex-1 sm:flex-initial min-h-[44px] px-6 py-2.5 rounded-xl bg-slate-900 hover:bg-black dark:bg-white dark:hover:bg-slate-200 text-white dark:text-slate-900 text-xs font-black transition cursor-pointer active:scale-95 shadow-sm flex items-center justify-center"
               >
                 Done
               </button>
-            </>
+            </div>
           )}
         </div>
 

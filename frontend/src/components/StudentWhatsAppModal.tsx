@@ -643,42 +643,40 @@ Portal: https://leetcode.nandhaengg.org`;
         </div>
 
         {/* Modal Footer with Actions */}
-        <div className="p-3 sm:p-4 pb-[max(1rem,env(safe-area-inset-bottom,1rem))] sm:pb-4 border-t border-slate-200 dark:border-navy-800 bg-white dark:bg-navy-950 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] dark:shadow-[0_-4px_20px_rgba(0,0,0,0.35)] flex items-center justify-between gap-2 shrink-0">
+        <div className="p-3 sm:p-4 pb-[max(1rem,env(safe-area-inset-bottom,1rem))] sm:pb-4 border-t border-slate-200 dark:border-navy-800 bg-white dark:bg-navy-950 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] dark:shadow-[0_-4px_20px_rgba(0,0,0,0.35)] grid grid-cols-2 sm:flex sm:items-center sm:justify-between gap-2.5 shrink-0">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 sm:px-5 py-2.5 rounded-xl border border-slate-300 dark:border-navy-700 bg-white dark:bg-navy-900 hover:bg-slate-100 dark:hover:bg-navy-800 text-slate-800 dark:text-slate-100 text-xs font-bold transition cursor-pointer min-h-[44px] shadow-2xs"
+            className="w-full sm:w-auto px-4 sm:px-5 py-2.5 rounded-xl border border-slate-300 dark:border-navy-700 bg-white dark:bg-navy-900 hover:bg-slate-100 dark:hover:bg-navy-800 text-slate-800 dark:text-slate-100 text-xs font-bold transition cursor-pointer min-h-[44px] flex items-center justify-center shadow-2xs"
           >
             Cancel
           </button>
 
-          <div className="flex items-center gap-2 flex-1 sm:flex-initial">
-            <button
-              type="button"
-              onClick={handleSendEmail}
-              className="px-3.5 py-2.5 rounded-xl border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-xs"
-              title={`Send email to ${studentEmail}`}
-            >
-              <Mail size={15} />
-              <span>Send Email</span>
-            </button>
+          <button
+            type="button"
+            onClick={handleSendEmail}
+            className="w-full sm:w-auto sm:ml-auto px-3.5 py-2.5 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-white dark:bg-navy-900 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer min-h-[44px] shadow-2xs"
+            title={`Send email to ${studentEmail}`}
+          >
+            <Mail size={15} />
+            <span>Send Email</span>
+          </button>
 
-            <button
-              type="button"
-              onClick={handleSendWhatsApp}
-              disabled={savingPhone}
-              className="flex-1 sm:flex-initial min-h-[46px] px-5 sm:px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 active:scale-95 text-white font-black text-xs sm:text-sm shadow-md shadow-emerald-600/30 transition-all flex items-center justify-center gap-2 cursor-pointer touch-manipulation"
-            >
-              <MessageCircle size={18} className="stroke-[2.5]" />
-              <span>
-                {savingPhone
-                  ? 'Saving Mobile...'
-                  : hasValidPhone
-                  ? `WhatsApp ${formatDisplayPhone(activePhone)}`
-                  : 'Save & Open WhatsApp'}
-              </span>
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={handleSendWhatsApp}
+            disabled={savingPhone}
+            className="col-span-2 sm:col-span-1 w-full sm:w-auto min-h-[44px] px-5 sm:px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 active:scale-95 text-white font-black text-xs sm:text-sm shadow-md shadow-emerald-600/30 transition-all flex items-center justify-center gap-2 cursor-pointer touch-manipulation"
+          >
+            <MessageCircle size={18} className="stroke-[2.5]" />
+            <span>
+              {savingPhone
+                ? 'Saving Mobile...'
+                : hasValidPhone
+                ? `WhatsApp ${formatDisplayPhone(activePhone)}`
+                : 'Save & Open WhatsApp'}
+            </span>
+          </button>
         </div>
 
       </div>

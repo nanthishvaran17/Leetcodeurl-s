@@ -2168,7 +2168,7 @@ export const EmailDeliveryTab: React.FC<{ defaultSection?: 'manual' | 'automated
               </div>
 
               <div className="flex justify-between py-1.5 border-b border-slate-100 dark:border-slate-800">
-                <span className="text-slate-400 font-bold">Provider &amp; Transport:</span>
+                <span className="text-slate-600 dark:text-slate-300 font-bold">Provider &amp; Transport:</span>
                 <span className="font-mono text-slate-900 dark:text-white">Brevo v3 API (HTTPS Port 443)</span>
               </div>
 
@@ -2254,7 +2254,7 @@ export const EmailDeliveryTab: React.FC<{ defaultSection?: 'manual' | 'automated
                 {duplicateList.map((d, i) => (
                   <div key={i} className="flex justify-between">
                     <span>{d.recipient}</span>
-                    <span className="text-slate-400">{formatTimestampIST(d.sent_at)}</span>
+                    <span className="text-slate-600 dark:text-slate-300 font-medium">{formatTimestampIST(d.sent_at)}</span>
                   </div>
                 ))}
               </div>

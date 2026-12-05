@@ -819,12 +819,12 @@ export const StaffVerificationSection: React.FC = () => {
 
                       <div className="grid grid-cols-2 gap-2 text-xs pt-1 border-t border-slate-200/60 dark:border-slate-800">
                         <div>
-                          <span className="text-[10px] text-slate-400 font-bold block uppercase">Dept / Role</span>
-                          <span className="font-semibold text-slate-700 dark:text-slate-300">{row.department_code || row.department_name} • {row.designation}</span>
+                          <span className="text-[10px] text-slate-600 dark:text-slate-300 font-bold block uppercase">Dept / Role</span>
+                          <span className="font-semibold text-slate-800 dark:text-slate-200">{row.department_code || row.department_name} • {row.designation}</span>
                         </div>
                         <div>
-                          <span className="text-[10px] text-slate-400 font-bold block uppercase">Email</span>
-                          <span className="font-medium text-slate-600 dark:text-slate-400 break-all text-[11px]">{row.official_email}</span>
+                          <span className="text-[10px] text-slate-600 dark:text-slate-300 font-bold block uppercase">Email</span>
+                          <span className="font-semibold text-slate-900 dark:text-slate-100 break-all text-[11px]">{row.official_email}</span>
                         </div>
                       </div>
 
@@ -839,7 +839,7 @@ export const StaffVerificationSection: React.FC = () => {
                             <span>View Proof</span>
                           </button>
                         ) : (
-                          <span className="text-slate-400 text-[10px] italic">No document</span>
+                          <span className="text-slate-600 dark:text-slate-300 text-[10px] italic">No document</span>
                         )}
 
                         <div className="flex items-center space-x-1.5">
@@ -897,10 +897,10 @@ export const StaffVerificationSection: React.FC = () => {
                         <tr key={row.id} className="hover:bg-slate-50 dark:hover:bg-navy-900/50 transition-colors">
                           <td className="px-4 py-3 font-bold text-slate-900 dark:text-white">{row.staff_name}</td>
                           <td className="px-4 py-3 font-mono font-bold text-indigo-600 dark:text-indigo-400">{row.employee_id}</td>
-                          <td className="px-4 py-3 font-medium text-slate-600 dark:text-slate-300">{row.official_email}</td>
+                          <td className="px-4 py-3 font-semibold text-slate-900 dark:text-slate-100">{row.official_email}</td>
                           <td className="px-4 py-3 font-bold text-slate-700 dark:text-slate-200">{row.department_code || row.department_name}</td>
-                          <td className="px-4 py-3 font-semibold text-slate-600 dark:text-slate-400">{row.designation}</td>
-                          <td className="px-4 py-3 text-slate-500 font-medium">{row.reporting_to_name || '—'}</td>
+                          <td className="px-4 py-3 font-semibold text-slate-700 dark:text-slate-300">{row.designation}</td>
+                          <td className="px-4 py-3 text-slate-700 dark:text-slate-300 font-medium">{row.reporting_to_name || '—'}</td>
                           <td className="px-4 py-3">
                             <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold ${
                               row.verification_status === 'VERIFIED'
@@ -925,7 +925,7 @@ export const StaffVerificationSection: React.FC = () => {
                                 <span>View Proof</span>
                               </button>
                             ) : (
-                              <span className="text-slate-400 text-[10px] italic">No document</span>
+                              <span className="text-slate-600 dark:text-slate-300 text-[10px] italic">No document</span>
                             )}
                           </td>
                           <td className="px-4 py-3 text-right">

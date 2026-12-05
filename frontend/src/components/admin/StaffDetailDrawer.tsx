@@ -283,7 +283,7 @@ export const StaffDetailDrawer: React.FC<StaffDetailDrawerProps> = ({
                 <Gauge className="absolute -right-2 -top-2 text-blue-50 dark:text-navy-800 pointer-events-none" size={48} />
                 <div className="text-[9.5px] text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider mb-0.5 relative z-10">Assigned Mentees</div>
                 <div className="text-lg font-black text-slate-900 dark:text-white relative z-10">
-                  {assignedCount} <span className="text-[11px] text-slate-400 font-normal">{assignedCount === 1 ? 'student' : 'students'}</span>
+                  {assignedCount} <span className="text-[11px] text-slate-600 dark:text-slate-300 font-normal">{assignedCount === 1 ? 'student' : 'students'}</span>
                 </div>
                 <div className="mt-1.5 text-[9.5px] font-bold relative z-10">
                   {assignedCount === 0 ? (
@@ -316,7 +316,7 @@ export const StaffDetailDrawer: React.FC<StaffDetailDrawerProps> = ({
                 <Trophy className="absolute -right-2 -top-2 text-amber-50 dark:text-navy-800 pointer-events-none" size={48} />
                 <div className="text-[9.5px] text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider mb-0.5 flex items-center justify-between gap-2 relative z-10">
                   <span>Sunday Contest</span>
-                  <span className="text-[9px] font-mono lowercase text-slate-400 break-words text-center">
+                  <span className="text-[9px] font-mono lowercase text-slate-600 dark:text-slate-300 break-words text-center">
                     {staff.sunday_contest_session_name || 'verified live'}
                   </span>
                 </div>
@@ -499,7 +499,7 @@ export const StaffDetailDrawer: React.FC<StaffDetailDrawerProps> = ({
                                   <span>Active</span>
                                 </span>
                               ) : (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 dark:bg-navy-800 text-slate-500 dark:text-slate-400 text-[10px] font-bold border border-slate-200 dark:border-navy-700">
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 dark:bg-navy-800 text-slate-700 dark:text-slate-300 text-[10px] font-bold border border-slate-200 dark:border-navy-700">
                                   <span className="w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0" />
                                   <span>Inactive</span>
                                 </span>
@@ -652,7 +652,7 @@ export const StaffDetailDrawer: React.FC<StaffDetailDrawerProps> = ({
                                     <span>Active</span>
                                   </span>
                                 ) : (
-                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 dark:bg-navy-800 text-slate-500 dark:text-slate-400 text-[9.5px] font-bold border border-slate-200 dark:border-navy-700">
+                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 dark:bg-navy-800 text-slate-700 dark:text-slate-300 text-[9.5px] font-bold border border-slate-200 dark:border-navy-700">
                                     <span className="w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0" />
                                     <span>Inactive</span>
                                   </span>

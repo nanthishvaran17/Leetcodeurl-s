@@ -1288,7 +1288,7 @@ export const StudentMasterPage: React.FC<StudentMasterPageProps> = ({
                   type="submit"
                   disabled={loading || !saveAllowed}
                   title={!saveAllowed ? 'Fix the LeetCode URL to continue' : undefined}
-                  className="flex-[1.5] sm:flex-initial px-5 sm:px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 disabled:opacity-50 text-white text-xs sm:text-sm font-black rounded-xl transition-all shadow-md shadow-indigo-500/20 flex items-center justify-center gap-2 cursor-pointer min-h-[44px]"
+                  className="flex-1 sm:flex-initial px-5 sm:px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 disabled:opacity-50 text-white text-xs sm:text-sm font-black rounded-xl transition-all shadow-md shadow-indigo-500/20 flex items-center justify-center gap-2 cursor-pointer min-h-[44px]"
                 >
                   {loading ? (
                     <>

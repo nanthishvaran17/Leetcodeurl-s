@@ -885,7 +885,7 @@ export const BatchDeleteModal: React.FC<BatchDeleteModalProps> = ({
             type="button"
             disabled={isDeleting}
             onClick={onClose}
-            className="shrink-0 px-4 sm:px-5 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white bg-white dark:bg-navy-900 hover:bg-slate-100 dark:hover:bg-navy-800 border border-slate-300 dark:border-navy-700 rounded-xl shadow-xs transition-all cursor-pointer min-h-[42px] text-center"
+            className="flex-1 sm:flex-initial px-4 sm:px-5 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white bg-white dark:bg-navy-900 hover:bg-slate-100 dark:hover:bg-navy-800 border border-slate-300 dark:border-navy-700 rounded-xl shadow-xs transition-all cursor-pointer min-h-[44px] flex items-center justify-center text-center"
           >
             Cancel
           </button>
@@ -894,7 +894,7 @@ export const BatchDeleteModal: React.FC<BatchDeleteModalProps> = ({
             type="button"
             disabled={buttonState.disabled}
             onClick={handleExecuteDelete}
-            className={`flex-1 sm:flex-initial min-w-0 px-3.5 sm:px-6 py-2.5 text-xs font-black rounded-xl transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer min-h-[42px] ${buttonState.disabled
+            className={`flex-1 sm:flex-initial min-w-0 px-3.5 sm:px-6 py-2.5 text-xs font-black rounded-xl transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer min-h-[44px] ${buttonState.disabled
               ? 'bg-slate-200 dark:bg-navy-800 text-slate-400 dark:text-slate-500 border border-slate-300 dark:border-navy-700 shadow-none cursor-not-allowed'
               : 'bg-gradient-to-r from-rose-600 via-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 active:from-rose-700 text-white shadow-rose-600/25 active:scale-95'
               }`}

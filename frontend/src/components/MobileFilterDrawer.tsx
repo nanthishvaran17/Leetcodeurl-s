@@ -446,24 +446,24 @@ export const MobileFilterDrawer: React.FC<MobileFilterDrawerProps> = ({
           </div>
         </div>
 
-        {/* Apply Footer - Single clean Reset button & Apply button */}
-        <div className="px-4 sm:px-6 py-3 pb-[max(1rem,env(safe-area-inset-bottom,1rem))] sm:pb-3 bg-slate-50/90 dark:bg-[#070d1a]/95 backdrop-blur-md border-t border-slate-100 dark:border-white/10 flex items-center gap-2.5">
+        {/* Apply Footer - Equal width & level Reset + Apply buttons */}
+        <div className="px-4 sm:px-6 py-3.5 pb-[max(1rem,env(safe-area-inset-bottom,1rem))] sm:pb-3.5 bg-white dark:bg-navy-950 border-t border-slate-200 dark:border-navy-800 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] dark:shadow-[0_-4px_20px_rgba(0,0,0,0.35)] flex items-center gap-3 shrink-0">
           {activeCount > 0 && (
             <button
               type="button"
               onClick={handleReset}
-              className="py-2.5 px-3.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/[0.04] text-slate-700 dark:text-slate-200 hover:text-rose-600 dark:hover:text-rose-400 hover:border-rose-200 dark:hover:border-rose-900/40 font-bold text-xs hover:bg-rose-50/50 dark:hover:bg-rose-950/20 transition-all active:scale-95 touch-manipulation cursor-pointer shrink-0 flex items-center gap-1.5 shadow-xs"
+              className="flex-1 min-h-[44px] py-2.5 px-4 rounded-xl border border-slate-300 dark:border-navy-700 bg-white dark:bg-navy-900 text-slate-700 dark:text-slate-200 hover:text-rose-600 dark:hover:text-rose-400 hover:border-rose-300 dark:hover:border-rose-900/40 font-black text-xs sm:text-sm hover:bg-rose-50/50 dark:hover:bg-rose-950/20 transition-all active:scale-95 touch-manipulation cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs"
             >
-              <RotateCcw className="w-3.5 h-3.5 text-slate-400" />
+              <RotateCcw className="w-3.5 h-3.5 text-rose-500 shrink-0" />
               <span>Reset</span>
             </button>
           )}
           <button
             type="button"
             onClick={handleApply}
-            className="flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-brand-600 via-indigo-600 to-brand-700 hover:from-brand-500 hover:to-indigo-500 text-white font-black text-sm transition-all shadow-lg shadow-brand-500/25 active:scale-[0.98] touch-manipulation cursor-pointer flex items-center justify-center gap-2"
+            className="flex-1 min-h-[44px] py-2.5 px-4 rounded-xl bg-gradient-to-r from-brand-600 via-indigo-600 to-brand-700 hover:from-brand-500 hover:to-indigo-500 text-white font-black text-xs sm:text-sm transition-all shadow-lg shadow-brand-500/25 active:scale-[0.98] touch-manipulation cursor-pointer flex items-center justify-center gap-2"
           >
-            <Check className="w-4 h-4 stroke-[2.5]" />
+            <Check className="w-4 h-4 stroke-[2.5] shrink-0" />
             <span>Apply Filters {activeCount > 0 ? `(${activeCount})` : ''}</span>
           </button>
         </div>

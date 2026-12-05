@@ -1760,9 +1760,9 @@ export const AdminStaffAllocationPanel: React.FC = () => {
 
                           </div>
 
-                          <div className="flex items-start gap-1 text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 font-mono mt-0.5" title={st.email}>
+                          <div className="flex items-start gap-1 text-[11px] sm:text-xs text-slate-800 dark:text-slate-200 font-mono font-semibold mt-0.5" title={st.email}>
 
-                            <Mail className="w-3 h-3 text-indigo-500 shrink-0 mt-0.5" />
+                            <Mail className="w-3 h-3 text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5" />
 
                             <span className="break-all">{st.email || 'No email'}</span>
 
@@ -3716,7 +3716,7 @@ export const AdminStaffAllocationPanel: React.FC = () => {
 
                   <div>
 
-                    <p className="text-[10px] text-slate-400 uppercase font-bold">Assigned</p>
+                    <p className="text-[10px] text-slate-600 dark:text-slate-300 uppercase font-bold">Assigned</p>
 
                     <p className="text-base font-black text-emerald-600">{confirmModal.result.assigned}</p>
 
@@ -3724,7 +3724,7 @@ export const AdminStaffAllocationPanel: React.FC = () => {
 
                   <div>
 
-                    <p className="text-[10px] text-slate-400 uppercase font-bold">Unassigned</p>
+                    <p className="text-[10px] text-slate-600 dark:text-slate-300 uppercase font-bold">Unassigned</p>
 
                     <p className="text-base font-black text-amber-600">{confirmModal.result.remaining}</p>
 
@@ -3732,7 +3732,7 @@ export const AdminStaffAllocationPanel: React.FC = () => {
 
                   <div>
 
-                    <p className="text-[10px] text-slate-400 uppercase font-bold">Staff Active</p>
+                    <p className="text-[10px] text-slate-600 dark:text-slate-300 uppercase font-bold">Staff Active</p>
 
                     <p className="text-base font-black text-sky-600">{confirmModal.result.staffUpdated}</p>
 
@@ -3786,7 +3786,7 @@ export const AdminStaffAllocationPanel: React.FC = () => {
 
                     <div>
 
-                      <p className="text-[10px] text-slate-400 uppercase font-bold">Unassigned</p>
+                      <p className="text-[10px] text-slate-600 dark:text-slate-300 uppercase font-bold">Unassigned</p>
 
                       <p className="text-sm font-black text-amber-600">{unassigned.length}</p>
 
@@ -3794,7 +3794,7 @@ export const AdminStaffAllocationPanel: React.FC = () => {
 
                     <div>
 
-                      <p className="text-[10px] text-slate-400 uppercase font-bold">Active Staff</p>
+                      <p className="text-[10px] text-slate-600 dark:text-slate-300 uppercase font-bold">Active Staff</p>
 
                       <p className="text-sm font-black text-sky-600">{activeStaffCount}</p>
 
@@ -3802,7 +3802,7 @@ export const AdminStaffAllocationPanel: React.FC = () => {
 
                     <div>
 
-                      <p className="text-[10px] text-slate-400 uppercase font-bold">Max / Staff</p>
+                      <p className="text-[10px] text-slate-600 dark:text-slate-300 uppercase font-bold">Max / Staff</p>
 
                       <p className="text-sm font-black text-slate-700 dark:text-white">30</p>
 

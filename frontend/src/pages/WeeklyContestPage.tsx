@@ -4012,7 +4012,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                       animate={{ y: 0 }}
                       exit={{ y: '100%' }}
                       transition={{ type: 'spring', damping: 28, stiffness: 320 }}
-                      className="relative z-10 w-full max-h-[88vh] bg-white dark:bg-navy-950 rounded-t-[28px] border-t border-slate-200 dark:border-white/10 shadow-2xl flex flex-col overflow-hidden text-slate-900 dark:text-white pb-[max(1.75rem,env(safe-area-inset-bottom,1.75rem))]"
+                      className="relative z-10 w-full max-h-[88vh] bg-white dark:bg-navy-950 rounded-t-[28px] border-t border-slate-200 dark:border-white/10 shadow-2xl flex flex-col overflow-hidden text-slate-900 dark:text-white"
                       onClick={(e) => e.stopPropagation()}
                     >
                       {/* Pull Handle */}
@@ -4412,7 +4412,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                       </div>
 
                       {/* Sticky Footer Actions */}
-                      <div className="p-3.5 border-t border-slate-100 dark:border-white/[0.08] bg-slate-50/70 dark:bg-white/[0.02] flex items-center gap-2.5 shrink-0">
+                      <div className="px-4 py-3.5 pb-[max(1rem,env(safe-area-inset-bottom,1rem))] border-t border-slate-200 dark:border-navy-800 bg-white dark:bg-navy-950 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] dark:shadow-[0_-4px_20px_rgba(0,0,0,0.35)] flex items-center gap-3 shrink-0">
                         <button
                           type="button"
                           onClick={() => {
@@ -4425,10 +4425,10 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                             setDebouncedSearchTerm('');
                             setDeptSearchQuery('');
                           }}
-                          className="shrink-0 py-2 px-3 rounded-xl border border-slate-300/80 dark:border-navy-700 text-slate-600 dark:text-slate-300 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-300 dark:hover:bg-rose-950/30 dark:hover:text-rose-400 text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 shadow-2xs"
+                          className="flex-1 min-h-[44px] py-2.5 px-4 rounded-xl border border-slate-300 dark:border-navy-700 bg-white dark:bg-navy-900 text-slate-700 dark:text-slate-200 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-300 dark:hover:bg-rose-950/30 dark:hover:text-rose-400 text-xs font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 shadow-2xs"
                           title="Reset all filters"
                         >
-                          <RotateCcw className="w-3.5 h-3.5 text-rose-500" />
+                          <RotateCcw className="w-3.5 h-3.5 text-rose-500 shrink-0" />
                           <span>Reset</span>
                         </button>
                         <button
@@ -4437,9 +4437,9 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                             triggerHaptic('success');
                             setShowMobileContestFilters(false);
                           }}
-                          className="flex-1 py-2.5 px-4 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-black transition-all shadow-md active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer"
+                          className="flex-1 min-h-[44px] py-2.5 px-4 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-black transition-all shadow-md active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer"
                         >
-                          <Check className="w-4 h-4 stroke-[2.5]" />
+                          <Check className="w-4 h-4 stroke-[2.5] shrink-0" />
                           <span>Apply Filters</span>
                         </button>
                       </div>
@@ -6709,18 +6709,18 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                 </div>
 
                 {/* Modal Footer */}
-                <div className="p-4 sm:p-5 bg-white dark:bg-navy-950 border-t border-slate-200 dark:border-slate-800 shadow-[0_-8px_24px_-12px_rgba(15,23,42,0.12)] flex items-center justify-between shrink-0 pb-[max(1rem,env(safe-area-inset-bottom,1rem))] sm:pb-5">
+                <div className="p-4 sm:p-5 bg-white dark:bg-navy-950 border-t border-slate-200 dark:border-slate-800 shadow-[0_-8px_24px_-12px_rgba(15,23,42,0.12)] flex items-center justify-between gap-2.5 shrink-0 pb-[max(1rem,env(safe-area-inset-bottom,1rem))] sm:pb-5">
                   <button
                     type="button"
                     onClick={() => setShowEmailModal(false)}
-                    className="px-4 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white bg-white dark:bg-navy-900 hover:bg-slate-100 dark:hover:bg-navy-800 border border-slate-300 dark:border-navy-700 rounded-xl shadow-xs transition-all cursor-pointer min-h-[42px]"
+                    className="flex-1 sm:flex-initial px-4 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white bg-white dark:bg-navy-900 hover:bg-slate-100 dark:hover:bg-navy-800 border border-slate-300 dark:border-navy-700 rounded-xl shadow-xs transition-all cursor-pointer min-h-[44px] flex items-center justify-center"
                   >
                     Cancel
                   </button>
                   <button
                     onClick={() => handleSendWeeklyEmail(false)}
                     disabled={isSendingEmail || selectedRecipients.length === 0}
-                    className="flex items-center space-x-2 px-5 py-2.5 bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-500 hover:to-brand-600 text-white rounded-xl text-xs font-black shadow-lg shadow-brand-600/20 transition-all cursor-pointer disabled:opacity-50"
+                    className="flex-1 sm:flex-initial flex items-center justify-center space-x-2 px-5 py-2.5 bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-500 hover:to-brand-600 text-white rounded-xl text-xs font-black shadow-lg shadow-brand-600/20 transition-all cursor-pointer disabled:opacity-50 min-h-[44px]"
                   >
                     <Send className="w-3.5 h-3.5" />
                     <span>{isSendingEmail ? 'Dispatching...' : `Dispatch Report to ${selectedRecipients.length} Recipient(s)`}</span>
@@ -7003,11 +7003,11 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                   </p>
                 </div>
 
-                <div className="flex items-center justify-center space-x-3 pt-2">
+                <div className="grid grid-cols-2 sm:flex sm:items-center sm:justify-center gap-2.5 pt-2">
                   <button
                     type="button"
                     onClick={() => setShowAuthRequiredModal(false)}
-                    className="px-4 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white bg-white dark:bg-navy-900 hover:bg-slate-100 dark:hover:bg-navy-800 border border-slate-300 dark:border-navy-700 rounded-xl shadow-xs transition-all cursor-pointer min-h-[42px]"
+                    className="w-full sm:w-auto px-4 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white bg-white dark:bg-navy-900 hover:bg-slate-100 dark:hover:bg-navy-800 border border-slate-300 dark:border-navy-700 rounded-xl shadow-xs transition-all cursor-pointer min-h-[44px] flex items-center justify-center"
                   >
                     Cancel
                   </button>
@@ -7017,7 +7017,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                       setShowAuthRequiredModal(false);
                       window.location.href = '/login?returnUrl=' + encodeURIComponent(window.location.pathname);
                     }}
-                    className="px-5 py-2.5 bg-gradient-to-r from-amber-600 to-indigo-600 hover:from-amber-700 hover:to-indigo-700 text-white rounded-xl text-xs font-black shadow-lg shadow-indigo-500/20 transition-all cursor-pointer"
+                    className="w-full sm:w-auto px-5 py-2.5 bg-gradient-to-r from-amber-600 to-indigo-600 hover:from-amber-700 hover:to-indigo-700 text-white rounded-xl text-xs font-black shadow-lg shadow-indigo-500/20 transition-all cursor-pointer min-h-[44px] flex items-center justify-center"
                   >
                     Authenticate / Sign In
                   </button>

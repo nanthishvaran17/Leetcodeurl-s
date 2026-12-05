@@ -1262,7 +1262,7 @@ export const StudentDataIssuesPage: React.FC = () => {
                                 : 'CHECK'}
                           </span>
                         ) : (
-                          <span className="text-[9px] font-mono text-slate-400">— No URL —</span>
+                          <span className="text-[9px] font-mono text-slate-600 dark:text-slate-300">— No URL —</span>
                         )}
 
                         {student.last_sync && (
@@ -1465,7 +1465,7 @@ export const StudentDataIssuesPage: React.FC = () => {
                             </button>
                           </div>
                         ) : (
-                          <span className="text-[9.5px] text-slate-400 font-mono block">— No URL —</span>
+                          <span className="text-[9.5px] text-slate-600 dark:text-slate-300 font-mono block">— No URL —</span>
                         )}
                       </td>
 

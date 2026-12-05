@@ -343,7 +343,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, isOpe
                               }}
                               className={`w-full min-h-[38px] sm:min-h-[40px] flex items-center justify-between px-2.5 py-1.5 sm:py-2 rounded-xl text-left cursor-pointer select-none transition-all duration-150 group active:scale-[0.98] ${
                                 isActive
-                                  ? 'bg-gradient-to-r from-brand-600 to-indigo-600 text-white font-bold shadow-md shadow-brand-500/20'
+                                  ? 'bg-gradient-to-r from-brand-600 to-brand-700 text-white font-bold shadow-md shadow-brand-500/20'
                                   : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-white/[0.06]'
                               }`}
                             >
@@ -372,7 +372,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, isOpe
                                       : item.badgeColor === 'purple'
                                       ? 'bg-purple-500/15 text-purple-600 dark:text-purple-400'
                                       : item.badgeColor === 'indigo'
-                                      ? 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400'
+                                      ? 'bg-brand-500/15 text-brand-600 dark:text-brand-400'
                                       : item.badgeColor === 'rose'
                                       ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400'
                                       : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'

@@ -2618,6 +2618,13 @@ body.presentation-shield-active input[type="email"]:hover {
 }
 
 /* 2. Institutional Dynamic Accent Themes (Variable-Powered Native Reactivity) */
+html.theme-switching *,
+html.theme-switching *::before,
+html.theme-switching *::after {
+  transition: none !important;
+  animation-duration: 0s !important;
+}
+
 :root {
   --color-brand-50: 238 242 255;
   --color-brand-100: 224 231 255;

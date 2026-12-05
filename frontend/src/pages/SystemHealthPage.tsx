@@ -1084,7 +1084,7 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               {(data?.dataIntegrityMatrix || []).slice(0, 4).map((pillar: any, idx: number) => (
                 <div key={idx} className="p-3.5 rounded-2xl bg-white/5 border border-white/10 space-y-1">
-                  <span className="text-[10px] font-black uppercase text-slate-400">{pillar.category}</span>
+                  <span className="text-[10px] font-black uppercase text-slate-600 dark:text-slate-300">{pillar.category}</span>
                   <p className="text-xs font-black text-white">{pillar.records}</p>
                   <p className={`text-[10px] font-bold ${pillar.conflicts > 0 ? 'text-amber-400' : 'text-emerald-400'}`}>
                     {pillar.conflicts > 0 ? `${pillar.conflicts} Conflicts Detected` : '0 Conflicts Detected'}
@@ -1455,7 +1455,7 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
                     <span className="px-1.5 py-0.5 rounded-md bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 text-[10px] font-black border border-indigo-200 dark:border-indigo-800/50">
                       {forensicResult.student.reg_no}
                     </span>
-                    <span className="text-[10px] text-slate-500 dark:text-slate-400 font-bold break-all">@{forensicResult.student.username}</span>
+                    <span className="text-[10px] text-slate-700 dark:text-slate-300 font-bold break-all">@{forensicResult.student.username}</span>
                   </div>
                 </div>
 
@@ -2326,7 +2326,7 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
                   <div><span className="text-slate-500 dark:text-slate-400 block text-[10px] font-bold tracking-wider">USER ID</span><strong className="font-mono text-slate-800 dark:text-slate-200">{selectedAuditDetail.admin_user_id || 'N/A'}</strong></div>
                   <div><span className="text-slate-500 dark:text-slate-400 block text-[10px] font-bold tracking-wider">USERNAME</span><strong className="text-slate-900 dark:text-white">{selectedAuditDetail.admin_name || 'System'}</strong></div>
-                  <div><span className="text-slate-500 dark:text-slate-400 block text-[10px] font-bold tracking-wider">EMAIL</span><strong className="text-slate-700 dark:text-slate-200 font-mono text-[11px]">{selectedAuditDetail.admin_email || 'N/A'}</strong></div>
+                  <div><span className="text-slate-600 dark:text-slate-300 block text-[10px] font-bold tracking-wider">EMAIL</span><strong className="text-slate-900 dark:text-slate-100 font-mono text-[11px]">{selectedAuditDetail.admin_email || 'N/A'}</strong></div>
                   <div><span className="text-slate-500 dark:text-slate-400 block text-[10px] font-bold tracking-wider">ROLE / ACCESS</span><strong className="text-indigo-600 dark:text-indigo-300">{selectedAuditDetail.admin_role || 'ADMIN'} ({selectedAuditDetail.access_level || 'LEVEL_1'})</strong></div>
                 </div>
               </div>
@@ -2584,7 +2584,7 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
                     <div className="space-y-0.5 min-w-0 flex-1 pr-3">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="text-slate-900 dark:text-white">{f.factor}</span>
-                        <span className="text-[10px] text-slate-400 font-normal">({f.weight})</span>
+                        <span className="text-[10px] text-slate-600 dark:text-slate-300 font-normal">({f.weight})</span>
                       </div>
                       <p className="text-[10.5px] text-slate-500 font-normal">{f.details}</p>
                     </div>

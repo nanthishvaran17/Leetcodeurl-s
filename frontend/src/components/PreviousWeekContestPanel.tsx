@@ -1780,7 +1780,7 @@ export const PreviousWeekContestPanel: React.FC<PreviousWeekContestPanelProps> =
                             <span className={`text-[10px] font-black px-1.5 py-0.5 rounded-md shrink-0 border ${opt.color}`}>{opt.code}</span>
                             <div className="flex flex-col min-w-0 flex-1">
                               <span className={`text-xs truncate ${selectedCollegeFilter === opt.value ? 'text-brand-950 dark:text-brand-200 font-extrabold' : 'text-slate-800 dark:text-slate-200 font-semibold'}`}>{opt.shortLabel}</span>
-                              <span className="text-[10px] text-slate-400 dark:text-slate-500 truncate">{opt.desc}</span>
+                              <span className="text-[10px] text-slate-600 dark:text-slate-400 truncate">{opt.desc}</span>
                             </div>
                             {selectedCollegeFilter === opt.value && <Check className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400 shrink-0" />}
                           </button>
@@ -2527,7 +2527,7 @@ export const PreviousWeekContestPanel: React.FC<PreviousWeekContestPanelProps> =
                       </h4>
                       <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 font-mono font-bold mt-0.5">
                         <span>{r.reg_no}</span>
-                        {cleanYear && <span className="text-slate-400">• {cleanYear}</span>}
+                        {cleanYear && <span className="text-slate-600 dark:text-slate-300">• {cleanYear}</span>}
                       </div>
                     </div>
                   </div>
@@ -2581,7 +2581,7 @@ export const PreviousWeekContestPanel: React.FC<PreviousWeekContestPanelProps> =
                         <ExternalLink className="w-2.5 h-2.5 opacity-60 shrink-0" />
                       </a>
                     ) : (
-                      <span className="font-mono text-slate-400 italic text-xs font-semibold">No Handle</span>
+                      <span className="font-mono text-slate-600 dark:text-slate-300 italic text-xs font-semibold">No Handle</span>
                     )}
                   </div>
 

@@ -21,6 +21,7 @@ import { deriveYearLevelFromRegNo } from '../utils/filterUtils';
 import {
   WHATSAPP_REPORT_PRESETS,
   WhatsAppShareFormat,
+  resolveWhatsAppInCharge,
   getSavedWhatsAppShareFormat,
   setSavedWhatsAppShareFormat,
 } from '../utils/whatsappReportPresets';
@@ -1287,41 +1288,22 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
       parseAnyDateString(report?.timestamp) ||
       formatDateObjToDDMMYYYY(new Date());
 
-    // 3. In-Charge / Coordinator Resolution (Role-Aware for All Roles)
-    const rawName = (currentUser?.full_name || currentUser?.displayName || currentUser?.name || '').trim();
-    const rawRole = (currentUser?.role || (userSnapshot as any)?.role || '').toLowerCase().trim();
-
-    const isPrincipal = ['principal', 'director', 'dean'].some(r => rawRole === r || rawRole.includes('principal') || rawRole.includes('director') || rawRole.includes('dean'));
-    const isCoordinatorRole = ['coordinator', 'academic coordinator', 'placement coordinator', 'placement_coordinator'].some(r => rawRole === r || rawRole.includes('coordinator'));
-    const isStaffOrFaculty = !isCoordinatorRole && (['staff', 'faculty', 'professor', 'faculty mentor', 'staff mentor', 'mentor', 'tutor'].some(r => rawRole.includes(r)) || isStaffUser);
-    const isHodRoleUser = ['hod', 'department hod', 'department_hod', 'head of department'].some(r => rawRole === r || rawRole.includes('hod'));
-    const isAdminUser = ['admin', 'superadmin', 'super_admin'].some(r => rawRole === r || rawRole.includes('admin'));
-
-    let inChargeRole = '';
-    let inChargeName = '';
-
-    if (isPrincipal) {
-      inChargeRole = 'Principal / Executive';
-      inChargeName = rawName || 'Office of the Principal';
-    } else if (isStaffOrFaculty) {
-      inChargeRole = isMenteeScoped ? 'Faculty Mentor' : 'Staff In-Charge';
-      inChargeName = rawName || report?.staff_name || report?.mentor_name || report?.faculty_name || 'Staff Mentor';
-    } else if (isCoordinatorRole) {
-      inChargeRole = rawRole.includes('placement') ? 'Placement Coordinator' : 'Academic Coordinator';
-      inChargeName = rawName || officialCoordinator || 'Coordinator';
-    } else if (isHodRoleUser) {
-      inChargeRole = 'HOD';
-      inChargeName = rawName || report?.hod_name || 'Head of Department';
-    } else if (isAdminUser) {
-      inChargeRole = 'Institutional Admin';
-      inChargeName = (rawName.toLowerCase() === 'admin' || !rawName) ? 'Administrator' : rawName;
-    } else if (isWeeklyPerformance && officialCoordinator) {
-      inChargeRole = 'Coordinator';
-      inChargeName = officialCoordinator;
-    } else if (rawName) {
-      inChargeRole = 'In-Charge';
-      inChargeName = rawName.toLowerCase() === 'admin' ? 'Administrator' : rawName;
-    }
+    // 3. In-Charge / Coordinator Resolution (Always reflects logged-in user's own role & name)
+    const effectiveUser = {
+      full_name: currentUser?.full_name || userSnapshot?.full_name,
+      displayName: currentUser?.displayName || userSnapshot?.displayName,
+      name: currentUser?.name || userSnapshot?.name,
+      username: currentUser?.username || userSnapshot?.username,
+      role: currentUser?.role || (userSnapshot as any)?.role || (isStaffUser ? 'staff' : ''),
+      designation: (currentUser as any)?.designation || userSnapshot?.designation,
+    };
+    const { roleLabel: inChargeRole, personName: inChargeName } = resolveWhatsAppInCharge(effectiveUser, {
+      isMenteeScoped,
+      isWeeklyPerformance,
+      officialCoordinator,
+      staffFallback: report?.staff_name || report?.mentor_name || report?.faculty_name,
+      hodFallback: report?.hod_name,
+    });
 
     // 4. Authoritative Metrics & Row Helpers (Aligned 100% with ReportPreview UI)
     const isRowAttended = (r: any) => {
@@ -1564,6 +1546,8 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
     // 6. Common Metrics Block
     const attPct = total > 0 ? ((attended / total) * 100).toFixed(1) : '0.0';
     const absPct = total > 0 ? ((absent / total) * 100).toFixed(1) : '0.0';
+    const isSimpleCount = targetFormat === 'summary';
+    const isPctMode = targetFormat === 'percentage';
     const isContestCentric = isContestReport || isFridayOfficial || isSundayLive || isWowIntel || rType.includes('CONTEST') || rType.includes('BIWEEKLY');
 
     if (isWowIntel && report?.wowSummary) {
@@ -1598,13 +1582,12 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
 
       const wCurrAbs = Math.max(0, wTotal - wCurr);
       const wPrevAbs = Math.max(0, wTotal - wPrev);
-      const isPctMode = targetFormat === 'percentage';
       const wPctC = (n: number) => (wCurr > 0 ? ((n / wCurr) * 100).toFixed(1) : '0.0');
       const wPctP = (n: number) => (wPrev > 0 ? ((n / wPrev) * 100).toFixed(1) : '0.0');
       text += `*PARTICIPATION COMPARISON*\n` +
         `- Total Enrolled Students: *${wTotal}*\n` +
-        `- Current Week Attended: *${wCurr}* (${wCurrPct}%)\n` +
-        `- Last Week Attended: *${wPrev}* (${wPrevPct}%)\n` +
+        `- Current Week Attended: *${wCurr}*${isSimpleCount ? '' : ` (${wCurrPct}%)`}\n` +
+        `- Last Week Attended: *${wPrev}*${isSimpleCount ? '' : ` (${wPrevPct}%)`}\n` +
         `- Attendance Change: *${wDelta >= 0 ? '+' : ''}${wDelta}*\n` +
         `- Trajectory: *${ws.improved ?? 0}* Improved | *${ws.declined ?? 0}* Declined | *${ws.stable ?? 0}* Stable\n\n` +
         `*PROBLEM SOLVE BREAKDOWN (CURRENT WEEK vs LAST WEEK)*\n` +
@@ -1627,27 +1610,26 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
       text += `*HISTORICAL COHORT SUMMARY*\n` +
         `- Total Enrolled Students: *${hTotal}*\n` +
         `- Contests Analyzed: *${numSess}*\n` +
-        `- High Consistency (>=75%): *${highCons}* (${highConsPct}%)\n` +
-        `- Zero Participation (0/${numSess}): *${zeroAtt}* (${zeroAttPct}%)\n`;
+        `- High Consistency (>=75%): *${highCons}*${isSimpleCount ? '' : ` (${highConsPct}%)`}\n` +
+        `- Zero Participation (0/${numSess}): *${zeroAtt}*${isSimpleCount ? '' : ` (${zeroAttPct}%)`}\n`;
 
       if (sessions.length > 0) {
         text += `\n*SESSION-WISE PARTICIPATION*\n`;
         sessions.slice(-6).forEach((sp: any) => {
           const spDate = parseAnyDateString(sp.date) || sp.date || '';
-          const spRate = sp.rate ? ` (${sp.rate})` : '';
+          const spRate = (!isSimpleCount && sp.rate) ? ` (${sp.rate})` : '';
           text += `- Contest ${sp.contestNum}${spDate ? ` (${spDate})` : ''}: *${sp.attended ?? 0}*${spRate}\n`;
         });
       }
     } else if (isWeeklyPerformance && lastContestTitle) {
       const lwPct = total > 0 ? ((lwAtt / total) * 100).toFixed(1) : '0.0';
       const delta = attended - lwAtt;
-      const isPctMode = targetFormat === 'percentage';
       const cPctW = (n: number) => (attended > 0 ? ((n / attended) * 100).toFixed(1) : '0.0');
       const lPctW = (n: number) => (lwAtt > 0 ? ((n / lwAtt) * 100).toFixed(1) : '0.0');
       text += `*PARTICIPATION COMPARISON*\n` +
         `- Total Enrolled Students: *${total}*\n` +
-        `- Current Week Attendance: *${attended}* (${attPct}%)\n` +
-        `- Last Week Attendance: *${lwAtt}* (${lwPct}%)\n` +
+        `- Current Week Attendance: *${attended}*${isSimpleCount ? '' : ` (${attPct}%)`}\n` +
+        `- Last Week Attendance: *${lwAtt}*${isSimpleCount ? '' : ` (${lwPct}%)`}\n` +
         `- Attendance Change: *${delta >= 0 ? '+' : ''}${delta}*\n\n` +
         `*PROBLEM SOLVE BREAKDOWN (CURRENT WEEK vs LAST WEEK)*\n` +
         `- 4/4 Questions Solved: Current Week *${q4}*${isPctMode ? ` (${cPctW(q4)}%)` : ''} | Last Week *${lw4}*${isPctMode ? ` (${lPctW(lw4)}%)` : ''}\n` +
@@ -1679,8 +1661,8 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
 
       text += `*COHORT PERFORMANCE OVERVIEW*\n` +
         `- Total Enrolled Students: *${total}*\n` +
-        `- Verified Profiles: *${verified}* (${verPct}%)\n` +
-        `- Active Solvers: *${active}* (${actPct}%)\n` +
+        `- Verified Profiles: *${verified}*${isSimpleCount ? '' : ` (${verPct}%)`}\n` +
+        `- Active Solvers: *${active}*${isSimpleCount ? '' : ` (${actPct}%)`}\n` +
         `- Total Problems Solved: *${totSolved.toLocaleString()}*\n` +
         `- Average Solved: *${avgSolved}*\n`;
 
@@ -1700,8 +1682,8 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
 
       if (distAttendedSum > 0 || hasExplicitDist) {
         text += `\n*PROBLEM SOLVE BREAKDOWN*\n` +
-          `- Total Attended: *${attended}* (${attPct}%)\n` +
-          `- Absent / Not Participated: *${absent}* (${absPct}%)\n` +
+          `- Total Attended: *${attended}*${isSimpleCount ? '' : ` (${attPct}%)`}\n` +
+          `- Absent / Not Participated: *${absent}*${isSimpleCount ? '' : ` (${absPct}%)`}\n` +
           `- 4/4 Questions Solved: *${q4}*\n` +
           `- 3/4 Questions Solved: *${q3}*\n` +
           `- 2/4 Questions Solved: *${q2}*\n` +
@@ -1710,24 +1692,26 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
       }
     } else {
       const pctOfAtt = (n: number) => (attended > 0 ? ((n / attended) * 100).toFixed(1) : '0.0');
-      const isPctMode = targetFormat === 'percentage';
+      const pctOfTot = (n: number) => (total > 0 ? ((n / total) * 100).toFixed(1) : '0.0');
       text += `*PARTICIPATION OVERVIEW*\n` +
-        `- Total Enrolled Students: *${total}*\n` +
-        `- Total Attended: *${attended}* (${attPct}%)\n` +
-        `- Absent / Not Participated: *${absent}* (${absPct}%)\n\n` +
-        `*PROBLEM SOLVE BREAKDOWN${isPctMode ? ' (% OF ATTENDED)' : ''}*\n` +
-        `- 4/4 Questions Solved: *${q4}*${isPctMode ? ` (${pctOfAtt(q4)}%)` : ''}\n` +
-        `- 3/4 Questions Solved: *${q3}*${isPctMode ? ` (${pctOfAtt(q3)}%)` : ''}\n` +
-        `- 2/4 Questions Solved: *${q2}*${isPctMode ? ` (${pctOfAtt(q2)}%)` : ''}\n` +
-        `- 1/4 Questions Solved: *${q1}*${isPctMode ? ` (${pctOfAtt(q1)}%)` : ''}\n` +
-        `- 0 Questions Solved: *${q0}*${isPctMode ? ` (${pctOfAtt(q0)}%)` : ''}\n`;
+        `- Total Enrolled Students: *${total}*${isPctMode ? ' (100.0%)' : ''}\n` +
+        `- Total Attended: *${attended}*${isSimpleCount ? '' : ` (${attPct}%)`}\n` +
+        `- Absent / Not Participated: *${absent}*${isSimpleCount ? '' : ` (${absPct}%)`}\n\n` +
+        `*PROBLEM SOLVE BREAKDOWN${isPctMode ? ' (%)' : ''}*\n` +
+        `- 4/4 Questions Solved: *${q4}*${isPctMode ? ` (${pctOfAtt(q4)}% attended | ${pctOfTot(q4)}% overall)` : ''}\n` +
+        `- 3/4 Questions Solved: *${q3}*${isPctMode ? ` (${pctOfAtt(q3)}% attended | ${pctOfTot(q3)}% overall)` : ''}\n` +
+        `- 2/4 Questions Solved: *${q2}*${isPctMode ? ` (${pctOfAtt(q2)}% attended | ${pctOfTot(q2)}% overall)` : ''}\n` +
+        `- 1/4 Questions Solved: *${q1}*${isPctMode ? ` (${pctOfAtt(q1)}% attended | ${pctOfTot(q1)}% overall)` : ''}\n` +
+        `- 0 Questions Solved: *${q0}*${isPctMode ? ` (${pctOfAtt(q0)}% attended | ${pctOfTot(q0)}% overall)` : ''}\n`;
       if (isPctMode) {
         const activeSolversCnt = q4 + q3 + q2 + q1;
         const highPerfCnt = q4 + q3;
-        const overallPassPct = total > 0 ? ((activeSolversCnt / total) * 100).toFixed(1) : '0.0';
-        text += `\n*PASS & SOLVE RATE ANALYTICS*\n` +
-          `- Active Solvers (1+ Solved): *${activeSolversCnt}* (${pctOfAtt(activeSolversCnt)}% of attended | ${overallPassPct}% overall)\n` +
-          `- High Performers (3+/4 Solved): *${highPerfCnt}* (${pctOfAtt(highPerfCnt)}% of attended)\n`;
+        const totalSolvesCount = q4 * 4 + q3 * 3 + q2 * 2 + q1 * 1;
+        const avgPerPart = attended > 0 ? (totalSolvesCount / attended).toFixed(2) : '0.00';
+        text += `\n*PASS & PERFORMANCE ANALYTICS*\n` +
+          `- Active Solvers (1+ Solved): *${activeSolversCnt}* (${pctOfAtt(activeSolversCnt)}% of attended | ${pctOfTot(activeSolversCnt)}% overall)\n` +
+          `- High Performers (3+/4 Solved): *${highPerfCnt}* (${pctOfAtt(highPerfCnt)}% of attended)\n` +
+          `- Total Contest Solves: *${totalSolvesCount}* | Avg per Participant: *${avgPerPart}*\n`;
       }
     }
 

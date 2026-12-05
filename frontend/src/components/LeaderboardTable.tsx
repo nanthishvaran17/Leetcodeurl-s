@@ -796,7 +796,7 @@ const LeaderboardTableComponent: React.FC<LeaderboardTableProps> = ({
             {/* Rows Per Page Selector */}
             {totalSolvers > 10 && (
               <div className="flex flex-wrap items-center justify-center gap-2">
-                <span className="text-[11px] font-bold text-slate-400 whitespace-nowrap">Per Page:</span>
+                <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300 whitespace-nowrap">Per Page:</span>
                 <div className="flex flex-wrap items-center justify-center gap-1.5">
                   {(['10', '20', '50', '100', '200'] as const).map((size) => (
                     <button
@@ -1013,7 +1013,7 @@ const LeaderboardTableComponent: React.FC<LeaderboardTableProps> = ({
                 <div className="flex items-center space-x-2.5 min-w-0">
                   <div className="shrink-0 p-2 rounded-xl bg-amber-500 text-white font-black text-xs">LC</div>
                   <div className="min-w-0">
-                    <span className="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400 block">LeetCode Username</span>
+                    <span className="text-[10px] uppercase font-bold text-slate-600 dark:text-slate-300 block">LeetCode Username</span>
                     <p className="font-mono font-bold text-sm text-brand-600 dark:text-brand-400 break-all">
                       {viewingStudent.username || viewingStudent.canonical_username || 'Not Linked'}
                     </p>
@@ -1035,7 +1035,7 @@ const LeaderboardTableComponent: React.FC<LeaderboardTableProps> = ({
               {/* Problem Stats: Total + Easy + Medium + Hard */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div className="p-4 rounded-2xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-slate-800 text-center flex flex-col justify-center">
-                  <span className="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400">Total Solved</span>
+                  <span className="text-[10px] uppercase font-bold text-slate-600 dark:text-slate-300">Total Solved</span>
                   <span className="text-3xl font-black text-slate-900 dark:text-white mt-1">
                     {viewingStudent.stats?.total_solved ?? (viewingStudent.total_solved ?? 0)}
                   </span>
@@ -1152,7 +1152,7 @@ const LeaderboardTableComponent: React.FC<LeaderboardTableProps> = ({
 
             {/* C. STICKY FOOTER */}
             <div className="shrink-0 px-4 sm:px-6 py-3 sm:py-4 bg-slate-50 dark:bg-navy-950 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
-              <div className="text-[11px] text-slate-400 font-bold hidden sm:block">
+              <div className="text-[11px] text-slate-600 dark:text-slate-300 font-bold hidden sm:block">
                 Nandha Engineering College • LeetCode Tracker
               </div>
               <div className="flex flex-wrap gap-2 sm:gap-3 ml-auto">

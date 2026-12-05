@@ -44,6 +44,7 @@ import { copyToClipboard } from '../utils/clipboard';
 import {
   WHATSAPP_REPORT_PRESETS,
   WhatsAppShareFormat,
+  buildPresetSamplePreview,
   getSavedWhatsAppShareFormat,
   setSavedWhatsAppShareFormat,
 } from '../utils/whatsappReportPresets';
@@ -340,36 +341,36 @@ const parseUserAgentDetails = (ua: string = ''): ParsedUA => {
 
 const DELETION_REASONS = [
   {
-    id: 'Graduated / Course Completed',
-    title: 'Graduated / Course Completed',
-    subtitle: 'Completed academic program or graduated from college',
-    badge: 'Alumni',
+    id: 'Graduated or Role Completed',
+    title: 'Graduated or Role Completed',
+    subtitle: 'Completed academic program or institutional tenure',
+    badge: 'Transition',
     badgeColor: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800',
     icon: GraduationCap,
     iconColor: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'
   },
   {
-    id: 'Privacy / Data concerns',
-    title: 'Privacy / Data concerns',
-    subtitle: 'I want my personal account and data deleted',
-    badge: 'Privacy',
-    badgeColor: 'bg-rose-100 text-rose-800 dark:bg-rose-950/70 dark:text-rose-300 border-rose-200 dark:border-rose-800',
-    icon: ShieldAlert,
-    iconColor: 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20'
-  },
-  {
-    id: 'Switching institution / accounts',
-    title: 'Switching institution / accounts',
-    subtitle: 'Transferring to another university, college, or new account',
-    badge: 'Transfer',
+    id: 'Created a Duplicate Account',
+    title: 'Created a Duplicate Account',
+    subtitle: 'Switching to a newly issued or updated portal account',
+    badge: 'Account',
     badgeColor: 'bg-blue-100 text-blue-800 dark:bg-blue-950/70 dark:text-blue-300 border-blue-200 dark:border-blue-800',
-    icon: Building2,
+    icon: User,
     iconColor: 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20'
   },
   {
-    id: 'Not using the app anymore',
-    title: 'Not using the app anymore',
-    subtitle: 'No longer practicing competitive programming or inactive',
+    id: 'Privacy & Data Deletion',
+    title: 'Privacy & Data Deletion',
+    subtitle: 'Prefer to remove personal details from this workspace',
+    badge: 'Privacy',
+    badgeColor: 'bg-rose-100 text-rose-800 dark:bg-rose-950/70 dark:text-rose-300 border-rose-200 dark:border-rose-800',
+    icon: Lock,
+    iconColor: 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20'
+  },
+  {
+    id: 'No Longer Using Portal',
+    title: 'No Longer Using Portal',
+    subtitle: 'Stopped active contest tracking or mentorship duties',
     badge: 'Inactive',
     badgeColor: 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300 border-amber-200 dark:border-amber-800',
     icon: Clock,
@@ -377,8 +378,8 @@ const DELETION_REASONS = [
   },
   {
     id: 'Other',
-    title: 'Other',
-    subtitle: 'Different personal reason or institutional feedback',
+    title: 'Other Reason',
+    subtitle: 'Share additional feedback or a personal reason',
     badge: 'Feedback',
     badgeColor: 'bg-purple-100 text-purple-800 dark:bg-purple-950/70 dark:text-purple-300 border-purple-200 dark:border-purple-800',
     icon: MessageSquare,
@@ -435,7 +436,7 @@ const DeleteAccountPanel: React.FC<{ notify: any }> = ({ notify }) => {
       <div className="flex items-center justify-between border-b border-rose-100 dark:border-rose-900/40 pb-3 gap-2">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-rose-500/15 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0 border border-rose-500/25">
-            <Trash2 className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
+            <Trash2 className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
           </div>
           <div className="min-w-0">
             <h3 className="text-xs font-black text-rose-700 dark:text-rose-400 uppercase tracking-wider truncate">
@@ -517,7 +518,7 @@ const DeleteAccountPanel: React.FC<{ notify: any }> = ({ notify }) => {
                         <span className="text-xs font-black text-slate-900 dark:text-white truncate">
                           {selectedReasonObj.title}
                         </span>
-                        <span className={`text-[9px] font-black uppercase tracking-wider px-1.5 py-0.2 rounded-md border shrink-0 ${selectedReasonObj.badgeColor}`}>
+                        <span className={`text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-md border shrink-0 ${selectedReasonObj.badgeColor}`}>
                           {selectedReasonObj.badge}
                         </span>
                       </div>
@@ -610,23 +611,27 @@ const DeleteAccountPanel: React.FC<{ notify: any }> = ({ notify }) => {
         className="flex items-end sm:items-center justify-center sm:p-4 z-[100000]"
       >
         <div
+          data-bottom-sheet="true"
           onClick={(e) => e.stopPropagation()}
-          className="w-full sm:max-w-md bg-white dark:bg-navy-900 rounded-t-[28px] sm:rounded-3xl border-t-2 sm:border-2 border-slate-200 dark:border-navy-700 shadow-2xl flex flex-col max-h-[88vh] sm:max-h-[85vh] animate-in slide-in-from-bottom-6 sm:zoom-in-95 duration-200 overflow-hidden"
+          className="w-full max-w-full sm:max-w-md bg-white dark:bg-navy-900 rounded-t-[28px] sm:rounded-3xl border-t sm:border border-slate-200 dark:border-navy-700 shadow-2xl flex flex-col max-h-[90dvh] sm:max-h-[85vh] animate-slide-up-drawer overflow-hidden"
         >
           {/* Mobile Swipe Handle */}
-          <SwipeHandle onClose={() => setIsSheetOpen(false)} />
+          <SwipeHandle
+            onClose={() => setIsSheetOpen(false)}
+            className="sm:hidden pt-2.5 pb-1 shrink-0"
+          />
 
           {/* Sheet Header */}
-          <div className="px-5 pb-3 pt-1 border-b border-slate-100 dark:border-navy-800 flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center border border-rose-500/20">
+          <div className="px-4 sm:px-5 pb-2.5 sm:pb-3 pt-1 sm:pt-4 border-b border-slate-100 dark:border-navy-800 flex items-center justify-between gap-2.5 shrink-0">
+            <div className="flex items-center gap-2.5 min-w-0 flex-1">
+              <div className="w-8 h-8 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center border border-rose-500/20 shrink-0">
                 <ShieldAlert className="w-4 h-4" />
               </div>
-              <div>
-                <h3 className="text-sm font-black text-slate-900 dark:text-white">
+              <div className="min-w-0 flex-1">
+                <h3 className="text-sm font-black text-slate-900 dark:text-white truncate">
                   Reason for Leaving
                 </h3>
-                <p className="text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                <p className="text-[11px] font-bold text-slate-600 dark:text-slate-300 truncate">
                   Select why you are closing your account (optional)
                 </p>
               </div>
@@ -635,14 +640,15 @@ const DeleteAccountPanel: React.FC<{ notify: any }> = ({ notify }) => {
             <button
               type="button"
               onClick={() => setIsSheetOpen(false)}
-              className="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-navy-800 dark:hover:bg-navy-700 text-slate-600 dark:text-slate-300 flex items-center justify-center transition-colors cursor-pointer"
+              aria-label="Close reason selector"
+              className="w-8 h-8 sm:w-7 sm:h-7 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-navy-800 dark:hover:bg-navy-700 text-slate-600 dark:text-slate-300 flex items-center justify-center transition-colors cursor-pointer shrink-0"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
 
           {/* Options List */}
-          <div className="p-4 space-y-2 overflow-y-auto max-h-[55vh] custom-scrollbar">
+          <div className="flex-1 min-h-0 overflow-y-auto px-3.5 py-3 sm:p-4 space-y-1.5 sm:space-y-2 custom-scrollbar">
             {DELETION_REASONS.map((opt) => {
               const isSelected = reason === opt.id;
               const OptIcon = opt.icon;
@@ -654,25 +660,25 @@ const DeleteAccountPanel: React.FC<{ notify: any }> = ({ notify }) => {
                   onClick={() => {
                     setReason(opt.id);
                   }}
-                  className={`w-full p-3.5 rounded-2xl flex items-center justify-between gap-3 text-left transition-all duration-150 cursor-pointer active:scale-[0.98] border-2 ${isSelected
+                  className={`w-full p-2.5 sm:p-3.5 rounded-xl sm:rounded-2xl flex items-center justify-between gap-2.5 sm:gap-3 text-left transition-all duration-150 cursor-pointer active:scale-[0.98] border-2 ${isSelected
                       ? 'bg-rose-50/70 dark:bg-rose-950/40 border-rose-500 text-rose-950 dark:text-rose-100 shadow-sm'
                       : 'bg-slate-50/70 dark:bg-navy-950/50 border-slate-200/80 dark:border-navy-800 text-slate-800 dark:text-slate-200 hover:bg-slate-100/80 dark:hover:bg-navy-800/60'
                     }`}
                 >
-                  <div className="flex items-center gap-3 min-w-0 flex-1">
-                    <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border ${isSelected
+                  <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+                    <div className={`w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center shrink-0 border ${isSelected
                         ? 'bg-rose-500 text-white border-rose-600 shadow-xs'
                         : opt.iconColor
                       }`}>
-                      <OptIcon className="w-4.5 h-4.5" />
+                      <OptIcon className="w-4 h-4" />
                     </div>
 
                     <div className="flex flex-col min-w-0 flex-1">
-                      <div className="flex items-center gap-2">
-                        <span className={`text-xs font-black truncate ${isSelected ? 'text-rose-900 dark:text-rose-100' : 'text-slate-900 dark:text-white'}`}>
+                      <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+                        <span className={`text-[11.5px] sm:text-xs font-black leading-snug ${isSelected ? 'text-rose-900 dark:text-rose-100' : 'text-slate-900 dark:text-white'}`}>
                           {opt.title}
                         </span>
-                        <span className={`text-[9px] font-black uppercase tracking-wider px-1.5 py-0.2 rounded-md border shrink-0 ${opt.badgeColor}`}>
+                        <span className={`text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-md border shrink-0 ${opt.badgeColor}`}>
                           {opt.badge}
                         </span>
                       </div>
@@ -696,7 +702,7 @@ const DeleteAccountPanel: React.FC<{ notify: any }> = ({ notify }) => {
 
             {/* Custom note when 'Other' is chosen */}
             {reason === 'Other' && (
-              <div className="pt-2 animate-in fade-in duration-150">
+              <div className="pt-1.5 animate-in fade-in duration-150">
                 <label className="text-[10px] font-black uppercase tracking-wider text-purple-700 dark:text-purple-400 block mb-1">
                   Tell us more (Optional)
                 </label>
@@ -712,11 +718,11 @@ const DeleteAccountPanel: React.FC<{ notify: any }> = ({ notify }) => {
           </div>
 
           {/* Sheet Footer Action */}
-          <div className="p-4 border-t border-slate-100 dark:border-navy-800 bg-slate-50/50 dark:bg-navy-950/50 flex flex-col gap-2">
+          <div className="px-3.5 pt-2.5 pb-[max(0.875rem,env(safe-area-inset-bottom,14px))] sm:p-4 border-t border-slate-100 dark:border-navy-800 bg-slate-50/50 dark:bg-navy-950/50 flex flex-col gap-1.5 sm:gap-2 shrink-0">
             <button
               type="button"
               onClick={() => setIsSheetOpen(false)}
-              className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-rose-600 to-rose-700 hover:from-rose-500 hover:to-rose-600 text-white text-xs font-black uppercase tracking-wider transition-all shadow-md shadow-rose-600/25 active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2"
+              className="w-full py-2.5 sm:py-3 px-4 rounded-xl bg-gradient-to-r from-rose-600 to-rose-700 hover:from-rose-500 hover:to-rose-600 text-white text-xs font-black uppercase tracking-wider transition-all shadow-md shadow-rose-600/25 active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2"
             >
               <Check className="w-4 h-4 stroke-[2.5]" />
               Confirm Reason
@@ -742,7 +748,7 @@ const DeleteAccountPanel: React.FC<{ notify: any }> = ({ notify }) => {
 export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
   useEscapeKey(onBack, Boolean(onBack));
   const { user, logout } = useAuth();
-  const { theme, setTheme, setSystemTheme, toggleTheme, accentColor, setAccentColor } = useTheme();
+  const { theme, themeMode, setTheme, setSystemTheme, toggleTheme, accentColor, setAccentColor } = useTheme();
   const { notify } = useNotification();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const jsonImportInputRef = useRef<HTMLInputElement>(null);
@@ -781,10 +787,7 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
   const [showHelpModal, setShowHelpModal] = useState<boolean>(false);
   const [showLogoutConfirmModal, setShowLogoutConfirmModal] = useState<boolean>(false);
   const [expandedFaqIndex, setExpandedFaqIndex] = useState<number | null>(0);
-  const [themeMode, setThemeMode] = useState<'light' | 'dark' | 'system'>(() => {
-    if (typeof window !== 'undefined' && !localStorage.getItem('theme_user_set')) return 'system';
-    return theme;
-  });
+  const lastLocalAppearanceEditRef = useRef<number>(0);
 
   const [selectedNotificationTone, setSelectedNotificationTone] = useState<string>(() => {
     try {
@@ -1419,15 +1422,17 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
             setSelectedCardTheme(m.card_theme);
             try { localStorage.setItem('nec_card_theme', m.card_theme); } catch { }
           }
-          if (m.accent_color) {
-            setAccentColor(m.accent_color);
-          }
-          if (m.theme) {
-            setThemeMode(m.theme);
-            if (m.theme === 'system') {
-              setSystemTheme();
-            } else if (m.theme === 'dark' || m.theme === 'light') {
-              setTheme(m.theme);
+          // Only hydrate appearance from server if user hasn't just switched theme/accent locally
+          if (Date.now() - lastLocalAppearanceEditRef.current > 5000) {
+            if (m.accent_color) {
+              setAccentColor(m.accent_color);
+            }
+            if (m.theme) {
+              if (m.theme === 'system') {
+                setSystemTheme();
+              } else if (m.theme === 'dark' || m.theme === 'light') {
+                setTheme(m.theme);
+              }
             }
           }
         }
@@ -3907,7 +3912,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
 
           {/* GROUP 1: ACCOUNT & IDENTITY */}
           <div className="space-y-1.5">
-            <span className="text-[11px] font-black uppercase tracking-wider text-slate-400 dark:text-slate-500 px-2">
+            <span className="text-[11px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300 px-2">
               Account &amp; Identity
             </span>
             <div className="bg-white dark:bg-navy-900 rounded-2xl border border-slate-200/90 dark:border-navy-800 shadow-xs divide-y divide-slate-100 dark:divide-navy-800/80 overflow-hidden">
@@ -3925,7 +3930,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                     <div className="text-sm font-black text-slate-900 dark:text-white group-hover:text-purple-600 dark:group-hover:text-purple-400 transition-colors">
                       Account &amp; Profile
                     </div>
-                    <div className="text-xs font-medium text-slate-500 dark:text-slate-400 leading-snug">
+                    <div className="text-xs font-medium text-slate-600 dark:text-slate-300 leading-snug">
                       Personal details, contact info, photo
                     </div>
                   </div>
@@ -3950,7 +3955,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                         PVC BADGE
                       </span>
                     </div>
-                    <div className="text-xs font-medium text-slate-500 dark:text-slate-400 leading-snug">
+                    <div className="text-xs font-medium text-slate-600 dark:text-slate-300 leading-snug">
                       Official PVC identity badge, QR code &amp; NFC
                     </div>
                   </div>
@@ -3976,7 +3981,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                           FACULTY
                         </span>
                       </div>
-                      <div className="text-xs font-medium text-slate-500 dark:text-slate-400 leading-snug">
+                      <div className="text-xs font-medium text-slate-600 dark:text-slate-300 leading-snug">
                         Assigned students, reviews &amp; progress
                       </div>
                     </div>
@@ -3989,7 +3994,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
 
           {/* GROUP 2: SECURITY & PREFERENCES */}
           <div className="space-y-1.5 pt-1">
-            <span className="text-[11px] font-black uppercase tracking-wider text-slate-400 dark:text-slate-500 px-2">
+            <span className="text-[11px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300 px-2">
               Security &amp; Preferences
             </span>
             <div className="bg-white dark:bg-navy-900 rounded-2xl border border-slate-200/90 dark:border-navy-800 shadow-xs divide-y divide-slate-100 dark:divide-navy-800/80 overflow-hidden">
@@ -4007,7 +4012,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                     <div className="text-sm font-black text-slate-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
                       Security &amp; Login
                     </div>
-                    <div className="text-xs font-medium text-slate-500 dark:text-slate-400 leading-snug">
+                    <div className="text-xs font-medium text-slate-600 dark:text-slate-300 leading-snug">
                       Password, two-step verification, devices
                     </div>
                   </div>
@@ -4029,7 +4034,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                     <div className="text-sm font-black text-slate-900 dark:text-white group-hover:text-pink-600 dark:group-hover:text-pink-400 transition-colors">
                       Privacy &amp; Permissions
                     </div>
-                    <div className="text-xs font-medium text-slate-500 dark:text-slate-400 leading-snug">
+                    <div className="text-xs font-medium text-slate-600 dark:text-slate-300 leading-snug">
                       Visibility, data access, blocked users
                     </div>
                   </div>
@@ -4051,7 +4056,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                     <div className="text-sm font-black text-slate-900 dark:text-white group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors">
                       Notifications
                     </div>
-                    <div className="text-xs font-medium text-slate-500 dark:text-slate-400 leading-snug">
+                    <div className="text-xs font-medium text-slate-600 dark:text-slate-300 leading-snug">
                       Push, email and WhatsApp alerts
                     </div>
                   </div>
@@ -4073,7 +4078,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                     <div className="text-sm font-black text-slate-900 dark:text-white group-hover:text-sky-600 dark:group-hover:text-sky-400 transition-colors">
                       App Preferences
                     </div>
-                    <div className="text-xs font-medium text-slate-500 dark:text-slate-400 leading-snug">
+                    <div className="text-xs font-medium text-slate-600 dark:text-slate-300 leading-snug">
                       Language, theme, display density
                     </div>
                   </div>
@@ -4085,7 +4090,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
 
           {/* GROUP 3: SUPPORT & SESSION */}
           <div className="space-y-1.5 pt-1">
-            <span className="text-[11px] font-black uppercase tracking-wider text-slate-400 dark:text-slate-500 px-2">
+            <span className="text-[11px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300 px-2">
               Support &amp; Session
             </span>
             <div className="bg-white dark:bg-navy-900 rounded-2xl border border-slate-200/90 dark:border-navy-800 shadow-xs divide-y divide-slate-100 dark:divide-navy-800/80 overflow-hidden">
@@ -4103,7 +4108,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                     <div className="text-sm font-black text-slate-900 dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors">
                       Help &amp; Support
                     </div>
-                    <div className="text-xs font-medium text-slate-500 dark:text-slate-400 leading-snug">
+                    <div className="text-xs font-medium text-slate-600 dark:text-slate-300 leading-snug">
                       FAQs, contact support, send feedback
                     </div>
                   </div>
@@ -4125,7 +4130,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                     <div className="text-sm font-black text-rose-600 dark:text-rose-400">
                       Log out
                     </div>
-                    <div className="text-xs font-medium text-slate-500 dark:text-slate-400 leading-snug">
+                    <div className="text-xs font-medium text-slate-600 dark:text-slate-300 leading-snug">
                       Sign out from your account
                     </div>
                   </div>
@@ -6880,7 +6885,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                     <div className="bg-white dark:bg-navy-900 rounded-2xl p-4 sm:p-6 border border-slate-200/90 dark:border-navy-800 shadow-xs space-y-4">
                       <div className="flex items-center justify-between gap-3 flex-wrap border-b border-slate-100 dark:border-navy-800/80 pb-3">
                         <div className="flex items-center gap-3 min-w-0">
-                          <div className="w-10 h-10 rounded-2xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/70 dark:text-indigo-400 flex items-center justify-center shrink-0 border border-indigo-200/60 dark:border-indigo-800/60 shadow-2xs">
+                          <div className="w-10 h-10 rounded-2xl bg-brand-50 text-brand-600 dark:bg-brand-950/70 dark:text-brand-400 flex items-center justify-center shrink-0 border border-brand-200/60 dark:border-brand-800/60 shadow-2xs">
                             <Palette className="w-5 h-5" />
                           </div>
                           <div className="min-w-0">
@@ -6902,13 +6907,13 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                         <button
                           type="button"
                           onClick={() => {
+                            lastLocalAppearanceEditRef.current = Date.now();
                             setTheme('light');
-                            setThemeMode('light');
                             triggerHaptic('selection');
-                            try { api.put('/auth/profile', { theme: 'light' }).catch(() => { }); } catch { }
+                            try { api.put('/auth/profile', { theme: 'light', profile_metadata: { theme: 'light' } }).catch(() => { }); } catch { }
                           }}
-                          className={`py-2.5 px-2 rounded-xl text-xs font-semibold transition-all cursor-pointer flex items-center justify-center gap-1.5 active:scale-95 select-none ${themeMode === 'light'
-                              ? 'bg-white text-slate-900 shadow-sm border border-slate-200/80'
+                          className={`py-2.5 px-2 rounded-xl text-xs font-semibold cursor-pointer flex items-center justify-center gap-1.5 active:scale-95 select-none ${themeMode === 'light'
+                              ? 'bg-white text-slate-900 shadow-sm border border-brand-300/80 ring-1 ring-brand-500/20'
                               : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
                             }`}
                         >
@@ -6919,34 +6924,34 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                         <button
                           type="button"
                           onClick={() => {
+                            lastLocalAppearanceEditRef.current = Date.now();
                             setTheme('dark');
-                            setThemeMode('dark');
                             triggerHaptic('selection');
-                            try { api.put('/auth/profile', { theme: 'dark' }).catch(() => { }); } catch { }
+                            try { api.put('/auth/profile', { theme: 'dark', profile_metadata: { theme: 'dark' } }).catch(() => { }); } catch { }
                           }}
-                          className={`py-2.5 px-2 rounded-xl text-xs font-semibold transition-all cursor-pointer flex items-center justify-center gap-1.5 active:scale-95 select-none ${themeMode === 'dark'
-                              ? 'bg-navy-900 text-white shadow-sm border border-navy-700'
+                          className={`py-2.5 px-2 rounded-xl text-xs font-semibold cursor-pointer flex items-center justify-center gap-1.5 active:scale-95 select-none ${themeMode === 'dark'
+                              ? 'bg-navy-900 text-white shadow-sm border border-brand-500/50 ring-1 ring-brand-500/25'
                               : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
                             }`}
                         >
-                          <Moon className={`w-4 h-4 ${themeMode === 'dark' ? 'text-indigo-400 stroke-[2.5]' : ''}`} />
+                          <Moon className={`w-4 h-4 ${themeMode === 'dark' ? 'text-brand-400 stroke-[2.5]' : ''}`} />
                           <span>Dark</span>
                         </button>
 
                         <button
                           type="button"
                           onClick={() => {
+                            lastLocalAppearanceEditRef.current = Date.now();
                             setSystemTheme();
-                            setThemeMode('system');
                             triggerHaptic('selection');
-                            try { api.put('/auth/profile', { theme: 'system' }).catch(() => { }); } catch { }
+                            try { api.put('/auth/profile', { theme: 'system', profile_metadata: { theme: 'system' } }).catch(() => { }); } catch { }
                           }}
-                          className={`py-2.5 px-2 rounded-xl text-xs font-semibold transition-all cursor-pointer flex items-center justify-center gap-1.5 active:scale-95 select-none ${themeMode === 'system'
-                              ? 'bg-white dark:bg-navy-900 text-slate-900 dark:text-white shadow-sm border border-slate-200/80 dark:border-navy-700'
+                          className={`py-2.5 px-2 rounded-xl text-xs font-semibold cursor-pointer flex items-center justify-center gap-1.5 active:scale-95 select-none ${themeMode === 'system'
+                              ? 'bg-white dark:bg-navy-900 text-slate-900 dark:text-white shadow-sm border border-brand-300/80 dark:border-brand-500/50 ring-1 ring-brand-500/20'
                               : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
                             }`}
                         >
-                          <Monitor className={`w-4 h-4 ${themeMode === 'system' ? 'text-blue-500 stroke-[2.5]' : ''}`} />
+                          <Monitor className={`w-4 h-4 ${themeMode === 'system' ? 'text-brand-500 stroke-[2.5]' : ''}`} />
                           <span>System</span>
                         </button>
                       </div>
@@ -6961,9 +6966,9 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                             <button
                               type="button"
                               onClick={() => {
+                                lastLocalAppearanceEditRef.current = Date.now();
                                 setAccentColor('indigo');
                                 triggerHaptic('selection');
-                                notify.success('Reset to Default', 'Indigo palette restored.', { category: 'ADMIN', duration: 2000 });
                                 try {
                                   api.put('/auth/profile', { accent_color: 'indigo', profile_metadata: { accent_color: 'indigo' } }).catch(() => { });
                                 } catch { }
@@ -6989,14 +6994,14 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                                 key={acc.id}
                                 type="button"
                                 onClick={() => {
+                                  lastLocalAppearanceEditRef.current = Date.now();
                                   setAccentColor(acc.id);
                                   triggerHaptic('selection');
-                                  notify.success(`Accent color set to ${acc.label}`, 'Applied instantly across the app.', { category: 'ADMIN', duration: 2500 });
                                   try {
                                     api.put('/auth/profile', { accent_color: acc.id, profile_metadata: { accent_color: acc.id } }).catch(() => { });
                                   } catch { }
                                 }}
-                                className={`p-2.5 rounded-2xl border text-left transition-all cursor-pointer active:scale-95 ${isSelected
+                                className={`p-2.5 rounded-2xl border text-left cursor-pointer active:scale-95 ${isSelected
                                     ? 'border-brand-500 bg-brand-50/50 dark:bg-brand-950/40 ring-2 ring-brand-500/25 shadow-sm'
                                     : 'border-slate-200 dark:border-navy-800 bg-slate-50/50 dark:bg-navy-950/50 hover:border-slate-300 dark:hover:border-navy-700'
                                   }`}
@@ -7082,17 +7087,35 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                       </div>
 
                       {/* Live Sample Preview of Selected Format */}
-                      <div className="rounded-xl border border-slate-200 dark:border-navy-800 bg-slate-50 dark:bg-navy-950 p-3 space-y-1.5">
-                        <div className="flex items-center justify-between">
+                      <div className="rounded-xl border border-slate-200 dark:border-navy-800 bg-slate-50 dark:bg-navy-950 p-3.5 space-y-2">
+                        <div className="flex items-center justify-between gap-2 flex-wrap border-b border-slate-200/80 dark:border-navy-800/80 pb-2">
                           <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
                             Selected Format Preview
                           </span>
-                          <span className="text-[10px] font-mono font-bold text-emerald-600 dark:text-emerald-400">
-                            AUTO-APPLIED TO ALL REPORTS
-                          </span>
+                          <div className="flex items-center gap-2">
+                            <span className="text-[10px] font-mono font-bold text-emerald-600 dark:text-emerald-400">
+                              AUTO-APPLIED TO ALL REPORTS
+                            </span>
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                const activePreset = WHATSAPP_REPORT_PRESETS.find(p => p.id === whatsappReportPreset) || WHATSAPP_REPORT_PRESETS[0];
+                                await copyToClipboard(buildPresetSamplePreview(activePreset, user));
+                                triggerHaptic('selection');
+                                notify.success('Sample Copied', `${activePreset.title} sample copied to clipboard.`, { category: 'SHARE', duration: 1800 });
+                              }}
+                              className="px-2 py-1 rounded-lg bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-700 hover:border-emerald-400 text-[10px] font-bold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 cursor-pointer active:scale-95 transition-all"
+                            >
+                              <Copy className="w-3 h-3" />
+                              <span>Copy Sample</span>
+                            </button>
+                          </div>
                         </div>
-                        <pre className="text-[11px] font-mono text-slate-800 dark:text-slate-200 whitespace-pre-wrap break-words leading-relaxed">
-                          {(WHATSAPP_REPORT_PRESETS.find(p => p.id === whatsappReportPreset) || WHATSAPP_REPORT_PRESETS[0]).samplePreview}
+                        <pre className="text-[11px] font-mono text-slate-800 dark:text-slate-200 whitespace-pre-wrap break-words leading-relaxed max-h-72 overflow-y-auto pr-1">
+                          {buildPresetSamplePreview(
+                            WHATSAPP_REPORT_PRESETS.find(p => p.id === whatsappReportPreset) || WHATSAPP_REPORT_PRESETS[0],
+                            user
+                          )}
                         </pre>
                       </div>
                     </div>
@@ -8558,10 +8581,10 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
               <div className="flex items-center justify-between p-4 bg-slate-50 dark:bg-navy-950 rounded-2xl border-2 border-slate-100 dark:border-navy-800">
                 <div>
                   <div className="text-sm font-black text-slate-900 dark:text-white">{selectedMentee.name}</div>
-                  <div className="text-[10px] font-bold text-slate-500 font-mono mt-0.5">{selectedMentee.regNo}</div>
+                  <div className="text-[10px] font-bold text-slate-600 dark:text-slate-300 font-mono mt-0.5">{selectedMentee.regNo}</div>
                 </div>
                 <div className="text-right">
-                  <div className="text-[10px] font-black uppercase text-slate-400">Attendance</div>
+                  <div className="text-[10px] font-black uppercase text-slate-600 dark:text-slate-300">Attendance</div>
                   <div className={`text-lg font-black ${parseInt(selectedMentee.att) >= 75 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>{selectedMentee.att}</div>
                 </div>
               </div>
@@ -8643,12 +8666,12 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                 <div className="grid grid-cols-2 gap-3">
                   <div className="flex flex-col items-center justify-center p-3 rounded-2xl bg-slate-50 dark:bg-navy-900 border border-slate-100 dark:border-navy-800">
                     <Building2 className="w-5 h-5 text-emerald-500 mb-1.5" />
-                    <span className="text-[10px] uppercase font-black text-slate-400">Department</span>
+                    <span className="text-[10px] uppercase font-black text-slate-600 dark:text-slate-300">Department</span>
                     <span className="text-xs font-bold text-slate-800 dark:text-slate-200 break-words w-full text-center">{departmentName || 'Not Assigned'}</span>
                   </div>
                   <div className="flex flex-col items-center justify-center p-3 rounded-2xl bg-slate-50 dark:bg-navy-900 border border-slate-100 dark:border-navy-800">
                     <Lock className="w-5 h-5 text-brand-500 mb-1.5" />
-                    <span className="text-[10px] uppercase font-black text-slate-400">Security</span>
+                    <span className="text-[10px] uppercase font-black text-slate-600 dark:text-slate-300">Security</span>
                     <span className="text-xs font-bold text-slate-800 dark:text-slate-200">Verified Profile</span>
                   </div>
                 </div>

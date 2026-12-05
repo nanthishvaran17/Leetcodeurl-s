@@ -917,7 +917,7 @@ export const AuditLogPage: React.FC = () => {
                       <td className="py-3.5 px-4">
                         <div className="flex flex-col">
                           <span className="font-extrabold text-slate-900 dark:text-white text-xs">{log.admin_name}</span>
-                          <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 font-mono">{log.admin_email}</span>
+                          <span className="text-[10px] font-semibold text-slate-700 dark:text-slate-300 font-mono">{log.admin_email}</span>
                         </div>
                       </td>
 
@@ -1053,10 +1053,10 @@ export const AuditLogPage: React.FC = () => {
                         </div>
                         <div className="min-w-0">
                           <span className="font-black text-slate-900 dark:text-white break-words block">{log.admin_name}</span>
-                          <span className="text-[10px] font-mono text-slate-400 break-all block">{log.admin_email}</span>
+                          <span className="text-[10px] font-mono text-slate-700 dark:text-slate-300 break-all block">{log.admin_email}</span>
                         </div>
                       </div>
-                      <span className="font-mono font-bold text-slate-500 dark:text-slate-400 text-[10px] bg-slate-100 dark:bg-navy-800 px-2 py-1 rounded-lg shrink-0 border border-slate-200/60 dark:border-navy-700">
+                      <span className="font-mono font-bold text-slate-700 dark:text-slate-300 text-[10px] bg-slate-100 dark:bg-navy-800 px-2 py-1 rounded-lg shrink-0 border border-slate-200/60 dark:border-navy-700">
                         {formatAuditDate(log.created_at)}
                       </span>
                     </div>
@@ -1141,12 +1141,12 @@ export const AuditLogPage: React.FC = () => {
                 <div>
                   <span className="font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider text-[10px]">Administrator</span>
                   <div className="font-black text-slate-900 dark:text-white text-sm mt-1">{selectedLog.admin_name}</div>
-                  <div className="text-slate-500 dark:text-slate-400 text-[11px] font-semibold font-mono mt-0.5">{selectedLog.admin_email}</div>
+                  <div className="text-slate-700 dark:text-slate-300 text-[11px] font-semibold font-mono mt-0.5">{selectedLog.admin_email}</div>
                 </div>
                 <div>
                   <span className="font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider text-[10px]">IP Address</span>
                   <div className="font-black text-slate-900 dark:text-white text-sm mt-1 font-mono">{selectedLog.ip_address || '127.0.0.1'}</div>
-                  <div className="text-slate-500 dark:text-slate-400 text-[11px] font-semibold mt-0.5">{formatAuditDate(selectedLog.created_at)}</div>
+                  <div className="text-slate-700 dark:text-slate-300 text-[11px] font-semibold mt-0.5">{formatAuditDate(selectedLog.created_at)}</div>
                 </div>
               </div>
 

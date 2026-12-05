@@ -302,19 +302,19 @@ export const DepartmentDetailDrawer: React.FC<DepartmentDetailDrawerProps> = ({ 
             {/* KPI Grid */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
               <div className="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-navy-800 border border-slate-200 dark:border-navy-700 shadow-sm">
-                <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                <div className="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
                   <Users size={13} /> Total Roster
                 </div>
                 <div className="text-xl sm:text-2xl font-display font-bold text-slate-900 dark:text-white">
                   {resolvedStudentCount}
                 </div>
-                <div className="text-[11px] text-slate-500 mt-0.5 font-mono">
+                <div className="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5 font-mono">
                   {resolvedActiveCount} active
                 </div>
               </div>
 
               <div className="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-navy-800 border border-slate-200 dark:border-navy-700 shadow-sm">
-                <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                <div className="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
                   <Activity size={13} /> Engagement
                 </div>
                 <div className="text-xl sm:text-2xl font-display font-bold text-slate-900 dark:text-white">
@@ -326,7 +326,7 @@ export const DepartmentDetailDrawer: React.FC<DepartmentDetailDrawerProps> = ({ 
               </div>
 
               <div className="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-navy-800 border border-slate-200 dark:border-navy-700 shadow-sm">
-                <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                <div className="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
                   <Code size={13} /> Avg Solved
                 </div>
                 <div className="text-xl sm:text-2xl font-display font-bold text-slate-900 dark:text-white flex items-center gap-2">
@@ -341,7 +341,7 @@ export const DepartmentDetailDrawer: React.FC<DepartmentDetailDrawerProps> = ({ 
               </div>
 
               <div className="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-navy-800 border border-slate-200 dark:border-navy-700 shadow-sm">
-                <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                <div className="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
                   <CheckCircle size={13} /> Active Rate
                 </div>
                 <div className="text-xl sm:text-2xl font-display font-bold text-slate-900 dark:text-white">
@@ -365,15 +365,15 @@ export const DepartmentDetailDrawer: React.FC<DepartmentDetailDrawerProps> = ({ 
                       <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md bg-blue-100 text-blue-700 dark:bg-blue-900/60 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
                         Head of Department
                       </span>
-                      <span className="text-xs font-mono text-slate-500 dark:text-slate-400">
+                      <span className="text-xs font-mono text-slate-700 dark:text-slate-300">
                         {department.department_code}
                       </span>
                     </div>
                     <h3 className="text-base font-black text-slate-900 dark:text-white mt-0.5">
                       {resolveDepartmentHODName(department.department_code, details.hod.name, department.department_name)}
                     </h3>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1 mt-0.5">
-                      <Mail size={12} /> {resolveDepartmentHODEmail(department.department_code, details?.hod?.email, department.department_name)}
+                    <p className="text-xs font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-1 mt-0.5 break-all">
+                      <Mail size={12} className="text-indigo-600 dark:text-indigo-400 shrink-0" /> {resolveDepartmentHODEmail(department.department_code, details?.hod?.email, department.department_name)}
                     </p>
                   </div>
                 </div>
@@ -855,7 +855,7 @@ const StaffMentorCard: React.FC<StaffMentorCardProps> = ({
                   {roleBadge.label}
                 </span>
               </div>
-              <p className="text-xs text-slate-500 font-mono break-all mt-0.5">
+              <p className="text-xs font-medium text-slate-700 dark:text-slate-300 font-mono break-all mt-0.5">
                 {staff.email || `@${staff.username}`}
               </p>
 
@@ -1182,24 +1182,24 @@ const StaffMentorCard: React.FC<StaffMentorCardProps> = ({
 
                           <div className="grid grid-cols-3 gap-1.5 text-center pt-1 border-t border-slate-100 dark:border-navy-800/80">
                             <div className="p-1.5 rounded-lg bg-slate-50 dark:bg-navy-950/60">
-                              <div className="text-[8.5px] font-bold uppercase text-slate-400">Solved</div>
+                              <div className="text-[8.5px] font-bold uppercase text-slate-600 dark:text-slate-300">Solved</div>
                               <div className={`text-xs font-black font-mono ${isZero ? 'text-rose-600 dark:text-rose-400' : 'text-brand-600 dark:text-brand-400'}`}>
                                 {st.total_solved}
                               </div>
-                              <div className="text-[8.5px] font-mono text-slate-400">
+                              <div className="text-[8.5px] font-mono text-slate-600 dark:text-slate-300">
                                 {st.easy_solved ?? 0}E/{st.medium_solved ?? 0}M/{st.hard_solved ?? 0}H
                               </div>
                             </div>
 
                             <div className="p-1.5 rounded-lg bg-slate-50 dark:bg-navy-950/60">
-                              <div className="text-[8.5px] font-bold uppercase text-slate-400">Contest</div>
+                              <div className="text-[8.5px] font-bold uppercase text-slate-600 dark:text-slate-300">Contest</div>
                               <div className="mt-0.5">
                                 {st.contest_attended ? (
                                   <span className="inline-block px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950/80 dark:text-emerald-300 text-[9.5px] font-black font-mono">
                                     {typeof st.contest_solved === 'number' ? `${st.contest_solved}/4` : 'Attended'}
                                   </span>
                                 ) : (
-                                  <span className="inline-block px-1.5 py-0.5 rounded-full bg-slate-200/70 dark:bg-navy-800 text-slate-500 dark:text-slate-400 text-[9px] font-bold">
+                                  <span className="inline-block px-1.5 py-0.5 rounded-full bg-slate-200/70 dark:bg-navy-800 text-slate-700 dark:text-slate-300 text-[9px] font-bold">
                                     Absent
                                   </span>
                                 )}
@@ -1207,7 +1207,7 @@ const StaffMentorCard: React.FC<StaffMentorCardProps> = ({
                             </div>
 
                             <div className="p-1.5 rounded-lg bg-slate-50 dark:bg-navy-950/60">
-                              <div className="text-[8.5px] font-bold uppercase text-slate-400">Rating</div>
+                              <div className="text-[8.5px] font-bold uppercase text-slate-600 dark:text-slate-300">Rating</div>
                               <div className="text-xs font-bold font-mono text-slate-700 dark:text-slate-300 mt-0.5">
                                 {st.contest_rating && st.contest_rating > 0 ? st.contest_rating : '—'}
                               </div>

@@ -302,8 +302,8 @@ export const FastStudentRow = memo(({
             </div>
 
             {/* Row 2: Reg No • College • Dept & Year Badge */}
-            <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 font-mono min-w-0 overflow-hidden">
-              <span className="font-bold text-slate-700 dark:text-slate-300 shrink-0">{student.reg_no}</span>
+            <div className="flex items-center gap-1.5 text-xs text-slate-700 dark:text-slate-300 font-mono min-w-0 overflow-hidden">
+              <span className="font-bold text-slate-800 dark:text-slate-200 shrink-0">{student.reg_no}</span>
               <span className="shrink-0 text-slate-300 dark:text-slate-600">•</span>
               <span className={`px-1.5 py-0.5 rounded-md font-bold text-[9.5px] shrink-0 border ${
                 ((student.college || 'NEC').toUpperCase() === 'NCT')
@@ -325,7 +325,7 @@ export const FastStudentRow = memo(({
                     @{student.username}
                   </span>
                 ) : (
-                  <span className="text-[10.5px] text-slate-400 dark:text-slate-500 italic">
+                  <span className="text-[10.5px] text-slate-600 dark:text-slate-400 italic font-medium">
                     Not Linked
                   </span>
                 )}
@@ -363,11 +363,11 @@ export const FastStudentRow = memo(({
             <div className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-white dark:bg-[#070e1c] border border-slate-200/80 dark:border-white/10 text-xs">
               <div className="flex items-center gap-2">
                 <Award size={15} className="text-amber-500 shrink-0" />
-                <span className="text-slate-500 dark:text-slate-400 font-bold">Contest Rating:</span>
+                <span className="text-slate-700 dark:text-slate-300 font-bold">Contest Rating:</span>
                 <span className="font-black text-amber-600 dark:text-amber-400">{getContestRatingDisplay(student)}</span>
               </div>
               <div className="flex items-center gap-1.5 font-bold text-slate-700 dark:text-slate-300">
-                <span className="text-slate-500 dark:text-slate-400">Rank:</span>
+                <span className="text-slate-700 dark:text-slate-300">Rank:</span>
                 <span className="text-indigo-600 dark:text-indigo-400 font-mono font-black">{getContestRankDisplay(student)}</span>
               </div>
             </div>
@@ -492,7 +492,7 @@ export const FastStudentRow = memo(({
             <a href={`https://leetcode.com/u/${student.username}`} target="_blank" rel="noopener noreferrer" className="font-mono text-xs font-bold text-brand-600 dark:text-brand-400 hover:underline inline-flex items-center leading-normal break-all" onClick={(e) => e.stopPropagation()}>
               @{student.username}
             </a>
-          ) : <span className="text-slate-500 dark:text-slate-400 text-[11px] font-medium inline-flex items-center leading-normal whitespace-nowrap">Not Linked</span>}
+          ) : <span className="text-slate-600 dark:text-slate-400 text-[11px] font-medium inline-flex items-center leading-normal whitespace-nowrap">Not Linked</span>}
           {(() => {
             const secUser = student.secondary_leetcode_id || student.secondary_accounts?.[0]?.username || student.leetcode_accounts?.[0]?.username;
             if (!secUser) return null;
