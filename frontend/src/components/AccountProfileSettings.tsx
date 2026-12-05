@@ -6773,7 +6773,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                               Nandha LeetCode Tracker
                             </h3>
                             <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                              v4.6.7 • Live
+                              v4.6.8 • Live
                             </span>
                           </div>
                           <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">

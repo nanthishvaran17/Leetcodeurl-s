@@ -338,8 +338,7 @@ query userCalendar($username: String!) {
 }
 """
 
-# Kept for backward compatibility if imported elsewhere
-USER_CONTEST_QUERY = USER_PROFILE_QUERY
+# Note: USER_CONTEST_QUERY is defined above with userContestRanking + userContestRankingHistory
 
 
 def fetch_leetcode_profile_sync(
@@ -1758,7 +1757,7 @@ async def fetch_contest_data_batched(
     
     result = await _gql_post(
         client, query_body, {},
-        "userContestRankingInfoBatched", f"Batch[{len(usernames)}]", retries, backoff_base
+        "userContestRankingBatched", f"Batch[{len(usernames)}]", retries, backoff_base
     )
     
     if result["status"] != "ok":
