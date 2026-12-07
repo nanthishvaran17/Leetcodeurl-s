@@ -1,17 +1,24 @@
 # Android Release Archive
 
-Latest Release: **v4.6.6 (VersionCode 106)**  
-**Authoritative Live Sync:** December 4, 2026 (Fully Synchronized & Play Store Ready)  
+Latest Release: **v4.7.0 (VersionCode 110)**  
+**Authoritative Live Sync:** December 7, 2026 (Fully Synchronized & Play Store Ready)  
 
 ### Production Build Outputs:
 - **Play Store Bundle (AAB):** `Nandha-LeetCode-PlayStore-Release.aab`
 - **Signed Release APK:** `Nandha-LeetCode-Intelligence-release.apk`
 - **Direct Repository APKs:**
-  - [Nandha_LeetCode_Intelligence_v4.6.6_latest.apk](./Nandha_LeetCode_Intelligence_v4.6.6_latest.apk)
+  - [Nandha_LeetCode_Intelligence_v4.7.0_latest.apk](./Nandha_LeetCode_Intelligence_v4.7.0_latest.apk)
   - [Nandha-LeetCode-Tracker-Latest.apk](./Nandha-LeetCode-Tracker-Latest.apk)
   - [nandha-leetcode.apk](./nandha-leetcode.apk)
 
-### Changelog v4.6.6 (Latest Production — Build 106 Milestone)
+### Changelog v4.7.0 (Latest Production — Build 110 Milestone)
+- **🔍 Official Code Replay & Authentic Forensic Verification**: Replaced synthesized submission fallbacks with direct paginated leaderboard Code Replay routing (`?pagination=<page>&region=global_v2`) and 1-click `@username` copy.
+- **🎛️ Student Data Issues Smart Search & Select All**: Added normalized/multi-token search with 4-tier scoped fallback, cross-filter indicator banner, and **Select All / Deselect All** action bar.
+- **✨ Telegram-Style Circular Reveal Theme Switch**: Smooth GPU `startViewTransition` radial animation originating from the tap point for Light/Dark/System/Accent switches.
+- **🌐 Unified Portal URLs**: All emails, bot digests, and WhatsApp share summaries standardized to `https://nandha-leetcode.duckdns.org/`.
+- **📱 Production APK v4.7.0 (Build 110)**: Compiled via Gradle release build (`assembleRelease`) and signed with `nandha-release-key.jks`.
+
+### Changelog v4.6.6 (Build 106 Milestone)
 - **👥 Mobile Staff Directory & Full 9-Role Coverage (`StaffManagement.tsx`)**:
   - Dual-mode mobile Directory List & Cards view with full non-truncated ID/email/phone display, 1-tap Quick-Action Bottom Sheet, custom Department & Sort pill controls, interactive `Mentees` KPI filter, and filter pills for all 9 roles (`Faculty`, `HOD`, `Staff`, `STC`, `PLC`, `Principal`, `Management`, `Admins`, `Super Admin`).
 - **♻️ Admin-Only Unified Recycle Bin (`RecycleBinSection.tsx`)**:

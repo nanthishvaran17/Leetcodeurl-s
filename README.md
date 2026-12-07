@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="https://nandha-leetcode.duckdns.org"><img alt="Live Platform" src="docs/assets/badges/live_platform.svg"></a>
-  <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/releases/latest"><img alt="Version 4.6.7" src="https://img.shields.io/badge/Release-v4.6.7-blue.svg?style=flat-square"></a>
+  <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/releases/latest"><img alt="Version 4.7.0" src="https://img.shields.io/badge/Release-v4.7.0-blue.svg?style=flat-square"></a>
   <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/tree/main/releases/android"><img alt="Download Android APK" src="docs/assets/badges/android_apk.svg"></a>
   <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/CODE_OF_CONDUCT.md"><img alt="Code of Conduct" src="https://img.shields.io/badge/Code%20of%20Conduct-v2.1-4baaaa.svg?style=flat-square"></a>
   <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/CONTRIBUTING.md"><img alt="Contributing" src="https://img.shields.io/badge/PRs-Welcome-brightgreen.svg?style=flat-square"></a>
@@ -35,11 +35,11 @@
 </div>
 
 > [!IMPORTANT]
-> ### 📢 What's New in Version 4.6.7 (Platform Release — December 2026)
-> - **✉️ Lifetime-Free Multi-Provider Email Engine (`email_service.py`, `deploy/google_apps_script_email_relay.gs`)**: Engineered a zero-expiration **Google Apps Script Gmail Relay (HTTPS Port 443)** with automatic multi-account pool rotation (`APPS_SCRIPT_EMAIL_URL` + `_2.._6` / `APPS_SCRIPT_EMAIL_URLS`), quota-cooldown caching, and automatic failover to **Gmail SMTP (500+/day per account)**, **Brevo (multi-key rotation)**, and **Resend**. Works seamlessly on AWS EC2, Docker, and SMTP-restricted cloud hosts with zero credit card or 90-day API key expiry.
-> - **📊 Clean `Student_Import_Sample.xlsx` Formatting (`students.py`)**: Fixed Excel `"Number Stored as Text"` warning triangles by writing `MOBILE NUMBER` as real integers (`number_format = "0"`), applied crisp full-grid thin borders across all 12 header & data cells, widened column dimensions to prevent AutoFilter dropdown clipping (`ACCOMMODATION`, `12TH CUT-OFF`, `MOBILE NUMBER`), extended AutoFilter across `A1:L7` (including `SECONDARY LEETCODE LINK`), and standardized center/left alignment.
-> - **🎛️ Streamlined Mobile Filter & Sort Bar (`MobileFilterQuickBar.tsx`, `DepartmentDashboard.tsx`, `LandingPage.tsx`)**: Replaced redundant bulky mobile buttons with a single compact, zero-overflow pill bar (`Filters` badge, `Sort` chip, and concise `College` / `Dept` / `Year` / `Solved` chips), single-row top header controls, and a mobile active-scope summary aligned cleanly beside the student count pill.
-> - **🛡️ Verified End-to-End & AWS Production Ready**: Updated `docker-compose.prod.yml` & `deploy/docker-compose.prod.yml` environment pass-throughs, plus automated pytest suites for the Apps Script relay pool and sample Excel round-trip import.
+> ### 📢 What's New in Version 4.7.0 (Platform Release — December 2026)
+> - **🔍 Official Code Replay & Contest Forensics (`ContestForensicModal.tsx`, `weekly_contests.py`, `auto_code_sync_service.py`)**: Removed synthesized fallback code and synthetic submission IDs, routing unavailable submission sources directly to the student's paginated official LeetCode Contest Leaderboard & Code Replay (`?pagination=<page>&region=global_v2`) with 1-click `@username` copy.
+> - **🎛️ Data Issues Smart Search, Cross-Filter Fallback & Select All (`StudentDataIssuesPage.tsx`, `data_issues.py`)**: Added punctuation/space-normalized search, 4-tier scoped fallback (`fallback_used`/`fallback_scope`), unified **Select All / Deselect All** action bar, and mobile zero-overflow fixes.
+> - **🌐 Unified `nandha-leetcode.duckdns.org` Portal Links & Clean Report Summaries (`email_service.py`, `BulkWhatsAppModal.tsx`, `StudentWhatsAppModal.tsx`, `ReportPreview.tsx`)**: Replaced legacy domains across emails, bot digests, WhatsApp templates, and redirects with `https://nandha-leetcode.duckdns.org/`, plus clean summary presets and `Open Live Portal` CTAs.
+> - **✨ Telegram-Style Radial Theme Switch & Signed APK v4.7.0 (VersionCode 110)**: Added GPU `startViewTransition` circular reveal animations (`ThemeContext.tsx`) for Light/Dark/System/Accent switches and compiled the signed Capacitor 7 Android Release APK.
 
 <details>
 <summary><b>Previous Highlight: Version 4.6.6 (Build 106 — Mobile Staff Directory, Recycle Bin & Signed Android APK)</b></summary>
@@ -246,7 +246,7 @@ flowchart TD
 
     subgraph Presentation ["Presentation & Client Delivery"]
         WEB["React 18 / Tailwind Web PWA"]
-        APK["Capacitor 7 Native Android App (v4.6.6)"]
+        APK["Capacitor 7 Native Android App (v4.7.0)"]
         KIOSK["4K Smart TV Kiosk Mode"]
         EXCEL["15-Sheet OpenPyXL Institutional Workbook"]
         WA["Meta WhatsApp Notification Dispatch"]
@@ -387,7 +387,7 @@ npm run build
 # Build signed Android Release APK (Capacitor 7)
 npm run build:apk
 ```
-The compiled signed APK is automatically placed in [releases/android/Nandha_LeetCode_Intelligence_v4.6.6_latest.apk](releases/android/Nandha_LeetCode_Intelligence_v4.6.6_latest.apk).
+The compiled signed APK is automatically placed in [releases/android/Nandha_LeetCode_Intelligence_v4.7.0_latest.apk](releases/android/Nandha_LeetCode_Intelligence_v4.7.0_latest.apk).
 
 ---
 
@@ -466,7 +466,7 @@ Leetcodeurl-s/
 | **Contributing** | Multi-Platform Development Guide & PR Rules | [CONTRIBUTING.md](https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/CONTRIBUTING.md) |
 | **Security Policy** | Zero-Trust SLAs, Disclosure & Hall of Fame | [SECURITY.md](https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/SECURITY.md) |
 | **Help & Support** | Help Desk, Mentorship & Contact Channels | [SUPPORT.md](https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/SUPPORT.md) |
-| **Changelog** | Production Release Notes (v4.6.7) | [CHANGELOG.md](https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/CHANGELOG.md) |
+| **Changelog** | Production Release Notes (v4.7.0) | [CHANGELOG.md](https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/CHANGELOG.md) |
 | **Citation** | Academic & Institutional Citation Metadata | [CITATION.cff](https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/CITATION.cff) |
 | **License** | Open-Source Permissive License | [MIT License](https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/LICENSE) |
 
@@ -495,7 +495,7 @@ Yes! The platform is licensed under the permissive **MIT License**. It features 
 <details>
 <summary><b>4. Where can I download the latest Android Mobile App (.APK) and Windows Desktop (.EXE)?</b></summary>
 
-* **Android Native App (v4.6.6, VersionCode 106):** [Releases Archive](https://github.com/nanthishvaran17/Leetcodeurl-s/tree/main/releases/android)
+* **Android Native App (v4.7.0, VersionCode 110):** [Releases Archive](https://github.com/nanthishvaran17/Leetcodeurl-s/tree/main/releases/android)
 * **Windows Desktop App (v4.5.2):** [Windows Setup Archive](https://github.com/nanthishvaran17/Leetcodeurl-s/tree/main/releases/windows)
 * **Live Cloud Web Interface:** [https://nandha-leetcode.duckdns.org](https://nandha-leetcode.duckdns.org)
 </details>

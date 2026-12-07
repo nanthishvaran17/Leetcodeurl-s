@@ -11,8 +11,8 @@
 
 [![Keep a Changelog](https://img.shields.io/badge/Changelog-Keep%20a%20Changelog%20v1.1.0-orange.svg?style=flat-square)](https://keepachangelog.com/en/1.1.0/)
 [![Semantic Versioning](https://img.shields.io/badge/SemVer-2.0.0-blue.svg?style=flat-square)](https://semver.org/spec/v2.0.0.html)
-[![Current Production Release](https://img.shields.io/badge/Release-v4.6.7-success.svg?style=flat-square)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases)
-[![Android APK](https://img.shields.io/badge/Android%20APK-v4.6.6%20Signed-green.svg?style=flat-square)](releases/android/Nandha_LeetCode_Intelligence_v4.6.6_latest.apk)
+[![Current Production Release](https://img.shields.io/badge/Release-v4.7.0-success.svg?style=flat-square)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases)
+[![Android APK](https://img.shields.io/badge/Android%20APK-v4.7.0%20Signed-green.svg?style=flat-square)](releases/android/Nandha_LeetCode_Intelligence_v4.7.0_latest.apk)
 [![Windows Setup EXE](https://img.shields.io/badge/Windows%20Setup-v4.5.2%20EXE-blueviolet.svg?style=flat-square)](releases/desktop/Nandha_LeetCode_Intelligence_Setup_4.5.2.exe)
 [![CI/CD Autopilot Pipeline](https://img.shields.io/badge/Autopilot%20CI%2FCD-Active%205--Phase-blue.svg?style=flat-square)](.github/workflows/sunday_autopilot.yml)
 
@@ -40,12 +40,24 @@ All notable institutional updates, architectural milestones, bug fixes, and secu
 
 * **Formatting Standard:** Adheres strictly to [Keep a Changelog v1.1.0](https://keepachangelog.com/en/1.1.0/).
 * **Versioning Scheme:** Governed by [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) (`MAJOR.MINOR.PATCH`).
-* **Android Release Tracking:** Every minor/patch release maps to an immutable, sequentially incremented `versionCode` (Current: `versionCode 106`).
+* **Android Release Tracking:** Every minor/patch release maps to an immutable, sequentially incremented `versionCode` (Current: `versionCode 110`).
 * **Audit Trail:** Backed by cryptographically signed Git commits and automated continuous verification pipelines.
 
 ---
 
-## Version 4.6.x — Multi-Department Governance & Mobile Polish (Current)
+## Version 4.7.x — Forensic Replay, Data Recovery & Smooth UI Architecture (Current)
+
+### [4.7.0] - 2026-12-07 (Production Release — Build 110 Milestone)
+- **🔍 Official Code Replay & Zero-Fabrication Policy (`ContestForensicModal.tsx`, `weekly_contests.py`, `auto_code_sync_service.py`)**: Removed synthesized fallback code and synthetic submission IDs across backend and frontend, adding an **Official Code Replay** launcher that links directly to the student's paginated LeetCode Contest Leaderboard page (`?pagination=<rank/25>&region=global_v2`) with 1-click handle copy.
+- **🎛️ Student Data Issues Smart Search & Select All (`StudentDataIssuesPage.tsx`, `data_issues.py`)**: Added punctuation/space-normalized search, 4-tier scoped fallback (`fallback_used` / `fallback_scope`) with a cross-filter notice banner, a responsive **Select All (`N`) / Deselect All** button, and mobile zero-overflow container guards.
+- **📊 Weekly Contest Hub & HOD Scoping Enhancements (`WeeklyContestPage.tsx`, `canonical_contest_engine.py`, `weekly_contests.py`)**: Added HOD department/year-scoped metric aggregation (`scopedDepartmentStats` / `scopedYearStats`), metric table toggle (`Summary` / `Table`), mobile roster selection bars, and Live Preview UX improvements.
+- **🌐 Authoritative Portal Domain Consolidation (`backend/config/__init__.py`, `email_service.py`, `bot_notification_service.py`, `BulkWhatsAppModal.tsx`, `StudentWhatsAppModal.tsx`, `ReportPreview.tsx`)**: Standardized all report emails, bot digests, WhatsApp sharing footers, and redirects to `https://nandha-leetcode.duckdns.org/` and replaced sample student placeholder names with generic format markers.
+- **✨ GPU Radial Theme Transition (`ThemeContext.tsx`)**: Restored Telegram/Blinkit-style circular View Transition animation (`startViewTransition` + `clipPath`) originating from the tap location for Light/Dark/System/Accent switches without blocking the UI thread.
+- **📱 Signed Android Release v4.7.0 (`versionCode 110`)**: Compiled with Capacitor 7 & Gradle `assembleRelease` and signed with `nandha-release-key.jks` (`minSdk 24`, `targetSdk 36`).
+
+---
+
+## Version 4.6.x — Multi-Department Governance & Mobile Polish
 
 ### [4.6.7] - 2026-12-05 (Platform Release — Lifetime Email Relay, Sample Excel & Mobile Filter Polish)
 - **✉️ Lifetime-Free Multi-Provider Email Relay & 500+/Day Pool (`email_service.py`, `deploy/google_apps_script_email_relay.gs`)**: Added zero-expiration **Google Apps Script HTTPS Relay (Port 443)** with multi-URL rotation (`APPS_SCRIPT_EMAIL_URL`, `_2.._6`, `APPS_SCRIPT_EMAIL_URLS`), quota-cooldown caching, and automatic failover across multi-account **Gmail SMTP (500/day per account)**, **Brevo (multi-key rotation)**, and **Resend**. Forwarded all email env vars in `docker-compose.prod.yml` and `deploy/docker-compose.prod.yml`.

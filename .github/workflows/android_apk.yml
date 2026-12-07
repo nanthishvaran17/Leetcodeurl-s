@@ -67,7 +67,9 @@ jobs:
         if: success()
         run: |
           VERSION=$(node -p "require('./frontend/package.json').version")
+          VERSION_CODE=$(grep -E "versionCode[[:space:]]+[0-9]+" frontend/android/app/build.gradle | head -n1 | awk '{print $2}')
           echo "APP_VERSION=$VERSION" >> $GITHUB_ENV
+          echo "APP_VERSION_CODE=${VERSION_CODE:-110}" >> $GITHUB_ENV
           mkdir -p dist-release
           cp frontend/android/app/build/outputs/apk/release/app-release.apk dist-release/Nandha_LeetCode_Intelligence_v${VERSION}_latest.apk
           cp frontend/android/app/build/outputs/apk/release/app-release.apk dist-release/nandha-leetcode.apk
@@ -80,10 +82,11 @@ jobs:
           tag_name: v${{ env.APP_VERSION }}
           name: "Nandha LeetCode Intelligence v${{ env.APP_VERSION }} (Production Release)"
           body: |
-            ### 🚀 Official Production Release v${{ env.APP_VERSION }} (VersionCode 103)
-            - **🏛️ Multi-Department HOD Access & Interactive Switcher**: Full support for Head of Department users overseeing multiple departments (e.g., CSE(CS) & CSE(IOT)). Department switching now works seamlessly across LandingPage, Department Dashboard, and HOD Command Center without snapping back.
-            - **🔄 Instant Scope Synchronization**: Admin panel staff allocation changes immediately propagate and sync authorized department scope to the client without requiring manual re-login.
-            - **✨ Universal Department Filter Normalization**: Integrated `MY_DEPARTMENTS` (`ALL`) support into `filterUtils` for flawless student filtering across single or combined department views.
+            ### 🚀 Official Production Release v${{ env.APP_VERSION }} (VersionCode ${{ env.APP_VERSION_CODE }})
+            - **🔍 Official Code Replay & Contest Forensics**: Verified submission links and direct paginated leaderboard Code Replay launcher (`?pagination=<page>&region=global_v2`).
+            - **🎛️ Student Data Issues Smart Search & Select All**: Punctuation-normalized search with cross-filter fallback + 1-tap Select All / Deselect All toolbar.
+            - **✨ Smooth Circular Reveal Theme Switching**: GPU `startViewTransition` radial animation for Light, Dark, System & Accent switches.
+            - **🌐 Authoritative Portal Links**: All emails, bot notifications, and WhatsApp share summaries standardized to `https://nandha-leetcode.duckdns.org/`.
             - **📱 Production Android Release v${{ env.APP_VERSION }}**: Native Capacitor 7 Release APK with full APK Signature Scheme v2 & v3 + 4-byte zipalign, verified across Android 11–16.
             - **Target SDK 36 (Android 16)** Google Play Ready
             - **ProGuard / R8 Optimization** active lean release APK
