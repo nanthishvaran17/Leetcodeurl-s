@@ -313,7 +313,7 @@ ${staffDesignation} | நந்தா பொறியியல் கல்ல�
 பயிற்சி மற்றும் வேலைவாய்ப்புப் பிரிவு (Training & Placement Cell)
 நந்தா பொறியியல் கல்லூரி (தன்னாட்சி) / Nandha Engineering College (Autonomous)
 ஈரோடு - 638 052, தமிழ்நாடு
-வலைத்தளம்: https://leetcode.nandhaengg.org`
+வலைத்தளம்: https://nandha-leetcode.duckdns.org/`
       : `${finalMsg}
 
 --------------------------------------------------
@@ -332,7 +332,7 @@ ${staffDesignation} | Nandha Engineering College (Autonomous)
 Training & Placement Cell | Faculty Mentorship Team
 Nandha Engineering College (Autonomous)
 Erode - 638 052, Tamil Nadu
-Portal: https://leetcode.nandhaengg.org`;
+Portal: https://nandha-leetcode.duckdns.org/`;
 
     const body = encodeURIComponent(emailBodyText);
     const email = (currentStudent as any).email || (currentStudent as any).student_email || (currentStudent.reg_no ? `${currentStudent.reg_no.toLowerCase().trim()}@nandhaengg.org` : '');
@@ -360,8 +360,8 @@ Portal: https://leetcode.nandhaengg.org`;
     const tpl = WHATSAPP_TEMPLATES.find(t => t.id === selectedTemplateId) || WHATSAPP_TEMPLATES[0];
     const subject = encodeURIComponent(`[Nandha Engineering College] LeetCode Mentoring Announcement: ${lang === 'ta' && tpl.titleTa ? tpl.titleTa : tpl.title}`);
     const broadcastSignOff = lang === 'ta'
-      ? `\n\n--------------------------------------------------\nஅன்புடன் / Warm Regards,\nபயிற்சி மற்றும் வேலைவாய்ப்புப் பிரிவு (Training & Placement Cell)\nநந்தா பொறியியல் கல்லூரி (தன்னாட்சி) / Nandha Engineering College\nவலைத்தளம்: https://leetcode.nandhaengg.org`
-      : `\n\n--------------------------------------------------\nWarm Regards,\nTraining & Placement Cell | Faculty Mentorship Team\nNandha Engineering College (Autonomous)\nPortal: https://leetcode.nandhaengg.org`;
+      ? `\n\n--------------------------------------------------\nஅன்புடன் / Warm Regards,\nபயிற்சி மற்றும் வேலைவாய்ப்புப் பிரிவு (Training & Placement Cell)\nநந்தா பொறியியல் கல்லூரி (தன்னாட்சி) / Nandha Engineering College\nவலைத்தளம்: https://nandha-leetcode.duckdns.org/`
+      : `\n\n--------------------------------------------------\nWarm Regards,\nTraining & Placement Cell | Faculty Mentorship Team\nNandha Engineering College (Autonomous)\nPortal: https://nandha-leetcode.duckdns.org/`;
     const body = encodeURIComponent(formatBroadcastMessage() + broadcastSignOff);
     const bccList = allStudentEmails.join(',');
     window.open(`mailto:?bcc=${encodeURIComponent(bccList)}&subject=${subject}&body=${body}`, '_blank');
@@ -469,8 +469,8 @@ Portal: https://leetcode.nandhaengg.org`;
               type="button"
               onClick={() => { triggerHaptic('selection'); setActiveTab('queue'); }}
               className={`flex-1 py-1.5 sm:py-2 px-2.5 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer touch-manipulation ${activeTab === 'queue'
-                  ? 'bg-white dark:bg-navy-800 text-emerald-600 dark:text-emerald-400 shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                ? 'bg-white dark:bg-navy-800 text-emerald-600 dark:text-emerald-400 shadow-xs'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
             >
               <Smartphone size={14} />
@@ -480,8 +480,8 @@ Portal: https://leetcode.nandhaengg.org`;
               type="button"
               onClick={() => { triggerHaptic('selection'); setActiveTab('broadcast'); }}
               className={`flex-1 py-1.5 sm:py-2 px-2.5 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer touch-manipulation ${activeTab === 'broadcast'
-                  ? 'bg-white dark:bg-navy-800 text-emerald-600 dark:text-emerald-400 shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                ? 'bg-white dark:bg-navy-800 text-emerald-600 dark:text-emerald-400 shadow-xs'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
             >
               <Users size={14} />
@@ -495,8 +495,8 @@ Portal: https://leetcode.nandhaengg.org`;
               type="button"
               onClick={() => { triggerHaptic('selection'); setLang('en'); }}
               className={`px-2.5 py-1 rounded-lg text-xs font-black transition-all cursor-pointer ${lang === 'en'
-                  ? 'bg-emerald-600 text-white shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                ? 'bg-emerald-600 text-white shadow-xs'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
             >
               EN
@@ -505,8 +505,8 @@ Portal: https://leetcode.nandhaengg.org`;
               type="button"
               onClick={() => { triggerHaptic('selection'); setLang('ta'); }}
               className={`px-2.5 py-1 rounded-lg text-xs font-black transition-all cursor-pointer ${lang === 'ta'
-                  ? 'bg-emerald-600 text-white shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                ? 'bg-emerald-600 text-white shadow-xs'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
             >
               தமிழ் (T)
@@ -561,10 +561,10 @@ Portal: https://leetcode.nandhaengg.org`;
                             type="button"
                             onClick={() => { triggerHaptic('selection'); setCurrentIndex(idx); }}
                             className={`min-w-[28px] h-7 px-1.5 rounded-lg text-xs font-mono font-black transition-all flex items-center justify-center gap-0.5 cursor-pointer touch-manipulation ${isCurrent
-                                ? 'bg-emerald-600 text-white shadow-xs ring-2 ring-emerald-500/40 scale-105'
-                                : isSent
-                                  ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700'
-                                  : 'bg-slate-100 dark:bg-navy-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200'
+                              ? 'bg-emerald-600 text-white shadow-xs ring-2 ring-emerald-500/40 scale-105'
+                              : isSent
+                                ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700'
+                                : 'bg-slate-100 dark:bg-navy-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200'
                               }`}
                             title={`Jump to ${s.student_name || 'Student'}`}
                           >
@@ -784,8 +784,8 @@ Portal: https://leetcode.nandhaengg.org`;
                         type="button"
                         onClick={() => { triggerHaptic('selection'); setSelectedTemplateId(tpl.id); }}
                         className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer text-xs flex flex-col justify-between touch-manipulation ${isSelected
-                            ? 'border-emerald-500 bg-emerald-50/70 dark:bg-emerald-950/40 text-emerald-950 dark:text-emerald-200 ring-2 ring-emerald-500/20 font-bold'
-                            : 'border-slate-200 dark:border-navy-800 bg-white dark:bg-navy-900 text-slate-700 dark:text-slate-300 hover:border-slate-300 font-medium'
+                          ? 'border-emerald-500 bg-emerald-50/70 dark:bg-emerald-950/40 text-emerald-950 dark:text-emerald-200 ring-2 ring-emerald-500/20 font-bold'
+                          : 'border-slate-200 dark:border-navy-800 bg-white dark:bg-navy-900 text-slate-700 dark:text-slate-300 hover:border-slate-300 font-medium'
                           }`}
                       >
                         <div className="flex items-center justify-between mb-1 gap-1">

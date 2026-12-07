@@ -10,6 +10,19 @@ import org.json.JSONObject;
 
 public class MainActivity extends BridgeActivity {
     private static final String TAG = "MainActivity";
+    public static volatile boolean isAppInForeground = false;
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        isAppInForeground = true;
+    }
+
+    @Override
+    public void onPause() {
+        isAppInForeground = false;
+        super.onPause();
+    }
 
     @Override
     public void onCreate(Bundle savedInstanceState) {

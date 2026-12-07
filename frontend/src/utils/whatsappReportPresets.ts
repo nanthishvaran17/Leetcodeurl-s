@@ -61,6 +61,7 @@ export const TEMPLATE_VARIABLES: { token: string; label: string }[] = [
   { token: '{solvers_list}', label: 'Solvers List' },
   { token: '{leaderboard_list}', label: 'Leaderboard' },
   { token: '{absentees_list}', label: 'Absentees List' },
+  { token: '{portal_url}', label: 'Portal URL' },
 ];
 
 export function resolveWhatsAppInCharge(
@@ -222,67 +223,69 @@ export function renderWhatsAppTemplate(
 const DEFAULT_SAMPLE_VARS: Record<string, string> = {
   college: 'NANDHA ENGINEERING COLLEGE (AUTONOMOUS)',
   department: 'Department of Computer Science and Engineering (Cyber Security)',
-  report_title: 'WEEKLY CONTEST 530 — STUDENT PERFORMANCE REPORT (III YEAR)',
-  contest: 'Weekly Contest 530',
-  date: '29.11.2026',
+  report_title: 'WEEKLY CONTEST — STUDENT PERFORMANCE REPORT (SAMPLE PREVIEW)',
+  contest: 'Weekly Contest (Sample)',
+  date: 'DD.MM.YYYY',
   in_charge_role: 'Staff In-Charge',
   in_charge_name: 'Faculty Member',
-  total: '63',
-  attended: '41',
-  attended_pct: '65.1%',
-  absent: '22',
-  absent_pct: '34.9%',
-  q4: '1',
-  q3: '6',
+  total: '60',
+  attended: '45',
+  attended_pct: '75.0%',
+  absent: '15',
+  absent_pct: '25.0%',
+  q4: '2',
+  q3: '8',
   q2: '20',
-  q1: '14',
+  q1: '15',
   q0: '0',
-  q4_pct: '2.4%',
-  q3_pct: '14.6%',
-  q2_pct: '48.8%',
-  q1_pct: '34.1%',
+  q4_pct: '4.4%',
+  q3_pct: '17.8%',
+  q2_pct: '44.4%',
+  q1_pct: '33.3%',
   q0_pct: '0.0%',
-  q4_overall_pct: '1.6%',
-  q3_overall_pct: '9.5%',
-  q2_overall_pct: '31.7%',
-  q1_overall_pct: '22.2%',
+  q4_overall_pct: '3.3%',
+  q3_overall_pct: '13.3%',
+  q2_overall_pct: '33.3%',
+  q1_overall_pct: '25.0%',
   q0_overall_pct: '0.0%',
-  active_solvers: '41',
+  active_solvers: '45',
   active_solvers_pct: '100.0%',
-  active_solvers_overall_pct: '65.1%',
-  high_performers: '7',
-  high_performers_pct: '17.1%',
-  total_solves: '76',
-  avg_solves: '1.85',
+  active_solvers_overall_pct: '75.0%',
+  high_performers: '10',
+  high_performers_pct: '22.2%',
+  total_solves: '87',
+  avg_solves: '1.93',
   benchmark_section: '',
+  portal_url: 'https://nandha-leetcode.duckdns.org/',
   solvers_list: `*STUDENT SOLVERS DIRECTORY*
 ----------------------------------------
-*4/4 SOLVERS (ALL PROBLEMS SOLVED) - 1 Student:*
-1. ARJUN KUMAR S (732224CC008)
+*4/4 SOLVERS (ALL PROBLEMS SOLVED):*
+1. <Student Name 1> (<Reg No>)
+2. <Student Name 2> (<Reg No>)
 
-*3/4 SOLVERS - 6 Students:*
-1. DIVYA SHREE R (732224CC019)
-2. KAVIN RAJ P (732224CC027)`,
+*3/4 SOLVERS:*
+1. <Student Name 3> (<Reg No>)`,
   leaderboard_list: `*TOP PERFORMERS / LEADERBOARD*
 ----------------------------------------
-1. ARJUN KUMAR S (732224CC008) - *4/4 Solved* | Score: 18 | Rating: 1742
-2. DIVYA SHREE R (732224CC019) - *3/4 Solved* | Score: 12 | Rating: 1615
-3. KAVIN RAJ P (732224CC027) - *3/4 Solved* | Score: 12 | Rating: 1580`,
+1. <Student Name 1> (<Reg No>) - *4/4 Solved* | Score: 18 | Rating: 1700+
+2. <Student Name 2> (<Reg No>) - *4/4 Solved* | Score: 18 | Rating: 1650+`,
   absentees_list: `*ABSENT / NON-PARTICIPATED STUDENTS (FOLLOW-UP)*
 ----------------------------------------
-Total Absentees: *22 students*
+Total Absentees: *<Absent Count> students*
 
-1. KARTHICK M (732224CC014) - CSE(CS)
-2. PRIYANKA V (732224CC031) - CSE(CS)
+1. <Absentee Name 1> (<Reg No>) - <Dept>
 
 *Action Required:* Faculty mentors are requested to follow up with the non-participating students listed above.`,
 };
 
-const SUMMARY_TPL = `${TEMPLATE_HEADER}\n\n${TEMPLATE_COUNTS_SIMPLE}`;
-const PERCENTAGE_TPL = `${TEMPLATE_HEADER}\n\n${TEMPLATE_PERCENTAGE_BODY}`;
-const SOLVERS_TPL = `${TEMPLATE_HEADER}\n\n${TEMPLATE_COUNTS_WITH_PCT}\n\n{solvers_list}`;
-const LEADERBOARD_TPL = `${TEMPLATE_HEADER}\n\n${TEMPLATE_COUNTS_WITH_PCT}\n\n{leaderboard_list}`;
-const ABSENTEES_TPL = `${TEMPLATE_HEADER}\n\n${TEMPLATE_COUNTS_WITH_PCT}\n\n{absentees_list}`;
+const TEMPLATE_PORTAL_FOOTER = `----------------------------------------
+*Portal:* {portal_url}`;
+
+const SUMMARY_TPL = `${TEMPLATE_HEADER}\n\n${TEMPLATE_COUNTS_SIMPLE}\n\n${TEMPLATE_PORTAL_FOOTER}`;
+const PERCENTAGE_TPL = `${TEMPLATE_HEADER}\n\n${TEMPLATE_PERCENTAGE_BODY}\n\n${TEMPLATE_PORTAL_FOOTER}`;
+const SOLVERS_TPL = `${TEMPLATE_HEADER}\n\n${TEMPLATE_COUNTS_WITH_PCT}\n\n{solvers_list}\n\n${TEMPLATE_PORTAL_FOOTER}`;
+const LEADERBOARD_TPL = `${TEMPLATE_HEADER}\n\n${TEMPLATE_COUNTS_WITH_PCT}\n\n{leaderboard_list}\n\n${TEMPLATE_PORTAL_FOOTER}`;
+const ABSENTEES_TPL = `${TEMPLATE_HEADER}\n\n${TEMPLATE_COUNTS_WITH_PCT}\n\n{absentees_list}\n\n${TEMPLATE_PORTAL_FOOTER}`;
 
 export const WHATSAPP_REPORT_PRESETS: WhatsAppReportPreset[] = [
   {

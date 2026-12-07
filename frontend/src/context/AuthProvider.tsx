@@ -159,7 +159,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     // Instantly sync mobile push notification device token to user account
     try {
       import('../services/pushNotifications').then(({ syncTokenToBackend, requestPushPermissionAndSync }) => {
-        const primaryId = formattedUser.email || formattedUser.username || formattedUser.registerNo || (formattedUser.id ? `STAFF_${formattedUser.id}` : undefined) || formattedUser.uid;
+        const isStudent = Boolean(formattedUser.registerNo || String(formattedUser.role || '').toLowerCase().includes('student'));
+        const fallbackId = formattedUser.id ? (isStudent ? `STUDENT_${formattedUser.id}` : `STAFF_${formattedUser.id}`) : formattedUser.uid;
+        const primaryId = formattedUser.email || formattedUser.registerNo || formattedUser.username || fallbackId;
         if (primaryId) {
           requestPushPermissionAndSync(primaryId);
           try {
@@ -176,6 +178,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Standard logout handler
   const logout = useCallback(async () => {
     setAuthState('AUTHENTICATING');
+    // Unregister device push token before clearing auth token so closed-app pushes stop for signed-out account
+    try {
+      const { unregisterDeviceOnLogout } = await import('../services/pushNotifications');
+      await unregisterDeviceOnLogout();
+    } catch (_e) {}
     setToken(null);
     setUser(null);
     localStorage.removeItem('token');

@@ -1449,7 +1449,7 @@ LeetCode Weekly Performance Tracker • OFFICIAL ADMINISTRATOR PORTAL
 YOUR DEVELOPER STUDIO VERIFICATION CODE:
 {otp}
 
-Enter this verification code at http://localhost:3000/admin (or https://nandha-leetcode.duckdns.org/admin) to unlock and immediately open Developer Studio [LIVE].
+Enter this verification code at https://nandha-leetcode.duckdns.org/admin to unlock and immediately open Developer Studio [LIVE].
 
 - This code expires in 5 minutes.
 - This code can only be used once.
@@ -2046,7 +2046,12 @@ def build_institutional_email_body(
             </table>
 
             <p style="font-size: 12px; color: #64748b;">The attached official reports (Excel, PDF, Word, CSV) were generated from the finalized official snapshot.</p>
-            
+
+            <div style="text-align: center; margin: 24px 0 18px 0;">
+                <a href="https://nandha-leetcode.duckdns.org/" target="_blank" style="display: inline-block; background-color: #2563eb; color: #ffffff !important; text-decoration: none; padding: 12px 26px; border-radius: 6px; font-weight: bold; font-size: 14px;">Open Live Portal</a>
+                <p style="margin: 10px 0 0 0; font-size: 12px; color: #475569;">Portal Link: <a href="https://nandha-leetcode.duckdns.org/" style="color: #2563eb;">https://nandha-leetcode.duckdns.org/</a></p>
+            </div>
+
             <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 20px 0;" />
             <p style="font-size: 12px; color: #94a3b8; margin: 0;">Nandha Engineering College • LeetCode Institutional Tracking System</p>
         </div>
@@ -2408,7 +2413,10 @@ def send_manual_report_email(
     </p>
     """
 
-    body_html = generate_professional_template(title, content)
+    portal_base = (getattr(settings, "FRONTEND_ORIGIN", None) or "https://nandha-leetcode.duckdns.org").strip().rstrip("/")
+    portal_url = f"{portal_base}/"
+    action_btn = f'<a href="{portal_url}" class="btn" target="_blank" style="display:inline-block; background-color:#2563eb; color:#ffffff !important; padding:12px 26px; text-decoration:none; border-radius:6px; font-weight:bold; font-size:15px;">Open Live Portal</a>'
+    body_html = generate_professional_template(title, content, action_button=action_btn, fallback_url=portal_url)
 
     os.environ.get("SMTP_HOST") or getattr(settings, "SMTP_HOST", "smtp.gmail.com")
     int(os.environ.get("SMTP_PORT") or getattr(settings, "SMTP_PORT", 587))

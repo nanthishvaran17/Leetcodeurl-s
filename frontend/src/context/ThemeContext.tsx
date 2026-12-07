@@ -2,7 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useLayoutEffe
 
 export type Theme = 'dark' | 'light';
 export type ThemeMode = 'dark' | 'light' | 'system';
-export type HeroBannerTheme = 'obsidian' | 'midnight' | 'emerald' | 'frost' | 'custom';
+export type HeroBannerTheme = 'obsidian' | 'midnight' | 'emerald' | 'frost' | 'blinkit' | 'telegram' | 'custom';
 
 export function normalizeHex(input?: string | null): string | null {
   if (!input) return null;
@@ -211,6 +211,60 @@ export const HERO_BANNER_THEMES: HeroBannerPreset[] = [
     importIconClass: 'text-indigo-600',
     excelTagClass: 'bg-emerald-50 text-emerald-700 border-emerald-200/60',
     pdfTagClass: 'bg-amber-50 text-amber-700 border-amber-200/60',
+  },
+  {
+    id: 'blinkit',
+    label: 'Blinkit',
+    sub: 'Yellow & Green',
+    isDark: false,
+    previewBg: 'linear-gradient(135deg, #f8cb46 0%, #fde68a 52%, #fef9c3 100%)',
+    previewBorder: 'rgba(12, 131, 31, 0.35)',
+    accentHex: '#0c831f',
+    containerClass:
+      'bg-gradient-to-br from-[#f8cb46] via-[#fde047]/85 to-[#fef9c3] border border-[#0c831f]/25 shadow-[0_1px_0_rgba(255,255,255,0.65)_inset,0_14px_34px_-12px_rgba(202,138,4,0.35)]',
+    topHairlineClass: 'via-[#0c831f]/60',
+    glowPrimaryClass: 'bg-amber-300/35',
+    glowSecondaryClass: 'bg-emerald-400/20',
+    dotPatternClass: 'bg-[radial-gradient(rgba(12,131,31,0.14)_1px,transparent_1px)]',
+    scopePillClass: 'bg-white/90 text-stone-900 border-[#0c831f]/25 font-semibold',
+    scopeDividerClass: 'text-stone-600',
+    roleBadgeClass: 'bg-[#0c831f] text-white border-[#0a6e1a]',
+    descClass: 'text-stone-900/85',
+    eyebrowStyle: { color: '#1c1917' },
+    titleStyle: { color: '#111827' },
+    primaryBtnClass:
+      'bg-[#0c831f] hover:bg-[#0a6e1a] text-white font-bold shadow-[0_6px_18px_-4px_rgba(12,131,31,0.45)] border border-[#0a6e1a]',
+    secondaryBtnClass:
+      'bg-white/90 hover:bg-white text-stone-900 border-stone-900/15 hover:border-[#0c831f]/40 shadow-[0_2px_6px_-1px_rgba(15,23,42,0.08)]',
+    importIconClass: 'text-[#0c831f]',
+    excelTagClass: 'bg-emerald-950/10 text-[#0c831f] border-[#0c831f]/30',
+    pdfTagClass: 'bg-amber-950/10 text-amber-950 border-amber-900/25',
+  },
+  {
+    id: 'telegram',
+    label: 'Telegram',
+    sub: 'Sky Azure',
+    isDark: true,
+    previewBg: 'linear-gradient(135deg, #0e1621 0%, #17212b 52%, #1e3a5f 100%)',
+    previewBorder: 'rgba(42, 171, 238, 0.38)',
+    accentHex: '#2aabee',
+    containerClass:
+      'bg-gradient-to-br from-[#0e1621] via-[#17212b] to-[#1b2d42] border border-[#2aabee]/25 shadow-[0_1px_0_rgba(84,192,245,0.12)_inset,0_20px_48px_-14px_rgba(14,22,33,0.72)]',
+    topHairlineClass: 'via-[#2aabee]/65',
+    glowPrimaryClass: 'bg-[#2aabee]/20',
+    glowSecondaryClass: 'bg-sky-400/15',
+    dotPatternClass: 'bg-[radial-gradient(rgba(42,171,238,0.16)_1px,transparent_1px)]',
+    scopePillClass: 'bg-[#213040]/90 text-sky-100 border-[#2aabee]/25',
+    scopeDividerClass: 'text-sky-400/60',
+    roleBadgeClass: 'bg-[#2aabee]/20 text-[#66cbff] border-[#2aabee]/35',
+    descClass: 'text-sky-100/80',
+    primaryBtnClass:
+      'bg-gradient-to-r from-[#2aabee] to-[#229ed9] hover:from-[#3db6f5] hover:to-[#2aabee] text-white font-bold shadow-[0_6px_20px_-4px_rgba(42,171,238,0.5)] border border-sky-300/35',
+    secondaryBtnClass:
+      'bg-white/[0.07] hover:bg-white/[0.13] text-sky-50 border-sky-300/20 hover:border-sky-300/35 shadow-[0_2px_8px_rgba(0,0,0,0.25)]',
+    importIconClass: 'text-[#2aabee]',
+    excelTagClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-400/25',
+    pdfTagClass: 'bg-sky-500/15 text-sky-300 border-sky-400/25',
   },
 ];
 
@@ -421,6 +475,34 @@ const ACCENT_PALETTES: Record<string, Record<string, string>> = {
     '--color-brand-900': '136 19 55',
     '--color-brand-950': '76 5 25',
     '--color-brand-primary': '#e11d48',
+  },
+  blinkit: {
+    '--color-brand-50': '240 253 244',
+    '--color-brand-100': '220 252 231',
+    '--color-brand-200': '187 247 208',
+    '--color-brand-300': '134 239 172',
+    '--color-brand-400': '34 197 94',
+    '--color-brand-500': '12 131 31',
+    '--color-brand-600': '10 110 26',
+    '--color-brand-700': '8 91 21',
+    '--color-brand-800': '6 73 17',
+    '--color-brand-900': '5 58 14',
+    '--color-brand-950': '3 34 8',
+    '--color-brand-primary': '#0c831f',
+  },
+  telegram: {
+    '--color-brand-50': '240 249 255',
+    '--color-brand-100': '224 242 254',
+    '--color-brand-200': '186 230 253',
+    '--color-brand-300': '125 211 252',
+    '--color-brand-400': '84 192 245',
+    '--color-brand-500': '42 171 238',
+    '--color-brand-600': '29 138 198',
+    '--color-brand-700': '21 116 168',
+    '--color-brand-800': '18 93 136',
+    '--color-brand-900': '14 70 104',
+    '--color-brand-950': '14 22 33',
+    '--color-brand-primary': '#2aabee',
   },
 };
 

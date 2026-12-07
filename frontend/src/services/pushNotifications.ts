@@ -124,9 +124,22 @@ export const syncTokenToBackend = async (deviceToken: string, userEmailOrId?: st
         const storedUser = localStorage.getItem('user');
         if (storedUser) {
           const u = JSON.parse(storedUser);
-          userEmailOrId = u.email || u.reg_no || u.username || (u.id ? `STAFF_${u.id}` : undefined) || u.uid;
+          const isStudent = Boolean(u.reg_no || u.registerNo || String(u.role || '').toLowerCase().includes('student'));
+          userEmailOrId =
+            u.email ||
+            u.reg_no ||
+            u.registerNo ||
+            u.username ||
+            (u.id ? (isStudent ? `STUDENT_${u.id}` : `STAFF_${u.id}`) : undefined) ||
+            u.uid;
         }
       } catch (_e) {}
+    }
+
+    // Never register an anonymous device before a user is authenticated
+    const hasAuthToken = Boolean(typeof window !== 'undefined' && localStorage.getItem('token'));
+    if (!userEmailOrId && !hasAuthToken) {
+      return false;
     }
 
     let platform = 'android';
@@ -195,7 +208,7 @@ export const requestPushPermissionAndSync = async (userEmailOrId: string) => {
         try {
           const cachedToken = localStorage.getItem('fcm_device_token');
           if (cachedToken) {
-            syncTokenToBackend(cachedToken, userEmailOrId);
+            await syncTokenToBackend(cachedToken, userEmailOrId);
           }
         } catch (_e) {}
         return true;
@@ -253,6 +266,22 @@ export const requestPushPermissionAndSync = async (userEmailOrId: string) => {
     console.error('[Push] Web Push Notification error:', err);
     return false;
   }
+};
+
+export const unregisterDeviceOnLogout = async () => {
+  try {
+    const cachedToken = localStorage.getItem('fcm_device_token');
+    const cachedUser = currentTargetUserId || localStorage.getItem('fcm_target_user_id') || undefined;
+    currentTargetUserId = null;
+    localStorage.removeItem('fcm_target_user_id');
+
+    if (cachedToken) {
+      await api.post('/notifications/unregister-device', {
+        user_id: cachedUser,
+        device_token: cachedToken,
+      }).catch(() => {});
+    }
+  } catch (_e) {}
 };
 
 export const playNotificationChime = () => {

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <application
         android:allowBackup="true"
         android:hardwareAccelerated="true"
@@ -43,6 +44,11 @@
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"
             android:value="leetcode_intelligence_channel" />
+
+        <!-- Remove Capacitor's default MessagingService so .FCMService is the sole authoritative FirebaseMessagingService -->
+        <service
+            android:name="com.capacitorjs.plugins.pushnotifications.MessagingService"
+            tools:node="remove" />
 
         <!-- Authoritative Firebase Messaging Service for Reliable Closed-App & Background Push Notifications -->
         <service

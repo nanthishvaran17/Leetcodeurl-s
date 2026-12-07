@@ -198,9 +198,10 @@ export const StudentDataIssuesPage: React.FC = () => {
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [pageSize, setPageSize] = useState<number>(10);
 
-  // Auto-reset page when filters change
+  // Auto-reset page and selection when filters change
   useEffect(() => {
     setCurrentPage(1);
+    setSelectedStudentIds([]);
   }, [selectedCollege, selectedDept, selectedYear, selectedIssue, searchQuery]);
 
   // Memoized filter options for GlobalFilter
@@ -709,9 +710,11 @@ export const StudentDataIssuesPage: React.FC = () => {
     notify.info('View Removed', 'Saved view preset removed.', { category: 'SAVED VIEWS' });
   };
 
+  const isAllSelected = students.length > 0 && selectedStudentIds.length === students.length;
+
   // Select all checkbox handler
   const handleToggleSelectAll = () => {
-    if (selectedStudentIds.length === students.length) {
+    if (isAllSelected) {
       setSelectedStudentIds([]);
     } else {
       setSelectedStudentIds(students.map(s => s.id));
@@ -1172,7 +1175,34 @@ export const StudentDataIssuesPage: React.FC = () => {
             </span>
           </div>
 
-          <div className="flex items-center space-x-1.5 sm:space-x-2 flex-wrap gap-y-1.5">
+          <div className="flex items-center flex-wrap gap-1.5 sm:gap-2">
+            <button
+              type="button"
+              onClick={handleToggleSelectAll}
+              disabled={students.length === 0 || loading}
+              className={`!min-h-0 px-2.5 sm:px-3.5 py-1.5 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 border active:scale-95 disabled:opacity-50 ${
+                isAllSelected
+                  ? 'bg-indigo-600 hover:bg-indigo-700 text-white border-indigo-600 shadow-sm'
+                  : 'bg-white hover:bg-slate-100 dark:bg-navy-900 dark:hover:bg-navy-800 text-slate-800 dark:text-slate-200 border-slate-300 dark:border-slate-700'
+              }`}
+              title={isAllSelected ? 'Deselect all students' : `Select all ${students.length} matched students`}
+            >
+              <span className={`w-3.5 h-3.5 rounded-[4px] border flex items-center justify-center shrink-0 transition-colors ${
+                isAllSelected
+                  ? 'bg-white border-white text-indigo-600'
+                  : 'border-slate-400 dark:border-slate-500 bg-transparent'
+              }`}>
+                {isAllSelected && <Check className="w-2.5 h-2.5 stroke-[3]" />}
+              </span>
+              <span>
+                {isAllSelected
+                  ? `Deselect All (${selectedStudentIds.length})`
+                  : selectedStudentIds.length > 0
+                    ? `Select All (${selectedStudentIds.length}/${students.length})`
+                    : `Select All (${students.length})`}
+              </span>
+            </button>
+
             <button
               onClick={handleDownloadExcel}
               disabled={isExporting || students.length === 0}

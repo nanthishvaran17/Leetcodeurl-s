@@ -871,7 +871,7 @@ def direct_download_latest_apk():
     if not apk_files:
         from fastapi.responses import RedirectResponse
         return RedirectResponse(
-            url="https://leetcodeurl-s-roan.vercel.app/nandha-leetcode-tracker-latest.apk",
+            url="https://nandha-leetcode.duckdns.org/nandha-leetcode-tracker-latest.apk",
             status_code=307
         )
 
@@ -1651,11 +1651,11 @@ def download_android_apk_endpoint():
             return FileResponse(
                 path=apk_path,
                 media_type="application/vnd.android.package-archive",
-                filename="Nandha_LeetCode_Intelligence_v4.1.1_latest.apk"
+                filename="Nandha_LeetCode_Intelligence_v4.7.0_latest.apk"
             )
             
     return RedirectResponse(
-        url="https://leetcodeurl-s-roan.vercel.app/nandha-leetcode.apk",
+        url="https://nandha-leetcode.duckdns.org/nandha-leetcode.apk",
         status_code=307
     )
 
@@ -2329,7 +2329,7 @@ def root_landing_page(request: Request, format: Optional[str] = None):
             </p>
 
             <div class="cta-group">
-                <a href="https://leetcodeurl-s-roan.vercel.app" target="_blank" class="btn btn-primary">
+                <a href="https://nandha-leetcode.duckdns.org/" target="_blank" class="btn btn-primary">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
                     Launch Web Dashboard
                 </a>

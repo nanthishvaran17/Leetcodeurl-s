@@ -1,5 +1,6 @@
 package org.nandhaengg.leetcodesync;
 
+import android.app.ActivityManager;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
@@ -40,34 +41,50 @@ public class FCMService extends FirebaseMessagingService {
         }
     }
 
+    private boolean isProcessInForeground() {
+        if (MainActivity.isAppInForeground) {
+            return true;
+        }
+        try {
+            ActivityManager am = (ActivityManager) getSystemService(Context.ACTIVITY_SERVICE);
+            if (am != null) {
+                java.util.List<ActivityManager.RunningAppProcessInfo> procs = am.getRunningAppProcesses();
+                if (procs != null) {
+                    String pkg = getPackageName();
+                    for (ActivityManager.RunningAppProcessInfo proc : procs) {
+                        if (proc.importance == ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND
+                                && pkg.equals(proc.processName)) {
+                            return MainActivity.isAppInForeground;
+                        }
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return false;
+    }
+
     @Override
     public void onMessageReceived(@NonNull RemoteMessage remoteMessage) {
         super.onMessageReceived(remoteMessage);
         Log.d(TAG, "FCM Message received from: " + remoteMessage.getFrom());
 
-        // 1. Forward to Capacitor plugin for foreground app listeners
-        try {
-            PushNotificationsPlugin.sendRemoteMessage(remoteMessage);
-        } catch (Exception e) {
-            Log.w(TAG, "PushNotificationsPlugin sendRemoteMessage forward note: " + e.getMessage());
-        }
+        boolean inForeground = isProcessInForeground();
 
-        // 2. Check if Capacitor Push Notifications Plugin instance is alive (App is in
-        // foreground)
-        try {
-            PushNotificationsPlugin pushPlugin = PushNotificationsPlugin.getPushNotificationsInstance();
-            if (pushPlugin != null) {
-                Log.d(TAG, "App is OPEN in foreground. Handled by Capacitor in-app listeners.");
-                return;
+        if (inForeground) {
+            // App is genuinely visible on screen — forward to Capacitor JS listeners
+            try {
+                PushNotificationsPlugin.sendRemoteMessage(remoteMessage);
+            } catch (Exception e) {
+                Log.w(TAG, "PushNotificationsPlugin sendRemoteMessage forward note: " + e.getMessage());
             }
-        } catch (Exception ignored) {
+            Log.d(TAG, "App is OPEN in foreground. Handled by Capacitor in-app listeners.");
+            return;
         }
 
-        // 3. APP IS CLOSED / KILLED!
-        // When app is closed, Capacitor does NOT show any notification.
-        // We build and display an authoritative native heads-up notification banner
-        // with sound and vibration.
-        Log.d(TAG, "App is CLOSED / KILLED. Triggering native Android system notification banner.");
+        // APP IS CLOSED, KILLED, OR BACKGROUNDED / SCREEN OFF!
+        // Always post an authoritative native heads-up notification with sound and vibration.
+        Log.d(TAG, "App is CLOSED / BACKGROUNDED. Triggering native Android system notification banner.");
         showNativeNotification(remoteMessage);
     }
 
@@ -125,6 +142,18 @@ public class FCMService extends FirebaseMessagingService {
                 } else {
                     channelId = "academic_announcements";
                 }
+            }
+
+            // Guarantee channelId matches one of our registered channels so Android 8+ never drops it
+            if (!"messages_channel".equals(channelId)
+                    && !"account_security".equals(channelId)
+                    && !"contest_updates".equals(channelId)
+                    && !"weekly_reports".equals(channelId)
+                    && !"performance_updates".equals(channelId)
+                    && !"academic_announcements".equals(channelId)
+                    && !"system_status".equals(channelId)
+                    && !"leetcode_intelligence_channel".equals(channelId)) {
+                channelId = "leetcode_intelligence_channel";
             }
 
             // Target Activity when notification is tapped

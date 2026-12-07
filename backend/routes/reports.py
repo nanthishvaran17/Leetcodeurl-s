@@ -3261,6 +3261,7 @@ def trigger_weekly_email_dispatch(
     <h2>Nandha Engineering College - LeetCode Weekly Performance Report</h2>
     <p>Dear Management / Coordinator,</p>
     <p>Please find attached the latest weekly LeetCode performance report workbooks, contest matrix, and executive PDF summary for NANDHA ENGINEERING COLLEGE.</p>
+    <p><strong>Live Portal:</strong> <a href="https://nandha-leetcode.duckdns.org/">https://nandha-leetcode.duckdns.org/</a></p>
     <br/>
     <p>Target Recipients: {', '.join(recipients)}</p>
     <p>Regards,<br/><b>LeetCode Automated Platform</b></p>

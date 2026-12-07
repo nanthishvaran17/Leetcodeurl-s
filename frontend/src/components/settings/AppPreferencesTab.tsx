@@ -231,7 +231,7 @@ const IdentityTimezoneHeader: React.FC<{
               Nandha LeetCode Tracker
             </h3>
             <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-              v4.6.9 • Live
+              v4.7.0 • Live
             </span>
           </div>
           <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
@@ -634,6 +634,134 @@ const AppearanceThemeCard: React.FC<{
         </button>
       </div>
 
+      {/* Signature App Brand Themes — 1-Tap Blinkit & Telegram Experiences */}
+      <div className="pt-2">
+        <div className="flex items-center justify-between mb-2.5 flex-wrap gap-2">
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+              Signature App Themes
+            </span>
+            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-brand-500/10 text-brand-600 dark:text-brand-400 border border-brand-500/20">
+              1-Tap Studio
+            </span>
+          </div>
+          {(accentColor === 'blinkit' || accentColor === 'telegram') && (
+            <button
+              type="button"
+              onClick={(e) => {
+                setAccentColor('indigo', { x: e.clientX, y: e.clientY });
+                setHeroTheme('obsidian');
+                triggerHaptic('selection');
+                syncAppearanceToServer(
+                  { accent_color: 'indigo', hero_theme: 'obsidian' },
+                  { accent_color: 'indigo' }
+                );
+              }}
+              className="text-[11px] font-bold text-brand-600 dark:text-brand-400 hover:underline cursor-pointer active:scale-95"
+            >
+              Restore Classic Indigo
+            </button>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          {/* Blinkit Signature Theme */}
+          <button
+            type="button"
+            onClick={(e) => {
+              setTheme('light', { x: e.clientX, y: e.clientY });
+              setAccentColor('blinkit', { x: e.clientX, y: e.clientY });
+              setHeroTheme('blinkit');
+              triggerHaptic('selection');
+              syncAppearanceToServer(
+                { theme: 'light', accent_color: 'blinkit', hero_theme: 'blinkit' },
+                { theme: 'light', accent_color: 'blinkit' }
+              );
+            }}
+            className={`group p-3 rounded-2xl border text-left cursor-pointer active:scale-[0.98] transition-all flex items-center justify-between gap-3 ${
+              accentColor === 'blinkit'
+                ? 'border-[#0c831f] bg-[#f8cb46]/20 dark:bg-[#0c831f]/15 ring-2 ring-[#f8cb46]/60 shadow-sm'
+                : 'border-slate-200/90 dark:border-navy-800 bg-slate-50/70 dark:bg-navy-950/50 hover:border-[#f8cb46]'
+            }`}
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <div
+                className="w-10 h-10 rounded-xl shrink-0 flex items-center justify-center border border-[#0c831f]/25 shadow-2xs overflow-hidden relative"
+                style={{ background: 'linear-gradient(135deg, #f8cb46 55%, #0c831f 55%)' }}
+              >
+                <span className="text-[11px] font-black tracking-tight text-stone-900 bg-white/90 px-1.5 py-0.5 rounded-md shadow-2xs">
+                  B
+                </span>
+              </div>
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-xs font-extrabold text-slate-900 dark:text-white truncate">Blinkit</span>
+                  <span className="px-1.5 py-0.5 rounded-md text-[9px] font-black uppercase bg-[#f8cb46] text-stone-950">
+                    Fresh
+                  </span>
+                </div>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                  Vibrant Yellow &amp; Grocer Green UI
+                </p>
+              </div>
+            </div>
+            {accentColor === 'blinkit' ? (
+              <span className="w-5 h-5 rounded-full bg-[#0c831f] text-white flex items-center justify-center shrink-0">
+                <Check className="w-3 h-3 stroke-[3]" />
+              </span>
+            ) : (
+              <span className="text-[10px] font-bold text-[#0c831f] dark:text-emerald-400 shrink-0">Apply</span>
+            )}
+          </button>
+
+          {/* Telegram Signature Theme */}
+          <button
+            type="button"
+            onClick={(e) => {
+              setAccentColor('telegram', { x: e.clientX, y: e.clientY });
+              setHeroTheme('telegram');
+              triggerHaptic('selection');
+              syncAppearanceToServer(
+                { accent_color: 'telegram', hero_theme: 'telegram' },
+                { accent_color: 'telegram' }
+              );
+            }}
+            className={`group p-3 rounded-2xl border text-left cursor-pointer active:scale-[0.98] transition-all flex items-center justify-between gap-3 ${
+              accentColor === 'telegram'
+                ? 'border-[#2aabee] bg-[#2aabee]/12 dark:bg-[#17212b] ring-2 ring-[#2aabee]/35 shadow-sm'
+                : 'border-slate-200/90 dark:border-navy-800 bg-slate-50/70 dark:bg-navy-950/50 hover:border-[#2aabee]/60'
+            }`}
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <div
+                className="w-10 h-10 rounded-xl shrink-0 flex items-center justify-center border border-[#2aabee]/35 shadow-2xs"
+                style={{ background: 'linear-gradient(135deg, #2aabee 0%, #1d8ac6 60%, #17212b 100%)' }}
+              >
+                <span className="text-[11px] font-black tracking-tight text-white">TG</span>
+              </div>
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-xs font-extrabold text-slate-900 dark:text-white truncate">Telegram</span>
+                  <span className="px-1.5 py-0.5 rounded-md text-[9px] font-black uppercase bg-[#2aabee]/15 text-[#1d8ac6] dark:text-[#54c0f5] border border-[#2aabee]/30">
+                    Azure
+                  </span>
+                </div>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                  Sky Azure &amp; Night Slate UI
+                </p>
+              </div>
+            </div>
+            {accentColor === 'telegram' ? (
+              <span className="w-5 h-5 rounded-full bg-[#2aabee] text-white flex items-center justify-center shrink-0">
+                <Check className="w-3 h-3 stroke-[3]" />
+              </span>
+            ) : (
+              <span className="text-[10px] font-bold text-[#2aabee] shrink-0">Apply</span>
+            )}
+          </button>
+        </div>
+      </div>
+
       {/* Accent Color Palette Selector */}
       <div className="pt-2">
         <div className="flex items-center justify-between mb-2.5 flex-wrap gap-2">
@@ -659,9 +787,11 @@ const AppearanceThemeCard: React.FC<{
             </button>
           )}
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
           {[
             { id: 'indigo', label: 'Indigo', sub: 'Default', hex: '#4F46E5', glow: 'rgba(79,70,229,0.28)' },
+            { id: 'telegram', label: 'Telegram', sub: 'Azure', hex: '#2AABEE', glow: 'rgba(42,171,238,0.32)' },
+            { id: 'blinkit', label: 'Blinkit', sub: 'Fresh', hex: '#0C831F', secondaryHex: '#F8CB46', glow: 'rgba(248,203,70,0.38)' },
             { id: 'cyan', label: 'Cyan', sub: 'Cyber', hex: '#06B6D4', glow: 'rgba(6,182,212,0.28)' },
             { id: 'emerald', label: 'Emerald', sub: 'Mint', hex: '#10B981', glow: 'rgba(16,185,129,0.28)' },
             { id: 'violet', label: 'Violet', sub: 'Prestige', hex: '#8B5CF6', glow: 'rgba(139,92,246,0.28)' },
@@ -688,7 +818,9 @@ const AppearanceThemeCard: React.FC<{
                   <span
                     className="w-5 h-5 rounded-full shrink-0 ring-2 ring-white dark:ring-navy-900 shadow-sm"
                     style={{
-                      backgroundColor: acc.hex,
+                      background: (acc as any).secondaryHex
+                        ? `linear-gradient(135deg, ${(acc as any).secondaryHex} 50%, ${acc.hex} 50%)`
+                        : acc.hex,
                       boxShadow: `0 0 12px ${acc.glow}`,
                     }}
                   />
@@ -773,10 +905,10 @@ const AppearanceThemeCard: React.FC<{
           )}
         </div>
         <p className="text-[11px] text-slate-500 dark:text-slate-400">
-          Choose from 4 curated presets (Dark Obsidian default) or pick Custom to set your own background &amp; text colors.
+          Choose from 6 curated presets (Dark Obsidian default, plus Blinkit &amp; Telegram) or pick Custom to set your own background &amp; text colors.
         </p>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5">
           {HERO_BANNER_THEMES.map((preset) => {
             const isSelected = heroTheme === preset.id;
             return (

@@ -177,32 +177,23 @@ const MainAppContent: React.FC = () => {
       listenForForegroundMessages();
     }).catch(err => console.warn('[PUSH] Listener init note:', err));
 
-    // 2. On Native Mobile (Capacitor Android/iOS), prompt permission and register device IMMEDIATELY on boot
-    if (Capacitor.isNativePlatform()) {
+    // 2. Register & bind push token once authenticated (prevents overwriting device token with anonymous_device)
+    if (isAuthenticated && user) {
       import('./services/pushNotifications').then(({ requestPushPermissionAndSync }) => {
-        const primaryIdentifier = user ? String(
-          user.email ||
-          user.username ||
-          (user as any).reg_no ||
-          (user as any).registerNo ||
-          user.id ||
-          user.uid
-        ) : '';
-        requestPushPermissionAndSync(primaryIdentifier);
-      }).catch(err => console.warn('[PUSH] Mobile native registration note:', err));
-    } else if (isAuthenticated && user) {
-      // 3. For Web / PWA browser mode, prompt and register when authenticated
-      import('./services/pushNotifications').then(({ requestPushPermissionAndSync }) => {
+        const isStudent = Boolean((user as any).reg_no || (user as any).registerNo || String(user.role || '').toLowerCase().includes('student'));
+        const fallbackId = user.id ? (isStudent ? `STUDENT_${user.id}` : `STAFF_${user.id}`) : user.uid;
         const primaryIdentifier = String(
           user.email ||
-          user.username ||
           (user as any).reg_no ||
           (user as any).registerNo ||
-          user.id ||
-          user.uid
+          user.username ||
+          fallbackId ||
+          ''
         );
-        requestPushPermissionAndSync(primaryIdentifier);
-      }).catch(err => console.warn('[PUSH] Web push registration note:', err));
+        if (primaryIdentifier) {
+          requestPushPermissionAndSync(primaryIdentifier);
+        }
+      }).catch(err => console.warn('[PUSH] Push registration note:', err));
     }
   }, [isAuthenticated, user]);
 
@@ -1765,7 +1756,7 @@ export const App: React.FC = () => {
     // If loaded on Firebase Hosting (where there is no live Python backend or SQLite DB), redirect to authoritative production host
     if (typeof window !== 'undefined' && window.location.hostname.includes('web.app')) {
       const search = window.location.search || '';
-      window.location.replace(`https://leetcodeurl-s-roan.vercel.app${effectivePath}${search}`);
+      window.location.replace(`https://nandha-leetcode.duckdns.org${effectivePath}${search}`);
       return null;
     }
     const matchedPrefix = verifyPrefixes.find(p => effectivePath.startsWith(p));

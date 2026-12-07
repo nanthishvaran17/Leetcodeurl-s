@@ -100,8 +100,8 @@ def register_device_token_endpoint(
     if not user_id and req.user_id:
         user_id = str(req.user_id).strip()
 
-    if not user_id or user_id in ("null", "undefined", "none"):
-        user_id = "anonymous_device"
+    if not user_id or user_id.lower() in ("null", "undefined", "none", "anonymous_device", "anonymous_user"):
+        return {"success": False, "skipped": True, "reason": "unauthenticated_device_registration"}
 
     result = NotificationService.register_device_token(
         db=db,
@@ -117,6 +117,7 @@ def register_device_token_endpoint(
 
 
 @router.delete("/unregister-device")
+@router.post("/unregister-device")
 def unregister_device_token_endpoint(
     req: DeviceUnregisterRequest,
     db: Session = Depends(get_db),
@@ -124,7 +125,10 @@ def unregister_device_token_endpoint(
 ):
     """Deactivates device token on user logout."""
     user_id = get_primary_user_id(current_user)
-    return NotificationService.unregister_device_token(db, user_id=user_id, device_token=req.device_token)
+    variants = list(get_user_id_variants(current_user))
+    return NotificationService.unregister_device_token(
+        db, user_id=user_id, device_token=req.device_token, user_id_variants=variants
+    )
 
 
 @router.post("/test-push")
@@ -1098,7 +1102,7 @@ def simulate_fetch_surge_endpoint(
 
 class SimulateContestSyncRequest(BaseModel):
     session_id: Optional[int] = None
-    contest_name: Optional[str] = "Weekly Contest 438"
+    contest_name: Optional[str] = None
 
 
 @router.post("/simulate-contest-sync-broadcast")

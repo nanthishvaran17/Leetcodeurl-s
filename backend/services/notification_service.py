@@ -668,10 +668,17 @@ class NotificationService:
                         seen_tokens.add(d_obj.device_token)
                         active_tokens_raw.append(d_obj)
 
+                # Batch-load user notification preferences once instead of N per-token queries
+                token_user_ids = list({t_obj.user_id for t_obj in active_tokens_raw if t_obj.user_id})
+                prefs_map: Dict[str, Any] = {}
+                if token_user_ids:
+                    for p in db.query(NotificationPreference).filter(NotificationPreference.user_id.in_(token_user_ids)).all():
+                        prefs_map[str(p.user_id)] = p
+
                 # Filter out tokens where user opted out of non-critical notification categories
                 active_tokens = []
                 for t_obj in active_tokens_raw:
-                    user_pref = db.query(NotificationPreference).filter_by(user_id=t_obj.user_id).first()
+                    user_pref = prefs_map.get(str(t_obj.user_id))
                     if user_pref:
                         if not user_pref.push_enabled:
                             continue
@@ -689,85 +696,113 @@ class NotificationService:
                     logger.info(f"[FCM] send_started notification_id={eff_event_id} target_tokens={len(active_tokens)}")
 
                 stale_tokens = []
+                fcm_messages = []
+                fcm_token_objs = []
                 for t_obj in active_tokens:
-                    try:
-                        fcm_msg = messaging.Message(
-                            notification=messaging.Notification(title=title, body=body),
-                            token=t_obj.device_token,
-                            data={
-                                "notificationId": eff_event_id,
-                                "eventId": eff_event_id,
-                                "event_id": eff_event_id,
-                                "type": str(event_type),  # type: ignore
-                                "category": str(category),  # type: ignore
-                                "title": str(title),
-                                "body": str(body),
-                                "actionRoute": eff_route,
-                                "route": eff_route,
-                                "channelId": str(eff_channel_id),
-                                "channel_id": str(eff_channel_id),
-                                "entityType": str(entity_type or ""),  # type: ignore
-                                "entityId": str(entity_id or ""),  # type: ignore
-                                "fileId": str(file_id or ""),  # type: ignore
-                                "priority": "high",  # type: ignore
-                                **({str(k): str(v) for k, v in (metadata or {}).items() if v is not None})  # type: ignore
+                    fcm_msg = messaging.Message(
+                        notification=messaging.Notification(title=title, body=body),
+                        token=t_obj.device_token,
+                        data={
+                            "notificationId": eff_event_id,
+                            "eventId": eff_event_id,
+                            "event_id": eff_event_id,
+                            "type": str(event_type),  # type: ignore
+                            "category": str(category),  # type: ignore
+                            "title": str(title),
+                            "body": str(body),
+                            "actionRoute": eff_route,
+                            "route": eff_route,
+                            "channelId": str(eff_channel_id),
+                            "channel_id": str(eff_channel_id),
+                            "entityType": str(entity_type or ""),  # type: ignore
+                            "entityId": str(entity_id or ""),  # type: ignore
+                            "fileId": str(file_id or ""),  # type: ignore
+                            "priority": "high",  # type: ignore
+                            **({str(k): str(v) for k, v in (metadata or {}).items() if v is not None})  # type: ignore
+                        },
+                        android=messaging.AndroidConfig(
+                            priority="high",
+                            ttl=datetime.timedelta(hours=24),
+                            notification=messaging.AndroidNotification(
+                                title=title,
+                                body=body,
+                                icon="ic_stat_notification",
+                                color="#3b82f6",
+                                sound="default",
+                                default_sound=True,
+                                default_vibrate_timings=True,
+                                channel_id=eff_channel_id,
+                                visibility="public",
+                                priority="max",
+                                notification_count=1,
+                                tag=f"conv_{metadata.get('conversation_id')}" if (metadata and metadata.get("conversation_id")) else eff_event_id
+                            )
+                        ),
+                        apns=messaging.APNSConfig(
+                            headers={
+                                "apns-priority": "10",
+                                "apns-push-type": "alert"
                             },
-                            android=messaging.AndroidConfig(
-                                priority="high",
-                                notification=messaging.AndroidNotification(
-                                    title=title,
-                                    body=body,
-                                    icon="ic_stat_notification",
-                                    color="#3b82f6",
+                            payload=messaging.APNSPayload(
+                                aps=messaging.Aps(
+                                    alert=messaging.ApsAlert(title=title, body=body),
                                     sound="default",
-                                    default_sound=True,
-                                    default_vibrate_timings=True,
-                                    channel_id=eff_channel_id,
-                                    visibility="public",
-                                    priority="max",
-                                    notification_count=1,
-                                    tag=f"conv_{metadata.get('conversation_id')}" if (metadata and metadata.get("conversation_id")) else eff_event_id
-                                )
-                            ),
-                            apns=messaging.APNSConfig(
-                                headers={
-                                    "apns-priority": "10",
-                                    "apns-push-type": "alert"
-                                },
-                                payload=messaging.APNSPayload(
-                                    aps=messaging.Aps(
-                                        alert=messaging.ApsAlert(title=title, body=body),
-                                        sound="default",
-                                        badge=1,
-                                        content_available=True
-                                    )
-                                )
-                            ),
-                            webpush=messaging.WebpushConfig(
-                                headers={
-                                    "Urgency": "high"
-                                },
-                                notification=messaging.WebpushNotification(
-                                    title=title,
-                                    body=body,
-                                    icon="/android-chrome-192x192.png",
-                                    badge="/favicon-32x32.png",
-                                    tag=eff_event_id,
-                                    require_interaction=True
-                                ),
-                                fcm_options=messaging.WebpushFCMOptions(
-                                    link=fcm_link
+                                    badge=1,
+                                    content_available=True
                                 )
                             )
+                        ),
+                        webpush=messaging.WebpushConfig(
+                            headers={
+                                "Urgency": "high",
+                                "TTL": "86400"
+                            },
+                            notification=messaging.WebpushNotification(
+                                title=title,
+                                body=body,
+                                icon="/android-chrome-192x192.png",
+                                badge="/favicon-32x32.png",
+                                tag=eff_event_id,
+                                require_interaction=True
+                            ),
+                            fcm_options=messaging.WebpushFCMOptions(
+                                link=fcm_link
+                            )
                         )
-                        messaging.send(fcm_msg)
-                        fcm_dispatched += 1
-                        logger.info(f"[FCM] send_success notification_id={eff_event_id}")
-                    except Exception as fcm_err:
-                        logger.warning(f"[FCM] send_failed notification_id={eff_event_id} error={type(fcm_err).__name__}")
-                        err_str = str(fcm_err).upper()
-                        if "UNREGISTERED" in err_str or "INVALID_ARGUMENT" in err_str or "NOT_FOUND" in err_str:
-                            stale_tokens.append(t_obj)
+                    )
+                    fcm_messages.append(fcm_msg)
+                    fcm_token_objs.append(t_obj)
+
+                # Batch dispatch in chunks of 500 via messaging.send_each so Sunday 8 AM / global broadcasts
+                # complete in <1s without blocking or timing out.
+                BATCH_SIZE = 500
+                for start_idx in range(0, len(fcm_messages), BATCH_SIZE):
+                    msg_chunk = fcm_messages[start_idx : start_idx + BATCH_SIZE]
+                    tok_chunk = fcm_token_objs[start_idx : start_idx + BATCH_SIZE]
+                    if hasattr(messaging, "send_each"):
+                        try:
+                            batch_resp = messaging.send_each(msg_chunk)
+                            fcm_dispatched += batch_resp.success_count
+                            for idx, resp in enumerate(batch_resp.responses):
+                                if not resp.success and resp.exception is not None:
+                                    err_str = str(resp.exception).upper()
+                                    logger.warning(f"[FCM] send_failed notification_id={eff_event_id} error={type(resp.exception).__name__}")
+                                    if "UNREGISTERED" in err_str or "INVALID_ARGUMENT" in err_str or "NOT_FOUND" in err_str:
+                                        stale_tokens.append(tok_chunk[idx])
+                            continue
+                        except Exception as batch_err:
+                            logger.warning(f"[FCM] send_each fallback to single sends: {batch_err}")
+
+                    for idx, single_msg in enumerate(msg_chunk):
+                        try:
+                            messaging.send(single_msg)
+                            fcm_dispatched += 1
+                            logger.info(f"[FCM] send_success notification_id={eff_event_id}")
+                        except Exception as fcm_err:
+                            logger.warning(f"[FCM] send_failed notification_id={eff_event_id} error={type(fcm_err).__name__}")
+                            err_str = str(fcm_err).upper()
+                            if "UNREGISTERED" in err_str or "INVALID_ARGUMENT" in err_str or "NOT_FOUND" in err_str:
+                                stale_tokens.append(tok_chunk[idx])
 
                 # Clean up stale/invalid tokens
                 if stale_tokens:
@@ -898,14 +933,24 @@ class NotificationService:
             return {"success": False, "error": str(e)}
 
     @staticmethod
-    def unregister_device_token(db: Session, user_id: str, device_token: str) -> Dict[str, Any]:
-        """Deactivates device token on user logout."""
+    def unregister_device_token(
+        db: Session,
+        user_id: str,
+        device_token: str,
+        user_id_variants: Optional[List[str]] = None
+    ) -> Dict[str, Any]:
+        """Deactivates device token on user logout across all user ID variants."""
         try:
-            tok = db.query(FCMDevice).filter_by(device_token=device_token, user_id=user_id).first()
-            if tok:
+            uid_pool = list({str(u) for u in ([user_id] + (user_id_variants or [])) if u})
+            tokens = db.query(FCMDevice).filter(
+                FCMDevice.device_token == device_token,
+                FCMDevice.user_id.in_(uid_pool)
+            ).all()
+            for tok in tokens:
                 tok.is_active = False  # type: ignore
+            if tokens:
                 db.commit()
-            return {"success": True}
+            return {"success": True, "deactivated": len(tokens)}
         except Exception as e:
             db.rollback()
             return {"success": False, "error": str(e)}

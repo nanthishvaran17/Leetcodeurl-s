@@ -3798,6 +3798,8 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
 
         absentees_list: buildAbsenteesBlock(),
 
+        portal_url: 'https://nandha-leetcode.duckdns.org/',
+
       });
 
     }
@@ -3822,7 +3824,7 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
 
     }
 
-
+    text += `----------------------------------------\n*Portal:* https://nandha-leetcode.duckdns.org/`;
 
     return text.trim();
 
@@ -4560,94 +4562,23 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
 
 
 
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-
-                        {/* Easy Solves */}
-
-                        <div className="p-3.5 sm:p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 flex flex-col justify-between shadow-xs">
-
-                          <span className="text-[10px] font-black uppercase tracking-wider text-emerald-800 dark:text-emerald-300">Easy Solves</span>
-
-                          <p className="text-2xl sm:text-3xl font-black text-emerald-800 dark:text-emerald-300 tracking-tight my-1">
-
-                            {conditionStats.totalEasy.toLocaleString()}
-
-                          </p>
-
-                          <span className="text-[10px] font-extrabold text-emerald-700 dark:text-emerald-400">
-
-                            Foundational Solves
-
-                          </span>
-
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
+                        <div className="p-3 sm:p-3.5 rounded-xl bg-white dark:bg-[#0c1427] border border-slate-200/90 dark:border-white/10">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Easy Solves</span>
+                          <p className="text-xl sm:text-2xl font-black font-mono text-slate-900 dark:text-white tracking-tight mt-0.5">{conditionStats.totalEasy.toLocaleString()}</p>
                         </div>
-
-
-
-                        {/* Medium Solves */}
-
-                        <div className="p-3.5 sm:p-4 rounded-2xl bg-amber-500/10 border border-amber-500/25 flex flex-col justify-between shadow-xs">
-
-                          <span className="text-[10px] font-black uppercase tracking-wider text-amber-800 dark:text-amber-300">Medium Solves</span>
-
-                          <p className="text-2xl sm:text-3xl font-black text-amber-800 dark:text-amber-300 tracking-tight my-1">
-
-                            {conditionStats.totalMed.toLocaleString()}
-
-                          </p>
-
-                          <span className="text-[10px] font-extrabold text-amber-700 dark:text-amber-400">
-
-                            Core Algorithmic Solves
-
-                          </span>
-
+                        <div className="p-3 sm:p-3.5 rounded-xl bg-white dark:bg-[#0c1427] border border-slate-200/90 dark:border-white/10">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Medium Solves</span>
+                          <p className="text-xl sm:text-2xl font-black font-mono text-slate-900 dark:text-white tracking-tight mt-0.5">{conditionStats.totalMed.toLocaleString()}</p>
                         </div>
-
-
-
-                        {/* Hard Solves */}
-
-                        <div className="p-3.5 sm:p-4 rounded-2xl bg-purple-500/10 border border-purple-500/25 flex flex-col justify-between shadow-xs">
-
-                          <span className="text-[10px] font-black uppercase tracking-wider text-purple-800 dark:text-purple-300">Hard Solves</span>
-
-                          <p className="text-2xl sm:text-3xl font-black text-purple-800 dark:text-purple-300 tracking-tight my-1">
-
-                            {conditionStats.totalHard.toLocaleString()}
-
-                          </p>
-
-                          <span className="text-[10px] font-extrabold text-purple-700 dark:text-purple-400">
-
-                            High Difficulty Solves
-
-                          </span>
-
+                        <div className="p-3 sm:p-3.5 rounded-xl bg-white dark:bg-[#0c1427] border border-slate-200/90 dark:border-white/10">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Hard Solves</span>
+                          <p className="text-xl sm:text-2xl font-black font-mono text-slate-900 dark:text-white tracking-tight mt-0.5">{conditionStats.totalHard.toLocaleString()}</p>
                         </div>
-
-
-
-                        {/* Total Cumulative Solves */}
-
-                        <div className="p-3.5 sm:p-4 rounded-2xl bg-gradient-to-br from-indigo-500/15 to-brand-500/15 border border-brand-500/30 flex flex-col justify-between shadow-xs">
-
-                          <span className="text-[10px] font-black uppercase tracking-wider text-brand-800 dark:text-brand-300">Total Solves</span>
-
-                          <p className="text-2xl sm:text-3xl font-black text-brand-800 dark:text-brand-300 tracking-tight my-1">
-
-                            {conditionStats.totalSolves.toLocaleString()}
-
-                          </p>
-
-                          <span className="text-[10px] font-extrabold text-brand-700 dark:text-brand-400">
-
-                            Cumulative Solves
-
-                          </span>
-
+                        <div className="p-3 sm:p-3.5 rounded-xl bg-white dark:bg-[#0c1427] border border-slate-200/90 dark:border-white/10">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Solves</span>
+                          <p className="text-xl sm:text-2xl font-black font-mono text-slate-900 dark:text-white tracking-tight mt-0.5">{conditionStats.totalSolves.toLocaleString()}</p>
                         </div>
-
                       </div>
 
                     </div>
@@ -5207,28 +5138,27 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
               {isWowIntel && report.wowSummary && (
 
                 <div className="space-y-3.5 pt-1">
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
-                    <div className="p-3 sm:p-4 rounded-2xl bg-gradient-to-br from-brand-50/90 via-white to-indigo-50/40 dark:from-brand-950/35 dark:via-[#0c1427] dark:to-[#0c1427] border border-brand-200/90 dark:border-brand-500/25 shadow-xs text-left">
-                      <p className="text-[10px] font-black uppercase text-brand-700 dark:text-brand-300 tracking-wider">Total Students</p>
-                      <p className="text-2xl sm:text-3xl font-black font-mono text-slate-900 dark:text-white mt-1">{report.wowSummary.totalStudents}</p>
-                      <p className="text-[10px] text-slate-500 dark:text-slate-400 font-bold mt-0.5">In Scope</p>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
+                    <div className="p-3 sm:p-4 rounded-xl bg-white dark:bg-[#0c1427] border border-slate-200/90 dark:border-white/10 text-left">
+                      <p className="text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400 tracking-wider">Total Students</p>
+                      <p className="text-xl sm:text-2xl font-black font-mono text-slate-900 dark:text-white mt-0.5">{report.wowSummary.totalStudents}</p>
                     </div>
-                    <div className="p-3 sm:p-4 rounded-2xl bg-gradient-to-br from-emerald-50/90 via-white to-teal-50/40 dark:from-emerald-950/35 dark:via-[#0c1427] dark:to-[#0c1427] border border-emerald-200/90 dark:border-emerald-500/25 shadow-xs text-left">
-                      <p className="text-[10px] font-black uppercase text-emerald-700 dark:text-emerald-300 tracking-wider">This Week</p>
-                      <p className="text-2xl sm:text-3xl font-black font-mono text-emerald-800 dark:text-emerald-300 mt-1">{report.wowSummary.currAttendance}</p>
-                      <p className="text-[10px] text-slate-600 dark:text-slate-300 font-bold truncate mt-0.5">{report.currContest} · {report.currDate}</p>
+                    <div className="p-3 sm:p-4 rounded-xl bg-white dark:bg-[#0c1427] border border-slate-200/90 dark:border-white/10 text-left">
+                      <p className="text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400 tracking-wider">This Week</p>
+                      <p className="text-xl sm:text-2xl font-black font-mono text-slate-900 dark:text-white mt-0.5">{report.wowSummary.currAttendance}</p>
+                      <p className="text-[10px] text-slate-500 dark:text-slate-400 font-semibold truncate mt-0.5">{report.currContest} · {report.currDate}</p>
                     </div>
-                    <div className="p-3 sm:p-4 rounded-2xl bg-gradient-to-br from-indigo-50/90 via-white to-blue-50/40 dark:from-indigo-950/35 dark:via-[#0c1427] dark:to-[#0c1427] border border-indigo-200/90 dark:border-indigo-500/25 shadow-xs text-left">
-                      <p className="text-[10px] font-black uppercase text-indigo-700 dark:text-indigo-300 tracking-wider">Last Week</p>
-                      <p className="text-2xl sm:text-3xl font-black font-mono text-indigo-800 dark:text-indigo-300 mt-1">{report.wowSummary.prevAttendance}</p>
-                      <p className="text-[10px] text-slate-600 dark:text-slate-300 font-bold truncate mt-0.5">{report.prevContest} · {report.prevDate}</p>
+                    <div className="p-3 sm:p-4 rounded-xl bg-white dark:bg-[#0c1427] border border-slate-200/90 dark:border-white/10 text-left">
+                      <p className="text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400 tracking-wider">Last Week</p>
+                      <p className="text-xl sm:text-2xl font-black font-mono text-slate-900 dark:text-white mt-0.5">{report.wowSummary.prevAttendance}</p>
+                      <p className="text-[10px] text-slate-500 dark:text-slate-400 font-semibold truncate mt-0.5">{report.prevContest} · {report.prevDate}</p>
                     </div>
-                    <div className={`p-3 sm:p-4 rounded-2xl text-left border shadow-xs ${(report.wowSummary.attendanceDelta || 0) >= 0 ? 'bg-gradient-to-br from-teal-50/90 via-white to-emerald-50/40 dark:from-teal-950/35 dark:via-[#0c1427] dark:to-[#0c1427] border-teal-200/90 dark:border-teal-500/25' : 'bg-gradient-to-br from-rose-50/90 via-white to-red-50/40 dark:from-rose-950/35 dark:via-[#0c1427] dark:to-[#0c1427] border-rose-200/90 dark:border-rose-500/25'}`}>
-                      <p className="text-[10px] font-black uppercase text-slate-700 dark:text-slate-300 tracking-wider">Attendance Δ</p>
-                      <p className={`text-2xl sm:text-3xl font-black font-mono mt-1 ${(report.wowSummary.attendanceDelta || 0) >= 0 ? 'text-teal-700 dark:text-teal-300' : 'text-rose-700 dark:text-rose-300'}`}>
+                    <div className="p-3 sm:p-4 rounded-xl bg-white dark:bg-[#0c1427] border border-slate-200/90 dark:border-white/10 text-left">
+                      <p className="text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400 tracking-wider">Attendance Δ</p>
+                      <p className="text-xl sm:text-2xl font-black font-mono text-slate-900 dark:text-white mt-0.5">
                         {(report.wowSummary.attendanceDelta || 0) >= 0 ? '+' : ''}{report.wowSummary.attendanceDelta}
                       </p>
-                      <p className="text-[10px] text-slate-700 dark:text-slate-200 font-bold truncate mt-0.5">
+                      <p className="text-[10px] text-slate-500 dark:text-slate-400 font-semibold truncate mt-0.5">
                         ↑{report.wowSummary.improved} · ↓{report.wowSummary.declined} · →{report.wowSummary.stable}
                       </p>
                     </div>
@@ -7605,377 +7535,57 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
                 <div className="space-y-3.5 print:break-inside-avoid">
 
                   <div className="flex items-center justify-between">
-
-                    <div className="flex items-center space-x-2">
-
-                      <div className="w-2 h-2 rounded-full bg-brand-500 animate-ping"></div>
-
-                      <h3 className="text-xs font-black uppercase text-slate-900 dark:text-white tracking-widest print:text-black">
-
-                        Executive Summary Metrics
-
-                      </h3>
-
-                    </div>
-
-                    <span className="text-[10px] font-mono font-bold text-slate-500 dark:text-slate-400 print:hidden px-2.5 py-1 rounded-full bg-white dark:bg-white/5 border border-slate-200/80 dark:border-white/10 shadow-xs">
-
-                      Tap tile to filter roster
-
+                    <h3 className="text-xs font-black uppercase text-slate-800 dark:text-slate-200 tracking-wider print:text-black">
+                      Executive Summary Metrics
+                    </h3>
+                    <span className="text-[10px] font-mono font-semibold text-slate-500 dark:text-slate-400 print:hidden">
+                      Tap tile to filter
                     </span>
-
                   </div>
 
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
-
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-3">
                     {Object.entries(report.metrics).map(([key, value]) => {
-
                       const k = key.toLowerCase();
-
-
-
                       let fKey: string | null = null;
-
-                      let icon = <FileText className="w-4 h-4" />;
-
-                      let lightGradient = 'from-indigo-50/90 via-white to-blue-50/50';
-
-                      let darkGradient = 'dark:from-indigo-950/40 dark:via-slate-900/90 dark:to-slate-950';
-
-                      let borderColor = 'border-indigo-200/90 dark:border-indigo-500/25 hover:border-indigo-400 dark:hover:border-indigo-500/50';
-
-                      let iconBox = 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border-indigo-500/20';
-
-                      let numColor = 'text-indigo-950 dark:text-white';
-
-                      let titleColor = 'text-indigo-800 dark:text-indigo-300';
-
-                      let chipLabel = 'Roster';
-
-
-
-                      if (k.includes('total_student') || k.includes('totalstudent') || k === 'total') {
-
-                        fKey = 'TOTAL_STUDENTS';
-
-                        icon = <Users className="w-4 h-4" />;
-
-                        lightGradient = 'from-indigo-50/90 via-white to-blue-50/50';
-
-                        darkGradient = 'dark:from-indigo-950/40 dark:via-slate-900/90 dark:to-slate-950';
-
-                        borderColor = 'border-indigo-200/90 dark:border-indigo-500/25 hover:border-indigo-400 dark:hover:border-indigo-500/50';
-
-                        iconBox = 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border-indigo-500/20';
-
-                        numColor = 'text-indigo-950 dark:text-white';
-
-                        titleColor = 'text-indigo-800 dark:text-indigo-300';
-
-                        chipLabel = 'All Enrolled';
-
-                      } else if (k.includes('verified_solver') || k.includes('verifiedsolver')) {
-
-                        fKey = 'METRIC_VERIFIED_SOLVERS';
-
-                        icon = <UserCheck className="w-4 h-4" />;
-
-                        lightGradient = 'from-emerald-50/90 via-white to-teal-50/50';
-
-                        darkGradient = 'dark:from-emerald-950/40 dark:via-slate-900/90 dark:to-slate-950';
-
-                        borderColor = 'border-emerald-200/90 dark:border-emerald-500/25 hover:border-emerald-400 dark:hover:border-emerald-500/50';
-
-                        iconBox = 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20';
-
-                        numColor = 'text-emerald-950 dark:text-emerald-300';
-
-                        titleColor = 'text-emerald-800 dark:text-emerald-300';
-
-                        chipLabel = 'Verified';
-
-                      } else if (k.includes('unverified')) {
-
-                        fKey = 'METRIC_UNVERIFIED_PROFILES';
-
-                        icon = <AlertTriangle className="w-4 h-4" />;
-
-                        lightGradient = 'from-rose-50/90 via-white to-red-50/50';
-
-                        darkGradient = 'dark:from-rose-950/40 dark:via-slate-900/90 dark:to-slate-950';
-
-                        borderColor = 'border-rose-200/90 dark:border-rose-500/25 hover:border-rose-400 dark:hover:border-rose-500/50';
-
-                        iconBox = 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/20';
-
-                        numColor = 'text-rose-950 dark:text-rose-300';
-
-                        titleColor = 'text-rose-800 dark:text-rose-300';
-
-                        chipLabel = 'Attention';
-
-                      } else if (k.includes('active_solver') || k.includes('activesolver') || k === 'active') {
-
-                        fKey = 'METRIC_ACTIVE_SOLVERS';
-
-                        icon = <UserCheck className="w-4 h-4" />;
-
-                        lightGradient = 'from-amber-50/90 via-white to-orange-50/50';
-
-                        darkGradient = 'dark:from-amber-950/40 dark:via-slate-900/90 dark:to-slate-950';
-
-                        borderColor = 'border-amber-200/90 dark:border-amber-500/25 hover:border-amber-400 dark:hover:border-amber-500/50';
-
-                        iconBox = 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/20';
-
-                        numColor = 'text-amber-950 dark:text-amber-300';
-
-                        titleColor = 'text-amber-800 dark:text-amber-300';
-
-                        chipLabel = 'Active';
-
-                      } else if (k.includes('total_solved') || k.includes('totalsolved')) {
-
-                        fKey = null;
-
-                        icon = <CheckCircle2 className="w-4 h-4" />;
-
-                        lightGradient = 'from-cyan-50/90 via-white to-blue-50/50';
-
-                        darkGradient = 'dark:from-cyan-950/40 dark:via-slate-900/90 dark:to-slate-950';
-
-                        borderColor = 'border-cyan-200/90 dark:border-cyan-500/25 hover:border-cyan-400 dark:hover:border-cyan-500/50';
-
-                        iconBox = 'bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 border-cyan-500/20';
-
-                        numColor = 'text-cyan-950 dark:text-cyan-300';
-
-                        titleColor = 'text-cyan-800 dark:text-cyan-300';
-
-                        chipLabel = 'Aggregate';
-
-                      } else if (k.includes('average_solved') || k.includes('averagesolved') || k.includes('avg')) {
-
-                        fKey = null;
-
-                        icon = <Target className="w-4 h-4" />;
-
-                        lightGradient = 'from-purple-50/90 via-white to-indigo-50/50';
-
-                        darkGradient = 'dark:from-purple-950/40 dark:via-slate-900/90 dark:to-slate-950';
-
-                        borderColor = 'border-purple-200/90 dark:border-purple-500/25 hover:border-purple-400 dark:hover:border-purple-500/50';
-
-                        iconBox = 'bg-purple-500/15 text-purple-600 dark:text-purple-400 border-purple-500/20';
-
-                        numColor = 'text-purple-950 dark:text-purple-300';
-
-                        titleColor = 'text-purple-800 dark:text-purple-300';
-
-                        chipLabel = 'Mean Rate';
-
-                      } else if (k.includes('easy')) {
-
-                        fKey = 'METRIC_EASY_SOLVED';
-
-                        icon = <CheckCircle2 className="w-4 h-4" />;
-
-                        lightGradient = 'from-emerald-50/90 via-white to-teal-50/50';
-
-                        darkGradient = 'dark:from-emerald-950/40 dark:via-slate-900/90 dark:to-slate-950';
-
-                        borderColor = 'border-emerald-200/90 dark:border-emerald-500/25 hover:border-emerald-400 dark:hover:border-emerald-500/50';
-
-                        iconBox = 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20';
-
-                        numColor = 'text-emerald-950 dark:text-emerald-300';
-
-                        titleColor = 'text-emerald-800 dark:text-emerald-300';
-
-                        chipLabel = 'Easy Tier';
-
-                      } else if (k.includes('medium')) {
-
-                        fKey = 'METRIC_MEDIUM_SOLVED';
-
-                        icon = <Layers className="w-4 h-4" />;
-
-                        lightGradient = 'from-amber-50/90 via-white to-yellow-50/50';
-
-                        darkGradient = 'dark:from-amber-950/40 dark:via-slate-900/90 dark:to-slate-950';
-
-                        borderColor = 'border-amber-200/90 dark:border-amber-500/25 hover:border-amber-400 dark:hover:border-amber-500/50';
-
-                        iconBox = 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/20';
-
-                        numColor = 'text-amber-950 dark:text-amber-300';
-
-                        titleColor = 'text-amber-800 dark:text-amber-300';
-
-                        chipLabel = 'Medium Tier';
-
-                      } else if (k.includes('hard')) {
-
-                        fKey = 'METRIC_HARD_SOLVED';
-
-                        icon = <AlertTriangle className="w-4 h-4" />;
-
-                        lightGradient = 'from-purple-50/90 via-white to-rose-50/50';
-
-                        darkGradient = 'dark:from-purple-950/40 dark:via-slate-900/90 dark:to-slate-950';
-
-                        borderColor = 'border-purple-200/90 dark:border-purple-500/25 hover:border-purple-400 dark:hover:border-purple-500/50';
-
-                        iconBox = 'bg-purple-500/15 text-purple-600 dark:text-purple-400 border-purple-500/20';
-
-                        numColor = 'text-purple-950 dark:text-purple-300';
-
-                        titleColor = 'text-purple-800 dark:text-purple-300';
-
-                        chipLabel = 'Hard Tier';
-
-                      } else if (k.includes('not_yet_started') || k.includes('zero_solved') || k.includes('unlinked')) {
-
-                        fKey = 'METRIC_ZERO_SOLVED';
-
-                        icon = <AlertTriangle className="w-4 h-4" />;
-
-                        lightGradient = 'from-orange-50/90 via-white to-amber-50/50';
-
-                        darkGradient = 'dark:from-orange-950/40 dark:via-slate-900/90 dark:to-slate-950';
-
-                        borderColor = 'border-orange-200/90 dark:border-orange-500/25 hover:border-orange-400 dark:hover:border-orange-500/50';
-
-                        iconBox = 'bg-orange-500/15 text-orange-600 dark:text-orange-400 border-orange-500/20';
-
-                        numColor = 'text-orange-950 dark:text-orange-300';
-
-                        titleColor = 'text-orange-800 dark:text-orange-300';
-
-                        chipLabel = 'Zero Solves';
-
-                      }
-
-
+                      if (k.includes('total_student') || k.includes('totalstudent') || k === 'total') fKey = 'TOTAL_STUDENTS';
+                      else if (k.includes('verified_solver') || k.includes('verifiedsolver')) fKey = 'METRIC_VERIFIED_SOLVERS';
+                      else if (k.includes('unverified')) fKey = 'METRIC_UNVERIFIED_PROFILES';
+                      else if (k.includes('active_solver') || k.includes('activesolver') || k === 'active') fKey = 'METRIC_ACTIVE_SOLVERS';
+                      else if (k.includes('easy')) fKey = 'METRIC_EASY_SOLVED';
+                      else if (k.includes('medium')) fKey = 'METRIC_MEDIUM_SOLVED';
+                      else if (k.includes('hard')) fKey = 'METRIC_HARD_SOLVED';
+                      else if (k.includes('not_yet_started') || k.includes('zero_solved') || k.includes('unlinked')) fKey = 'METRIC_ZERO_SOLVED';
 
                       const isSelected = fKey ? (fKey === 'TOTAL_STUDENTS' ? activeFilter === null : activeFilter === fKey) : false;
 
-
-
                       return (
-
                         <div
-
                           key={key}
-
                           onClick={() => {
-
-                            if (fKey === 'TOTAL_STUDENTS') {
-
-                              setActiveFilter(null);
-
-                            } else if (fKey) {
-
-                              toggleFilter(fKey);
-
-                            }
-
+                            if (fKey === 'TOTAL_STUDENTS') setActiveFilter(null);
+                            else if (fKey) toggleFilter(fKey);
                           }}
-
                           role={fKey ? "button" : undefined}
-
                           title={fKey ? `Click to filter roster by ${formatMetricTitle(key)}` : undefined}
-
-                          className={`relative overflow-hidden p-4 sm:p-5 rounded-2xl sm:rounded-3xl border transition-all duration-300 text-left print:bg-white print:border-slate-300 print:shadow-none print:break-inside-avoid ${fKey ? 'cursor-pointer hover:-translate-y-1 hover:shadow-xl active:scale-[0.98]' : ''
-
-                            } ${isSelected
-
-                              ? 'bg-gradient-to-br from-brand-500/20 to-transparent dark:from-brand-500/30 dark:to-transparent border-brand-500 dark:border-brand-400 ring-2 ring-brand-500/40 shadow-xl shadow-brand-500/15'
-
-                              : `bg-gradient-to-br ${lightGradient} ${darkGradient} ${borderColor} shadow-md shadow-slate-200/50 dark:shadow-black/40`
-
-                            } backdrop-blur-xl group`}
-
+                          className={`p-3 sm:p-3.5 rounded-xl border transition-all duration-150 text-left print:bg-white print:border-slate-300 print:shadow-none print:break-inside-avoid ${fKey ? 'cursor-pointer active:scale-[0.98]' : ''} ${isSelected
+                            ? 'bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-slate-900 dark:border-white shadow-sm'
+                            : 'bg-white dark:bg-[#0c1427] border-slate-200/90 dark:border-white/10 hover:border-slate-300 dark:hover:border-white/25'
+                            }`}
                         >
-
-                          {/* Ambient glow in card corner */}
-
-                          <div className="absolute top-0 right-0 w-24 h-24 bg-current opacity-[0.04] rounded-full blur-xl pointer-events-none" />
-
-
-
-                          {/* Top row: Label + Themed Icon Badge */}
-
-                          <div className="flex items-center justify-between gap-2 mb-2 relative z-10">
-
-                            <p className={`text-[11px] uppercase font-black tracking-wider truncate print:text-slate-700 ${isSelected ? 'text-brand-600 dark:text-brand-300' : titleColor
-
-                              }`}>
-
-                              {formatMetricTitle(key)}
-
-                            </p>
-
-                            <div className={`w-7 h-7 rounded-xl flex items-center justify-center shrink-0 border shadow-xs transition-transform group-hover:scale-110 ${iconBox}`}>
-
-                              {icon}
-
-                            </div>
-
-                          </div>
-
-
-
-                          {/* Middle: Big high-contrast number */}
-
-                          <p className={`text-2xl sm:text-3xl font-black font-mono tracking-tight print:text-black my-1 relative z-10 ${isSelected ? 'text-brand-700 dark:text-white' : numColor
-
-                            }`}>
-
-                            {value !== null && value !== undefined ? (typeof value === 'number' && value > 999 ? value.toLocaleString() : String(value)) : "—"}
-
+                          <p className={`text-[10px] sm:text-[11px] uppercase font-bold tracking-wider truncate print:text-slate-700 ${isSelected ? 'text-slate-200 dark:text-slate-700' : 'text-slate-500 dark:text-slate-400'}`}>
+                            {formatMetricTitle(key)}
                           </p>
-
-
-
-                          {/* Bottom: Active status or context chip */}
-
-                          <div className="mt-2.5 flex items-center justify-between text-[10px] relative z-10">
-
-                            {isSelected ? (
-
-                              <span className="inline-flex items-center gap-1.5 font-mono font-black uppercase text-brand-600 dark:text-brand-300 tracking-wider px-2 py-0.5 rounded-full bg-brand-500/20 border border-brand-400/40 shadow-xs">
-
-                                <span className="w-1.5 h-1.5 rounded-full bg-brand-500 animate-pulse"></span>
-
-                                FILTER ACTIVE
-
-                              </span>
-
-                            ) : (
-
-                              <span className="font-mono font-bold text-slate-500 dark:text-slate-400 group-hover:text-slate-700 dark:group-hover:text-slate-200 transition-colors uppercase tracking-wider text-[9.5px]">
-
-                                {fKey ? 'tap to filter' : chipLabel}
-
-                              </span>
-
-                            )}
-
-                            <span className="text-[10px] font-mono font-bold text-slate-600 dark:text-slate-300 opacity-60">
-
-                              {chipLabel}
-
+                          <p className={`text-xl sm:text-2xl font-black font-mono tracking-tight print:text-black mt-0.5 ${isSelected ? 'text-white dark:text-slate-900' : 'text-slate-900 dark:text-white'}`}>
+                            {value !== null && value !== undefined ? (typeof value === 'number' && value > 999 ? value.toLocaleString() : String(value)) : "—"}
+                          </p>
+                          {isSelected && (
+                            <span className="inline-block mt-1 text-[9px] font-mono font-black uppercase tracking-wider">
+                              Filter Active
                             </span>
-
-                          </div>
-
+                          )}
                         </div>
-
                       );
-
                     })}
-
                   </div>
 
                 </div>
@@ -7991,79 +7601,35 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
                 <div className="space-y-3 print:break-inside-avoid">
 
                   <div className="flex items-center justify-between">
-
-                    <h3 className="text-xs font-black uppercase text-slate-900 dark:text-white tracking-wider flex items-center space-x-1.5 print:text-black">
-
-                      <Layers className="w-4 h-4 text-purple-500 print:text-black" />
-
-                      <span>Problem Solving Category Distribution</span>
-
+                    <h3 className="text-xs font-black uppercase text-slate-800 dark:text-slate-200 tracking-wider print:text-black">
+                      Problem Solving Category Distribution
                     </h3>
-
-                    <span className="text-[10px] font-bold text-purple-400 print:hidden">Click category to filter</span>
-
+                    <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 print:hidden">Tap to filter</span>
                   </div>
 
-                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
-
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2 sm:gap-3">
                     {Object.entries(report.distribution).map(([cat, count]: [string, any]) => {
-
                       const isCatSelected = activeFilter === cat;
-
                       return (
-
                         <div
-
                           key={cat}
-
                           onClick={() => toggleFilter(cat)}
-
                           role="button"
-
                           title={`Click to filter students with ${cat} solved`}
-
-                          className={`p-3.5 rounded-2xl border text-center transition-all duration-200 cursor-pointer hover:scale-[1.03] active:scale-[0.97] print:bg-white print:border-purple-300 print:break-inside-avoid ${isCatSelected
-
-                            ? 'bg-purple-100 dark:bg-purple-950/80 border-purple-600 dark:border-purple-400 ring-2 ring-purple-500/40 shadow-md'
-
-                            : 'bg-purple-500/10 border-purple-500/30 hover:border-purple-500/60 shadow-xs'
-
+                          className={`p-3 rounded-xl border text-left transition-all duration-150 cursor-pointer active:scale-[0.98] print:bg-white print:border-slate-300 print:break-inside-avoid ${isCatSelected
+                            ? 'bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-slate-900 dark:border-white'
+                            : 'bg-white dark:bg-[#0c1427] border-slate-200/90 dark:border-white/10 hover:border-slate-300'
                             }`}
-
                         >
-
-                          <div className={`text-xs font-black mb-1 print:text-slate-700 ${isCatSelected ? 'text-purple-950 dark:text-purple-100' : 'text-slate-900 dark:text-slate-100'
-
-                            }`}>
-
+                          <div className={`text-[10px] font-bold uppercase tracking-wider truncate print:text-slate-700 ${isCatSelected ? 'text-slate-200 dark:text-slate-700' : 'text-slate-500 dark:text-slate-400'}`}>
                             {cat}
-
                           </div>
-
-                          <div className={`text-xl font-black print:text-purple-900 ${isCatSelected ? 'text-purple-900 dark:text-purple-100' : 'text-purple-800 dark:text-purple-300'
-
-                            }`}>
-
+                          <div className={`text-xl font-black font-mono mt-0.5 print:text-black ${isCatSelected ? 'text-white dark:text-slate-900' : 'text-slate-900 dark:text-white'}`}>
                             {count}
-
                           </div>
-
-                          {isCatSelected && (
-
-                            <span className="inline-block mt-0.5 text-[9px] font-black uppercase text-purple-700 dark:text-purple-300 tracking-wider">
-
-                              ● Filter Active
-
-                            </span>
-
-                          )}
-
                         </div>
-
                       );
-
                     })}
-
                   </div>
 
                 </div>

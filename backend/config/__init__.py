@@ -45,7 +45,7 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = int(os.environ.get("ACCESS_TOKEN_EXPIRE_MINUTES", "60")) # 1 Hour
     SESSION_EXPIRE_MINUTES: int = int(os.environ.get("SESSION_EXPIRE_MINUTES", "60")) # 1 Hour
     SESSION_COOKIE_NAME: str = os.environ.get("SESSION_COOKIE_NAME", "admin_session_token")
-    FRONTEND_ORIGIN: str = os.environ.get("FRONTEND_ORIGIN", "https://leetcodeurl-s-roan.vercel.app")
+    FRONTEND_ORIGIN: str = os.environ.get("FRONTEND_ORIGIN", "https://nandha-leetcode.duckdns.org")
     BACKEND_URL: str = os.environ.get("BACKEND_URL", "http://127.0.0.1:8000")
     CORS_ALLOWED_ORIGINS: str = os.environ.get("CORS_ALLOWED_ORIGINS", "")
     
