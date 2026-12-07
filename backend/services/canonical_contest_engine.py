@@ -229,6 +229,78 @@ def build_canonical_contest_dataset(
     return _filter_canonical_dataset_in_memory(base_dataset, dept, year, attendance)
 
 
+def _aggregate_scoped_dept_year_stats(
+    scope_rows: List[Dict[str, Any]],
+    base_dept_stats: Optional[Dict[str, Any]] = None
+) -> tuple[Dict[str, Dict[str, Any]], Dict[str, Dict[str, Any]]]:
+    """Build exact departmentStats and yearStats dicts over a dept/year-scoped row slice."""
+    dept_map: Dict[str, Dict[str, Any]] = {}
+    if isinstance(base_dept_stats, dict):
+        for k, v in base_dept_stats.items():
+            dept_map[k] = {
+                "name": (v.get("name") if isinstance(v, dict) else k) or k,
+                "total": 0, "public": 0, "virtual": 0, "not_attended": 0,
+                "pending": 0, "errors": 0, "q4": 0, "q3": 0, "q2": 0, "q1": 0
+            }
+
+    year_map: Dict[str, Dict[str, Any]] = {
+        "I": {"label": "1st Year (I)", "total": 0, "public": 0, "virtual": 0, "not_attended": 0, "pending": 0, "errors": 0, "q4": 0, "q3": 0, "q2": 0, "q1": 0},
+        "II": {"label": "2nd Year (II)", "total": 0, "public": 0, "virtual": 0, "not_attended": 0, "pending": 0, "errors": 0, "q4": 0, "q3": 0, "q2": 0, "q1": 0},
+        "III": {"label": "3rd Year (III)", "total": 0, "public": 0, "virtual": 0, "not_attended": 0, "pending": 0, "errors": 0, "q4": 0, "q3": 0, "q2": 0, "q1": 0},
+        "IV": {"label": "4th Year (IV)", "total": 0, "public": 0, "virtual": 0, "not_attended": 0, "pending": 0, "errors": 0, "q4": 0, "q3": 0, "q2": 0, "q1": 0},
+    }
+
+    for r in scope_rows:
+        st = str(r.get("status") or r.get("participation_status") or "").upper()
+        d_key = normalize_dept_param(str(r.get("dept") or "OTHER"))
+        if d_key not in dept_map:
+            dept_map[d_key] = {
+                "name": d_key, "total": 0, "public": 0, "virtual": 0,
+                "not_attended": 0, "pending": 0, "errors": 0, "q4": 0, "q3": 0, "q2": 0, "q1": 0
+            }
+
+        yr_key = normalize_year_param(str(r.get("year") or ""))
+        targets = [dept_map[d_key]] + ([year_map[yr_key]] if yr_key in year_map else [])
+
+        solved_raw = r.get("total_solved")
+        try:
+            solved_cnt = int(solved_raw) if solved_raw not in (None, "", "—") else 0
+        except (ValueError, TypeError):
+            solved_cnt = 0
+
+        is_pub = st in ("PUBLIC", "PUBLIC_ATTENDED", "ATTENDED")
+        is_virt = st in ("VIRTUAL", "VIRTUAL_ATTENDED")
+        is_abs = st in ("NOT_ATTENDED", "PUBLIC_NOT_ATTENDED", "ABSENT")
+
+        for bucket in targets:
+            bucket["total"] += 1
+            if is_pub:
+                bucket["public"] += 1
+            elif is_virt:
+                bucket["virtual"] += 1
+            elif is_abs:
+                bucket["not_attended"] += 1
+            else:
+                bucket["errors"] += 1
+
+            if (is_pub or is_virt) and solved_cnt > 0:
+                if solved_cnt >= 4:
+                    bucket["q4"] += 1
+                elif solved_cnt == 3:
+                    bucket["q3"] += 1
+                elif solved_cnt == 2:
+                    bucket["q2"] += 1
+                elif solved_cnt == 1:
+                    bucket["q1"] += 1
+
+    for d in dept_map.values():
+        d["participation_pct"] = round(((d["public"] + d["virtual"]) / d["total"] * 100), 2) if d["total"] > 0 else 0.0
+    for y in year_map.values():
+        y["participation_pct"] = round(((y["public"] + y["virtual"]) / y["total"] * 100), 2) if y["total"] > 0 else 0.0
+
+    return dept_map, year_map
+
+
 def _filter_canonical_dataset_in_memory(
     base_dataset: Dict[str, Any],
     dept: str,
@@ -358,6 +430,9 @@ def _filter_canonical_dataset_in_memory(
         "DATA_MISMATCH": sum(1 for r in scope_rows if r.get("status") == "DATA_MISMATCH")
     }
 
+    scoped_dept_stats, scoped_year_stats = _aggregate_scoped_dept_year_stats(
+        scope_rows, base_dataset.get("departmentStats")
+    )
     return {
         "sessionId": base_dataset.get("sessionId"),
         "contestId": base_dataset.get("contestId"),
@@ -374,6 +449,8 @@ def _filter_canonical_dataset_in_memory(
         "statusCounts": status_counts,
         "departmentStats": base_dataset.get("departmentStats"),
         "yearStats": base_dataset.get("yearStats"),
+        "scopedDepartmentStats": scoped_dept_stats,
+        "scopedYearStats": scoped_year_stats,
         "dataQualityIssues": [i for i in base_dataset.get("dataQualityIssues", []) if (dept == "ALL" or i.get("dept") == dept) and (year == "ALL" or i.get("year") == year)],
         "reconciliation": base_dataset.get("reconciliation")
     }
@@ -1053,6 +1130,7 @@ def _build_canonical_contest_dataset_internal(
         else:
             filtered_rows = [r for r in filtered_rows if str(r.get("year","")).upper() == y_upper]
 
+    dept_year_rows = list(filtered_rows)
     if attendance and attendance != "ALL":
         att_u = attendance.upper().strip()
         if att_u in ("PUBLIC", "PUBLIC_ATTENDED", "ATTENDED", "OFFICIAL"):
@@ -1321,6 +1399,11 @@ def _build_canonical_contest_dataset_internal(
     for y in year_stats_map.values():
         y["participation_pct"] = round(((y["public"] + y["virtual"]) / y["total"] * 100), 2) if y["total"] > 0 else 0.0
 
+    scoped_dept_stats, scoped_year_stats = (
+        (dept_stats_map, year_stats_map)
+        if not ((dept and dept != "ALL") or (year and year != "ALL"))
+        else _aggregate_scoped_dept_year_stats(dept_year_rows, dept_stats_map)
+    )
     result_payload = {
         "sessionId": session_id,
         "contestId": session_obj.contest_id,
@@ -1337,6 +1420,8 @@ def _build_canonical_contest_dataset_internal(
         "statusCounts": status_counts,
         "departmentStats": dept_stats_map,
         "yearStats": year_stats_map,
+        "scopedDepartmentStats": scoped_dept_stats,
+        "scopedYearStats": scoped_year_stats,
         "dataQualityIssues": data_quality_issues,
         "reconciliation": {
             "passed": reconciliation_passed,

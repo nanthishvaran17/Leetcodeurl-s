@@ -1,4 +1,4 @@
-import { normalizeDepartment } from '../utils/filterUtils';
+import { normalizeDepartment, formatDepartmentCode, formatDepartmentName } from '../utils/filterUtils';
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import api from '../services/api';
 import { isGlobalAccessRole } from '../services/auth/authTypes';
@@ -55,24 +55,26 @@ export const DepartmentProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       const authIds: number[] = Array.isArray(u?.authorized_department_ids) ? u.authorized_department_ids : [];
       if (authCodes.length > 0) {
         return authCodes.map((c, i) => {
-          const norm = normalizeDepartment(c) || c;
+          const codeStr = formatDepartmentCode(c) || String(c);
+          const nameStr = formatDepartmentName(c) || String(c);
           return {
             id: authIds[i] || i + 1,
-            code: norm,
-            name: c,
-            pillText: norm,
+            code: codeStr,
+            name: nameStr,
+            pillText: codeStr,
             student_count: 0
           };
         });
       }
       if (u?.department || u?.department_code) {
-        const rawCode = u.department_code || u.department;
-        const norm = normalizeDepartment(rawCode) || rawCode;
+        const rawCode = u.department_code || (typeof u.department === 'object' ? (u.department as any)?.code || (u.department as any)?.name : u.department);
+        const codeStr = formatDepartmentCode(rawCode) || String(rawCode);
+        const nameStr = u.department_name || formatDepartmentName(rawCode) || String(rawCode);
         return [{
           id: u.department_id || 1,
-          code: norm,
-          name: u.department_name || rawCode,
-          pillText: norm,
+          code: codeStr,
+          name: nameStr,
+          pillText: codeStr,
           student_count: 0
         }];
       }

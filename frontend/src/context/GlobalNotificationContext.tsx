@@ -626,20 +626,29 @@ export const GlobalNotificationProvider: React.FC<{ children: ReactNode }> = ({ 
   }, [allNotifications, token]);
 
   const deleteNotification = useCallback(async (notificationId: string) => {
+    const prevSnapshot = allNotifications;
+    const targetItem = prevSnapshot.find(n => n.id === notificationId || n.eventId === notificationId);
+
     setAllNotifications(prev => prev.filter(n => n.id !== notificationId && n.eventId !== notificationId));
-    setUnreadCount(prev => {
-      const item = allNotifications.find(n => n.id === notificationId || n.eventId === notificationId);
-      return item && !item.isRead ? Math.max(0, prev - 1) : prev;
-    });
+    if (targetItem && !targetItem.isRead) {
+      setUnreadCount(prev => Math.max(0, prev - 1));
+    }
 
     if (token) {
       try {
-        await fetch(getApiUrl(`/notifications/${notificationId}`), {
+        const res = await fetch(getApiUrl(`/notifications/${encodeURIComponent(notificationId)}`), {
           method: 'DELETE',
           headers: { 'Authorization': `Bearer ${token}` }
         });
+        if (!res.ok && res.status !== 404) {
+          throw new Error(`Server returned ${res.status} while deleting notification`);
+        }
       } catch (err) {
-        console.warn("REST API delete notice:", err);
+        setAllNotifications(prevSnapshot);
+        if (targetItem && !targetItem.isRead) {
+          setUnreadCount(prev => prev + 1);
+        }
+        throw err;
       }
     }
   }, [allNotifications, token]);

@@ -1481,7 +1481,7 @@ export const FacultyActionCenter: React.FC = () => {
   const [pageSize, setPageSize] = useState(() => typeof window !== 'undefined' && window.innerWidth < 768 ? 10 : 50);
 
   const deptOptions = React.useMemo(() => {
-    const rawList = (allDepartments && allDepartments.length > 0) ? allDepartments : departments;
+    const rawList = (departments && departments.length > 0) ? departments : (allDepartments || []);
     return rawList
       .filter(d => Boolean(d.id && !d.name.toLowerCase().includes('test') && !d.code.toLowerCase().includes('test')))
       .map(d => {

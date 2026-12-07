@@ -4,7 +4,6 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useEscapeKey } from '../hooks/useEscapeKey';
 import {
   AlertOctagon,
-  AlertCircle,
   CheckCircle2,
   AlertTriangle,
   XCircle,
@@ -44,11 +43,11 @@ import api from '../services/api';
 import { useNotification } from '../context/NotificationContext';
 import { triggerDownload } from '../utils/mobileDownload';
 import { DownloadState } from '../services/download/downloadTypes';
-import { normalizeAcademicYear } from '../utils/filterUtils';
+import { normalizeAcademicYear, formatDepartmentCode } from '../utils/filterUtils';
 import { ExportStatus } from '../components/ExportStatus';
 import { useDepartments } from '../contexts/DepartmentContext';
 import { useAuth } from '../context/AuthContext';
-import { getUserCollege, isCollegeFilterAllowed, isStaffRole } from '../services/auth/authTypes';
+import { getUserCollege, isCollegeFilterAllowed, isStaffRole, isHodRole, isGlobalAccessRole } from '../services/auth/authTypes';
 import { GlobalFilter } from '../components/GlobalFilter';
 import { ModernSearchInput } from '../components/ui/ModernSearchInput';
 
@@ -122,6 +121,7 @@ export const StudentDataIssuesPage: React.FC = () => {
   const [students, setStudents] = useState<StudentIssue[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [refreshing, setRefreshing] = useState<boolean>(false);
+  const [searchFallbackScope, setSearchFallbackScope] = useState<'dept' | 'college' | 'global' | null>(null);
 
   // Filter States
   const { departments } = useDepartments();
@@ -135,15 +135,29 @@ export const StudentDataIssuesPage: React.FC = () => {
       setSelectedCollege(userCollege);
     }
   }, [isGlobalAccess, userCollege, selectedCollege]);
-  const isStaffUser = isStaffRole(user);
-  const userDeptCode = ((user as any)?.department_code || user?.department || (Array.isArray(user?.authorized_department_codes) && user.authorized_department_codes[0]) || 'all').toLowerCase();
-  const [selectedDept, setSelectedDept] = useState<string>(() => isStaffUser && userDeptCode !== 'all' ? userDeptCode : 'all');
+  const isGlobalUser = isGlobalAccessRole(user);
+  const isStaffUser = !isGlobalUser && isStaffRole(user);
+  const isHodUser = !isGlobalUser && isHodRole(user);
+  const isDeptScopedUser = isStaffUser || isHodUser;
+  const userDeptCode = useMemo(() => {
+    if (!isDeptScopedUser || !user) return 'all';
+    const raw =
+      (Array.isArray(user.authorized_department_codes) && user.authorized_department_codes[0]) ||
+      (user as any)?.department_code ||
+      (typeof user.department === 'object' ? (user.department as any)?.code || (user.department as any)?.name : user.department) ||
+      departments?.[0]?.code ||
+      '';
+    const formatted = raw ? (formatDepartmentCode(raw) || String(raw).trim()) : '';
+    return formatted && formatted.toUpperCase() !== 'ALL' ? formatted : 'all';
+  }, [isDeptScopedUser, user, departments]);
+  const isSingleDeptScoped = isDeptScopedUser && departments.length <= 1 && userDeptCode !== 'all';
+  const [selectedDept, setSelectedDept] = useState<string>(() => (isDeptScopedUser && departments.length <= 1 && userDeptCode !== 'all') ? userDeptCode : 'all');
 
   useEffect(() => {
-    if (isStaffUser && userDeptCode !== 'all' && selectedDept !== userDeptCode) {
+    if (isSingleDeptScoped && userDeptCode !== 'all' && selectedDept.toLowerCase() !== userDeptCode.toLowerCase()) {
       setSelectedDept(userDeptCode);
     }
-  }, [isStaffUser, userDeptCode, selectedDept]);
+  }, [isSingleDeptScoped, userDeptCode, selectedDept]);
   const [selectedYear, setSelectedYear] = useState<string>('all');
   const [selectedIssue, setSelectedIssue] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -191,13 +205,13 @@ export const StudentDataIssuesPage: React.FC = () => {
 
   // Memoized filter options for GlobalFilter
   const deptFilterOptions = useMemo(() => [
-    { value: 'all', label: 'All Departments', pillText: 'ALL' },
+    ...(isSingleDeptScoped ? [] : [{ value: 'all', label: 'All Departments', pillText: 'ALL' }]),
     ...departments.map(d => ({
       value: d.code,
       label: d.name,
       pillText: d.code
     }))
-  ], [departments]);
+  ], [departments, isSingleDeptScoped]);
 
   const yearFilterOptions = useMemo(() => [
     { value: 'all', label: 'All Academic Years', pillText: 'ALL' },
@@ -273,7 +287,13 @@ export const StudentDataIssuesPage: React.FC = () => {
 
   const fetchSummaryData = async () => {
     try {
-      const res = await api.get('/data-issues/summary');
+      const res = await api.get('/data-issues/summary', {
+        params: {
+          college: selectedCollege,
+          department: selectedDept,
+          year_level: selectedYear,
+        }
+      });
       if (res.data) {
         setSummary(res.data.counts);
         setDeptBreakdown(res.data.dept_breakdown || []);
@@ -287,23 +307,32 @@ export const StudentDataIssuesPage: React.FC = () => {
   const fetchStudentsData = async () => {
     setLoading(true);
     try {
+      const trimmedSearch = searchQuery.trim();
       const res = await api.get('/data-issues/students', {
         params: {
           college: selectedCollege,
           department: selectedDept,
           year_level: selectedYear,
           issue_type: selectedIssue,
-          search: searchQuery || undefined,
+          search: trimmedSearch || undefined,
           limit: 500
         }
       });
       if (res.data && res.data.students) {
         const raw = res.data.students;
-        const filtered = raw.filter((s: any) => selectedCollege === 'all' || ((s.college || 'NEC') as string).toUpperCase() === selectedCollege.toUpperCase());
+        const usedFallback = Boolean(res.data.fallback_used);
+        setSearchFallbackScope(usedFallback ? (res.data.fallback_scope || 'global') : null);
+        // Preserve backend cross-filter search fallback results instead of discarding them by college
+        const filtered = (trimmedSearch && usedFallback)
+          ? raw
+          : raw.filter((s: any) => selectedCollege === 'all' || ((s.college || 'NEC') as string).toUpperCase() === selectedCollege.toUpperCase());
         setStudents(filtered);
+      } else {
+        setSearchFallbackScope(null);
       }
     } catch (err) {
       console.error("Failed to fetch students issues list:", err);
+      setSearchFallbackScope(null);
     } finally {
       setLoading(false);
     }
@@ -642,7 +671,7 @@ export const StudentDataIssuesPage: React.FC = () => {
 
   // Apply a Saved View
   const handleApplySavedView = (view: SavedView) => {
-    setSelectedDept(view.dept);
+    setSelectedDept(isSingleDeptScoped && userDeptCode !== 'all' ? userDeptCode : view.dept);
     setSelectedYear(view.year);
     setSelectedIssue(view.issue);
     setSearchQuery(view.search);
@@ -698,10 +727,10 @@ export const StudentDataIssuesPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6 pb-32 sm:pb-20 animate-fade-in text-slate-900 dark:text-slate-100 font-sans">
+    <div className="w-full max-w-full min-w-0 overflow-x-hidden space-y-6 pb-32 sm:pb-20 animate-fade-in text-slate-900 dark:text-slate-100 font-sans">
 
       {/* 1. TOP HERO BANNER */}
-      <div className="relative overflow-hidden rounded-3xl bg-[#111622] text-white p-6 md:p-8 shadow-sm border border-white/[0.08]">
+      <div className="relative overflow-hidden rounded-3xl bg-[#111622] text-white p-4 sm:p-6 md:p-8 shadow-sm border border-white/[0.08] w-full max-w-full min-w-0">
 
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="space-y-2.5 max-w-2xl">
@@ -745,7 +774,7 @@ export const StudentDataIssuesPage: React.FC = () => {
       </div>
 
       {/* 2. MULTI-DIMENSIONAL SMART FILTERING WORKSPACE — MOBILE-FIRST APP LAYOUT */}
-      <div className="p-3.5 sm:p-5 rounded-3xl bg-white dark:bg-navy-950 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+      <div className="p-3.5 sm:p-5 rounded-3xl bg-white dark:bg-navy-950 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3 w-full max-w-full min-w-0">
         {/* Header with Title & Reset Button */}
         <div className="flex items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800/80 pb-2.5">
           <div className="flex items-center space-x-1.5 min-w-0">
@@ -760,8 +789,8 @@ export const StudentDataIssuesPage: React.FC = () => {
 
           <button
             onClick={() => {
-              setSelectedCollege('all');
-              setSelectedDept(isStaffUser && userDeptCode !== 'all' ? userDeptCode : 'all');
+              setSelectedCollege(isGlobalAccess ? 'all' : userCollege);
+              setSelectedDept(isSingleDeptScoped && userDeptCode !== 'all' ? userDeptCode : 'all');
               setSelectedYear('all');
               setSelectedIssue('all');
               setSearchQuery('');
@@ -774,7 +803,7 @@ export const StudentDataIssuesPage: React.FC = () => {
         </div>
 
         {/* College, Department, and Academic Year Pill Selectors (1-Tap Fast Filter) */}
-        <div className="flex flex-col gap-2 pt-0.5 pb-1">
+        <div className="flex flex-col gap-2 pt-0.5 pb-1 w-full min-w-0">
           {/* COLLEGE PILLS */}
           {/* College Selector — Admin & Management only */}
           {isGlobalAccess && (
@@ -811,7 +840,7 @@ export const StudentDataIssuesPage: React.FC = () => {
           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 text-xs select-none scroll-smooth">
             <span className="text-[10px] font-black uppercase text-slate-400 shrink-0 mr-0.5">Dept:</span>
             {[
-              ...(isStaffUser ? [] : [{ id: 'all', label: 'All Depts' }]),
+              ...(isSingleDeptScoped ? [] : [{ id: 'all', label: 'All Depts' }]),
               ...departments.map(d => ({ id: d.code, label: d.code || d.name }))
             ].map(d => {
               const isSelected = selectedDept.toLowerCase() === d.id.toLowerCase() || (d.id === 'all' && (selectedDept.toLowerCase() === 'all'));
@@ -819,7 +848,9 @@ export const StudentDataIssuesPage: React.FC = () => {
                 <button
                   key={d.id}
                   type="button"
-                  onClick={() => setSelectedDept(d.id)}
+                  onClick={() => {
+                    if (!isSingleDeptScoped) setSelectedDept(d.id);
+                  }}
                   className={`px-3 py-1 rounded-full font-extrabold text-[11px] uppercase tracking-wide whitespace-nowrap transition-all cursor-pointer active:scale-95 ${isSelected
                     ? 'bg-brand-600 text-white shadow-xs'
                     : 'bg-slate-100 dark:bg-navy-800 text-slate-700 dark:text-slate-300 border border-slate-200/60 dark:border-navy-700 hover:bg-slate-200 dark:hover:bg-navy-700'
@@ -860,9 +891,9 @@ export const StudentDataIssuesPage: React.FC = () => {
         </div>
 
         {/* Search & Issue Category Row (2-Column Desktop, 1-Column Mobile) */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-2 sm:gap-3 items-end pt-1 border-t border-slate-100 dark:border-navy-800/80">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-2 sm:gap-3 items-end pt-1 border-t border-slate-100 dark:border-navy-800/80 min-w-0">
           {/* Search Input */}
-          <div className="space-y-1">
+          <div className="space-y-1 min-w-0">
             <label className="text-[11px] font-black text-slate-700 dark:text-slate-300 uppercase tracking-wide flex items-center space-x-1 truncate">
               <Search className="w-3 h-3 text-indigo-600 dark:text-brand-400 shrink-0" />
               <span className="truncate">Search Student</span>
@@ -870,12 +901,13 @@ export const StudentDataIssuesPage: React.FC = () => {
             <ModernSearchInput
               value={searchQuery}
               onChange={(val) => setSearchQuery(val)}
-              placeholder="Search name or reg no..."
+              placeholder="Search name, reg no, or handle..."
+              enableAutocomplete={false}
             />
           </div>
 
           {/* Issue Category Selector */}
-          <div className="space-y-1">
+          <div className="space-y-1 min-w-0">
             <label className="text-[11px] font-black text-slate-700 dark:text-slate-300 uppercase tracking-wide flex items-center space-x-1 truncate">
               <Sliders className="w-3 h-3 text-amber-500 shrink-0" />
               <span className="truncate">Issue Category</span>
@@ -895,7 +927,7 @@ export const StudentDataIssuesPage: React.FC = () => {
       </div>
 
       {/* 3. ADMINISTRATIVE QUICK VIEWS & SAVED PRESETS BAR — Sleek App-Style Pill Strip */}
-      <div className="p-3 sm:p-4 rounded-3xl bg-white dark:bg-navy-950 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2">
+      <div className="p-3 sm:p-4 rounded-3xl bg-white dark:bg-navy-950 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2 w-full max-w-full min-w-0 overflow-hidden">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center space-x-1.5 min-w-0">
             <Bookmark className="w-3.5 h-3.5 text-amber-500 shrink-0" />
@@ -929,13 +961,13 @@ export const StudentDataIssuesPage: React.FC = () => {
       </div>
 
       {/* 4. DEPARTMENT & ACADEMIC YEAR BREAKDOWN MATRICES */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 w-full min-w-0">
         {/* Department Breakdown */}
-        <div className="p-3.5 sm:p-6 rounded-3xl bg-white dark:bg-navy-950 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
-          <div className="flex items-center justify-between">
-            <h4 className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center space-x-1.5">
+        <div className="p-3.5 sm:p-6 rounded-3xl bg-white dark:bg-navy-950 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3 min-w-0 overflow-hidden">
+          <div className="flex items-center justify-between flex-wrap gap-1.5">
+            <h4 className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center space-x-1.5 min-w-0">
               <Building2 className="w-4 h-4 text-indigo-600 dark:text-amber-400 shrink-0" />
-              <span>Department Issue Breakdown</span>
+              <span className="truncate">Department Issue Breakdown</span>
             </h4>
             <span className="text-[10px] sm:text-[11px] text-slate-400 font-bold shrink-0">Click row to filter</span>
           </div>
@@ -959,31 +991,39 @@ export const StudentDataIssuesPage: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100 dark:divide-gray-800 font-bold text-slate-800 dark:text-slate-200 text-[10px] sm:text-xs">
-                {deptBreakdown.map((row, idx) => (
-                  <tr
-                    key={idx}
-                    onClick={() => setSelectedDept(row.department)}
-                    className="hover:bg-slate-50 dark:hover:bg-navy-800/60 transition-colors cursor-pointer"
-                  >
-                    <td className="py-2 px-1 sm:px-3 text-center font-extrabold text-slate-900 dark:text-white truncate text-[10px] sm:text-xs" title={row.department}>{row.department}</td>
-                    <td className="py-2 px-0.5 sm:px-2 text-center font-mono text-[10.5px] sm:text-xs">{row.total}</td>
-                    <td className="py-2 px-0.5 sm:px-2 text-center font-mono text-rose-600 dark:text-rose-400 text-[10.5px] sm:text-xs">{row.sync_failed}</td>
-                    <td className="py-2 px-0.5 sm:px-2 text-center font-mono text-purple-600 dark:text-purple-400 text-[10.5px] sm:text-xs">{row.missing_username}</td>
-                    <td className="py-2 px-0.5 sm:px-2 text-center font-mono text-sky-600 dark:text-sky-400 text-[10.5px] sm:text-xs">{row.not_started}</td>
-                    <td className="py-2 px-0.5 sm:px-2 text-center font-mono text-emerald-600 dark:text-emerald-400 text-[10.5px] sm:text-xs">{row.healthy}</td>
+                {deptBreakdown.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="py-4 px-3 text-center text-[11px] font-medium text-slate-400 dark:text-slate-500">
+                      No students in active filter scope ({selectedCollege.toUpperCase()} · {selectedDept.toUpperCase()} · {selectedYear === 'all' ? 'All Years' : selectedYear}).
+                    </td>
                   </tr>
-                ))}
+                ) : (
+                  deptBreakdown.map((row, idx) => (
+                    <tr
+                      key={idx}
+                      onClick={() => { if (!isSingleDeptScoped) setSelectedDept(row.department); }}
+                      className="hover:bg-slate-50 dark:hover:bg-navy-800/60 transition-colors cursor-pointer"
+                    >
+                      <td className="py-2 px-1 sm:px-3 text-center font-extrabold text-slate-900 dark:text-white truncate text-[10px] sm:text-xs" title={row.department}>{row.department}</td>
+                      <td className="py-2 px-0.5 sm:px-2 text-center font-mono text-[10.5px] sm:text-xs">{row.total}</td>
+                      <td className="py-2 px-0.5 sm:px-2 text-center font-mono text-rose-600 dark:text-rose-400 text-[10.5px] sm:text-xs">{row.sync_failed}</td>
+                      <td className="py-2 px-0.5 sm:px-2 text-center font-mono text-purple-600 dark:text-purple-400 text-[10.5px] sm:text-xs">{row.missing_username}</td>
+                      <td className="py-2 px-0.5 sm:px-2 text-center font-mono text-sky-600 dark:text-sky-400 text-[10.5px] sm:text-xs">{row.not_started}</td>
+                      <td className="py-2 px-0.5 sm:px-2 text-center font-mono text-emerald-600 dark:text-emerald-400 text-[10.5px] sm:text-xs">{row.healthy}</td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
         </div>
 
         {/* Academic Year Breakdown */}
-        <div className="p-3.5 sm:p-6 rounded-3xl bg-white dark:bg-navy-950 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
-          <div className="flex items-center justify-between">
-            <h4 className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center space-x-1.5">
+        <div className="p-3.5 sm:p-6 rounded-3xl bg-white dark:bg-navy-950 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3 min-w-0 overflow-hidden">
+          <div className="flex items-center justify-between flex-wrap gap-1.5">
+            <h4 className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center space-x-1.5 min-w-0">
               <GraduationCap className="w-4 h-4 text-indigo-600 dark:text-amber-400 shrink-0" />
-              <span>Academic Year Issue Breakdown</span>
+              <span className="truncate">Academic Year Issue Breakdown</span>
             </h4>
             <span className="text-[10px] sm:text-[11px] text-slate-400 font-bold shrink-0">Click row to filter</span>
           </div>
@@ -1007,23 +1047,31 @@ export const StudentDataIssuesPage: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100 dark:divide-gray-800 font-bold text-slate-800 dark:text-slate-200 text-[10px] sm:text-xs">
-                {yearBreakdown.map((row, idx) => (
-                  <tr
-                    key={idx}
-                    onClick={() => {
-                      const norm = normalizeAcademicYear(row.year);
-                      setSelectedYear(norm === 'all' ? 'ALL' : norm);
-                    }}
-                    className="hover:bg-slate-50 dark:hover:bg-navy-800/60 transition-colors cursor-pointer"
-                  >
-                    <td className="py-2 px-1 sm:px-3 text-center font-extrabold text-slate-900 dark:text-white truncate text-[10px] sm:text-xs" title={row.year}>{row.year}</td>
-                    <td className="py-2 px-0.5 sm:px-2 text-center font-mono text-[10.5px] sm:text-xs">{row.total}</td>
-                    <td className="py-2 px-0.5 sm:px-2 text-center font-mono text-rose-600 dark:text-rose-400 text-[10.5px] sm:text-xs">{row.sync_failed}</td>
-                    <td className="py-2 px-0.5 sm:px-2 text-center font-mono text-purple-600 dark:text-purple-400 text-[10.5px] sm:text-xs">{row.missing_username}</td>
-                    <td className="py-2 px-0.5 sm:px-2 text-center font-mono text-sky-600 dark:text-sky-400 text-[10.5px] sm:text-xs">{row.not_started}</td>
-                    <td className="py-2 px-0.5 sm:px-2 text-center font-mono text-emerald-600 dark:text-emerald-400 text-[10.5px] sm:text-xs">{row.healthy}</td>
+                {yearBreakdown.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="py-4 px-3 text-center text-[11px] font-medium text-slate-400 dark:text-slate-500">
+                      No students in active filter scope ({selectedCollege.toUpperCase()} · {selectedDept.toUpperCase()} · {selectedYear === 'all' ? 'All Years' : selectedYear}).
+                    </td>
                   </tr>
-                ))}
+                ) : (
+                  yearBreakdown.map((row, idx) => (
+                    <tr
+                      key={idx}
+                      onClick={() => {
+                        const norm = normalizeAcademicYear(row.year);
+                        setSelectedYear(norm === 'all' ? 'ALL' : norm);
+                      }}
+                      className="hover:bg-slate-50 dark:hover:bg-navy-800/60 transition-colors cursor-pointer"
+                    >
+                      <td className="py-2 px-1 sm:px-3 text-center font-extrabold text-slate-900 dark:text-white truncate text-[10px] sm:text-xs" title={row.year}>{row.year}</td>
+                      <td className="py-2 px-0.5 sm:px-2 text-center font-mono text-[10.5px] sm:text-xs">{row.total}</td>
+                      <td className="py-2 px-0.5 sm:px-2 text-center font-mono text-rose-600 dark:text-rose-400 text-[10.5px] sm:text-xs">{row.sync_failed}</td>
+                      <td className="py-2 px-0.5 sm:px-2 text-center font-mono text-purple-600 dark:text-purple-400 text-[10.5px] sm:text-xs">{row.missing_username}</td>
+                      <td className="py-2 px-0.5 sm:px-2 text-center font-mono text-sky-600 dark:text-sky-400 text-[10.5px] sm:text-xs">{row.not_started}</td>
+                      <td className="py-2 px-0.5 sm:px-2 text-center font-mono text-emerald-600 dark:text-emerald-400 text-[10.5px] sm:text-xs">{row.healthy}</td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
@@ -1145,6 +1193,30 @@ export const StudentDataIssuesPage: React.FC = () => {
           </div>
         </div>
 
+        {/* Cross-filter Search Fallback Notice */}
+        {!loading && searchFallbackScope && students.length > 0 && searchQuery.trim() && (
+          <div className="mx-3 mt-3 px-3.5 py-2.5 rounded-2xl bg-indigo-50 dark:bg-indigo-950/30 border border-indigo-200/80 dark:border-indigo-500/30 flex items-center justify-between flex-wrap gap-2 text-xs">
+            <div className="flex items-center gap-2 text-indigo-800 dark:text-indigo-200 font-semibold min-w-0">
+              <Search className="w-3.5 h-3.5 shrink-0 text-indigo-600 dark:text-indigo-400" />
+              <span className="leading-snug">
+                No match in active filter ({selectedCollege.toUpperCase()} · {selectedDept.toUpperCase()} · {selectedYear === 'all' ? 'All Years' : selectedYear}) — showing {students.length} roster match{students.length > 1 ? 'es' : ''} across {searchFallbackScope === 'dept' ? 'all years & categories in this dept' : searchFallbackScope === 'college' ? 'all depts & years in this college' : 'the full roster'}.
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedCollege(isGlobalAccess ? 'all' : userCollege);
+                setSelectedDept(isSingleDeptScoped && userDeptCode !== 'all' ? userDeptCode : 'all');
+                setSelectedYear('all');
+                setSelectedIssue('all');
+              }}
+              className="px-2.5 py-1 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-[11px] shrink-0 cursor-pointer transition-colors"
+            >
+              Reset Filters
+            </button>
+          </div>
+        )}
+
         {/* Mobile Cards View (block md:hidden) */}
         <div className="block md:hidden p-2.5 sm:p-4 space-y-3">
           {loading ? (
@@ -1153,212 +1225,241 @@ export const StudentDataIssuesPage: React.FC = () => {
               <p>Analyzing student records...</p>
             </div>
           ) : students.length === 0 ? (
-            <div className="p-8 text-center text-xs text-slate-500 font-medium space-y-2">
+            <div className="p-8 text-center text-xs text-slate-500 font-medium space-y-2.5">
               <CheckCircle2 className="w-7 h-7 text-emerald-500 mx-auto" />
-              <p className="text-sm font-bold text-slate-900 dark:text-white">No issues found.</p>
-              <p>All records within this selection meet verification standards.</p>
+              <p className="text-sm font-bold text-slate-900 dark:text-white">
+                {searchQuery.trim()
+                  ? `No student matched "${searchQuery.trim()}".`
+                  : (summary?.total_students ?? 0) === 0
+                    ? 'No students in active filter scope.'
+                    : 'No issues found.'}
+              </p>
+              <p>
+                {searchQuery.trim()
+                  ? 'Try checking the spelling, register number, or resetting filters.'
+                  : (summary?.total_students ?? 0) === 0
+                    ? `Current selection (${selectedCollege.toUpperCase()} · ${selectedDept.toUpperCase()} · ${selectedYear === 'all' ? 'All Years' : selectedYear}) contains 0 student records.`
+                    : 'All records within this selection meet verification standards.'}
+              </p>
+              {(selectedCollege !== (isGlobalAccess ? 'all' : userCollege) || selectedDept !== (isSingleDeptScoped ? userDeptCode : 'all') || selectedYear !== 'all' || selectedIssue !== 'all' || searchQuery) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedCollege(isGlobalAccess ? 'all' : userCollege);
+                    setSelectedDept(isSingleDeptScoped && userDeptCode !== 'all' ? userDeptCode : 'all');
+                    setSelectedYear('all');
+                    setSelectedIssue('all');
+                    setSearchQuery('');
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer transition-colors"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>Reset Filters</span>
+                </button>
+              )}
             </div>
           ) : (
-            <div className="flex flex-col gap-2.5">
+            <div className="flex flex-col gap-3">
               {paginatedStudents.map((student) => {
                 const isSelected = selectedStudentIds.includes(student.id);
                 const isVerifyingThis = verifyingRowId === student.id;
                 const isCritical = student.severity === 'CRITICAL';
                 const isWarning = student.severity === 'WARNING';
                 const isInfo = student.severity === 'INFO';
+                const hasIssue = isCritical || isWarning || isInfo;
 
                 return (
                   <div
                     key={student.id}
-                    className={`relative overflow-hidden rounded-2xl border transition-all duration-200 p-3 sm:p-3.5 space-y-2.5 shadow-sm ${isSelected
-                      ? 'bg-gradient-to-br from-brand-500/10 to-transparent border-brand-500 dark:border-brand-400 ring-2 ring-brand-500/25'
+                    className={`rounded-2xl border transition-all duration-150 p-3.5 sm:p-4 space-y-3 ${isSelected
+                      ? 'bg-brand-50/40 dark:bg-brand-950/20 border-brand-500 ring-1 ring-brand-500/30 shadow-sm'
                       : isCritical
-                        ? 'bg-white dark:bg-slate-900/90 border-rose-200/80 dark:border-rose-500/25'
+                        ? 'bg-white dark:bg-[#131926] border-rose-200 dark:border-rose-500/30 shadow-subtle'
                         : isWarning
-                          ? 'bg-white dark:bg-slate-900/90 border-amber-200/80 dark:border-amber-500/25'
-                          : 'bg-white dark:bg-slate-900/90 border-slate-200/80 dark:border-white/10'
+                          ? 'bg-white dark:bg-[#131926] border-amber-200 dark:border-amber-500/30 shadow-subtle'
+                          : 'bg-white dark:bg-[#131926] border-slate-200/90 dark:border-white/[0.08] shadow-subtle'
                       }`}
                   >
-                    {/* Header Row: Checkbox, Avatar, Student Name & Reg No, Severity Badge */}
+                    {/* Row 1: Checkbox + Avatar + Identity + Single Status Pill */}
                     <div className="flex items-start justify-between gap-2.5">
-                      <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                      <div className="flex items-start gap-2.5 min-w-0 flex-1">
                         <input
                           type="checkbox"
                           checked={isSelected}
                           onChange={() => handleToggleSelectRow(student.id)}
-                          className="rounded border-slate-300 text-brand-600 focus:ring-brand-500 cursor-pointer w-4 h-4 shrink-0 transition-all"
+                          aria-label={`Select ${student.name}`}
+                          className="mt-1 rounded border-slate-300 text-brand-600 focus:ring-brand-500 cursor-pointer w-4 h-4 shrink-0"
                         />
 
-                        {/* Initial Avatar */}
-                        <div className={`w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center font-display font-black text-xs text-white shrink-0 shadow-xs ${isCritical
-                          ? 'bg-gradient-to-br from-rose-500 to-red-600'
-                          : isWarning
-                            ? 'bg-gradient-to-br from-amber-500 to-orange-600'
-                            : 'bg-gradient-to-br from-emerald-500 to-teal-600'
-                          }`}>
+                        <div className={`w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 ${
+                          isCritical
+                            ? 'bg-rose-500/12 text-rose-700 dark:text-rose-300 border border-rose-500/20'
+                            : isWarning
+                              ? 'bg-amber-500/12 text-amber-700 dark:text-amber-300 border border-amber-500/20'
+                              : isInfo
+                                ? 'bg-sky-500/12 text-sky-700 dark:text-sky-300 border border-sky-500/20'
+                                : 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20'
+                        }`}>
                           {(student.name || 'S').charAt(0).toUpperCase()}
                         </div>
 
                         <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <h4 className="font-display font-bold text-slate-900 dark:text-white text-xs sm:text-sm tracking-tight break-words leading-tight">
-                              {student.name}
-                            </h4>
-                            <span className="font-mono font-bold text-brand-600 dark:text-brand-300 bg-brand-500/10 dark:bg-brand-500/15 px-1.5 py-0.5 rounded text-[10px] shrink-0 border border-brand-500/20">
-                              {student.reg_no}
-                            </span>
-                          </div>
-                          <div className="text-[10px] font-mono text-slate-500 dark:text-slate-400 font-medium mt-0.5">
-                            {student.department_short} • {student.year_level}
+                          <h4 className="font-bold text-slate-900 dark:text-white text-[13.5px] leading-snug truncate">
+                            {student.name}
+                          </h4>
+                          <div className="flex items-center gap-1.5 flex-wrap text-[11px] font-mono text-slate-500 dark:text-slate-400 mt-0.5">
+                            <span className="font-semibold text-slate-700 dark:text-slate-300">{student.reg_no}</span>
+                            <span className="opacity-40">·</span>
+                            <span>{student.department_short}</span>
+                            <span className="opacity-40">·</span>
+                            <span>{student.year_level}</span>
                           </div>
                         </div>
                       </div>
 
-                      {/* Severity / Status Badge */}
-                      <span
-                        className={`px-2 py-0.5 rounded-lg text-[9px] font-mono font-black uppercase tracking-wider shrink-0 flex items-center gap-1 border shadow-xs ${isCritical
-                          ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-400/30'
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 inline-flex items-center gap-1 border ${
+                        isCritical
+                          ? 'bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/20'
                           : isWarning
-                            ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-400/30'
+                            ? 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/20'
                             : isInfo
-                              ? 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-400/30'
-                              : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-400/30'
-                          }`}
-                      >
-                        <span className={`w-1.5 h-1.5 rounded-full ${isCritical ? 'bg-rose-500' : isWarning ? 'bg-amber-500' : 'bg-emerald-500'
-                          } animate-pulse`}></span>
-                        {student.issue_label}
+                              ? 'bg-sky-500/10 text-sky-700 dark:text-sky-300 border-sky-500/20'
+                              : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/20'
+                      }`}>
+                        <span className={`w-1.5 h-1.5 rounded-full ${
+                          isCritical ? 'bg-rose-500' : isWarning ? 'bg-amber-500' : isInfo ? 'bg-sky-500' : 'bg-emerald-500'
+                        }`} />
+                        <span>{student.issue_label}</span>
                       </span>
                     </div>
 
-                    {/* Metadata Strip: Handle, URL Status & Sync Time */}
-                    <div className="px-2.5 py-1.5 rounded-xl bg-slate-50/90 dark:bg-white/[0.03] border border-slate-200/70 dark:border-white/5 flex items-center justify-between gap-2 text-[11px] font-mono">
-                      <div className="min-w-0 flex flex-wrap items-center gap-1.5">
-                        <span className="text-slate-400 text-[10px] font-bold">Handle:</span>
+                    {/* Row 2: Clean Inline Handle + URL Verification + Sync Time */}
+                    <div className="flex items-center justify-between gap-2 text-[11px] pt-2 border-t border-slate-100 dark:border-white/[0.06]">
+                      <div className="flex items-center gap-1.5 min-w-0">
                         {student.username ? (
-                          <span className="font-bold text-sky-600 dark:text-sky-400 break-all bg-sky-500/10 dark:bg-sky-500/15 px-1.5 py-0.5 rounded border border-sky-400/25">
-                            @{student.username}
-                          </span>
-                        ) : (
-                          <span className="text-rose-500 italic font-bold text-[10px]">No username</span>
-                        )}
-                      </div>
-
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        {student.leetcode_url ? (
-                          <span
-                            className={`px-1.5 py-0.5 rounded-md text-[9px] font-mono font-black uppercase tracking-wider flex items-center gap-1 border ${student.url_status === 'VERIFIED'
-                              ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-400/30'
-                              : student.url_status === 'INVALID'
-                                ? 'bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-400/30'
-                                : 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-400/30'
-                              }`}
+                          <a
+                            href={student.leetcode_url || `https://leetcode.com/u/${student.username}/`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 font-mono font-semibold text-brand-600 dark:text-brand-400 hover:underline truncate"
                           >
-                            <ShieldCheck className="w-2.5 h-2.5" />
-                            {student.url_status === 'VERIFIED'
-                              ? 'VERIFIED'
-                              : student.url_status === 'INVALID'
-                                ? 'INVALID'
-                                : 'CHECK'}
-                          </span>
+                            <span className="truncate">@{student.username}</span>
+                            <ExternalLink className="w-3 h-3 shrink-0 opacity-75" />
+                          </a>
                         ) : (
-                          <span className="text-[9px] font-mono text-slate-600 dark:text-slate-300">— No URL —</span>
+                          <span className="font-mono font-semibold text-rose-600 dark:text-rose-400">
+                            No username linked
+                          </span>
                         )}
-
-                        {student.last_sync && (
-                          <span className="text-[9px] font-mono text-slate-600 dark:text-slate-300 hidden sm:inline-block">
-                            Sync: {student.last_sync}
+                        {student.url_status && student.url_status !== 'VERIFIED' && (
+                          <span className={`px-1.5 py-0.5 rounded text-[9.5px] font-bold uppercase ${
+                            student.url_status === 'INVALID'
+                              ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400'
+                              : 'bg-amber-500/10 text-amber-700 dark:text-amber-300'
+                          }`}>
+                            {student.url_status}
                           </span>
                         )}
                       </div>
+
+                      {student.last_sync && (
+                        <span className="text-[10px] font-mono text-slate-400 dark:text-slate-500 shrink-0 tabular-nums">
+                          {student.last_sync}
+                        </span>
+                      )}
                     </div>
 
-                    {/* Problem Description & Action Details */}
-                    <div className="px-2.5 py-2 rounded-xl bg-slate-50/70 dark:bg-white/[0.02] border border-slate-200/60 dark:border-white/5 space-y-1">
-                      <p className="text-slate-800 dark:text-slate-200 font-semibold text-[11px] leading-tight">
+                    {/* Row 3: Diagnosis / Status Note */}
+                    {hasIssue ? (
+                      <div className={`px-3 py-2 rounded-xl border text-[11px] space-y-0.5 ${
+                        isCritical
+                          ? 'bg-rose-50/70 dark:bg-rose-950/20 border-rose-200/70 dark:border-rose-500/20'
+                          : isWarning
+                            ? 'bg-amber-50/70 dark:bg-amber-950/20 border-amber-200/70 dark:border-amber-500/20'
+                            : 'bg-sky-50/70 dark:bg-sky-950/20 border-sky-200/70 dark:border-sky-500/20'
+                      }`}>
+                        <p className="font-semibold text-slate-800 dark:text-slate-100 leading-snug">
+                          {student.error_description}
+                        </p>
+                        {student.recommended_action && (
+                          <p className="text-[10.5px] text-slate-600 dark:text-slate-300 leading-snug">
+                            Next: {student.recommended_action}
+                          </p>
+                        )}
+                      </div>
+                    ) : (
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
                         {student.error_description}
                       </p>
+                    )}
 
-                      <div className="flex items-center justify-between gap-2 flex-wrap text-[10px] pt-0.5">
-                        <div className="flex items-center gap-1.5 min-w-0">
-                          <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-800 dark:text-amber-300 font-mono font-black text-[9px] uppercase tracking-wider border border-amber-400/25 shrink-0 flex items-center gap-0.5">
-                            <AlertCircle className="w-2.5 h-2.5 text-amber-500" />
-                            ACTION
-                          </span>
-                          <span className="font-medium text-slate-600 dark:text-slate-300 break-words leading-snug">
-                            {student.recommended_action}
-                          </span>
-                        </div>
-
-                        {student.last_sync && (
-                          <span className="text-[9px] font-mono text-slate-600 dark:text-slate-300 sm:hidden">
-                            Sync: {student.last_sync}
-                          </span>
+                    {/* Row 4: Balanced Action Bar */}
+                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-white/[0.06]">
+                      <div className="flex items-center gap-1.5">
+                        {student.leetcode_url && (
+                          <>
+                            <a
+                              href={student.leetcode_url}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="!min-h-0 w-8 h-8 rounded-xl bg-slate-50 dark:bg-white/[0.04] hover:bg-slate-100 dark:hover:bg-white/[0.08] border border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-slate-300 flex items-center justify-center transition-colors active:scale-95 touch-manipulation"
+                              title="Open LeetCode profile"
+                              aria-label={`Open ${student.name} profile`}
+                            >
+                              <ExternalLink className="w-3.5 h-3.5" />
+                            </a>
+                            <button
+                              type="button"
+                              onClick={() => handleCopyUrl(student)}
+                              className="!min-h-0 w-8 h-8 rounded-xl bg-slate-50 dark:bg-white/[0.04] hover:bg-slate-100 dark:hover:bg-white/[0.08] border border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-slate-300 flex items-center justify-center transition-colors active:scale-95 cursor-pointer touch-manipulation"
+                              title="Copy profile URL"
+                              aria-label={`Copy ${student.name} URL`}
+                            >
+                              {copiedId === student.id ? (
+                                <Check className="w-3.5 h-3.5 text-emerald-500" />
+                              ) : (
+                                <Copy className="w-3.5 h-3.5" />
+                              )}
+                            </button>
+                          </>
                         )}
                       </div>
-                    </div>
 
-                    {/* Action Buttons Row — Sleek & Compact */}
-                    <div className="flex items-center justify-end gap-1.5 pt-1.5 border-t border-slate-200/60 dark:border-white/5 flex-wrap">
-                      {student.leetcode_url && (
-                        <a
-                          href={student.leetcode_url}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="px-2.5 py-1 min-h-[30px] rounded-lg bg-sky-500/10 hover:bg-sky-500/20 text-sky-700 dark:text-sky-300 border border-sky-400/30 text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer transition-all active:scale-95 touch-manipulation"
-                          title="Open profile"
-                        >
-                          <ExternalLink className="w-3 h-3 shrink-0" />
-                          <span>Profile</span>
-                        </a>
-                      )}
+                      <div className="flex items-center gap-1.5">
+                        {student.username && (
+                          <button
+                            type="button"
+                            onClick={() => handleVerifySingleUrl(student)}
+                            disabled={isVerifyingThis}
+                            className="!min-h-0 h-8 px-2.5 rounded-xl bg-slate-50 dark:bg-white/[0.04] hover:bg-slate-100 dark:hover:bg-white/[0.08] border border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-200 text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors active:scale-95 disabled:opacity-50 touch-manipulation"
+                          >
+                            <ShieldCheck className={`w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 ${isVerifyingThis ? 'animate-spin' : ''}`} />
+                            <span>Verify</span>
+                          </button>
+                        )}
 
-                      {student.leetcode_url && (
                         <button
-                          onClick={() => handleCopyUrl(student)}
-                          className="px-2.5 py-1 min-h-[30px] rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-white/5 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-white/10 text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer transition-all active:scale-95 touch-manipulation"
-                          title="Copy URL"
+                          type="button"
+                          onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleOpenRepairModal(student); }}
+                          className={`!min-h-0 h-8 px-2.5 rounded-xl border text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors active:scale-95 touch-manipulation ${
+                            hasIssue
+                              ? 'bg-amber-500/15 hover:bg-amber-500/25 border-amber-500/30 text-amber-800 dark:text-amber-300'
+                              : 'bg-slate-50 dark:bg-white/[0.04] hover:bg-slate-100 dark:hover:bg-white/[0.08] border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-200'
+                          }`}
                         >
-                          {copiedId === student.id ? (
-                            <>
-                              <Check className="w-3 h-3 text-emerald-500 shrink-0" />
-                              <span className="text-emerald-600 dark:text-emerald-400">Copied</span>
-                            </>
-                          ) : (
-                            <>
-                              <Copy className="w-3 h-3 shrink-0" />
-                              <span>Copy</span>
-                            </>
-                          )}
+                          <Edit3 className="w-3.5 h-3.5 shrink-0" />
+                          <span>Repair</span>
                         </button>
-                      )}
 
-                      {student.username && (
                         <button
-                          onClick={() => handleVerifySingleUrl(student)}
-                          disabled={isVerifyingThis}
-                          className="px-2.5 py-1 min-h-[30px] rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-400/30 text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer transition-all active:scale-95 disabled:opacity-50 touch-manipulation"
+                          type="button"
+                          onClick={() => handleRetrySyncSingle(student)}
+                          className="!min-h-0 h-8 px-2.5 rounded-xl bg-slate-50 dark:bg-white/[0.04] hover:bg-slate-100 dark:hover:bg-white/[0.08] border border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-200 text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors active:scale-95 touch-manipulation"
                         >
-                          <ShieldCheck className={`w-3 h-3 shrink-0 ${isVerifyingThis ? 'animate-spin' : ''}`} />
-                          <span>Verify</span>
+                          <RefreshCw className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400 shrink-0" />
+                          <span>Retry</span>
                         </button>
-                      )}
-
-                      <button
-                        onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleOpenRepairModal(student); }}
-                        className="px-2.5 py-1 min-h-[30px] rounded-lg bg-gradient-to-r from-amber-500/15 to-orange-500/15 hover:from-amber-500/25 hover:to-orange-500/25 text-amber-800 dark:text-amber-300 border border-amber-400/35 text-[11px] font-black flex items-center justify-center gap-1 cursor-pointer shadow-xs transition-all active:scale-95 touch-manipulation"
-                      >
-                        <Edit3 className="w-3 h-3 shrink-0" />
-                        <span>Repair</span>
-                      </button>
-
-                      <button
-                        onClick={() => handleRetrySyncSingle(student)}
-                        className="px-2.5 py-1 min-h-[30px] rounded-lg bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 border border-indigo-400/30 text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer transition-all active:scale-95 touch-manipulation"
-                      >
-                        <RefreshCw className="w-3 h-3 shrink-0" />
-                        <span>Retry</span>
-                      </button>
+                      </div>
                     </div>
                   </div>
                 );
@@ -1375,10 +1476,38 @@ export const StudentDataIssuesPage: React.FC = () => {
               <p>Analyzing and classifying student data issues from database...</p>
             </div>
           ) : students.length === 0 ? (
-            <div className="p-16 text-center text-xs text-slate-500 font-medium space-y-2">
+            <div className="p-16 text-center text-xs text-slate-500 font-medium space-y-2.5">
               <CheckCircle2 className="w-8 h-8 text-emerald-500 mx-auto" />
-              <p className="text-base font-bold text-slate-900 dark:text-white">No issues found matching the active filters.</p>
-              <p>All records within this selection meet verification and synchronization standards.</p>
+              <p className="text-base font-bold text-slate-900 dark:text-white">
+                {searchQuery.trim()
+                  ? `No student matched "${searchQuery.trim()}".`
+                  : (summary?.total_students ?? 0) === 0
+                    ? 'No students in active filter scope.'
+                    : 'No issues found matching the active filters.'}
+              </p>
+              <p>
+                {searchQuery.trim()
+                  ? 'Try checking the spelling, register number, or resetting active filters.'
+                  : (summary?.total_students ?? 0) === 0
+                    ? `Current selection (${selectedCollege.toUpperCase()} · ${selectedDept.toUpperCase()} · ${selectedYear === 'all' ? 'All Years' : selectedYear}) contains 0 student records.`
+                    : 'All records within this selection meet verification and synchronization standards.'}
+              </p>
+              {(selectedCollege !== (isGlobalAccess ? 'all' : userCollege) || selectedDept !== (isSingleDeptScoped ? userDeptCode : 'all') || selectedYear !== 'all' || selectedIssue !== 'all' || searchQuery) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedCollege(isGlobalAccess ? 'all' : userCollege);
+                    setSelectedDept(isSingleDeptScoped && userDeptCode !== 'all' ? userDeptCode : 'all');
+                    setSelectedYear('all');
+                    setSelectedIssue('all');
+                    setSearchQuery('');
+                  }}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer transition-colors"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>Reset All Filters</span>
+                </button>
+              )}
             </div>
           ) : (
             <table className="w-full text-left text-xs min-w-[760px]">
@@ -1772,8 +1901,9 @@ export const StudentDataIssuesPage: React.FC = () => {
                     <span className="block font-bold text-slate-700 dark:text-slate-300">Primary Department Filter</span>
                     <select
                       value={selectedDept}
-                      onChange={(e) => setSelectedDept(e.target.value)}
-                      className="w-full rounded-xl border border-slate-300 dark:border-navy-700 bg-white dark:bg-navy-900 px-3 py-2.5 text-xs font-bold text-slate-900 dark:text-white outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
+                      disabled={isSingleDeptScoped}
+                      onChange={(e) => { if (!isSingleDeptScoped) setSelectedDept(e.target.value); }}
+                      className="w-full rounded-xl border border-slate-300 dark:border-navy-700 bg-white dark:bg-navy-900 px-3 py-2.5 text-xs font-bold text-slate-900 dark:text-white outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 disabled:opacity-60"
                     >
                       {deptFilterOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
                     </select>

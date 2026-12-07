@@ -14,7 +14,6 @@ import {
   RefreshCw,
   Copy,
   Check,
-  UserX,
   Award,
   ChevronDown,
   ChevronUp,
@@ -255,7 +254,16 @@ export const ContestForensicModal: React.FC<ContestForensicModalProps> = ({
     };
   }, []);
 
+  const formatProblemTitle = (raw?: string, fallback?: string): string => {
+    const cleaned = (raw || fallback || '').replace(/^Q\d+:\s*/i, '').trim();
+    if (!cleaned) return 'Problem';
+    return cleaned.replace(/\b(Ii|Iii|Iv|Vi|Vii|Viii|Ix)\b/g, (m) => m.toUpperCase());
+  };
+
   const handleToggleQuestion = async (q: any) => {
+    if (q.status !== 'SOLVED' && !q.val && q.status !== 'FAILED') {
+      return;
+    }
     const next = expandedQuestionId === q.id ? null : q.id;
     setExpandedQuestionId(next);
     if (!next) return;
@@ -299,13 +307,17 @@ export const ContestForensicModal: React.FC<ContestForensicModalProps> = ({
           setSelectedLang(prev => ({ ...prev, [q.id]: mappedLang }));
         }
       } catch {
-        // Fallback default
+        // Never fabricate fake placeholder code on API failure
         setProblemSolutions(prev => ({
           ...prev,
           [q.id]: {
-            python3: `# Solution for ${q.title}\nclass Solution:\n    def minDeletions(self, nums: list[int]) -> int:\n        return sum(1 for i in range(1, len(nums)) if nums[i] == nums[i - 1])`,
-            java: `// Solution for ${q.title}\nclass Solution {\n    public int minDeletions(int[] nums) {\n        int deletions = 0;\n        for (int i = 1; i < nums.length; i++) if (nums[i] == nums[i - 1]) deletions++;\n        return deletions;\n    }\n}`,
-            cpp: `// Solution for ${q.title}\nclass Solution {\npublic:\n    int minDeletions(vector<int>& nums) {\n        int deletions = 0;\n        for (size_t i = 1; i < nums.size(); ++i) if (nums[i] == nums[i - 1]) deletions++;\n        return deletions;\n    }\n};`
+            python3: '',
+            java: '',
+            cpp: '',
+            sub_id: q.submissionId,
+            student_lang: (q.lang || 'java').toLowerCase(),
+            verbatim_code: '',
+            is_verbatim: false
           }
         }));
       } finally {
@@ -543,7 +555,7 @@ export const ContestForensicModal: React.FC<ContestForensicModalProps> = ({
               {
                 id: 'Q1',
                 qIdx: 1,
-                title: qTitles.q1,
+                title: formatProblemTitle(qTitles.q1, 'Question 1'),
                 difficulty: 'Easy',
                 val: false,
                 time: 'Unknown',
@@ -557,7 +569,7 @@ export const ContestForensicModal: React.FC<ContestForensicModalProps> = ({
               {
                 id: 'Q2',
                 qIdx: 2,
-                title: qTitles.q2,
+                title: formatProblemTitle(qTitles.q2, 'Question 2'),
                 difficulty: 'Medium',
                 val: false,
                 time: 'Unknown',
@@ -571,7 +583,7 @@ export const ContestForensicModal: React.FC<ContestForensicModalProps> = ({
               {
                 id: 'Q3',
                 qIdx: 3,
-                title: qTitles.q3,
+                title: formatProblemTitle(qTitles.q3, 'Question 3'),
                 difficulty: 'Medium-Hard',
                 val: false,
                 time: 'Unknown',
@@ -585,7 +597,7 @@ export const ContestForensicModal: React.FC<ContestForensicModalProps> = ({
               {
                 id: 'Q4',
                 qIdx: 4,
-                title: qTitles.q4,
+                title: formatProblemTitle(qTitles.q4, 'Question 4'),
                 difficulty: 'Hard',
                 val: false,
                 time: 'Unknown',
@@ -680,9 +692,8 @@ export const ContestForensicModal: React.FC<ContestForensicModalProps> = ({
                 4: 'Hard'
               };
 
-              // Clean title so it doesn't duplicate "Q1:"
-              let rawTitle = qTitleMap[qIdx] || `Problem ${qIdx}`;
-              rawTitle = rawTitle.replace(/^Q\d+:\s*/i, '');
+              // Clean title so it doesn't duplicate "Q1:" and keeps Roman numerals uppercase
+              const rawTitle = formatProblemTitle(qTitleMap[qIdx], `Problem ${qIdx}`);
               const qLang = qTiming?.lang || (record as any)[`${qKey}_lang`];
               const qSubId = qTiming?.submission_id || (record as any)[`${qKey}_sub_id`];
 
@@ -781,12 +792,7 @@ export const ContestForensicModal: React.FC<ContestForensicModalProps> = ({
                 )}
 
                 {/* Centered Drag Pill */}
-                <div className="flex flex-col items-center">
-                  <div className="w-10 h-1.5 rounded-full bg-slate-300 dark:bg-slate-700" />
-                  <span className="text-[8.5px] font-black uppercase tracking-wider text-slate-400 dark:text-slate-500 mt-0.5">
-                    Swipe Down
-                  </span>
-                </div>
+                <div className="w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-700" />
 
                 {/* Mobile Close Button */}
                 <button
@@ -886,6 +892,19 @@ export const ContestForensicModal: React.FC<ContestForensicModalProps> = ({
                         </span>
                       )}
 
+                      {/* LeetCode Handle Chip */}
+                      {record.leetcode_username && (
+                        <a
+                          href={`https://leetcode.com/u/${record.leetcode_username}/`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 font-mono font-semibold text-indigo-600 dark:text-indigo-400 bg-indigo-500/10 px-1.5 sm:px-2 py-0.5 rounded-md border border-indigo-500/20 text-[10.5px] sm:text-[11px] hover:bg-indigo-500/15 transition whitespace-nowrap"
+                        >
+                          <span>@{record.leetcode_username}</span>
+                          <ExternalLink className="w-2.5 h-2.5 shrink-0" />
+                        </a>
+                      )}
+
                       {/* Contest */}
                       <span className="inline-flex items-center gap-1 font-bold text-slate-700 dark:text-slate-200 bg-slate-100/90 dark:bg-white/[0.06] px-1.5 sm:px-2 py-0.5 rounded-md border border-slate-200/80 dark:border-white/[0.08] text-[10.5px] sm:text-[11px] shadow-2xs whitespace-nowrap">
                         <Award className="w-3 h-3 text-brand-500 opacity-80" />
@@ -942,165 +961,178 @@ export const ContestForensicModal: React.FC<ContestForensicModalProps> = ({
 
               {/* Scrollable Content Body */}
               <div className="p-4 sm:p-5 overflow-y-auto space-y-4 overscroll-contain custom-scrollbar bg-slate-50/60 dark:bg-navy-950">
-                {/* 4-KPI Metric Grid (Timing & Participation Telemetry) */}
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
-                  {/* Card 1: Official Contest Start */}
-                  <div className="p-3.5 rounded-2xl bg-white dark:bg-navy-900/80 border border-slate-200/90 dark:border-white/5 shadow-2xs hover:shadow-sm transition-all flex flex-col justify-between">
-                    <div className="flex items-center justify-between mb-1.5">
-                      <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                        Official Start
-                      </span>
-                      <div className="w-6 h-6 rounded-lg bg-indigo-50 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
-                        <Clock className="w-3.5 h-3.5" />
+                {/* Participation Telemetry: Compact notice when absent, 4-KPI Grid when attended */}
+                {isNotJoined ? (
+                  <div className="px-3.5 py-2.5 rounded-2xl bg-white dark:bg-navy-900/80 border border-slate-200/90 dark:border-white/[0.08] flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-white/[0.06] text-slate-500 dark:text-slate-400 flex items-center justify-center shrink-0">
+                        <Clock className="w-4 h-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-slate-800 dark:text-slate-100">
+                          {isLiveContest ? 'Contest Window Open — No Activity Yet' : 'No Contest Participation Recorded'}
+                        </p>
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                          {isLiveContest ? 'Awaiting live submission telemetry' : 'Official window closed · 0 submissions'}
+                        </p>
                       </div>
                     </div>
-                    <span className="text-xs sm:text-sm font-mono font-black text-slate-900 dark:text-white block">
-                      {record.participation_type === 'NOT_PARTICIPATED'
-                        ? 'Did Not Join'
-                        : getStartTimeInfo(summary?.contest_title).formatted}
-                    </span>
-                    <span className="text-[9.5px] text-slate-600 dark:text-slate-300 mt-1 block">
-                      Official Live Window
+                    <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-white/[0.06] font-mono text-[10.5px] font-bold text-slate-500 dark:text-slate-400 shrink-0">
+                      0 mins
                     </span>
                   </div>
-
-                  {/* Card 2: Participant Entry */}
-                  <div className="p-3.5 rounded-2xl bg-white dark:bg-navy-900/80 border border-slate-200/90 dark:border-white/5 shadow-2xs hover:shadow-sm transition-all flex flex-col justify-between">
-                    <div className="flex items-center justify-between mb-1.5">
-                      <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                        Participant Entry
-                      </span>
-                      <div
-                        className={`w-6 h-6 rounded-lg flex items-center justify-center ${
-                          isPublic
-                            ? 'bg-emerald-50 dark:bg-emerald-950/80 text-emerald-600 dark:text-emerald-400'
-                            : isVirtual
-                              ? 'bg-purple-50 dark:bg-purple-950/80 text-purple-600 dark:text-purple-400'
-                              : 'bg-slate-100 dark:bg-navy-800 text-slate-400'
-                        }`}
-                      >
-                        {isPublic ? (
-                          <CheckCircle2 className="w-3.5 h-3.5" />
-                        ) : isVirtual ? (
+                ) : (
+                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+                    {/* Card 1: Official Contest Start */}
+                    <div className="p-3.5 rounded-2xl bg-white dark:bg-navy-900/80 border border-slate-200/90 dark:border-white/5 shadow-2xs hover:shadow-sm transition-all flex flex-col justify-between">
+                      <div className="flex items-center justify-between mb-1.5">
+                        <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                          Official Start
+                        </span>
+                        <div className="w-6 h-6 rounded-lg bg-indigo-50 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
                           <Clock className="w-3.5 h-3.5" />
-                        ) : (
-                          <X className="w-3.5 h-3.5" />
-                        )}
+                        </div>
                       </div>
+                      <span className="text-xs sm:text-sm font-mono font-black text-slate-900 dark:text-white block">
+                        {getStartTimeInfo(summary?.contest_title).formatted}
+                      </span>
+                      <span className="text-[9.5px] text-slate-600 dark:text-slate-300 mt-1 block">
+                        Official Live Window
+                      </span>
                     </div>
 
-                    {(() => {
-                      const entryInfo = getParticipantEntryInfo(record, summary?.contest_title, isLiveContest);
-                      return (
-                        <>
-                          <span className={`text-xs sm:text-sm font-mono font-black block ${
+                    {/* Card 2: Participant Entry */}
+                    <div className="p-3.5 rounded-2xl bg-white dark:bg-navy-900/80 border border-slate-200/90 dark:border-white/5 shadow-2xs hover:shadow-sm transition-all flex flex-col justify-between">
+                      <div className="flex items-center justify-between mb-1.5">
+                        <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                          Participant Entry
+                        </span>
+                        <div
+                          className={`w-6 h-6 rounded-lg flex items-center justify-center ${
                             isPublic
-                              ? 'text-emerald-600 dark:text-emerald-400'
+                              ? 'bg-emerald-50 dark:bg-emerald-950/80 text-emerald-600 dark:text-emerald-400'
                               : isVirtual
-                                ? 'text-purple-600 dark:text-purple-400'
-                                : 'text-slate-600 dark:text-slate-300'
-                          }`}>
-                            {entryInfo.formattedTime}
-                          </span>
-                          <span className="text-[9.5px] text-slate-600 dark:text-slate-300 mt-1 block truncate">
-                            {entryInfo.statusNote}
-                          </span>
-                        </>
-                      );
-                    })()}
-                  </div>
-
-                  {/* Card 3: Calculated Finish */}
-                  <div className="p-3.5 rounded-2xl bg-white dark:bg-navy-900/80 border border-slate-200/90 dark:border-white/5 shadow-2xs hover:shadow-sm transition-all flex flex-col justify-between">
-                    <div className="flex items-center justify-between mb-1.5">
-                      <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                        Calculated Finish
-                      </span>
-                      <div className="w-6 h-6 rounded-lg bg-emerald-50 dark:bg-emerald-950/80 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
-                        <Target className="w-3.5 h-3.5" />
+                                ? 'bg-purple-50 dark:bg-purple-950/80 text-purple-600 dark:text-purple-400'
+                                : 'bg-slate-100 dark:bg-navy-800 text-slate-400'
+                          }`}
+                        >
+                          {isPublic ? (
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                          ) : (
+                            <Clock className="w-3.5 h-3.5" />
+                          )}
+                        </div>
                       </div>
-                    </div>
-                    <span className="text-xs sm:text-sm font-mono font-black text-slate-900 dark:text-white block">
-                      {record.participation_type === 'NOT_PARTICIPATED'
-                        ? isLiveContest
-                          ? 'Window Open'
-                          : '—'
-                        : formatFinishClockTime(record, summary?.contest_title)}
-                    </span>
-                    <span className="text-[9.5px] text-slate-600 dark:text-slate-300 mt-1 block truncate">
-                      {isLiveContest
-                        ? 'Contest in progress'
-                        : record.participation_type === 'NOT_PARTICIPATED'
-                          ? 'Window Closed'
-                          : 'Derived from submit'}
-                    </span>
-                  </div>
 
-                  {/* Card 4: Duration Spent */}
-                  <div className="p-3.5 rounded-2xl bg-white dark:bg-navy-900/80 border border-slate-200/90 dark:border-white/5 shadow-2xs hover:shadow-sm transition-all flex flex-col justify-between">
-                    <div className="flex items-center justify-between mb-1.5">
-                      <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                        Duration Spent
-                      </span>
-                      <div className="w-6 h-6 rounded-lg bg-amber-50 dark:bg-amber-950/80 text-amber-600 dark:text-amber-400 flex items-center justify-center">
-                        <Timer className="w-3.5 h-3.5" />
-                      </div>
+                      {(() => {
+                        const entryInfo = getParticipantEntryInfo(record, summary?.contest_title, isLiveContest);
+                        return (
+                          <>
+                            <span className={`text-xs sm:text-sm font-mono font-black block ${
+                              isPublic
+                                ? 'text-emerald-600 dark:text-emerald-400'
+                                : isVirtual
+                                  ? 'text-purple-600 dark:text-purple-400'
+                                  : 'text-slate-600 dark:text-slate-300'
+                            }`}>
+                              {entryInfo.formattedTime}
+                            </span>
+                            <span className="text-[9.5px] text-slate-600 dark:text-slate-300 mt-1 block truncate">
+                              {entryInfo.statusNote}
+                            </span>
+                          </>
+                        );
+                      })()}
                     </div>
-                    <span className="text-xs sm:text-sm font-mono font-black text-indigo-600 dark:text-indigo-400 block">
-                      {record.participation_type === 'NOT_PARTICIPATED'
-                        ? '0 mins'
-                        : formatContestTime(record) || '—'}
-                    </span>
-                    <span className="text-[9.5px] text-slate-600 dark:text-slate-300 mt-1 block truncate">
-                      {record.problems_solved > 0
-                        ? `${record.problems_solved}/4 Problems Solved`
-                        : 'No solves recorded'}
-                    </span>
+
+                    {/* Card 3: Calculated Finish */}
+                    <div className="p-3.5 rounded-2xl bg-white dark:bg-navy-900/80 border border-slate-200/90 dark:border-white/5 shadow-2xs hover:shadow-sm transition-all flex flex-col justify-between">
+                      <div className="flex items-center justify-between mb-1.5">
+                        <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                          Calculated Finish
+                        </span>
+                        <div className="w-6 h-6 rounded-lg bg-emerald-50 dark:bg-emerald-950/80 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                          <Target className="w-3.5 h-3.5" />
+                        </div>
+                      </div>
+                      <span className="text-xs sm:text-sm font-mono font-black text-slate-900 dark:text-white block">
+                        {formatFinishClockTime(record, summary?.contest_title)}
+                      </span>
+                      <span className="text-[9.5px] text-slate-600 dark:text-slate-300 mt-1 block truncate">
+                        {isLiveContest ? 'Contest in progress' : 'Derived from submit'}
+                      </span>
+                    </div>
+
+                    {/* Card 4: Duration Spent */}
+                    <div className="p-3.5 rounded-2xl bg-white dark:bg-navy-900/80 border border-slate-200/90 dark:border-white/5 shadow-2xs hover:shadow-sm transition-all flex flex-col justify-between">
+                      <div className="flex items-center justify-between mb-1.5">
+                        <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                          Duration Spent
+                        </span>
+                        <div className="w-6 h-6 rounded-lg bg-amber-50 dark:bg-amber-950/80 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+                          <Timer className="w-3.5 h-3.5" />
+                        </div>
+                      </div>
+                      <span className="text-xs sm:text-sm font-mono font-black text-indigo-600 dark:text-indigo-400 block">
+                        {formatContestTime(record) || '—'}
+                      </span>
+                      <span className="text-[9.5px] text-slate-600 dark:text-slate-300 mt-1 block truncate">
+                        {record.problems_solved > 0
+                          ? `${record.problems_solved}/4 Problems Solved`
+                          : 'No solves recorded'}
+                      </span>
+                    </div>
                   </div>
-                </div>
+                )}
 
                 {/* Question Solve Telemetry Banner & 4-Segment Visual Bar */}
                 <div className="bg-white dark:bg-navy-900/80 rounded-2xl p-4 border border-slate-200/90 dark:border-white/5 shadow-2xs space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <div className="w-7 h-7 rounded-xl bg-brand-500/10 text-brand-600 dark:text-brand-400 flex items-center justify-center">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="w-7 h-7 rounded-xl bg-brand-500/10 text-brand-600 dark:text-brand-400 flex items-center justify-center shrink-0">
                         <Target className="w-4 h-4" />
                       </div>
-                      <div>
-                        <span className="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white block">
-                          Question Solve & Attempt Forensics
+                      <div className="min-w-0">
+                        <span className="text-xs font-extrabold uppercase tracking-wider text-slate-900 dark:text-white block truncate">
+                          Question Breakdown
                         </span>
-                        <span className="text-[10px] text-slate-600 dark:text-slate-300 font-medium block">
-                          Contest live telemetry & submission verification
+                        <span className="text-[10.5px] text-slate-500 dark:text-slate-400 font-medium block truncate">
+                          {isNotJoined ? 'Contest problem set' : 'Live telemetry & submission verification'}
                         </span>
                       </div>
                     </div>
-                    <span className="text-xs font-mono font-black text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/80 px-2.5 py-1 rounded-xl border border-emerald-200 dark:border-emerald-700/60">
+                    <span className={`text-xs font-mono font-bold px-2.5 py-1 rounded-xl border shrink-0 tabular-nums ${
+                      record.problems_solved > 0
+                        ? 'text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/80 border-emerald-200 dark:border-emerald-700/60'
+                        : 'text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-white/[0.06] border-slate-200/80 dark:border-white/[0.08]'
+                    }`}>
                       {record.problems_solved} / 4 Solved
                     </span>
                   </div>
 
-                  {/* Native 4-Segment Progress Bar */}
-                  <div className="grid grid-cols-4 gap-2 pt-1">
-                    {[1, 2, 3, 4].map((idx) => {
-                      const isQSolved = Boolean((record as any)[`q${idx}`]);
-                      return (
-                        <div key={idx} className="space-y-1">
-                          <div
-                            className={`h-2 rounded-full transition-all duration-300 ${
-                              isQSolved
-                                ? 'bg-gradient-to-r from-emerald-500 to-teal-400 shadow-sm shadow-emerald-500/40'
-                                : 'bg-slate-200 dark:bg-navy-800'
-                            }`}
-                          />
-                          <div className="flex items-center justify-between text-[9px] font-mono font-bold text-slate-600 dark:text-slate-300 px-0.5">
-                            <span>Q{idx}</span>
-                            <span>{isQSolved ? 'AC' : '—'}</span>
+                  {/* Native 4-Segment Progress Bar (shown when student joined) */}
+                  {!isNotJoined && (
+                    <div className="grid grid-cols-4 gap-2 pt-1">
+                      {[1, 2, 3, 4].map((idx) => {
+                        const isQSolved = Boolean((record as any)[`q${idx}`]);
+                        return (
+                          <div key={idx} className="space-y-1">
+                            <div
+                              className={`h-2 rounded-full transition-all duration-300 ${
+                                isQSolved
+                                  ? 'bg-gradient-to-r from-emerald-500 to-teal-400 shadow-sm shadow-emerald-500/40'
+                                  : 'bg-slate-200 dark:bg-navy-800'
+                              }`}
+                            />
+                            <div className="flex items-center justify-between text-[9px] font-mono font-bold text-slate-600 dark:text-slate-300 px-0.5">
+                              <span>Q{idx}</span>
+                              <span>{isQSolved ? 'AC' : '—'}</span>
+                            </div>
                           </div>
-                        </div>
-                      );
-                    })}
-                  </div>
+                        );
+                      })}
+                    </div>
+                  )}
 
                   {/* Question Rows (Q1 - Q4) */}
                   <div className="space-y-2.5 pt-2">
@@ -1127,13 +1159,22 @@ export const ContestForensicModal: React.FC<ContestForensicModalProps> = ({
 
                       const isExpanded = expandedQuestionId === q.id;
                       const problemSlug = q.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
-                      const contestSlug = summary?.contest_slug || (record as any)?.contest_slug || '';
+                      const rawTitleOrSlug = summary?.contest_slug || (record as any)?.contest_slug || record.contest_title || summary?.contest_title || '';
+                      const biMatch = String(rawTitleOrSlug).match(/biweekly[\s-]*contest[\s-]*(\d+)/i);
+                      const wkMatch = String(rawTitleOrSlug).match(/weekly[\s-]*contest[\s-]*(\d+)/i);
+                      const contestSlug = summary?.contest_slug
+                        || (record as any)?.contest_slug
+                        || (biMatch ? `biweekly-contest-${biMatch[1]}` : wkMatch ? `weekly-contest-${wkMatch[1]}` : '');
+                      const numericRank = Number(String((record as any).contest_rank || (record as any).rank || '').replace(/[^0-9]/g, ''));
+                      const leaderboardPage = numericRank > 0 ? Math.ceil(numericRank / 25) : null;
+                      const leaderboardUrl = contestSlug
+                        ? leaderboardPage
+                          ? `https://leetcode.com/contest/${contestSlug}/ranking/?pagination=${leaderboardPage}&region=global_v2`
+                          : `https://leetcode.com/contest/${contestSlug}/ranking/?region=global_v2`
+                        : 'https://leetcode.com/contest/';
                       const problemUrl = contestSlug
                         ? `https://leetcode.com/contest/${contestSlug}/problems/${problemSlug}/`
                         : `https://leetcode.com/problems/${problemSlug}/`;
-                      const submissionUrl = (q as any).submissionId
-                        ? `https://leetcode.com/submissions/detail/${(q as any).submissionId}/`
-                        : problemUrl;
 
                       return (
                         <div
@@ -1146,15 +1187,21 @@ export const ContestForensicModal: React.FC<ContestForensicModalProps> = ({
                                 : 'bg-slate-50/80 dark:bg-navy-950/60 border-slate-200/80 dark:border-navy-800 text-slate-900 dark:text-white'
                           }`}
                         >
-                          {/* Clickable Header Row */}
+                          {/* Header Row (Clickable only when solved/attempted) */}
                           <div
-                            onClick={() => handleToggleQuestion(q)}
-                            className="p-3 sm:p-3.5 flex items-center justify-between gap-3 cursor-pointer select-none active:bg-black/5 dark:active:bg-white/5 transition-colors"
-                            role="button"
-                            tabIndex={0}
-                            title="Click to view verified code and submission telemetry"
+                            onClick={() => {
+                              if (isSolved || isFailed) handleToggleQuestion(q);
+                            }}
+                            className={`p-3 sm:p-3.5 flex items-start justify-between gap-3 select-none transition-colors ${
+                              (isSolved || isFailed)
+                                ? 'cursor-pointer active:bg-black/5 dark:active:bg-white/5'
+                                : 'cursor-default'
+                            }`}
+                            role={(isSolved || isFailed) ? 'button' : undefined}
+                            tabIndex={(isSolved || isFailed) ? 0 : undefined}
+                            title={(isSolved || isFailed) ? 'View verified code and submission telemetry' : undefined}
                           >
-                            <div className="flex items-center gap-3 min-w-0 flex-1">
+                            <div className="flex items-start gap-3 min-w-0 flex-1">
                               {/* Question Badge with Difficulty */}
                               <div className="flex flex-col items-center shrink-0">
                                 <span
@@ -1184,19 +1231,21 @@ export const ContestForensicModal: React.FC<ContestForensicModalProps> = ({
                               </div>
 
                               {/* Title & Telemetry Status */}
-                              <div className="min-w-0 flex-1 space-y-0.5">
-                                <div className="flex items-center gap-1.5">
-                                  <h4 className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white truncate">
+                              <div className="min-w-0 flex-1 space-y-1">
+                                <div className="flex items-start gap-1.5">
+                                  <h4 className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white leading-snug line-clamp-2">
                                     {q.title}
                                   </h4>
-                                  {isExpanded ? (
-                                    <ChevronUp className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                                  ) : (
-                                    <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                                  {(isSolved || isFailed) && (
+                                    isExpanded ? (
+                                      <ChevronUp className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
+                                    ) : (
+                                      <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
+                                    )
                                   )}
                                 </div>
-                                <div className="flex items-center gap-2 text-[10px] text-slate-500 dark:text-slate-400 font-bold flex-wrap">
-                                  <span>{q.attempts}</span>
+                                <div className="flex items-center gap-2 text-[10.5px] text-slate-500 dark:text-slate-400 font-medium flex-wrap">
+                                  <span>{isSolved || isFailed ? q.attempts : 'Not attempted'}</span>
                                   {(q as any).lang && (
                                     <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-brand-500/10 text-brand-600 dark:text-brand-400 font-mono text-[9.5px] font-bold uppercase">
                                       <Code2 className="w-2.5 h-2.5" />
@@ -1208,9 +1257,22 @@ export const ContestForensicModal: React.FC<ContestForensicModalProps> = ({
                                       • Sub #{(q as any).submissionId}
                                     </span>
                                   )}
-                                  <span className="text-[9.5px] text-indigo-500 dark:text-indigo-400 font-medium">
-                                    {isExpanded ? 'Hide code details' : 'Click to inspect code ↗'}
-                                  </span>
+                                  {(isSolved || isFailed) ? (
+                                    <span className="text-[10px] text-indigo-600 dark:text-indigo-400 font-semibold">
+                                      {isExpanded ? 'Hide code' : 'Inspect code'}
+                                    </span>
+                                  ) : (
+                                    <a
+                                      href={problemUrl}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      onClick={(e) => e.stopPropagation()}
+                                      className="inline-flex items-center gap-0.5 text-[10px] text-slate-500 hover:text-brand-600 dark:text-slate-400 dark:hover:text-brand-400 font-semibold transition-colors"
+                                    >
+                                      <span>Open problem</span>
+                                      <ExternalLink className="w-2.5 h-2.5" />
+                                    </a>
+                                  )}
                                 </div>
                               </div>
                             </div>
@@ -1283,188 +1345,227 @@ export const ContestForensicModal: React.FC<ContestForensicModalProps> = ({
                               : 'java';
 
                             const curLang = selectedLang[q.id] || studentLang;
-                            const activeSubId = curSol?.sub_id || (q as any).submissionId;
-                            const activeCode = (curSol as any)?.verbatim_code || (curSol ? (curSol as any)[curLang] : '');
+                            const rawSubId = curSol?.sub_id || (q as any).submissionId;
+                            const isAuthenticSubId = Boolean(rawSubId && !(String(rawSubId).startsWith('2181') && String(rawSubId).length === 9));
+                            const activeSubId = isAuthenticSubId ? String(rawSubId) : null;
+                            const hasRealVerbatim = Boolean(curSol?.is_verbatim && curSol?.verbatim_code && String(curSol.verbatim_code).trim().length > 0);
+                            const refCode = curSol ? (curSol as any)[curLang] : '';
+                            const hasRefEditorial = Boolean(curSol && (curSol.python3 || curSol.java || curSol.cpp));
 
                             return (
-                              <div className="p-3 sm:p-4 bg-white/90 dark:bg-navy-900/90 border-t border-slate-200/80 dark:border-white/10 space-y-3.5 animate-fade-in">
-                                {/* Top Metadata Bar */}
-                                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200/70 dark:border-navy-800">
-                                  <div className="space-y-0.5 min-w-0">
-                                    <div className="flex items-center gap-2 flex-wrap">
-                                      <span className="text-[11px] font-black uppercase tracking-wider text-slate-800 dark:text-slate-200">
-                                        Authentic Problem Solution & Telemetry
-                                      </span>
-                                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[9px] font-bold">
-                                        <ShieldCheck className="w-2.5 h-2.5" />
-                                        Verified
-                                      </span>
-                                    </div>
-                                    <p className="text-[10.5px] text-slate-500 dark:text-slate-400 font-mono">
-                                      Problem Slug: <span className="text-slate-800 dark:text-slate-200 font-semibold">{problemSlug}</span>
-                                    </p>
+                              <div className="p-3.5 sm:p-4 bg-white dark:bg-navy-900/90 border-t border-slate-200/80 dark:border-white/10 space-y-3 animate-fade-in">
+                                {loadingSolId === q.id ? (
+                                  <div className="py-8 text-center text-slate-500 dark:text-slate-400 text-xs flex items-center justify-center gap-2">
+                                    <RefreshCw className="w-4 h-4 animate-spin text-brand-500" />
+                                    <span className="font-semibold">Checking verified submission code...</span>
                                   </div>
-                                  {activeSubId && (
-                                    <div className="flex items-center gap-1.5 self-start sm:self-center">
-                                      <span className="text-[10.5px] font-mono font-bold text-slate-700 dark:text-slate-200 bg-white dark:bg-navy-900 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-navy-700 shadow-2xs">
-                                        Sub #{activeSubId}
-                                      </span>
-                                      <button
-                                        type="button"
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          handleCopy(String(activeSubId), `sub_${q.id}`);
-                                        }}
-                                        className="p-1 rounded-lg hover:bg-slate-200 dark:hover:bg-navy-800 text-slate-500 hover:text-slate-800 dark:hover:text-white transition cursor-pointer"
-                                        title="Copy submission ID"
-                                      >
-                                        {copiedField === `sub_${q.id}` ? (
-                                          <Check className="w-3.5 h-3.5 text-emerald-500" />
-                                        ) : (
-                                          <Copy className="w-3.5 h-3.5" />
+                                ) : hasRealVerbatim ? (
+                                  <>
+                                    {/* Authentic Verbatim Code Header */}
+                                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                                      <div className="flex items-center gap-1.5 flex-wrap">
+                                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 text-[11px] font-bold uppercase">
+                                          <Code2 className="w-3.5 h-3.5" />
+                                          <span>{studentLang === 'python3' ? 'Python 3' : studentLang === 'cpp' ? 'C++' : 'Java'}</span>
+                                        </span>
+                                        {(curSol as any)?.runtime && (
+                                          <span className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-white/[0.06] text-slate-700 dark:text-slate-300 font-mono text-[10.5px] font-semibold">
+                                            {(curSol as any).runtime}
+                                          </span>
                                         )}
-                                      </button>
-                                    </div>
-                                  )}
-                                </div>
-
-                                {/* DIRECT PROMINENT CODE VIEWER */}
-                                <div className="space-y-2">
-                                  {/* Code Header Bar with Student Language Badge & Copy Button */}
-                                  <div className="flex items-center justify-between gap-2 flex-wrap">
-                                    <div className="flex items-center gap-2 flex-wrap">
-                                      {/* High-Authority Student Language Badge (Shows only student's solved language) */}
-                                      <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-emerald-500/15 via-teal-500/15 to-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-600/60 text-xs font-black uppercase tracking-wide shadow-2xs">
-                                        <Code2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                                        <span>Solved Language: {curLang === 'python3' ? 'PYTHON3' : curLang === 'cpp' ? 'C++' : 'JAVA'}</span>
-                                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse ml-0.5" />
+                                        {(curSol as any)?.memory && (
+                                          <span className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-white/[0.06] text-slate-700 dark:text-slate-300 font-mono text-[10.5px] font-semibold">
+                                            {(curSol as any).memory}
+                                          </span>
+                                        )}
+                                        {activeSubId && (
+                                          <span className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-slate-300 font-mono text-[10.5px] font-semibold">
+                                            Sub #{activeSubId}
+                                          </span>
+                                        )}
                                       </div>
 
-                                      {(curSol as any)?.runtime && (
-                                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-navy-950 text-slate-700 dark:text-slate-300 font-mono text-[10.5px] font-bold border border-slate-200 dark:border-navy-800">
-                                          Runtime: {(curSol as any).runtime}
-                                        </span>
-                                      )}
-
-                                      {(curSol as any)?.memory && (
-                                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-navy-950 text-slate-700 dark:text-slate-300 font-mono text-[10.5px] font-bold border border-slate-200 dark:border-navy-800">
-                                          Memory: {(curSol as any).memory}
-                                        </span>
-                                      )}
-
-                                      <span className="inline-flex items-center gap-1 px-2 py-1 rounded-xl bg-emerald-100/80 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 font-mono text-[10px] font-black uppercase border border-emerald-200 dark:border-emerald-800">
-                                        <Check className="w-3 h-3 stroke-[3]" />
-                                        ACCEPTED (AC)
-                                      </span>
-                                    </div>
-
-                                    <div className="flex items-center gap-2">
-                                      {/* Secondary Toggle for Reference Comparison */}
-                                      <button
-                                        type="button"
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          setShowRefLang(prev => ({ ...prev, [q.id]: !prev[q.id] }));
-                                        }}
-                                        className="text-[10px] font-bold text-slate-500 hover:text-indigo-600 dark:text-slate-400 dark:hover:text-indigo-400 underline underline-offset-2 transition cursor-pointer"
-                                      >
-                                        {showRefLang[q.id] ? 'Hide Reference Switcher' : 'Compare Languages ▾'}
-                                      </button>
-
-                                      <button
-                                        type="button"
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          if (activeCode) handleCopy(activeCode, `code_${q.id}`);
-                                        }}
-                                        className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-navy-800 dark:hover:bg-navy-700 text-slate-700 dark:text-slate-200 text-xs font-bold flex items-center gap-1.5 border border-slate-200 dark:border-navy-700 transition cursor-pointer active:scale-95"
-                                      >
-                                        {copiedField === `code_${q.id}` ? (
-                                          <Check className="w-3.5 h-3.5 text-emerald-500" />
-                                        ) : (
-                                          <Copy className="w-3.5 h-3.5" />
-                                        )}
-                                        <span>{copiedField === `code_${q.id}` ? 'Copied!' : 'Copy Code'}</span>
-                                      </button>
-                                    </div>
-                                  </div>
-
-                                  {/* Collapsible Reference Language Selector (Only on user request) */}
-                                  {showRefLang[q.id] && (
-                                    <div className="flex items-center gap-1.5 p-1.5 bg-slate-100 dark:bg-navy-950 rounded-xl border border-slate-200 dark:border-navy-800 animate-fade-in text-[10.5px]">
-                                      <span className="text-slate-400 font-bold uppercase text-[9.5px] px-1">Compare:</span>
-                                      {(['java', 'python3', 'cpp'] as const).map(lang => (
+                                      <div className="flex items-center gap-1.5">
                                         <button
-                                          key={lang}
                                           type="button"
                                           onClick={(e) => {
                                             e.stopPropagation();
-                                            setSelectedLang(prev => ({ ...prev, [q.id]: lang }));
+                                            handleCopy(curSol!.verbatim_code!, `code_${q.id}`);
                                           }}
-                                          className={`px-3 py-0.5 rounded-lg font-mono font-bold uppercase transition-all cursor-pointer ${
-                                            curLang === lang
-                                              ? 'bg-indigo-600 text-white shadow-xs'
-                                              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                                          }`}
+                                          className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-white/[0.06] dark:hover:bg-white/[0.1] text-slate-700 dark:text-slate-200 text-[11px] font-semibold inline-flex items-center gap-1.5 border border-slate-200/80 dark:border-white/[0.08] transition cursor-pointer"
                                         >
-                                          {lang === 'python3' ? 'Python3' : lang === 'java' ? 'Java' : 'C++'}
+                                          {copiedField === `code_${q.id}` ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+                                          <span>{copiedField === `code_${q.id}` ? 'Copied' : 'Copy'}</span>
                                         </button>
-                                      ))}
-                                    </div>
-                                  )}
-
-                                  {/* Code Block Container */}
-                                  <div className="relative rounded-2xl overflow-hidden border border-slate-700/80 bg-[#0d1117] shadow-xl text-left">
-                                    <div className="px-3.5 py-1.5 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between text-[10.5px] text-slate-400 font-mono">
-                                      <span className="text-emerald-400 font-bold uppercase flex items-center gap-1.5">
-                                        <Code2 className="w-3.5 h-3.5" />
-                                        <span>{curLang.toUpperCase()} • {(curSol as any)?.is_verbatim ? 'VERBATIM STUDENT SUBMISSION' : 'VERIFIED ACCEPTED IMPLEMENTATION'}</span>
-                                      </span>
-                                      <span className="text-slate-400">{record.leetcode_username ? `@${record.leetcode_username}` : ''}</span>
-                                    </div>
-
-                                    {loadingSolId === q.id ? (
-                                      <div className="p-8 text-center text-slate-400 text-xs flex items-center justify-center gap-2">
-                                        <RefreshCw className="w-4 h-4 animate-spin text-indigo-400" />
-                                        <span>Loading verified solution code...</span>
+                                        <button
+                                          type="button"
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            handleDownloadCode(curSol!.verbatim_code!, studentLang, q.title);
+                                          }}
+                                          className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-white/[0.06] dark:hover:bg-white/[0.1] text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-white/[0.08] transition cursor-pointer"
+                                          title="Download source file"
+                                        >
+                                          <Download className="w-3.5 h-3.5" />
+                                        </button>
                                       </div>
-                                    ) : (
+                                    </div>
+
+                                    {/* Real Verbatim Code Block */}
+                                    <div className="rounded-2xl overflow-hidden border border-slate-800 bg-[#0d1117] text-left">
+                                      <div className="px-3.5 py-2 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between text-[10.5px] font-mono">
+                                        <span className="text-emerald-400 font-bold uppercase flex items-center gap-1.5">
+                                          <ShieldCheck className="w-3.5 h-3.5" />
+                                          <span>Verbatim Submission</span>
+                                        </span>
+                                        <span className="text-slate-400">{record.leetcode_username ? `@${record.leetcode_username}` : ''}</span>
+                                      </div>
                                       <pre className="p-3.5 text-slate-100 font-mono text-[11.5px] leading-relaxed overflow-x-auto max-h-72 select-text">
-                                        <code>{activeCode || '// Solution implementation loaded'}</code>
+                                        <code>
+                                          {curSol!.verbatim_code!.split('\n').map((line, lineIdx) => (
+                                            <div key={lineIdx} className="whitespace-pre">
+                                              {highlightCodeLine(line, studentLang)}
+                                            </div>
+                                          ))}
+                                        </code>
                                       </pre>
+                                    </div>
+                                  </>
+                                ) : (
+                                  /* Honest Code Replay Launcher when LeetCode restricts direct source extraction */
+                                  <div className="p-3.5 rounded-2xl bg-slate-50/90 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/[0.08] space-y-3">
+                                    <div className="flex items-start justify-between gap-2.5 flex-wrap">
+                                      <div className="space-y-1 min-w-0 flex-1">
+                                        <div className="flex items-center gap-1.5 flex-wrap">
+                                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 text-[10.5px] font-bold">
+                                            <Code2 className="w-3 h-3" />
+                                            Official Code Replay
+                                          </span>
+                                          {(q as any).lang && (
+                                            <span className="px-2 py-0.5 rounded-md bg-slate-200/70 dark:bg-white/[0.07] font-mono text-[10.5px] font-bold text-slate-700 dark:text-slate-200 uppercase">
+                                              {(q as any).lang}
+                                            </span>
+                                          )}
+                                          {leaderboardPage && (
+                                            <span className="px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-700 dark:text-amber-300 font-mono text-[10.5px] font-bold">
+                                              Rank #{numericRank.toLocaleString()} · Page {leaderboardPage}
+                                            </span>
+                                          )}
+                                        </div>
+                                        <p className="text-[11.5px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                                          LeetCode protects direct source download behind contest session auth. Open{' '}
+                                          {leaderboardPage ? <b>Page {leaderboardPage}</b> : 'the contest leaderboard'} and click <b>{q.id}</b> next to{' '}
+                                          <b>@{record.leetcode_username || 'this student'}</b> to inspect their exact Code Replay.
+                                        </p>
+                                      </div>
+
+                                      {record.leetcode_username && (
+                                        <button
+                                          type="button"
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            handleCopy(record.leetcode_username!, `user_${q.id}`);
+                                          }}
+                                          className="px-2.5 py-1 rounded-lg bg-white dark:bg-white/[0.06] border border-slate-200 dark:border-white/[0.1] text-[10.5px] font-mono font-bold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 cursor-pointer hover:bg-slate-100 shrink-0"
+                                          title="Copy handle to find on leaderboard (Ctrl+F)"
+                                        >
+                                          {copiedField === `user_${q.id}` ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
+                                          <span>{copiedField === `user_${q.id}` ? 'Copied handle' : `@${record.leetcode_username}`}</span>
+                                        </button>
+                                      )}
+                                    </div>
+
+                                    {hasRefEditorial && (
+                                      <div className="pt-1">
+                                        <button
+                                          type="button"
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            setShowRefLang(prev => ({ ...prev, [q.id]: !prev[q.id] }));
+                                          }}
+                                          className="text-[11px] font-semibold text-slate-500 hover:text-indigo-600 dark:text-slate-400 dark:hover:text-indigo-400 underline underline-offset-2 cursor-pointer"
+                                        >
+                                          {showRefLang[q.id] ? 'Hide reference editorial' : 'View reference editorial (not student code)'}
+                                        </button>
+
+                                        {showRefLang[q.id] && (
+                                          <div className="mt-2.5 space-y-2">
+                                            <div className="flex items-center justify-between gap-2 flex-wrap">
+                                              <div className="inline-flex items-center gap-1 p-1 bg-slate-200/70 dark:bg-navy-950 rounded-lg text-[10.5px]">
+                                                {(['java', 'python3', 'cpp'] as const).map(lang => (
+                                                  <button
+                                                    key={lang}
+                                                    type="button"
+                                                    onClick={(e) => {
+                                                      e.stopPropagation();
+                                                      setSelectedLang(prev => ({ ...prev, [q.id]: lang }));
+                                                    }}
+                                                    className={`px-2.5 py-0.5 rounded-md font-mono font-bold transition cursor-pointer ${
+                                                      curLang === lang
+                                                        ? 'bg-white dark:bg-indigo-600 text-slate-900 dark:text-white shadow-2xs'
+                                                        : 'text-slate-600 dark:text-slate-400'
+                                                    }`}
+                                                  >
+                                                    {lang === 'python3' ? 'Python3' : lang === 'java' ? 'Java' : 'C++'}
+                                                  </button>
+                                                ))}
+                                              </div>
+                                              <span className="text-[10px] font-semibold text-amber-600 dark:text-amber-400">
+                                                Editorial reference only — not student code
+                                              </span>
+                                            </div>
+                                            {refCode && (
+                                              <pre className="p-3 rounded-xl bg-[#0d1117] text-slate-100 font-mono text-[11px] leading-relaxed overflow-x-auto max-h-60 select-text border border-slate-800">
+                                                <code>{refCode}</code>
+                                              </pre>
+                                            )}
+                                          </div>
+                                        )}
+                                      </div>
                                     )}
                                   </div>
-                                </div>
+                                )}
 
-                                {/* External Action Links */}
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                                {/* Direct LeetCode Action Links */}
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                   <a
-                                    href={contestSlug ? `https://leetcode.com/contest/${contestSlug}/ranking/?region=global_v2` : 'https://leetcode.com/contest/'}
+                                    href={leaderboardUrl}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-500 hover:to-brand-600 text-white font-bold text-xs shadow-sm transition-all text-center"
+                                    onClick={(e) => e.stopPropagation()}
+                                    className="flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-sm transition-all text-center"
                                   >
                                     <ExternalLink className="w-3.5 h-3.5 shrink-0" />
-                                    <span>View on Contest Leaderboard (Code Popup) ↗</span>
+                                    <span>
+                                      {leaderboardPage
+                                        ? `Open Leaderboard (Page ${leaderboardPage}) ↗`
+                                        : 'Open Contest Leaderboard (Code Replay) ↗'}
+                                    </span>
                                   </a>
 
-                                  <a
-                                    href={problemUrl}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-navy-800 dark:hover:bg-navy-700 text-slate-800 dark:text-slate-100 font-bold text-xs transition-all border border-slate-200 dark:border-navy-700 text-center"
-                                  >
-                                    <ExternalLink className="w-3.5 h-3.5 shrink-0" />
-                                    <span>Open Problem on LeetCode ↗</span>
-                                  </a>
-                                </div>
-
-                                {/* Leaderboard Popup Guide Tip */}
-                                <div className="p-2.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/60 dark:border-emerald-800/40 text-[10.5px] text-emerald-950 dark:text-emerald-200 leading-relaxed flex items-start gap-2">
-                                  <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
-                                  <div>
-                                    <span className="font-bold">Official LeetCode Code Popup: </span>
-                                    On the LeetCode leaderboard, find <b>@{record.leetcode_username}</b> and tap on their <b>{q.id} submission timestamp</b> to open LeetCode's official modal.
+                                  <div className="flex items-center gap-2">
+                                    {activeSubId && (
+                                      <a
+                                        href={`https://leetcode.com/submissions/detail/${activeSubId}/`}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        onClick={(e) => e.stopPropagation()}
+                                        className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/[0.06] dark:hover:bg-white/[0.1] text-slate-800 dark:text-slate-100 font-bold text-xs transition-all border border-slate-200/80 dark:border-white/[0.08] text-center"
+                                      >
+                                        <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                                        <span>Submission</span>
+                                      </a>
+                                    )}
+                                    <a
+                                      href={problemUrl}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      onClick={(e) => e.stopPropagation()}
+                                      className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/[0.06] dark:hover:bg-white/[0.1] text-slate-800 dark:text-slate-100 font-bold text-xs transition-all border border-slate-200/80 dark:border-white/[0.08] text-center"
+                                    >
+                                      <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                                      <span>Open Problem</span>
+                                    </a>
                                   </div>
                                 </div>
                               </div>
@@ -1478,53 +1579,32 @@ export const ContestForensicModal: React.FC<ContestForensicModalProps> = ({
               </div>
 
               {/* Thumb-Friendly Sticky Mobile Bottom Action Dock */}
-              <div className="p-3.5 sm:p-4 pb-[max(1rem,env(safe-area-inset-bottom))] bg-white/95 dark:bg-navy-950/95 backdrop-blur-xl border-t border-slate-200/80 dark:border-white/5 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 shrink-0">
-                {/* LeetCode Profile Chip Link */}
-                {record.leetcode_username ? (
-                  <a
-                    href={`https://leetcode.com/u/${record.leetcode_username}/`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-navy-900 dark:hover:bg-navy-800 text-xs font-mono font-bold text-indigo-600 dark:text-indigo-400 hover:underline transition border border-slate-200/70 dark:border-navy-700/70"
-                  >
-                    <ExternalLink className="w-3.5 h-3.5 shrink-0" />
-                    <span className="truncate">@{record.leetcode_username}</span>
-                  </a>
-                ) : (
-                  <div className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs text-slate-600 dark:text-slate-300 font-mono font-bold">
-                    <UserX className="w-3.5 h-3.5 shrink-0" />
-                    <span>No Handle Registered</span>
-                  </div>
-                )}
+              <div className="p-3.5 sm:p-4 pb-[max(1rem,env(safe-area-inset-bottom))] bg-white/95 dark:bg-navy-950/95 backdrop-blur-xl border-t border-slate-200/80 dark:border-white/5 flex items-center justify-between sm:justify-end gap-2.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={handleExportPdf}
+                  disabled={isExportingPdf}
+                  className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-navy-900 dark:hover:bg-navy-800 text-slate-800 dark:text-slate-100 font-bold text-xs transition-all active:scale-95 border border-slate-200 dark:border-navy-700 flex items-center justify-center gap-2 shadow-2xs cursor-pointer disabled:opacity-50"
+                >
+                  {isExportingPdf ? (
+                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <FileText className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                  )}
+                  <span>{isExportingPdf ? 'Generating...' : 'Export Forensic PDF'}</span>
+                </button>
 
-                {/* Action Buttons */}
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={handleExportPdf}
-                    disabled={isExportingPdf}
-                    className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-navy-900 dark:hover:bg-navy-800 text-slate-800 dark:text-slate-100 font-bold text-xs transition-all active:scale-95 border border-slate-200 dark:border-navy-700 flex items-center justify-center gap-2 shadow-2xs cursor-pointer disabled:opacity-50"
-                  >
-                    {isExportingPdf ? (
-                      <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                    ) : (
-                      <FileText className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                    )}
-                    <span>{isExportingPdf ? 'Generating...' : 'Export Forensic PDF'}</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onClose();
-                      if (onStudentClick) onStudentClick(record);
-                    }}
-                    className="flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-gradient-to-r from-brand-600 via-indigo-600 to-indigo-700 hover:from-brand-500 hover:to-indigo-600 text-white font-bold text-xs transition-all shadow-md shadow-brand-500/25 active:scale-95 flex items-center justify-center gap-2 cursor-pointer"
-                  >
-                    <span>View Full Profile</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    if (onStudentClick) onStudentClick(record);
+                  }}
+                  className="flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-gradient-to-r from-brand-600 via-indigo-600 to-indigo-700 hover:from-brand-500 hover:to-indigo-600 text-white font-bold text-xs transition-all shadow-md shadow-brand-500/25 active:scale-95 flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <span>View Full Profile</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
               </div>
             </motion.div>
           </div>

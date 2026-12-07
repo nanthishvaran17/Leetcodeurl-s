@@ -134,6 +134,10 @@ def get_report_download_info(
     eff_type = report_type or file_type
     eff_format = format or file_type
 
+    if current_user is not None:
+        from backend.services.authorization_service import enforce_department_scope_for_user
+        eff_dept = enforce_department_scope_for_user(db, current_user, eff_dept)
+
     filters = {
         "department": eff_dept,
         "year": eff_year,
@@ -420,13 +424,21 @@ def download_contest_single_sheet(
     contest_name = str(dataset.get("contest_name") or dataset.get("contestName") or dataset.get("title") or "Weekly Contest")
     import re
     match = re.search(r'\d+', contest_name)
-    c_num = match.group(0) if match else "XX"
-    d_str = eff_dept.replace(" ", "_") if eff_dept and eff_dept != "ALL" else "All_Depts"
-    y_str = eff_year if eff_year and eff_year != "ALL" else "All_Years"
+    c_num = match.group(0) if match else ""
+    is_bw = "biweekly" in contest_name.lower()
+    fmt_prefix = f"Biweekly_Contest_{c_num}" if (is_bw and c_num) else (f"Weekly_Contest_{c_num}" if c_num else "Weekly_Contest_Sheet")
     from backend.services.weekly_session_resolver import resolve_target_weekly_session
     t_session = resolve_target_weekly_session(db, eff_session_id)
-    date_str = str(t_session.session_date).replace(".", "-") if t_session and getattr(t_session, 'session_date', None) else ""
-    base_name = f"NEC_W{c_num}_{d_str}_{y_str}_{date_str}" if date_str else f"NEC_W{c_num}_{d_str}_{y_str}"
+    s_date = str(t_session.session_date) if t_session and getattr(t_session, 'session_date', None) else None
+    base_name = get_contest_filename_base(
+        contest_name=contest_name,
+        session_date=s_date,
+        dept=eff_dept,
+        year=eff_year,
+        attendance=eff_att,
+        db=db,
+        report_type=fmt_prefix
+    )
 
     if eff_fmt == "pdf":
         from backend.exporters.dynamic_pdf_exporter import export_dynamic_pdf
@@ -741,6 +753,10 @@ def download_pdf_report(
             if d_obj:
                 eff_dept = getattr(d_obj, "code", None) or getattr(d_obj, "name", None)
 
+        if current_user is not None:
+            from backend.services.authorization_service import enforce_department_scope_for_user, apply_role_based_student_filter, resolve_department_alias_to_id
+            eff_dept = enforce_department_scope_for_user(db, current_user, eff_dept)
+
         eff_report_type = (report_type or "").upper()
         eff_title = (title or "").lower()
 
@@ -765,12 +781,21 @@ def download_pdf_report(
                     db.query(LanguageStats, Student, LeetCodeProfileStats)
                     .join(Student, LanguageStats.student_id == Student.id)
                     .outerjoin(LeetCodeProfileStats, Student.id == LeetCodeProfileStats.student_id)
-                    .filter(Student.status == 'VERIFIED')
+                    .filter((Student.is_active == True) | (Student.is_active.is_(None)))
                     .filter(func.lower(LanguageStats.language_name) == eff_lang.lower())
                 )
+                if current_user is not None:
+                    lang_stats = apply_role_based_student_filter(lang_stats, current_user, db)
                 if eff_dept and eff_dept != "ALL":
+                    res_dept_id = resolve_department_alias_to_id(db, eff_dept) if current_user is not None else None
+                    if res_dept_id is None:
+                        from backend.services.authorization_service import resolve_department_alias_to_id as _res_d
+                        res_dept_id = _res_d(db, eff_dept)
                     lang_stats = lang_stats.join(Department, Student.department_id == Department.id)
-                    lang_stats = lang_stats.filter(Department.code.ilike(f"%{eff_dept}%"))
+                    if res_dept_id:
+                        lang_stats = lang_stats.filter(Department.id == res_dept_id)
+                    else:
+                        lang_stats = lang_stats.filter(Department.code.ilike(f"%{eff_dept}%"))
                 if eff_year and eff_year != "ALL":
                     lang_stats = lang_stats.filter(Student.year_level.ilike(f"%{eff_year}%"))
                 
@@ -800,8 +825,10 @@ def download_pdf_report(
                 top_stats = (
                     db.query(LeetCodeProfileStats, Student)
                     .join(Student, LeetCodeProfileStats.student_id == Student.id)
-                    .filter(Student.status == 'VERIFIED')
+                    .filter((Student.is_active == True) | (Student.is_active.is_(None)))
                 )
+                if current_user is not None:
+                    top_stats = apply_role_based_student_filter(top_stats, current_user, db)
                 if eff_dept and eff_dept != "ALL":
                     from backend.services.authorization_service import resolve_department_alias_to_id
                     res_dept_id = resolve_department_alias_to_id(db, eff_dept)
@@ -853,29 +880,28 @@ def download_pdf_report(
             )
             pdf_bytes = export_dynamic_pdf(dataset)
 
-        # Dynamic filename: pull latest contest number from DB
-        today_str = get_ist_date().strftime("%d-%m-%Y")
+        # Dynamic filename: always include report format name, department, year, and date
+        resolved_c_name = ""
+        resolved_s_date = None
         try:
-            from backend.models import Contest
-            latest_contest = db.query(Contest).order_by(Contest.id.desc()).first()
-            contest_num = latest_contest.contest_number if latest_contest and hasattr(latest_contest, 'contest_number') and latest_contest.contest_number else \
-                          (latest_contest.id if latest_contest else "")
-            # Try to extract number from contest_name if contest_number not available
-            if not contest_num and latest_contest and latest_contest.contest_name:
-                import re as _re
-                m = _re.search(r'\d+', str(latest_contest.contest_name))
-                contest_num = m.group(0) if m else ""
+            from backend.services.weekly_session_resolver import resolve_target_weekly_session
+            ws_obj = resolve_target_weekly_session(db, session_id) if (session_id and str(session_id).lower() not in ("latest", "all", "none", "")) else _get_latest_completed_session(db)
+            if ws_obj:
+                resolved_c_name = str(ws_obj.contest_name or "")
+                resolved_s_date = str(ws_obj.session_date or "") if ws_obj.session_date else None
         except Exception:
-            contest_num = ""
+            pass
 
-        user_role = (getattr(current_user, "role", "") or "").lower()
-        contest_suffix = f"_WC{contest_num}" if contest_num else ""
-        if eff_dept and eff_dept != "ALL":
-            fn = f"Nandha_LeetCode_Intelligence_{eff_dept}{contest_suffix}_{today_str}.pdf"
-        elif user_role in ("staff", "mentor") and current_user and getattr(current_user, "name", None):
-            fn = f"Nandha_LeetCode_Intelligence_Staff{contest_suffix}_{today_str}.pdf"
-        else:
-            fn = f"Nandha_LeetCode_Intelligence_Report{contest_suffix}_{today_str}.pdf"
+        fn_base = get_contest_filename_base(
+            contest_name=resolved_c_name or (title or "LeetCode Intelligence"),
+            session_date=resolved_s_date,
+            dept=eff_dept or "ALL",
+            year=eff_year or "ALL",
+            attendance=attendance if attendance != "ALL" else (status if status != "ALL" else "ALL"),
+            db=db,
+            report_type=eff_report_type or "STUDENT_PERFORMANCE"
+        )
+        fn = f"{fn_base}.pdf"
 
         return Response(
             content=pdf_bytes,
@@ -1292,30 +1318,16 @@ def generate_universal_report(
         yr = payload.year or filters.get("year", "ALL")
         scope = payload.output_scope or filters.get("output_scope", "COLLEGE")
 
-        # Security Enforcement: Strict HOD Role Department Scoping
-        user_role = (getattr(current_user, "role", "") or "").lower().strip()
-        is_placement_role = any(p in user_role for p in ("placement", "coordinator", "admin", "principal", "management"))
+        # Security Enforcement: Strict Role Department Scoping (HOD, Staff, Faculty, Mentors)
         is_inst_report = str(payload.report_type or "").upper() in (
             "MANAGEMENT_EXECUTIVE_SUMMARY", "PRINCIPAL_EXECUTIVE", "COLLEGE_EXECUTIVE", 
             "12TH_TNEA_CUTOFF_ANALYSIS", "STUDENT_MASTER", "MASTER_EXCEL"
         )
-        if not is_placement_role and user_role in ("hod", "department hod", "department_hod", "head of department"):
-            from backend.services.authorization_service import get_hod_authorized_department_codes, normalize_department_to_code
-            auth_codes = get_hod_authorized_department_codes(db, current_user)
-            req_norm = normalize_department_to_code(db, dept) if dept and str(dept).upper() not in ("ALL", "", "NONE", "MY_DEPARTMENTS", "ALL_MY_DEPARTMENTS", "COMBINED") else "ALL"
-            if req_norm != "ALL":
-                if auth_codes and req_norm in auth_codes:
-                    dept = req_norm
-                    filters["department"] = req_norm
-                    filters["dept"] = req_norm
-                elif auth_codes and req_norm not in auth_codes:
-                    dept = auth_codes[0]
-                    filters["department"] = auth_codes[0]
-                    filters["dept"] = auth_codes[0]
-            else:
-                dept = "ALL"
-                filters["department"] = "ALL"
-                filters["dept"] = "ALL"
+        from backend.services.authorization_service import enforce_department_scope_for_user
+        dept = enforce_department_scope_for_user(db, current_user, dept, is_inst_report=is_inst_report)
+        if dept and dept != "ALL":
+            filters["department"] = dept
+            filters["dept"] = dept
 
         config = ReportConfig(
             report_type=payload.report_type,
@@ -1538,6 +1550,12 @@ def get_contest_filename_base(
         type_slug = "Contest_Attendance"
     elif "PERFORMANCE_RANKING" in rtype_str:
         type_slug = "Contest_Performance"
+    elif rtype_str.startswith("WEEKLY_CONTEST_") or rtype_str.startswith("BIWEEKLY_CONTEST_"):
+        type_slug = str(report_type).strip()
+    elif "WEEKLY_CONTEST_INTELLIGENCE" in rtype_str:
+        m_wc = re.search(r'\d+', cname_str or contest_name or "")
+        wc_num = m_wc.group(0) if m_wc else ""
+        type_slug = f"Weekly_Contest_Intel_WC{wc_num}" if wc_num else "Weekly_Contest_Intelligence"
     elif "BIWEEKLY" in rtype_str or "BIWEEKLY" in cname_str or "SATURDAY" in rtype_str:
         m_bw = re.search(r'\d+', cname_str or contest_name or "")
         bw_num = m_bw.group(0) if m_bw else ""
@@ -2024,6 +2042,10 @@ def _get_dataset_for_id(
     if (not effective_att or effective_att.upper() == "ALL") and status and status.upper() != "ALL":
         effective_att = status
 
+    if current_user is not None and not hasattr(current_user, "dependency"):
+        from backend.services.authorization_service import enforce_department_scope_for_user
+        dept = enforce_department_scope_for_user(db, current_user, dept)
+
     has_active_filters = not (
         (dept in ("ALL", "", None)) and 
         (year in ("ALL", "", None)) and 
@@ -2043,6 +2065,9 @@ def _get_dataset_for_id(
         # Resolve department & year from filters or dataset
         if dept in ("ALL", "", None):
             dept = dataset.get("deptFilter") or dataset.get("department") or flts.get("department") or flts.get("dept") or "ALL"
+        if current_user is not None and not hasattr(current_user, "dependency"):
+            from backend.services.authorization_service import enforce_department_scope_for_user
+            dept = enforce_department_scope_for_user(db, current_user, dept)
         if year in ("ALL", "", None):
             year = dataset.get("yearFilter") or dataset.get("year") or flts.get("year") or "ALL"
 
@@ -2174,12 +2199,11 @@ def _get_dataset_for_id(
                 rows = scoped_rows
                 dataset["faculty_assigned_student_ids"] = list(assigned_ids)
                 dataset["assigned_mentees_count"] = len(assigned_ids)
-            elif role_clean in _HOD_ROLES:
+            elif role_clean in _HOD_ROLES or role_clean in _STAFF_ROLES:
                 is_user_scoped = True
-                from backend.services.authorization_service import get_hod_authorized_department_ids, get_hod_authorized_department_codes
+                from backend.services.authorization_service import resolve_user_report_department_scope
                 from backend.services.contest_performance_service import matches_dept
-                hod_dept_ids = get_hod_authorized_department_ids(db, current_user)
-                hod_dept_codes = get_hod_authorized_department_codes(db, current_user)
+                hod_dept_ids, hod_dept_codes = resolve_user_report_department_scope(db, current_user)
                 if hod_dept_ids or hod_dept_codes:
                     def _check_hod_match(r_item):
                         r_did = r_item.get("department_id") or r_item.get("dept_id")
@@ -2258,9 +2282,10 @@ def _get_dataset_for_id(
             dataset["college_summary"] = canon_college_summary
         if canon_current_week and not has_active_filters:
             dataset["current_week"] = canon_current_week
-        if has_active_filters:
+        if has_active_filters or (dept and dept != "ALL"):
             dataset["deptFilter"] = dept
             dataset["department"] = dept
+        if has_active_filters:
             dataset["yearFilter"] = year
             dataset["year"] = year
         return _enrich_dataset_ranks_and_ratings(dataset, db), r_filename
@@ -2374,12 +2399,11 @@ def _get_dataset_for_id(
                         if is_mine:
                             filtered_raw_rows.append(r)
                     all_raw_rows = filtered_raw_rows
-                elif role_clean in _HOD_ROLES:
-                    # HOD: filter by department (matches both department_id and department code)
-                    from backend.services.authorization_service import get_hod_authorized_department_ids, get_hod_authorized_department_codes
+                elif role_clean in _HOD_ROLES or role_clean in _STAFF_ROLES:
+                    # HOD or Dept-scoped Staff: filter by department (matches both department_id and department code)
+                    from backend.services.authorization_service import resolve_user_report_department_scope
                     from backend.services.contest_performance_service import matches_dept
-                    hod_dept_ids = get_hod_authorized_department_ids(db, current_user)
-                    hod_dept_codes = get_hod_authorized_department_codes(db, current_user)
+                    hod_dept_ids, hod_dept_codes = resolve_user_report_department_scope(db, current_user)
                     if hod_dept_ids or hod_dept_codes:
                         def _check_hod_canonical_match(r_item):
                             r_did = r_item.get("department_id") or r_item.get("dept_id")
@@ -2591,6 +2615,7 @@ def _get_dataset_for_id(
                 "data_status": ws.status,
                 "dataStatus": ws.status,
                 "istWindow": "08:00 AM – 09:30 AM IST",
+                "department": dept or "ALL",
                 "deptFilter": dept or "ALL",
                 "yearFilter": year or "ALL",
                 "attendanceFilter": effective_att or "ALL",
@@ -3276,8 +3301,21 @@ def trigger_weekly_email_dispatch(
     return {"message": f"Weekly report email successfully dispatched to {len(recipients)} recipients ({', '.join(recipients)})."}
 
 @router.get("/email-logs")
-def get_email_logs(db: Session = Depends(get_db)):
-    logs = db.query(EmailLog).order_by(EmailLog.id.desc()).limit(100).all()
+def get_email_logs(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_security_access(resource_name="Email Delivery Logs", dept_scoped=True)),
+):
+    from sqlalchemy import func
+    from backend.services.authorization_service import _GLOBAL_ACCESS_ROLES, _normalize_role
+
+    query = db.query(EmailLog)
+    role_clean = _normalize_role(current_user)
+    if role_clean not in _GLOBAL_ACCESS_ROLES:
+        u_email = (getattr(current_user, "email", None) or "").strip().lower()
+        if not u_email:
+            return []
+        query = query.filter(func.lower(EmailLog.recipient) == u_email)
+    logs = query.order_by(EmailLog.id.desc()).limit(100).all()
     return logs
 
 

@@ -307,12 +307,17 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({ isOpen, on
   const [pushErrorMessage, setPushErrorMessage] = useState<string | null>(null);
 
   const confirmDeleteNotification = async (notification: Notification, onCancel?: () => void) => {
-    const rawTitle = (notification.title || '').trim();
+    const cleanTitle = cleanNotificationText(notification.title || '').trim();
+    const cleanBody = cleanNotificationText(notification.message || notification.body || '').trim();
+    const bodyPreview = cleanBody.length > 90 ? `${cleanBody.slice(0, 90).trimEnd()}…` : cleanBody;
+    const detailText = cleanTitle && bodyPreview
+      ? `${cleanTitle} — ${bodyPreview}`
+      : cleanTitle || bodyPreview || undefined;
 
     const confirmed = await confirmAction({
       title: 'Delete notification?',
       message: 'Are you sure you want to permanently delete this notification? This action cannot be undone.',
-      detail: rawTitle || undefined,
+      detail: detailText,
       confirmLabel: 'Delete',
       cancelLabel: 'Cancel',
       category: 'NOTIFICATION',
@@ -321,7 +326,11 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({ isOpen, on
     if (confirmed) {
       try {
         await deleteNotification(notification.id);
-        notify.success('Deleted', 'Notification removed', { duration: 2000 });
+        notify.success(
+          cleanTitle ? `Deleted: ${cleanTitle}` : 'Notification Deleted',
+          bodyPreview || (cleanTitle ? `"${cleanTitle}" has been removed.` : 'Notification removed.'),
+          { category: 'NOTIFICATION', duration: 3000 }
+        );
       } catch (err: any) {
         notify.error('Delete Failed', err.message || 'Unable to delete notification.', { category: 'NOTIFICATION' });
         if (onCancel) onCancel();
@@ -361,7 +370,11 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({ isOpen, on
       setIsClearingAll(true);
       try {
         await clearAllNotifications();
-        notify.success('Inbox Cleared', 'All active notifications have been removed.', { category: 'NOTIFICATION', duration: 2500 });
+        notify.success(
+          'Inbox Cleared',
+          `Removed ${activeItems.length} active ${activeItems.length === 1 ? 'notification' : 'notifications'}.`,
+          { category: 'NOTIFICATION', duration: 2500 }
+        );
       } catch (err: any) {
         notify.error('Clear Failed', err.message || 'Failed to clear notifications.', { category: 'NOTIFICATION' });
       } finally {

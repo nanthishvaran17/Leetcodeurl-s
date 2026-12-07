@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
+import { isHodRole, isStaffRole } from '../services/auth/authTypes';
 import { useDepartments } from '../contexts/DepartmentContext';
 import { StatusNotificationModal, NotificationState } from './StatusNotificationModal';
 import { downloadFromUrl } from '../utils/mobileDownload';
@@ -127,7 +128,29 @@ export const EmailDeliveryTab: React.FC<{ defaultSection?: 'manual' | 'automated
 }) => {
   const { user } = useAuth();
   const { departments } = useDepartments();
-  const isStaff = ['faculty', 'staff', 'professor', 'faculty mentor', 'staff mentor', 'faculty_mentor', 'staff_mentor'].includes((user?.role || '').trim().toLowerCase());
+  const normalizedRole = (user?.role || '').trim().toLowerCase();
+  const canManageAdminEmailEngine = [
+    'admin', 'administrator', 'super admin', 'super_admin',
+    'principal', 'management', 'director', 'executive'
+  ].includes(normalizedRole);
+  const isHod = !canManageAdminEmailEngine && isHodRole(user);
+  const isStaff = !canManageAdminEmailEngine && !isHod && (isStaffRole(user) || !normalizedRole);
+  const isScopedUser = isStaff || isHod;
+  const userDeptLabel = useMemo(() => {
+    if (Array.isArray(user?.authorized_department_codes) && user.authorized_department_codes.length > 0) {
+      return user.authorized_department_codes.join(', ');
+    }
+    if ((user as any)?.department_code) return String((user as any).department_code);
+    if (typeof user?.department === 'string' && user.department.trim()) return user.department.trim();
+    if (user?.department && typeof user.department === 'object' && (user.department as any).code) {
+      return String((user.department as any).code);
+    }
+    if (user?.department_id) {
+      const matched = departments.find(d => d.id === user.department_id);
+      if (matched) return matched.code || matched.name;
+    }
+    return 'Department';
+  }, [user, departments]);
 
   // Navigation & Data States
   const [activeSection, setActiveSection] = useState<'manual' | 'automated' | 'recipients' | 'history'>(defaultSection);
@@ -169,10 +192,24 @@ export const EmailDeliveryTab: React.FC<{ defaultSection?: 'manual' | 'automated
       const res = await downloadFromUrl(endpoint, filename);
       if (!res.ok) {
         const fallbackEndpoint = format === 'excel' ? '/reports/download' : format === 'pdf' ? '/reports/download-pdf' : '/reports/download-word';
-        await downloadFromUrl(fallbackEndpoint, filename);
+        const fallbackRes = await downloadFromUrl(fallbackEndpoint, filename);
+        if (!fallbackRes.ok) {
+          setNotification({
+            isOpen: true,
+            type: 'error',
+            title: 'Attachment Download Failed',
+            message: fallbackRes.error || res.error || `Unable to generate ${filename}. Please try again.`
+          });
+        }
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error(`Failed to download ${format} attachment:`, err);
+      setNotification({
+        isOpen: true,
+        type: 'error',
+        title: 'Attachment Download Failed',
+        message: err?.message || `Unable to download ${filename}.`
+      });
     } finally {
       setDownloadingFormat(null);
     }
@@ -208,7 +245,7 @@ export const EmailDeliveryTab: React.FC<{ defaultSection?: 'manual' | 'automated
 
   // Test Mode Diagnostics State
   const [showDiagnostics, setShowDiagnostics] = useState(false);
-  const [testRecipient, setTestRecipient] = useState(user?.email || 'nanthishvaran17@gmail.com');
+  const [testRecipient, setTestRecipient] = useState(user?.email || '');
   const [isTestingProvider, setIsTestingProvider] = useState(false);
   const [testResult, setTestResult] = useState<{ success: boolean; message: string; error?: string; provider?: string } | null>(null);
 
@@ -274,8 +311,23 @@ export const EmailDeliveryTab: React.FC<{ defaultSection?: 'manual' | 'automated
   }, [scheduleDay, scheduleHour, scheduleMinute]);
 
   useEffect(() => {
-    if (defaultSection) setActiveSection(defaultSection);
-  }, [defaultSection]);
+    if (defaultSection) {
+      if (isScopedUser && (defaultSection === 'automated' || defaultSection === 'recipients')) {
+        setActiveSection('manual');
+      } else {
+        setActiveSection(defaultSection);
+      }
+    }
+  }, [defaultSection, isScopedUser]);
+
+  useEffect(() => {
+    if (isScopedUser && (activeSection === 'automated' || activeSection === 'recipients')) {
+      setActiveSection('manual');
+    }
+    if (isScopedUser && showDiagnostics) {
+      setShowDiagnostics(false);
+    }
+  }, [isScopedUser, activeSection, showDiagnostics]);
 
   useEffect(() => {
     if (user?.email) {
@@ -292,41 +344,50 @@ export const EmailDeliveryTab: React.FC<{ defaultSection?: 'manual' | 'automated
         api.get('/email/recipients').catch(() => ({ data: [] })),
         api.get('/email/logs?limit=200').catch(() => ({ data: [] })),
         api.get('/contests/sessions').catch(() => ({ data: [] })),
-        api.get('/email/provider-diagnostics').catch(() => ({ data: null })),
-        api.get('/system/schedule').catch(() => ({ data: null })),
+        canManageAdminEmailEngine
+          ? api.get('/email/provider-diagnostics').catch(() => ({ data: null }))
+          : Promise.resolve({ data: null }),
+        canManageAdminEmailEngine
+          ? api.get('/system/schedule').catch(() => ({ data: null }))
+          : Promise.resolve({ data: null }),
       ]);
 
       let recs: EmailRecipient[] = Array.isArray(rRes.data) ? rRes.data : (rRes.data?.recipients || []);
       
-      if (isStaff) {
+      if (isStaff || isHod) {
         api.get('/students', { params: { paginated: true, limit: 1 } })
-          .then(res => setAssignedStudentCount(res.data?.total))
+          .then(res => setAssignedStudentCount(res.data?.total ?? res.data?.total_count ?? null))
           .catch(() => setAssignedStudentCount(null));
-        
-        // If caller is Staff, ensure staff can ONLY see and send to their own email
+      }
+
+      if (isStaff) {
+        // Strictly restrict Staff recipients to their own account email
         if (user?.email) {
           const userEmailLower = user.email.toLowerCase().trim();
           const existingIdx = recs.findIndex((r: any) => (r.email || '').toLowerCase().trim() === userEmailLower);
           if (existingIdx >= 0) {
             const selfRec = recs[existingIdx];
-            recs = [selfRec]; // Drop all other recipients for staff
+            recs = [selfRec];
             setSelectedRecipientEmails(new Set([selfRec.email]));
           } else {
             const selfRec: EmailRecipient = {
-              id: 999999,
-              name: user.name || user.username || 'My Mentoring Email',
+              id: Number(user.id || 0),
+              name: user.full_name || user.name || user.username || 'My Mentoring Email',
               email: user.email,
-              role: 'STAFF',
-              department: typeof user.department === 'string' ? user.department : ((user.department as any)?.code || 'DEPT'),
+              role: 'STAFF_SELF',
+              department: userDeptLabel,
               is_active: true,
               receive_weekly_reports: true,
               receive_hod_reports: false,
               receive_error_reports: false,
               created_at: new Date().toISOString()
             };
-            recs = [selfRec]; // Drop all other recipients for staff
+            recs = [selfRec];
             setSelectedRecipientEmails(new Set([selfRec.email]));
           }
+        } else {
+          recs = [];
+          setSelectedRecipientEmails(new Set());
         }
       } else {
         const activeEmails = new Set<string>(recs.filter((r: any) => r.is_active).map((r: any) => r.email));
@@ -369,7 +430,7 @@ export const EmailDeliveryTab: React.FC<{ defaultSection?: 'manual' | 'automated
       setLoading(false);
       setRefreshing(false);
     }
-  }, [selectedSessionId, isStaff, user]);
+  }, [selectedSessionId, isStaff, isHod, canManageAdminEmailEngine, user, userDeptLabel]);
 
   useEffect(() => {
     fetchAllData();
@@ -599,7 +660,7 @@ export const EmailDeliveryTab: React.FC<{ defaultSection?: 'manual' | 'automated
         hour: scheduleHour,
         minute: scheduleMinute,
         timezone: "Asia/Kolkata",
-        recipients: activeRecs.length > 0 ? activeRecs : ["nanthishvaran17@gmail.com"],
+        recipients: activeRecs.length > 0 ? activeRecs : (user?.email ? [user.email] : []),
         is_enabled: scheduleEnabled
       };
 
@@ -805,8 +866,8 @@ export const EmailDeliveryTab: React.FC<{ defaultSection?: 'manual' | 'automated
   return (
     <div className="space-y-6 sm:space-y-8 pt-2 sm:pt-4 pb-36 sm:pb-16 animate-fade-in">
       
-      {/* 1. PROVIDER STATUS BAR (Admins Only) - Modern Native Mobile Card */}
-      {!isStaff && (
+      {/* 1. PROVIDER STATUS BAR (Global Executives / Admins Only) */}
+      {canManageAdminEmailEngine && (
         <div className="p-3.5 sm:p-4 rounded-2xl sm:rounded-3xl bg-white dark:bg-navy-900 border border-slate-200/90 dark:border-navy-800 shadow-xs mb-6 sm:mb-8 transition-all">
           <div className="flex items-start sm:items-center justify-between gap-2.5 sm:gap-3.5">
             <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
@@ -844,31 +905,87 @@ export const EmailDeliveryTab: React.FC<{ defaultSection?: 'manual' | 'automated
         </div>
       )}
 
-      {/* Staff Mentoring Safe Delivery Banner */}
-      {isStaff && (
-        <div className="p-5 sm:p-6 rounded-3xl bg-slate-900 dark:bg-navy-950 border border-slate-700/50 dark:border-navy-700 text-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5 shadow-xl relative overflow-hidden group mb-6 sm:mb-8">
-          <div className="flex items-center space-x-4 relative z-10">
-            <div className="p-3.5 rounded-2xl bg-slate-800/80 dark:bg-navy-800/80 text-emerald-400 border border-slate-700 dark:border-navy-700 shadow-inner">
-              <ShieldCheck className="w-6 h-6" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2 mb-1.5">
-                <h4 className="text-base font-black tracking-tight text-white drop-shadow-sm">Staff Mentoring Safe Delivery Desk</h4>
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 backdrop-blur-sm flex items-center gap-1">
-                  <div className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                  Authenticated Recipient
-                </span>
+      {/* Scoped Department HOD Email Delivery Banner */}
+      {isHod && (
+        <div className="p-4 sm:p-5 rounded-3xl bg-white dark:bg-navy-900 border border-brand-500/25 dark:border-brand-500/30 shadow-sm mb-6 sm:mb-8">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-start sm:items-center gap-3.5 min-w-0">
+              <div className="p-3 rounded-2xl bg-brand-500/10 text-brand-600 dark:text-brand-400 border border-brand-500/20 shrink-0">
+                <ShieldCheck className="w-5 h-5" />
               </div>
-              <p className="text-xs sm:text-sm text-slate-300 dark:text-slate-400 font-medium leading-relaxed max-w-3xl">
-                All manual and scheduled reports are formatted with strictly your <strong className="text-emerald-300 font-bold bg-emerald-950/50 px-1.5 py-0.5 rounded">{assignedStudentCount !== null ? assignedStudentCount : '...'} assigned students</strong> and pre-routed to your primary staff email: <strong className="text-white font-mono font-bold tracking-tight bg-slate-800/80 px-1.5 py-0.5 rounded border border-slate-700/50">{user?.email || 'nanthishvaran17@gmail.com'}</strong>
-              </p>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 flex-wrap mb-1">
+                  <h4 className="text-sm sm:text-base font-black tracking-tight text-slate-900 dark:text-white">
+                    Department HOD Delivery Desk ({userDeptLabel})
+                  </h4>
+                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 inline-flex items-center gap-1">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                    Department Scoped
+                  </span>
+                </div>
+                <p className="text-xs text-slate-600 dark:text-slate-300 font-medium leading-relaxed">
+                  Reports include strictly your <strong className="text-slate-900 dark:text-white font-bold">{assignedStudentCount !== null ? assignedStudentCount : '...'} {userDeptLabel} students</strong> and dispatch only to authorized {userDeptLabel} recipients or your account email{user?.email ? ` (${user.email})` : ''}.
+                </p>
+              </div>
             </div>
+
+            <button
+              type="button"
+              onClick={() => fetchAllData(false)}
+              disabled={refreshing}
+              className="shrink-0 self-start sm:self-center px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-navy-800 dark:hover:bg-navy-700 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-navy-700 transition-all disabled:opacity-50 cursor-pointer inline-flex items-center gap-1.5 text-xs font-bold"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 text-brand-600 dark:text-brand-400 ${refreshing ? 'animate-spin' : ''}`} />
+              <span>Refresh</span>
+            </button>
           </div>
         </div>
       )}
 
-      {/* 2. TOP KPI CARDS — 6 2026 SaaS Bento Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4 mb-8 sm:mb-10">
+      {/* Staff Mentoring Safe Delivery Banner */}
+      {isStaff && (
+        <div className="p-4 sm:p-5 rounded-3xl bg-slate-900 dark:bg-navy-950 border border-slate-700/50 dark:border-navy-700 text-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-xl relative overflow-hidden group mb-6 sm:mb-8">
+          <div className="flex items-start sm:items-center gap-3.5 relative z-10 min-w-0 flex-1">
+            <div className="p-3 rounded-2xl bg-slate-800/80 dark:bg-navy-800/80 text-emerald-400 border border-slate-700 dark:border-navy-700 shadow-inner shrink-0">
+              <ShieldCheck className="w-5 h-5 sm:w-6 sm:h-6" />
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap mb-1.5">
+                <h4 className="text-sm sm:text-base font-black tracking-tight text-white drop-shadow-sm">
+                  Staff Mentoring Safe Delivery Desk
+                </h4>
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 backdrop-blur-sm inline-flex items-center gap-1">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                  {userDeptLabel} • Self-Scoped
+                </span>
+              </div>
+              <p className="text-xs sm:text-sm text-slate-300 dark:text-slate-400 font-medium leading-relaxed max-w-3xl">
+                Reports are filtered strictly to your{' '}
+                <strong className="text-emerald-300 font-bold bg-emerald-950/50 px-1.5 py-0.5 rounded">
+                  {assignedStudentCount !== null ? assignedStudentCount : '...'} assigned students
+                </strong>{' '}
+                and delivered only to your verified staff email:{' '}
+                <strong className="text-white font-mono font-bold tracking-tight bg-slate-800/80 px-1.5 py-0.5 rounded border border-slate-700/50 break-all">
+                  {user?.email || 'Not configured in profile'}
+                </strong>
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => fetchAllData(false)}
+            disabled={refreshing}
+            className="relative z-10 shrink-0 self-start sm:self-center px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 transition-all disabled:opacity-50 cursor-pointer inline-flex items-center gap-1.5 text-xs font-bold"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 text-emerald-400 ${refreshing ? 'animate-spin' : ''}`} />
+            <span>Refresh</span>
+          </button>
+        </div>
+      )}
+
+      {/* 2. TOP KPI CARDS */}
+      <div className={`grid grid-cols-2 ${canManageAdminEmailEngine ? 'sm:grid-cols-3 lg:grid-cols-6' : 'lg:grid-cols-4'} gap-3 sm:gap-4 mb-8 sm:mb-10`}>
         {/* Delivered */}
         <button 
           type="button"
@@ -929,25 +1046,27 @@ export const EmailDeliveryTab: React.FC<{ defaultSection?: 'manual' | 'automated
           </span>
         </button>
 
-        {/* Active Recipients */}
-        <button 
-          type="button"
-          onClick={() => setActiveSection('recipients')} 
-          className="relative overflow-hidden p-4 sm:p-4.5 rounded-3xl border border-indigo-200/90 dark:border-indigo-500/25 bg-gradient-to-br from-indigo-50/90 via-white to-blue-50/40 dark:from-indigo-950/40 dark:via-slate-900/80 dark:to-slate-950 text-left hover:-translate-y-0.5 active:scale-95 transition-all duration-200 cursor-pointer touch-manipulation shadow-xs flex flex-col justify-between min-h-[110px]"
-        >
-          <div className="flex items-center justify-between gap-1 mb-1">
-            <span className="text-[10px] font-black uppercase tracking-wider text-indigo-800 dark:text-indigo-300">Active Recipients</span>
-            <div className="w-6 h-6 rounded-xl bg-indigo-500/15 border border-indigo-500/20 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
-              <Users className="w-3.5 h-3.5" />
+        {/* Active Recipients (Global Admin Only) */}
+        {canManageAdminEmailEngine && (
+          <button 
+            type="button"
+            onClick={() => setActiveSection('recipients')} 
+            className="relative overflow-hidden p-4 sm:p-4.5 rounded-3xl border border-indigo-200/90 dark:border-indigo-500/25 bg-gradient-to-br from-indigo-50/90 via-white to-blue-50/40 dark:from-indigo-950/40 dark:via-slate-900/80 dark:to-slate-950 text-left hover:-translate-y-0.5 active:scale-95 transition-all duration-200 cursor-pointer touch-manipulation shadow-xs flex flex-col justify-between min-h-[110px]"
+          >
+            <div className="flex items-center justify-between gap-1 mb-1">
+              <span className="text-[10px] font-black uppercase tracking-wider text-indigo-800 dark:text-indigo-300">Active Recipients</span>
+              <div className="w-6 h-6 rounded-xl bg-indigo-500/15 border border-indigo-500/20 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                <Users className="w-3.5 h-3.5" />
+              </div>
             </div>
-          </div>
-          <div className="text-2xl sm:text-3xl font-black text-indigo-950 dark:text-white my-0.5">
-            {metrics.activeRecipientsCount}
-          </div>
-          <span className="inline-flex items-center text-[10px] font-black text-indigo-800 dark:text-indigo-300 bg-indigo-500/10 px-2 py-0.5 rounded-full w-fit border border-indigo-500/20">
-            Configured Emails
-          </span>
-        </button>
+            <div className="text-2xl sm:text-3xl font-black text-indigo-950 dark:text-white my-0.5">
+              {metrics.activeRecipientsCount}
+            </div>
+            <span className="inline-flex items-center text-[10px] font-black text-indigo-800 dark:text-indigo-300 bg-indigo-500/10 px-2 py-0.5 rounded-full w-fit border border-indigo-500/20">
+              Configured Emails
+            </span>
+          </button>
+        )}
 
         {/* Success Rate */}
         <button 
@@ -969,39 +1088,41 @@ export const EmailDeliveryTab: React.FC<{ defaultSection?: 'manual' | 'automated
           </span>
         </button>
 
-        {/* Automation Status */}
-        <button 
-          type="button"
-          onClick={() => setActiveSection('automated')} 
-          className="relative overflow-hidden p-4 sm:p-4.5 rounded-3xl border border-purple-200/90 dark:border-purple-500/25 bg-gradient-to-br from-purple-50/90 via-white to-fuchsia-50/40 dark:from-purple-950/40 dark:via-slate-900/80 dark:to-slate-950 text-left hover:-translate-y-0.5 active:scale-95 transition-all duration-200 cursor-pointer touch-manipulation shadow-xs flex flex-col justify-between min-h-[110px]"
-        >
-          <div className="flex items-center justify-between gap-1 mb-1">
-            <span className="text-[10px] font-black uppercase tracking-wider text-purple-800 dark:text-purple-300">Automation</span>
-            <div className="w-6 h-6 rounded-xl bg-purple-500/15 border border-purple-500/20 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
-              <Clock className="w-3.5 h-3.5" />
+        {/* Automation Status (Global Admin Only) */}
+        {canManageAdminEmailEngine && (
+          <button 
+            type="button"
+            onClick={() => setActiveSection('automated')} 
+            className="relative overflow-hidden p-4 sm:p-4.5 rounded-3xl border border-purple-200/90 dark:border-purple-500/25 bg-gradient-to-br from-purple-50/90 via-white to-fuchsia-50/40 dark:from-purple-950/40 dark:via-slate-900/80 dark:to-slate-950 text-left hover:-translate-y-0.5 active:scale-95 transition-all duration-200 cursor-pointer touch-manipulation shadow-xs flex flex-col justify-between min-h-[110px]"
+          >
+            <div className="flex items-center justify-between gap-1 mb-1">
+              <span className="text-[10px] font-black uppercase tracking-wider text-purple-800 dark:text-purple-300">Automation</span>
+              <div className="w-6 h-6 rounded-xl bg-purple-500/15 border border-purple-500/20 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
+                <Clock className="w-3.5 h-3.5" />
+              </div>
             </div>
-          </div>
-          <div className="text-lg font-black text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5 my-1">
-            {scheduleEnabled ? (
-              <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 text-xs font-black inline-flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                ACTIVE
-              </span>
-            ) : (
-              <span className="px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/25 text-xs font-black inline-flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-                PAUSED
-              </span>
-            )}
-          </div>
-          <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 font-mono truncate">
-            Sunday 09:45 AM IST
-          </span>
-        </button>
+            <div className="text-lg font-black text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5 my-1">
+              {scheduleEnabled ? (
+                <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 text-xs font-black inline-flex items-center gap-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                  ACTIVE
+                </span>
+              ) : (
+                <span className="px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/25 text-xs font-black inline-flex items-center gap-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                  PAUSED
+                </span>
+              )}
+            </div>
+            <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 font-mono truncate">
+              Sunday 09:45 AM IST
+            </span>
+          </button>
+        )}
       </div>
 
-      {/* 3. SECTION TAB NAVIGATION — 2026 SaaS Segmented Control */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 sm:gap-2.5 bg-slate-100/90 dark:bg-navy-950/90 backdrop-blur-xl p-2 sm:p-2.5 rounded-3xl border border-slate-200/90 dark:border-white/10 mb-8">
+      {/* 3. SECTION TAB NAVIGATION */}
+      <div className={`grid ${canManageAdminEmailEngine ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-5' : 'grid-cols-2'} gap-2 sm:gap-2.5 bg-slate-100/90 dark:bg-navy-950/90 backdrop-blur-xl p-2 sm:p-2.5 rounded-3xl border border-slate-200/90 dark:border-white/10 mb-8`}>
         <button
           type="button"
           onClick={() => setActiveSection('manual')}
@@ -1015,31 +1136,35 @@ export const EmailDeliveryTab: React.FC<{ defaultSection?: 'manual' | 'automated
           <span className="truncate">Manual Dispatch</span>
         </button>
 
-        <button
-          type="button"
-          onClick={() => setActiveSection('automated')}
-          className={`flex items-center justify-center gap-2 px-3 sm:px-4 py-2.5 min-h-[44px] rounded-2xl text-xs font-black transition-all cursor-pointer touch-manipulation active:scale-95 ${
-            activeSection === 'automated'
-              ? 'bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow-md shadow-amber-500/25 border border-amber-400/40 ring-2 ring-amber-500/20'
-              : 'bg-white/80 dark:bg-white/5 hover:bg-white dark:hover:bg-white/10 text-slate-700 dark:text-slate-300 border border-slate-200/70 dark:border-white/[0.06] shadow-xs'
-          }`}
-        >
-          <Calendar className={`w-4 h-4 shrink-0 ${activeSection === 'automated' ? 'text-white' : 'text-amber-500'}`} />
-          <span className="truncate">Weekly Dispatch</span>
-        </button>
+        {canManageAdminEmailEngine && (
+          <button
+            type="button"
+            onClick={() => setActiveSection('automated')}
+            className={`flex items-center justify-center gap-2 px-3 sm:px-4 py-2.5 min-h-[44px] rounded-2xl text-xs font-black transition-all cursor-pointer touch-manipulation active:scale-95 ${
+              activeSection === 'automated'
+                ? 'bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow-md shadow-amber-500/25 border border-amber-400/40 ring-2 ring-amber-500/20'
+                : 'bg-white/80 dark:bg-white/5 hover:bg-white dark:hover:bg-white/10 text-slate-700 dark:text-slate-300 border border-slate-200/70 dark:border-white/[0.06] shadow-xs'
+            }`}
+          >
+            <Calendar className={`w-4 h-4 shrink-0 ${activeSection === 'automated' ? 'text-white' : 'text-amber-500'}`} />
+            <span className="truncate">Weekly Dispatch</span>
+          </button>
+        )}
 
-        <button
-          type="button"
-          onClick={() => setActiveSection('recipients')}
-          className={`flex items-center justify-center gap-2 px-3 sm:px-4 py-2.5 min-h-[44px] rounded-2xl text-xs font-black transition-all cursor-pointer touch-manipulation active:scale-95 ${
-            activeSection === 'recipients'
-              ? 'bg-gradient-to-r from-teal-600 to-emerald-600 text-white shadow-md shadow-emerald-500/25 border border-emerald-400/40 ring-2 ring-emerald-500/20'
-              : 'bg-white/80 dark:bg-white/5 hover:bg-white dark:hover:bg-white/10 text-slate-700 dark:text-slate-300 border border-slate-200/70 dark:border-white/[0.06] shadow-xs'
-          }`}
-        >
-          <Users className={`w-4 h-4 shrink-0 ${activeSection === 'recipients' ? 'text-white' : 'text-teal-500'}`} />
-          <span className="truncate">Recipients ({recipients.length})</span>
-        </button>
+        {canManageAdminEmailEngine && (
+          <button
+            type="button"
+            onClick={() => setActiveSection('recipients')}
+            className={`flex items-center justify-center gap-2 px-3 sm:px-4 py-2.5 min-h-[44px] rounded-2xl text-xs font-black transition-all cursor-pointer touch-manipulation active:scale-95 ${
+              activeSection === 'recipients'
+                ? 'bg-gradient-to-r from-teal-600 to-emerald-600 text-white shadow-md shadow-emerald-500/25 border border-emerald-400/40 ring-2 ring-emerald-500/20'
+                : 'bg-white/80 dark:bg-white/5 hover:bg-white dark:hover:bg-white/10 text-slate-700 dark:text-slate-300 border border-slate-200/70 dark:border-white/[0.06] shadow-xs'
+            }`}
+          >
+            <Users className={`w-4 h-4 shrink-0 ${activeSection === 'recipients' ? 'text-white' : 'text-teal-500'}`} />
+            <span className="truncate">Recipients ({recipients.length})</span>
+          </button>
+        )}
 
         <button
           type="button"
@@ -1051,29 +1176,31 @@ export const EmailDeliveryTab: React.FC<{ defaultSection?: 'manual' | 'automated
           }`}
         >
           <FileText className={`w-4 h-4 shrink-0 ${activeSection === 'history' ? 'text-white' : 'text-purple-500'}`} />
-          <span className="truncate">Logs ({logs.length})</span>
+          <span className="truncate">{isStaff ? `My Logs (${logs.length})` : `Logs (${logs.length})`}</span>
         </button>
 
-        <button
-          type="button"
-          onClick={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            setShowDiagnostics((prev) => !prev);
-          }}
-          className={`col-span-2 sm:col-span-1 flex items-center justify-center gap-2 px-3 sm:px-4 py-2.5 min-h-[44px] rounded-2xl text-xs font-black transition-all cursor-pointer touch-manipulation active:scale-95 ${
-            showDiagnostics
-              ? 'bg-slate-900 text-white shadow-md border border-slate-700 ring-2 ring-slate-500/20'
-              : 'bg-white/80 dark:bg-white/5 hover:bg-white dark:hover:bg-white/10 text-slate-700 dark:text-slate-300 border border-slate-200/70 dark:border-white/[0.06] shadow-xs'
-          }`}
-        >
-          <Settings className={`w-4 h-4 shrink-0 ${showDiagnostics ? 'text-indigo-400 animate-spin-slow' : 'text-indigo-500'}`} />
-          <span className="truncate">Diagnostics</span>
-        </button>
+        {canManageAdminEmailEngine && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              setShowDiagnostics((prev) => !prev);
+            }}
+            className={`col-span-2 sm:col-span-1 flex items-center justify-center gap-2 px-3 sm:px-4 py-2.5 min-h-[44px] rounded-2xl text-xs font-black transition-all cursor-pointer touch-manipulation active:scale-95 ${
+              showDiagnostics
+                ? 'bg-slate-900 text-white shadow-md border border-slate-700 ring-2 ring-slate-500/20'
+                : 'bg-white/80 dark:bg-white/5 hover:bg-white dark:hover:bg-white/10 text-slate-700 dark:text-slate-300 border border-slate-200/70 dark:border-white/[0.06] shadow-xs'
+            }`}
+          >
+            <Settings className={`w-4 h-4 shrink-0 ${showDiagnostics ? 'text-indigo-400 animate-spin-slow' : 'text-indigo-500'}`} />
+            <span className="truncate">Diagnostics</span>
+          </button>
+        )}
       </div>
 
-      {/* 4. DIAGNOSTICS & TEST TOOLS COLLAPSIBLE PANEL */}
-      {showDiagnostics && (
+      {/* 4. DIAGNOSTICS & TEST TOOLS COLLAPSIBLE PANEL (Global Admin Only) */}
+      {canManageAdminEmailEngine && showDiagnostics && (
         <div className="glass-card p-6 rounded-3xl border border-indigo-500/30 bg-gradient-to-r from-indigo-500/5 via-purple-500/5 to-transparent space-y-4 mb-6 sm:mb-8">
           <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
             <div className="flex items-center space-x-2 text-indigo-600 dark:text-indigo-400 font-black text-sm">
@@ -1161,13 +1288,19 @@ export const EmailDeliveryTab: React.FC<{ defaultSection?: 'manual' | 'automated
             <div className="space-y-1.5 max-w-2xl">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-gradient-to-r from-amber-500/10 via-brand-500/10 to-purple-500/10 border border-amber-500/30 text-amber-600 dark:text-amber-400 text-[11px] font-black uppercase tracking-wider">
                 <Send className="w-3.5 h-3.5 text-amber-500" />
-                <span>On-Demand Executive Dispatch</span>
+                <span>{isStaff ? 'Staff Mentoring Dispatch' : isHod ? `Departmental Dispatch (${userDeptLabel})` : 'On-Demand Executive Dispatch'}</span>
               </div>
               <h2 className="text-xl sm:text-2xl md:text-3xl font-black tracking-tight text-slate-900 dark:text-white flex items-center gap-2.5">
-                Manual Instant Dispatch
+                {isStaff ? 'Send Scoped Mentoring Report' : isHod ? 'Department Report Dispatch' : 'Manual Instant Dispatch'}
               </h2>
               <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-semibold leading-relaxed">
-                Send an immediate executive performance report bundle to selected institutional recipients. This executes <span className="text-brand-600 dark:text-brand-400 font-black underline decoration-brand-500/30 underline-offset-2">once in real-time</span> without altering the canonical Sunday automated schedule.
+                {isStaff ? (
+                  <>Send your scoped mentoring report (strictly your assigned students) directly to your institutional email.</>
+                ) : isHod ? (
+                  <>Send a {userDeptLabel}-scoped contest performance report bundle to authorized recipients in your department.</>
+                ) : (
+                  <>Send an immediate executive performance report bundle to selected institutional recipients. This executes <span className="text-brand-600 dark:text-brand-400 font-black underline decoration-brand-500/30 underline-offset-2">once in real-time</span> without altering the canonical Sunday automated schedule.</>
+                )}
               </p>
             </div>
 
@@ -1325,7 +1458,7 @@ export const EmailDeliveryTab: React.FC<{ defaultSection?: 'manual' | 'automated
                           Performance_Report.xlsx
                         </div>
                         <div className="text-[10px] font-bold text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                          Excel Multi-Sheet • 19 Sheets Master Performance
+                          {isStaff ? 'Excel Multi-Sheet • Your Scoped Students' : isHod ? `Excel Multi-Sheet • ${userDeptLabel} Report` : 'Excel Multi-Sheet • Master Performance'}
                         </div>
                       </div>
                     </div>
@@ -1424,10 +1557,10 @@ export const EmailDeliveryTab: React.FC<{ defaultSection?: 'manual' | 'automated
                 </div>
               </div>
 
-              {/* Custom Administrator Note Bento */}
+              {/* Custom Note Bento */}
               <div className="p-4 sm:p-5 rounded-2xl bg-slate-50/80 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/[0.07] space-y-2.5 shadow-xs">
                 <label className="block text-[11px] font-black uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                  Custom Administrator Note (Optional)
+                  {isStaff ? 'Personal Staff Note (Optional)' : isHod ? 'Department Note (Optional)' : 'Custom Administrator Note (Optional)'}
                 </label>
                 <textarea
                   value={customMessage}
@@ -1449,43 +1582,53 @@ export const EmailDeliveryTab: React.FC<{ defaultSection?: 'manual' | 'automated
                   <div>
                     <h3 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
                       <Users className="w-4 h-4 text-brand-500" />
-                      Select Target Recipients
+                      {isStaff ? 'Authenticated Staff Recipient' : 'Select Target Recipients'}
                     </h3>
                     <p className="text-xs text-slate-600 dark:text-slate-300 font-bold mt-1">
-                      <span className="text-brand-600 dark:text-brand-400 font-extrabold">{selectedRecipientEmails.size}</span> of {recipients.length} recipients selected for instant dispatch
+                      {isStaff ? (
+                        user?.email
+                          ? <>Your scoped mentoring report will be delivered only to <span className="text-brand-600 dark:text-brand-400 font-extrabold">{user.email}</span>.</>
+                          : <span className="text-rose-600 dark:text-rose-400">No institutional email is configured on your account. Contact Admin to add your email.</span>
+                      ) : (
+                        <><span className="text-brand-600 dark:text-brand-400 font-extrabold">{selectedRecipientEmails.size}</span> of {recipients.length} recipients selected for instant dispatch</>
+                      )}
                     </p>
                   </div>
 
-                  <div className="flex items-center gap-2 self-end sm:self-center">
-                    <button
-                      type="button"
-                      onClick={selectAllRecipients}
-                      className="px-3.5 py-2 min-h-[36px] rounded-xl bg-brand-500/10 text-brand-700 dark:text-brand-300 hover:bg-brand-500/20 border border-brand-500/25 text-[11px] font-black transition-all cursor-pointer touch-manipulation active:scale-95"
-                    >
-                      Select All Active
-                    </button>
-                    <button
-                      type="button"
-                      onClick={clearAllRecipients}
-                      className="px-3.5 py-2 min-h-[36px] rounded-xl bg-slate-200/80 dark:bg-white/10 text-slate-700 dark:text-slate-300 hover:bg-slate-300/80 dark:hover:bg-white/15 text-[11px] font-bold transition-all cursor-pointer touch-manipulation active:scale-95"
-                    >
-                      Clear Selection
-                    </button>
-                  </div>
+                  {!isStaff && (
+                    <div className="flex items-center gap-2 self-end sm:self-center">
+                      <button
+                        type="button"
+                        onClick={selectAllRecipients}
+                        className="px-3.5 py-2 min-h-[36px] rounded-xl bg-brand-500/10 text-brand-700 dark:text-brand-300 hover:bg-brand-500/20 border border-brand-500/25 text-[11px] font-black transition-all cursor-pointer touch-manipulation active:scale-95"
+                      >
+                        Select All Active
+                      </button>
+                      <button
+                        type="button"
+                        onClick={clearAllRecipients}
+                        className="px-3.5 py-2 min-h-[36px] rounded-xl bg-slate-200/80 dark:bg-white/10 text-slate-700 dark:text-slate-300 hover:bg-slate-300/80 dark:hover:bg-white/15 text-[11px] font-bold transition-all cursor-pointer touch-manipulation active:scale-95"
+                      >
+                        Clear Selection
+                      </button>
+                    </div>
+                  )}
                 </div>
 
-                {/* Recipient Search Filter */}
-                <div className="relative flex items-center">
-                  <Search className="w-4 h-4 text-slate-600 dark:text-slate-300 absolute left-3.5 top-1/2 -translate-y-1/2 z-10 pointer-events-none" />
-                  <input
-                    type="text"
-                    value={recipientSearchQuery}
-                    onChange={(e) => setRecipientSearchQuery(e.target.value)}
-                    placeholder="Filter by name, email, dept..."
-                    className="w-full !pl-10 pr-4 py-3 min-h-[44px] bg-white dark:bg-[#0a1120] border border-slate-200 dark:border-white/10 rounded-xl text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 font-medium transition-all"
-                    style={{ paddingLeft: '2.6rem' }}
-                  />
-                </div>
+                {/* Recipient Search Filter (Admin & HOD) */}
+                {!isStaff && (
+                  <div className="relative flex items-center">
+                    <Search className="w-4 h-4 text-slate-600 dark:text-slate-300 absolute left-3.5 top-1/2 -translate-y-1/2 z-10 pointer-events-none" />
+                    <input
+                      type="text"
+                      value={recipientSearchQuery}
+                      onChange={(e) => setRecipientSearchQuery(e.target.value)}
+                      placeholder="Filter by name, email, dept..."
+                      className="w-full !pl-10 pr-4 py-3 min-h-[44px] bg-white dark:bg-[#0a1120] border border-slate-200 dark:border-white/10 rounded-xl text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 font-medium transition-all"
+                      style={{ paddingLeft: '2.6rem' }}
+                    />
+                  </div>
+                )}
 
                 {/* Recipient Cards Grid */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[360px] overflow-y-auto pr-1 flex-1">
@@ -1575,8 +1718,8 @@ export const EmailDeliveryTab: React.FC<{ defaultSection?: 'manual' | 'automated
         </div>
       )}
 
-      {/* 6. AUTOMATED WEEKLY DISPATCH CONTROL CENTER */}
-      {activeSection === 'automated' && (
+      {/* 6. AUTOMATED WEEKLY DISPATCH CONTROL CENTER (Global Admin Only) */}
+      {canManageAdminEmailEngine && activeSection === 'automated' && (
         <div className="glass-card p-6 sm:p-8 rounded-3xl border border-amber-500/30 shadow-xl space-y-6">
           <div className="flex items-start justify-between flex-wrap gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
             <div className="space-y-1">
@@ -1772,8 +1915,8 @@ export const EmailDeliveryTab: React.FC<{ defaultSection?: 'manual' | 'automated
         </div>
       )}
 
-      {/* 7. REPORT RECIPIENTS MANAGEMENT PANEL */}
-      {activeSection === 'recipients' && (
+      {/* 7. REPORT RECIPIENTS MANAGEMENT PANEL (Global Admin Only) */}
+      {canManageAdminEmailEngine && activeSection === 'recipients' && (
         <div className="glass-card p-6 sm:p-8 rounded-3xl border border-teal-500/30 shadow-xl space-y-6">
           <div className="flex items-center justify-between flex-wrap gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
             <div>
@@ -1853,10 +1996,14 @@ export const EmailDeliveryTab: React.FC<{ defaultSection?: 'manual' | 'automated
           <div className="flex items-center justify-between flex-wrap gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
             <div>
               <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
-                Delivery Audit Logs &amp; Traceability
+                {isStaff ? 'My Email Delivery Logs' : isHod ? `${userDeptLabel} Email Delivery Logs` : 'Delivery Audit Logs & Traceability'}
               </h2>
               <p className="text-xs text-slate-700 dark:text-slate-300 font-bold">
-                Real-time delivery audit logs, retry execution, message IDs, and provider response diagnostics.
+                {isStaff
+                  ? 'Your personal report dispatch history and delivery statuses.'
+                  : isHod
+                  ? `Delivery audit logs scoped strictly to ${userDeptLabel} recipients.`
+                  : 'Real-time delivery audit logs, retry execution, message IDs, and provider response diagnostics.'}
               </p>
             </div>
 

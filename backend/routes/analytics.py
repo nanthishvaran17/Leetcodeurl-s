@@ -857,24 +857,24 @@ def get_department_comparison(
     db: Session = Depends(get_db),
     current_user: Optional[User] = Depends(get_current_user_optional)
 ):
-    user_key = f"dept_comp_{current_user.id if current_user else 'anon'}"
+    user_key = f"dept_comp_v2:{current_user.id if current_user else 'anon'}"
     
     def _compute():
+        from backend.constants import is_production_department, get_test_student_exclusion_clauses
         departments = db.query(Department).filter(
             ~Department.code.ilike('%test%'),
             ~Department.name.ilike('%test%')
         ).all()
 
         if current_user:
-            from backend.services.authorization_service import is_user_global_admin, get_hod_authorized_department_ids
+            from backend.services.authorization_service import is_user_global_admin, resolve_user_report_department_scope
             if not is_user_global_admin(current_user):
-                auth_ids = get_hod_authorized_department_ids(db, current_user)
+                auth_ids, _ = resolve_user_report_department_scope(db, current_user)
                 if auth_ids:
                     departments = [d for d in departments if d.id in auth_ids]
                 else:
                     departments = []
 
-        from backend.constants import is_production_department
         departments = [
             d for d in departments 
             if is_production_department(str(d.code or ""), str(d.name or ""))
@@ -882,8 +882,12 @@ def get_department_comparison(
 
         res = []
         for dept in departments:
-            # Base query for students in this department
-            query = db.query(Student).filter(Student.department_id == dept.id, Student.is_active == True)
+            # Base query for genuine active students in this department
+            query = db.query(Student).filter(
+                Student.department_id == dept.id,
+                Student.is_active == True,
+                *get_test_student_exclusion_clauses(Student)
+            )
             
             # Apply RBAC (HOD scoped)
             if current_user:
@@ -963,17 +967,29 @@ def get_data_quality(
         cache.delete(dq_cache_key)
 
     def _compute_dq():
+        from backend.constants import is_production_department, get_test_student_exclusion_clauses
+        from backend.services.authorization_service import enforce_department_scope_for_user
+        prod_dept_ids = [
+            d.id for d in db.query(Department).all()
+            if is_production_department(str(d.code or ""), str(d.name or ""))
+        ]
         query = (
             db.query(Student)
             .options(joinedload(Student.department), joinedload(Student.stats))
-            .filter((Student.is_active == True) | (Student.is_active.is_(None)))
+            .filter(
+                Student.is_active == True,
+                *get_test_student_exclusion_clauses(Student)
+            )
         )
+        if prod_dept_ids:
+            query = query.filter(Student.department_id.in_(prod_dept_ids))
 
         if current_user:
             from backend.services.authorization_service import apply_role_based_student_filter
             query = apply_role_based_student_filter(query, current_user, db)
 
         students = query.order_by(Student.name.asc()).all()
+        scoped_dept = enforce_department_scope_for_user(db, current_user, dept) if current_user else dept
 
         # Filter students in memory by college, dept, year, search
         if college and college.strip().upper() not in ("ALL", ""):
@@ -984,14 +1000,14 @@ def get_data_quality(
                 students = [s for s in students if (getattr(s, "college", "NEC") or "NEC").upper() != "NCT" and not (s.reg_no or "").startswith("7321") and "@nct" not in (s.email or "").lower()]
             else:
                 students = [s for s in students if (getattr(s, "college", "") or "").upper() == col_target]
-        if dept and dept.strip().upper() not in ("ALL", ""):
-            d_upper = dept.strip().upper()
+        if scoped_dept and scoped_dept.strip().upper() not in ("ALL", ""):
+            d_upper = scoped_dept.strip().upper()
             if d_upper in ("CSE(CS)", "CS", "CYBER"):
                 students = [s for s in students if (s.department and ("CS" in s.department.code.upper() or "CYBER" in s.department.code.upper())) or ("CC" in (s.reg_no or "").upper())]
             elif d_upper in ("CSE(IOT)", "IOT"):
                 students = [s for s in students if (s.department and "IOT" in s.department.code.upper()) or ("CI" in (s.reg_no or "").upper())]
             else:
-                students = [s for s in students if (s.department and s.department.code.upper() == d_upper) or str(getattr(s, "department_id", "")) == dept or (s.department and str(s.department.id) == dept)]
+                students = [s for s in students if (s.department and s.department.code.upper() == d_upper) or str(getattr(s, "department_id", "")) == scoped_dept or (s.department and str(s.department.id) == scoped_dept)]
 
         if year and year.strip().upper() not in ("ALL", ""):
             from backend.config.report_config import normalize_year_roman

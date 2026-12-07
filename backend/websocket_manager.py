@@ -168,12 +168,17 @@ class ConnectionManager:
                     role = payload.get("role", "authenticated")
                     dept_id = payload.get("department_id")
                     numeric_id = payload.get("user_id")  # raw DB integer id (may differ from sub)
+                    role_str = str(role or "").lower()
+                    reg_no = payload.get("reg_no") or payload.get("register_number") or payload.get("register_no")
+                    is_student = bool(reg_no) or ("student" in role_str)
                     logger.info(f"[WS-AUTH] Successfully decoded JWT token via PyJWT. sub={sub} email={email} role={role}")
                     return {
                         "user_id": sub,
                         "email": email,
                         "numeric_id": numeric_id if numeric_id is not None else None,
+                        "reg_no": reg_no,
                         "role": role,
+                        "is_student": is_student,
                         "department_id": dept_id,
                         "authenticated": True
                     }
@@ -190,6 +195,7 @@ class ConnectionManager:
                     dept_id = payload.get("department_id")
                     numeric_id = payload.get("user_id")  # raw DB integer id
                     reg_no = payload.get("reg_no") or payload.get("register_number") or payload.get("register_no")
+                    is_student = bool(reg_no) or ("student" in str(role or "").lower())
                     logger.info(f"[WS-AUTH] Successfully decoded JWT token via python-jose. sub={sub} email={email} reg_no={reg_no} role={role}")
                     return {
                         "user_id": sub,
@@ -197,6 +203,7 @@ class ConnectionManager:
                         "numeric_id": numeric_id if numeric_id is not None else None,
                         "reg_no": reg_no,
                         "role": role,
+                        "is_student": is_student,
                         "department_id": dept_id,
                         "authenticated": True
                     }
@@ -258,6 +265,7 @@ class ConnectionManager:
                             "email": user.email,
                             "numeric_id": user.id,
                             "role": user.role or "authenticated",
+                            "is_student": "student" in str(user.role or "").lower(),
                             "department_id": getattr(user, "department_id", None),
                             "authenticated": True
                         }
@@ -274,7 +282,9 @@ class ConnectionManager:
                             "user_id": student.reg_no,
                             "email": student.email,
                             "numeric_id": student.id,
+                            "reg_no": student.reg_no,
                             "role": "Student",
+                            "is_student": True,
                             "department_id": student.department_id,
                             "authenticated": True
                         }
@@ -282,12 +292,15 @@ class ConnectionManager:
                     # If user is in token payload with unexpired exp, accept for WebSocket stream
                     role = unverified_payload.get("role", "authenticated")
                     numeric_id = unverified_payload.get("user_id")
+                    reg_no = unverified_payload.get("reg_no") or unverified_payload.get("register_number")
                     logger.info(f"[WS-AUTH] Resilient token payload accepted for WebSocket session sub={sub} email={email} role={role}")
                     return {
                         "user_id": sub,
                         "email": email,
                         "numeric_id": numeric_id if numeric_id is not None else None,
+                        "reg_no": reg_no,
                         "role": role,
+                        "is_student": bool(reg_no) or ("student" in str(role or "").lower()),
                         "department_id": unverified_payload.get("department_id"),
                         "authenticated": True
                     }
@@ -329,9 +342,9 @@ class ConnectionManager:
         for ctx in self._ws_user.values():
             if not ctx:
                 continue
-            c_id = ctx.get("user_id" or "").strip().lower()  # type: ignore
-            c_email = ctx.get("email" or "").strip().lower()  # type: ignore
-            c_sub = ctx.get("sub" or "").strip().lower()  # type: ignore
+            c_id = str(ctx.get("user_id") or "").strip().lower()
+            c_email = str(ctx.get("email") or "").strip().lower()
+            c_sub = str(ctx.get("sub") or "").strip().lower()
             if u_target in (c_id, c_email, c_sub) and ctx.get("active_conversation") == conversation_id:
                 return True
         return False
@@ -457,23 +470,35 @@ class ConnectionManager:
 
         logger.info(f"[NOTIF-DEBUG] WEBSOCKET_SEND_STARTED target={target} active_total={len(self.active_connections)}")
 
+        notif_obj = message.get("notification") if isinstance(message, dict) else None
+        target_type = str(notif_obj.get("recipient_type") or "").upper() if isinstance(notif_obj, dict) else ""
+
         for ws, ctx in list(self._ws_user.items()):
             ws_uid = str(ctx.get("user_id") or "").strip().lower()        # sub / username  # type: ignore
             ws_email = str(ctx.get("email") or "").strip().lower()         # email claim  # type: ignore
-            ws_num_id = str(ctx.get("numeric_id", "")).strip().lower()   # DB integer id  # type: ignore
-            ws_reg_no = str(ctx.get("reg_no", "")).strip().lower()       # Student register number  # type: ignore
+            ws_num_id = str(ctx.get("numeric_id") if ctx.get("numeric_id") is not None else "").strip().lower()
+            ws_reg_no = str(ctx.get("reg_no") or "").strip().lower()       # Student register number  # type: ignore
+            ws_role = str(ctx.get("role") or "").strip().lower()
+            ws_is_student = bool(ctx.get("is_student")) or bool(ws_reg_no) or ("student" in ws_role)
 
-            # Match against: username/sub, email, numeric DB id, reg_no, STAFF_{id} synthetic key
+            # Enforce strict STAFF vs STUDENT isolation on numeric/prefixed IDs
+            if target_type == "STAFF" and ws_is_student:
+                continue
+            if target_type == "STUDENT" and not ws_is_student:
+                continue
+
+            # Exact identifier match only (never substring `target in ws_uid`)
             is_match = (
-                ws_uid == target
-                or ws_email == target
-                or (ws_num_id and ws_num_id == target)
+                (ws_uid and ws_uid == target)
+                or (ws_email and ws_email == target)
                 or (ws_reg_no and ws_reg_no == target)
-                or (ws_uid and target in ws_uid)
-                or (ws_email and target in ws_email)
-                or (ws_reg_no and target in ws_reg_no)
-                or (target.startswith("staff_") and target.replace("staff_", "") == ws_num_id)
-                or (target.startswith("staff_") and target.replace("staff_", "") == ws_uid)
+                or (ws_num_id and ws_num_id == target and (
+                    (target_type == "STAFF" and not ws_is_student)
+                    or (target_type == "STUDENT" and ws_is_student)
+                    or (not target_type)
+                ))
+                or (not ws_is_student and target.startswith("staff_") and ws_num_id and target[6:] == ws_num_id)
+                or (ws_is_student and target.startswith("student_") and ws_num_id and target[8:] == ws_num_id)
             )
 
             if is_match:
@@ -490,7 +515,7 @@ class ConnectionManager:
 
         if sent_count == 0:
             connected_ctx = [
-                {"uid": c.get("user_id" or ""), "email": c.get("email" or ""), "num_id": c.get("numeric_id" or "")}
+                {"uid": c.get("user_id") or "", "email": c.get("email") or "", "num_id": c.get("numeric_id") or ""}
                 for c in self._ws_user.values()
             ]
             logger.warning(

@@ -394,7 +394,9 @@ const MainAppContent: React.FC = () => {
     try {
       const savedAccent = localStorage.getItem('nec_accent_color') || 'indigo';
       document.documentElement.setAttribute('data-accent', savedAccent);
-      document.body.setAttribute('data-accent', savedAccent);
+      if (document.body.hasAttribute('data-accent')) {
+        document.body.removeAttribute('data-accent');
+      }
 
       const isShield = localStorage.getItem('nec_presentation_shield') === 'true';
       setIsPresentationShieldOn(isShield);
@@ -412,7 +414,9 @@ const MainAppContent: React.FC = () => {
       setIsPresentationShieldOn(isShield);
       const savedAccent = localStorage.getItem('nec_accent_color') || 'indigo';
       document.documentElement.setAttribute('data-accent', savedAccent);
-      document.body.setAttribute('data-accent', savedAccent);
+      if (document.body.hasAttribute('data-accent')) {
+        document.body.removeAttribute('data-accent');
+      }
     };
     window.addEventListener('storage', handleStorageChange);
     return () => window.removeEventListener('storage', handleStorageChange);

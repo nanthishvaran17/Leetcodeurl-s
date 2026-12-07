@@ -114,12 +114,9 @@ def fetch_normalized_students(
     
     session_id = kwargs.get("session_id")
 
-    u_role = (getattr(current_user, "role", "") or "").lower().strip()
-    if u_role in ("hod", "department hod", "department_hod"):
-        from backend.services.authorization_service import get_hod_authorized_department_codes
-        auth_codes = get_hod_authorized_department_codes(db, current_user)
-        if auth_codes and (dept_filter in ("ALL", "", None) or dept_filter not in auth_codes):
-            dept_filter = auth_codes[0]
+    if current_user is not None:
+        from backend.services.authorization_service import enforce_department_scope_for_user
+        dept_filter = enforce_department_scope_for_user(db, current_user, dept_filter)
 
     canon_dept = resolve_dept_canonical(dept_filter)
     canon_year = (year_filter or "ALL").upper().strip()

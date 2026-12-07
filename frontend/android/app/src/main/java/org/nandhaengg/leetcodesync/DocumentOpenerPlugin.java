@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.ClipData;
 import android.content.ClipDescription;
+import android.content.ClipboardManager;
 import android.content.ContentValues;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -154,6 +155,10 @@ public class DocumentOpenerPlugin extends Plugin {
     }
 
     public static boolean nativeShareFile(Context context, String rawPath, String filename, String mimeType, String text) {
+        return nativeShareFile(context, rawPath, filename, mimeType, text, false);
+    }
+
+    public static boolean nativeShareFile(Context context, String rawPath, String filename, String mimeType, String text, boolean preferWhatsApp) {
         if (context == null) {
             return false;
         }
@@ -243,6 +248,13 @@ public class DocumentOpenerPlugin extends Plugin {
             }
             if (text != null && !text.trim().isEmpty()) {
                 shareIntent.putExtra(Intent.EXTRA_TEXT, text);
+                // Backup copy to Android clipboard in case a receiver strips EXTRA_TEXT on document shares
+                try {
+                    ClipboardManager clipboard = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
+                    if (clipboard != null) {
+                        clipboard.setPrimaryClip(ClipData.newPlainText("Report Summary", text));
+                    }
+                } catch (Exception ignored) {}
             }
             shareIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             shareIntent.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
@@ -251,8 +263,8 @@ public class DocumentOpenerPlugin extends Plugin {
             shareIntent.setClipData(clip);
 
             // Grant permission to all apps that can handle this share intent (WhatsApp, Gmail, Telegram, Drive, etc.)
+            PackageManager pm = context.getPackageManager();
             try {
-                PackageManager pm = context.getPackageManager();
                 List<ResolveInfo> resInfoList = pm.queryIntentActivities(shareIntent, 0);
                 for (ResolveInfo resolveInfo : resInfoList) {
                     String packageName = resolveInfo.activityInfo.packageName;
@@ -260,17 +272,34 @@ public class DocumentOpenerPlugin extends Plugin {
                 }
             } catch (Exception ignored) {}
 
-            Intent chooserIntent = Intent.createChooser(shareIntent, "Share " + (!baseName.isEmpty() ? baseName : "Document"));
-            chooserIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            chooserIntent.setClipData(clip);
+            Intent launchIntent = null;
+            if (preferWhatsApp && pm != null) {
+                String[] waPackages = new String[]{"com.whatsapp", "com.whatsapp.w4b"};
+                for (String pkg : waPackages) {
+                    Intent candidate = new Intent(shareIntent);
+                    candidate.setPackage(pkg);
+                    if (candidate.resolveActivity(pm) != null) {
+                        context.grantUriPermission(pkg, contentUri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        launchIntent = candidate;
+                        break;
+                    }
+                }
+            }
 
+            if (launchIntent == null) {
+                launchIntent = Intent.createChooser(shareIntent, "Share " + (!baseName.isEmpty() ? baseName : "Document"));
+                launchIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                launchIntent.setClipData(clip);
+            }
+
+            final Intent finalIntent = launchIntent;
             new Handler(Looper.getMainLooper()).post(() -> {
                 try {
                     if (context instanceof Activity) {
-                        ((Activity) context).startActivity(chooserIntent);
+                        ((Activity) context).startActivity(finalIntent);
                     } else {
-                        chooserIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                        context.startActivity(chooserIntent);
+                        finalIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                        context.startActivity(finalIntent);
                     }
                 } catch (Exception e) {
                     e.printStackTrace();
@@ -314,8 +343,9 @@ public class DocumentOpenerPlugin extends Plugin {
         }
 
         String text = call.getString("text", "");
+        boolean preferWhatsApp = Boolean.TRUE.equals(call.getBoolean("preferWhatsApp", false));
 
-        boolean ok = nativeShareFile(getActivity() != null ? getActivity() : getContext(), rawPath, filename, mimeType, text);
+        boolean ok = nativeShareFile(getActivity() != null ? getActivity() : getContext(), rawPath, filename, mimeType, text, preferWhatsApp);
         if (ok) {
             call.resolve();
         } else {

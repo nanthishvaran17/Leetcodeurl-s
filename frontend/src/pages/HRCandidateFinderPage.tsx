@@ -767,14 +767,21 @@ export const HRCandidateFinderPage: React.FC = () => {
   // Load departments
   useEffect(() => {
     api.get("/departments")
-      .then(r => setDepartments(Array.isArray(r.data) ? r.data : (r.data?.departments || [])))
+      .then(r => {
+        const list = Array.isArray(r.data) ? r.data : (r.data?.departments || []);
+        setDepartments(list);
+        if (list.length === 1 && list[0]?.code) {
+          setFilters(prev => prev.department === "all" ? { ...prev, department: list[0].code } : prev);
+        }
+      })
       .catch(() => setDepartments([]));
   }, []);
 
   const departmentOptions: SelectOption[] = useMemo(() => {
-    const list: SelectOption[] = [
-      { value: "all", label: "All Departments", badge: "ALL", badgeColor: "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300" }
-    ];
+    const list: SelectOption[] = [];
+    if (departments.length !== 1) {
+      list.push({ value: "all", label: "All Departments", badge: "ALL", badgeColor: "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300" });
+    }
     departments.forEach(d => {
       let color = "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300";
       const code = (d.code || "").toUpperCase();
@@ -2189,21 +2196,26 @@ export const HRCandidateFinderPage: React.FC = () => {
               </span>
             </div>
             <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1 -mx-1 px-1 scroll-smooth touch-pan-x pr-6">
-              {['all', 'CSE(CS)', 'CSE(IOT)', 'IT', 'AIDS', 'ECE'].map((d) => {
+              {departmentOptions.map((opt) => {
+                const d = String(opt.value);
                 const active = (filters.department || 'all').toUpperCase() === d.toUpperCase();
                 return (
                   <button
                     key={d}
                     type="button"
                     onClick={() => {
-                      setFilters(prev => ({ ...prev, department: active && d !== 'all' ? 'all' : d }));
+                      if (departments.length === 1) {
+                        setFilters(prev => ({ ...prev, department: d }));
+                      } else {
+                        setFilters(prev => ({ ...prev, department: active && d !== 'all' ? 'all' : d }));
+                      }
                     }}
                     className={`px-3 py-1.5 rounded-xl font-bold text-[11px] whitespace-nowrap transition-all shrink-0 active:scale-95 cursor-pointer border ${active
                       ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
                       : 'bg-slate-50 dark:bg-navy-950 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-navy-800'
                       }`}
                   >
-                    {d === 'all' ? 'All Depts' : d}
+                    {d === 'all' ? 'All Depts' : (opt.badge || d)}
                   </button>
                 );
               })}

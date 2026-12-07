@@ -139,6 +139,81 @@ def get_hod_authorized_department_codes(db: Session, user: Optional[User]) -> Li
     return [row[0] for row in depts if row[0]]
 
 
+def resolve_user_report_department_scope(db: Session, user: Optional[User]) -> tuple[List[int], List[str]]:
+    """
+    Resolves the authoritative (department_ids, department_codes) for a non-global user
+    (HOD, Staff, Faculty, Mentor, Coordinator).
+    Falls back to assigned mentees' departments if user.department_id is unset.
+    """
+    if not user or is_user_global_admin(user):
+        return [], []
+
+    dept_ids = get_hod_authorized_department_ids(db, user)
+    if not dept_ids:
+        role = _normalize_role(user)
+        u_id = getattr(user, "id", None)
+        if u_id and (role in _STAFF_ROLES or any(tok in role for tok in ("staff", "faculty", "mentor", "tutor", "advisor", "coordinator"))):
+            assigned_ids = faculty_assignment_service.get_faculty_assigned_student_ids(db, int(u_id))
+            if assigned_ids:
+                rows = db.query(Student.department_id).filter(
+                    Student.id.in_(assigned_ids),
+                    Student.department_id.isnot(None)
+                ).distinct().all()
+                dept_ids = [int(r[0]) for r in rows if r[0]]
+
+    if not dept_ids:
+        return [], []
+
+    depts = db.query(Department.code).filter(Department.id.in_(dept_ids)).all()
+    dept_codes = [str(row[0]) for row in depts if row[0]]
+    return dept_ids, dept_codes
+
+
+def enforce_department_scope_for_user(
+    db: Session,
+    current_user: Optional[User],
+    requested_dept: Optional[str],
+    is_inst_report: bool = False,
+) -> str:
+    """
+    Enforces strict department isolation for HOD, Staff, Faculty, and Mentors across
+    all report previews, exports, and WhatsApp/share payloads.
+    - If a user is scoped to a single department (e.g., Cyber Staff -> CSE(CS)),
+      'ALL' or any unauthorized department is resolved to 'CSE(CS)'.
+    - If a user has multiple authorized departments, 'ALL' stays 'ALL' (scoped to their
+      authorized departments downstream), while unauthorized specific depts fall back to auth_codes[0].
+    """
+    clean_req = (requested_dept or "ALL").strip()
+    if not current_user or is_user_global_admin(current_user):
+        if clean_req.upper() in ("ALL", "", "NONE", "MY_DEPARTMENTS", "ALL_MY_DEPARTMENTS", "COMBINED"):
+            return "ALL"
+        return normalize_department_to_code(db, clean_req) or clean_req
+
+    user_role = _normalize_role(current_user)
+    if user_role in _GLOBAL_ACCESS_ROLES:
+        return "ALL" if clean_req.upper() in ("ALL", "", "NONE") else (normalize_department_to_code(db, clean_req) or clean_req)
+
+    _, auth_codes = resolve_user_report_department_scope(db, current_user)
+    is_unscoped_placement = ("placement" in user_role) and not auth_codes
+    if is_unscoped_placement or (is_inst_report and not auth_codes and user_role in ("coordinator", "academic coordinator")):
+        return "ALL" if clean_req.upper() in ("ALL", "", "NONE") else (normalize_department_to_code(db, clean_req) or clean_req)
+
+    if not auth_codes:
+        return "ALL" if clean_req.upper() in ("ALL", "", "NONE") else (normalize_department_to_code(db, clean_req) or clean_req)
+
+    is_req_all = clean_req.upper() in ("ALL", "", "NONE", "MY_DEPARTMENTS", "ALL_MY_DEPARTMENTS", "COMBINED", "ALL DEPARTMENTS", "ALL_DEPARTMENTS", "*")
+    if is_req_all:
+        # Single-department Staff/HOD MUST always resolve to their assigned department code (never 'ALL')
+        if len(auth_codes) == 1:
+            return auth_codes[0]
+        return "ALL"
+
+    req_norm = normalize_department_to_code(db, clean_req) or clean_req
+    if req_norm in auth_codes:
+        return req_norm
+    return auth_codes[0]
+
+
 def resolve_department_alias_to_id(db: Session, dept_str: Optional[Any]) -> Optional[int]:
     """
     Resolves any department reference (numeric ID, code, name, or alias such as 'Cyber', 'IoT', 'IT')

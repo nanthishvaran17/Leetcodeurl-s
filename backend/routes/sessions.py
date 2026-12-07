@@ -37,20 +37,52 @@ def get_dashboard_summary(db: Session = Depends(get_db), current_user = Depends(
 
 def _get_dashboard_summary_impl(db: Session, current_user):
     from sqlalchemy import func, case, and_, or_
+    from backend.constants import is_production_department, get_test_student_exclusion_clauses
+    from backend.services.authorization_service import is_user_global_admin, resolve_user_report_department_scope
 
     user_id = current_user.id if current_user else "public"
-    cache_key = f"dashboard_summary_{user_id}"
+    role_clean = (getattr(current_user, "override_role", None) or getattr(current_user, "role", None) or "public").strip().lower() if current_user else "public"
+    cache_key = f"dashboard_summary_v2:{user_id}:{role_clean}"
     cached = cache.get(cache_key)
     if cached:
         return cached
 
-    # 1. Base query with Role-Based Scoping
-    base_student_query = db.query(Student.id).filter((Student.is_active == True) | (Student.is_active.is_(None)))
+    # 1. Base query with Role-Based Scoping (excluding non-production & test fixture records)
+    prod_depts = [
+        d for d in db.query(Department).all()
+        if is_production_department(str(d.code or ""), str(d.name or ""))
+    ]
+    prod_dept_ids = [d.id for d in prod_depts]
+
+    base_student_query = db.query(Student.id).filter(
+        Student.is_active == True,
+        *get_test_student_exclusion_clauses(Student)
+    )
+    if prod_dept_ids:
+        base_student_query = base_student_query.filter(Student.department_id.in_(prod_dept_ids))
+
     if current_user:
         base_student_query = apply_role_based_student_filter(base_student_query, current_user, db)
 
-    total_departments = db.query(func.count(Department.id)).scalar() or 0
-    total_sections = db.query(func.count(Section.id)).scalar() or 0
+    scoped_dept_rows = (
+        db.query(Student.department_id)
+        .filter(Student.id.in_(base_student_query), Student.department_id.isnot(None))
+        .distinct()
+        .all()
+    )
+    scoped_dept_ids = [int(r[0]) for r in scoped_dept_rows if r[0] is not None]
+
+    if current_user and not is_user_global_admin(current_user):
+        auth_dept_ids, _ = resolve_user_report_department_scope(db, current_user)
+        if scoped_dept_ids:
+            total_departments = len(scoped_dept_ids)
+            total_sections = db.query(func.count(Section.id)).filter(Section.department_id.in_(scoped_dept_ids)).scalar() or 0
+        else:
+            total_departments = len(auth_dept_ids)
+            total_sections = db.query(func.count(Section.id)).filter(Section.department_id.in_(auth_dept_ids)).scalar() or 0 if auth_dept_ids else 0
+    else:
+        total_departments = len(scoped_dept_ids)
+        total_sections = db.query(func.count(Section.id)).filter(Section.department_id.in_(scoped_dept_ids)).scalar() or 0 if scoped_dept_ids else 0
 
     current_session = get_or_create_current_session(db)
 

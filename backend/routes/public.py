@@ -59,14 +59,28 @@ def get_public_stats(db: Session = Depends(get_db)):
     """
     from sqlalchemy import func, case
     from backend.models import Department
+    from backend.constants import is_production_department, get_test_student_exclusion_clauses
     try:
+        prod_dept_ids = [
+            d.id for d in db.query(Department).all()
+            if is_production_department(str(d.code or ""), str(d.name or ""))
+        ]
+        base_filter = [Student.is_active == True, *get_test_student_exclusion_clauses(Student)]
+        if prod_dept_ids:
+            base_filter.append(Student.department_id.in_(prod_dept_ids))
+
         stats = db.query(
             func.count(Student.id).label("total"),
             func.count(case((Student.is_active == True, 1))).label("active"),
             func.count(case((Student.username.isnot(None) & (Student.username != ''), 1))).label("with_handle")
-        ).first()
+        ).filter(*base_filter).first()
 
-        dept_count = db.query(func.count(Department.id)).scalar() or 0
+        dept_count = (
+            db.query(func.count(func.distinct(Student.department_id)))
+            .filter(*base_filter, Student.department_id.isnot(None))
+            .scalar()
+            or 0
+        )
 
         total = getattr(stats, "total", 0) or 0
         active = getattr(stats, "active", 0) or 0

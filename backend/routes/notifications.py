@@ -72,27 +72,11 @@ def get_primary_user_id(current_user: Any) -> str:
         return str(current_user.username).strip()
     if hasattr(current_user, "id") and current_user.id is not None and str(current_user.id) != "0":
         role_str = str(getattr(current_user, "role", "")).upper()
-        if "STUDENT" in role_str:
-            return str(current_user.id)
+        is_student = bool(getattr(current_user, "reg_no", None)) or "STUDENT" in role_str
+        if is_student:
+            return f"STUDENT_{current_user.id}"
         return f"STAFF_{current_user.id}"
     return "anonymous_user"
-
-def get_user_id_variants(current_user: Any) -> set:
-    variants = set()
-    if hasattr(current_user, "email") and current_user.email:
-        variants.add(str(current_user.email).strip().lower())
-        variants.add(str(current_user.email).strip())
-    if hasattr(current_user, "username") and current_user.username:
-        variants.add(str(current_user.username).strip())
-        variants.add(str(current_user.username).strip().lower())
-    if hasattr(current_user, "reg_no") and current_user.reg_no:
-        variants.add(str(current_user.reg_no).strip().upper())
-        variants.add(str(current_user.reg_no).strip().lower())
-    if hasattr(current_user, "id") and current_user.id is not None:
-        variants.add(str(current_user.id))
-        variants.add(f"STAFF_{current_user.id}")
-        variants.add(f"staff_{current_user.id}")
-    return variants
 
 # 1. FCM DEVICE TOKEN REGISTRATION 
 
@@ -186,41 +170,60 @@ def send_test_push_endpoint(
 
 
 def get_user_id_variants(current_user: Any) -> set:
+    """
+    Returns strictly scoped recipient identifiers for the authenticated user.
+    - Separates Student IDs from Staff/User IDs (no bare numeric ID collisions).
+    - Keeps Admin, HOD, Principal, Staff, and Student role buckets isolated so one role's
+      notifications never leak into another role's inbox.
+    """
     user_id_variants = set()
     primary_id = get_primary_user_id(current_user)
     if primary_id and primary_id != "anonymous_user":
         user_id_variants.add(primary_id)
-        
+
+    role_str = str(getattr(current_user, "role", "")).upper()
+    has_reg_no = bool(getattr(current_user, "reg_no", None) and str(current_user.reg_no).strip())
+    is_student = has_reg_no or ("STUDENT" in role_str)
+
     if hasattr(current_user, "email") and current_user.email and str(current_user.email).strip():
         user_id_variants.add(str(current_user.email).lower().strip())
         user_id_variants.add(str(current_user.email).strip())
-    if hasattr(current_user, "reg_no") and current_user.reg_no and str(current_user.reg_no).strip():
-        user_id_variants.add(str(current_user.reg_no).strip())
-        user_id_variants.add(str(current_user.reg_no).upper().strip())
     if hasattr(current_user, "username") and current_user.username and str(current_user.username).strip():
         user_id_variants.add(str(current_user.username).strip())
         user_id_variants.add(str(current_user.username).lower().strip())
-    if hasattr(current_user, "id") and current_user.id is not None and str(current_user.id) != "0":
-        user_id_variants.add(str(current_user.id))
-        user_id_variants.add(f"STAFF_{current_user.id}")
+
+    if is_student:
+        if has_reg_no:
+            reg = str(current_user.reg_no).strip()
+            user_id_variants.add(reg)
+            user_id_variants.add(reg.upper())
+            user_id_variants.add(reg.lower())
+        if hasattr(current_user, "id") and current_user.id is not None and str(current_user.id) != "0":
+            user_id_variants.add(f"STUDENT_{current_user.id}")
+            user_id_variants.add(f"student_{current_user.id}")
+    else:
+        if hasattr(current_user, "id") and current_user.id is not None and str(current_user.id) != "0":
+            user_id_variants.add(f"STAFF_{current_user.id}")
+            user_id_variants.add(f"staff_{current_user.id}")
 
     user_id_variants.add("ALL")
     user_id_variants.add("SYSTEM")
-    
-    role_str = str(getattr(current_user, "role", "")).upper()
-    if "ADMIN" in role_str:
+
+    if is_student:
+        user_id_variants.add("STUDENT")
+    elif "ADMIN" in role_str or "ADMINISTRATOR" in role_str:
         user_id_variants.add("ADMIN")
+        if "SUPER" in role_str:
+            user_id_variants.add("SUPER_ADMIN")
+            user_id_variants.add("SUPER ADMIN")
+    elif "PRINCIPAL" in role_str:
+        user_id_variants.add("PRINCIPAL")
+    elif "HOD" in role_str or "HEAD" in role_str:
+        user_id_variants.add("HOD")
+    elif any(r in role_str for r in ["FACULTY", "STAFF", "MENTOR", "INSTRUCTOR", "PLACEMENT"]):
         user_id_variants.add("STAFF")
         user_id_variants.add("FACULTY")
-        user_id_variants.add("HOD")
-        user_id_variants.add("STUDENT")
-    elif any(r in role_str for r in ["HOD", "FACULTY", "STAFF", "MENTOR", "INSTRUCTOR"]):
-        user_id_variants.add("STAFF")
-        user_id_variants.add("FACULTY")
-        user_id_variants.add("HOD")
-    else:
-        user_id_variants.add("STUDENT")
-    
+
     return user_id_variants
 
 
@@ -390,11 +393,14 @@ def mark_notification_read_endpoint(
         db.commit()
         return {"success": True, "marked_count": updated_count}
 
-    # Locate target record to extract notification_id, event_id, title & body
+    # Locate target record strictly owned by current user
     target = db.query(NotificationRecord).filter(
-        or_(
-            NotificationRecord.notification_id == notification_id,
-            NotificationRecord.event_id == notification_id
+        and_(
+            NotificationRecord.recipient_user_id.in_(list(user_id_variants)),
+            or_(
+                NotificationRecord.notification_id == notification_id,
+                NotificationRecord.event_id == notification_id
+            )
         )
     ).first()
 
@@ -415,30 +421,11 @@ def mark_notification_read_endpoint(
             )
         ).all()
 
-        if not records:
-            records = [target]
-
         for r in records:
             cast(Any, r).is_read = True
             cast(Any, r).read_at = now_utc
             updated_count += 1
 
-        db.commit()
-    else:
-        # Fallback: update any unread records for current user variants
-        records = db.query(NotificationRecord).filter(
-            and_(
-                NotificationRecord.recipient_user_id.in_(list(user_id_variants)),
-                or_(
-                    NotificationRecord.notification_id == notification_id,
-                    NotificationRecord.event_id == notification_id
-                )
-            )
-        ).all()
-        for r in records:
-            cast(Any, r).is_read = True
-            cast(Any, r).read_at = now_utc
-            updated_count += 1
         db.commit()
 
     return {"success": True, "notification_id": notification_id, "is_read": True, "marked_count": updated_count}
@@ -455,9 +442,12 @@ def mark_notification_unread_endpoint(
     user_id_variants = get_user_id_variants(current_user)
 
     target = db.query(NotificationRecord).filter(
-        or_(
-            NotificationRecord.notification_id == notification_id,
-            NotificationRecord.event_id == notification_id
+        and_(
+            NotificationRecord.recipient_user_id.in_(list(user_id_variants)),
+            or_(
+                NotificationRecord.notification_id == notification_id,
+                NotificationRecord.event_id == notification_id
+            )
         )
     ).first()
 
@@ -479,9 +469,6 @@ def mark_notification_unread_endpoint(
                 or_(*or_clauses)
             )
         ).all()
-
-        if not records:
-            records = [target]
 
         for r in records:
             cast(Any, r).is_read = False
@@ -570,7 +557,10 @@ def delete_notification_endpoint(
         or_filters.append(NotificationRecord.id == int(notification_id))
 
     target = db.query(NotificationRecord).filter(
-        or_(*or_filters)
+        and_(
+            NotificationRecord.recipient_user_id.in_(list(user_id_variants)),
+            or_(*or_filters)
+        )
     ).first()
 
     deleted_count = 0
@@ -594,9 +584,6 @@ def delete_notification_endpoint(
             )
         ).all()
 
-        if not records:
-            records = [target]
-
         for r in records:
             db.delete(r)
             deleted_count += 1
@@ -616,9 +603,12 @@ def archive_notification_endpoint(
     user_id_variants = get_user_id_variants(current_user)
 
     target = db.query(NotificationRecord).filter(
-        or_(
-            NotificationRecord.notification_id == notification_id,
-            NotificationRecord.event_id == notification_id
+        and_(
+            NotificationRecord.recipient_user_id.in_(list(user_id_variants)),
+            or_(
+                NotificationRecord.notification_id == notification_id,
+                NotificationRecord.event_id == notification_id
+            )
         )
     ).first()
 
@@ -641,9 +631,6 @@ def archive_notification_endpoint(
             )
         ).all()
 
-        if not records:
-            records = [target]
-
         for r in records:
             cast(Any, r).is_archived = True
             archived_count += 1
@@ -663,9 +650,12 @@ def unarchive_notification_endpoint(
     user_id_variants = get_user_id_variants(current_user)
 
     target = db.query(NotificationRecord).filter(
-        or_(
-            NotificationRecord.notification_id == notification_id,
-            NotificationRecord.event_id == notification_id
+        and_(
+            NotificationRecord.recipient_user_id.in_(list(user_id_variants)),
+            or_(
+                NotificationRecord.notification_id == notification_id,
+                NotificationRecord.event_id == notification_id
+            )
         )
     ).first()
 
@@ -687,9 +677,6 @@ def unarchive_notification_endpoint(
                 or_(*or_clauses)
             )
         ).all()
-
-        if not records:
-            records = [target]
 
         for r in records:
             cast(Any, r).is_archived = False

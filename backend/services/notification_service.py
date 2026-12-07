@@ -160,53 +160,100 @@ class NotificationService:
         if scope in ("INDIVIDUAL", "USER"):
             if recipient_target:
                 clean_target = str(recipient_target).strip()  # type: ignore
-                # Check user table safely without type casting error in Postgres
-                user_filters = [User.email.ilike(clean_target), User.username.ilike(clean_target)]
-                if clean_target.isdigit():
-                    user_filters.append(User.id == int(clean_target))
-                elif clean_target.upper().startswith("STAFF_") and clean_target[6:].isdigit():
-                    user_filters.append(User.id == int(clean_target[6:]))
-                
-                u = db.query(User).filter(or_(*user_filters)).first()
-                if u:
-                    recipients.append({"user_id": u.email or f"STAFF_{u.id}", "email": u.email, "user_type": "STAFF", "name": u.full_name or u.username})
-                
-                # Check student table safely
-                student_filters = [Student.email.ilike(clean_target), Student.reg_no.ilike(clean_target), Student.username.ilike(clean_target)]
-                if clean_target.isdigit():
-                    student_filters.append(Student.id == int(clean_target))
-                    
-                s = db.query(Student).filter(or_(*student_filters)).first()
-                if s:
-                    recipients.append({"user_id": s.email or s.reg_no, "email": s.email, "user_type": "STUDENT", "name": s.name or s.username})
-                    
+                upper_target = clean_target.upper()
+                is_staff_prefixed = upper_target.startswith("STAFF_") and clean_target[6:].isdigit()
+                is_student_prefixed = upper_target.startswith("STUDENT_") and clean_target[8:].isdigit()
+
+                u = None
+                if not is_student_prefixed:
+                    user_filters = [User.email.ilike(clean_target), User.username.ilike(clean_target)]
+                    if clean_target.isdigit():
+                        user_filters.append(User.id == int(clean_target))
+                    elif is_staff_prefixed:
+                        user_filters.append(User.id == int(clean_target[6:]))
+                    u = db.query(User).filter(or_(*user_filters)).first()
+                    if u:
+                        recipients.append({
+                            "user_id": u.email or f"STAFF_{u.id}",
+                            "email": u.email,
+                            "user_type": "STAFF",
+                            "name": u.full_name or u.username,
+                        })
+
+                s = None
+                if not is_staff_prefixed:
+                    student_filters = [
+                        Student.email.ilike(clean_target),
+                        Student.reg_no.ilike(clean_target),
+                        Student.username.ilike(clean_target),
+                    ]
+                    if is_student_prefixed:
+                        student_filters.append(Student.id == int(clean_target[8:]))
+                    elif clean_target.isdigit() and not u:
+                        student_filters.append(Student.id == int(clean_target))
+                    s = db.query(Student).filter(or_(*student_filters)).first()
+                    if s:
+                        recipients.append({
+                            "user_id": s.email or s.reg_no or f"STUDENT_{s.id}",
+                            "email": s.email,
+                            "user_type": "STUDENT",
+                            "name": s.name or s.username,
+                        })
+
                 if not recipients:
                     recipients.append({"user_id": clean_target, "email": clean_target, "user_type": "USER"})
-                    
+
         elif scope in ("ROLE", "STAFF"):
             target_role = (recipient_target or "").strip()
-            query = db.query(User).filter(User.is_active == True)
-            if target_role and target_role.upper() != "ALL":
-                if target_role.upper() in ("STAFF", "FACULTY", "MENTOR"):
-                    query = query.filter(or_(
-                        User.role.ilike("%staff%"),
-                        User.role.ilike("%faculty%"),
-                        User.role.ilike("%mentor%"),
-                        User.role.ilike("%instructor%"),
-                        User.role.ilike("%hod%"),
-                        User.role.ilike("%admin%")
-                    ))
-                elif target_role.upper() in ("HOD", "HEAD_OF_DEPARTMENT", "DEPT_HEAD"):
-                    query = query.filter(or_(
-                        User.role.ilike("%hod%"),
-                        User.role.ilike("%head%"),
-                        User.role.ilike("%admin%"),
-                        User.role.ilike("%principal%")
-                    ))
-                else:
-                    query = query.filter(User.role.ilike(f"%{target_role}%"))
-            for u in query.all():
-                recipients.append({"user_id": u.email or f"STAFF_{u.id}", "email": u.email, "user_type": "STAFF", "name": u.full_name or u.username})
+            target_upper = target_role.upper()
+            if target_upper == "STUDENT":
+                for s in db.query(Student).filter(Student.is_active == True).all():
+                    recipients.append({
+                        "user_id": s.email or s.reg_no or f"STUDENT_{s.id}",
+                        "email": s.email,
+                        "user_type": "STUDENT",
+                        "name": s.name or s.username,
+                    })
+            else:
+                query = db.query(User).filter(User.is_active == True)
+                if target_role and target_upper != "ALL":
+                    if target_upper in ("STAFF", "FACULTY", "MENTOR", "INSTRUCTOR"):
+                        # Strictly teaching/mentoring staff — exclude HOD, Admin, and Principal
+                        query = query.filter(
+                            and_(
+                                or_(
+                                    User.role.ilike("%staff%"),
+                                    User.role.ilike("%faculty%"),
+                                    User.role.ilike("%mentor%"),
+                                    User.role.ilike("%instructor%"),
+                                ),
+                                ~User.role.ilike("%hod%"),
+                                ~User.role.ilike("%admin%"),
+                                ~User.role.ilike("%principal%"),
+                            )
+                        )
+                    elif target_upper in ("HOD", "HEAD_OF_DEPARTMENT", "DEPT_HEAD"):
+                        # Strictly HOD — exclude Admin, Principal, and regular Staff
+                        query = query.filter(
+                            and_(
+                                or_(User.role.ilike("%hod%"), User.role.ilike("%head%")),
+                                ~User.role.ilike("%admin%"),
+                                ~User.role.ilike("%principal%"),
+                            )
+                        )
+                    elif target_upper == "PRINCIPAL":
+                        query = query.filter(User.role.ilike("%principal%"))
+                    elif target_upper in ("ADMIN", "SUPER_ADMIN", "SUPER ADMIN", "ADMINISTRATOR"):
+                        query = query.filter(User.role.ilike("%admin%"))
+                    else:
+                        query = query.filter(User.role.ilike(f"%{target_role}%"))
+                for u in query.all():
+                    recipients.append({
+                        "user_id": u.email or f"STAFF_{u.id}",
+                        "email": u.email,
+                        "user_type": "STAFF",
+                        "name": u.full_name or u.username,
+                    })
 
         elif scope == "DEPARTMENT":
             dept_code = (recipient_target or "").strip()
@@ -436,15 +483,17 @@ class NotificationService:
             # 1.5 Real-Time WebSocket Delivery
             try:
                 from backend.websocket_manager import manager
-                for item in firestore_batch_items:
-                    ws_payload = {
+                is_global_ws = (recipient_scope or "").upper() in ("ALL", "GLOBAL")
+                if is_global_ws and firestore_batch_items:
+                    rep_item = firestore_batch_items[0]
+                    ws_broadcast_payload = {
                         "type": "NEW_NOTIFICATION",
                         "notification": {
-                            "id": item["id"],
-                            "notification_id": item["id"],
+                            "id": rep_item["id"],
+                            "notification_id": rep_item["id"],
                             "event_id": eff_event_id,
-                            "recipient_id": item["recipientUserId"],
-                            "recipient_user_id": item["recipientUserId"],
+                            "recipient_id": "ALL",
+                            "recipient_user_id": "ALL",
                             "category": category,
                             "event_type": event_type,
                             "title": title,
@@ -462,11 +511,37 @@ class NotificationService:
                             "is_read": False
                         }
                     }
-                    logger.info(f"[NOTIF_WS] target_user={item['recipientUserId']} active_connection=true send_success notification_id={eff_event_id}")
-                    logger.info(f"[NOTIF-DEBUG] WEBSOCKET_DISPATCH_TRIGGERED recipient={item['recipientUserId']} notif_id={item['id']}")
-                    if (recipient_scope or "").upper() in ("ALL", "GLOBAL"):
-                        manager.broadcast_sync(ws_payload)
-                    else:
+                    manager.broadcast_sync(ws_broadcast_payload)
+                else:
+                    for item in firestore_batch_items:
+                        ws_payload = {
+                            "type": "NEW_NOTIFICATION",
+                            "notification": {
+                                "id": item["id"],
+                                "notification_id": item["id"],
+                                "event_id": eff_event_id,
+                                "recipient_id": item["recipientUserId"],
+                                "recipient_user_id": item["recipientUserId"],
+                                "recipient_type": item.get("recipientType"),
+                                "category": category,
+                                "event_type": event_type,
+                                "title": title,
+                                "message": item["message"],
+                                "body": item["message"],
+                                "sender_id": actor_user_id,
+                                "sender_name": actor_user_id or "System",
+                                "created_at": now_utc.isoformat(),
+                                "action_url": eff_route,
+                                "action_route": eff_route,
+                                "priority": eff_priority,
+                                "entity_type": eff_entity_type,
+                                "entity_id": entity_id,
+                                "file_id": file_id,
+                                "is_read": False
+                            }
+                        }
+                        logger.info(f"[NOTIF_WS] target_user={item['recipientUserId']} active_connection=true send_success notification_id={eff_event_id}")
+                        logger.info(f"[NOTIF-DEBUG] WEBSOCKET_DISPATCH_TRIGGERED recipient={item['recipientUserId']} notif_id={item['id']}")
                         manager.send_to_user_sync(item["recipientUserId"], ws_payload)
             except Exception as _ws_err:
                 logger.warning(f"[NOTIF-DEBUG] WEBSOCKET_DISPATCH_ERROR: {_ws_err}")
@@ -507,6 +582,7 @@ class NotificationService:
                 if not is_global:
                     for r in recipients:
                         uid = r.get("user_id")
+                        rtype = r.get("user_type")
                         if uid:
                             target_uids.add(str(uid))
                             target_uids.add(str(uid).lower())
@@ -515,38 +591,44 @@ class NotificationService:
                         if em:
                             target_uids.add(str(em))
                             target_uids.add(str(em).lower())
-                        
+
                         lookup_val = em or uid
                         if lookup_val:
                             clean_val = str(lookup_val).strip()
-                            u_filters = [User.email.ilike(clean_val), User.username == clean_val]
-                            if clean_val.isdigit():
-                                u_filters.append(User.id == int(clean_val))
-                            elif clean_val.upper().startswith("STAFF_") and clean_val[6:].isdigit():
-                                u_filters.append(User.id == int(clean_val[6:]))
-                            u_match = db.query(User).filter(or_(*u_filters)).first()
-                            if u_match:
-                                if u_match.email:
-                                    target_uids.add(str(u_match.email).lower())
-                                    target_uids.add(str(u_match.email))
-                                if u_match.username:
-                                    target_uids.add(str(u_match.username))
-                                target_uids.add(str(u_match.id))
-                                target_uids.add(f"STAFF_{u_match.id}")
+                            if rtype != "STUDENT":
+                                u_filters = [User.email.ilike(clean_val), User.username == clean_val]
+                                if clean_val.upper().startswith("STAFF_") and clean_val[6:].isdigit():
+                                    u_filters.append(User.id == int(clean_val[6:]))
+                                elif clean_val.isdigit() and rtype == "STAFF":
+                                    u_filters.append(User.id == int(clean_val))
+                                u_match = db.query(User).filter(or_(*u_filters)).first()
+                                if u_match:
+                                    if u_match.email:
+                                        target_uids.add(str(u_match.email).lower())
+                                        target_uids.add(str(u_match.email))
+                                    if u_match.username:
+                                        target_uids.add(str(u_match.username))
+                                    target_uids.add(f"STAFF_{u_match.id}")
+                                    target_uids.add(f"staff_{u_match.id}")
 
-                            s_filters = [Student.email.ilike(clean_val), Student.reg_no == clean_val]
-                            if hasattr(Student, "username"):
-                                s_filters.append(Student.username == clean_val)
-                            if clean_val.isdigit():
-                                s_filters.append(Student.id == int(clean_val))
-                            s_match = db.query(Student).filter(or_(*s_filters)).first()
-                            if s_match:
-                                if s_match.email:
-                                    target_uids.add(str(s_match.email).lower())
-                                    target_uids.add(str(s_match.email))
-                                if s_match.reg_no:
-                                    target_uids.add(str(s_match.reg_no))
-                                target_uids.add(str(s_match.id))
+                            if rtype != "STAFF":
+                                s_filters = [Student.email.ilike(clean_val), Student.reg_no == clean_val]
+                                if hasattr(Student, "username"):
+                                    s_filters.append(Student.username == clean_val)
+                                if clean_val.upper().startswith("STUDENT_") and clean_val[8:].isdigit():
+                                    s_filters.append(Student.id == int(clean_val[8:]))
+                                elif clean_val.isdigit() and rtype == "STUDENT":
+                                    s_filters.append(Student.id == int(clean_val))
+                                s_match = db.query(Student).filter(or_(*s_filters)).first()
+                                if s_match:
+                                    if s_match.email:
+                                        target_uids.add(str(s_match.email).lower())
+                                        target_uids.add(str(s_match.email))
+                                    if s_match.reg_no:
+                                        target_uids.add(str(s_match.reg_no))
+                                        target_uids.add(str(s_match.reg_no).upper())
+                                    target_uids.add(f"STUDENT_{s_match.id}")
+                                    target_uids.add(f"student_{s_match.id}")
 
                 from backend.models import NotificationPreference
 
@@ -913,7 +995,10 @@ class NotificationService:
                 clean_uid = uid.strip()
                 if not clean_uid:
                     continue
-                recs = NotificationService.resolve_recipients(db, "INDIVIDUAL", clean_uid)
+                if clean_uid.upper() in ("ADMIN", "STAFF", "FACULTY", "HOD", "PRINCIPAL", "STUDENT"):
+                    recs = NotificationService.resolve_recipients(db, "ROLE", clean_uid.upper())
+                else:
+                    recs = NotificationService.resolve_recipients(db, "INDIVIDUAL", clean_uid)
                 if recs:
                     for r in recs:
                         key = (r.get("email") or r.get("user_id") or "").lower()

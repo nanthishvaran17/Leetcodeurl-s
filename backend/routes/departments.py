@@ -8,7 +8,7 @@ from backend.models import Department, Section, User, Student
 from backend.schemas import DepartmentOut, DepartmentCreate, SectionOut, SectionCreate
 from backend.security import require_security_access, get_current_user_optional
 
-from backend.constants import is_production_department
+from backend.constants import is_production_department, get_test_student_exclusion_clauses
 
 router = APIRouter(prefix="/api/departments", tags=["Departments"])
 
@@ -31,10 +31,10 @@ def get_departments(
         current_user = getattr(request.state, "user", None)
     all_d = db.query(Department).order_by(Department.id).all()
 
-    # Calculate active student counts per department
+    # Calculate active genuine student counts per department (excluding synthetic test fixtures)
     student_counts = dict(
         db.query(Student.department_id, func.count(Student.id))
-        .filter(Student.is_active == True)
+        .filter(Student.is_active == True, *get_test_student_exclusion_clauses(Student))
         .group_by(Student.department_id)
         .all()
     )
@@ -95,19 +95,13 @@ def get_departments(
     # Scope restrictions by role:
     # Any user with departmental assignment (HOD, Staff, Faculty, STC, PLC, Mentor) can NEVER see other departments.
     if current_user:
-        from backend.services.authorization_service import is_user_global_admin, get_hod_authorized_department_ids
+        from backend.services.authorization_service import is_user_global_admin, resolve_user_report_department_scope
         if not is_user_global_admin(current_user):
-            auth_ids = get_hod_authorized_department_ids(db, current_user)
+            auth_ids, _ = resolve_user_report_department_scope(db, current_user)
             if auth_ids:
                 all_d = [d for d in all_d if d.id in auth_ids]
             else:
-                from backend.services.faculty_assignment_service import faculty_assignment_service
-                assigned_ids = faculty_assignment_service.get_faculty_assigned_student_ids(db, int(current_user.id)) if hasattr(current_user, "id") and current_user.id else []
-                if assigned_ids:
-                    dept_ids = [s[0] for s in db.query(Student.department_id).filter(Student.id.in_(assigned_ids)).distinct().all() if s[0]]
-                    all_d = [d for d in all_d if d.id in dept_ids]
-                else:
-                    all_d = []
+                all_d = []
 
     return all_d
 

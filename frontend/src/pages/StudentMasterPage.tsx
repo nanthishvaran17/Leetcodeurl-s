@@ -393,14 +393,11 @@ export const StudentMasterPage: React.FC<StudentMasterPageProps> = ({
   ], []);
 
   const quickDepts = useMemo(() => {
+    const dbCodes = (departments || []).map((d: any) => d.code).filter(Boolean);
     if (!isGlobalUser) {
-      return departments.map((d: any) => d.code).filter(Boolean);
+      return dbCodes;
     }
-    const defaultDepts = ['ALL', 'CSE(CS)', 'CSE(IOT)', 'IT', 'AIDS', 'ECE', 'EEE'];
-    if (!departments || departments.length === 0) return defaultDepts;
-    const dbCodes = departments.map((d: any) => d.code).filter(Boolean);
-    const combined = Array.from(new Set([...defaultDepts, ...dbCodes]));
-    return combined;
+    return ['ALL', ...Array.from(new Set(dbCodes))];
   }, [departments, isGlobalUser]);
 
   const quickYears = useMemo(() => [

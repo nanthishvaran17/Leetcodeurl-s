@@ -1203,7 +1203,10 @@ def create_staff_user(
 
     try:
         from backend.services.notification_service import NotificationService
-        recipients = [str(staff_user.email), str(current_user.email), "ADMIN", "STAFF"]
+        recipients = [
+            str(staff_user.email) if staff_user.email else f"STAFF_{staff_user.id}",
+            str(current_user.email) if current_user.email else f"STAFF_{current_user.id}",
+        ]
         NotificationService.create_direct_notification(
             title="Staff Account Created",
             message=f"New staff account for '{staff_user.full_name}' ({staff_user.role}) was created successfully.",
@@ -1263,7 +1266,7 @@ def create_staff_user(
                     NotificationService.create_direct_notification(
                         title="Staff Assigned Under You",
                         message=f"'{staff_user.full_name}' ({staff_user.role}, {dept_name}) has been provisioned and assigned to report to you.",
-                        recipient_user_ids=[str(m_user.id), str(m_user.email)],
+                        recipient_user_ids=[str(m_user.email) if m_user.email else f"STAFF_{m_user.id}"],
                         notification_type="STAFF_ASSIGNED",
                         priority="high",
                         action_route="/settings",

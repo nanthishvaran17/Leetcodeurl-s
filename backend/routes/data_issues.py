@@ -13,8 +13,49 @@ from backend.models import Student, LeetCodeProfileStats, Department, AuditLog
 from backend.leetcode_client import fetch_leetcode_profile_sync, extract_leetcode_username
 from backend.logger import logger
 from backend.security import require_security_access
+from backend.constants import is_production_department, is_test_student_record, get_test_student_exclusion_clauses
 
 router = APIRouter(prefix="/data-issues", tags=["Student Data Issues & Recovery"])
+
+
+def _resolve_student_dept_info(student: Student) -> tuple[str, str]:
+    """Resolves canonical (department_code, department_name) without falling back to test 'CSE'."""
+    if student.department:
+        code = (student.department.code or "").strip()
+        name = (student.department.name or code or "Department").strip()
+        if code.upper() == "IT":
+            name = "Information Technology"
+        return (code or name, name)
+
+    reg = (student.reg_no or "").strip().upper()
+    if "CC" in reg or "CYBER" in reg:
+        return ("CSE(CS)", "Computer Science and Engineering (Cyber Security)")
+    if "CI" in reg or "IOT" in reg:
+        return ("CSE(IOT)", "Computer Science and Engineering (IoT)")
+    if "IT" in reg:
+        return ("IT", "Information Technology")
+    return ("UNASSIGNED", "Unassigned Department")
+
+
+def _load_scoped_active_students(db: Session, current_user: Any) -> List[Student]:
+    """Loads active genuine production students within the caller's RBAC scope."""
+    from backend.services.authorization_service import apply_role_based_student_filter
+
+    query = (
+        db.query(Student)
+        .outerjoin(Department, Student.department_id == Department.id)
+        .options(joinedload(Student.stats), joinedload(Student.department))
+        .filter(Student.is_active == True, *get_test_student_exclusion_clauses(Student))
+    )
+    if current_user and hasattr(current_user, "role"):
+        query = apply_role_based_student_filter(query, current_user, db)
+
+    raw_students = query.all()
+    return [
+        s for s in raw_students
+        if not is_test_student_record(s.reg_no, s.name)
+        and (s.department is None or is_production_department(str(s.department.code or ""), str(s.department.name or "")))
+    ]
 
 # Helper: Classify a student's data issue using mutually exclusive strict priority
 def matches_department_filter(c_dept_code: str, c_dept_name: str, target_dept: str) -> bool:
@@ -179,11 +220,10 @@ def classify_student_issue(student: Student, duplicate_usernames: Optional[set] 
         recommended_action = "Faculty mentoring and introductory problem assignment."
         url_status = "VERIFIED"
 
-    # Use actual department name and code from DB (supports all 11 departments)
-    dept_code = student.department.code if student.department else "CSE"
-    dept_name = student.department.name if student.department else "Computer Science and Engineering"
-    short_dept = dept_code  # Use the actual department code as short label
-    canonical_dept = dept_name  # Use the actual full name
+    # Use actual department name and code from DB (or derive from reg_no; never default to test 'CSE')
+    dept_code, dept_name = _resolve_student_dept_info(student)
+    short_dept = dept_code
+    canonical_dept = dept_name
 
     from backend.time_utils import format_ist
     last_sync_str = "Never"
@@ -248,33 +288,51 @@ def normalize_canonical_year(yr: Optional[str]) -> str:
 
 @router.get("/summary")
 def get_data_issues_summary(
+    college: Optional[str] = Query("all", description="College filter e.g. NEC, NCT, all"),
+    department: Optional[str] = Query("all", description="All or specific department code"),
+    year_level: Optional[str] = Query("all", description="All, I Year, II Year, III Year, IV Year"),
     db: Session = Depends(get_db),
     current_user=Depends(require_security_access(resource_name="Data Issues Summary", dept_scoped=True))
 ):
     """
-    Computes real, ground-truth issue counts across Cyber Security and IoT students.
+    Computes real, ground-truth issue counts across active production students in the caller's scope.
     """
-    from backend.services.authorization_service import apply_role_based_student_filter
+    from backend.services.authorization_service import enforce_department_scope_for_user
     from backend.cache import cache
 
+    scoped_dept = enforce_department_scope_for_user(db, current_user, department) if current_user else (department or "all")
+    eff_college = (college or "all").strip()
+    eff_year = (year_level or "all").strip()
+
     user_scope = f"{getattr(current_user, 'id', 'anon')}:{getattr(current_user, 'role', '')}" if current_user else "public"
-    cache_key = f"data_issues_summary_v1:{user_scope}"
+    cache_key = f"data_issues_summary_v2:{user_scope}:{eff_college.upper()}:{scoped_dept.upper()}:{eff_year.upper()}"
 
     def _compute():
-        query = db.query(Student).outerjoin(Department, Student.department_id == Department.id).options(
-            joinedload(Student.stats),
-            joinedload(Student.department)
-        )
-
-        if current_user and hasattr(current_user, "role"):
-            query = apply_role_based_student_filter(query, current_user, db)
-        students = query.all()
+        students = _load_scoped_active_students(db, current_user)
 
         from collections import Counter
         all_usernames = [s.username.strip().lower() for s in students if s.username and s.username.strip()]
         dup_usernames = {u for u, cnt in Counter(all_usernames).items() if cnt > 1}
 
         classified = [classify_student_issue(s, dup_usernames) for s in students]
+
+        if eff_college and eff_college.lower() != "all":
+            classified = [
+                c for c in classified
+                if (c.get("college") or "NEC").strip().upper() == eff_college.upper()
+            ]
+        if scoped_dept and scoped_dept.upper() != "ALL":
+            classified = [
+                c for c in classified
+                if matches_department_filter(c.get("department_code", ""), c.get("department_name", ""), scoped_dept)
+            ]
+        if eff_year and eff_year.lower() != "all":
+            target_canonical = normalize_canonical_year(eff_year)
+            classified = [
+                c for c in classified
+                if c["year_level"] == target_canonical or
+                   c["year_level"].replace("Year", "").strip().upper() == target_canonical.replace("Year", "").strip().upper()
+            ]
 
         counts = {
             "total_students": len(classified),
@@ -371,23 +429,19 @@ def get_data_issues_students(
     """
     Returns filtered student issues list with full URL validation metadata.
     """
-    from backend.services.authorization_service import apply_role_based_student_filter
-    
-    query = db.query(Student).outerjoin(Department, Student.department_id == Department.id).options(
-        joinedload(Student.stats),
-        joinedload(Student.department)
-    )
-    
-    if current_user and hasattr(current_user, "role"):
-        query = apply_role_based_student_filter(query, current_user, db)
-    students = query.all()
+    from backend.services.authorization_service import enforce_department_scope_for_user
+
+    students = _load_scoped_active_students(db, current_user)
 
     from collections import Counter
     all_usernames = [s.username.strip().lower() for s in students if s.username and s.username.strip()]
     dup_usernames = {u for u, cnt in Counter(all_usernames).items() if cnt > 1}
 
     classified = [classify_student_issue(s, dup_usernames) for s in students]
+    scoped_dept = enforce_department_scope_for_user(db, current_user, department) if current_user else (department or "all")
     all_classified = list(classified)
+    college_scoped = list(classified)
+    dept_scoped = list(classified)
 
     # 0. Filter by explicit student_ids if provided
     if student_ids and student_ids.strip():
@@ -398,16 +452,26 @@ def get_data_issues_students(
 
     # Filter by College
     if college and college.lower() != "all":
+        c_upper = college.strip().upper()
         classified = [
             c for c in classified
-            if (c.get("college") or "NEC").strip().upper() == college.strip().upper()
+            if (c.get("college") or "NEC").strip().upper() == c_upper
         ]
+        college_scoped = [
+            c for c in college_scoped
+            if (c.get("college") or "NEC").strip().upper() == c_upper
+        ]
+    dept_scoped = list(college_scoped)
 
-    # 1. Filter by Department (Strict canonical & boundary matching to prevent false positives)
-    if department and department.lower() != "all":
+    # 1. Filter by Department (Strict canonical & boundary matching + RBAC dept lock)
+    if scoped_dept and scoped_dept.upper() != "ALL":
         classified = [
             c for c in classified
-            if matches_department_filter(c.get("department_code", ""), c.get("department_name", ""), department)
+            if matches_department_filter(c.get("department_code", ""), c.get("department_name", ""), scoped_dept)
+        ]
+        dept_scoped = [
+            c for c in college_scoped
+            if matches_department_filter(c.get("department_code", ""), c.get("department_name", ""), scoped_dept)
         ]
 
     # 2. Filter by Academic Year (Canonical normalization matching)
@@ -431,48 +495,79 @@ def get_data_issues_students(
         else:
             classified = [c for c in classified if c["issue_category"] == i_upper]
 
-    # 4. Search Filter (Partial register number, normalized alphanumeric & smart fallback)
+    fallback_used = False
+    fallback_scope = None
+
+    # 4. Search Filter (Name, Reg No, Username, multi-token & punctuation-insensitive matching + tiered fallback)
     if search and search.strip():
-        q = search.strip().lower()
+        q = " ".join(search.strip().lower().split())
         q_clean = re.sub(r'[^a-z0-9]', '', q)
+        q_tokens = [tok for tok in re.split(r'[\s._-]+', q) if tok]
 
         def _matches(c: dict) -> bool:
-            # Substring match on name
-            if q in c["name"].lower():
+            name_low = (c.get("name") or "").lower()
+            reg_low = (c.get("reg_no") or "").lower()
+            user_low = (c.get("username") or "").lower()
+            label_low = (c.get("issue_label") or "").lower()
+            desc_low = (c.get("error_description") or "").lower()
+
+            # Direct substring match
+            if q in name_low or q in reg_low or (user_low and q in user_low):
                 return True
-            # Substring match on reg_no
-            if q in c["reg_no"].lower():
+            if q in label_low or q in desc_low:
                 return True
-            # Substring match on username
-            if c["username"] and q in c["username"].lower():
-                return True
-            # Substring match on issue label or description
-            if q in c["issue_label"].lower() or q in c["error_description"].lower():
-                return True
-            # Alphanumeric normalized matching (e.g. 24cc031 -> 732224CC031, cc031 -> 732224CC031)
+
+            # Normalized alphanumeric match (handles spaces/dots like "DHANUSHYA G.K" vs "DHANUSHYA GK")
             if q_clean:
-                reg_clean = re.sub(r'[^a-z0-9]', '', c["reg_no"].lower())
+                name_clean = re.sub(r'[^a-z0-9]', '', name_low)
+                reg_clean = re.sub(r'[^a-z0-9]', '', reg_low)
                 reg_short = reg_clean.replace("7322", "")
-                if q_clean in reg_clean or q_clean in reg_short:
+                if q_clean in name_clean or q_clean in reg_clean or q_clean in reg_short:
                     return True
-                if c["username"]:
-                    u_clean = re.sub(r'[^a-z0-9]', '', c["username"].lower())
+                if user_low:
+                    u_clean = re.sub(r'[^a-z0-9]', '', user_low)
                     if q_clean in u_clean:
                         return True
+
+            # Multi-token match (handles reordered words or mixed name + reg/username tokens)
+            if len(q_tokens) > 1:
+                hay = f"{name_low} {reg_low} {user_low} {label_low}"
+                hay_clean = re.sub(r'[^a-z0-9]', '', hay)
+                if all(tok in hay or re.sub(r'[^a-z0-9]', '', tok) in hay_clean for tok in q_tokens):
+                    return True
+
             return False
 
-        # First filter within the scoped list
+        # Tier 1: Exact active filters
         matches = [c for c in classified if _matches(c)]
-        
-        # If no match in the filtered subset and query is a specific search (>=3 chars),
-        # fallback to all_classified so user can see this student even if category/dept filter hid them!
-        if not matches and (len(q_clean) >= 3 or len(q) >= 3):
+
+        # Tier 2: Relax year & category inside active college + dept
+        if not matches and (len(q_clean) >= 2 or len(q) >= 2):
+            matches = [c for c in dept_scoped if _matches(c)]
+            if matches:
+                fallback_used = True
+                fallback_scope = "dept"
+
+        # Tier 3: Relax dept too inside active college
+        if not matches and (len(q_clean) >= 2 or len(q) >= 2):
+            matches = [c for c in college_scoped if _matches(c)]
+            if matches:
+                fallback_used = True
+                fallback_scope = "college"
+
+        # Tier 4: Global RBAC-scoped roster (even if College/Dept/Year/Category filter excluded them)
+        if not matches and (len(q_clean) >= 2 or len(q) >= 2):
             matches = [c for c in all_classified if _matches(c)]
-            
+            if matches:
+                fallback_used = True
+                fallback_scope = "global"
+
         classified = matches
 
     return {
         "total_matched": len(classified),
+        "fallback_used": fallback_used,
+        "fallback_scope": fallback_scope,
         "students": classified[:limit]
     }
 
@@ -691,7 +786,8 @@ def generate_data_issues_excel_bytes(
     issue_type: str = "all",
     search: Optional[str] = None,
     student_ids: Optional[str] = None,
-    college: Optional[str] = "all"
+    college: Optional[str] = "all",
+    current_user: Any = None,
 ) -> bytes:
     import openpyxl
     from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
@@ -704,7 +800,8 @@ def generate_data_issues_excel_bytes(
         student_ids=student_ids,
         limit=10000,
         college=college,
-        db=db
+        db=db,
+        current_user=current_user,
     )
     students_data = res["students"]
 
@@ -879,7 +976,8 @@ def generate_data_issues_csv_bytes(
     issue_type: str = "all",
     search: Optional[str] = None,
     student_ids: Optional[str] = None,
-    college: Optional[str] = "all"
+    college: Optional[str] = "all",
+    current_user: Any = None,
 ) -> bytes:
     import csv
     res = get_data_issues_students(
@@ -890,7 +988,8 @@ def generate_data_issues_csv_bytes(
         student_ids=student_ids,
         limit=10000,
         college=college,
-        db=db
+        db=db,
+        current_user=current_user,
     )
     students_data = res["students"]
 
@@ -993,14 +1092,16 @@ def export_issues_excel(
     search: Optional[str] = Query(None),
     student_ids: Optional[str] = Query(None),
     filename: Optional[str] = Query(None),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user=Depends(require_security_access(resource_name="Data Issues Export Excel", dept_scoped=True)),
 ):
     """
     Direct ultra-fast (<1s) Excel streaming export supporting dynamic filter-specific filename and student selection.
     """
     excel_bytes = generate_data_issues_excel_bytes(
-        db=db, department=department, year_level=year_level, 
-        issue_type=issue_type, search=search, student_ids=student_ids, college=college
+        db=db, department=department or "all", year_level=year_level or "all", 
+        issue_type=issue_type or "all", search=search, student_ids=student_ids, college=college,
+        current_user=current_user,
     )
     resolved_filename = (filename.strip() if filename and filename.strip() else None) or build_data_issues_filename(
         department=department, year_level=year_level, issue_type=issue_type, college=college, student_ids=student_ids, ext="xlsx"
@@ -1024,14 +1125,16 @@ def export_issues_csv(
     search: Optional[str] = Query(None),
     student_ids: Optional[str] = Query(None),
     filename: Optional[str] = Query(None),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user=Depends(require_security_access(resource_name="Data Issues Export CSV", dept_scoped=True)),
 ):
     """
     Direct ultra-fast (<1s) CSV streaming export supporting dynamic filter-specific filename and student selection.
     """
     csv_bytes = generate_data_issues_csv_bytes(
-        db=db, department=department, year_level=year_level, 
-        issue_type=issue_type, search=search, student_ids=student_ids, college=college
+        db=db, department=department or "all", year_level=year_level or "all", 
+        issue_type=issue_type or "all", search=search, student_ids=student_ids, college=college,
+        current_user=current_user,
     )
     resolved_filename = (filename.strip() if filename and filename.strip() else None) or build_data_issues_filename(
         department=department, year_level=year_level, issue_type=issue_type, college=college, student_ids=student_ids, ext="csv"

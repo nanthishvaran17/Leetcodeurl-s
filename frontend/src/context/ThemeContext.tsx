@@ -1,4 +1,4 @@
-import React, { createContext, startTransition, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 export type Theme = 'dark' | 'light';
 export type ThemeMode = 'dark' | 'light' | 'system';
@@ -319,24 +319,6 @@ export type ThemeTransitionOrigin =
   | { x: number; y: number }
   | { clientX: number; clientY: number };
 
-function resolveOrigin(
-  origin: ThemeTransitionOrigin | undefined,
-  fallback: { x: number; y: number } | null
-): { x: number; y: number } {
-  if (origin) {
-    if ('clientX' in origin && typeof origin.clientX === 'number' && (origin.clientX > 0 || origin.clientY > 0)) {
-      return { x: origin.clientX, y: origin.clientY };
-    }
-    if ('x' in origin && typeof origin.x === 'number' && (origin.x > 0 || origin.y > 0)) {
-      return { x: origin.x, y: origin.y };
-    }
-  }
-  return fallback || {
-    x: typeof window !== 'undefined' ? window.innerWidth / 2 : 0,
-    y: typeof window !== 'undefined' ? window.innerHeight / 2 : 0,
-  };
-}
-
 interface ThemeContextType {
   theme: Theme;
   themeMode: ThemeMode;
@@ -532,7 +514,8 @@ function getInitialHeroCustomTextColor(): string {
   }
 }
 
-let themeSwitchTimer: number | null = null;
+let themeSwitchOuterTimer: number | null = null;
+let themeSwitchInnerTimer: number | null = null;
 
 function withInstantPaint(fn: () => void) {
   if (typeof window === 'undefined') {
@@ -542,12 +525,21 @@ function withInstantPaint(fn: () => void) {
   const root = window.document.documentElement;
   root.classList.add('theme-switching');
   fn();
-  if (themeSwitchTimer !== null) {
-    window.cancelAnimationFrame(themeSwitchTimer);
+  if (themeSwitchOuterTimer !== null) {
+    window.cancelAnimationFrame(themeSwitchOuterTimer);
+    themeSwitchOuterTimer = null;
   }
-  themeSwitchTimer = window.requestAnimationFrame(() => {
-    root.classList.remove('theme-switching');
-    themeSwitchTimer = null;
+  if (themeSwitchInnerTimer !== null) {
+    window.cancelAnimationFrame(themeSwitchInnerTimer);
+    themeSwitchInnerTimer = null;
+  }
+  // Keep html.theme-switching active across the entire paint frame, then remove on the following frame
+  themeSwitchOuterTimer = window.requestAnimationFrame(() => {
+    themeSwitchOuterTimer = null;
+    themeSwitchInnerTimer = window.requestAnimationFrame(() => {
+      root.classList.remove('theme-switching');
+      themeSwitchInnerTimer = null;
+    });
   });
 }
 
@@ -580,102 +572,22 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const lastAppliedAccentKeyRef = useRef<string | null>(null);
   const customAccentHexRef = useRef<string>(customAccentHex);
   customAccentHexRef.current = customAccentHex;
-  const lastPointerRef = useRef<{ x: number; y: number } | null>(null);
-  const inFlightViewTransitionRef = useRef<boolean>(false);
 
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const capturePointer = (e: PointerEvent) => {
-      if (e.clientX || e.clientY) {
-        lastPointerRef.current = { x: e.clientX, y: e.clientY };
-      }
-    };
-    window.addEventListener('pointerdown', capturePointer, { passive: true, capture: true });
-    return () => window.removeEventListener('pointerdown', capturePointer, { capture: true });
-  }, []);
-
-  // Fast, GPU-composited radial reveal (Blinkit/Telegram style) without flushSync stalls or extra overdraw
-  const runFastRadialReveal = useCallback((
+  // Apply DOM attributes + React state synchronously in the same frame for zero-delay theme switching
+  const runInstantSwitch = useCallback((
     applyDomFn: () => void,
     commitStateFn: () => void,
-    origin?: ThemeTransitionOrigin,
-    skipTransition?: boolean
+    _origin?: ThemeTransitionOrigin,
+    _skipTransition?: boolean
   ) => {
     if (typeof window === 'undefined') {
       commitStateFn();
       return;
     }
-
-    const prefersReducedMotion =
-      window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const startVT = (document as any).startViewTransition;
-
-    if (skipTransition || prefersReducedMotion || typeof startVT !== 'function' || inFlightViewTransitionRef.current) {
-      withInstantPaint(() => {
-        applyDomFn();
-        commitStateFn();
-      });
-      return;
-    }
-
-    const pt = resolveOrigin(origin, lastPointerRef.current);
-    const endRadius = Math.hypot(
-      Math.max(pt.x, window.innerWidth - pt.x),
-      Math.max(pt.y, window.innerHeight - pt.y)
-    );
-
-    const root = window.document.documentElement;
-    root.classList.add('theme-switching');
-    inFlightViewTransitionRef.current = true;
-    const safetyTimer = window.setTimeout(() => {
-      inFlightViewTransitionRef.current = false;
-      root.classList.remove('theme-switching');
-    }, 450);
-
-    try {
-      // Only mutate DOM classes/attributes inside startViewTransition (0.1ms) so the snapshot
-      // never blocks on a synchronous full-tree React re-render; update React state concurrently.
-      const transition = startVT.call(document, () => {
-        applyDomFn();
-      });
-
-      startTransition(() => {
-        commitStateFn();
-      });
-
-      transition.ready
-        .then(() => {
-          root.animate(
-            {
-              clipPath: [
-                `circle(0px at ${pt.x}px ${pt.y}px)`,
-                `circle(${endRadius}px at ${pt.x}px ${pt.y}px)`,
-              ],
-            },
-            {
-              duration: 280,
-              easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
-              pseudoElement: '::view-transition-new(root)',
-            }
-          );
-        })
-        .catch(() => {});
-
-      transition.finished
-        .catch(() => {})
-        .finally(() => {
-          window.clearTimeout(safetyTimer);
-          inFlightViewTransitionRef.current = false;
-          root.classList.remove('theme-switching');
-        });
-    } catch (_) {
-      window.clearTimeout(safetyTimer);
-      inFlightViewTransitionRef.current = false;
-      withInstantPaint(() => {
-        applyDomFn();
-        commitStateFn();
-      });
-    }
+    withInstantPaint(() => {
+      applyDomFn();
+      commitStateFn();
+    });
   }, []);
 
   // Synchronous DOM applier for instant zero-delay theme & accent switching
@@ -696,10 +608,10 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
 
     const themeColor = newTheme === 'dark' ? '#060813' : '#f8fafc';
-    const metaTag = document.querySelector('meta[name="theme-color"]');
-    if (metaTag) {
+    const metaTags = document.querySelectorAll('meta[name="theme-color"]');
+    metaTags.forEach((metaTag) => {
       metaTag.setAttribute('content', themeColor);
-    }
+    });
   }, []);
 
   const applyAccentToDOM = useCallback((color: string, customHexOverride?: string) => {
@@ -712,6 +624,11 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     lastAppliedAccentKeyRef.current = cacheKey;
 
     const root = window.document.documentElement;
+    const body = window.document.body;
+    // Ensure body never holds a stale data-accent that overrides html's CSS variables
+    if (body && body.hasAttribute('data-accent')) {
+      body.removeAttribute('data-accent');
+    }
     root.setAttribute('data-accent', safeColor);
 
     if (isCustom) {
@@ -792,7 +709,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       localStorage.setItem('theme_user_set', 'true');
     } catch (_) {}
     markLocalAppearanceUpdated();
-    runFastRadialReveal(
+    runInstantSwitch(
       () => applyThemeToDOM(next),
       () => {
         setThemeMode(next);
@@ -801,7 +718,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       origin,
       false
     );
-  }, [applyThemeToDOM, markLocalAppearanceUpdated, runFastRadialReveal]);
+  }, [applyThemeToDOM, markLocalAppearanceUpdated, runInstantSwitch]);
 
   const handleSetTheme = useCallback((newTheme: Theme, origin?: ThemeTransitionOrigin, skipTransition?: boolean) => {
     try {
@@ -816,7 +733,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       applyThemeToDOM(newTheme);
       return;
     }
-    runFastRadialReveal(
+    runInstantSwitch(
       () => applyThemeToDOM(newTheme),
       () => {
         setThemeMode(newTheme);
@@ -825,11 +742,17 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       origin,
       skipTransition
     );
-  }, [applyThemeToDOM, markLocalAppearanceUpdated, runFastRadialReveal]);
+  }, [applyThemeToDOM, markLocalAppearanceUpdated, runInstantSwitch]);
 
   const handleSetSystemTheme = useCallback((origin?: ThemeTransitionOrigin, skipTransition?: boolean) => {
-    const isDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-    const sysTheme: Theme = isDark ? 'dark' : 'light';
+    let sysTheme: Theme = 'dark';
+    if (typeof window !== 'undefined' && window.matchMedia) {
+      if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        sysTheme = 'dark';
+      } else if (window.matchMedia('(prefers-color-scheme: light)').matches) {
+        sysTheme = 'light';
+      }
+    }
     try {
       localStorage.setItem('nec_theme_mode', 'system');
       localStorage.setItem('theme_user_set', 'true');
@@ -842,7 +765,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       applyThemeToDOM(sysTheme);
       return;
     }
-    runFastRadialReveal(
+    runInstantSwitch(
       () => applyThemeToDOM(sysTheme),
       () => {
         setThemeMode('system');
@@ -851,7 +774,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       origin,
       skipTransition
     );
-  }, [applyThemeToDOM, markLocalAppearanceUpdated, runFastRadialReveal]);
+  }, [applyThemeToDOM, markLocalAppearanceUpdated, runInstantSwitch]);
 
   const handleSetAccentColor = useCallback((color: string, origin?: ThemeTransitionOrigin, skipTransition?: boolean) => {
     const safeColor = color === 'custom' ? 'custom' : (ACCENT_PALETTES[color] ? color : 'indigo');
@@ -867,7 +790,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       applyAccentToDOM(safeColor);
       return;
     }
-    runFastRadialReveal(
+    runInstantSwitch(
       () => applyAccentToDOM(safeColor),
       () => {
         setAccentColor(safeColor);
@@ -875,7 +798,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       origin,
       skipTransition
     );
-  }, [applyAccentToDOM, markLocalAppearanceUpdated, runFastRadialReveal]);
+  }, [applyAccentToDOM, markLocalAppearanceUpdated, runInstantSwitch]);
 
   const handleSetCustomAccentHex = useCallback((
     hex: string,

@@ -283,14 +283,13 @@ def generate_weekly_performance_data(
     """
     CANONICAL WEEKLY PERFORMANCE DATASET GENERATOR
     """
-    # High-speed RAM cache check for read queries
-    cache_key = None
-    if not save_snapshot:
-        cache_key = f"{last_week_contest}:{current_week_contest}:{report_date}:{dept_filter}:{year_filter}:{batch_filter}:{session_id}:{getattr(current_user, 'id', None)}"
-        cached_entry = _WEEKLY_PERF_CACHE.get(cache_key)
-        if cached_entry and (time.time() - cached_entry[0] < _WEEKLY_PERF_CACHE_TTL):
-            return copy.deepcopy(cached_entry[1])
-    if dept_filter and str(dept_filter).upper() not in ("ALL", "", "NONE", "MY_DEPARTMENTS", "ALL_MY_DEPARTMENTS", "COMBINED"):
+    if current_user is not None and not getattr(current_user, "is_system_bypass", False):
+        try:
+            from backend.services.authorization_service import enforce_department_scope_for_user
+            dept_filter = enforce_department_scope_for_user(db, current_user, dept_filter)
+        except Exception:
+            pass
+    elif dept_filter and str(dept_filter).upper() not in ("ALL", "", "NONE", "MY_DEPARTMENTS", "ALL_MY_DEPARTMENTS", "COMBINED"):
         try:
             from backend.services.authorization_service import normalize_department_to_code
             norm_code = normalize_department_to_code(db, dept_filter)
@@ -298,6 +297,14 @@ def generate_weekly_performance_data(
                 dept_filter = norm_code
         except Exception:
             pass
+
+    # High-speed RAM cache check for read queries
+    cache_key = None
+    if not save_snapshot:
+        cache_key = f"{last_week_contest}:{current_week_contest}:{report_date}:{dept_filter}:{year_filter}:{batch_filter}:{session_id}:{getattr(current_user, 'id', None)}"
+        cached_entry = _WEEKLY_PERF_CACHE.get(cache_key)
+        if cached_entry and (time.time() - cached_entry[0] < _WEEKLY_PERF_CACHE_TTL):
+            return copy.deepcopy(cached_entry[1])
 
     # Step 0: Resolve session_id early to set report_date for historical accurate reporting
     target_ws = None
@@ -892,10 +899,18 @@ def generate_weekly_performance_data(
         dept_display = "Department of CSE (Internet of Things)"
         coordinator_display = "Academic Coordinator"
         clean_dept_slug = "CSE(IOT)"
-    else:
+    elif dept_code in ("1", "CSE(CS)", "CYBER", "CYBER SECURITY"):
         dept_display = "Department of CSE (Cyber Security)"
         coordinator_display = "Academic Coordinator"
-        clean_dept_slug = "CSE(CS)" if dept_code in ("1", "CSE(CS)", "CSE") else (dept_filter if dept_filter and dept_filter != "ALL" else "CSE(CS)")
+        clean_dept_slug = "CSE(CS)"
+    elif dept_code in ("ALL", "", "NONE", "MY_DEPARTMENTS", "ALL_MY_DEPARTMENTS", "COMBINED"):
+        dept_display = "All Departments"
+        coordinator_display = "Academic Coordinator"
+        clean_dept_slug = "ALL"
+    else:
+        dept_display = f"Department of {dept_filter}"
+        coordinator_display = "Academic Coordinator"
+        clean_dept_slug = dept_filter or "ALL"
 
     canonical_dataset = {
         "report_id": report_id,

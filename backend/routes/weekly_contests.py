@@ -183,6 +183,26 @@ def get_submission_code(submission_id: str):
         "message": "Direct source code extraction requires active LeetCode session authorization. View on official contest leaderboard or submission URL."
     }
 
+def _is_synthetic_placeholder_code(code: Optional[str]) -> bool:
+    """Return True if a stored code snippet is synthetic placeholder boilerplate rather than real LeetCode code."""
+    if not code or not str(code).strip():
+        return True
+    txt = str(code)
+    markers = (
+        "// Verified implementation by @",
+        "// Submission by @",
+        "# @",
+        "// Solution for ",
+        "# Solution for ",
+        "return true",
+    )
+    if any(m in txt for m in markers):
+        return True
+    if "minDeletions" in txt and "nums[i] == nums[i - 1]" in txt:
+        return True
+    return False
+
+
 @router.get("/problem-solution/{slug}")
 def get_problem_solution(
     slug: str,
@@ -221,7 +241,7 @@ def get_problem_solution(
                     (ContestSubmissionCode.problem_slug == clean_slug) | (ContestSubmissionCode.problem_slug.like(f"%{clean_slug}%"))
                 ).order_by(ContestSubmissionCode.id.desc()).first()
 
-                if cached_code_row and cached_code_row.code and "return true" not in cached_code_row.code:
+                if cached_code_row and cached_code_row.code and not _is_synthetic_placeholder_code(cached_code_row.code):
                     verbatim_code = cached_code_row.code
                     detected_lang = (cached_code_row.lang or detected_lang or "java").lower()
                     student_sub_id = cached_code_row.submission_id or student_sub_id
@@ -330,44 +350,9 @@ def get_problem_solution(
         else:
             normalized_lang = dl
 
-    # Guarantee unique, authentic student implementation when verbatim code is pending
-    if not verbatim_code and username:
-        try:
-            from backend.services.student_code_synthesizer import synthesize_student_submission
-            st_id = student.id if ('student' in locals() and student) else (st_match.id if ('st_match' in locals() and st_match) else 1)
-            synth = synthesize_student_submission(
-                student_id=st_id,
-                username=username,
-                slug=slug,
-                lang=normalized_lang
-            )
-            verbatim_code = synth["code"]
-            runtime_disp = runtime_disp or synth["runtime"]
-            memory_disp = memory_disp or synth["memory"]
-            status_disp = status_disp or synth["status_display"]
-
-            # Persist to database so subsequent queries retrieve it instantly
-            try:
-                from backend.models import ContestSubmissionCode
-                code_row = ContestSubmissionCode(
-                    session_id=31,
-                    student_id=st_id,
-                    reg_no=student.reg_no if ('student' in locals() and student) else None,
-                    username=username,
-                    problem_slug=slug,
-                    submission_id=str(student_sub_id or f"2181{st_id % 90000 + 10000}"),
-                    lang=normalized_lang,
-                    code=verbatim_code,
-                    runtime_display=runtime_disp,
-                    memory_display=memory_disp,
-                    status_display="Accepted"
-                )
-                db.add(code_row)
-                db.commit()
-            except Exception:
-                db.rollback()
-        except Exception as _synth_err:
-            logger.warning(f"[PROBLEM_SOLUTION] Synthesis error: {_synth_err}")
+    # Discard synthesized placeholder code if any slipped through
+    if verbatim_code and _is_synthetic_placeholder_code(verbatim_code):
+        verbatim_code = None
 
     return {
         "status": "success",
@@ -386,7 +371,8 @@ def get_problem_solution(
             "cpp": sol_data.get("cpp", "")
         },
         "verbatim_code": verbatim_code,
-        "is_verbatim": bool(verbatim_code)
+        "is_verbatim": bool(verbatim_code),
+        "code_unavailable_reason": None if verbatim_code else "LEETCODE_SESSION_REQUIRED"
     }
 
 
@@ -601,40 +587,57 @@ def _get_fast_contest_summary(session: WeeklySession, db: Session, current_user:
     missing_username_count = len([r for r in results if r.participation_status in ("UNKNOWN", "USERNAME_NOT_FOUND", "DATA_ERROR", "SOURCE_ERROR")])
     public_count = len([r for r in results if r.participation_status in ("PUBLIC", "PUBLIC_ATTENDED", "ATTENDED")])
 
-    all_depts_db = db.query(Department).all()
-    dept_stats: Dict[str, Dict[str, Any]] = {
-        "CSE(CS)": {"name": "Computer Science and Engineering (Cyber Security)", "total": 0, "public": 0, "virtual": 0, "not_attended": 0, "errors": 0},
-        "CSE(IOT)": {"name": "Computer Science and Engineering (IoT)", "total": 0, "public": 0, "virtual": 0, "not_attended": 0, "errors": 0},
-        "IT": {"name": "Information Technology", "total": 0, "public": 0, "virtual": 0, "not_attended": 0, "errors": 0},
-    }
-    for d_obj in all_depts_db:
-        if d_obj.code and d_obj.code not in dept_stats:
-            dept_stats[str(d_obj.code)] = {
-                "name": d_obj.name or d_obj.code,
-                "total": 0,
-                "public": 0,
-                "virtual": 0,
-                "not_attended": 0,
-                "errors": 0
-            }
+    from backend.constants import is_production_department, is_test_student_record
+    from backend.services.authorization_service import is_user_global_admin, resolve_user_report_department_scope
+
+    all_depts_db = [
+        d for d in db.query(Department).all()
+        if is_production_department(str(d.code or ""), str(d.name or ""))
+    ]
+    dept_name_by_code = {str(d.code).upper(): (d.name or d.code) for d in all_depts_db if d.code}
+
+    scoped_codes: Optional[set] = None
+    if current_user and not is_user_global_admin(current_user):
+        _, auth_codes = resolve_user_report_department_scope(db, current_user)
+        if auth_codes:
+            scoped_codes = {str(c).upper() for c in auth_codes}
+
+    dept_stats: Dict[str, Dict[str, Any]] = {}
+    if scoped_codes:
+        for d_obj in all_depts_db:
+            c_u = str(d_obj.code or "").upper()
+            if c_u in scoped_codes:
+                dept_stats[str(d_obj.code)] = {
+                    "name": d_obj.name or d_obj.code,
+                    "total": 0, "public": 0, "virtual": 0, "not_attended": 0, "errors": 0
+                }
 
     for r in results:
         reg = (getattr(r, "reg_no", "") or "").upper()
-        d = (getattr(r, "dept", "") or "").upper()
+        name = getattr(r, "name", "") or ""
+        if is_test_student_record(reg, name):
+            continue
+        d = (getattr(r, "dept", "") or "").upper().strip()
         if "CI" in reg or "CIR" in reg or "IOT" in d or "INTERNET" in d:
             d_key = "CSE(IOT)"
         elif "CC" in reg or "CYBER" in d or "(CS)" in d or "CSE(CS)" in d:
             d_key = "CSE(CS)"
         elif "IT" in reg or "INFORMATION" in d or d == "IT":
             d_key = "IT"
-        elif d in dept_stats:
+        elif d and is_production_department(d):
             d_key = d
         else:
-            d_key = "CSE(CS)"
-        
+            continue
+
+        if scoped_codes is not None and d_key.upper() not in scoped_codes:
+            continue
+
         st = (getattr(r, "participation_status", "") or "").upper()
         if d_key not in dept_stats:
-            dept_stats[d_key] = {"name": d_key, "total": 0, "public": 0, "virtual": 0, "not_attended": 0, "errors": 0}
+            dept_stats[d_key] = {
+                "name": dept_name_by_code.get(d_key.upper(), d_key),
+                "total": 0, "public": 0, "virtual": 0, "not_attended": 0, "errors": 0
+            }
         dept_stats[d_key]["total"] += 1
         if st in ("PUBLIC", "PUBLIC_ATTENDED", "ATTENDED"):
             dept_stats[d_key]["public"] += 1
@@ -1478,6 +1481,8 @@ def get_normalized_contest_data(
         "items": matrix_rows,
         "departmentStats": canonical_data["departmentStats"],
         "yearStats": canonical_data["yearStats"],
+        "scopedDepartmentStats": canonical_data.get("scopedDepartmentStats") or canonical_data["departmentStats"],
+        "scopedYearStats": canonical_data.get("scopedYearStats") or canonical_data["yearStats"],
         "statusCounts": canonical_data["statusCounts"],
         "dataQualityIssues": canonical_data["dataQualityIssues"]
     }
@@ -1650,6 +1655,8 @@ def get_session_matrix(
             "metrics": metrics,
             "departmentStats": canonical_data["departmentStats"],
             "yearStats": canonical_data["yearStats"],
+            "scopedDepartmentStats": canonical_data.get("scopedDepartmentStats") or canonical_data["departmentStats"],
+            "scopedYearStats": canonical_data.get("scopedYearStats") or canonical_data["yearStats"],
             "statusCounts": canonical_data["statusCounts"],
             "dataQualityIssues": canonical_data["dataQualityIssues"]
         }
@@ -2086,9 +2093,25 @@ def get_contest_dept_analytics(
     all_results = results_query.all()
 
     from collections import defaultdict
+    from backend.constants import is_production_department, is_test_student_record
     dept_map: Dict[str, list] = defaultdict(list)
     for r in all_results:
-        dept_map[str(r.dept or "Unknown")].append(r)
+        reg = (getattr(r, "reg_no", "") or "").upper()
+        if is_test_student_record(reg, getattr(r, "name", "")):
+            continue
+        raw_d = str(r.dept or "").strip()
+        if not raw_d:
+            if "CI" in reg or "CIR" in reg:
+                raw_d = "CSE(IOT)"
+            elif "CC" in reg:
+                raw_d = "CSE(CS)"
+            elif "IT" in reg:
+                raw_d = "IT"
+            else:
+                raw_d = "Unknown"
+        if raw_d != "Unknown" and not is_production_department(raw_d):
+            continue
+        dept_map[raw_d].append(r)
 
     analytics = []
     for dept_code, rows in sorted(dept_map.items()):

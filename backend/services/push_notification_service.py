@@ -440,15 +440,16 @@ class PushNotificationService:
 
     @classmethod
     def get_user_id_variants(cls, user_id: str) -> List[str]:
-        """Expands a user identifier into possible database variants."""
+        """Expands a user identifier into collision-free database variants."""
         uid = str(user_id).strip()
         variants = {uid, uid.lower(), uid.upper()}
-        if uid.startswith("STAFF_"):
-            variants.add(uid.replace("STAFF_", ""))
-            variants.add(uid.lower())
-        elif uid.isdigit():
-            variants.add(f"STAFF_{uid}")
-            variants.add(f"staff_{uid}")
+        upper = uid.upper()
+        if upper.startswith("STAFF_") and uid[6:].isdigit():
+            variants.add(f"STAFF_{uid[6:]}")
+            variants.add(f"staff_{uid[6:]}")
+        elif upper.startswith("STUDENT_") and uid[8:].isdigit():
+            variants.add(f"STUDENT_{uid[8:]}")
+            variants.add(f"student_{uid[8:]}")
         return list(variants)
 
     @classmethod

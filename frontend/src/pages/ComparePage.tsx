@@ -232,9 +232,9 @@ export const ComparePage: React.FC = () => {
     });
   }, [allStudents, selectedCollege, selectedDept, selectedYear, groupDimension]);
 
-  // Complete list of departments across scoped/global context plus any department present in the filtered cohort
+  // Complete list of active departments across scoped/global context plus any department present in the filtered cohort
   const groupDepartments = useMemo(() => {
-    const baseDepts = (isGlobalAccess && allDepartments && allDepartments.length > 0) ? allDepartments : departments;
+    const baseDepts = (departments && departments.length > 0) ? departments : (allDepartments || []);
     const deptMap = new Map<string, { id: number; code: string; name: string }>();
 
     baseDepts.forEach(d => {

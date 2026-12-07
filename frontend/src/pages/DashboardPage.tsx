@@ -254,7 +254,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
         top_student_obj: ds?.topStudent || dept.top_performer || null,
       };
     });
-  }, [rawDepartments, students]);
+  }, [rawDepartments, students, user]);
 
   const loading = contextLoading || studentsLoading;
 

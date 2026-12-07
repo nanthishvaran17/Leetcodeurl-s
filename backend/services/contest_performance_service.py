@@ -271,12 +271,9 @@ def build_contest_performance_report(db: Session, config: ReportConfig, current_
     dept_filter = raw_dept
     year_filter = raw_year
 
-    u_role = (getattr(current_user, "role", "") or "").lower().strip()
-    if u_role in ("hod", "department hod", "department_hod"):
-        from backend.services.authorization_service import get_hod_authorized_department_codes
-        auth_codes = get_hod_authorized_department_codes(db, current_user)
-        if auth_codes and (dept_filter in ("ALL", "", None) or dept_filter not in auth_codes):
-            dept_filter = auth_codes[0]
+    if current_user is not None:
+        from backend.services.authorization_service import enforce_department_scope_for_user
+        dept_filter = enforce_department_scope_for_user(db, current_user, dept_filter)
 
     from sqlalchemy.orm import joinedload
     student_query = db.query(Student).options(joinedload(Student.department)).filter(

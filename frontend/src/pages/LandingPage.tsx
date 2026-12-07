@@ -11,11 +11,11 @@ import type { StudentData } from '../components/LeaderboardTable';
 export type { StudentData };
 import api, { triggerFullSync, triggerTargetedSync, getSyncStatus, clearApiCache } from '../services/api';
 import { useLiveLeaderboard } from '../hooks/useLiveLeaderboard';
-import { filterAndSortStudents, formatDepartmentName, normalizeDepartment } from '../utils/filterUtils';
+import { filterAndSortStudents, formatDepartmentName, formatDepartmentCode, normalizeDepartment } from '../utils/filterUtils';
 import { getCachedStudents, saveCachedStudents } from '../utils/rosterCache';
 import { CustomDropdown, DropdownOption } from '../components/CustomDropdown';
 import { useAuth } from '../context/AuthContext';
-import { getUserCollege, isCollegeFilterAllowed } from '../services/auth/authTypes';
+import { getUserCollege, isCollegeFilterAllowed, isStaffRole, isHodRole, isGlobalAccessRole } from '../services/auth/authTypes';
 import { studentLiveStore } from '../stores/studentLiveStore';
 const MobileStudentShowcaseFilters = React.lazy(() => import('../components/mobile/MobileStudentShowcaseFilters').then(m => ({ default: m.MobileStudentShowcaseFilters })));
 import { StudentPerformanceSearch } from '../components/StudentPerformanceSearch';
@@ -95,15 +95,18 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   const [mobileFilterTab, setMobileFilterTab] = useState<'all' | 'college' | 'department' | 'year' | 'performance' | 'sort'>('all');
 
   const isFacultyRole = useMemo(() => {
-    const roleClean = (loggedInUser?.role || user?.role || '').trim().toLowerCase();
-    return ['staff', 'faculty', 'professor', 'mentor', 'faculty mentor', 'staff mentor', 'faculty_mentor', 'staff_mentor'].includes(roleClean);
-  }, [loggedInUser?.role, user?.role]);
+    const targetUser = loggedInUser || user;
+    if (!targetUser || isGlobalAccessRole(targetUser) || isHodRole(targetUser)) return false;
+    return isStaffRole(targetUser);
+  }, [loggedInUser, user]);
 
   const userAllocatedDept = useMemo(() => {
-    return loggedInUser?.department_code
-      || loggedInUser?.department
-      || (Array.isArray(loggedInUser?.authorized_department_codes) && loggedInUser.authorized_department_codes[0])
-      || '';
+    const rawDept =
+      loggedInUser?.department_code ||
+      (typeof loggedInUser?.department === 'object' ? (loggedInUser.department as any)?.code || (loggedInUser.department as any)?.name : loggedInUser?.department) ||
+      (Array.isArray(loggedInUser?.authorized_department_codes) && loggedInUser.authorized_department_codes[0]) ||
+      '';
+    return rawDept ? (formatDepartmentCode(rawDept) || String(rawDept)) : '';
   }, [loggedInUser]);
 
   const [students, setStudents] = useState<StudentData[]>(() => {

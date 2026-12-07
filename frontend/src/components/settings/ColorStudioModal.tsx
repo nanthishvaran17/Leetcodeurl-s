@@ -12,6 +12,7 @@ interface ColorStudioModalProps {
   subtitle?: string;
   value: string;
   onChange: (hex: string) => void;
+  onDone?: (hex: string) => void;
   presets?: string[];
 }
 
@@ -77,6 +78,7 @@ export const ColorStudioModal: React.FC<ColorStudioModalProps> = React.memo(({
   subtitle = 'Drag spectrum or pick a studio swatch',
   value,
   onChange,
+  onDone,
   presets = DEFAULT_STUDIO_PRESETS,
 }) => {
   const [hsv, setHsv] = useState<{ h: number; s: number; v: number }>(() => hexToHsv(value));
@@ -308,6 +310,7 @@ export const ColorStudioModal: React.FC<ColorStudioModalProps> = React.memo(({
             type="button"
             onClick={() => {
               triggerHaptic('selection');
+              onDone?.(currentHex);
               onClose();
             }}
             className="h-10 px-5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-black tracking-wide shadow-md shadow-brand-600/25 cursor-pointer active:scale-95 shrink-0"

@@ -10,7 +10,9 @@ const SyncStatusModal = React.lazy(() => import('../components/SyncStatusModal')
 import { ConfirmDeleteModal, DeleteItemInfo } from '../components/ConfirmDeleteModal';
 import { useNotification } from '../context/NotificationContext';
 import { useAuth } from '../context/AuthContext';
+import { useDepartments } from '../context/DepartmentContext';
 import { isGlobalAccessRole, isHodRole, isStaffRole, getUserCollege, isCollegeFilterAllowed } from '../services/auth/authTypes';
+import { formatDepartmentName } from '../utils/filterUtils';
 import { downloadFromUrl } from '../utils/mobileDownload';
 import { downloadManager } from '../services/download/downloadManager';
 import { ExportStatus } from '../components/ExportStatus';
@@ -47,6 +49,7 @@ const REPORT_TYPE_LABELS: Record<string, string> = {
 export const ReportsPage: React.FC = () => {
   const { notify } = useNotification();
   const { user, token } = useAuth();
+  const { departments } = useDepartments();
 
   const [isMobile, setIsMobile] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
@@ -74,20 +77,41 @@ export const ReportsPage: React.FC = () => {
 
   const userRole = (user?.role || '').trim().toLowerCase();
   const isGlobalAccess = isCollegeFilterAllowed(user);
+  const isGlobalUser = isGlobalAccessRole(user);
   const isPlacementUser = ['placement', 'placement coordinator', 'placement_coordinator', 'placement officer', 'placement_officer'].includes(userRole);
   const isHodUser = !isPlacementUser && isHodRole(user);
   const isStaffUser = isStaffRole(user);
   const userCollege = useMemo(() => getUserCollege(user), [user]);
 
   const hodDeptDefault = useMemo(() => {
-    if (isStaffUser) {
-      return ((user as any)?.department_code || user?.department || 'ALL').trim();
+    if (isGlobalUser) return 'ALL';
+    const codes = Array.isArray(user?.authorized_department_codes) ? user.authorized_department_codes.filter(Boolean) : [];
+    const directCode = ((user as any)?.department_code || '').trim();
+    const matchedDeptById = user?.department_id
+      ? departments.find((d) => Number(d.id) === Number(user.department_id))?.code
+      : undefined;
+
+    if (isStaffUser && !isHodUser) {
+      if (directCode) return directCode;
+      if (codes.length > 0) return codes[0];
+      if (matchedDeptById) return matchedDeptById;
+      if (departments.length === 1 && departments[0]?.code) return departments[0].code;
+      const rawDept = (user?.department || (user as any)?.department_name || '').trim();
+      if (rawDept && rawDept.toUpperCase() !== 'ALL') return rawDept;
+      return 'ALL';
     }
-    if (!isHodUser) return 'ALL';
-    const codes = user?.authorized_department_codes || [];
-    if (codes.length > 0) return codes[0];
-    return ((user as any)?.department_code || user?.department || 'ALL').trim();
-  }, [user, isStaffUser, isHodUser]);
+    if (isHodUser) {
+      if (codes.length === 1) return codes[0];
+      if (codes.length > 1) return 'ALL';
+      if (directCode) return directCode;
+      if (matchedDeptById) return matchedDeptById;
+      if (departments.length === 1 && departments[0]?.code) return departments[0].code;
+      const rawDept = (user?.department || (user as any)?.department_name || '').trim();
+      if (rawDept && rawDept.toUpperCase() !== 'ALL') return rawDept;
+      return 'ALL';
+    }
+    return 'ALL';
+  }, [user, isGlobalUser, isStaffUser, isHodUser, departments]);
 
   const [selectedCollege, setSelectedCollege] = useState<'ALL' | 'NEC' | 'NCT'>(() => {
     return isGlobalAccess ? 'ALL' : userCollege;
@@ -101,10 +125,19 @@ export const ReportsPage: React.FC = () => {
   }, [isGlobalAccess, userCollege, selectedCollege]);
 
   useEffect(() => {
-    if ((isHodUser || isStaffUser) && hodDeptDefault !== 'ALL' && !selectedDept) {
-      setSelectedDept(hodDeptDefault);
+    if ((isHodUser || isStaffUser) && !isGlobalUser && hodDeptDefault !== 'ALL') {
+      if (!selectedDept || selectedDept === 'ALL') {
+        setSelectedDept(hodDeptDefault);
+      }
     }
-  }, [isHodUser, isStaffUser, hodDeptDefault, selectedDept]);
+  }, [isHodUser, isStaffUser, isGlobalUser, hodDeptDefault, selectedDept]);
+
+  const effectiveDept = useMemo(() => {
+    if ((isHodUser || isStaffUser) && !isGlobalUser && hodDeptDefault !== 'ALL' && (!selectedDept || selectedDept === 'ALL')) {
+      return hodDeptDefault;
+    }
+    return selectedDept;
+  }, [isHodUser, isStaffUser, isGlobalUser, hodDeptDefault, selectedDept]);
 
   const [selectedYear, setSelectedYear] = useState<string>('ALL');
   const [selectedOutputScope, setSelectedOutputScope] = useState<string>('COLLEGE');
@@ -147,11 +180,10 @@ export const ReportsPage: React.FC = () => {
   useEffect(() => {
     const timer = setTimeout(() => {
       if (navigator.onLine) {
-        const effDept = (isHodUser && (selectedDept === 'ALL' || !selectedDept)) ? hodDeptDefault : selectedDept;
         api.post('/reports/generate', {
           report_type: selectedReportType,
           college: selectedCollege,
-          department: effDept,
+          department: effectiveDept,
           year: selectedYear,
           output_scope: selectedOutputScope,
           filters: { session_id: selectedSessionId }
@@ -159,7 +191,7 @@ export const ReportsPage: React.FC = () => {
       }
     }, 250);
     return () => clearTimeout(timer);
-  }, [selectedReportType, selectedCollege, selectedDept, selectedYear, selectedOutputScope, selectedSessionId, isHodUser, hodDeptDefault]);
+  }, [selectedReportType, selectedCollege, effectiveDept, selectedYear, selectedOutputScope, selectedSessionId]);
 
   useEffect(() => {
     if (deleteModalItem || showCertModal || activeUniversalPreviewId || showSyncModal) {
@@ -325,11 +357,24 @@ export const ReportsPage: React.FC = () => {
     }
   };
 
+  const buildReportFilename = (ext: string) => {
+    const rawLabel = REPORT_TYPE_LABELS[selectedReportType] || selectedReportType;
+    const formatSlug = rawLabel.replace(/[^\w\s-]/g, '').trim().replace(/\s+/g, '_');
+    const deptRaw = (effectiveDept || 'ALL').trim();
+    const deptSlug = (!deptRaw || deptRaw.toUpperCase() === 'ALL')
+      ? 'All-Depts'
+      : deptRaw.replace(/[\(\)\s]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
+    const yrMap: Record<string, string> = { '1': 'I-Yr', 'I': 'I-Yr', '2': 'II-Yr', 'II': 'II-Yr', '3': 'III-Yr', 'III': 'III-Yr', '4': 'IV-Yr', 'IV': 'IV-Yr' };
+    const yrSlug = (!selectedYear || selectedYear.toUpperCase() === 'ALL') ? 'All-Yrs' : (yrMap[selectedYear.toUpperCase()] || `${selectedYear}-Yr`);
+    const selSession = availableSundays.find(s => String(s.session_id) === String(selectedSessionId));
+    const dateSlug = selSession?.date ? `_${String(selSession.date).replace(/[./]/g, '-')}` : '';
+    return `NEC_${formatSlug}_${deptSlug}_${yrSlug}${dateSlug}.${ext}`;
+  };
+
   const getActiveFilterQueryParams = (extraParams?: Record<string, string>) => {
     const params = new URLSearchParams();
     if (selectedCollege && selectedCollege !== 'ALL') params.append('college', selectedCollege);
-    const effDept = (isHodUser && (selectedDept === 'ALL' || !selectedDept)) ? hodDeptDefault : selectedDept;
-    if (effDept && effDept !== 'ALL') params.append('department', effDept);
+    if (effectiveDept && effectiveDept !== 'ALL') params.append('department', effectiveDept);
     if (selectedYear && selectedYear !== 'ALL') params.append('year', selectedYear);
     if (selectedOutputScope && selectedOutputScope !== 'ALL') params.append('output_scope', selectedOutputScope);
     if (selectedReportType) params.append('report_type', selectedReportType);
@@ -438,8 +483,8 @@ export const ReportsPage: React.FC = () => {
 
     try {
       const reportType = overrideType || selectedReportType;
-      const rawDept = overrideFilters?.department || selectedDept;
-      const department = (isHodUser && (rawDept === 'ALL' || !rawDept)) ? hodDeptDefault : rawDept;
+      const rawDept = overrideFilters?.department || effectiveDept;
+      const department = ((isHodUser || isStaffUser) && !isGlobalUser && (rawDept === 'ALL' || !rawDept)) ? hodDeptDefault : rawDept;
       const year = overrideFilters?.year || selectedYear;
       const output_scope = overrideFilters?.output_scope || selectedOutputScope;
 
@@ -513,18 +558,52 @@ export const ReportsPage: React.FC = () => {
     downloadReportFile(`/reports/export-csv${q}`, 'LeetCode_Student_Performance_Report.csv');
   };
 
+  const formatSessionDateDisplay = (d?: string) => {
+    if (!d) return 'Latest Date';
+    if (d.includes('-')) {
+      const p = d.split('-');
+      if (p.length === 3) return `${p[2]}.${p[1]}.${p[0]}`;
+    }
+    if (d.includes('/')) return d.replace(/\//g, '.');
+    return d;
+  };
+
+  const currentSessionObj = availableSundays.find(s => s.session_id === selectedSessionId) || availableSundays[0];
+  const currentSessionDateStr = formatSessionDateDisplay(currentSessionObj?.date);
+  const currentSessionSubtitle = currentSessionObj?.label
+    ? (currentSessionObj.label.split(' - ')[1] || currentSessionObj.contest_name || '')
+    : (currentSessionObj?.contest_name || '');
+  const isCurrentSessionBiweekly = Boolean(
+    currentSessionObj?.contest_type === 'biweekly' ||
+    (currentSessionObj?.label && currentSessionObj.label.toLowerCase().includes('biweekly'))
+  );
+  const currentReportLabel = REPORT_TYPE_LABELS[selectedReportType] || selectedReportType;
+  const currentReportCategoryTag = useMemo(() => {
+    if (['FRIDAY_OFFICIAL_CONTEST', 'SATURDAY_BIWEEKLY_CONTEST', 'SUNDAY_LIVE_CONTEST', 'WEEKLY_CONTEST_INTELLIGENCE', 'CONTEST_ATTENDANCE_PARTICIPATION', 'CONTEST_PERFORMANCE_RANKING', 'WEEK_ON_WEEK_INTELLIGENCE', 'HISTORICAL_CONTEST_INTELLIGENCE'].includes(selectedReportType)) {
+      return { label: 'Contest Report', cls: 'bg-brand-500/12 text-brand-700 dark:text-brand-300 border-brand-500/25' };
+    }
+    if (['WEEKLY_STUDENT_PERFORMANCE', 'STUDENT_PERFORMANCE', 'FIVE_WEEK_PERFORMANCE_TREND', 'BATCH_PERFORMANCE', 'PROBLEM_DIFFICULTY_INTELLIGENCE'].includes(selectedReportType)) {
+      return { label: 'Performance', cls: 'bg-purple-500/12 text-purple-700 dark:text-purple-300 border-purple-500/25' };
+    }
+    if (['FACULTY_CONSOLIDATED', 'FACULTY_COORDINATOR_CONSOLIDATED', 'HOD_DEPARTMENT_INTELLIGENCE', 'DEPARTMENT_PERFORMANCE', 'WEEKLY_PERFORMANCE'].includes(selectedReportType)) {
+      return { label: 'Consolidated', cls: 'bg-amber-500/12 text-amber-700 dark:text-amber-300 border-amber-500/25' };
+    }
+    return { label: 'Executive', cls: 'bg-indigo-500/12 text-indigo-700 dark:text-indigo-300 border-indigo-500/25' };
+  }, [selectedReportType]);
+  const hasNonDefaultFilters = (isGlobalAccess && selectedCollege !== 'ALL') || selectedYear !== 'ALL' || selectedSessionId !== 'latest';
+
   const reportCards: any[] = [];
 
   return (
-    <div className="w-full max-w-full overflow-x-hidden box-border space-y-6 sm:space-y-8 pt-0 pb-32 sm:pb-12 animate-fade-in">
+    <div className="w-full max-w-full overflow-x-hidden box-border space-y-4 sm:space-y-8 pt-0 pb-28 sm:pb-12 animate-fade-in">
 
       {/* Header Banner */}
       <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-[#111622] text-white p-3.5 sm:p-8 shadow-sm border border-white/[0.08]">
 
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5">
-          <div className="space-y-2 sm:space-y-3 max-w-2xl">
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-3.5 sm:gap-5">
+          <div className="space-y-1.5 sm:space-y-3 max-w-2xl">
 
-            <h1 className="text-2xl sm:text-3xl md:text-4xl font-black tracking-tight uppercase">
+            <h1 className="text-xl sm:text-3xl md:text-4xl font-black tracking-tight uppercase">
               {['faculty', 'staff', 'professor', 'faculty mentor', 'staff mentor', 'faculty_mentor', 'staff_mentor'].includes((user?.role || '').trim().toLowerCase()) ? (
                 <>
                   MY <span className="text-slate-300 font-bold">EXPORT SUITE</span>
@@ -563,7 +642,7 @@ export const ReportsPage: React.FC = () => {
       </div>
 
       {/* Main Tab Navigation — Sticky Frosted Glass */}
-      <div className="sticky top-14 sm:top-16 z-30 flex items-center gap-2 sm:gap-3 bg-white/90 dark:bg-navy-950/90 backdrop-blur-2xl p-1.5 sm:p-2.5 rounded-2xl w-full sm:max-w-fit border border-slate-200/90 dark:border-white/[0.08] horizontal-pills-scroll mt-2 mb-6 sm:mb-8 shadow-sm">
+      <div className="sticky top-14 sm:top-16 z-30 flex items-center gap-2 sm:gap-3 bg-white/95 dark:bg-navy-950/95 backdrop-blur-2xl p-1.5 sm:p-2.5 rounded-2xl w-full sm:max-w-fit border border-slate-200/90 dark:border-white/[0.08] horizontal-pills-scroll mt-1 mb-3.5 sm:mt-2 sm:mb-8 shadow-sm">
         <button
           onClick={() => startTransition(() => setActiveTab('reports'))}
           className={`flex-1 sm:flex-initial flex items-center justify-center gap-2 px-3.5 sm:px-5 py-2.5 min-h-[44px] rounded-xl text-xs font-black transition-all cursor-pointer whitespace-nowrap touch-manipulation active-spring ${activeTab === 'reports'
@@ -596,31 +675,232 @@ export const ReportsPage: React.FC = () => {
       ) : (
         <>
 
-          {/* Universal Institutional Reports Section — Clean Solid Architecture */}
-          <div className={`p-4 sm:p-6 rounded-3xl border border-slate-200/90 dark:border-white/10 shadow-2xl shadow-indigo-950/20 space-y-5 bg-white dark:bg-[#0b101e] relative mt-2 ${rptTypeOpen || rptCollegeOpen || rptYearOpen || rptScopeOpen || rptSessionOpen ? 'z-50' : 'z-10'}`}>
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200/80 dark:border-white/[0.08] pb-4">
-              <div className="flex items-center gap-3.5 min-w-0 flex-1">
-                <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-brand-600 to-brand-700 text-white flex items-center justify-center shrink-0 shadow-lg shadow-brand-600/25 border border-white/20">
-                  <Layers className="w-5 h-5 text-white" />
+          {/* Universal Institutional Reports Section — Mobile App Deck + Desktop Studio */}
+          <div className={`p-3.5 sm:p-6 rounded-[26px] sm:rounded-3xl border border-slate-200/90 dark:border-white/10 shadow-xl sm:shadow-2xl shadow-indigo-950/10 sm:shadow-indigo-950/20 space-y-3.5 sm:space-y-5 bg-white dark:bg-[#0b101e] relative mt-1 sm:mt-2 ${rptTypeOpen || rptCollegeOpen || rptYearOpen || rptScopeOpen || rptSessionOpen ? 'z-50' : 'z-10'}`}>
+            <div className="flex items-center justify-between gap-2.5 border-b border-slate-200/80 dark:border-white/[0.08] pb-3 sm:pb-4">
+              <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0 flex-1">
+                <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl bg-gradient-to-br from-brand-600 to-brand-700 text-white flex items-center justify-center shrink-0 shadow-md shadow-brand-600/25 border border-white/20">
+                  <Layers className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <h2 className="text-sm sm:text-base font-black text-slate-900 dark:text-white tracking-tight">
-                      Universal Reports & Intelligence
+                    <h2 className="text-[13px] sm:text-base font-black text-slate-900 dark:text-white tracking-tight truncate">
+                      Universal Reports
                     </h2>
-                    <span className="inline-flex px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 text-[10px] font-mono font-bold border border-emerald-400/30 whitespace-nowrap">
-                      LIVE ENGINE
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[9px] sm:text-[10px] font-mono font-bold border border-emerald-400/30 whitespace-nowrap">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                      <span className="sm:hidden">LIVE</span>
+                      <span className="hidden sm:inline">LIVE ENGINE</span>
                     </span>
                   </div>
-                  <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 font-medium">
-                    Standardized export datasets for <span className="font-bold text-slate-700 dark:text-slate-200">Preview</span>, <span className="font-bold text-brand-600 dark:text-brand-400">Excel</span>, <span className="font-bold text-rose-600 dark:text-rose-400">PDF</span>, & <span className="font-bold text-indigo-600 dark:text-indigo-400">Word</span>.
+                  <p className="text-[10.5px] sm:text-xs text-slate-500 dark:text-slate-400 font-medium truncate sm:whitespace-normal">
+                    <span className="sm:hidden">Tap filters below to preview or export</span>
+                    <span className="hidden sm:inline">Standardized export datasets for <span className="font-bold text-slate-700 dark:text-slate-200">Preview</span>, <span className="font-bold text-brand-600 dark:text-brand-400">Excel</span>, <span className="font-bold text-rose-600 dark:text-rose-400">PDF</span>, & <span className="font-bold text-indigo-600 dark:text-indigo-400">Word</span>.</span>
                   </p>
                 </div>
               </div>
+              {hasNonDefaultFilters && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (isGlobalAccess) setSelectedCollege('ALL');
+                    setSelectedYear('ALL');
+                    setSelectedSessionId(availableSundays.find(s => s.is_latest)?.session_id || 'latest');
+                  }}
+                  className="sm:hidden shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-white/10 text-[10px] font-black active:scale-95 transition-all"
+                >
+                  <RefreshCw className="w-3 h-3" />
+                  <span>Reset</span>
+                </button>
+              )}
             </div>
 
-            {/* Unified Report Builder Form Controls — Mobile Friendly Responsive Grid */}
-            <div className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5 sm:gap-4.5 p-3.5 sm:p-5 bg-slate-50 dark:bg-[#070b14] border border-slate-200 dark:border-white/[0.08] rounded-2xl shadow-inner items-start relative ${rptTypeOpen || rptYearOpen || rptSessionOpen ? 'z-[100]' : 'z-20'}`}>
+            {/* MOBILE APP STUDIO LAYOUT (< 640px): Tactile Native App Cards & 1-Tap Segmented Controls */}
+            <div className="sm:hidden space-y-3">
+              {/* 1. Featured Report Format Card */}
+              <button
+                type="button"
+                onClick={() => { setRptTypeOpen(true); setRptCollegeOpen(false); setRptYearOpen(false); setRptScopeOpen(false); setRptSessionOpen(false); }}
+                className="w-full flex items-center gap-3 p-3 rounded-2xl bg-gradient-to-br from-indigo-50/90 via-white to-slate-50/90 dark:from-indigo-950/35 dark:via-[#10182b] dark:to-[#0c1322] border border-indigo-200/80 dark:border-indigo-500/25 shadow-xs text-left active:scale-[0.985] transition-all touch-manipulation cursor-pointer"
+              >
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-600 to-indigo-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-brand-600/20">
+                  <LayoutTemplate className="w-4.5 h-4.5" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5 mb-0.5">
+                    <span className="text-[9px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500">
+                      Report Format
+                    </span>
+                    <span className={`text-[9px] font-black uppercase tracking-wider px-1.5 py-0.2 rounded-md border ${currentReportCategoryTag.cls}`}>
+                      {currentReportCategoryTag.label}
+                    </span>
+                  </div>
+                  <div className="text-[13px] font-black text-slate-900 dark:text-white leading-snug truncate">
+                    {currentReportLabel}
+                  </div>
+                </div>
+                <div className="shrink-0 flex items-center gap-1 px-2.5 py-1 rounded-xl bg-white dark:bg-white/[0.08] border border-slate-200/90 dark:border-white/10 text-[10px] font-black text-brand-600 dark:text-brand-300 shadow-2xs">
+                  <span>Change</span>
+                  <ChevronDown className="w-3 h-3" />
+                </div>
+              </button>
+
+              {/* 2. Campus 1-Tap Segmented Bar (Global Access roles only) */}
+              {isGlobalAccess && (
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between px-1">
+                    <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1">
+                      <Building2 className="w-3 h-3 text-brand-500" />
+                      College Campus
+                    </span>
+                    <span className="text-[10px] font-bold text-brand-600 dark:text-brand-400">
+                      {selectedCollege === 'ALL' ? 'NEC + NCT' : selectedCollege}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-slate-100/90 dark:bg-white/[0.04] border border-slate-200/70 dark:border-white/[0.07]">
+                    {([
+                      { value: 'ALL' as const, label: 'All Campus' },
+                      { value: 'NEC' as const, label: 'NEC' },
+                      { value: 'NCT' as const, label: 'NCT' },
+                    ]).map((opt) => {
+                      const active = selectedCollege === opt.value;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          onClick={() => setSelectedCollege(opt.value)}
+                          className={`min-h-[36px] rounded-xl text-[11px] font-black transition-all active:scale-95 touch-manipulation cursor-pointer ${active
+                            ? 'bg-white dark:bg-brand-600 text-slate-900 dark:text-white shadow-sm border border-slate-200/80 dark:border-brand-500/50'
+                            : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                            }`}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* 3. Academic Year / Batch 1-Tap Quick Pills */}
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between px-1">
+                  <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1">
+                    <GraduationCap className="w-3 h-3 text-indigo-500" />
+                    Year / Batch
+                  </span>
+                  <span className="text-[10px] font-black text-indigo-600 dark:text-indigo-400">
+                    {selectedYear === 'ALL' ? 'All Academic Years' : selectedYear === '1' ? '1st Year' : selectedYear === '2' ? '2nd Year' : selectedYear === '3' ? '3rd Year' : '4th Year'}
+                  </span>
+                </div>
+                <div className="grid grid-cols-5 gap-1 p-1 rounded-2xl bg-slate-100/90 dark:bg-white/[0.04] border border-slate-200/70 dark:border-white/[0.07]">
+                  {[
+                    { value: 'ALL', label: 'All' },
+                    { value: '1', label: 'I Yr' },
+                    { value: '2', label: 'II Yr' },
+                    { value: '3', label: 'III Yr' },
+                    { value: '4', label: 'IV Yr' },
+                  ].map((yr) => {
+                    const active = selectedYear === yr.value;
+                    return (
+                      <button
+                        key={yr.value}
+                        type="button"
+                        onClick={() => setSelectedYear(yr.value)}
+                        className={`min-h-[36px] rounded-xl text-[11px] font-black transition-all active:scale-95 touch-manipulation cursor-pointer ${active
+                          ? 'bg-gradient-to-br from-indigo-600 to-brand-600 text-white shadow-sm shadow-indigo-600/25'
+                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                          }`}
+                      >
+                        {yr.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* 4. Grouped Settings Card: Department + Report Date */}
+              <div className="rounded-2xl bg-slate-50/90 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/[0.08] divide-y divide-slate-200/75 dark:divide-white/[0.06] overflow-hidden">
+                {/* Row A: Department */}
+                <div className="p-2.5 sm:p-3">
+                  {(!isStaffUser || departments.length > 1) ? (
+                    <div className="space-y-1">
+                      <span className="block px-0.5 text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                        Department
+                      </span>
+                      <PremiumDepartmentSelect
+                        selectedDept={effectiveDept}
+                        onChange={setSelectedDept}
+                        label=""
+                        className="!w-full !rounded-xl"
+                        showAllDepartments={!isHodUser && !isStaffUser}
+                        useIdAsValue={false}
+                      />
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-2.5 py-0.5">
+                      <div className="w-8 h-8 rounded-xl bg-purple-500/12 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0 border border-purple-500/20">
+                        <Building2 className="w-4 h-4" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-[9px] font-black uppercase tracking-wider text-slate-400 dark:text-slate-500">Department</span>
+                          <span className="text-[9px] font-black uppercase px-1.5 py-0.2 rounded bg-purple-100 dark:bg-purple-900/50 text-purple-700 dark:text-purple-300 border border-purple-200/80 dark:border-purple-700/60">
+                            {effectiveDept === 'ALL' ? 'DEPT' : effectiveDept}
+                          </span>
+                        </div>
+                        <div className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate mt-0.5" title={formatDepartmentName(effectiveDept)}>
+                          {effectiveDept === 'ALL' ? 'Assigned Department' : formatDepartmentName(effectiveDept)}
+                        </div>
+                      </div>
+                      <span className="text-[9px] font-black uppercase px-2 py-1 rounded-lg bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 shrink-0">
+                        Assigned
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                {/* Row B: Report Date / Snapshot */}
+                <button
+                  type="button"
+                  onClick={() => { setRptSessionOpen(true); setRptCollegeOpen(false); setRptYearOpen(false); setRptTypeOpen(false); setRptScopeOpen(false); }}
+                  className="w-full flex items-center gap-2.5 p-2.5 text-left hover:bg-slate-100/70 dark:hover:bg-white/[0.04] active:bg-slate-100 dark:active:bg-white/[0.06] transition-colors cursor-pointer touch-manipulation"
+                >
+                  <div className="w-8 h-8 rounded-xl bg-sky-500/12 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0 border border-sky-500/20">
+                    <Clock className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[9px] font-black uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                        Report Date
+                      </span>
+                      <span className={`text-[9px] font-black uppercase px-1.5 py-0.2 rounded border ${isCurrentSessionBiweekly
+                        ? 'bg-purple-100 text-purple-700 border-purple-300 dark:bg-purple-950/60 dark:text-purple-300 dark:border-purple-800'
+                        : (currentSessionObj?.is_latest
+                          ? 'bg-brand-100 text-brand-700 border-brand-300 dark:bg-brand-950/60 dark:text-brand-300 dark:border-brand-800'
+                          : 'bg-slate-200 text-slate-700 border-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700')
+                        }`}>
+                        {isCurrentSessionBiweekly ? 'BIWEEKLY' : (currentSessionObj?.is_latest ? 'LATEST' : 'PAST')}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1.5 mt-0.5 min-w-0">
+                      <span className="text-xs font-black text-slate-900 dark:text-white shrink-0">
+                        {currentSessionDateStr}
+                      </span>
+                      {currentSessionSubtitle && (
+                        <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium truncate">
+                          • {currentSessionSubtitle}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
+                </button>
+              </div>
+            </div>
+
+            {/* DESKTOP / TABLET STUDIO GRID (>= 640px) */}
+            <div className={`hidden sm:grid sm:grid-cols-2 ${isGlobalAccess ? 'lg:grid-cols-5' : 'lg:grid-cols-4'} gap-4.5 p-5 bg-slate-50 dark:bg-[#070b14] border border-slate-200 dark:border-white/[0.08] rounded-2xl shadow-inner items-start relative ${rptTypeOpen || rptYearOpen || rptSessionOpen ? 'z-[100]' : 'z-20'}`}>
 
               {/* 1. Report Type — Premium Dropdown with Custom Colored Badges */}
               <div className={`flex flex-col space-y-1.5 min-w-0 w-full relative transition-all ${rptTypeOpen ? 'z-[100]' : 'z-[10]'}`}>
@@ -1149,15 +1429,15 @@ export const ReportsPage: React.FC = () => {
                 );
               })()}
 
-              {/* 2. Department — Premium Dropdown for Admin/HOD, locked for Staff */}
-              {!isStaffUser ? (
+              {/* 2. Department — Premium Dropdown for Admin/HOD, locked for single-dept Staff */}
+              {(!isStaffUser || departments.length > 1) ? (
                 <div className="flex flex-col min-w-0 w-full z-[10]">
                   <PremiumDepartmentSelect
-                    selectedDept={selectedDept}
+                    selectedDept={effectiveDept}
                     onChange={setSelectedDept}
                     label="Department"
                     className="!w-full"
-                    showAllDepartments={!isHodUser}
+                    showAllDepartments={!isHodUser && !isStaffUser}
                     useIdAsValue={false}
                   />
                 </div>
@@ -1165,9 +1445,11 @@ export const ReportsPage: React.FC = () => {
                 <div className="flex flex-col space-y-1.5 min-w-0 w-full z-[10]">
                   <span className="block text-xs font-black uppercase text-slate-600 dark:text-slate-400 tracking-wider truncate">Department</span>
                   <div className="flex items-center gap-2.5 px-3.5 py-2.5 h-12 min-h-[48px] rounded-2xl bg-white dark:bg-navy-950 border-2 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-bold text-sm shadow-sm">
-                    <Building2 className="w-4 h-4 text-brand-500" />
-                    <span className="truncate">{selectedDept}</span>
-                    <span className="ml-auto text-[10px] font-black uppercase px-2 py-0.5 rounded-md bg-brand-500/10 text-brand-600 dark:text-brand-400">Assigned</span>
+                    <Building2 className="w-4 h-4 text-brand-500 shrink-0" />
+                    <span className="truncate" title={formatDepartmentName(effectiveDept)}>
+                      {effectiveDept === 'ALL' ? 'Assigned Department' : effectiveDept}
+                    </span>
+                    <span className="ml-auto text-[10px] font-black uppercase px-2 py-0.5 rounded-md bg-brand-500/10 text-brand-600 dark:text-brand-400 shrink-0">Assigned</span>
                   </div>
                 </div>
               )}
@@ -1501,11 +1783,92 @@ export const ReportsPage: React.FC = () => {
 
             </div>
 
-            {/* Action Bar Footer */}
-            <div className={`flex flex-col sm:flex-row items-center justify-between gap-3 pt-5 border-t border-slate-200/80 dark:border-white/10 relative ${moreFormatsOpen ? "z-[60]" : "z-10"}`}>
+            {/* Mobile Action Dock (< 640px): Active Scope + Hero Preview + 1-Tap Excel / PDF / Word */}
+            <div className="sm:hidden space-y-2.5 pt-2 border-t border-slate-200/75 dark:border-white/[0.08]">
+              <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-slate-100/90 dark:bg-white/[0.04] border border-slate-200/70 dark:border-white/[0.06] text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                <span className="truncate">
+                  {isGlobalAccess && selectedCollege !== 'ALL' && (
+                    <><span className="font-black text-brand-600 dark:text-brand-400">{selectedCollege}</span> • </>
+                  )}
+                  <span className="font-black text-slate-900 dark:text-white">
+                    {effectiveDept === 'ALL' ? 'All Depts' : effectiveDept}
+                  </span>
+                  {' • '}
+                  <span className="font-black text-indigo-600 dark:text-indigo-400">
+                    {selectedYear === 'ALL' ? 'All Batches' : `${selectedYear === '1' ? 'I' : selectedYear === '2' ? 'II' : selectedYear === '3' ? 'III' : 'IV'} Yr`}
+                  </span>
+                </span>
+                <span className="shrink-0 text-[10px] font-mono font-bold text-slate-500 dark:text-slate-400">
+                  {currentSessionDateStr}
+                </span>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => handleGenerateUniversalReport()}
+                onTouchStart={() => {
+                  if (navigator.onLine) {
+                    api.post('/reports/generate', {
+                      report_type: selectedReportType,
+                      college: selectedCollege,
+                      department: effectiveDept,
+                      year: selectedYear,
+                      output_scope: selectedOutputScope,
+                      filters: { session_id: selectedSessionId, college: selectedCollege }
+                    }).catch(() => { });
+                  }
+                }}
+                disabled={isGeneratingUniversal}
+                className="w-full h-12 flex items-center justify-center gap-2 px-5 bg-gradient-to-r from-brand-600 via-indigo-600 to-brand-700 hover:from-brand-500 hover:to-brand-600 disabled:opacity-50 text-white font-black text-xs tracking-wide rounded-2xl shadow-lg shadow-brand-600/25 border border-white/15 transition-all active:scale-[0.98] cursor-pointer touch-manipulation"
+              >
+                <CheckCircle2 className={`w-4 h-4 text-brand-100 shrink-0 ${isGeneratingUniversal ? 'animate-spin' : ''}`} />
+                <span>{isGeneratingUniversal ? 'Opening Preview...' : 'Generate & Preview Report'}</span>
+              </button>
+
+              <div className="grid grid-cols-3 gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const q = getActiveFilterQueryParams();
+                    downloadReportFile(`/reports/export-excel${q}`, buildReportFilename('xlsx'));
+                  }}
+                  className="flex flex-col items-center justify-center gap-0.5 py-2.5 px-2 rounded-2xl bg-emerald-50/90 dark:bg-emerald-950/35 border border-emerald-200/90 dark:border-emerald-800/60 text-emerald-700 dark:text-emerald-300 font-black active:scale-95 transition-all touch-manipulation cursor-pointer"
+                >
+                  <FileSpreadsheet className="w-4 h-4 shrink-0" />
+                  <span className="text-[11px] leading-tight">Excel</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    const q = getActiveFilterQueryParams();
+                    downloadReportFile(`/reports/export-pdf${q}`, buildReportFilename('pdf'));
+                  }}
+                  className="flex flex-col items-center justify-center gap-0.5 py-2.5 px-2 rounded-2xl bg-rose-50/90 dark:bg-rose-950/35 border border-rose-200/90 dark:border-rose-800/60 text-rose-700 dark:text-rose-300 font-black active:scale-95 transition-all touch-manipulation cursor-pointer"
+                >
+                  <FileText className="w-4 h-4 shrink-0" />
+                  <span className="text-[11px] leading-tight">PDF</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    const q = getActiveFilterQueryParams();
+                    downloadReportFile(`/reports/export-word${q}`, buildReportFilename('docx'));
+                  }}
+                  className="flex flex-col items-center justify-center gap-0.5 py-2.5 px-2 rounded-2xl bg-blue-50/90 dark:bg-blue-950/35 border border-blue-200/90 dark:border-blue-800/60 text-blue-700 dark:text-blue-300 font-black active:scale-95 transition-all touch-manipulation cursor-pointer"
+                >
+                  <FileText className="w-4 h-4 shrink-0" />
+                  <span className="text-[11px] leading-tight">Word</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Desktop Action Bar Footer (>= 640px) */}
+            <div className={`hidden sm:flex flex-col sm:flex-row items-center justify-between gap-3 pt-5 border-t border-slate-200/80 dark:border-white/10 relative ${moreFormatsOpen ? "z-[60]" : "z-10"}`}>
               <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-white/5 border border-slate-200/80 dark:border-white/10 text-xs text-slate-600 dark:text-slate-300 font-semibold truncate w-full sm:w-auto">
                 <span className="text-[11px] sm:text-xs truncate">
-                  Active Filter: {isGlobalAccess && selectedCollege !== 'ALL' && <><span className="font-black text-brand-600 dark:text-brand-400">Campus: {selectedCollege}</span> • </>}<span className="font-black text-slate-900 dark:text-white">{selectedDept === 'ALL' ? 'All Departments' : selectedDept}</span> • <span className="font-black text-indigo-600 dark:text-indigo-400">{selectedYear === 'ALL' ? 'All Batches' : `${selectedYear === '2' ? 'II' : selectedYear === '3' ? 'III' : 'IV'} Year`}</span>
+                  Active Filter: {isGlobalAccess && selectedCollege !== 'ALL' && <><span className="font-black text-brand-600 dark:text-brand-400">Campus: {selectedCollege}</span> • </>}<span className="font-black text-slate-900 dark:text-white">{effectiveDept === 'ALL' ? 'All Departments' : effectiveDept}</span> • <span className="font-black text-indigo-600 dark:text-indigo-400">{selectedYear === 'ALL' ? 'All Batches' : `${selectedYear === '2' ? 'II' : selectedYear === '3' ? 'III' : 'IV'} Year`}</span>
                 </span>
               </div>
 
@@ -1515,9 +1878,7 @@ export const ReportsPage: React.FC = () => {
                   type="button"
                   onClick={() => {
                     const q = getActiveFilterQueryParams();
-                    const effDept = (isHodUser && (selectedDept === 'ALL' || !selectedDept)) ? hodDeptDefault : selectedDept;
-                    const fname = `NEC_${selectedReportType}_${effDept}_Yr${selectedYear}.xlsx`;
-                    downloadReportFile(`/reports/export-excel${q}`, fname);
+                    downloadReportFile(`/reports/export-excel${q}`, buildReportFilename('xlsx'));
                   }}
                   className="flex-1 sm:flex-initial min-h-[44px] flex items-center justify-center space-x-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-black text-xs rounded-2xl shadow-md transition-all active:scale-95 cursor-pointer touch-manipulation"
                   title="Download Excel (.xlsx) with current active filters"
@@ -1575,9 +1936,7 @@ export const ReportsPage: React.FC = () => {
                             onClick={() => {
                               setMoreFormatsOpen(false);
                               const q = getActiveFilterQueryParams();
-                              const effDept = (isHodUser && (selectedDept === 'ALL' || !selectedDept)) ? hodDeptDefault : selectedDept;
-                              const fname = `NEC_${selectedReportType}_${effDept}_Yr${selectedYear}.pdf`;
-                              downloadReportFile(`/reports/export-pdf${q}`, fname);
+                              downloadReportFile(`/reports/export-pdf${q}`, buildReportFilename('pdf'));
                             }}
                             className="w-full flex items-center gap-3.5 p-3 rounded-2xl bg-white dark:bg-white/[0.04] border border-rose-200/80 dark:border-white/10 hover:border-rose-500/50 text-left transition-all active:scale-[0.98] cursor-pointer shadow-2xs"
                           >
@@ -1601,9 +1960,7 @@ export const ReportsPage: React.FC = () => {
                             onClick={() => {
                               setMoreFormatsOpen(false);
                               const q = getActiveFilterQueryParams();
-                              const effDept = (isHodUser && (selectedDept === 'ALL' || !selectedDept)) ? hodDeptDefault : selectedDept;
-                              const fname = `NEC_${selectedReportType}_${effDept}_Yr${selectedYear}.docx`;
-                              downloadReportFile(`/reports/export-word${q}`, fname);
+                              downloadReportFile(`/reports/export-word${q}`, buildReportFilename('docx'));
                             }}
                             className="w-full flex items-center gap-3.5 p-3 rounded-2xl bg-white dark:bg-white/[0.04] border border-blue-200/80 dark:border-white/10 hover:border-blue-500/50 text-left transition-all active:scale-[0.98] cursor-pointer shadow-2xs"
                           >
@@ -1644,9 +2001,7 @@ export const ReportsPage: React.FC = () => {
                           onClick={() => {
                             setMoreFormatsOpen(false);
                             const q = getActiveFilterQueryParams();
-                            const effDept = (isHodUser && (selectedDept === 'ALL' || !selectedDept)) ? hodDeptDefault : selectedDept;
-                            const fname = `NEC_${selectedReportType}_${effDept}_Yr${selectedYear}.pdf`;
-                            downloadReportFile(`/reports/export-pdf${q}`, fname);
+                            downloadReportFile(`/reports/export-pdf${q}`, buildReportFilename('pdf'));
                           }}
                           className="w-full flex items-center gap-3 p-2.5 rounded-xl hover:bg-rose-50 dark:hover:bg-rose-950/40 text-left transition-all cursor-pointer group active:scale-[0.98]"
                         >
@@ -1670,9 +2025,7 @@ export const ReportsPage: React.FC = () => {
                           onClick={() => {
                             setMoreFormatsOpen(false);
                             const q = getActiveFilterQueryParams();
-                            const effDept = (isHodUser && (selectedDept === 'ALL' || !selectedDept)) ? hodDeptDefault : selectedDept;
-                            const fname = `NEC_${selectedReportType}_${effDept}_Yr${selectedYear}.docx`;
-                            downloadReportFile(`/reports/export-word${q}`, fname);
+                            downloadReportFile(`/reports/export-word${q}`, buildReportFilename('docx'));
                           }}
                           className="w-full flex items-center gap-3 p-2.5 rounded-xl hover:bg-blue-50 dark:hover:bg-blue-950/40 text-left transition-all cursor-pointer group active:scale-[0.98]"
                         >
@@ -1700,11 +2053,10 @@ export const ReportsPage: React.FC = () => {
                   onClick={() => handleGenerateUniversalReport()}
                   onTouchStart={() => {
                     if (navigator.onLine) {
-                      const effDept = (isHodUser && (selectedDept === 'ALL' || !selectedDept)) ? hodDeptDefault : selectedDept;
                       api.post('/reports/generate', {
                         report_type: selectedReportType,
                         college: selectedCollege,
-                        department: effDept,
+                        department: effectiveDept,
                         year: selectedYear,
                         output_scope: selectedOutputScope,
                         filters: { session_id: selectedSessionId, college: selectedCollege }

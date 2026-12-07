@@ -36,7 +36,8 @@ import { downloadManager } from '../services/download/downloadManager';
 
 import { isNativeMobile, saveFileToMobileStorage, DocumentOpener } from '../services/download/downloadUtils';
 
-import { deriveYearLevelFromRegNo } from '../utils/filterUtils';
+import { deriveYearLevelFromRegNo, normalizeDepartment } from '../utils/filterUtils';
+import { isGlobalAccessRole, isStaffRole } from '../services/auth/authTypes';
 
 import {
 
@@ -968,25 +969,36 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
 
 
 
-  const userRole = (userSnapshot?.role || (currentUser as any)?.role || '').trim().toLowerCase();
+  const effectiveAuthUser = useMemo(() => (currentUser || userSnapshot || null) as any, [currentUser, userSnapshot]);
+
+  const userRole = (effectiveAuthUser?.role || '').trim().toLowerCase();
+
+  const isGlobalAccess = isGlobalAccessRole(effectiveAuthUser);
 
   const isHodUser = ['hod', 'department hod', 'department_hod', 'placement coordinator'].includes(userRole);
 
-  const isStaffUser = [
-
-    'staff', 'faculty', 'professor', 'faculty mentor', 'staff mentor',
-
-    'faculty coordinator', 'staff coordinator', 'faculty_coordinator', 'staff_coordinator',
-
-    'mentor', 'tutor', 'class advisor', 'coordinator'
-
-  ].some(r => userRole.includes(r)) || Boolean(userSnapshot?.assigned_students_count);
+  const isStaffUser = isStaffRole(effectiveAuthUser) || Boolean(userSnapshot?.assigned_students_count);
 
   const authorizedDeptCodes: string[] = useMemo(() => {
 
-    return (userSnapshot?.authorized_department_codes || []).map((c: string) => c.trim().toUpperCase());
+    const authCodes = Array.isArray(effectiveAuthUser?.authorized_department_codes)
+      ? effectiveAuthUser.authorized_department_codes
+      : (Array.isArray(userSnapshot?.authorized_department_codes) ? userSnapshot.authorized_department_codes : []);
+    const normalizedList = authCodes.map((c: string) => String(c).trim().toUpperCase()).filter(Boolean);
+    if (normalizedList.length === 0 && !isGlobalAccess) {
+      const single = String(effectiveAuthUser?.department_code || effectiveAuthUser?.department || '').trim().toUpperCase();
+      if (single && single !== 'ALL') normalizedList.push(single);
+    }
+    return normalizedList;
 
-  }, [userSnapshot]);
+  }, [effectiveAuthUser, userSnapshot, isGlobalAccess]);
+
+  const isDeptCodeAuthorized = (rawDept: any): boolean => {
+    if (!authorizedDeptCodes.length) return true;
+    const normRow = normalizeDepartment(rawDept);
+    if (!normRow || normRow === 'all' || normRow === 'unknown') return false;
+    return authorizedDeptCodes.some(c => normalizeDepartment(c) === normRow);
+  };
 
 
 
@@ -996,21 +1008,15 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
 
     if (!Array.isArray(raw)) return [];
 
-    if (isHodUser && authorizedDeptCodes.length > 0) {
+    if ((isHodUser || isStaffUser) && !isGlobalAccess && authorizedDeptCodes.length > 0) {
 
-      raw = raw.filter((r: any) => {
-
-        const d = (r.department || r.dept || r.department_code || '').trim().toUpperCase();
-
-        return authorizedDeptCodes.some(c => d === c || d.includes(c) || c.includes(d));
-
-      });
+      raw = raw.filter((r: any) => isDeptCodeAuthorized(r.department || r.dept || r.department_code || r.department_id));
 
     }
 
     return raw;
 
-  }, [report, isHodUser, authorizedDeptCodes]);
+  }, [report, isHodUser, isStaffUser, isGlobalAccess, authorizedDeptCodes]);
 
 
 
@@ -1020,15 +1026,9 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
 
     if (!Array.isArray(rawList)) return [];
 
-    if (isHodUser && authorizedDeptCodes.length > 0) {
+    if ((isHodUser || isStaffUser) && !isGlobalAccess && authorizedDeptCodes.length > 0) {
 
-      return rawList.filter((dr: any) => {
-
-        const d = (dr.department || '').trim().toUpperCase();
-
-        return authorizedDeptCodes.some(c => d === c || d.includes(c) || c.includes(d));
-
-      });
+      return rawList.filter((dr: any) => isDeptCodeAuthorized(dr.department || dr.dept || dr.department_code));
 
     }
 
@@ -1062,15 +1062,9 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
 
     if (!Array.isArray(rawLb)) return [];
 
-    if (isHodUser && authorizedDeptCodes.length > 0) {
+    if ((isHodUser || isStaffUser) && !isGlobalAccess && authorizedDeptCodes.length > 0) {
 
-      return rawLb.filter((lb: any) => {
-
-        const d = (lb.dept || lb.department || '').trim().toUpperCase();
-
-        return authorizedDeptCodes.some(c => d === c || d.includes(c) || c.includes(d));
-
-      });
+      return rawLb.filter((lb: any) => isDeptCodeAuthorized(lb.dept || lb.department || lb.department_code));
 
     }
 
@@ -1628,13 +1622,30 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
 
   // Unified download metadata resolver for Excel, PDF, and Word documents
 
+  const resolvedScopedDeptCode = useMemo(() => {
+    const rDept = String(report?.department || report?.deptFilter || report?.config?.department || report?.filters?.department || '').trim();
+    if (rDept && !['ALL', 'ALL DEPARTMENTS', 'ALL DEPT', 'ALL DEPTS', 'NONE', 'MY_DEPARTMENTS'].includes(rDept.toUpperCase())) {
+      return rDept;
+    }
+    if ((isStaffUser || isHodUser) && !isGlobalAccess) {
+      if (authorizedDeptCodes.length === 1) return authorizedDeptCodes[0];
+      const uDept = String(effectiveAuthUser?.department_code || effectiveAuthUser?.department || '').trim();
+      if (uDept && uDept.toUpperCase() !== 'ALL') return uDept;
+      if (allRows.length > 0) {
+        const distinctDepts = Array.from(new Set<string>(allRows.map((row: any) => String(row.dept || row.department || row.department_code || '').trim()).filter(Boolean)));
+        if (distinctDepts.length === 1) return distinctDepts[0];
+      }
+    }
+    return 'ALL';
+  }, [report?.department, report?.deptFilter, report?.config?.department, report?.filters?.department, isStaffUser, isHodUser, isGlobalAccess, authorizedDeptCodes, effectiveAuthUser, allRows]);
+
   const getReportDownloadMeta = (format: string = 'excel') => {
 
     const queryParams = new URLSearchParams();
 
     if (activeFilter) queryParams.append('attendance', activeFilter);
 
-    if (report?.department && report.department !== 'ALL') queryParams.append('department', report.department);
+    if (resolvedScopedDeptCode && resolvedScopedDeptCode !== 'ALL') queryParams.append('department', resolvedScopedDeptCode);
 
     if (report?.year && report.year !== 'ALL') queryParams.append('year', report.year);
 
@@ -1650,104 +1661,72 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
 
 
 
-    // Extract exact descriptive report title
+    // Build clean, consistent filename: NEC_<FormatName>_<Dept>_<Year>_<Date>.<ext>
+    const rTypeKey = String(report?.reportType || report?.report_type || '').toUpperCase().trim();
+    const typeMap: Record<string, string> = {
+      'CONTEST_PERFORMANCE_RANKING': 'Contest_Performance_Ranking',
+      'CONTEST_ATTENDANCE_PARTICIPATION': 'Contest_Attendance_Participation',
+      'WEEKLY_COORDINATOR': 'Coordinator_Weekly_Performance',
+      'WEEKLY_PERFORMANCE': 'Coordinator_Weekly_Performance',
+      'WEEKLY_STUDENT_PERFORMANCE': 'Coordinator_Weekly_Performance',
+      'WEEK_ON_WEEK_INTELLIGENCE': 'Week_on_Week_Intel',
+      'WOW_INTEL': 'Week_on_Week_Intel',
+      'HISTORICAL_CONTEST_INTELLIGENCE': 'Historical_Contest_Intel',
+      'HISTORICAL_CONTEST_INTEL': 'Historical_Contest_Intel',
+      'HISTORICAL_PERFORMANCE': 'Historical_Contest_Intel',
+      'FIVE_WEEK_PERFORMANCE_TREND': 'Five_Week_Trend',
+      'FIVE_WEEK_TREND': 'Five_Week_Trend',
+      'SUNDAY_LIVE_CONTEST': 'Sunday_Live_Contest',
+      'SUNDAY_LIVE': 'Sunday_Live_Contest',
+      'FRIDAY_OFFICIAL_CONTEST': 'Friday_Official_Contest',
+      'FRIDAY_OFFICIAL': 'Friday_Official_Contest',
+      'SATURDAY_BIWEEKLY_CONTEST': 'Saturday_Biweekly_Contest',
+      'WEEKLY_CONTEST_INTELLIGENCE': 'Weekly_Contest_Intel',
+      'PROBLEM_DIFFICULTY_INTELLIGENCE': 'Problem_Difficulty_Intel',
+      'LEADERBOARD': 'Official_Leaderboard',
+      'MASTER_10_SHEET': 'Master_10_Sheet',
+      'STUDENT_PERFORMANCE': 'Student_Performance_Detail',
+      'ASSIGNED_STUDENTS': 'Mentoring_Assigned_Students',
+      'STAFF_MENTORING': 'Mentoring_Assigned_Students',
+      'OFFICIAL_SUMMARY': 'Official_College_Summary',
+      'HOD_DEPARTMENT_INTELLIGENCE': 'HOD_Dept_Intelligence',
+      'FACULTY_CONSOLIDATED': 'Faculty_Consolidated',
+      'FACULTY_COORDINATOR_CONSOLIDATED': 'Faculty_Coordinator_Consolidated',
+      'PRINCIPAL_EXECUTIVE': 'Principal_Executive',
+      'MANAGEMENT_EXECUTIVE_SUMMARY': 'Management_Executive',
+      '12TH_TNEA_CUTOFF_ANALYSIS': '12th_TNEA_Cutoff',
+    };
 
-    let titlePart = '';
-
-    if (report?.title) {
-
-      let t = report.title;
-
+    let titlePart = typeMap[rTypeKey] || '';
+    if (!titlePart && report?.title) {
+      let t = String(report.title)
+        .replace(/NANDHA\s+ENGINEERING\s+COLLEGE\s*(\(AUTONOMOUS\))?/gi, '')
+        .trim();
       if (t.includes(' - ')) {
-
         const parts = t.split(' - ');
-
         t = parts[parts.length - 1];
-
       }
-
       titlePart = t
-
         .replace(/\s*\([^)]*\)/g, '')
-
         .replace(/[^\w\s-]/g, '')
-
         .trim()
-
         .replace(/\s+/g, '_');
-
     }
-
-
-
     if (!titlePart || titlePart.length < 3) {
-
-      const typeMap: Record<string, string> = {
-
-        'CONTEST_PERFORMANCE_RANKING': 'Contest_Performance_and_Ranking_Report',
-
-        'CONTEST_ATTENDANCE_PARTICIPATION': 'Contest_Attendance_and_Participation_Report',
-
-        'WEEKLY_COORDINATOR': 'Coordinator_Weekly_Performance_Report',
-
-        'WEEKLY_PERFORMANCE': 'Coordinator_Weekly_Performance_Report',
-
-        'WEEKLY_STUDENT_PERFORMANCE': 'Coordinator_Weekly_Performance_Report',
-
-        'WOW_INTEL': 'Week_on_Week_Performance_Intel_Report',
-
-        'HISTORICAL_PERFORMANCE': 'Historical_Contest_Performance_Report',
-
-        'FIVE_WEEK_TREND': '5Week_Contest_Trend_Report',
-
-        'SUNDAY_LIVE': 'Sunday_Live_Contest_Attendance_Report',
-
-        'FRIDAY_OFFICIAL': 'Official_Friday_Contest_Result_Report',
-
-        'LEADERBOARD': 'Official_Institutional_Leaderboard_Report',
-
-        'MASTER_10_SHEET': 'Master_10_Sheet_Institutional_Report',
-
-        'STUDENT_PERFORMANCE': 'Student_Performance_Detail_Report',
-
-        'ASSIGNED_STUDENTS': 'Mentoring_Assigned_Students_Report',
-
-        'STAFF_MENTORING': 'Mentoring_Assigned_Students_Report',
-
-        'OFFICIAL_SUMMARY': 'Official_College_Summary_Report',
-
-        'HOD_DEPARTMENT_INTELLIGENCE': 'HOD_Department_Intelligence_Report',
-
-        'FACULTY_CONSOLIDATED': 'Faculty_Consolidated_Performance_Report',
-
-        'PRINCIPAL_EXECUTIVE': 'Principal_Executive_Intelligence_Report',
-
-      };
-
-      titlePart = typeMap[report?.reportType] || (report?.reportType || 'Student_Performance_Detail').replace(/\s+/g, '_');
-
+      titlePart = (rTypeKey || 'Student_Performance_Detail').replace(/\s+/g, '_');
     }
-
-
-
     if (isWeeklyPerformance) {
-
-      titlePart = 'Coordinator_Weekly_Performance_Report';
-
+      titlePart = 'Coordinator_Weekly_Performance';
     }
-
-
 
     let sessionTag = '';
-
-    if (report?.contestName) {
-
-      sessionTag += `_${report.contestName.replace(/\s+/g, '_')}`;
-
+    const rawCName = String(report?.contestName || report?.contest_name || '').trim();
+    const wcNumMatch = rawCName.match(/\d+/);
+    if (wcNumMatch && !titlePart.includes(wcNumMatch[0])) {
+      const cPrefix = /biweekly/i.test(rawCName) ? `BC${wcNumMatch[0]}` : `WC${wcNumMatch[0]}`;
+      sessionTag += `_${cPrefix}`;
     } else if (report?.prevContest && report?.currContest) {
-
-      sessionTag += `_${report.prevContest}_vs_${report.currContest}`;
-
+      sessionTag += `_${String(report.prevContest).replace(/\s+/g, '_')}_vs_${String(report.currContest).replace(/\s+/g, '_')}`;
     }
 
 
@@ -1805,102 +1784,60 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
     let filterTag = '';
 
     const DEPT_NAME_MAP: Record<string, string> = {
-
       '1': 'CSE-CS',
-
       '2': 'CSE-IOT',
-
       '3': 'IT',
-
       '4': 'IT',
-
       '7': 'IT',
-
       '8': 'CSE',
-
       '9': 'AGRI',
-
       '10': 'AIDS',
-
       '11': 'EEE',
-
       '12': 'ECE',
-
       'CSE(CS)': 'CSE-CS',
-
       'CSE(IOT)': 'CSE-IOT',
-
       'CSE(IoT)': 'CSE-IOT',
-
       'CSE': 'CSE',
-
       'IT': 'IT',
-
       'AIDS': 'AIDS',
-
       'ECE': 'ECE',
-
       'EEE': 'EEE',
-
       'MECH': 'MECH',
-
       'CIVIL': 'CIVIL',
-
       'AGRI': 'AGRI',
-
       'BME': 'BME',
-
     };
 
-    const deptRaw = (report?.department || report?.deptFilter || '').toString().trim();
-
+    const deptRaw = (resolvedScopedDeptCode && resolvedScopedDeptCode !== 'ALL' ? resolvedScopedDeptCode : (report?.department || report?.deptFilter || '')).toString().trim();
     if (deptRaw && deptRaw.toUpperCase() !== 'ALL') {
-
       const dUpper = deptRaw.toUpperCase();
-
       const dClean = DEPT_NAME_MAP[deptRaw] || DEPT_NAME_MAP[dUpper] || deptRaw.replace(/[\(\)\s]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
-
       filterTag += `_${dClean}`;
-
+    } else {
+      filterTag += '_All-Depts';
     }
 
-
-
     const YEAR_NAME_MAP: Record<string, string> = {
-
-      '1': 'I-Yr', 'I': 'I-Yr', '1ST': 'I-Yr',
-
-      '2': 'II-Yr', 'II': 'II-Yr', '2ND': 'II-Yr',
-
-      '3': 'III-Yr', 'III': 'III-Yr', '3RD': 'III-Yr',
-
-      '4': 'IV-Yr', 'IV': 'IV-Yr', '4TH': 'IV-Yr',
-
+      '1': 'I-Yr', 'I': 'I-Yr', '1ST': 'I-Yr', 'I YEAR': 'I-Yr',
+      '2': 'II-Yr', 'II': 'II-Yr', '2ND': 'II-Yr', 'II YEAR': 'II-Yr',
+      '3': 'III-Yr', 'III': 'III-Yr', '3RD': 'III-Yr', 'III YEAR': 'III-Yr',
+      '4': 'IV-Yr', 'IV': 'IV-Yr', '4TH': 'IV-Yr', 'IV YEAR': 'IV-Yr',
     };
 
     const yrRaw = (report?.year || report?.yearFilter || '').toString().trim();
-
     if (yrRaw && yrRaw.toUpperCase() !== 'ALL') {
-
       const yUpper = yrRaw.toUpperCase();
-
       const yClean = YEAR_NAME_MAP[yrRaw] || YEAR_NAME_MAP[yUpper] || `${yrRaw.replace(/YEAR|YR/gi, '').trim()}-Yr`;
-
       filterTag += `_${yClean}`;
-
+    } else {
+      filterTag += '_All-Yrs';
     }
-
-
 
     if (activeFilter && activeFilter !== 'ALL') {
-
       filterTag += `_Filter_${activeFilter}`;
-
     }
 
-
-
-    const filename = `NEC_${titlePart}${sessionTag}${filterTag}.${ext}`;
+    const filename = `NEC_${titlePart}${filterTag}${sessionTag}.${ext}`;
 
     const mimeType = format === 'excel'
 
@@ -2058,7 +1995,7 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
 
   const getResolvedDeptName = (r: any): string => {
 
-    const raw = String(
+    let raw = String(
 
       r?.department_name ||
 
@@ -2078,11 +2015,34 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
 
     ).trim();
 
-    if (!raw) return 'ALL';
+    const isSentinelAll = (val: string) => {
+      const u = val.trim().toUpperCase();
+      return !u || ['ALL', 'ALL DEPARTMENTS', 'ALL DEPT', 'ALL DEPTS', 'COLLEGE', 'COLLEGE-WIDE', 'COLLEGE_WIDE', 'INSTITUTIONAL', 'NONE', 'MY_DEPARTMENTS', 'ALL_MY_DEPARTMENTS', 'COMBINED'].includes(u);
+    };
 
-    const upper = raw.toUpperCase();
+    if (isSentinelAll(raw) && (isStaffUser || isHodUser) && !isGlobalAccess) {
+      const userDeptCandidate = String(
+        effectiveAuthUser?.department_name ||
+        effectiveAuthUser?.department_code ||
+        effectiveAuthUser?.department ||
+        (authorizedDeptCodes.length === 1 ? authorizedDeptCodes[0] : '') ||
+        ''
+      ).trim();
+      if (!isSentinelAll(userDeptCandidate)) {
+        raw = userDeptCandidate;
+      } else if (allRows.length > 0) {
+        const distinctDepts = Array.from(new Set<string>(
+          allRows
+            .map((row: any) => String(row?.department || row?.dept || row?.department_code || '').trim())
+            .filter(val => val && !isSentinelAll(val))
+        ));
+        if (distinctDepts.length === 1) {
+          raw = distinctDepts[0];
+        }
+      }
+    }
 
-    if (['ALL', 'ALL DEPARTMENTS', 'ALL DEPT', 'ALL DEPTS', 'COLLEGE', 'COLLEGE-WIDE', 'COLLEGE_WIDE', 'INSTITUTIONAL', 'NONE'].includes(upper)) {
+    if (isSentinelAll(raw)) {
 
       return 'ALL';
 
@@ -3874,7 +3834,9 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
 
     mode: 'message' | 'file' = 'message',
 
-    formatOverride?: WhatsAppShareFormat
+    formatOverride?: WhatsAppShareFormat,
+
+    docFormat: 'excel' | 'pdf' | 'word' = 'excel'
 
   ) => {
 
@@ -3890,20 +3852,27 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
 
     const fullShareText = generateShareText(targetFmt);
 
-    const { url, filename, mimeType } = getReportDownloadMeta('excel');
+    const { url, filename, mimeType } = getReportDownloadMeta(docFormat);
+
+    const waUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(fullShareText)}`;
 
 
 
-    // Automatically copy to clipboard
-
+    // Automatically copy summary text to clipboard (with insecure-origin fallback for LAN HTTP)
     try {
-
-      if (typeof navigator !== 'undefined' && navigator.clipboard) {
-
+      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(fullShareText);
-
+      } else if (typeof document !== 'undefined') {
+        const ta = document.createElement('textarea');
+        ta.value = fullShareText;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
       }
-
     } catch (_clipErr) { }
 
 
@@ -3934,9 +3903,7 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
 
         }
 
-        const encoded = encodeURIComponent(fullShareText);
-
-        window.open(`https://api.whatsapp.com/send?text=${encoded}`, '_blank');
+        window.open(waUrl, '_blank');
 
         setIsSharingWhatsApp(false);
 
@@ -3946,15 +3913,13 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
 
 
 
-      // MODE 2: File Attachment (.xlsx document share)
+      // MODE 2: Direct Download + Open WhatsApp Document Share
 
-      // Note: Android WhatsApp strips text captions on non-media documents, so summary is saved to clipboard!
-
-      notify.info('Preparing Excel Attachment', 'Summary text copied to clipboard! Attaching Excel workbook...', { category: 'SHARE' });
+      notify.info('Preparing Document for WhatsApp', `Downloading ${filename} and opening WhatsApp...`, { category: 'SHARE' });
 
 
 
-      // Native Mobile App (Capacitor Android APK):
+      // 1. Native Mobile App (Capacitor Android APK): Save to Downloads & open WhatsApp share with file attached
 
       if (isNativeMobile()) {
 
@@ -3968,23 +3933,63 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
 
             if (uri) {
 
-              await DocumentOpener.shareDocument({
+              try {
 
-                path: uri,
+                await DocumentOpener.shareDocument({
+                  path: uri,
+                  filename,
+                  mimeType,
+                  text: fullShareText,
+                  preferWhatsApp: true,
+                });
 
-                filename,
+                notify.success('Document & Summary Ready in WhatsApp', `${filename} attached with summary text (also copied to clipboard).`, { category: 'SHARE' });
 
-                mimeType,
+                setIsSharingWhatsApp(false);
 
-                text: fullShareText,
+                return;
 
-              });
+              } catch (docErr) {
 
-              notify.success('Excel Attached', `${filename} ready in WhatsApp. (Tip: Paste clipboard if you wish to include the summary text).`, { category: 'SHARE' });
+                console.warn('[ReportPreview] DocumentOpener.shareDocument failed, trying Capacitor Share:', docErr);
 
-              setIsSharingWhatsApp(false);
+                try {
 
-              return;
+                  const { Share } = await import('@capacitor/share');
+
+                  await Share.share({
+
+                    title: filename,
+
+                    text: fullShareText,
+
+                    url: uri,
+
+                    dialogTitle: `Send ${filename} on WhatsApp`,
+
+                  });
+
+                  notify.success('Document Saved & Ready to Send', `${filename} saved to Downloads.`, { category: 'SHARE' });
+
+                  setIsSharingWhatsApp(false);
+
+                  return;
+
+                } catch (_capShareErr) {
+
+                  await DocumentOpener.shareToWhatsApp({ text: fullShareText }).catch(() => {
+
+                    window.open(waUrl, '_blank');
+
+                  });
+
+                  setIsSharingWhatsApp(false);
+
+                  return;
+
+                }
+
+              }
 
             }
 
@@ -4000,67 +4005,88 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
 
 
 
-      // Web Share API Level 2 (Browsers with file sharing support)
-
-      if (typeof navigator !== 'undefined' && (navigator as any).canShare && typeof File !== 'undefined') {
-
-        try {
-
-          const res = await api.get(url, { responseType: 'blob' });
-
-          if (res?.data) {
-
-            const file = new File([res.data], filename, { type: mimeType });
-
-            if ((navigator as any).canShare({ files: [file] })) {
-
-              await (navigator as any).share({
-
-                title: `${cleanDept === 'ALL' ? 'Institutional' : cleanDept} LeetCode Performance`,
-
-                text: fullShareText,
-
-                files: [file],
-
-              });
-
-              setIsSharingWhatsApp(false);
-
-              return;
-
-            }
-
-          }
-
-        } catch (_webShareErr) {
-
-          /* Fall through to download + WhatsApp url */
-
+      // 2. Web Share API Level 2 (Desktop Edge/Chrome/Safari & Mobile Browsers):
+      // Directly attaches the File object to the OS Share Sheet -> WhatsApp (no manual file attachment!).
+      // Note: Chromium allows .pdf directly in Web Share; .xlsx is blocked by Chromium's Web Share allowlist on some browsers.
+      let fetchedBlob: Blob | null = null;
+      try {
+        const res = await api.get(url, { responseType: 'blob' });
+        if (res?.data) {
+          fetchedBlob = res.data instanceof Blob ? res.data : new Blob([res.data], { type: mimeType });
         }
-
+      } catch (_fetchErr) {
+        fetchedBlob = null;
       }
 
+      if (fetchedBlob && typeof navigator !== 'undefined' && (navigator as any).canShare && typeof File !== 'undefined') {
+        const file = new File([fetchedBlob], filename, { type: mimeType });
+        const shareTitle = `${cleanDept === 'ALL' ? 'Institutional' : cleanDept} LeetCode Performance`;
+        const canShareWithText = (navigator as any).canShare({ files: [file], text: fullShareText });
+        const canShareFileOnly = !canShareWithText && (navigator as any).canShare({ files: [file] });
 
+        if (canShareWithText || canShareFileOnly) {
+          try {
+            await (navigator as any).share(
+              canShareWithText
+                ? { title: shareTitle, text: fullShareText, files: [file] }
+                : { title: shareTitle, files: [file] }
+            );
+            // Also save a local copy after sharing cleanly
+            await downloadManager.downloadBlob(fetchedBlob, filename, mimeType).catch(() => { });
+            notify.success(
+              'Shared Document + Summary Text',
+              canShareWithText
+                ? `${filename} attached with summary text (also copied to clipboard).`
+                : `${filename} attached! Summary text copied to clipboard — paste it as your caption.`,
+              { category: 'SHARE' }
+            );
+            setIsSharingWhatsApp(false);
+            return;
+          } catch (shareErr: any) {
+            if (shareErr?.name === 'AbortError') {
+              setIsSharingWhatsApp(false);
+              return;
+            }
+            console.warn('[ReportPreview] Web Share API file attach fallback:', shareErr);
+          }
+        }
+      }
 
-      // Desktop browser fallback: Trigger Excel file download & open WhatsApp Web
-
+      // 3. Fallback when browser blocks direct file sharing for this extension (e.g. .xlsx on desktop Chrome/Edge):
+      // Download the file directly & open WhatsApp Web/Desktop with the summary text pre-filled.
+      const waWindow = typeof window !== 'undefined' ? window.open('about:blank', '_blank') : null;
       try {
-
-        await downloadFile('excel');
-
-        notify.success('Excel Report Downloaded', `${filename} saved. Opening WhatsApp Web with summary.`, { category: 'SHARE' });
-
+        if (fetchedBlob) {
+          await downloadManager.downloadBlob(fetchedBlob, filename, mimeType);
+        } else {
+          await downloadManager.download({ endpoint: url, filename, mimeType });
+        }
+        if (docFormat === 'excel') {
+          notify.info(
+            'Excel Downloaded + Summary Text Ready',
+            `${filename} downloaded & summary text loaded in WhatsApp (browser blocks direct .xlsx auto-attach — drop the file to send together).`,
+            { category: 'SHARE', duration: 6000 }
+          );
+        } else {
+          notify.success(
+            'Document Downloaded + Summary Text Ready',
+            `${filename} downloaded & summary text loaded in WhatsApp! Attach the file and send.`,
+            { category: 'SHARE' }
+          );
+        }
       } catch (_e) { }
 
-
-
-      window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(fullShareText)}`, '_blank');
+      if (waWindow && !waWindow.closed) {
+        waWindow.location.href = waUrl;
+      } else {
+        window.open(waUrl, '_blank');
+      }
 
     } catch (err: any) {
 
       console.error('[ReportPreview] WhatsApp share error:', err);
 
-      window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(fullShareText)}`, '_blank');
+      window.open(waUrl, '_blank');
 
     } finally {
 
@@ -4112,13 +4138,13 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
 
         {/* 1. HEADER BANNER - Crisp Executive White & Sleek Dark */}
 
-        <div className="relative overflow-hidden px-3.5 py-2.5 sm:px-5 sm:py-3.5 bg-white dark:bg-[#0c1427] text-slate-900 dark:text-white flex items-center justify-between shrink-0 border-b border-slate-200/90 dark:border-white/10 shadow-2xs print:bg-white print:text-black print:border-b-2 print:border-black">
+        <div className="relative overflow-hidden px-3.5 py-2.5 sm:px-5 sm:py-3.5 bg-white dark:bg-[#0c1427] text-slate-900 dark:text-white flex items-center justify-between shrink-0 border-b border-slate-200/90 dark:border-white/10 print:bg-white print:text-black print:border-b-2 print:border-black">
 
-          <div className="flex items-center space-x-2.5 sm:space-x-3.5 min-w-0">
+          <div className="flex items-center sm:space-x-3.5 min-w-0">
 
-            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-indigo-50 dark:bg-indigo-500/15 border border-indigo-200/80 dark:border-indigo-500/30 flex items-center justify-center shrink-0 text-indigo-600 dark:text-indigo-400 shadow-xs">
+            <div className="hidden sm:flex w-9 h-9 rounded-xl bg-slate-100 dark:bg-white/10 border border-slate-200 dark:border-white/15 items-center justify-center shrink-0 text-slate-700 dark:text-slate-200">
 
-              <FileText className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
+              <FileText className="w-4.5 h-4.5" />
 
             </div>
 
@@ -4132,21 +4158,13 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
 
                 </h2>
 
-                <span className="inline-flex items-center gap-1 text-[9px] sm:text-[10px] px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-500/30 font-extrabold tracking-wide shrink-0 shadow-2xs print:hidden">
-
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-
-                  READY
-
-                </span>
-
               </div>
 
               <div className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5 truncate print:whitespace-normal flex items-center gap-1.5 flex-wrap">
 
                 {isContestReport && (
 
-                  <span className="font-bold text-amber-900 dark:text-amber-200 print:text-black px-1.5 py-0.5 rounded-md bg-amber-50 dark:bg-amber-500/20 border border-amber-300 dark:border-amber-500/40 text-[10px] sm:text-[11px]">
+                  <span className="font-bold text-slate-700 dark:text-slate-200 print:text-black px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/10 border border-slate-200 dark:border-white/15 text-[10px] sm:text-[11px]">
 
                     {contestBadgeText}
 
@@ -4154,7 +4172,7 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
 
                 )}
 
-                <span className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400">Report ID: <span className="font-mono font-bold text-slate-700 dark:text-slate-300 print:text-slate-600">{report.reportId || report.report_id}</span></span>
+                <span className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400">Report ID: <span className="font-mono font-semibold text-slate-700 dark:text-slate-300 print:text-slate-600">{report.reportId || report.report_id}</span></span>
 
               </div>
 
@@ -4172,11 +4190,11 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
 
             aria-label="Close report preview"
 
-            className="shrink-0 ml-2 px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-700 hover:text-rose-600 border border-slate-200 hover:border-rose-200 dark:bg-white/10 dark:hover:bg-rose-500/20 dark:text-slate-200 dark:hover:text-rose-400 dark:border-white/10 transition-all font-bold text-xs flex items-center space-x-1 cursor-pointer shadow-2xs print:hidden touch-manipulation active:scale-95 group"
+            className="shrink-0 ml-2 px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 dark:bg-white/10 dark:hover:bg-white/15 dark:text-slate-200 dark:border-white/10 transition-all font-bold text-xs flex items-center space-x-1 cursor-pointer print:hidden touch-manipulation active:scale-95"
 
           >
 
-            <X className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 group-hover:text-rose-600 dark:group-hover:text-rose-400 transition-colors" />
+            <X className="w-3.5 h-3.5 text-slate-600 dark:text-slate-300" />
 
             <span className="text-xs">Close</span>
 
@@ -4187,90 +4205,43 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
 
 
         {/* 2. DATASET QUALITY & RECONCILIATION BAR */}
-
-        <div className="px-3 sm:px-5 py-2 bg-slate-50/90 dark:bg-[#080d19]/90 border-b border-slate-200/90 dark:border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs font-bold shrink-0 shadow-2xs">
-
-          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-
-            <span className="flex items-center space-x-1 text-slate-800 dark:text-slate-200 font-extrabold text-[11px] sm:text-xs">
-
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-
-              <span>Dataset Reconciliation:</span>
-
+        <div className="px-3.5 sm:px-5 py-1.5 sm:py-2 bg-slate-50/90 dark:bg-[#080d19]/90 border-b border-slate-200/90 dark:border-white/10 flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 text-xs font-semibold shrink-0">
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar max-w-full py-0.5">
+            <span className="text-slate-700 dark:text-slate-200 font-bold text-[11px] sm:text-xs shrink-0">
+              {totalRosterCount} Students
             </span>
-
-            <span className="px-2 py-0.5 rounded-lg bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-500/30 font-mono text-[10px] sm:text-[11px] font-bold">
-
-              Roster: {totalRosterCount} Students
-
-            </span>
-
             {isContestReport && (
-
-              <span className="px-2 py-0.5 rounded-lg bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30 font-mono text-[10px] sm:text-[11px] font-bold">
-
-                Participants: {actualParticipantCount} ({turnoutPercentage})
-
+              <span className="text-[11px] sm:text-xs font-semibold text-slate-600 dark:text-slate-300 shrink-0">
+                • Attended: <span className="font-bold text-slate-900 dark:text-white">{actualParticipantCount}</span> ({turnoutPercentage})
               </span>
-
             )}
-
             {isContestReport && actualNotAttendedCount > 0 && (
-
-              <span className="px-2 py-0.5 rounded-lg bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-500/30 font-mono text-[10px] sm:text-[11px] font-bold">
-
-                Absent: {actualNotAttendedCount} ({absentPercentage})
-
+              <span className="text-[11px] sm:text-xs font-semibold text-slate-600 dark:text-slate-300 shrink-0">
+                • Absent: <span className="font-bold text-slate-900 dark:text-white">{actualNotAttendedCount}</span>
               </span>
-
             )}
-
             {activeFilter && (
-
-              <span className="flex items-center space-x-1 px-2.5 py-0.5 rounded-full bg-amber-50 dark:bg-amber-500/20 text-amber-800 dark:text-amber-200 border border-amber-300 dark:border-amber-500/40 text-[10px] sm:text-[11px] font-bold shadow-2xs">
-
-                <Filter className="w-3 h-3 text-amber-600 dark:text-amber-400" />
-
+              <span className="flex items-center space-x-1 px-2 py-0.5 rounded-full bg-slate-200/80 dark:bg-white/10 text-slate-900 dark:text-white border border-slate-300 dark:border-white/15 text-[10px] sm:text-[11px] font-bold shrink-0">
+                <Filter className="w-3 h-3" />
                 <span>Filtered: {displayedStudents.length}/{allRows.length}</span>
-
                 <button
-
                   type="button"
-
                   onClick={() => setActiveFilter(null)}
-
                   className="ml-1 p-0.5 hover:text-rose-600 dark:hover:text-rose-400 font-bold touch-manipulation active:scale-90"
-
                   aria-label="Clear active filter"
-
                 >
-
                   <X className="w-3 h-3 inline" />
-
                 </button>
-
               </span>
-
             )}
-
           </div>
-
-          <div className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-blue-50 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300 font-bold text-[10px] sm:text-[11px] border border-blue-200 dark:border-blue-500/30 shadow-2xs">
-
-            <Building2 className="w-3 h-3 text-blue-600 dark:text-blue-400 shrink-0" />
-
+          <div className="hidden sm:inline-flex items-center gap-1 text-slate-600 dark:text-slate-300 font-semibold text-[11px] shrink-0">
             <span>Nandha Engineering College (Autonomous)</span>
-
           </div>
-
         </div>
 
-
-
         {/* 3. SCROLLABLE REPORT CONTENT */}
-
-        <div className="p-3.5 sm:p-5 overflow-y-auto flex-1 min-h-0 space-y-5 bg-slate-50/50 dark:bg-[#070b14] text-slate-900 dark:text-slate-100 print:overflow-visible print:h-auto print:p-0 print:space-y-4 print:mt-4">
+        <div className="p-3 sm:p-5 overflow-y-auto flex-1 min-h-0 space-y-4 sm:space-y-5 bg-slate-50/70 dark:bg-[#070b14] text-slate-900 dark:text-slate-100 print:overflow-visible print:h-auto print:p-0 print:space-y-4 print:mt-4">
 
 
 
@@ -4288,11 +4259,10 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
 
                 <div className="space-y-4 print:break-inside-avoid">
 
-                  <div className="p-4 sm:p-6 rounded-3xl bg-white dark:bg-[#0c1427] border-2 border-slate-200/90 dark:border-white/10 shadow-xl space-y-5">
+                  <div className="p-3 sm:p-6 rounded-2xl sm:rounded-3xl bg-white dark:bg-[#0c1427] border border-slate-200/90 dark:border-white/10 shadow-md sm:shadow-xl space-y-3.5 sm:space-y-5">
 
                     {/* Header with Title, Report Type Scope & Badges */}
-
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-white/10 pb-4">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3 border-b border-slate-100 dark:border-white/10 pb-3 sm:pb-4">
 
                       <div className="min-w-0">
 
@@ -4757,41 +4727,23 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
                   </h3>
 
                   {/* Mobile Cards View (< sm) */}
-
-                  <div className="block sm:hidden print:hidden space-y-1.5">
-
+                  <div className="block sm:hidden print:hidden space-y-2">
                     {report.questionWiseResult.map((q: any, i: number) => (
-
-                      <div key={i} className="p-2.5 rounded-xl border border-slate-200/90 dark:border-navy-700/80 bg-white dark:bg-navy-900/90 shadow-2xs flex items-center justify-between">
-
+                      <div key={i} className="p-3 rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-[#0c1427] shadow-2xs flex items-center justify-between">
                         <div>
-
-                          <span className="text-xs font-bold text-slate-900">{q.question}</span>
-
-                          <div className="text-[10px] text-slate-500 font-bold mt-0.5 space-x-1.5">
-
-                            <span className="text-emerald-700 font-bold">{q.solved} Solved</span>
-
+                          <span className="text-xs font-black text-slate-900 dark:text-white">{q.question}</span>
+                          <div className="text-[10.5px] text-slate-500 dark:text-slate-400 font-bold mt-0.5 space-x-1.5">
+                            <span className="text-emerald-700 dark:text-emerald-300 font-bold">{q.solved} Solved</span>
                             <span>•</span>
-
-                            <span className="text-rose-600 font-bold">{q.not_solved} Unsolved</span>
-
+                            <span className="text-rose-600 dark:text-rose-400 font-bold">{q.not_solved} Unsolved</span>
                           </div>
-
                         </div>
-
                         <div className="text-right">
-
-                          <span className="text-[9px] uppercase font-bold text-slate-500 block">Solve Rate</span>
-
-                          <span className="text-xs font-extrabold text-brand-700 font-mono">{q.solve_rate}</span>
-
+                          <span className="text-[9px] uppercase font-bold text-slate-500 dark:text-slate-400 block">Solve Rate</span>
+                          <span className="text-xs font-black text-brand-700 dark:text-brand-300 font-mono">{q.solve_rate}</span>
                         </div>
-
                       </div>
-
                     ))}
-
                   </div>
 
 
@@ -4854,44 +4806,26 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
 
                 <div className="space-y-3 pt-2">
 
-                  <h3 className="text-xs font-black uppercase text-slate-800 tracking-wider flex items-center space-x-1.5">
-
+                  <h3 className="text-xs font-black uppercase text-slate-800 dark:text-slate-200 tracking-wider flex items-center space-x-1.5">
                     <span>Solve Distribution (4/4 – 0/4)</span>
-
                   </h3>
 
                   {/* Mobile Cards View (< sm) */}
-
-                  <div className="block sm:hidden print:hidden space-y-1.5">
-
+                  <div className="block sm:hidden print:hidden space-y-2">
                     {report.solveDistributionList.map((sd: any, i: number) => (
-
-                      <div key={i} className="p-2.5 rounded-xl border border-slate-200/90 dark:border-navy-700/80 bg-white dark:bg-navy-900/90 shadow-2xs flex items-center justify-between">
-
+                      <div key={i} className="p-3 rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-[#0c1427] shadow-2xs flex items-center justify-between">
                         <div>
-
-                          <span className="text-xs font-bold text-slate-900">{sd.category}</span>
-
-                          <div className="text-[10px] text-slate-500 font-bold mt-0.5">
-
-                            <span className="text-emerald-700 font-bold">{sd.count} Students</span>
-
+                          <span className="text-xs font-black text-slate-900 dark:text-white">{sd.category}</span>
+                          <div className="text-[10.5px] text-slate-500 dark:text-slate-400 font-bold mt-0.5">
+                            <span className="text-emerald-700 dark:text-emerald-300 font-bold">{sd.count} Students</span>
                           </div>
-
                         </div>
-
                         <div className="text-right">
-
-                          <span className="text-[9px] uppercase font-bold text-slate-500 block">Percentage</span>
-
-                          <span className="text-xs font-extrabold text-indigo-700 font-mono">{sd.percentage}</span>
-
+                          <span className="text-[9px] uppercase font-bold text-slate-500 dark:text-slate-400 block">Percentage</span>
+                          <span className="text-xs font-black text-indigo-700 dark:text-indigo-300 font-mono">{sd.percentage}</span>
                         </div>
-
                       </div>
-
                     ))}
-
                   </div>
 
 
@@ -5272,65 +5206,75 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
 
               {isWowIntel && report.wowSummary && (
 
-                <div className="space-y-4 pt-2">
-
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-
-                    <div className="p-4 rounded-2xl bg-brand-500/10 border border-brand-500/30 text-center shadow-xs">
-
-                      <p className="text-xs font-black uppercase text-slate-800 dark:text-slate-100 tracking-wide">Total Students</p>
-
-                      <p className="text-3xl font-black text-slate-900 dark:text-white mt-1">{report.wowSummary.totalStudents}</p>
-
+                <div className="space-y-3.5 pt-1">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
+                    <div className="p-3 sm:p-4 rounded-2xl bg-gradient-to-br from-brand-50/90 via-white to-indigo-50/40 dark:from-brand-950/35 dark:via-[#0c1427] dark:to-[#0c1427] border border-brand-200/90 dark:border-brand-500/25 shadow-xs text-left">
+                      <p className="text-[10px] font-black uppercase text-brand-700 dark:text-brand-300 tracking-wider">Total Students</p>
+                      <p className="text-2xl sm:text-3xl font-black font-mono text-slate-900 dark:text-white mt-1">{report.wowSummary.totalStudents}</p>
+                      <p className="text-[10px] text-slate-500 dark:text-slate-400 font-bold mt-0.5">In Scope</p>
                     </div>
-
-                    <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-center shadow-xs">
-
-                      <p className="text-xs font-black uppercase text-emerald-800 dark:text-emerald-300 tracking-wide">This Week Attended</p>
-
-                      <p className="text-3xl font-black text-emerald-800 dark:text-emerald-300 mt-1">{report.wowSummary.currAttendance}</p>
-
-                      <p className="text-xs text-slate-900 dark:text-slate-100 font-extrabold mt-0.5">{report.currContest} · {report.currDate}</p>
-
+                    <div className="p-3 sm:p-4 rounded-2xl bg-gradient-to-br from-emerald-50/90 via-white to-teal-50/40 dark:from-emerald-950/35 dark:via-[#0c1427] dark:to-[#0c1427] border border-emerald-200/90 dark:border-emerald-500/25 shadow-xs text-left">
+                      <p className="text-[10px] font-black uppercase text-emerald-700 dark:text-emerald-300 tracking-wider">This Week</p>
+                      <p className="text-2xl sm:text-3xl font-black font-mono text-emerald-800 dark:text-emerald-300 mt-1">{report.wowSummary.currAttendance}</p>
+                      <p className="text-[10px] text-slate-600 dark:text-slate-300 font-bold truncate mt-0.5">{report.currContest} · {report.currDate}</p>
                     </div>
-
-                    <div className="p-4 rounded-2xl bg-indigo-500/10 border border-indigo-500/30 text-center shadow-xs">
-
-                      <p className="text-xs font-black uppercase text-indigo-800 dark:text-indigo-300 tracking-wide">Last Week Attended</p>
-
-                      <p className="text-3xl font-black text-indigo-800 dark:text-indigo-300 mt-1">{report.wowSummary.prevAttendance}</p>
-
-                      <p className="text-xs text-slate-900 dark:text-slate-100 font-extrabold mt-0.5">{report.prevContest} · {report.prevDate}</p>
-
+                    <div className="p-3 sm:p-4 rounded-2xl bg-gradient-to-br from-indigo-50/90 via-white to-blue-50/40 dark:from-indigo-950/35 dark:via-[#0c1427] dark:to-[#0c1427] border border-indigo-200/90 dark:border-indigo-500/25 shadow-xs text-left">
+                      <p className="text-[10px] font-black uppercase text-indigo-700 dark:text-indigo-300 tracking-wider">Last Week</p>
+                      <p className="text-2xl sm:text-3xl font-black font-mono text-indigo-800 dark:text-indigo-300 mt-1">{report.wowSummary.prevAttendance}</p>
+                      <p className="text-[10px] text-slate-600 dark:text-slate-300 font-bold truncate mt-0.5">{report.prevContest} · {report.prevDate}</p>
                     </div>
-
-                    <div className={`p-4 rounded-2xl text-center border shadow-xs ${(report.wowSummary.attendanceDelta || 0) >= 0 ? 'bg-teal-500/10 border-teal-500/30' : 'bg-rose-500/10 border-rose-500/30'}`}>
-
-                      <p className="text-xs font-black uppercase text-slate-900 dark:text-slate-100 tracking-wide">Attendance Change</p>
-
-                      <p className={`text-3xl font-black mt-1 ${(report.wowSummary.attendanceDelta || 0) >= 0 ? 'text-teal-800 dark:text-teal-300' : 'text-rose-800 dark:text-rose-300'}`}>
-
+                    <div className={`p-3 sm:p-4 rounded-2xl text-left border shadow-xs ${(report.wowSummary.attendanceDelta || 0) >= 0 ? 'bg-gradient-to-br from-teal-50/90 via-white to-emerald-50/40 dark:from-teal-950/35 dark:via-[#0c1427] dark:to-[#0c1427] border-teal-200/90 dark:border-teal-500/25' : 'bg-gradient-to-br from-rose-50/90 via-white to-red-50/40 dark:from-rose-950/35 dark:via-[#0c1427] dark:to-[#0c1427] border-rose-200/90 dark:border-rose-500/25'}`}>
+                      <p className="text-[10px] font-black uppercase text-slate-700 dark:text-slate-300 tracking-wider">Attendance Δ</p>
+                      <p className={`text-2xl sm:text-3xl font-black font-mono mt-1 ${(report.wowSummary.attendanceDelta || 0) >= 0 ? 'text-teal-700 dark:text-teal-300' : 'text-rose-700 dark:text-rose-300'}`}>
                         {(report.wowSummary.attendanceDelta || 0) >= 0 ? '+' : ''}{report.wowSummary.attendanceDelta}
-
                       </p>
-
-                      <p className="text-xs text-slate-950 dark:text-white font-black mt-1">
-
-                        ↑ {report.wowSummary.improved} Improved &nbsp;·&nbsp; ↓ {report.wowSummary.declined} Declined &nbsp;·&nbsp; → {report.wowSummary.stable} Stable
-
+                      <p className="text-[10px] text-slate-700 dark:text-slate-200 font-bold truncate mt-0.5">
+                        ↑{report.wowSummary.improved} · ↓{report.wowSummary.declined} · →{report.wowSummary.stable}
                       </p>
-
                     </div>
-
                   </div>
-
                   <h3 className="text-xs font-black uppercase text-slate-900 dark:text-white tracking-wider">
-
-                    Week-on-Week Student Comparison — {report.prevContest} vs {report.currContest} ({report.rows?.length || 0} Students)
-
+                    Week-on-Week Comparison — {report.prevContest} vs {report.currContest} ({report.rows?.length || 0})
                   </h3>
 
-                  <div className="border border-slate-300 dark:border-slate-700 rounded-2xl overflow-x-auto shadow-sm max-h-[520px] overflow-y-auto">
+                  {/* Mobile Card View (< sm) */}
+                  <div className="block sm:hidden print:hidden space-y-2 max-h-[500px] overflow-y-auto pr-0.5">
+                    {(report.rows || []).map((r: any, idx: number) => (
+                      <div key={idx} className="p-3 rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-[#0c1427] shadow-2xs space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span className="px-1.5 py-0.5 rounded-md text-[10px] font-mono font-bold bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-200 shrink-0">#{r.s_no || idx + 1}</span>
+                            <div className="min-w-0">
+                              <h4 className="text-xs font-black text-slate-900 dark:text-white truncate">{formatStudentName(r.name)}</h4>
+                              <p className="text-[10px] text-slate-500 dark:text-slate-400 font-mono truncate">{r.reg_no} • {r.dept} ({r.year})</p>
+                            </div>
+                          </div>
+                          <div className="text-right shrink-0">
+                            <span className={`px-2 py-0.5 rounded-lg text-[10px] font-black border inline-block ${(r.solved_delta || 0) > 0 ? 'bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 border-teal-200 dark:border-teal-800' : (r.solved_delta || 0) < 0 ? 'bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800' : 'bg-slate-100 dark:bg-white/5 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-white/10'}`}>
+                              Δ {(r.solved_delta || 0) > 0 ? `+${r.solved_delta}` : r.solved_delta ?? 0} {r.trend || ''}
+                            </span>
+                          </div>
+                        </div>
+                        <div className="grid grid-cols-2 gap-1.5 text-[10.5px]">
+                          <div className="px-2.5 py-1.5 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/35 border border-indigo-200/70 dark:border-indigo-800/50 flex items-center justify-between">
+                            <span className="font-bold text-indigo-700 dark:text-indigo-300">Prev</span>
+                            <span className="font-black text-slate-900 dark:text-white font-mono">
+                              {r.prev_status === 'ATTENDED' ? `${r.prev_solved} Solved` : 'Absent'}
+                            </span>
+                          </div>
+                          <div className="px-2.5 py-1.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/35 border border-emerald-200/70 dark:border-emerald-800/50 flex items-center justify-between">
+                            <span className="font-bold text-emerald-700 dark:text-emerald-300">Curr</span>
+                            <span className="font-black text-slate-900 dark:text-white font-mono">
+                              {r.curr_status === 'ATTENDED' ? `${r.curr_solved} Solved` : 'Absent'}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Desktop Table View (>= sm) */}
+                  <div className="hidden sm:block print:block border border-slate-300 dark:border-slate-700 rounded-2xl overflow-x-auto shadow-sm max-h-[520px] overflow-y-auto">
 
                     <table className="w-full text-xs min-w-[1200px]">
 
@@ -5475,63 +5419,34 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
                   </h3>
 
                   {/* Mobile Card View (< sm) */}
-
                   <div className="block sm:hidden print:hidden space-y-2 max-h-[500px] overflow-y-auto pr-0.5">
-
                     {(report.rows || []).map((r: any, idx: number) => (
-
-                      <div key={idx} className="p-2.5 rounded-xl border border-slate-200/90 dark:border-navy-700/80 bg-white dark:bg-navy-900/90 shadow-2xs space-y-1.5">
-
-                        <div className="flex items-center justify-between gap-1.5">
-
-                          <div className="flex items-center space-x-1.5 min-w-0">
-
-                            <span className="px-1.5 py-0.5 rounded-md text-[10px] font-mono font-bold bg-slate-100 text-slate-700 shrink-0 border border-slate-200/60">
-
+                      <div key={idx} className="p-3 rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-[#0c1427] shadow-2xs space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center space-x-2 min-w-0">
+                            <span className="px-1.5 py-0.5 rounded-md text-[10px] font-mono font-bold bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-200 shrink-0 border border-slate-200/60 dark:border-white/10">
                               #{r.s_no || idx + 1}
-
                             </span>
-
                             <div className="min-w-0">
-
-                              <h4 className="text-xs font-bold text-slate-900 truncate">{formatStudentName(r.name || r.student_name)}</h4>
-
-                              <p className="text-[10px] text-slate-500 font-mono leading-tight">{r.reg_no} • {r.dept} ({r.year})</p>
-
+                              <h4 className="text-xs font-black text-slate-900 dark:text-white truncate">{formatStudentName(r.name || r.student_name)}</h4>
+                              <p className="text-[10px] text-slate-500 dark:text-slate-400 font-mono leading-tight">{r.reg_no} • {r.dept} ({r.year})</p>
                             </div>
-
                           </div>
-
                           <div className="text-right shrink-0">
-
-                            <span className="text-xs font-bold text-brand-700 block">{r.total_solved_fraction || `${r.totalSolved} Solved`}</span>
-
-                            <span className={`text-[10px] font-bold ${r.consistencyPct >= 75 ? 'text-emerald-700' : r.consistencyPct >= 40 ? 'text-amber-700' : 'text-rose-700'}`}>{r.consistencyPct}% Consistency</span>
-
+                            <span className="text-xs font-black text-brand-700 dark:text-brand-300 block">{r.total_solved_fraction || `${r.totalSolved} Solved`}</span>
+                            <span className={`text-[10px] font-bold ${r.consistencyPct >= 75 ? 'text-emerald-700 dark:text-emerald-300' : r.consistencyPct >= 40 ? 'text-amber-700 dark:text-amber-300' : 'text-rose-700 dark:text-rose-300'}`}>{r.consistencyPct}% Consistency</span>
                           </div>
-
                         </div>
-
-                        <div className="flex flex-wrap items-center gap-1 text-[10px] bg-slate-50/80 p-1.5 rounded-lg border border-slate-200/60">
-
-                          <span className="text-slate-700 font-bold mr-1">Sessions ({r.contests_attended_fraction || `${r.totalAttended} Attended`}):</span>
-
+                        <div className="flex flex-wrap items-center gap-1 text-[10px] bg-slate-50/90 dark:bg-white/[0.04] p-2 rounded-xl border border-slate-200/70 dark:border-white/[0.08]">
+                          <span className="text-slate-700 dark:text-slate-300 font-bold mr-1">Sessions ({r.contests_attended_fraction || `${r.totalAttended} Attended`}):</span>
                           {(r.weeklyData || []).map((wd: any, widx: number) => (
-
-                            <span key={widx} className={`px-1.5 py-0.2 rounded font-mono font-bold text-[9px] ${wd.att ? (wd.solved >= 3 ? 'bg-emerald-100 text-emerald-800' : wd.solved >= 1 ? 'bg-indigo-100 text-indigo-800' : 'bg-amber-100 text-amber-800') : 'bg-rose-100 text-rose-800'}`}>
-
+                            <span key={widx} className={`px-1.5 py-0.5 rounded-md font-mono font-bold text-[9px] ${wd.att ? (wd.solved >= 3 ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300' : wd.solved >= 1 ? 'bg-indigo-100 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-300' : 'bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300') : 'bg-rose-100 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300'}`}>
                               C{widx + 1}:{wd.att ? wd.solved : '—'}
-
                             </span>
-
                           ))}
-
                         </div>
-
                       </div>
-
                     ))}
-
                   </div>
 
 
@@ -6482,214 +6397,134 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
 
               {isWeeklyPerformance && (
 
-                <div className="space-y-6">
+                <div className="space-y-4 sm:space-y-6">
 
-                  {/* Current / Last Week Session Info */}
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-
-                    <div className="p-4 rounded-2xl border border-cyan-200 dark:border-cyan-800 bg-cyan-50/60 dark:bg-cyan-950/40">
-
-                      <div className="text-[10px] uppercase font-black text-cyan-600 dark:text-cyan-400 tracking-wider mb-2">Current Week</div>
-
-                      <div className="text-lg font-black text-slate-900 dark:text-white">{report.currentWeek?.contests_str || `Weekly Contest ${report.currentWeek?.contestNumber || '—'}`}</div>
-
-                      <div className="text-xs text-slate-900 dark:text-slate-100 font-bold mt-1">Session Date: {report.currentWeek?.date || '—'}</div>
-
+                  {/* Current / Last Week Comparison Strip — Clean Minimal */}
+                  <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
+                    <div className="p-3 sm:p-4 rounded-xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-[#0c1427] space-y-1">
+                      <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                        Current Week
+                      </div>
+                      <div className="text-sm sm:text-base font-black text-slate-900 dark:text-white leading-tight truncate">
+                        {report.currentWeek?.contests_str || `Weekly Contest ${report.currentWeek?.contestNumber || '—'}`}
+                      </div>
+                      <div className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 font-semibold font-mono truncate">
+                        {report.currentWeek?.date || '—'}
+                      </div>
                     </div>
 
-                    <div className="p-4 rounded-2xl border border-amber-200 dark:border-amber-800 bg-amber-50/60 dark:bg-amber-950/40">
-
-                      <div className="text-xs uppercase font-black text-amber-700 dark:text-amber-300 tracking-wider mb-2">Last Week</div>
-
-                      <div className="text-lg font-black text-slate-900 dark:text-white">{report.lastWeek?.contests_str || `Weekly Contest ${report.lastWeek?.contestNumber || '—'}`}</div>
-
-                      <div className="text-xs text-slate-900 dark:text-slate-100 font-bold mt-1">Session Date: {report.lastWeek?.date || '—'}</div>
-
+                    <div className="p-3 sm:p-4 rounded-xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-[#0c1427] space-y-1">
+                      <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                        Last Week
+                      </div>
+                      <div className="text-sm sm:text-base font-black text-slate-900 dark:text-white leading-tight truncate">
+                        {report.lastWeek?.contests_str || `Weekly Contest ${report.lastWeek?.contestNumber || '—'}`}
+                      </div>
+                      <div className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 font-semibold font-mono truncate">
+                        {report.lastWeek?.date || '—'}
+                      </div>
                     </div>
-
                   </div>
 
-
-
-                  {/* College Summary Metrics */}
-
+                  {/* College Summary Metrics — Clean Minimal Editorial Cards */}
                   {report.college_summary && (
-
-                    <div className="space-y-3">
-
-                      <h3 className="text-xs font-black uppercase text-slate-900 dark:text-white tracking-wider">College Summary</h3>
-
-                      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-
+                    <div className="space-y-2.5">
+                      <h3 className="text-xs font-black uppercase text-slate-800 dark:text-slate-200 tracking-wider">
+                        College Summary
+                      </h3>
+                      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 sm:gap-3">
                         {[
-
                           { label: 'Total Students', value: report.total_students },
-
                           { label: 'Verified', value: report.verified_students },
-
                           { label: 'Unavailable', value: report.unavailable_students },
-
                           { label: 'Above 500', value: report.college_summary?.metrics?.above_500 },
-
                           { label: '250–500', value: report.college_summary?.metrics?.['250_500'] },
-
                           { label: 'Less than 250', value: report.college_summary?.metrics?.['101_250'] },
-
                           { label: 'Less than 100', value: report.college_summary?.metrics?.less_100 },
-
                           { label: 'Not Started', value: report.college_summary?.metrics?.not_started },
-
                           { label: 'Avg Solved', value: report.college_summary?.metrics?.avg_solved },
-
                           { label: 'Total Solved', value: report.college_summary?.metrics?.total_solved },
-
                           { label: 'Rating > 1500', value: report.college_summary?.metrics?.rating_1500 },
-
                           { label: 'Ranking < 20K', value: report.college_summary?.metrics?.ranking_20000 },
-
                         ].map((m, i) => (
-
-                          <div key={i} className="p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-navy-950 text-center shadow-sm">
-
-                            <p className="text-xs text-slate-900 dark:text-slate-100 uppercase font-black tracking-wider mb-1">{m.label}</p>
-
-                            <p className="text-xl font-black text-slate-950 dark:text-white">{m.value !== null && m.value !== undefined ? (typeof m.value === 'number' && m.value > 999 ? m.value.toLocaleString() : String(m.value)) : '—'}</p>
-
+                          <div key={i} className="p-3 sm:p-3.5 rounded-xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-[#0c1427] text-left">
+                            <p className="text-[10px] sm:text-[11px] uppercase font-bold tracking-wider text-slate-500 dark:text-slate-400 truncate">
+                              {m.label}
+                            </p>
+                            <p className="text-xl sm:text-2xl font-black font-mono tracking-tight text-slate-900 dark:text-white mt-0.5">
+                              {m.value !== null && m.value !== undefined ? (typeof m.value === 'number' && m.value > 999 ? m.value.toLocaleString() : String(m.value)) : '—'}
+                            </p>
                           </div>
-
                         ))}
-
                       </div>
-
                     </div>
-
                   )}
 
-
-
                   {/* Contest Attendance Comparison (Current Week & Last Week) */}
-
                   {(report.college_summary?.metrics?.current_week || report.college_summary?.metrics?.last_week) && (
-
-                    <div className="space-y-4">
-
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-
-                        {/* Current Week Contest Attendance */}
-
-                        {report.college_summary?.metrics?.current_week && (
-
-                          <div className="p-4 rounded-2xl border border-cyan-200 dark:border-cyan-800 bg-cyan-50/40 dark:bg-cyan-950/20 space-y-2.5 shadow-2xs">
-
-                            <div className="flex items-center justify-between">
-
-                              <h3 className="text-xs font-black uppercase text-cyan-900 dark:text-cyan-200 tracking-wider flex items-center space-x-1.5">
-
-                                <span>Current Week Attendance</span>
-
-                              </h3>
-
-                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-700 dark:text-cyan-300 border border-cyan-500/30">
-
-                                {report.currentWeek?.date || 'Latest'}
-
-                              </span>
-
-                            </div>
-
-                            <div className="grid grid-cols-5 gap-1 sm:gap-2">
-
-                              {[
-
-                                { label: '4/4 Solved', value: report.college_summary.metrics.current_week.q4, color: 'text-emerald-700 dark:text-emerald-300' },
-
-                                { label: '3/4 Solved', value: report.college_summary.metrics.current_week.q3, color: 'text-cyan-700 dark:text-cyan-300' },
-
-                                { label: '2/4 Solved', value: report.college_summary.metrics.current_week.q2, color: 'text-blue-700 dark:text-blue-300' },
-
-                                { label: '1/4 Solved', value: report.college_summary.metrics.current_week.q1, color: 'text-amber-700 dark:text-amber-300' },
-
-                                { label: '0/4 Solved', value: report.college_summary.metrics.current_week.q0, color: 'text-rose-700 dark:text-rose-300' },
-
-                              ].map((m, i) => (
-
-                                <div key={i} className="p-1 sm:p-2 rounded-xl bg-white/80 dark:bg-navy-900/60 border border-cyan-200/60 dark:border-cyan-800/40 text-center">
-
-                                  <div className="text-[9px] sm:text-[10px] font-bold text-slate-600 dark:text-slate-400 mb-0.5 truncate">{m.label}</div>
-
-                                  <div className={`text-sm sm:text-lg font-black ${m.color}`}>{m.value ?? '—'}</div>
-
-                                </div>
-
-                              ))}
-
-                            </div>
-
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
+                      {/* Current Week Contest Attendance */}
+                      {report.college_summary?.metrics?.current_week && (
+                        <div className="p-3 sm:p-4 rounded-xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-[#0c1427] space-y-2.5">
+                          <div className="flex items-center justify-between">
+                            <h3 className="text-[11px] sm:text-xs font-black uppercase text-slate-800 dark:text-slate-200 tracking-wider">
+                              Current Week Attendance
+                            </h3>
+                            <span className="text-[10.5px] font-mono font-semibold text-slate-500 dark:text-slate-400">
+                              {report.currentWeek?.date || 'Latest'}
+                            </span>
                           </div>
-
-                        )}
-
-
-
-                        {/* Last Week Contest Attendance */}
-
-                        {report.college_summary?.metrics?.last_week && (
-
-                          <div className="p-4 rounded-2xl border border-amber-200 dark:border-amber-800 bg-amber-50/40 dark:bg-amber-950/20 space-y-2.5 shadow-2xs">
-
-                            <div className="flex items-center justify-between">
-
-                              <h3 className="text-xs font-black uppercase text-amber-900 dark:text-amber-200 tracking-wider flex items-center space-x-1.5">
-
-                                <span>Last Week Attendance</span>
-
-                              </h3>
-
-                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/30">
-
-                                {report.lastWeek?.date || 'Past'}
-
-                              </span>
-
-                            </div>
-
-                            <div className="grid grid-cols-5 gap-1 sm:gap-2">
-
-                              {[
-
-                                { label: '4/4 Solved', value: report.college_summary.metrics.last_week.q4, color: 'text-emerald-700 dark:text-emerald-300' },
-
-                                { label: '3/4 Solved', value: report.college_summary.metrics.last_week.q3, color: 'text-cyan-700 dark:text-cyan-300' },
-
-                                { label: '2/4 Solved', value: report.college_summary.metrics.last_week.q2, color: 'text-blue-700 dark:text-blue-300' },
-
-                                { label: '1/4 Solved', value: report.college_summary.metrics.last_week.q1, color: 'text-amber-700 dark:text-amber-300' },
-
-                                { label: '0/4 Solved', value: report.college_summary.metrics.last_week.q0, color: 'text-rose-700 dark:text-rose-300' },
-
-                              ].map((m, i) => (
-
-                                <div key={i} className="p-1 sm:p-2 rounded-xl bg-white/80 dark:bg-navy-900/60 border border-amber-200/60 dark:border-amber-800/40 text-center">
-
-                                  <div className="text-[9px] sm:text-[10px] font-bold text-slate-600 dark:text-slate-400 mb-0.5 truncate">{m.label}</div>
-
-                                  <div className={`text-sm sm:text-lg font-black ${m.color}`}>{m.value ?? '—'}</div>
-
+                          <div className="grid grid-cols-5 gap-1.5 sm:gap-2">
+                            {[
+                              { short: '4/4', label: '4/4 Solved', value: report.college_summary.metrics.current_week.q4 },
+                              { short: '3/4', label: '3/4 Solved', value: report.college_summary.metrics.current_week.q3 },
+                              { short: '2/4', label: '2/4 Solved', value: report.college_summary.metrics.current_week.q2 },
+                              { short: '1/4', label: '1/4 Solved', value: report.college_summary.metrics.current_week.q1 },
+                              { short: '0/4', label: '0/4 Solved', value: report.college_summary.metrics.current_week.q0 },
+                            ].map((m, i) => (
+                              <div key={i} className="p-1.5 sm:p-2 rounded-lg bg-slate-50 dark:bg-white/[0.04] border border-slate-200/70 dark:border-white/[0.08] text-center">
+                                <div className="text-[9.5px] sm:text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-0.5 truncate">
+                                  <span className="sm:hidden">{m.short}</span>
+                                  <span className="hidden sm:inline">{m.label}</span>
                                 </div>
-
-                              ))}
-
-                            </div>
-
+                                <div className="text-sm sm:text-base font-black font-mono text-slate-900 dark:text-white">{m.value ?? '—'}</div>
+                              </div>
+                            ))}
                           </div>
+                        </div>
+                      )}
 
-                        )}
-
-                      </div>
-
+                      {/* Last Week Contest Attendance */}
+                      {report.college_summary?.metrics?.last_week && (
+                        <div className="p-3 sm:p-4 rounded-xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-[#0c1427] space-y-2.5">
+                          <div className="flex items-center justify-between">
+                            <h3 className="text-[11px] sm:text-xs font-black uppercase text-slate-800 dark:text-slate-200 tracking-wider">
+                              Last Week Attendance
+                            </h3>
+                            <span className="text-[10.5px] font-mono font-semibold text-slate-500 dark:text-slate-400">
+                              {report.lastWeek?.date || 'Past'}
+                            </span>
+                          </div>
+                          <div className="grid grid-cols-5 gap-1.5 sm:gap-2">
+                            {[
+                              { short: '4/4', label: '4/4 Solved', value: report.college_summary.metrics.last_week.q4 },
+                              { short: '3/4', label: '3/4 Solved', value: report.college_summary.metrics.last_week.q3 },
+                              { short: '2/4', label: '2/4 Solved', value: report.college_summary.metrics.last_week.q2 },
+                              { short: '1/4', label: '1/4 Solved', value: report.college_summary.metrics.last_week.q1 },
+                              { short: '0/4', label: '0/4 Solved', value: report.college_summary.metrics.last_week.q0 },
+                            ].map((m, i) => (
+                              <div key={i} className="p-1.5 sm:p-2 rounded-lg bg-slate-50 dark:bg-white/[0.04] border border-slate-200/70 dark:border-white/[0.08] text-center">
+                                <div className="text-[9.5px] sm:text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-0.5 truncate">
+                                  <span className="sm:hidden">{m.short}</span>
+                                  <span className="hidden sm:inline">{m.label}</span>
+                                </div>
+                                <div className="text-sm sm:text-base font-black font-mono text-slate-900 dark:text-white">{m.value ?? '—'}</div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
                     </div>
-
                   )}
 
 
@@ -6703,43 +6538,24 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
                       <h3 className="text-xs font-black uppercase text-slate-900 dark:text-white tracking-wider">Department Performance Summary</h3>
 
                       {/* Mobile Card View (< sm) */}
-
                       <div className="block sm:hidden print:hidden space-y-2">
-
                         {report.department_summaries.filter((d: any) => (d.total_students || 0) > 0).map((d: any, idx: number) => (
-
-                          <div key={idx} className="p-2.5 rounded-xl border border-slate-200/90 dark:border-navy-700/80 bg-white dark:bg-navy-900/90 shadow-2xs space-y-1.5">
-
-                            <div className="flex items-center justify-between gap-1.5 pb-1 border-b border-slate-100">
-
-                              <div className="flex items-center space-x-1.5 min-w-0">
-
-                                <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-slate-100 text-slate-700">#{idx + 1}</span>
-
-                                <h4 className="text-xs font-bold text-slate-900 truncate">{d.department}</h4>
-
+                          <div key={idx} className="p-3 rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-[#0c1427] shadow-2xs space-y-2">
+                            <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-100 dark:border-white/[0.08]">
+                              <div className="flex items-center space-x-2 min-w-0">
+                                <span className="px-1.5 py-0.5 rounded-md text-[10px] font-mono font-bold bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-200 shrink-0">#{idx + 1}</span>
+                                <h4 className="text-xs font-black text-slate-900 dark:text-white truncate">{d.department}</h4>
                               </div>
-
-                              <span className="text-[10px] text-slate-500 font-medium shrink-0">Coord: {d.coordinator || '—'}</span>
-
+                              <span className="text-[10px] text-slate-500 dark:text-slate-400 font-semibold shrink-0 truncate max-w-[130px]">{d.coordinator || '—'}</span>
                             </div>
-
-                            <div className="flex items-center justify-between gap-1.5 px-2 py-1 bg-slate-50/80 rounded-lg border border-slate-200/60 text-[11px]">
-
-                              <div><span className="text-slate-500 font-medium">Students:</span> <span className="font-bold text-slate-900">{d.total_students}</span> ({d.metrics?.verified ?? 0})</div>
-
-                              <div><span className="text-slate-500 font-medium">Solves:</span> <span className="font-bold text-slate-900">{d.metrics?.total_solved?.toLocaleString()}</span></div>
-
-                              <div><span className="text-slate-500 font-medium">Avg:</span> <span className="font-mono font-bold text-slate-900">{d.metrics?.avg_solved}</span></div>
-
-                              <div><span className="text-purple-700 font-bold">&gt;500:</span> <span className="font-bold text-slate-900">{d.metrics?.above_500}</span></div>
-
+                            <div className="grid grid-cols-4 gap-1.5 text-center text-[10px]">
+                              <div className="p-1.5 rounded-lg bg-slate-50 dark:bg-white/[0.04] border border-slate-200/70 dark:border-white/[0.06]"><div className="text-slate-500 dark:text-slate-400 font-bold">Students</div><div className="font-black text-slate-900 dark:text-white font-mono">{d.total_students}</div></div>
+                              <div className="p-1.5 rounded-lg bg-slate-50 dark:bg-white/[0.04] border border-slate-200/70 dark:border-white/[0.06]"><div className="text-slate-500 dark:text-slate-400 font-bold">Verified</div><div className="font-black text-slate-900 dark:text-white font-mono">{d.metrics?.verified ?? 0}</div></div>
+                              <div className="p-1.5 rounded-lg bg-slate-50 dark:bg-white/[0.04] border border-slate-200/70 dark:border-white/[0.06]"><div className="text-slate-500 dark:text-slate-400 font-bold">Avg</div><div className="font-black text-slate-900 dark:text-white font-mono">{d.metrics?.avg_solved}</div></div>
+                              <div className="p-1.5 rounded-lg bg-slate-50 dark:bg-white/[0.04] border border-slate-200/70 dark:border-white/[0.06]"><div className="text-slate-500 dark:text-slate-400 font-bold">&gt;500</div><div className="font-black text-slate-900 dark:text-white font-mono">{d.metrics?.above_500}</div></div>
                             </div>
-
                           </div>
-
                         ))}
-
                       </div>
 
 
@@ -6894,88 +6710,38 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
 
                       <div className="space-y-4">
 
-                        {/* Institutional Official Paper Header Card */}
-
-                        <div className="p-4 sm:p-5 rounded-2xl border-2 border-slate-300 dark:border-slate-700 bg-white dark:bg-navy-950 text-slate-900 dark:text-white shadow-sm space-y-2 font-sans">
-
-                          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 text-center">
-
+                        {/* Institutional Official Header Strip (no logo on mobile screen; logo shown on print) */}
+                        <div className="p-3 sm:p-4 rounded-xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-[#0c1427] text-slate-900 dark:text-white font-sans">
+                          <div className="flex flex-row items-center sm:justify-center gap-3 sm:gap-4 text-left sm:text-center">
                             <img
-
                               src="/black_white_logo.png"
-
                               alt="Nandha Engineering College"
-
-                              className="h-12 sm:h-14 w-auto object-contain shrink-0"
-
+                              className="hidden print:block h-12 w-auto object-contain shrink-0"
                               onError={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }}
-
                             />
-
-                            <div className="space-y-1">
-
-                              <h2 className="text-sm sm:text-base font-black tracking-wider uppercase text-slate-950 dark:text-white">
-
+                            <div className="space-y-0.5 sm:space-y-1 min-w-0 flex-1 sm:flex-initial">
+                              <h2 className="text-xs sm:text-base font-black tracking-wider uppercase text-slate-950 dark:text-white truncate">
                                 NANDHA ENGINEERING COLLEGE, ERODE - 638 052.
-
                               </h2>
-
-                              <p className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-200">
-
+                              <p className="text-[11px] sm:text-sm font-bold text-slate-700 dark:text-slate-200 truncate">
                                 {(() => {
-
                                   const dRaw = (report.department_name || report.department || '').toString().trim();
-
-                                  if (dRaw.includes('Cyber') || dRaw === '1' || dRaw === 'CSE(CS)') {
-
-                                    return 'Department of CSE (Cyber Security)';
-
-                                  }
-
-                                  if (dRaw.includes('Things') || dRaw.includes('IoT') || dRaw === '2' || dRaw === 'CSE(IOT)') {
-
-                                    return 'Department of CSE (Internet of Things)';
-
-                                  }
-
-                                  if (report.department_name && !report.department_name.match(/Department of \d+/i)) {
-
-                                    return report.department_name;
-
-                                  }
-
+                                  if (dRaw.includes('Cyber') || dRaw === '1' || dRaw === 'CSE(CS)') return 'Department of CSE (Cyber Security)';
+                                  if (dRaw.includes('Things') || dRaw.includes('IoT') || dRaw === '2' || dRaw === 'CSE(IOT)') return 'Department of CSE (Internet of Things)';
+                                  if (report.department_name && !report.department_name.match(/Department of \d+/i)) return report.department_name;
                                   return 'Department of CSE (Cyber Security)';
-
                                 })()}
-
                               </p>
-
-                              <p className="text-[11px] font-bold text-slate-700 dark:text-slate-300">
-
-                                Date: {report.session_date || report.contest_date || report.report_date || report.currentWeek?.date || '11.10.2026'}
-
+                              <div className="flex flex-wrap items-center sm:justify-center gap-x-2 gap-y-0.5 text-[10.5px] sm:text-xs font-bold text-slate-600 dark:text-slate-300">
+                                <span>Leetcode Performance - Weekly Report</span>
+                                <span className="text-slate-400">•</span>
+                                <span>{report.session_date || report.contest_date || report.report_date || report.currentWeek?.date || '11.10.2026'}</span>
+                              </div>
+                              <p className="text-[10.5px] sm:text-xs font-bold text-slate-700 dark:text-slate-300 truncate">
+                                Coordinator: <span className="font-black text-brand-700 dark:text-brand-400">{report.coordinator || report.academicCoordinator || report.coordinator_name || 'Academic Coordinator'}</span>
                               </p>
-
-                              <h3 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white pt-1">
-
-                                Leetcode Performance - Weekly Report
-
-                              </h3>
-
-                              <p className="text-xs font-bold text-slate-800 dark:text-slate-200">
-
-                                Name &amp; Designation of the Academic Coordinator: <span className="font-black text-brand-700 dark:text-brand-400">
-
-                                  {report.coordinator || report.academicCoordinator || report.coordinator_name || 'Academic Coordinator'}
-
-                                </span>
-
-                              </p>
-
                             </div>
-
                           </div>
-
                         </div>
 
 
@@ -7334,88 +7100,38 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
 
                         <div className="space-y-4 pt-4 border-t-2 border-dashed border-slate-300 dark:border-slate-700">
 
-                          {/* Institutional Header Card for Table 2 */}
-
-                          <div className="p-4 sm:p-5 rounded-2xl border-2 border-slate-300 dark:border-slate-700 bg-white dark:bg-navy-950 text-slate-900 dark:text-white shadow-sm space-y-2 font-sans">
-
-                            <div className="flex flex-col sm:flex-row items-center justify-center gap-4 text-center">
-
+                          {/* Institutional Header Strip for Table 2 */}
+                          <div className="p-3 sm:p-4 rounded-xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-[#0c1427] text-slate-900 dark:text-white font-sans">
+                            <div className="flex flex-row items-center sm:justify-center gap-3 sm:gap-4 text-left sm:text-center">
                               <img
-
                                 src="/black_white_logo.png"
-
                                 alt="Nandha Engineering College"
-
-                                className="h-12 sm:h-14 w-auto object-contain shrink-0"
-
+                                className="hidden print:block h-12 w-auto object-contain shrink-0"
                                 onError={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }}
-
                               />
-
-                              <div className="space-y-1">
-
-                                <h2 className="text-sm sm:text-base font-black tracking-wider uppercase text-slate-950 dark:text-white">
-
+                              <div className="space-y-0.5 sm:space-y-1 min-w-0 flex-1 sm:flex-initial">
+                                <h2 className="text-xs sm:text-base font-black tracking-wider uppercase text-slate-950 dark:text-white truncate">
                                   NANDHA ENGINEERING COLLEGE, ERODE - 638 052.
-
                                 </h2>
-
-                                <p className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-200">
-
+                                <p className="text-[11px] sm:text-sm font-bold text-slate-700 dark:text-slate-200 truncate">
                                   {(() => {
-
                                     const dRaw = (report.department_name || report.department || '').toString().trim();
-
-                                    if (dRaw.includes('Cyber') || dRaw === '1' || dRaw === 'CSE(CS)') {
-
-                                      return 'Department of CSE(Cyber Security)';
-
-                                    }
-
-                                    if (dRaw.includes('Things') || dRaw.includes('IoT') || dRaw === '2' || dRaw === 'CSE(IOT)') {
-
-                                      return 'Department of CSE (Internet of Things)';
-
-                                    }
-
-                                    if (report.department_name && !report.department_name.match(/Department of \d+/i)) {
-
-                                      return report.department_name;
-
-                                    }
-
+                                    if (dRaw.includes('Cyber') || dRaw === '1' || dRaw === 'CSE(CS)') return 'Department of CSE(Cyber Security)';
+                                    if (dRaw.includes('Things') || dRaw.includes('IoT') || dRaw === '2' || dRaw === 'CSE(IOT)') return 'Department of CSE (Internet of Things)';
+                                    if (report.department_name && !report.department_name.match(/Department of \d+/i)) return report.department_name;
                                     return 'Department of CSE(Cyber Security)';
-
                                   })()}
-
                                 </p>
-
-                                <p className="text-[11px] font-bold text-slate-700 dark:text-slate-300">
-
-                                  Date: {report.session_date || report.contest_date || report.report_date || report.currentWeek?.date || '11.10.2026'}
-
+                                <div className="flex flex-wrap items-center sm:justify-center gap-x-2 gap-y-0.5 text-[10.5px] sm:text-xs font-bold text-slate-600 dark:text-slate-300">
+                                  <span>Leetcode Contest Performance</span>
+                                  <span className="text-slate-400">•</span>
+                                  <span>{report.session_date || report.contest_date || report.report_date || report.currentWeek?.date || '11.10.2026'}</span>
+                                </div>
+                                <p className="text-[10.5px] sm:text-xs font-bold text-slate-700 dark:text-slate-300 truncate">
+                                  Coordinator: <span className="font-black text-brand-700 dark:text-brand-400">{report.coordinator || report.academicCoordinator || report.coordinator_name || 'Academic Coordinator'}</span>
                                 </p>
-
-                                <h3 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white pt-1">
-
-                                  Leetcode Contest Performance - Weekly Report
-
-                                </h3>
-
-                                <p className="text-xs font-bold text-slate-800 dark:text-slate-200">
-
-                                  Name &amp; Designation of the Academic Coordinator: <span className="font-black text-brand-700 dark:text-brand-400">
-
-                                    {report.coordinator || report.academicCoordinator || report.coordinator_name || 'Academic Coordinator'}
-
-                                  </span>
-
-                                </p>
-
                               </div>
-
                             </div>
-
                           </div>
 
 
@@ -7701,95 +7417,51 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
                         </h3>
 
                         {/* Mobile Card View (< sm) */}
-
-                        <div className="block sm:hidden print:hidden space-y-2.5 max-h-[500px] overflow-y-auto pr-1">
-
+                        <div className="block sm:hidden print:hidden space-y-2 max-h-[500px] overflow-y-auto pr-0.5">
                           {rosterList.map((s: any, idx: number) => {
-
                             const pubResult = typeof s.public_result === 'string' ? s.public_result : '';
-
                             const lastPubResult = typeof s.last_public_result === 'string' ? s.last_public_result : '';
-
                             const formatOutcome = (r: string) => {
-
                               if (!r) return '—';
-
                               if (r.includes('SOLVED')) return r.replace('_SOLVED', '/4');
-
                               if (r === 'NOT_PARTICIPATED' || r === 'NOT_ATTENDED') return '—';
-
                               return r;
-
                             };
 
                             return (
-
-                              <div key={idx} className="p-2.5 rounded-xl border border-slate-200/90 dark:border-navy-700/80 bg-white dark:bg-navy-900/90 shadow-2xs space-y-1.5 transition-all active:scale-[0.98] touch-manipulation">
-
-                                <div className="flex items-center justify-between gap-1.5">
-
-                                  <div className="flex items-center space-x-1.5 min-w-0">
-
-                                    <span className="px-1.5 py-0.5 rounded-md text-[10px] font-mono font-bold bg-slate-100 text-slate-700 shrink-0 border border-slate-200/60">
-
+                              <div key={idx} className="p-3 rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-[#0c1427] shadow-2xs space-y-2 transition-all active:scale-[0.985] touch-manipulation">
+                                <div className="flex items-center justify-between gap-2">
+                                  <div className="flex items-center space-x-2 min-w-0">
+                                    <span className="px-1.5 py-0.5 rounded-md text-[10px] font-mono font-bold bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-200 shrink-0 border border-slate-200/60 dark:border-white/10">
                                       #{s.s_no || idx + 1}
-
                                     </span>
-
                                     <div className="min-w-0">
-
-                                      <h4 className="text-xs font-bold text-slate-900 truncate">{formatStudentName(s.name || s.student_name)}</h4>
-
-                                      <p className="text-[10px] text-slate-500 font-mono leading-tight">{s.reg_no} • {s.dept} ({s.year})</p>
-
+                                      <h4 className="text-xs font-black text-slate-900 dark:text-white truncate">{formatStudentName(s.name || s.student_name)}</h4>
+                                      <p className="text-[10px] text-slate-500 dark:text-slate-400 font-mono leading-tight">{s.reg_no} • {s.dept} ({s.year})</p>
                                     </div>
-
                                   </div>
-
                                   <div className="text-right shrink-0">
-
-                                    <span className="text-xs font-bold text-brand-700 block">{s.total_solved ?? '—'} Solved</span>
-
-                                    <span className="text-[10px] text-slate-500 font-medium block">{s.category || '—'}</span>
-
+                                    <span className="text-xs font-black text-brand-700 dark:text-brand-300 block">{s.total_solved ?? '—'} Solved</span>
+                                    <span className="text-[10px] text-slate-500 dark:text-slate-400 font-semibold block">{s.category || '—'}</span>
                                   </div>
-
                                 </div>
-
-                                <div className="grid grid-cols-3 gap-1 text-center text-[10px] pt-0.5">
-
-                                  <div className="p-1 rounded-lg bg-emerald-50 border border-emerald-200">
-
-                                    <div className="text-[8px] font-bold text-emerald-800 uppercase">E / M / H</div>
-
-                                    <div className="font-bold text-emerald-800">{s.easy ?? 0}/{s.medium ?? 0}/{s.hard ?? 0}</div>
-
+                                <div className="grid grid-cols-3 gap-1.5 text-center text-[10px]">
+                                  <div className="p-1.5 rounded-xl bg-emerald-50/80 dark:bg-emerald-950/35 border border-emerald-200/80 dark:border-emerald-800/50">
+                                    <div className="text-[8.5px] font-bold text-emerald-800 dark:text-emerald-300 uppercase">E / M / H</div>
+                                    <div className="font-black text-emerald-900 dark:text-emerald-200 font-mono">{s.easy ?? 0}/{s.medium ?? 0}/{s.hard ?? 0}</div>
                                   </div>
-
-                                  <div className="p-1 rounded-lg bg-indigo-50 border border-indigo-200">
-
-                                    <div className="text-[8px] font-bold text-indigo-800 uppercase">Curr Week</div>
-
-                                    <div className="font-bold text-indigo-800">{formatOutcome(pubResult)}</div>
-
+                                  <div className="p-1.5 rounded-xl bg-indigo-50/80 dark:bg-indigo-950/35 border border-indigo-200/80 dark:border-indigo-800/50">
+                                    <div className="text-[8.5px] font-bold text-indigo-800 dark:text-indigo-300 uppercase">Curr Week</div>
+                                    <div className="font-black text-indigo-900 dark:text-indigo-200 font-mono">{formatOutcome(pubResult)}</div>
                                   </div>
-
-                                  <div className="p-1 rounded-lg bg-purple-50 border border-purple-200">
-
-                                    <div className="text-[8px] font-bold text-purple-800 uppercase">Last Week</div>
-
-                                    <div className="font-bold text-purple-800">{formatOutcome(lastPubResult)}</div>
-
+                                  <div className="p-1.5 rounded-xl bg-purple-50/80 dark:bg-purple-950/35 border border-purple-200/80 dark:border-purple-800/50">
+                                    <div className="text-[8.5px] font-bold text-purple-800 dark:text-purple-300 uppercase">Last Week</div>
+                                    <div className="font-black text-purple-900 dark:text-purple-200 font-mono">{formatOutcome(lastPubResult)}</div>
                                   </div>
-
                                 </div>
-
                               </div>
-
                             );
-
                           })}
-
                         </div>
 
 
@@ -8415,47 +8087,26 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
                   </h3>
 
                   {/* Mobile Card View (< sm) */}
-
                   <div className="block sm:hidden print:hidden space-y-2">
-
                     {report.departmentSummary.map((d: any, idx: number) => (
-
-                      <div key={idx} className="p-2.5 rounded-xl border border-slate-200/90 dark:border-navy-700/80 bg-white dark:bg-navy-900/90 shadow-2xs space-y-1.5">
-
-                        <div className="flex items-center justify-between gap-1.5 pb-1 border-b border-slate-100">
-
-                          <div className="flex items-center space-x-1.5 min-w-0">
-
-                            <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-slate-100 text-slate-700">
-
+                      <div key={idx} className="p-3 rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-[#0c1427] shadow-2xs space-y-2">
+                        <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-100 dark:border-white/[0.08]">
+                          <div className="flex items-center space-x-2 min-w-0">
+                            <span className="px-1.5 py-0.5 rounded-md text-[10px] font-mono font-bold bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-200 shrink-0">
                               #{idx + 1}
-
                             </span>
-
-                            <h4 className="text-xs font-bold text-slate-900 truncate">{d.department}</h4>
-
+                            <h4 className="text-xs font-black text-slate-900 dark:text-white truncate">{d.department}</h4>
                           </div>
-
-                          <span className="text-[10.5px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">{d.attendance_pct}% Active</span>
-
+                          <span className="text-[10.5px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 px-2 py-0.5 rounded-lg border border-emerald-200 dark:border-emerald-800/60 shrink-0">{d.attendance_pct}% Active</span>
                         </div>
-
-                        <div className="flex items-center justify-between gap-1.5 px-2 py-1 bg-slate-50/80 rounded-lg border border-slate-200/60 text-[11px]">
-
-                          <div><span className="text-slate-500 font-medium">Students:</span> <span className="font-bold text-slate-900">{d.total}</span> (Act: {d.active_solvers})</div>
-
-                          <div><span className="text-slate-500 font-medium">Solves:</span> <span className="font-bold text-slate-900">{d.total_solved?.toLocaleString()}</span></div>
-
-                          <div><span className="text-slate-500 font-medium">Avg:</span> <span className="font-mono font-bold text-slate-900">{d.avg_solved}</span></div>
-
-                          <div><span className="text-emerald-700 font-bold">4/4:</span> <span className="font-bold text-slate-900">{d.solvers_4}</span></div>
-
+                        <div className="grid grid-cols-4 gap-1.5 text-center text-[10px]">
+                          <div className="p-1.5 rounded-xl bg-slate-50 dark:bg-white/[0.04] border border-slate-200/70 dark:border-white/[0.06]"><div className="text-slate-500 dark:text-slate-400 font-bold">Total</div><div className="font-black text-slate-900 dark:text-white font-mono">{d.total}</div></div>
+                          <div className="p-1.5 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/35 border border-indigo-200/70 dark:border-indigo-800/40"><div className="text-indigo-700 dark:text-indigo-300 font-bold">Active</div><div className="font-black text-indigo-800 dark:text-indigo-200 font-mono">{d.active_solvers}</div></div>
+                          <div className="p-1.5 rounded-xl bg-sky-50/70 dark:bg-sky-950/35 border border-sky-200/70 dark:border-sky-800/40"><div className="text-sky-700 dark:text-sky-300 font-bold">Avg</div><div className="font-black text-sky-800 dark:text-sky-200 font-mono">{d.avg_solved}</div></div>
+                          <div className="p-1.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/35 border border-emerald-200/70 dark:border-emerald-800/40"><div className="text-emerald-700 dark:text-emerald-300 font-bold">4/4</div><div className="font-black text-emerald-800 dark:text-emerald-200 font-mono">{d.solvers_4}</div></div>
                         </div>
-
                       </div>
-
                     ))}
-
                   </div>
 
 
@@ -8543,37 +8194,21 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
                   </h3>
 
                   {/* Mobile Card View */}
-
                   <div className="block sm:hidden print:hidden space-y-2">
-
                     {report.yearSummary.map((y: any, idx: number) => (
-
-                      <div key={idx} className="p-2.5 rounded-xl border border-slate-200/90 dark:border-navy-700/80 bg-white dark:bg-navy-900/90 shadow-2xs space-y-1.5">
-
-                        <div className="flex items-center justify-between gap-1.5 pb-1 border-b border-slate-100">
-
-                          <h4 className="text-xs font-bold text-indigo-700">{y.year}</h4>
-
-                          <span className="text-[10.5px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">{y.attendance_pct}% Active</span>
-
+                      <div key={idx} className="p-3 rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-[#0c1427] shadow-2xs space-y-2">
+                        <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-100 dark:border-white/[0.08]">
+                          <h4 className="text-xs font-black text-indigo-700 dark:text-indigo-300">{y.year}</h4>
+                          <span className="text-[10.5px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 px-2 py-0.5 rounded-lg border border-emerald-200 dark:border-emerald-800/60">{y.attendance_pct}% Active</span>
                         </div>
-
-                        <div className="flex items-center justify-between gap-1.5 px-2 py-1 bg-slate-50/80 rounded-lg border border-slate-200/60 text-[11px]">
-
-                          <div><span className="text-slate-500 font-medium">Students:</span> <span className="font-bold text-slate-900">{y.total}</span></div>
-
-                          <div><span className="text-slate-500 font-medium">Active:</span> <span className="font-bold text-emerald-700">{y.active_solvers}</span></div>
-
-                          <div><span className="text-slate-500 font-medium">Solves:</span> <span className="font-bold text-slate-900">{y.total_solved?.toLocaleString()}</span></div>
-
-                          <div><span className="text-emerald-700 font-bold">4/4:</span> <span className="font-bold text-slate-900">{y.solvers_4}</span></div>
-
+                        <div className="grid grid-cols-4 gap-1.5 text-center text-[10px]">
+                          <div className="p-1.5 rounded-xl bg-slate-50 dark:bg-white/[0.04] border border-slate-200/70 dark:border-white/[0.06]"><div className="text-slate-500 dark:text-slate-400 font-bold">Students</div><div className="font-black text-slate-900 dark:text-white font-mono">{y.total}</div></div>
+                          <div className="p-1.5 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/35 border border-indigo-200/70 dark:border-indigo-800/40"><div className="text-indigo-700 dark:text-indigo-300 font-bold">Active</div><div className="font-black text-indigo-800 dark:text-indigo-200 font-mono">{y.active_solvers}</div></div>
+                          <div className="p-1.5 rounded-xl bg-purple-50/70 dark:bg-purple-950/35 border border-purple-200/70 dark:border-purple-800/40"><div className="text-purple-700 dark:text-purple-300 font-bold">Solves</div><div className="font-black text-purple-800 dark:text-purple-200 font-mono">{y.total_solved?.toLocaleString()}</div></div>
+                          <div className="p-1.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/35 border border-emerald-200/70 dark:border-emerald-800/40"><div className="text-emerald-700 dark:text-emerald-300 font-bold">4/4</div><div className="font-black text-emerald-800 dark:text-emerald-200 font-mono">{y.solvers_4}</div></div>
                         </div>
-
                       </div>
-
                     ))}
-
                   </div>
 
                   {/* Desktop Table View */}
@@ -8797,47 +8432,26 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
                   </h3>
 
                   {/* Mobile Card View (< sm) */}
-
                   <div className="block sm:hidden print:hidden space-y-2">
-
                     {report.facultySummary.map((f: any, idx: number) => (
-
-                      <div key={idx} className="p-2.5 rounded-xl border border-slate-200/90 dark:border-navy-700/80 bg-white dark:bg-navy-900/90 shadow-2xs space-y-1.5">
-
-                        <div className="flex items-center justify-between gap-1.5 pb-1 border-b border-slate-100">
-
-                          <div className="flex items-center space-x-1.5 min-w-0">
-
-                            <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-slate-100 text-slate-700">
-
+                      <div key={idx} className="p-3 rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-[#0c1427] shadow-2xs space-y-2">
+                        <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-100 dark:border-white/[0.08]">
+                          <div className="flex items-center space-x-2 min-w-0">
+                            <span className="px-1.5 py-0.5 rounded-md text-[10px] font-mono font-bold bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-200 shrink-0">
                               #{idx + 1}
-
                             </span>
-
-                            <h4 className="text-xs font-bold text-slate-900 truncate">{f.staff_name}</h4>
-
+                            <h4 className="text-xs font-black text-slate-900 dark:text-white truncate">{f.staff_name}</h4>
                           </div>
-
-                          <span className="text-[10px] font-bold text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded border border-indigo-200">{f.department}</span>
-
+                          <span className="text-[10px] font-bold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/50 px-2 py-0.5 rounded-lg border border-indigo-200 dark:border-indigo-800/60 shrink-0">{f.department}</span>
                         </div>
-
-                        <div className="flex items-center justify-between gap-1.5 px-2 py-1 bg-slate-50/80 rounded-lg border border-slate-200/60 text-[11px]">
-
-                          <div><span className="text-slate-500 font-medium">Assigned:</span> <span className="font-bold text-slate-900">{f.total_assigned}</span> (Act: {f.active_solvers})</div>
-
-                          <div><span className="text-slate-500 font-medium">Active:</span> <span className="font-bold text-emerald-700">{f.active_pct}%</span></div>
-
-                          <div><span className="text-slate-500 font-medium">Solves:</span> <span className="font-bold text-slate-900">{f.total_solved?.toLocaleString()}</span></div>
-
-                          <div><span className="text-slate-500 font-medium">Avg:</span> <span className="font-mono font-bold text-slate-900">{f.avg_solved}</span></div>
-
+                        <div className="grid grid-cols-4 gap-1.5 text-center text-[10px]">
+                          <div className="p-1.5 rounded-xl bg-slate-50 dark:bg-white/[0.04] border border-slate-200/70 dark:border-white/[0.06]"><div className="text-slate-500 dark:text-slate-400 font-bold">Assigned</div><div className="font-black text-slate-900 dark:text-white font-mono">{f.total_assigned}</div></div>
+                          <div className="p-1.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/35 border border-emerald-200/70 dark:border-emerald-800/40"><div className="text-emerald-700 dark:text-emerald-300 font-bold">Active</div><div className="font-black text-emerald-800 dark:text-emerald-200 font-mono">{f.active_pct}%</div></div>
+                          <div className="p-1.5 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/35 border border-indigo-200/70 dark:border-indigo-800/40"><div className="text-indigo-700 dark:text-indigo-300 font-bold">Solves</div><div className="font-black text-indigo-800 dark:text-indigo-200 font-mono">{f.total_solved?.toLocaleString()}</div></div>
+                          <div className="p-1.5 rounded-xl bg-purple-50/70 dark:bg-purple-950/35 border border-purple-200/70 dark:border-purple-800/40"><div className="text-purple-700 dark:text-purple-300 font-bold">Avg</div><div className="font-black text-purple-800 dark:text-purple-200 font-mono">{f.avg_solved}</div></div>
                         </div>
-
                       </div>
-
                     ))}
-
                   </div>
 
 
@@ -8925,81 +8539,38 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
                   </h3>
 
                   {/* Mobile Card View (< sm) */}
-
-                  <div className="block sm:hidden print:hidden space-y-2.5 max-h-[500px] overflow-y-auto pr-1">
-
+                  <div className="block sm:hidden print:hidden space-y-2 max-h-[500px] overflow-y-auto pr-0.5">
                     {(report.allStudents || report.rows || []).map((s: any, idx: number) => (
-
-                      <div key={idx} className="p-2.5 rounded-xl border border-slate-200/90 dark:border-navy-700/80 bg-white dark:bg-navy-900/90 shadow-2xs space-y-1.5">
-
-                        <div className="flex items-center justify-between gap-1.5">
-
-                          <div className="flex items-center space-x-1.5 min-w-0">
-
-                            <span className="px-1.5 py-0.5 rounded-md text-[10px] font-mono font-bold bg-slate-100 text-slate-700 shrink-0 border border-slate-200/60">
-
+                      <div key={idx} className="p-3 rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-[#0c1427] shadow-2xs space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center space-x-2 min-w-0">
+                            <span className="px-1.5 py-0.5 rounded-md text-[10px] font-mono font-bold bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-200 shrink-0 border border-slate-200/60 dark:border-white/10">
                               #{idx + 1}
-
                             </span>
-
                             <div className="min-w-0">
-
-                              <h4 className="text-xs font-bold text-slate-900 truncate">
-
+                              <h4 className="text-xs font-black text-slate-900 dark:text-white truncate">
                                 {formatStudentName(s.name || s.student_name)}
-
                               </h4>
-
-                              <p className="text-[10px] text-slate-500 font-mono leading-tight">
-
+                              <p className="text-[10px] text-slate-500 dark:text-slate-400 font-mono leading-tight">
                                 {s.reg_no} • {s.dept} ({s.year})
-
                               </p>
-
                             </div>
-
                           </div>
-
                           <div className="text-right shrink-0">
-
-                            <span className="text-xs font-bold text-emerald-700 block">{s.total_solved ?? 0} Solved ({s.attendance_rate || '0%'})</span>
-
+                            <span className="text-xs font-black text-emerald-700 dark:text-emerald-300 block">{s.total_solved ?? 0} Solved</span>
+                            <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 block">{s.attendance_rate || '0%'} Att</span>
                           </div>
-
                         </div>
-
-                        <div className="flex items-center justify-between text-[10px] bg-slate-50/80 p-1.5 rounded-lg border border-slate-200/60">
-
-                          <span className="text-slate-600 font-bold">Contests 1–5:</span>
-
-                          <div className="flex items-center space-x-1.5 font-mono font-bold text-slate-800">
-
-                            <span>{s.c1_solved ?? 0}</span>
-
-                            <span>•</span>
-
-                            <span>{s.c2_solved ?? 0}</span>
-
-                            <span>•</span>
-
-                            <span>{s.c3_solved ?? 0}</span>
-
-                            <span>•</span>
-
-                            <span>{s.c4_solved ?? 0}</span>
-
-                            <span>•</span>
-
-                            <span>{s.c5_solved ?? 0}</span>
-
-                          </div>
-
+                        <div className="grid grid-cols-5 gap-1 text-center text-[10px] font-mono font-bold">
+                          {[s.c1_solved, s.c2_solved, s.c3_solved, s.c4_solved, s.c5_solved].map((val, wIdx) => (
+                            <div key={wIdx} className="p-1.5 rounded-xl bg-slate-50 dark:bg-white/[0.04] border border-slate-200/70 dark:border-white/[0.06]">
+                              <div className="text-[8.5px] text-slate-500 dark:text-slate-400">W{wIdx + 1}</div>
+                              <div className="text-slate-900 dark:text-white font-black">{val ?? 0}</div>
+                            </div>
+                          ))}
                         </div>
-
                       </div>
-
                     ))}
-
                   </div>
 
 
@@ -9119,83 +8690,44 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
                   </h3>
 
                   {/* Mobile Card View (< sm) */}
-
                   <div className="block sm:hidden print:hidden space-y-2">
-
                     {report.topStudents.map((s: any, idx: number) => {
-
                       const r = s.rating ?? s.contest_rating ?? s.contestRating ?? s.stats?.contest_rating;
-
                       const formattedRating = (r !== null && r !== undefined && r !== '' && r !== '—' && !isNaN(Number(r)) && Number(r) > 0)
-
                         ? Math.round(Number(r)).toLocaleString()
-
                         : "—";
-
                       return (
-
-                        <div key={idx} className="p-2.5 rounded-xl border border-slate-200/90 dark:border-navy-700/80 bg-white dark:bg-navy-900/90 shadow-2xs space-y-1.5">
-
-                          <div className="flex items-center justify-between gap-1.5">
-
-                            <div className="flex items-center space-x-1.5 min-w-0">
-
-                              <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-50 text-amber-900 border border-amber-200 shrink-0">
-
+                        <div key={idx} className="p-3 rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-[#0c1427] shadow-2xs space-y-2">
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center space-x-2 min-w-0">
+                              <span className="px-1.5 py-0.5 rounded-md text-[10px] font-mono font-black bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60 shrink-0">
                                 #{idx + 1}
-
                               </span>
-
                               <div className="min-w-0">
-
-                                <h4 className="text-xs font-bold text-slate-900 truncate">
-
+                                <h4 className="text-xs font-black text-slate-900 dark:text-white truncate">
                                   {formatStudentName(s.name || s.student_name)}
-
                                 </h4>
-
-                                <p className="text-[10px] text-slate-500 font-mono leading-tight">
-
+                                <p className="text-[10px] text-slate-500 dark:text-slate-400 font-mono leading-tight">
                                   {s.reg_no} • {s.dept} ({deriveYearLevelFromRegNo(s.reg_no, s.year)})
-
                                 </p>
-
                               </div>
-
                             </div>
-
                             <div className="text-right shrink-0">
-
-                              <span className="text-xs font-bold text-emerald-700 block">{s.total_solved ?? "—"} Solved</span>
-
-                              {formattedRating !== '—' && <span className="text-[10px] font-mono text-slate-600 block">Rating: {formattedRating}</span>}
-
+                              <span className="text-xs font-black text-emerald-700 dark:text-emerald-300 block">{s.total_solved ?? "—"} Solved</span>
+                              {formattedRating !== '—' && <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400 block">Rating: {formattedRating}</span>}
                             </div>
-
                           </div>
-
-                          <div className="flex items-center justify-between gap-2 px-2 py-1 bg-slate-50/80 rounded-lg border border-slate-200/60 text-[11px]">
-
-                            <div className="flex items-center gap-1.5">
-
-                              <span className="text-emerald-700 font-bold">E:{s.easy ?? "—"}</span>
-
-                              <span className="text-amber-700 font-bold">M:{s.medium ?? "—"}</span>
-
-                              <span className="text-rose-700 font-bold">H:{s.hard ?? "—"}</span>
-
+                          <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 bg-slate-50/90 dark:bg-white/[0.04] rounded-xl border border-slate-200/70 dark:border-white/[0.08] text-[11px]">
+                            <div className="flex items-center gap-2">
+                              <span className="text-emerald-700 dark:text-emerald-300 font-bold">E:{s.easy ?? "—"}</span>
+                              <span className="text-amber-700 dark:text-amber-300 font-bold">M:{s.medium ?? "—"}</span>
+                              <span className="text-rose-700 dark:text-rose-300 font-bold">H:{s.hard ?? "—"}</span>
                             </div>
-
-                            <span className="text-slate-600 font-mono text-[10px]">Total: {s.total_solved ?? "—"}</span>
-
+                            <span className="text-slate-600 dark:text-slate-300 font-mono text-[10px] font-bold">Total: {s.total_solved ?? "—"}</span>
                           </div>
-
                         </div>
-
                       );
-
                     })}
-
                   </div>
 
 
@@ -9415,75 +8947,40 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
                     <>
 
                       {/* Mobile Card View (< sm) */}
-
-                      <div className="block sm:hidden print:hidden space-y-2 max-h-[500px] overflow-y-auto pr-1">
-
+                      <div className="block sm:hidden print:hidden space-y-2 max-h-[500px] overflow-y-auto pr-0.5">
                         {displayedStudents.map((s: any, idx: number) => (
-
-                          <div key={idx} className="p-2.5 rounded-xl border border-slate-200/90 dark:border-navy-700/80 bg-white dark:bg-navy-900/90 shadow-2xs space-y-1.5">
-
-                            <div className="flex items-center justify-between gap-1.5">
-
-                              <div className="flex items-center space-x-1.5 min-w-0">
-
-                                <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-slate-100 text-slate-700 shrink-0">
-
+                          <div key={idx} className="p-3 rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-[#0c1427] shadow-2xs space-y-2">
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="flex items-center space-x-2 min-w-0">
+                                <span className="px-1.5 py-0.5 rounded-md text-[10px] font-mono font-bold bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-200 shrink-0">
                                   #{idx + 1}
-
                                 </span>
-
                                 <div className="min-w-0">
-
-                                  <h4 className="text-xs font-bold text-slate-900 truncate">
-
+                                  <h4 className="text-xs font-black text-slate-900 dark:text-white truncate">
                                     {formatStudentName(s.name || s.student_name)}
-
                                   </h4>
-
-                                  <p className="text-[10px] text-slate-500 font-mono leading-tight">
-
+                                  <p className="text-[10px] text-slate-500 dark:text-slate-400 font-mono leading-tight">
                                     {s.reg_no} • {s.dept} ({deriveYearLevelFromRegNo(s.reg_no, s.year)})
-
                                   </p>
-
                                 </div>
-
                               </div>
-
                               <div className="text-right shrink-0">
-
-                                <span className={`px-1.5 py-0.2 text-[9px] font-bold rounded-md block text-center mb-0.5 ${s.status === 'VERIFIED' ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-rose-50 text-rose-800 border border-rose-200'}`}>
-
+                                <span className={`px-1.5 py-0.5 text-[9px] font-black rounded-md inline-block mb-0.5 ${s.status === 'VERIFIED' ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60' : 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800/60'}`}>
                                   {s.status}
-
                                 </span>
-
-                                <span className="text-xs font-bold text-emerald-700 block">{s.total_solved !== null ? s.total_solved : "—"} Solved</span>
-
+                                <span className="text-xs font-black text-emerald-700 dark:text-emerald-300 block">{s.total_solved !== null ? s.total_solved : "—"} Solved</span>
                               </div>
-
                             </div>
-
-                            <div className="flex items-center justify-between gap-2 px-2 py-1 bg-slate-50/80 rounded-lg border border-slate-200/60 text-[11px]">
-
-                              <div className="flex items-center gap-2">
-
-                                <span className="text-emerald-700 font-bold">E:{s.easy ?? "—"}</span>
-
-                                <span className="text-amber-700 font-bold">M:{s.medium ?? "—"}</span>
-
-                                <span className="text-rose-700 font-bold">H:{s.hard ?? "—"}</span>
-
+                            <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 bg-slate-50/90 dark:bg-white/[0.04] rounded-xl border border-slate-200/70 dark:border-white/[0.08] text-[11px]">
+                              <div className="flex items-center gap-2.5">
+                                <span className="text-emerald-700 dark:text-emerald-300 font-bold">E:{s.easy ?? "—"}</span>
+                                <span className="text-amber-700 dark:text-amber-300 font-bold">M:{s.medium ?? "—"}</span>
+                                <span className="text-rose-700 dark:text-rose-300 font-bold">H:{s.hard ?? "—"}</span>
                               </div>
-
-                              <span className="text-slate-500 font-mono text-[10px]">{s.reg_no}</span>
-
+                              <span className="text-slate-500 dark:text-slate-400 font-mono text-[10px]">{s.reg_no}</span>
                             </div>
-
                           </div>
-
                         ))}
-
                       </div>
 
 
@@ -10398,43 +9895,40 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
 
 
 
-                      {/* 4. Attach Excel Document */}
+                      {/* 4. Send WhatsApp Document (PDF Direct Attach + Excel) */}
 
-                      <button
-
-                        type="button"
-
-                        onClick={() => { downloadFile('excel'); setMoreMenuOpen(false); }}
-
-                        className="w-full flex items-center justify-between p-3.5 rounded-2xl bg-teal-50/60 dark:bg-teal-950/30 hover:bg-teal-100/70 dark:hover:bg-teal-950/60 border border-teal-200/90 dark:border-teal-800/80 transition-all cursor-pointer active:scale-98 shadow-xs"
-
-                      >
-
-                        <div className="flex items-center gap-3 min-w-0">
-
-                          <div className="w-10 h-10 rounded-xl bg-teal-500 text-white flex items-center justify-center shrink-0 shadow-md shadow-teal-500/20">
-
-                            <FileSpreadsheet className="w-5 h-5" />
-
+                      <div className="w-full flex items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={isSharingWhatsApp}
+                          onClick={() => { handleShareWhatsApp('file', shareFormat, 'pdf'); setMoreMenuOpen(false); }}
+                          className="flex-1 flex items-center justify-between p-3.5 rounded-2xl bg-teal-50/60 dark:bg-teal-950/30 hover:bg-teal-100/70 dark:hover:bg-teal-950/60 border border-teal-200/90 dark:border-teal-800/80 transition-all cursor-pointer active:scale-98 shadow-xs disabled:opacity-50"
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div className="w-10 h-10 rounded-xl bg-teal-500 text-white flex items-center justify-center shrink-0 shadow-md shadow-teal-500/20">
+                              <Share2 className="w-5 h-5" />
+                            </div>
+                            <div className="text-left min-w-0">
+                              <div className="text-xs font-black text-slate-900 dark:text-white">Send WhatsApp Document</div>
+                              <div className="text-[11px] text-slate-500 dark:text-slate-400 font-medium truncate">Direct .pdf attach + summary text</div>
+                            </div>
                           </div>
+                          <span className="text-[10px] font-black uppercase tracking-wider px-2 py-1 rounded-lg bg-teal-100 text-teal-800 dark:bg-teal-900 dark:text-teal-200 shrink-0">
+                            .PDF
+                          </span>
+                        </button>
 
-                          <div className="text-left min-w-0">
-
-                            <div className="text-xs font-black text-slate-900 dark:text-white">Attach Excel Document</div>
-
-                            <div className="text-[11px] text-slate-500 dark:text-slate-400 font-medium truncate">Direct .xlsx file &amp; copy text to clipboard</div>
-
-                          </div>
-
-                        </div>
-
-                        <span className="text-[10px] font-black uppercase tracking-wider px-2 py-1 rounded-lg bg-teal-100 text-teal-800 dark:bg-teal-900 dark:text-teal-200 shrink-0">
-
-                          .XLSX FILE
-
-                        </span>
-
-                      </button>
+                        <button
+                          type="button"
+                          disabled={isSharingWhatsApp}
+                          onClick={() => { handleShareWhatsApp('file', shareFormat, 'excel'); setMoreMenuOpen(false); }}
+                          title="Send Excel (.xlsx) on WhatsApp"
+                          className="px-3 py-3.5 rounded-2xl bg-emerald-50/60 dark:bg-emerald-950/30 hover:bg-emerald-100/70 dark:hover:bg-emerald-950/60 border border-emerald-200/90 dark:border-emerald-800/80 text-emerald-700 dark:text-emerald-300 font-black text-[10px] uppercase tracking-wider transition-all cursor-pointer active:scale-98 shadow-xs disabled:opacity-50 shrink-0 flex flex-col items-center justify-center gap-0.5"
+                        >
+                          <FileSpreadsheet className="w-4 h-4" />
+                          <span>.XLSX</span>
+                        </button>
+                      </div>
 
 
 
@@ -10625,6 +10119,33 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
                     </div>
 
 
+
+                    {/* Send WhatsApp Document (Direct Attach .PDF + .XLSX) */}
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        disabled={isSharingWhatsApp}
+                        onClick={() => { handleShareWhatsApp('file', shareFormat, 'pdf'); setMoreMenuOpen(false); }}
+                        className="flex-1 flex items-center gap-2.5 px-3 py-2 text-left text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-teal-50 dark:hover:bg-teal-950/40 hover:text-teal-600 dark:hover:text-teal-400 rounded-xl transition-colors cursor-pointer disabled:opacity-50"
+                      >
+                        <div className="w-7 h-7 rounded-lg bg-teal-100 dark:bg-teal-900/50 flex items-center justify-center text-teal-600 shrink-0">
+                          <Share2 className="w-4 h-4" />
+                        </div>
+                        <div className="flex flex-col min-w-0 flex-1">
+                          <span className="truncate">Send WhatsApp Document</span>
+                          <span className="text-[10px] text-slate-400 font-normal truncate">Direct .pdf attach + summary text</span>
+                        </div>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isSharingWhatsApp}
+                        onClick={() => { handleShareWhatsApp('file', shareFormat, 'excel'); setMoreMenuOpen(false); }}
+                        title="Send Excel (.xlsx) on WhatsApp"
+                        className="px-2 py-2 rounded-xl text-[10px] font-black text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 border border-emerald-200/70 dark:border-emerald-800/50 transition-colors cursor-pointer shrink-0 disabled:opacity-50"
+                      >
+                        .XLSX
+                      </button>
+                    </div>
 
                     <div className="border-t border-slate-100 dark:border-slate-800 my-1" />
 

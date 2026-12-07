@@ -196,7 +196,7 @@ class AutomaticNotificationEngine:
                     body=body,
                     priority="normal",
                     recipient_scope="USER",
-                    recipient_target=str(faculty.id),
+                    recipient_target=str(faculty.email) if faculty.email else f"STAFF_{faculty.id}",
                     route="/faculty-actions",
                     event_id=idempotency_key
                 )
@@ -292,7 +292,7 @@ class AutomaticNotificationEngine:
                     body=body,
                     priority="normal",
                     recipient_scope="USER",
-                    recipient_target=str(hod.id),
+                    recipient_target=str(hod.email) if hod.email else f"STAFF_{hod.id}",
                     route="/department-dashboard",
                     event_id=idempotency_key
                 )
@@ -346,7 +346,7 @@ class AutomaticNotificationEngine:
                     body=body,
                     priority="normal",
                     recipient_scope="USER",
-                    recipient_target=str(principal.id),
+                    recipient_target=str(principal.email) if principal.email else f"STAFF_{principal.id}",
                     route="/dashboard",
                     event_id=idempotency_key
                 )
@@ -470,7 +470,7 @@ class AutomaticNotificationEngine:
                     body=body,
                     priority="high",
                     recipient_scope="USER",
-                    recipient_target=str(faculty.id),
+                    recipient_target=str(faculty.email) if faculty.email else f"STAFF_{faculty.id}",
                     route="/weekly-contest",
                     event_id=idempotency_key
                 )
@@ -537,7 +537,7 @@ class AutomaticNotificationEngine:
                     body=body,
                     priority="high",
                     recipient_scope="USER",
-                    recipient_target=str(hod.id),
+                    recipient_target=str(hod.email) if hod.email else f"STAFF_{hod.id}",
                     route="/department-dashboard",
                     event_id=idempotency_key
                 )
@@ -585,7 +585,7 @@ class AutomaticNotificationEngine:
                     body=body,
                     priority="high",
                     recipient_scope="USER",
-                    recipient_target=str(principal.id),
+                    recipient_target=str(principal.email) if principal.email else f"STAFF_{principal.id}",
                     route="/dashboard",
                     event_id=idempotency_key
                 )
@@ -626,13 +626,14 @@ class AutomaticNotificationEngine:
                     f"the {m_val} LeetCode Problems Solved milestone! (Current total: {new_solved})"
                 )
 
+                student_target = str(student.email or student.reg_no or f"STUDENT_{student_id}")
                 res = NotificationService.emit_event(
                     event_type="STUDENT_MILESTONE_REACHED",
                     title=title,
                     body=body,
                     priority="high",
                     recipient_scope="USER",
-                    recipient_target=str(student_id),
+                    recipient_target=student_target,
                     entity_type="student",
                     entity_id=str(student_id),
                     route=f"/student/{student_id}",
@@ -751,19 +752,28 @@ class AutomaticNotificationEngine:
             )
             results.append(res_fac)
 
-        res_staff = NotificationService.emit_event(
-            event_type="STUDENT_DAILY_SURGE_MILESTONE",
-            title=staff_title,
-            body=staff_body,
-            priority="high",
-            recipient_scope="ROLE",
-            recipient_target="STAFF",
-            entity_type="student",
-            entity_id=str(student_id),
-            route=f"/student/{student_id}",
-            event_id=f"{idempotency_key}_staff_role"
-        )
-        results.append(res_staff)
+        # If student has no assigned mentor, notify their department HOD (never blast all college staff)
+        if not fac_targets and student.department_id:
+            dept_hods = db.query(User).filter(
+                User.is_active == True,
+                func.lower(User.role) == "hod",
+                User.department_id == student.department_id
+            ).all()
+            for h in dept_hods:
+                h_target = str(h.email) if h.email else f"STAFF_{h.id}"
+                res_hod = NotificationService.emit_event(
+                    event_type="STUDENT_DAILY_SURGE_MILESTONE",
+                    title=staff_title,
+                    body=staff_body,
+                    priority="high",
+                    recipient_scope="USER",
+                    recipient_target=h_target,
+                    entity_type="student",
+                    entity_id=str(student_id),
+                    route=f"/student/{student_id}",
+                    event_id=f"{idempotency_key}_hod_{h.id}"
+                )
+                results.append(res_hod)
 
         student_title = f"100 Problems Solved in One Day! Keep It Up, {student.name}!"
         student_body = (
@@ -779,7 +789,7 @@ class AutomaticNotificationEngine:
             body=student_body,
             priority="high",
             recipient_scope="USER",
-            recipient_target=str(student_id),
+            recipient_target=str(student.email or student.reg_no or f"STUDENT_{student_id}"),
             entity_type="student",
             entity_id=str(student_id),
             route=f"/student/{student_id}",
@@ -872,19 +882,27 @@ class AutomaticNotificationEngine:
             )
             results.append(res_fac)
 
-        res_staff = NotificationService.emit_event(
-            event_type="STUDENT_FETCH_SURGE_DELTA",
-            title=title,
-            body=body,
-            priority="high",
-            recipient_scope="ROLE",
-            recipient_target="STAFF",
-            entity_type="student",
-            entity_id=str(student_id),
-            route=f"/student/{student_id}",
-            event_id=f"{idempotency_key}_staff_role"
-        )
-        results.append(res_staff)
+        if not fac_targets and student.department_id:
+            dept_hods = db.query(User).filter(
+                User.is_active == True,
+                func.lower(User.role) == "hod",
+                User.department_id == student.department_id
+            ).all()
+            for h in dept_hods:
+                h_target = str(h.email) if h.email else f"STAFF_{h.id}"
+                res_hod = NotificationService.emit_event(
+                    event_type="STUDENT_FETCH_SURGE_DELTA",
+                    title=title,
+                    body=body,
+                    priority="high",
+                    recipient_scope="USER",
+                    recipient_target=h_target,
+                    entity_type="student",
+                    entity_id=str(student_id),
+                    route=f"/student/{student_id}",
+                    event_id=f"{idempotency_key}_hod_{h.id}"
+                )
+                results.append(res_hod)
 
         logger.info(f"[AUTO_NOTIF] Fetch surge alert (+{delta}) emitted for student {student.name} ({student.reg_no})")
         return results
@@ -1101,29 +1119,6 @@ class AutomaticNotificationEngine:
         return results
 
     @staticmethod
-    def check_and_emit_contest_attendance(
-        db: Session,
-        student_id: int,
-        session_id: int,
-        attendance_status: str
-    ) -> List[Dict[str, Any]]:
-        """
-        Emits contest attendance notification for a student.
-        """
-        idempotency_key = f"contest_attendance_{student_id}_{session_id}_{attendance_status}"
-        res = NotificationService.emit_event(
-            event_type="CONTEST_ATTENDANCE_RECORDED",
-            title=f"Contest Attendance Recorded — {attendance_status}",
-            body=f"Student ID {student_id} attendance status recorded as {attendance_status} for session {session_id}.",
-            priority="normal",
-            recipient_scope="ROLE",
-            recipient_target="STAFF",
-            route="/weekly-contest",
-            event_id=idempotency_key
-        )
-        return [res] if res.get("success") and not res.get("duplicate_prevented") else []
-
-    @staticmethod
     def check_and_emit_inactivity_review(
         db: Session,
         student_id: Optional[int] = None,
@@ -1291,7 +1286,7 @@ class AutomaticNotificationEngine:
                     body=body,
                     priority="normal",
                     recipient_scope="USER",
-                    recipient_target=str(h.id),
+                    recipient_target=str(h.email) if h.email else f"STAFF_{h.id}",
                     entity_type="student",
                     entity_id=str(student_id),
                     route=f"/student/{student_id}",
@@ -1358,7 +1353,7 @@ class AutomaticNotificationEngine:
             body=body,
             priority="normal",
             recipient_scope="ROLE",
-            recipient_target="STAFF",
+            recipient_target="Admin",
             route="/settings",
             event_id=idempotency_key
         )
@@ -1495,15 +1490,30 @@ class AutomaticNotificationEngine:
         )
 
         idempotency_key = f"large_growth_review_{student_id}_{prev_solved}_{curr_solved}"
+        assignments = db.query(FacultyStudentAssignment).filter_by(student_id=student_id).all()
+        for a in assignments:
+            if a.faculty_id:
+                u = db.query(User).filter_by(id=a.faculty_id).first()
+                target_user = str(u.email) if (u and u.email) else f"STAFF_{a.faculty_id}"
+                NotificationService.emit_event(
+                    event_type="LARGE_GROWTH_REVIEW",
+                    title=title,
+                    body=body,
+                    priority="high",
+                    recipient_scope="USER",
+                    recipient_target=target_user,
+                    route=f"/student/{student_id}",
+                    event_id=f"{idempotency_key}_{target_user}"
+                )
         return NotificationService.emit_event(
             event_type="LARGE_GROWTH_REVIEW",
             title=title,
             body=body,
             priority="high",
             recipient_scope="ROLE",
-            recipient_target="STAFF",
+            recipient_target="Admin",
             route=f"/student/{student_id}",
-            event_id=idempotency_key
+            event_id=f"{idempotency_key}_admin"
         )
 
 

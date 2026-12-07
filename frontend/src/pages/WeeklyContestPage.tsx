@@ -3,7 +3,7 @@ import React, { useState, useEffect, useMemo, useCallback, memo, useRef, useDefe
 import { createPortal } from 'react-dom';
 import { BarChart, Bar, XAxis, YAxis, Tooltip as RechartsTooltip, ResponsiveContainer, Cell, CartesianGrid } from 'recharts';
 import { useScrollLock } from '../hooks/useScrollLock';
-import { Calendar, RefreshCw, AlertTriangle, AlertCircle, Download, FileSpreadsheet, FileText, CheckCircle2, XCircle, Clock, ShieldCheck, PlayCircle, Lock, Layers, ArrowUpRight, ArrowDownRight, Filter, Trash2, Mail, Send, X, Edit3, UserCheck, UserX, Eye, Users, TrendingUp, Award, ChevronDown, ChevronUp, Building2, Building, GraduationCap, RotateCcw, Search, Radio, Activity, Shield, Pause, Play, FastForward, Gauge, Terminal, Cpu, Database, FlaskConical, Check, ExternalLink, FileArchive } from 'lucide-react';
+import { Calendar, RefreshCw, AlertTriangle, AlertCircle, Download, FileSpreadsheet, FileText, CheckCircle2, XCircle, Clock, ShieldCheck, PlayCircle, Lock, Layers, ArrowUpRight, ArrowDownRight, Filter, Trash2, Mail, Send, X, Edit3, UserCheck, UserX, Eye, Users, TrendingUp, Award, ChevronDown, ChevronUp, ChevronRight, BarChart3, Building2, Building, GraduationCap, RotateCcw, Search, Radio, Activity, Shield, Pause, Play, FastForward, Gauge, Terminal, Cpu, Database, FlaskConical, Check, ExternalLink, FileArchive } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import api from '../services/api';
 import { StatusNotificationModal, NotificationState } from '../components/StatusNotificationModal';
@@ -17,7 +17,7 @@ import { StudentEditOverlay } from '../components/StudentEditOverlay';
 import { SwipeHandle } from '../components/SwipeHandle';
 import { GlobalModalBackdrop } from '../components/GlobalModalBackdrop';
 import { useAuth } from '../context/AuthContext';
-import { getUserCollege, isCollegeFilterAllowed } from '../services/auth/authTypes';
+import { getUserCollege, isCollegeFilterAllowed, isStaffRole, isHodRole, isGlobalAccessRole } from '../services/auth/authTypes';
 import { useContestWebSocket, ContestWSEvent } from '../hooks/useContestWebSocket';
 import { triggerDownload } from '../utils/mobileDownload';
 import { downloadManager } from '../services/download/downloadManager';
@@ -592,13 +592,13 @@ const MobileContestMatrixCard = memo(({ r, actualIdx, isSelected, onEdit, onDele
     const isSolved = (val === 1 || val === '1');
     const isUnsolved = isAttended && !isSolved && (val === 0 || val === '0');
     return (
-      <div className={`flex flex-col items-center justify-center py-1 px-1.5 rounded-md text-[10px] font-mono tabular-nums ${isSolved
-        ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 font-semibold'
+      <div className={`flex flex-col items-center justify-center py-1 px-1 rounded-lg text-[10px] font-mono tabular-nums transition-colors ${isSolved
+        ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-bold'
         : isUnsolved
-          ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400 font-medium'
+          ? 'bg-rose-500/12 text-rose-600 dark:text-rose-400 font-semibold'
           : 'text-slate-400 dark:text-slate-500 font-medium'
         }`}>
-        <span className="text-[8.5px] font-sans uppercase tracking-wide opacity-75">{label}</span>
+        <span className="text-[8px] font-sans font-bold uppercase tracking-wider opacity-75 leading-none">{label}</span>
         <span className="text-[11px] leading-tight mt-0.5">{isSolved ? '1' : isUnsolved ? '0' : '—'}</span>
       </div>
     );
@@ -611,14 +611,14 @@ const MobileContestMatrixCard = memo(({ r, actualIdx, isSelected, onEdit, onDele
         triggerHaptic('light');
         onSelect(r);
       }}
-      className={`px-3.5 py-3 rounded-xl border transition-colors duration-150 cursor-pointer w-full bg-white dark:bg-[#12141A] touch-manipulation ${isSelected
-        ? 'bg-brand-50/50 dark:bg-brand-950/25 border-brand-400/60 dark:border-brand-500/50 ring-1 ring-brand-500/20'
-        : 'border-slate-200/90 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.15]'
+      className={`p-3.5 rounded-2xl border transition-all duration-150 cursor-pointer w-full bg-white dark:bg-[#121622] touch-manipulation ${isSelected
+        ? 'bg-brand-50/40 dark:bg-brand-950/25 border-brand-500/70 dark:border-brand-500/60 ring-1 ring-brand-500/25 shadow-sm'
+        : 'border-slate-200/90 dark:border-white/[0.08] shadow-subtle hover:border-slate-300 dark:hover:border-white/[0.16]'
         }`}
     >
       {/* Row 1: Compact Checkbox + Index + RegNo | Clean Status */}
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2.5 min-w-0">
+        <div className="flex items-center gap-2 min-w-0">
           <button
             type="button"
             onClick={(e) => {
@@ -631,31 +631,31 @@ const MobileContestMatrixCard = memo(({ r, actualIdx, isSelected, onEdit, onDele
             title={isSelected ? 'Deselect student' : 'Select student'}
             aria-label={isSelected ? `Deselect ${r.name}` : `Select ${r.name}`}
           >
-            <span className={`w-4 h-4 rounded flex items-center justify-center border transition-colors ${isSelected
-              ? 'bg-brand-600 border-brand-600 text-white'
-              : 'bg-transparent border-slate-300 dark:border-white/20 text-transparent hover:border-slate-400 dark:hover:border-white/40'
+            <span className={`w-4 h-4 rounded-md flex items-center justify-center border transition-colors ${isSelected
+              ? 'bg-brand-600 border-brand-600 text-white shadow-2xs'
+              : 'bg-slate-50 dark:bg-white/[0.04] border-slate-300 dark:border-white/20 text-transparent hover:border-slate-400 dark:hover:border-white/40'
               }`}>
               <Check className={`w-3 h-3 stroke-[3] ${isSelected ? 'opacity-100' : 'opacity-0'}`} />
             </span>
           </button>
-          <span className="text-[11px] font-mono text-slate-400 dark:text-slate-500 tabular-nums shrink-0">
+          <span className="px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-white/[0.05] text-[10px] font-mono font-bold text-slate-500 dark:text-slate-400 tabular-nums shrink-0">
             #{actualIdx + 1}
           </span>
-          <span className="font-mono text-xs font-semibold text-slate-700 dark:text-slate-300 truncate tracking-tight">
+          <span className="font-mono text-xs font-bold text-slate-800 dark:text-slate-200 truncate tracking-tight">
             {r.reg_no}
           </span>
         </div>
 
-        <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10.5px] font-semibold shrink-0 ${statusMeta.bg} ${statusMeta.text}`}>
+        <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10.5px] font-bold border border-current/15 shrink-0 ${statusMeta.bg} ${statusMeta.text}`}>
           <span className={`w-1.5 h-1.5 rounded-full ${statusMeta.dot}`} />
           <span>{statusMeta.label}</span>
         </span>
       </div>
 
-      {/* Row 2: Name & Handle | Dept · Year */}
-      <div className="flex items-start justify-between gap-2 mt-2">
+      {/* Row 2: Name & Handle | Dept · Year Pill */}
+      <div className="flex items-start justify-between gap-2.5 mt-2.5">
         <div className="min-w-0 flex-1">
-          <div className="font-semibold text-[13.5px] text-slate-900 dark:text-slate-100 truncate leading-snug">
+          <div className="font-bold text-[14px] text-slate-900 dark:text-slate-100 truncate leading-snug">
             {r.name || '—'}
           </div>
           {r.username && (
@@ -665,35 +665,35 @@ const MobileContestMatrixCard = memo(({ r, actualIdx, isSelected, onEdit, onDele
           )}
         </div>
 
-        <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400 shrink-0 pt-0.5">
-          <span className="font-medium text-slate-700 dark:text-slate-300">{deptText}</span>
-          <span className="mx-1 opacity-40">·</span>
+        <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100/80 dark:bg-white/[0.05] border border-slate-200/70 dark:border-white/[0.06] text-[10.5px] font-mono text-slate-600 dark:text-slate-300 shrink-0 mt-0.5">
+          <span className="font-semibold text-slate-800 dark:text-slate-200">{deptText}</span>
+          <span className="opacity-40">·</span>
           <span>{yearDisplay} Yr</span>
         </div>
       </div>
 
-      {/* Row 3: Compact Q1–Q4 Strip + Solved Total + Subtle Action Icons */}
+      {/* Row 3: Compact Q1–Q4 Strip + Solved Pill + Tactile Action Buttons */}
       <div className="flex items-center justify-between pt-2.5 mt-2.5 border-t border-slate-100 dark:border-white/[0.06] gap-2">
         <div className="flex items-center gap-2 min-w-0">
-          <div className="grid grid-cols-4 gap-0.5 p-0.5 rounded-lg bg-slate-50 dark:bg-white/[0.03] border border-slate-200/70 dark:border-white/[0.06] w-[132px] shrink-0">
+          <div className="grid grid-cols-4 gap-1 p-1 rounded-xl bg-slate-50/90 dark:bg-white/[0.03] border border-slate-200/70 dark:border-white/[0.06] w-[136px] shrink-0">
             {renderMobileQ('Q1', r.q1)}
             {renderMobileQ('Q2', r.q2)}
             {renderMobileQ('Q3', r.q3)}
             {renderMobileQ('Q4', r.q4)}
           </div>
 
-          <span className={`font-mono text-xs font-semibold tabular-nums shrink-0 ${isVirtualAttended
-            ? 'text-violet-600 dark:text-violet-400'
+          <span className={`px-2 py-1 rounded-lg font-mono text-[11px] font-bold tabular-nums shrink-0 border ${isVirtualAttended
+            ? 'bg-violet-500/10 border-violet-500/20 text-violet-700 dark:text-violet-300'
             : isPublicAttended
-              ? 'text-emerald-600 dark:text-emerald-400'
-              : 'text-slate-500 dark:text-slate-400'
+              ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-700 dark:text-emerald-300'
+              : 'bg-slate-100/80 dark:bg-white/[0.04] border-slate-200/70 dark:border-white/[0.06] text-slate-500 dark:text-slate-400'
             }`}>
             {isError ? '—/4' : `${r.total_solved ?? 0}/4`}
-            {isVirtualAttended && <span className="ml-0.5 text-[10px] opacity-75">V</span>}
+            {isVirtualAttended && <span className="ml-0.5 text-[9.5px] opacity-80">V</span>}
           </span>
         </div>
 
-        <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center gap-1.5 shrink-0" onClick={(e) => e.stopPropagation()}>
           <button
             type="button"
             onClick={(e) => {
@@ -702,7 +702,7 @@ const MobileContestMatrixCard = memo(({ r, actualIdx, isSelected, onEdit, onDele
               triggerHaptic('light');
               onEdit(r);
             }}
-            className="!min-h-0 w-8 h-8 rounded-lg text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.07] flex items-center justify-center transition-colors active:scale-95 cursor-pointer touch-manipulation"
+            className="!min-h-0 w-8 h-8 rounded-xl bg-slate-50/80 dark:bg-white/[0.04] border border-slate-200/70 dark:border-white/[0.08] text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.08] flex items-center justify-center transition-colors active:scale-95 cursor-pointer touch-manipulation"
             title={`Edit ${r.name}`}
             aria-label={`Edit ${r.name}`}
           >
@@ -717,7 +717,7 @@ const MobileContestMatrixCard = memo(({ r, actualIdx, isSelected, onEdit, onDele
                 triggerHaptic('medium');
                 onQuickSync(r.reg_no);
               }}
-              className="!min-h-0 w-8 h-8 rounded-lg text-slate-500 hover:text-emerald-600 dark:text-slate-400 dark:hover:text-emerald-400 hover:bg-emerald-500/10 flex items-center justify-center transition-colors active:scale-95 cursor-pointer touch-manipulation"
+              className="!min-h-0 w-8 h-8 rounded-xl bg-slate-50/80 dark:bg-white/[0.04] border border-slate-200/70 dark:border-white/[0.08] text-slate-500 hover:text-emerald-600 dark:text-slate-400 dark:hover:text-emerald-400 hover:bg-emerald-500/10 hover:border-emerald-500/30 flex items-center justify-center transition-colors active:scale-95 cursor-pointer touch-manipulation"
               title={`Sync ${r.name}`}
               aria-label={`Sync ${r.name}`}
             >
@@ -732,7 +732,7 @@ const MobileContestMatrixCard = memo(({ r, actualIdx, isSelected, onEdit, onDele
               triggerHaptic('warning');
               onDelete(r);
             }}
-            className="!min-h-0 w-8 h-8 rounded-lg text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 hover:bg-rose-500/10 flex items-center justify-center transition-colors active:scale-95 cursor-pointer touch-manipulation"
+            className="!min-h-0 w-8 h-8 rounded-xl bg-slate-50/80 dark:bg-white/[0.04] border border-slate-200/70 dark:border-white/[0.08] text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 hover:bg-rose-500/10 hover:border-rose-500/30 flex items-center justify-center transition-colors active:scale-95 cursor-pointer touch-manipulation"
             title={`Deactivate ${r.name}`}
             aria-label={`Deactivate ${r.name}`}
           >
@@ -770,19 +770,27 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
   const [selectedSessionId, setSelectedSessionId] = useState<number | null>(null);
   const [currentSession, setCurrentSession] = useState<any>(null);
   const userRoleClean = (user?.role || '').trim().toLowerCase();
-  const isUserHod = ['hod', 'department hod', 'department_hod', 'placement coordinator'].includes(userRoleClean);
-  const isUserStaff = ['staff', 'faculty', 'professor', 'mentor', 'staff mentor', 'faculty mentor'].includes(userRoleClean);
-  const isUserGlobal = ['admin', 'super admin', 'super_admin', 'administrator', 'principal', 'management', 'director'].includes(userRoleClean);
+  const isUserGlobal = isGlobalAccessRole(user);
+  const isUserHod = !isUserGlobal && isHodRole(user);
+  const isUserStaff = !isUserHod && !isUserGlobal && isStaffRole(user);
   const userCollege = useMemo(() => getUserCollege(user), [user]);
   const canFilterCollege = useMemo(() => isCollegeFilterAllowed(user), [user]);
 
   const userDeptCode = useMemo(() => {
-    return (typeof user?.department === 'string' ? user.department : (user?.department as any)?.code)
-      || (Array.isArray((user as any)?.authorized_department_codes) && (user as any).authorized_department_codes[0])
-      || (user as any)?.department_code
+    const direct = (user as any)?.department_code
+      || (Array.isArray((user as any)?.authorized_department_codes) && (user as any).authorized_department_codes.length === 1 ? (user as any).authorized_department_codes[0] : '')
+      || (typeof user?.department === 'string' ? user.department : (user?.department as any)?.code)
+      || (departments.length === 1 && departments[0]?.code ? departments[0].code : '')
+      || '';
+    if (direct && String(direct).toUpperCase() !== 'ALL') return String(direct).trim();
+    if (user?.department_id && departments.length > 0) {
+      const matched = departments.find((d: any) => Number(d.id) === Number(user.department_id));
+      if (matched?.code) return matched.code;
+    }
+    return (Array.isArray((user as any)?.authorized_department_codes) && (user as any).authorized_department_codes[0])
       || (user as any)?.department_id
       || '';
-  }, [user]);
+  }, [user, departments]);
 
   const initialDeptFilter = useMemo(() => {
     if (isUserStaff && !isUserGlobal && userDeptCode) {
@@ -845,6 +853,8 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
   const [questionStats, setQuestionStats] = useState<any>(null);
   const [departmentStats, setDepartmentStats] = useState<any>(null);
   const [yearStats, setYearStats] = useState<any>(null);
+  const [scopedDepartmentStats, setScopedDepartmentStats] = useState<any>(null);
+  const [scopedYearStats, setScopedYearStats] = useState<any>(null);
   const [errorLogs, setErrorLogs] = useState<any[]>([]);
   const [comparison, setComparison] = useState<any>(null);
   const [activeTab, setActiveTab] = useState<'previous_week' | 'matrix'>('previous_week');
@@ -1030,6 +1040,9 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
   });
   const [previewPage, setPreviewPage] = useState<number>(1);
   const [previewPageSize, setPreviewPageSize] = useState<number>(25);
+  const [previewSearchTerm, setPreviewSearchTerm] = useState<string>('');
+  const [isPreviewLoading, setIsPreviewLoading] = useState<boolean>(false);
+  const [allSessionRowsSessionId, setAllSessionRowsSessionId] = useState<number | null>(null);
 
   // Automatically reset to page 1 when search or filters change
   useEffect(() => {
@@ -1405,17 +1418,33 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
 
   // Auto-fetch full session roster for live preview & report verification
   useEffect(() => {
-    if (showPreviewModal && selectedSessionId && allSessionRows.length < 10) {
-      api.get(`/contests/sessions/${selectedSessionId}/matrix?dept=ALL&year=ALL&attendance=ALL&paginated=false`)
-        .then(res => {
-          const items = res.data?.items || [];
-          if (items.length > 0) {
-            setAllSessionRows(items);
-          }
-        })
-        .catch(() => { });
-    }
-  }, [showPreviewModal, selectedSessionId, allSessionRows.length]);
+    if (!showPreviewModal || !selectedSessionId) return;
+    const expectedCount = Math.max(totalRows || 0, Number(sessionMetrics?.totalStudents || sessionMetrics?.totalCount || 0));
+    const alreadyHasFullRoster =
+      allSessionRowsSessionId === selectedSessionId &&
+      allSessionRows.length > 0 &&
+      (expectedCount === 0 || allSessionRows.length >= expectedCount);
+
+    if (alreadyHasFullRoster) return;
+
+    let cancelled = false;
+    setIsPreviewLoading(true);
+    api.get(`/contests/sessions/${selectedSessionId}/matrix?dept=ALL&year=ALL&attendance=ALL&paginated=false`)
+      .then(res => {
+        if (cancelled) return;
+        const items = res.data?.items || res.data?.rows || [];
+        if (items.length > 0) {
+          setAllSessionRows(items);
+          setAllSessionRowsSessionId(selectedSessionId);
+        }
+      })
+      .catch(() => { })
+      .finally(() => {
+        if (!cancelled) setIsPreviewLoading(false);
+      });
+
+    return () => { cancelled = true; };
+  }, [showPreviewModal, selectedSessionId, allSessionRowsSessionId, allSessionRows.length, totalRows, sessionMetrics]);
 
 
   async function fetchInitialContestData() {
@@ -1512,9 +1541,12 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
       setSessionMetrics(cachedMatrix.metrics || null);
       setDepartmentStats(cachedMatrix.departmentStats || null);
       setYearStats(cachedMatrix.yearStats || null);
+      setScopedDepartmentStats(cachedMatrix.scopedDepartmentStats || cachedMatrix.departmentStats || null);
+      setScopedYearStats(cachedMatrix.scopedYearStats || cachedMatrix.yearStats || null);
     } else {
       setMatrixRows([]);
       setAllSessionRows([]);
+      setAllSessionRowsSessionId(null);
       setTotalRows(0);
       setSessionMetrics(null);
       setHasLoadedMatrix(false);
@@ -1598,6 +1630,8 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
           setSessionMetrics(matRes.data?.metrics || null);
           setDepartmentStats(matRes.data?.departmentStats || null);
           setYearStats(matRes.data?.yearStats || null);
+          setScopedDepartmentStats(matRes.data?.scopedDepartmentStats || matRes.data?.departmentStats || null);
+          setScopedYearStats(matRes.data?.scopedYearStats || matRes.data?.yearStats || null);
 
           // Auto-track solver delta on fetch (e.g. 150 -> 160 => +10)
           try {
@@ -1869,26 +1903,34 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
     const contestName = selSession?.contestName || 'Weekly Contest';
     const match = contestName.match(/\d+/);
     const contestNum = match ? match[0] : selectedSessionId;
+    const isBiweeklyContest = /biweekly/i.test(contestName);
+    const formatSlug = isBiweeklyContest
+      ? (contestNum ? `Biweekly_Contest_${contestNum}` : 'Biweekly_Contest')
+      : (contestNum ? `Weekly_Contest_${contestNum}` : 'Weekly_Contest');
     const ext = format === 'excel' ? 'xlsx' : format === 'word' ? 'docx' : format === 'zip' ? 'zip' : format;
 
-    // Build clean institutional filename reflecting active filters
+    // Build clean institutional filename reflecting format name, department, year, and date
     const d = (selectedDeptFilter || 'ALL').toUpperCase().trim();
     const deptSlug = (d === 'ALL' || d === '' || d === 'ALL DEPARTMENTS')
-      ? 'All_Depts'
-      : d.replace(/[\(\)\s]+/g, '_').replace(/-+/g, '_').replace(/^_|_$/g, '');
+      ? 'All-Depts'
+      : d.replace(/[\(\)\s]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
 
     const y = (selectedYearFilter || 'ALL').toUpperCase().trim();
-    let yearSlug = 'All_Yrs';
-    if (y !== 'ALL' && y !== '') {
-      const yClean = y.replace('YEAR', '').replace('YR', '').trim();
-      yearSlug = `${yClean}_Yr`;
-    }
+    const YEAR_MAP: Record<string, string> = {
+      '1': 'I-Yr', 'I': 'I-Yr', '1ST': 'I-Yr', 'I YEAR': 'I-Yr',
+      '2': 'II-Yr', 'II': 'II-Yr', '2ND': 'II-Yr', 'II YEAR': 'II-Yr',
+      '3': 'III-Yr', 'III': 'III-Yr', '3RD': 'III-Yr', 'III YEAR': 'III-Yr',
+      '4': 'IV-Yr', 'IV': 'IV-Yr', '4TH': 'IV-Yr', 'IV YEAR': 'IV-Yr',
+    };
+    const yearSlug = (y === 'ALL' || y === '')
+      ? 'All-Yrs'
+      : (YEAR_MAP[y] || `${y.replace(/YEAR|YR/gi, '').trim()}-Yr`);
 
     const a = (selectedAttendanceFilter || 'ALL').toUpperCase().trim();
     const attSlug = (a !== 'ALL' && a !== '' && a !== 'PUBLIC') ? `_${a.replace(/\s+/g, '_')}` : '';
 
     const dateStr = selSession?.sessionDate ? `_${selSession.sessionDate.replace(/\./g, '-')}` : '';
-    const filename = `NEC_W${contestNum}_${deptSlug}_${yearSlug}${attSlug}${dateStr}.${ext}`;
+    const filename = `NEC_${formatSlug}_${deptSlug}_${yearSlug}${attSlug}${dateStr}.${ext}`;
     const mimeType = format === 'pdf' ? 'application/pdf'
       : format === 'word' ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
         : format === 'zip' ? 'application/zip'
@@ -2504,9 +2546,23 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
       if (selectedAttendanceFilter === 'DATA_ERROR') return isError;
       if (selectedAttendanceFilter === 'ALL_ATTENDED') return isAttended;
 
+      if (selectedBenchmarkFilter !== 'ALL' && !matchesClientBenchmark(r, selectedBenchmarkFilter)) {
+        return false;
+      }
+
       return true;
     });
-  }, [allSessionRows, matrixRows, cachedStudents, globalStudents, selectedAttendanceFilter, selectedCollegeFilter, selectedDeptFilter, selectedYearFilter]);
+  }, [allSessionRows, matrixRows, cachedStudents, globalStudents, selectedAttendanceFilter, selectedCollegeFilter, selectedDeptFilter, selectedYearFilter, selectedBenchmarkFilter]);
+
+  const searchedPreviewDataset = useMemo(() => {
+    const q = previewSearchTerm.trim().toLowerCase();
+    if (!q) return previewDataset;
+    return previewDataset.filter((r: any) =>
+      String(r.name || '').toLowerCase().includes(q) ||
+      String(r.reg_no || '').toLowerCase().includes(q) ||
+      String(r.username || '').toLowerCase().includes(q)
+    );
+  }, [previewDataset, previewSearchTerm]);
 
   // Memoized Debounced Filtered Rows with Instant Client-Side Fallback
   const filteredMatrixRows = useMemo(() => {
@@ -2531,14 +2587,14 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
   }, [totalRows, pageSize]);
 
   const previewPaginatedRows = useMemo(() => {
-    if (previewPageSize >= previewDataset.length) return previewDataset;
+    if (previewPageSize >= searchedPreviewDataset.length) return searchedPreviewDataset;
     const start = (previewPage - 1) * previewPageSize;
-    return previewDataset.slice(start, start + previewPageSize);
-  }, [previewDataset, previewPage, previewPageSize]);
+    return searchedPreviewDataset.slice(start, start + previewPageSize);
+  }, [searchedPreviewDataset, previewPage, previewPageSize]);
 
   const previewTotalPages = useMemo(() => {
-    return Math.max(1, Math.ceil(previewDataset.length / (previewPageSize || 50)));
-  }, [previewDataset.length, previewPageSize]);
+    return Math.max(1, Math.ceil(searchedPreviewDataset.length / (previewPageSize || 50)));
+  }, [searchedPreviewDataset.length, previewPageSize]);
 
   // Stable memoized callback so ContestMatrixRow's memo comparator can skip re-renders
   const handleRowCheckbox = useCallback((regNo: string, checked: boolean) => {
@@ -3589,173 +3645,146 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                   </button>
 
                   {(() => {
-                    const primaryActions = [
-                      {
-                        key: 'preview',
-                        badge: 'PREVIEW',
-                        title: 'Live Preview',
-                        subtitle: 'Review dataset & questions',
-                        icon: Eye,
-                        trailingIcon: ArrowUpRight,
-                        cardHover: 'hover:bg-purple-50/80 dark:hover:bg-purple-950/40 hover:border-purple-300 dark:hover:border-purple-800',
-                        iconBox: 'bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20',
-                        badgeCls: 'bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-950/60 dark:text-purple-300 dark:border-purple-800',
-                        trailingCls: 'text-purple-600 dark:text-purple-400',
-                        onClick: () => {
-                          if (isMobile) triggerHaptic('light');
-                          setShowPreviewModal(true);
-                          setShowExportMenu(false);
-                        }
-                      },
-                      {
-                        key: 'email',
-                        badge: 'EMAIL',
-                        title: 'Send Email Report',
-                        subtitle: 'Distribute securely to faculty',
-                        icon: Mail,
-                        trailingIcon: ArrowUpRight,
-                        cardHover: 'hover:bg-indigo-50/80 dark:hover:bg-indigo-950/40 hover:border-indigo-300 dark:hover:border-indigo-800',
-                        iconBox: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20',
-                        badgeCls: 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800',
-                        trailingCls: 'text-indigo-600 dark:text-indigo-400',
-                        onClick: () => {
-                          if (isMobile) triggerHaptic('light');
-                          setShowEmailModal(true);
-                          setShowExportMenu(false);
-                        }
-                      }
-                    ];
+                    const scopeHint = [
+                      activeSessionObj?.contestName || `Weekly Contest ${activeSessionObj?.contestNumber || ''}`.trim(),
+                      selectedDeptFilter !== 'ALL' ? selectedDeptFilter : (isUserHod && departments.length === 1 ? departments[0].code : 'All Depts'),
+                    ].filter(Boolean).join(' · ');
 
                     const exportFormats = [
                       {
-                        key: 'excel',
-                        badge: 'XLSX',
+                        key: 'excel' as const,
+                        ext: '.xlsx',
                         title: 'Excel Workbook',
-                        subtitle: 'Raw data & roster matrix',
+                        subtitle: 'Full roster matrix & raw columns',
                         icon: FileSpreadsheet,
-                        trailingIcon: Download,
-                        cardHover: 'hover:bg-emerald-50/80 dark:hover:bg-emerald-950/40 hover:border-emerald-300 dark:hover:border-emerald-800',
-                        iconBox: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
-                        badgeCls: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800',
-                        trailingCls: 'text-emerald-600 dark:text-emerald-400',
-                        onClick: () => {
-                          if (isMobile) triggerHaptic('selection');
-                          downloadReportFile('excel');
-                          setShowExportMenu(false);
-                        }
+                        iconCls: 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10',
                       },
                       {
-                        key: 'pdf',
-                        badge: 'PDF',
+                        key: 'pdf' as const,
+                        ext: '.pdf',
                         title: 'PDF Document',
-                        subtitle: 'Formatted print layout',
+                        subtitle: 'Formatted print-ready summary',
                         icon: FileText,
-                        trailingIcon: Download,
-                        cardHover: 'hover:bg-rose-50/80 dark:hover:bg-rose-950/40 hover:border-rose-300 dark:hover:border-rose-800',
-                        iconBox: 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20',
-                        badgeCls: 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800',
-                        trailingCls: 'text-rose-600 dark:text-rose-400',
-                        onClick: () => {
-                          if (isMobile) triggerHaptic('selection');
-                          downloadReportFile('pdf');
-                          setShowExportMenu(false);
-                        }
+                        iconCls: 'text-rose-600 dark:text-rose-400 bg-rose-500/10',
                       },
                       {
-                        key: 'word',
-                        badge: 'DOCX',
+                        key: 'word' as const,
+                        ext: '.docx',
                         title: 'Word Document',
                         subtitle: 'Editable report with tables',
                         icon: FileText,
-                        trailingIcon: Download,
-                        cardHover: 'hover:bg-blue-50/80 dark:hover:bg-blue-950/40 hover:border-blue-300 dark:hover:border-blue-800',
-                        iconBox: 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20',
-                        badgeCls: 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800',
-                        trailingCls: 'text-blue-600 dark:text-blue-400',
-                        onClick: () => {
-                          if (isMobile) triggerHaptic('selection');
-                          downloadReportFile('word');
-                          setShowExportMenu(false);
-                        }
+                        iconCls: 'text-blue-600 dark:text-blue-400 bg-blue-500/10',
                       },
                       {
-                        key: 'zip',
-                        badge: 'ZIP',
-                        title: 'ZIP Archive',
-                        subtitle: 'All formats in one archive',
+                        key: 'zip' as const,
+                        ext: '.zip',
+                        title: 'Complete Bundle',
+                        subtitle: 'Excel, PDF & Word in one archive',
                         icon: FileArchive,
-                        trailingIcon: Download,
-                        cardHover: 'hover:bg-amber-50/80 dark:hover:bg-amber-950/40 hover:border-amber-300 dark:hover:border-amber-800',
-                        iconBox: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20',
-                        badgeCls: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800',
-                        trailingCls: 'text-amber-600 dark:text-amber-400',
-                        onClick: () => {
-                          if (isMobile) triggerHaptic('selection');
-                          downloadReportFile('zip');
-                          setShowExportMenu(false);
-                        }
+                        iconCls: 'text-amber-600 dark:text-amber-400 bg-amber-500/10',
                       }
                     ];
 
-                    const renderHubCardGrid = (items: typeof primaryActions) => (
-                      <div className="grid grid-cols-2 gap-2">
-                        {items.map((item) => {
-                          const Icon = item.icon;
-                          const TrailingIcon = item.trailingIcon;
-                          return (
-                            <button
-                              key={item.key}
-                              type="button"
-                              onClick={item.onClick}
-                              className={`w-full min-h-[60px] px-2.5 sm:px-3 py-2.5 rounded-2xl flex items-center justify-between gap-2 text-left transition-all active:scale-[0.98] cursor-pointer bg-slate-50/70 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/[0.06] ${item.cardHover}`}
-                            >
-                              <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1">
-                                <div className={`w-8 h-8 rounded-xl border flex items-center justify-center shrink-0 ${item.iconBox}`}>
-                                  <Icon className="w-4 h-4 stroke-[2.5]" />
-                                </div>
-                                <div className="flex flex-col min-w-0 flex-1">
-                                  <span className={`w-fit text-[9px] sm:text-[10px] font-black px-1.5 py-0.5 rounded-md border leading-none ${item.badgeCls}`}>
-                                    {item.badge}
-                                  </span>
-                                  <span className="text-[11px] sm:text-xs mt-1 font-bold leading-tight text-slate-800 dark:text-slate-200 truncate">
-                                    {item.title}
-                                  </span>
-                                  <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 truncate">
-                                    {item.subtitle}
-                                  </span>
-                                </div>
-                              </div>
-                              <TrailingIcon className={`w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 ${item.trailingCls}`} />
-                            </button>
-                          );
-                        })}
-                      </div>
-                    );
-
                     const exportHubSections = (
-                      <>
-                        {/* Primary Actions Group */}
-                        <div className="space-y-1.5">
-                          <div className="px-1 pt-0.5 flex items-center space-x-2">
-                            <div className="w-2 h-2 rounded-full bg-purple-600 animate-pulse" />
-                            <span className="text-[10px] font-black tracking-wider uppercase text-purple-700 dark:text-purple-400">
-                              Primary Actions
-                            </span>
-                          </div>
-                          {renderHubCardGrid(primaryActions)}
+                      <div className="space-y-4">
+                        {/* Quick Actions Strip */}
+                        <div className="grid grid-cols-2 gap-2.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (isMobile) triggerHaptic('light');
+                              setShowPreviewModal(true);
+                              setShowExportMenu(false);
+                            }}
+                            className="group flex items-center gap-2.5 px-3.5 py-3 rounded-2xl border border-slate-200 dark:border-white/[0.1] bg-slate-50/80 dark:bg-white/[0.04] hover:bg-white dark:hover:bg-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.18] text-left transition-all active:scale-[0.98] cursor-pointer"
+                          >
+                            <div className="w-8 h-8 rounded-xl bg-white dark:bg-white/[0.08] border border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-200 flex items-center justify-center shrink-0 shadow-2xs">
+                              <Eye className="w-4 h-4" />
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <span className="block text-xs font-bold text-slate-900 dark:text-white leading-tight truncate">
+                                Live Preview
+                              </span>
+                              <span className="block text-[10.5px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                                Inspect roster
+                              </span>
+                            </div>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (isMobile) triggerHaptic('light');
+                              setShowEmailModal(true);
+                              setShowExportMenu(false);
+                            }}
+                            className="group flex items-center gap-2.5 px-3.5 py-3 rounded-2xl bg-slate-900 hover:bg-black dark:bg-brand-600 dark:hover:bg-brand-500 text-white text-left transition-all active:scale-[0.98] cursor-pointer shadow-sm"
+                          >
+                            <div className="w-8 h-8 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
+                              <Mail className="w-4 h-4" />
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <span className="block text-xs font-bold text-white leading-tight truncate">
+                                Email Report
+                              </span>
+                              <span className="block text-[10.5px] text-white/75 truncate mt-0.5">
+                                Send to faculty
+                              </span>
+                            </div>
+                          </button>
                         </div>
 
-                        {/* Export Formats Group (2x2 Grid) */}
+                        {/* Grouped Download List */}
                         <div className="space-y-1.5">
-                          <div className="px-1 pt-1 flex items-center space-x-2">
-                            <div className="w-2 h-2 rounded-full bg-emerald-600 animate-pulse" />
-                            <span className="text-[10px] font-black tracking-wider uppercase text-emerald-700 dark:text-emerald-400">
-                              Export Formats
+                          <div className="px-1 flex items-center justify-between">
+                            <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
+                              Download Report
+                            </span>
+                            <span className="text-[10.5px] font-mono text-slate-400 dark:text-slate-500 truncate max-w-[190px]">
+                              {scopeHint}
                             </span>
                           </div>
-                          {renderHubCardGrid(exportFormats)}
+
+                          <div className="rounded-2xl border border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#131926] divide-y divide-slate-100 dark:divide-white/[0.06] overflow-hidden">
+                            {exportFormats.map((fmt) => {
+                              const Icon = fmt.icon;
+                              return (
+                                <button
+                                  key={fmt.key}
+                                  type="button"
+                                  onClick={() => {
+                                    if (isMobile) triggerHaptic('selection');
+                                    downloadReportFile(fmt.key);
+                                    setShowExportMenu(false);
+                                  }}
+                                  className="group w-full px-3.5 py-2.5 flex items-center justify-between gap-3 text-left hover:bg-slate-50 dark:hover:bg-white/[0.04] active:bg-slate-100 dark:active:bg-white/[0.07] transition-colors cursor-pointer"
+                                >
+                                  <div className="flex items-center gap-3 min-w-0 flex-1">
+                                    <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${fmt.iconCls}`}>
+                                      <Icon className="w-4 h-4" />
+                                    </div>
+                                    <div className="min-w-0 flex-1">
+                                      <div className="flex items-baseline gap-1.5">
+                                        <span className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                                          {fmt.title}
+                                        </span>
+                                        <span className="text-[10.5px] font-mono text-slate-400 dark:text-slate-500 shrink-0">
+                                          {fmt.ext}
+                                        </span>
+                                      </div>
+                                      <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                                        {fmt.subtitle}
+                                      </p>
+                                    </div>
+                                  </div>
+
+                                  <Download className="w-4 h-4 text-slate-400 group-hover:text-slate-700 dark:group-hover:text-slate-200 group-hover:translate-y-0.5 transition-all shrink-0" />
+                                </button>
+                              );
+                            })}
+                          </div>
                         </div>
-                      </>
+                      </div>
                     );
 
                     return (
@@ -3768,7 +3797,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                               animate={{ opacity: 1, y: 0, scale: 1 }}
                               exit={{ opacity: 0, y: -8, scale: 0.98 }}
                               transition={{ duration: 0.15, ease: [0.16, 1, 0.3, 1] }}
-                              className="hidden sm:block absolute top-[calc(100%+8px)] right-0 w-[460px] max-w-[calc(100vw-32px)] max-h-[min(520px,calc(100vh-140px))] overflow-y-auto overscroll-contain custom-scrollbar z-[9999] rounded-2xl bg-white dark:bg-slate-900 border-2 border-slate-300 dark:border-slate-700 shadow-[0_25px_60px_-15px_rgba(0,0,0,0.45)] p-3.5 space-y-3 focus:outline-none select-none origin-top-right"
+                              className="hidden sm:block absolute top-[calc(100%+8px)] right-0 w-[380px] max-w-[calc(100vw-32px)] max-h-[min(520px,calc(100vh-140px))] overflow-y-auto overscroll-contain custom-scrollbar z-[9999] rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-[0_20px_50px_-12px_rgba(0,0,0,0.28)] p-3.5 focus:outline-none select-none origin-top-right"
                             >
                               {exportHubSections}
                             </motion.div>
@@ -3795,7 +3824,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                                     triggerHaptic('light');
                                     setShowExportMenu(false);
                                   }}
-                                  className="fixed inset-0 bg-slate-950/75 backdrop-blur-sm"
+                                  className="fixed inset-0 bg-slate-950/70 backdrop-blur-sm"
                                 />
 
                                 {/* Bottom Sheet Drawer */}
@@ -3804,7 +3833,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                                   animate={{ y: 0 }}
                                   exit={{ y: '100%' }}
                                   transition={{ type: 'spring', damping: 28, stiffness: 320 }}
-                                  className="relative z-10 w-full max-h-[85vh] bg-white dark:bg-navy-950 rounded-t-[28px] border-t border-slate-200 dark:border-white/10 shadow-2xl flex flex-col overflow-hidden text-slate-900 dark:text-white pb-[max(1.75rem,env(safe-area-inset-bottom,1.75rem))]"
+                                  className="relative z-10 w-full max-h-[85vh] bg-white dark:bg-navy-950 rounded-t-[26px] border-t border-slate-200 dark:border-white/10 shadow-2xl flex flex-col overflow-hidden text-slate-900 dark:text-white pb-[max(1.5rem,env(safe-area-inset-bottom,1.5rem))]"
                                   onClick={(e) => e.stopPropagation()}
                                 >
                                   {/* Pull Handle */}
@@ -3814,23 +3843,18 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                                       setShowExportMenu(false);
                                     }}
                                     className="pt-2.5 pb-1 flex justify-center cursor-pointer shrink-0"
-                                    pillClassName="w-12 h-1.5 rounded-full bg-slate-300 dark:bg-slate-700 hover:bg-slate-400 transition-colors"
+                                    pillClassName="w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-700 hover:bg-slate-400 transition-colors"
                                   />
 
                                   {/* Header */}
-                                  <div className="flex items-center justify-between px-4 sm:px-5 py-3 border-b border-slate-100 dark:border-white/[0.08] shrink-0">
-                                    <div className="flex items-center space-x-2.5 min-w-0">
-                                      <div className="w-9 h-9 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20 flex items-center justify-center shrink-0">
-                                        <Download className="w-4 h-4 stroke-[2.5]" />
-                                      </div>
-                                      <div className="min-w-0">
-                                        <h3 id="mobile-actions-export-title" className="text-base font-black tracking-tight text-slate-900 dark:text-white font-display truncate">
-                                          Actions &amp; Export Hub
-                                        </h3>
-                                        <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 truncate">
-                                          Download reports or trigger notifications
-                                        </p>
-                                      </div>
+                                  <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100 dark:border-white/[0.08] shrink-0">
+                                    <div className="min-w-0">
+                                      <h3 id="mobile-actions-export-title" className="text-base font-extrabold tracking-tight text-slate-900 dark:text-white truncate">
+                                        Export &amp; Actions
+                                      </h3>
+                                      <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                                        {scopeHint}
+                                      </p>
                                     </div>
 
                                     <button
@@ -3846,8 +3870,8 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                                     </button>
                                   </div>
 
-                                  {/* Cards Grid */}
-                                  <div className="overflow-y-auto px-3.5 py-3 space-y-3 flex-1 min-h-0 custom-scrollbar">
+                                  {/* Body */}
+                                  <div className="overflow-y-auto px-4 py-3.5 flex-1 min-h-0 custom-scrollbar">
                                     {exportHubSections}
                                   </div>
                                 </motion.div>
@@ -3946,10 +3970,9 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
 
                 {/* Department Filter */}
                 {(() => {
-                  const roleClean = (user?.role || '').trim().toLowerCase();
-                  const isStaffMentor = ['staff', 'faculty', 'staff mentor', 'faculty mentor'].includes(roleClean);
-                  const isHod = ['hod', 'department hod', 'department_hod', 'placement coordinator'].includes(roleClean);
-                  const isGlobalRole = ['admin', 'super admin', 'super_admin', 'administrator', 'principal', 'management', 'director'].includes(roleClean);
+                  const isGlobalRole = isGlobalAccessRole(user);
+                  const isHod = !isGlobalRole && isHodRole(user);
+                  const isStaffMentor = !isGlobalRole && !isHod && isStaffRole(user);
                   const userDeptCode = (typeof user?.department === 'string' ? user.department : (user?.department as any)?.code) || (Array.isArray(user?.authorized_department_codes) && user.authorized_department_codes[0]) || '';
 
                   const hodAuthCodes = (Array.isArray(user?.authorized_department_codes) ? user.authorized_department_codes : []).map(c => String(c).toUpperCase());
@@ -4558,8 +4581,10 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                 let total = 0;
                 let attended = 0;
 
-                // 1. Check API departmentStats dictionary (or fastSummary)
-                const activeDeptStats = departmentStats || fastSummary?.departmentStats;
+                // 1. Check API departmentStats dictionary (scoped by selectedYearFilter when viewing ALL departments)
+                const activeDeptStats = (selectedDeptFilter === 'ALL' && selectedYearFilter !== 'ALL' && scopedDepartmentStats)
+                  ? scopedDepartmentStats
+                  : (departmentStats || fastSummary?.departmentStats);
                 if (activeDeptStats && typeof activeDeptStats === 'object') {
                   for (const [key, val] of Object.entries(activeDeptStats)) {
                     if (normalizeDepartment(key) === deptNorm || key === dept.code || key === dept.name) {
@@ -4962,7 +4987,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
               {/* Card 1: Quick Statistics Progress Bars */}
               <div className="p-5 sm:p-6 rounded-3xl glass-panel shadow-glass hover:border-white/20 transition-all duration-300 space-y-4">
-                <div className="flex items-center justify-between border-b border-white/[0.06] pb-3">
+                <div className="flex items-center justify-between border-b border-slate-200/70 dark:border-white/[0.08] pb-3">
                   <h4 className="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white flex items-center gap-2">
                     <div className="w-6 h-6 rounded-lg bg-indigo-500/15 text-indigo-500 flex items-center justify-center">
                       <Layers className="w-3.5 h-3.5" />
@@ -5062,8 +5087,8 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
 
               {/* Card 3: Top Performers Spotlight */}
               <div className="p-5 sm:p-6 rounded-3xl glass-panel shadow-glass hover:border-white/20 transition-all duration-300 space-y-3">
-                <div className="flex items-center justify-between border-b border-white/[0.06] pb-3">
-                  <h4 className="text-xs font-black uppercase tracking-wider text-amber-500 dark:text-amber-400 flex items-center gap-2">
+                <div className="flex items-center justify-between border-b border-slate-200/70 dark:border-white/[0.08] pb-3">
+                  <h4 className="text-xs font-black uppercase tracking-wider text-amber-600 dark:text-amber-400 flex items-center gap-2">
                     <div className="w-6 h-6 rounded-lg bg-amber-500/15 text-amber-500 flex items-center justify-center">
                       <Award className="w-3.5 h-3.5" />
                     </div>
@@ -5098,7 +5123,10 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                       </div>
                     ))
                   ) : (
-                    <p className="text-xs text-slate-400 italic py-4 text-center">No live ranked submissions recorded yet.</p>
+                    <div className="py-5 px-3 rounded-2xl bg-slate-50/80 dark:bg-white/[0.02] border border-dashed border-slate-200/90 dark:border-white/[0.08] flex flex-col items-center justify-center gap-1.5 text-center">
+                      <Award className="w-5 h-5 text-amber-400/70" />
+                      <p className="text-xs font-medium text-slate-500 dark:text-slate-400">No live ranked submissions recorded yet.</p>
+                    </div>
                   )}
                 </div>
               </div>
@@ -5157,12 +5185,53 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                 count: number;
                 dotClass: string;
                 barClass: string;
+                pctBadgeClass: string;
               }> = [
-                { key: 'q4', shortLabel: '4/4', fullLabel: '4/4 Solved', count: stats.q4Solved, dotClass: 'bg-emerald-500', barClass: 'bg-emerald-500' },
-                { key: 'q3', shortLabel: '3/4', fullLabel: '3/4 Solved', count: stats.q3Solved, dotClass: 'bg-indigo-500', barClass: 'bg-indigo-500' },
-                { key: 'q2', shortLabel: '2/4', fullLabel: '2/4 Solved', count: stats.q2Solved, dotClass: 'bg-sky-500', barClass: 'bg-sky-500' },
-                { key: 'q1', shortLabel: '1/4', fullLabel: '1/4 Solved', count: stats.q1Solved, dotClass: 'bg-amber-500', barClass: 'bg-amber-500' },
-                { key: 'q0', shortLabel: '0/4', fullLabel: '0/4 Solved', count: stats.q0Solved, dotClass: 'bg-rose-500', barClass: 'bg-rose-500/80' },
+                {
+                  key: 'q4',
+                  shortLabel: '4/4',
+                  fullLabel: '4/4 Solved',
+                  count: stats.q4Solved,
+                  dotClass: 'bg-emerald-500',
+                  barClass: 'bg-emerald-500',
+                  pctBadgeClass: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
+                },
+                {
+                  key: 'q3',
+                  shortLabel: '3/4',
+                  fullLabel: '3/4 Solved',
+                  count: stats.q3Solved,
+                  dotClass: 'bg-indigo-500',
+                  barClass: 'bg-indigo-500',
+                  pctBadgeClass: 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-300',
+                },
+                {
+                  key: 'q2',
+                  shortLabel: '2/4',
+                  fullLabel: '2/4 Solved',
+                  count: stats.q2Solved,
+                  dotClass: 'bg-sky-500',
+                  barClass: 'bg-sky-500',
+                  pctBadgeClass: 'bg-sky-500/10 text-sky-700 dark:text-sky-300',
+                },
+                {
+                  key: 'q1',
+                  shortLabel: '1/4',
+                  fullLabel: '1/4 Solved',
+                  count: stats.q1Solved,
+                  dotClass: 'bg-amber-500',
+                  barClass: 'bg-amber-500',
+                  pctBadgeClass: 'bg-amber-500/10 text-amber-700 dark:text-amber-300',
+                },
+                {
+                  key: 'q0',
+                  shortLabel: '0/4',
+                  fullLabel: '0/4 Solved',
+                  count: stats.q0Solved,
+                  dotClass: 'bg-rose-500',
+                  barClass: 'bg-rose-500/80',
+                  pctBadgeClass: 'bg-rose-500/10 text-rose-700 dark:text-rose-300',
+                },
               ];
 
               const milestoneItems: Array<{
@@ -5171,6 +5240,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                 sub: string;
                 count: number;
                 icon: typeof Users;
+                iconWrapClass: string;
               }> = [
                 {
                   key: 'taken',
@@ -5178,6 +5248,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                   sub: sessionDateLabel ? `${contestLabel} · ${sessionDateLabel}` : contestLabel,
                   count: totalAttended,
                   icon: Users,
+                  iconWrapClass: 'bg-brand-500/10 dark:bg-brand-500/15 text-brand-600 dark:text-brand-400 border-brand-500/20',
                 },
                 {
                   key: 'below_20k',
@@ -5185,6 +5256,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                   sub: 'LeetCode profile rank',
                   count: stats.rankBelow20k,
                   icon: TrendingUp,
+                  iconWrapClass: 'bg-emerald-500/10 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
                 },
                 {
                   key: 'below_5k',
@@ -5192,44 +5264,52 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                   sub: 'Session finish rank',
                   count: stats.rankBelow5k,
                   icon: ShieldCheck,
+                  iconWrapClass: 'bg-amber-500/10 dark:bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/20',
                 },
               ];
 
               return (
-                <div className="w-full max-w-full min-w-0 overflow-hidden p-3.5 sm:p-6 rounded-2xl bg-white dark:bg-[#111622] border border-slate-200/90 dark:border-white/[0.08] shadow-xs flex flex-col gap-5">
-                  {/* Top Bar: Title, Scope & View Toggle (Centered on mobile) */}
-                  <div className="flex flex-col items-center text-center lg:flex-row lg:items-center lg:justify-between lg:text-left gap-3">
-                    <div className="min-w-0 space-y-1 flex flex-col items-center lg:items-start">
-                      <div className="flex items-center justify-center lg:justify-start gap-2 flex-wrap">
-                        <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white tracking-tight">
-                          Contest Solve &amp; Rank Breakdown
-                        </h3>
-                        {totalAttended === 0 && (
-                          <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-white/[0.06] text-slate-500 dark:text-slate-400 text-[10px] font-semibold border border-slate-200/80 dark:border-white/[0.08]">
-                            Awaiting sync
-                          </span>
-                        )}
+                <div className="w-full max-w-full min-w-0 overflow-hidden p-4 sm:p-6 rounded-3xl glass-panel shadow-glass flex flex-col gap-5">
+                  {/* Top Bar: Icon, Title, Clean Chips & View Toggle */}
+                  <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3.5 pb-4 border-b border-slate-200/70 dark:border-white/[0.08]">
+                    <div className="flex items-start gap-3 min-w-0">
+                      <div className="w-9 h-9 rounded-xl bg-brand-500/10 dark:bg-brand-500/15 border border-brand-500/20 text-brand-600 dark:text-brand-400 flex items-center justify-center shrink-0 mt-0.5">
+                        <BarChart3 className="w-4 h-4" />
                       </div>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 flex items-center justify-center lg:justify-start gap-1.5 flex-wrap">
-                        <span>{scopeLabel}</span>
-                        <span className="opacity-40">•</span>
-                        <span className="font-medium text-slate-700 dark:text-slate-300">{contestLabel}</span>
-                        {sessionDateLabel && (
-                          <>
-                            <span className="opacity-40">•</span>
-                            <span className="font-mono text-[11px]">{sessionDateLabel}</span>
-                          </>
-                        )}
-                      </p>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <h3 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white tracking-tight leading-snug">
+                            Contest Solve &amp; Rank Breakdown
+                          </h3>
+                          {totalAttended === 0 && (
+                            <span className="px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-300 text-[10px] font-bold border border-amber-500/20">
+                              Awaiting sync
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex items-center flex-wrap gap-1.5 mt-1.5">
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-slate-300 text-[11px] font-semibold">
+                            {scopeLabel}
+                          </span>
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-brand-500/10 text-brand-700 dark:text-brand-300 text-[11px] font-semibold">
+                            {contestLabel}
+                          </span>
+                          {sessionDateLabel && (
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100/80 dark:bg-white/[0.04] text-slate-500 dark:text-slate-400 font-mono text-[10.5px]">
+                              {sessionDateLabel}
+                            </span>
+                          )}
+                        </div>
+                      </div>
                     </div>
 
-                    <div className="inline-flex items-center self-center p-1 rounded-xl bg-slate-100 dark:bg-white/[0.05] border border-slate-200/80 dark:border-white/[0.08] shrink-0">
+                    <div className="grid grid-cols-2 sm:inline-flex items-center p-1 rounded-xl bg-slate-100/90 dark:bg-white/[0.05] border border-slate-200/80 dark:border-white/[0.08] shrink-0 w-full sm:w-auto sm:self-start lg:self-center">
                       <button
                         type="button"
                         onClick={() => setMatrixViewMode('cards')}
-                        className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                        className={`flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                           matrixViewMode === 'cards'
-                            ? 'bg-white dark:bg-[#1C2333] text-slate-900 dark:text-white shadow-2xs'
+                            ? 'bg-white dark:bg-[#1C2333] text-slate-900 dark:text-white shadow-sm'
                             : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
                         }`}
                       >
@@ -5239,9 +5319,9 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                       <button
                         type="button"
                         onClick={() => setMatrixViewMode('table')}
-                        className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                        className={`flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                           matrixViewMode === 'table'
-                            ? 'bg-white dark:bg-[#1C2333] text-slate-900 dark:text-white shadow-2xs'
+                            ? 'bg-white dark:bg-[#1C2333] text-slate-900 dark:text-white shadow-sm'
                             : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
                         }`}
                       >
@@ -5254,18 +5334,18 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                   {matrixViewMode === 'cards' ? (
                     <div className="flex flex-col gap-4">
                       {/* Problems Solved Distribution */}
-                      <div className="space-y-2.5">
-                        <div className="flex flex-col sm:flex-row items-center justify-center sm:justify-between gap-0.5 text-xs text-center">
-                          <span className="font-semibold text-slate-700 dark:text-slate-200">
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-200">
                             Problems Solved
                           </span>
-                          <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400 tabular-nums">
-                            {totalAttended} of {stats.totalRows} attended
+                          <span className="px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-white/[0.06] border border-slate-200/70 dark:border-white/[0.08] text-[11px] font-mono font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
+                            {totalAttended} / {stats.totalRows} attended
                           </span>
                         </div>
 
                         {/* Proportional Distribution Track */}
-                        <div className="h-1.5 w-full rounded-full bg-slate-100 dark:bg-white/[0.06] overflow-hidden flex">
+                        <div className="h-2 w-full rounded-full bg-slate-100 dark:bg-white/[0.06] overflow-hidden flex gap-0.5">
                           {totalAttended > 0 && solveBuckets.map((b) => {
                             const pct = (b.count / totalAttended) * 100;
                             if (pct <= 0) return null;
@@ -5273,18 +5353,19 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                               <div
                                 key={b.key}
                                 style={{ width: `${pct}%` }}
-                                className={`${b.barClass} h-full transition-all duration-500`}
+                                className={`${b.barClass} h-full rounded-full transition-all duration-500`}
                                 title={`${b.fullLabel}: ${b.count} (${Math.round(pct)}%)`}
                               />
                             );
                           })}
                         </div>
 
-                        {/* 5 Centered Interactive Solve Tiles */}
+                        {/* 5 Interactive Solve Tiles */}
                         <div className="grid grid-cols-5 gap-1.5 sm:gap-2.5">
                           {solveBuckets.map((item) => {
                             const isActive = selectedBenchmarkFilter === item.key && showDetailedView;
                             const sharePct = totalAttended > 0 ? Math.round((item.count / totalAttended) * 100) : null;
+                            const hasCount = item.count > 0;
                             return (
                               <button
                                 key={item.key}
@@ -5292,35 +5373,49 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                                 aria-pressed={isActive}
                                 onClick={() => handleOpenDetailedRoster(item.key)}
                                 title={isActive ? `Clear ${item.fullLabel} filter` : `Filter roster by ${item.fullLabel}`}
-                                className={`group rounded-xl border px-1 py-2.5 sm:px-3 sm:py-3 text-center flex flex-col items-center justify-center gap-1 transition-all cursor-pointer active:scale-[0.98] touch-manipulation ${
+                                className={`group relative overflow-hidden rounded-2xl border px-1.5 py-2.5 sm:px-3 sm:py-3 text-center flex flex-col items-center justify-between gap-1.5 transition-all cursor-pointer active:scale-[0.97] touch-manipulation ${
                                   isActive
-                                    ? 'border-brand-500 bg-brand-500/[0.08] ring-1 ring-brand-500/40'
-                                    : 'border-slate-200/80 dark:border-white/[0.07] bg-slate-50/70 dark:bg-white/[0.025] hover:border-slate-300 dark:hover:border-white/[0.16] hover:bg-slate-100/70 dark:hover:bg-white/[0.04]'
+                                    ? 'border-brand-500 bg-brand-500/[0.08] ring-2 ring-brand-500/25 shadow-sm'
+                                    : hasCount
+                                      ? 'border-slate-200/90 dark:border-white/[0.12] bg-white dark:bg-[#171E2E] shadow-subtle hover:border-slate-300 dark:hover:border-white/[0.2] hover:-translate-y-0.5'
+                                      : 'border-slate-200/60 dark:border-white/[0.06] bg-slate-50/70 dark:bg-white/[0.02] opacity-75 hover:opacity-100 hover:border-slate-300 dark:hover:border-white/[0.14]'
                                 }`}
                               >
                                 <div className="flex items-center justify-center gap-1">
                                   <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${item.dotClass}`} />
-                                  <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 sm:hidden">
+                                  <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300 sm:hidden">
                                     {item.shortLabel}
                                   </span>
-                                  <span className="hidden sm:inline text-xs font-semibold text-slate-600 dark:text-slate-300">
+                                  <span className="hidden sm:inline text-xs font-bold text-slate-600 dark:text-slate-300">
                                     {item.fullLabel}
                                   </span>
                                 </div>
-                                <span className="text-lg sm:text-2xl font-bold font-mono tabular-nums leading-none text-slate-900 dark:text-white mt-0.5">
+                                <span className={`text-lg sm:text-2xl font-black font-mono tabular-nums leading-none ${
+                                  hasCount ? 'text-slate-900 dark:text-white' : 'text-slate-400 dark:text-slate-500'
+                                }`}>
                                   {item.count}
                                 </span>
-                                <span className="text-[10px] font-mono tabular-nums text-slate-400 dark:text-slate-500 leading-none">
+                                <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-mono font-bold tabular-nums leading-none ${
+                                  hasCount && sharePct !== null
+                                    ? item.pctBadgeClass
+                                    : 'text-slate-400 dark:text-slate-500'
+                                }`}>
                                   {sharePct !== null ? `${sharePct}%` : '—'}
                                 </span>
+                                <div className="w-full h-1 rounded-full bg-slate-100 dark:bg-white/[0.05] overflow-hidden mt-0.5">
+                                  <div
+                                    className={`h-full rounded-full transition-all duration-500 ${item.barClass}`}
+                                    style={{ width: `${sharePct ?? 0}%` }}
+                                  />
+                                </div>
                               </button>
                             );
                           })}
                         </div>
                       </div>
 
-                      {/* Centered Attendance & Rank Milestones Strip */}
-                      <div className="rounded-xl border border-slate-200/80 dark:border-white/[0.07] bg-slate-50/50 dark:bg-white/[0.02] grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-slate-200/80 dark:divide-white/[0.07] overflow-hidden">
+                      {/* Responsive Attendance & Rank Milestones Bento Grid */}
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                         {milestoneItems.map((item) => {
                           const isActive = selectedBenchmarkFilter === item.key && showDetailedView;
                           return (
@@ -5330,24 +5425,38 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                               aria-pressed={isActive}
                               onClick={() => handleOpenDetailedRoster(item.key)}
                               title={isActive ? `Clear ${item.label} filter` : `Filter roster by ${item.label}`}
-                              className={`px-3.5 py-3.5 sm:px-4 sm:py-4 flex flex-col items-center justify-center text-center gap-1.5 transition-colors cursor-pointer touch-manipulation ${
+                              className={`group rounded-2xl border px-3.5 py-3 sm:p-4 flex flex-row sm:flex-col items-center sm:items-stretch justify-between gap-3 sm:gap-2.5 text-left transition-all cursor-pointer active:scale-[0.98] touch-manipulation ${
                                 isActive
-                                  ? 'bg-brand-500/[0.08]'
-                                  : 'hover:bg-slate-100/70 dark:hover:bg-white/[0.03]'
+                                  ? 'border-brand-500 bg-brand-500/[0.08] ring-2 ring-brand-500/25 shadow-sm'
+                                  : 'border-slate-200/80 dark:border-white/[0.08] bg-slate-50/70 dark:bg-white/[0.025] hover:bg-white dark:hover:bg-white/[0.05] hover:border-slate-300 dark:hover:border-white/[0.16] hover:shadow-subtle'
                               }`}
                             >
-                              <div className="flex items-center justify-center gap-1.5 min-w-0">
-                                <item.icon className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-brand-600 dark:text-brand-400' : 'text-slate-500 dark:text-slate-400'}`} />
-                                <span className="text-xs font-semibold text-slate-800 dark:text-slate-100 truncate">
-                                  {item.label}
-                                </span>
+                              <div className="flex items-center gap-3 sm:gap-2.5 min-w-0 flex-1">
+                                <div className={`w-9 h-9 sm:w-8 sm:h-8 rounded-xl border flex items-center justify-center shrink-0 ${item.iconWrapClass}`}>
+                                  <item.icon className="w-4 h-4" />
+                                </div>
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex items-center justify-between gap-1">
+                                    <span className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate block">
+                                      {item.label}
+                                    </span>
+                                    <ChevronRight className="hidden sm:block w-3.5 h-3.5 text-slate-400 opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all shrink-0" />
+                                  </div>
+                                  <span className="text-[11px] text-slate-500 dark:text-slate-400 truncate block sm:hidden">
+                                    {isActive ? 'Filter active · Tap to clear' : item.sub}
+                                  </span>
+                                </div>
                               </div>
-                              <span className="text-xl sm:text-2xl font-bold font-mono tabular-nums leading-none text-slate-900 dark:text-white">
-                                {item.count}
-                              </span>
-                              <span className="text-[10.5px] text-slate-500 dark:text-slate-400 truncate max-w-full">
-                                {isActive ? 'Filter active' : item.sub}
-                              </span>
+
+                              <div className="flex items-center sm:items-baseline justify-end sm:justify-between gap-1.5 shrink-0">
+                                <span className="text-xl sm:text-2xl font-black font-mono tabular-nums leading-none text-slate-900 dark:text-white">
+                                  {item.count}
+                                </span>
+                                <span className="hidden sm:inline text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                                  {isActive ? 'Filter active' : item.sub}
+                                </span>
+                                <ChevronRight className="w-4 h-4 text-slate-400 sm:hidden shrink-0" />
+                              </div>
                             </button>
                           );
                         })}
@@ -5355,7 +5464,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                     </div>
                   ) : (
                     /* Compact Responsive Benchmark Table — Zero Horizontal Overflow on Mobile */
-                    <div className="w-full max-w-full overflow-x-auto rounded-xl border border-slate-200/90 dark:border-white/[0.08] bg-slate-50/40 dark:bg-[#0D111A]">
+                    <div className="w-full max-w-full overflow-x-auto rounded-2xl border border-slate-200/90 dark:border-white/[0.08] bg-slate-50/40 dark:bg-[#0D111A]">
                       <table className="w-full table-fixed text-center border-collapse text-xs">
                         <thead>
                           <tr className="bg-slate-100/80 dark:bg-white/[0.04] text-[10px] sm:text-[11px] font-semibold text-slate-700 dark:text-slate-200 border-b border-slate-200/80 dark:border-white/[0.08]">
@@ -5455,7 +5564,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
             })()}
 
             {/* TOGGLE CTA BUTTON: QUICK VIEW ↔ DETAILED VIEW */}
-            <div className="flex justify-center pt-2 w-full min-w-0">
+            <div className="flex justify-center pt-1 w-full min-w-0">
               <button
                 type="button"
                 onClick={() => {
@@ -5465,7 +5574,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                     setShowDetailedView(false);
                   }
                 }}
-                className="w-full sm:w-auto max-w-full flex items-center justify-center space-x-2 px-4 sm:px-6 py-3.5 min-h-[46px] rounded-2xl bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-500 hover:to-brand-600 text-white text-xs sm:text-sm font-black shadow-lg shadow-brand-600/25 hover:shadow-brand-600/40 transition-all duration-300 cursor-pointer active:scale-95 border border-white/15 touch-manipulation"
+                className="w-full sm:w-auto max-w-full flex items-center justify-center gap-2.5 px-5 sm:px-6 py-3.5 min-h-[48px] rounded-2xl bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-500 hover:to-brand-600 text-white text-xs sm:text-sm font-extrabold shadow-lg shadow-brand-600/25 hover:shadow-brand-600/40 transition-all duration-300 cursor-pointer active:scale-[0.98] border border-white/15 touch-manipulation"
               >
                 {showDetailedView ? (
                   <>
@@ -5475,10 +5584,12 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                 ) : (
                   <>
                     <ChevronDown className="w-4 h-4 shrink-0" />
-                    <span className="truncate">View Full Breakdown &amp; Student Roster ({stats.totalRows || totalRows || globalStudents.length || 0} Students)</span>
+                    <span>Full Breakdown &amp; Roster</span>
+                    <span className="px-2 py-0.5 rounded-full bg-white/20 text-white text-[11px] font-mono font-bold tabular-nums shrink-0">
+                      {stats.totalRows || totalRows || globalStudents.length || 0}
+                    </span>
                   </>
-                )
-                }
+                )}
               </button>
             </div>
           </div>
@@ -5628,30 +5739,67 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                   )}
 
                   {/* Table Legend & Top Quick Pagination */}
-                  <div className="px-4 py-2.5 border-b border-slate-100 dark:border-white/[0.06] flex flex-wrap items-center justify-between gap-2.5 bg-slate-50/70 dark:bg-white/[0.02] text-[11px] font-medium">
-                    <div className="flex items-center gap-3 flex-wrap text-slate-600 dark:text-slate-400">
+                  <div className="px-3.5 sm:px-4 py-2.5 border-b border-slate-100 dark:border-white/[0.06] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 bg-slate-50/70 dark:bg-white/[0.02] text-[11px] font-medium">
+                    <div className="flex items-center gap-x-3 gap-y-1.5 flex-wrap text-slate-600 dark:text-slate-400">
                       <span className="inline-flex items-center gap-1.5">
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                        <span className="w-2 h-2 rounded-full bg-emerald-500" />
                         <span>Public</span>
                       </span>
                       <span className="inline-flex items-center gap-1.5">
-                        <span className="w-1.5 h-1.5 rounded-full bg-violet-500" />
+                        <span className="w-2 h-2 rounded-full bg-violet-500" />
                         <span>Virtual</span>
                       </span>
                       <span className="inline-flex items-center gap-1.5">
-                        <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
+                        <span className="w-2 h-2 rounded-full bg-rose-500" />
                         <span>Not Attended</span>
                       </span>
                       <span className="inline-flex items-center gap-1.5">
-                        <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                        <span className="w-2 h-2 rounded-full bg-amber-500" />
                         <span>Data Error</span>
                       </span>
                     </div>
 
-                    <div className="flex items-center gap-3 flex-wrap">
+                    <div className="flex items-center justify-between sm:justify-end gap-2 w-full sm:w-auto">
+                      {/* Mobile Select Page Toggle */}
+                      {paginatedMatrixRows.length > 0 && (() => {
+                        const pageIds = paginatedMatrixRows.map((row: any) => String(row.reg_no || row.id || ''));
+                        const allPageSelected = pageIds.length > 0 && pageIds.every((id: string) => selectedRowIds.has(id));
+                        return (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              triggerHaptic('selection');
+                              if (allPageSelected) {
+                                const next = new Set(selectedRowIds);
+                                pageIds.forEach((id: string) => next.delete(id));
+                                setSelectedRowIds(next);
+                              } else {
+                                const next = new Set(selectedRowIds);
+                                pageIds.forEach((id: string) => next.add(id));
+                                setSelectedRowIds(next);
+                              }
+                            }}
+                            className={`md:hidden inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-[11px] font-bold transition-all cursor-pointer touch-manipulation ${
+                              allPageSelected
+                                ? 'bg-brand-600 border-brand-600 text-white shadow-2xs'
+                                : 'bg-white dark:bg-navy-950 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-slate-300'
+                            }`}
+                          >
+                            <span className={`w-3.5 h-3.5 rounded flex items-center justify-center border ${
+                              allPageSelected
+                                ? 'border-white/50 bg-white/20 text-white'
+                                : 'border-slate-300 dark:border-white/25 text-transparent'
+                            }`}>
+                              <Check className="w-2.5 h-2.5 stroke-[3]" />
+                            </span>
+                            <span>{allPageSelected ? 'Page Selected' : 'Select Page'}</span>
+                          </button>
+                        );
+                      })()}
+
                       {/* Top Pagination Controls for Zero-Scroll Navigation */}
                       {totalRows > 0 && (
-                        <div className="flex items-center gap-1.5 bg-white dark:bg-navy-950 p-1 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                        <div className="flex items-center gap-1 bg-white dark:bg-navy-950 p-1 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm ml-auto sm:ml-0">
                           <button
                             type="button"
                             disabled={currentPage <= 1}
@@ -5660,7 +5808,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                           >
                             ‹ Prev
                           </button>
-                          <span className="text-[10px] font-mono font-black text-brand-600 dark:text-brand-400 px-1.5">
+                          <span className="text-[11px] font-mono font-bold text-brand-600 dark:text-brand-400 px-2 tabular-nums">
                             {currentPage}/{totalPages}
                           </span>
                           <button
@@ -5678,62 +5826,69 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
 
                   {/* Bulk Action Bar */}
                   {selectedRowIds.size > 0 && (
-                    <div className="bg-brand-50 dark:bg-brand-900/30 border-b border-brand-100 dark:border-brand-800 px-3.5 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-2.5 animate-fade-in">
-                      <div className="flex items-center space-x-2 sm:space-x-3">
-                        <span className="flex items-center justify-center w-6 h-6 rounded-full bg-brand-500 text-white text-xs font-bold shrink-0">
-                          {selectedRowIds.size}
-                        </span>
-                        <span className="text-xs sm:text-sm font-bold text-brand-700 dark:text-brand-300">
-                          Students Selected
-                        </span>
+                    <div className="bg-brand-50/80 dark:bg-brand-950/40 border-b border-brand-200/70 dark:border-brand-800/60 px-3.5 sm:px-5 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 animate-fade-in">
+                      <div className="flex items-center justify-between lg:justify-start gap-2.5">
+                        <div className="flex items-center gap-2">
+                          <span className="inline-flex items-center justify-center min-w-[24px] h-6 px-1.5 rounded-lg bg-brand-600 text-white text-xs font-mono font-bold tabular-nums shadow-2xs shrink-0">
+                            {selectedRowIds.size}
+                          </span>
+                          <span className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100">
+                            {selectedRowIds.size === 1 ? 'Student Selected' : 'Students Selected'}
+                          </span>
+                        </div>
                         <button
                           type="button"
                           onClick={() => setSelectedRowIds(new Set())}
-                          className="text-[11px] font-bold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 underline ml-1 cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/90 dark:bg-white/[0.06] border border-slate-200/80 dark:border-white/[0.1] text-[11px] font-bold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
                         >
-                          Clear
+                          <X className="w-3 h-3" />
+                          <span>Clear</span>
                         </button>
                       </div>
-                      <div className="flex flex-wrap items-center gap-2">
+
+                      <div className="grid grid-cols-3 sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2 w-full lg:w-auto">
                         <button
                           type="button"
                           onClick={() => {
                             setNotification({ isOpen: true, title: 'Success', type: 'success', message: `${selectedRowIds.size} students marked as verified successfully.` });
                             setSelectedRowIds(new Set());
                           }}
-                          className="flex items-center space-x-1.5 px-3 sm:px-4 py-2 bg-white dark:bg-navy-800 border border-brand-200 dark:border-brand-700 hover:bg-brand-100 dark:hover:bg-brand-800/50 text-brand-700 dark:text-brand-300 text-xs font-black rounded-xl transition-all cursor-pointer shadow-sm"
+                          className="flex items-center justify-center gap-1.5 px-2.5 sm:px-3.5 py-2 min-h-[38px] bg-white dark:bg-navy-800 border border-brand-200 dark:border-brand-700/70 hover:bg-brand-50 dark:hover:bg-brand-900/40 text-brand-700 dark:text-brand-300 text-[11px] sm:text-xs font-bold rounded-xl transition-all cursor-pointer shadow-2xs active:scale-[0.98] touch-manipulation"
                         >
-                          <CheckCircle2 className="w-3.5 h-3.5" />
-                          <span>Mark as Verified</span>
+                          <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                          <span className="sm:hidden">Verify</span>
+                          <span className="hidden sm:inline">Mark as Verified</span>
                         </button>
                         <button
                           type="button"
                           onClick={handleSendBulkReminders}
                           disabled={isSendingReminders}
-                          className="flex items-center space-x-1.5 px-3 sm:px-4 py-2 bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-500 hover:to-brand-600 text-white text-xs font-black rounded-xl transition-all cursor-pointer shadow-sm disabled:opacity-60 disabled:cursor-not-allowed"
+                          className="flex items-center justify-center gap-1.5 px-2.5 sm:px-3.5 py-2 min-h-[38px] bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-500 hover:to-brand-600 text-white text-[11px] sm:text-xs font-bold rounded-xl transition-all cursor-pointer shadow-sm shadow-brand-600/20 disabled:opacity-60 disabled:cursor-not-allowed active:scale-[0.98] touch-manipulation"
                         >
                           {isSendingReminders ? (
-                            <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                            <RefreshCw className="w-3.5 h-3.5 animate-spin shrink-0" />
                           ) : (
-                            <Mail className="w-3.5 h-3.5" />
+                            <Mail className="w-3.5 h-3.5 shrink-0" />
                           )}
-                          <span>{isSendingReminders ? 'Sending Emails...' : 'Send Reminder Email'}</span>
+                          <span className="sm:hidden">{isSendingReminders ? 'Sending...' : 'Remind'}</span>
+                          <span className="hidden sm:inline">{isSendingReminders ? 'Sending Emails...' : 'Send Reminder Email'}</span>
                         </button>
                         <button
                           type="button"
                           onClick={() => setShowBulkDeleteModal(true)}
-                          className="flex items-center space-x-1.5 px-3 sm:px-4 py-2 bg-rose-600 hover:bg-rose-700 active:bg-rose-800 text-white text-xs font-black rounded-xl transition-all cursor-pointer shadow-sm shadow-rose-600/25"
+                          className="flex items-center justify-center gap-1.5 px-2.5 sm:px-3.5 py-2 min-h-[38px] bg-rose-500/10 hover:bg-rose-600 text-rose-600 dark:text-rose-400 hover:text-white border border-rose-500/25 hover:border-rose-600 text-[11px] sm:text-xs font-bold rounded-xl transition-all cursor-pointer active:scale-[0.98] touch-manipulation"
                           title="Deactivate or delete selected students"
                         >
-                          <Trash2 className="w-3.5 h-3.5" />
-                          <span>Deactivate Selected</span>
+                          <Trash2 className="w-3.5 h-3.5 shrink-0" />
+                          <span className="sm:hidden">Deactivate</span>
+                          <span className="hidden sm:inline">Deactivate Selected</span>
                         </button>
                       </div>
                     </div>
                   )}
 
                   {/* MOBILE VIEW: Clean human-crafted student cards */}
-                  <div className="block md:hidden p-3 space-y-2.5">
+                  <div className="block md:hidden p-3 pb-6 space-y-2.5">
                     {paginatedMatrixRows.length === 0 ? (
                       <div className="p-8 text-center space-y-2">
                         <p className="text-slate-600 dark:text-slate-300 font-bold text-sm">
@@ -5959,313 +6114,372 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
               )}
 
               {/* Tab 2: Department & Academic Year Matrix Breakdown */}
-              {subTab === 'dept_year' && (
-                <div className="p-5 rounded-3xl bg-white dark:bg-navy-950 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
-                  <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-                    <div className="flex items-center gap-2">
-                      <Layers className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-                      <h4 className="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white">
-                        Department & Academic Year Aggregation Breakdown
-                      </h4>
+              {subTab === 'dept_year' && (() => {
+                const activeDeptStatsMap = scopedDepartmentStats || departmentStats;
+                const activeYearStatsMap = scopedYearStats || yearStats;
+                const normSelectedDept = selectedDeptFilter !== 'ALL' ? normalizeDepartment(selectedDeptFilter) : '';
+                const normSelectedYear = selectedYearFilter !== 'ALL' ? normalizeYear(selectedYearFilter) : '';
+                const dotColors = ['bg-indigo-500', 'bg-teal-500', 'bg-blue-500', 'bg-emerald-500', 'bg-purple-500'];
+
+                const deptRows = departments
+                  .filter((dept) => {
+                    if (!normSelectedDept) return true;
+                    return normalizeDepartment(dept.code || dept.name) === normSelectedDept || dept.code === selectedDeptFilter;
+                  })
+                  .map((dept, index) => {
+                    const deptNorm = normalizeDepartment(dept.code || dept.name);
+                    let dStats = { total: 0, public: 0, virtual: 0, not_attended: 0, errors: 0 };
+
+                    if (activeDeptStatsMap && typeof activeDeptStatsMap === 'object') {
+                      for (const [key, val] of Object.entries(activeDeptStatsMap)) {
+                        if (normalizeDepartment(key) === deptNorm || key === dept.code || key === dept.name) {
+                          const dVal: any = val;
+                          dStats = {
+                            total: Number(dVal?.total || 0),
+                            public: Number(dVal?.public ?? dVal?.publicAttended ?? dVal?.officialAttended ?? dVal?.actual ?? 0),
+                            virtual: Number(dVal?.virtual ?? dVal?.virtualAttended ?? 0),
+                            not_attended: Number(dVal?.not_attended ?? dVal?.notAttended ?? 0),
+                            errors: Number(dVal?.errors ?? dVal?.totalErrors ?? dVal?.dataErrors ?? 0)
+                          };
+                          break;
+                        }
+                      }
+                    }
+
+                    const tot = dStats.total || 0;
+                    const pub = dStats.public || 0;
+                    const virt = dStats.virtual || 0;
+                    const errs = dStats.errors || 0;
+                    const notAtt = dStats.not_attended || Math.max(0, tot - (pub + virt + errs));
+                    const pct = tot > 0 ? (((pub + virt) / tot) * 100).toFixed(1) : '0.0';
+                    const isSelected = Boolean(normSelectedDept && deptNorm === normSelectedDept);
+
+                    return {
+                      code: dept.code,
+                      name: dept.name,
+                      deptNorm,
+                      tot,
+                      pub,
+                      virt,
+                      notAtt,
+                      errs,
+                      pct,
+                      dotColor: dotColors[index % dotColors.length],
+                      isSelected,
+                    };
+                  })
+                  .filter((row) => row.tot > 0 || row.isSelected);
+
+                const yearMeta: Record<string, { title: string; batch: string }> = {
+                  I: { title: '1st Year', batch: '2026–2030' },
+                  II: { title: '2nd Year', batch: '2025–2029' },
+                  III: { title: '3rd Year', batch: '2024–2028' },
+                  IV: { title: '4th Year', batch: '2023–2027' },
+                };
+
+                const yearRows = (['I', 'II', 'III', 'IV'] as const)
+                  .filter((yr) => !normSelectedYear || yr === normSelectedYear)
+                  .map((yr) => {
+                    const yStats = activeYearStatsMap?.[yr] || { total: 0, public: 0, virtual: 0, not_attended: 0, errors: 0 };
+                    const tot = Number(yStats.total || 0);
+                    const pub = Number(yStats.public || 0);
+                    const virt = Number(yStats.virtual || 0);
+                    const errs = Number(yStats.errors || 0);
+                    const notAtt = Number(yStats.not_attended || Math.max(0, tot - (pub + virt + errs)));
+                    const pct = tot > 0 ? (((pub + virt) / tot) * 100).toFixed(1) : '0.0';
+                    const isSelected = Boolean(normSelectedYear && yr === normSelectedYear);
+                    const meta = yearMeta[yr];
+
+                    return {
+                      yr,
+                      title: meta.title,
+                      batch: meta.batch,
+                      tot,
+                      pub,
+                      virt,
+                      notAtt,
+                      errs,
+                      pct,
+                      isSelected,
+                    };
+                  })
+                  .filter((row) => row.tot > 0 || row.isSelected);
+
+                const activeScopeLabel = [
+                  selectedDeptFilter !== 'ALL' ? selectedDeptFilter : (isUserHod && departments.length === 1 ? departments[0].code : 'All Authorized Depts'),
+                  selectedYearFilter !== 'ALL' ? (yearMeta[normSelectedYear]?.title || `${selectedYearFilter} Year`) : 'All Years',
+                ].join(' · ');
+
+                const canResetDept = isUserGlobal ? selectedDeptFilter !== 'ALL' : (departments.length > 1 && selectedDeptFilter !== 'ALL');
+                const hasFilterToReset = selectedYearFilter !== 'ALL' || canResetDept;
+
+                return (
+                  <div className="p-4 sm:p-6 pb-8 rounded-3xl glass-panel shadow-glass space-y-5">
+                    {/* Header */}
+                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-slate-200/70 dark:border-white/[0.08]">
+                      <div className="flex items-start gap-3 min-w-0">
+                        <div className="w-9 h-9 rounded-xl bg-indigo-500/10 dark:bg-indigo-500/15 border border-indigo-500/20 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 mt-0.5">
+                          <Layers className="w-4 h-4" />
+                        </div>
+                        <div className="min-w-0">
+                          <h4 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white tracking-tight leading-snug">
+                            Department &amp; Academic Year Breakdown
+                          </h4>
+                          <div className="flex items-center flex-wrap gap-1.5 mt-1.5">
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 text-[11px] font-bold">
+                              {activeScopeLabel}
+                            </span>
+                            <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                              Tap any card to filter
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      {hasFilterToReset && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (canResetDept) setSelectedDeptFilter('ALL');
+                            setSelectedYearFilter('ALL');
+                          }}
+                          className="inline-flex items-center gap-1.5 self-start sm:self-center px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-white/[0.06] hover:bg-slate-200 dark:hover:bg-white/[0.1] border border-slate-200/80 dark:border-white/[0.08] text-xs font-bold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer shrink-0"
+                        >
+                          <RotateCcw className="w-3.5 h-3.5" />
+                          <span>Reset Scope</span>
+                        </button>
+                      )}
                     </div>
-                    <span className="text-[11px] font-bold text-slate-400">Single-Source-of-Truth Aggregation</span>
-                  </div>
 
-                  {/* Desktop Table View */}
-                  <div className="hidden md:block overflow-x-auto -mx-1 px-1 touch-pan-x overscroll-x-contain">
-                    <table className="w-full min-w-[700px] text-left text-xs border-collapse">
-                      <thead>
-                        <tr className="border-b border-slate-200 dark:border-slate-800 text-[11px] font-black text-slate-400 uppercase tracking-wider">
-                          <th className="py-2.5 px-3">Segment / Category</th>
-                          <th className="py-2.5 px-3 text-center">Total</th>
-                          <th className="py-2.5 px-3 text-center text-emerald-600 dark:text-emerald-400">Public</th>
-                          <th className="py-2.5 px-3 text-center text-purple-600 dark:text-purple-400">Virtual</th>
-                          <th className="py-2.5 px-3 text-center text-rose-600 dark:text-rose-400">Not Attended</th>
-                          <th className="py-2.5 px-3 text-center text-amber-600 dark:text-amber-400">Errors</th>
-                          <th className="py-2.5 px-3 text-right">Participation %</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-gray-100 dark:divide-gray-800/60 font-bold">
-                        {/* Department breakdown rows */}
-                        {departments.map((dept, index) => {
-                          const deptCode = dept.code;
-                          const deptNorm = normalizeDepartment(dept.code || dept.name);
-
-                          let dStats = { total: 0, public: 0, virtual: 0, not_attended: 0, errors: 0 };
-
-                          if (departmentStats && typeof departmentStats === 'object') {
-                            for (const [key, val] of Object.entries(departmentStats)) {
-                              if (normalizeDepartment(key) === deptNorm || key === dept.code || key === dept.name) {
-                                const dVal: any = val;
-                                dStats = {
-                                  total: Number(dVal?.total || 0),
-                                  public: Number(dVal?.public ?? dVal?.publicAttended ?? dVal?.officialAttended ?? dVal?.actual ?? 0),
-                                  virtual: Number(dVal?.virtual ?? dVal?.virtualAttended ?? 0),
-                                  not_attended: Number(dVal?.not_attended ?? dVal?.notAttended ?? 0),
-                                  errors: Number(dVal?.errors ?? dVal?.totalErrors ?? dVal?.dataErrors ?? 0)
-                                };
-                                break;
-                              }
-                            }
-                          }
-
-                          if (dStats.public === 0 && dStats.virtual === 0 && (matrixRows.length > 0 || cachedStudents?.length > 0)) {
-                            const studentPool = matrixRows.length > 0 ? matrixRows : cachedStudents;
-                            const deptStudents = studentPool.filter((s: any) => normalizeDepartment(s.department_id || s.dept || s.department || s.department_code) === deptNorm);
-                            if (deptStudents.length > 0) {
-                              const tot = deptStudents.length;
-                              const pub = deptStudents.filter((s: any) => {
-                                const st = (s.participation_status || s.status || '').toUpperCase();
-                                return st === 'PUBLIC_ATTENDED' || st === 'PUBLIC' || st === 'ATTENDED';
-                              }).length;
-                              const virt = deptStudents.filter((s: any) => {
-                                const st = (s.participation_status || s.status || '').toUpperCase();
-                                return st === 'VIRTUAL_ATTENDED' || st === 'VIRTUAL';
-                              }).length;
-                              const notAtt = deptStudents.filter((s: any) => {
-                                const st = (s.participation_status || s.status || '').toUpperCase();
-                                return st === 'PUBLIC_NOT_ATTENDED' || st === 'NOT_ATTENDED';
-                              }).length;
-                              const errs = deptStudents.filter((s: any) => {
-                                const st = (s.participation_status || s.status || '').toUpperCase();
-                                return st === 'DATA_ERROR' || st === 'SOURCE_ERROR' || st === 'CONFLICT';
-                              }).length;
-                              dStats = { total: dStats.total || tot, public: pub, virtual: virt, not_attended: notAtt, errors: errs };
-                            }
-                          }
-
-                          if (dStats.total === 0 && globalStudents.length > 0) {
-                            const deptGlobal = globalStudents.filter((s: any) => normalizeDepartment(s.department_id || s.dept || s.department || s.department_code) === deptNorm);
-                            dStats.total = deptGlobal.length;
-                          }
-
-                          const tot = dStats.total || 0;
-                          const pub = dStats.public || 0;
-                          const virt = dStats.virtual || 0;
-                          const errs = dStats.errors || 0;
-                          let notAtt = dStats.not_attended || 0;
-                          if (notAtt === 0 && tot > (pub + virt + errs)) {
-                            notAtt = tot - (pub + virt + errs);
-                          }
-                          const pct = tot > 0 ? (((pub + virt) / tot) * 100).toFixed(1) : '0.0';
-
-                          const dotColors = ['bg-indigo-500', 'bg-teal-500', 'bg-blue-500', 'bg-emerald-500', 'bg-purple-500'];
-                          const dotColor = dotColors[index % dotColors.length];
-
-                          return (
-                            <tr key={deptCode} className="hover:bg-slate-50 dark:hover:bg-navy-800/50">
+                    {/* Desktop Table View */}
+                    <div className="hidden md:block overflow-x-auto -mx-1 px-1 touch-pan-x overscroll-x-contain">
+                      <table className="w-full min-w-[700px] text-left text-xs border-collapse">
+                        <thead>
+                          <tr className="border-b border-slate-200 dark:border-slate-800 text-[11px] font-black text-slate-400 uppercase tracking-wider">
+                            <th className="py-2.5 px-3">Segment / Category</th>
+                            <th className="py-2.5 px-3 text-center">Total</th>
+                            <th className="py-2.5 px-3 text-center text-emerald-600 dark:text-emerald-400">Public</th>
+                            <th className="py-2.5 px-3 text-center text-purple-600 dark:text-purple-400">Virtual</th>
+                            <th className="py-2.5 px-3 text-center text-rose-600 dark:text-rose-400">Not Attended</th>
+                            <th className="py-2.5 px-3 text-center text-amber-600 dark:text-amber-400">Errors</th>
+                            <th className="py-2.5 px-3 text-right">Participation %</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-gray-100 dark:divide-gray-800/60 font-bold">
+                          {deptRows.map((d) => (
+                            <tr
+                              key={d.code}
+                              onClick={() => {
+                                if (isUserGlobal || departments.length > 1) {
+                                  setSelectedDeptFilter(d.isSelected ? 'ALL' : d.code);
+                                }
+                              }}
+                              className={`transition-colors ${
+                                (isUserGlobal || departments.length > 1) ? 'cursor-pointer hover:bg-slate-50 dark:hover:bg-navy-800/50' : ''
+                              } ${d.isSelected ? 'bg-indigo-50/60 dark:bg-indigo-950/25' : ''}`}
+                            >
                               <td className="py-2.5 px-3 font-extrabold text-slate-900 dark:text-white">
                                 <div className="flex items-center gap-2">
-                                  <span className={`w-2.5 h-2.5 rounded-full ${dotColor} shrink-0`}></span>
-                                  <span>Department: {dept.name}</span>
+                                  <span className={`w-2.5 h-2.5 rounded-full ${d.dotColor} shrink-0`} />
+                                  <span className="px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-white/[0.06] font-mono text-[10px] font-bold text-slate-700 dark:text-slate-300 shrink-0">
+                                    {d.code}
+                                  </span>
+                                  <span>{d.name}</span>
                                 </div>
                               </td>
-                              <td className="py-2.5 px-3 text-center text-slate-700 dark:text-slate-300">{tot}</td>
-                              <td className="py-2.5 px-3 text-center text-emerald-600 dark:text-emerald-400 font-black">{pub}</td>
-                              <td className="py-2.5 px-3 text-center text-purple-600 dark:text-purple-400 font-black">{virt}</td>
-                              <td className="py-2.5 px-3 text-center text-rose-600 dark:text-rose-400 font-black">{notAtt}</td>
-                              <td className="py-2.5 px-3 text-center text-amber-600 dark:text-amber-400">{errs}</td>
-                              <td className="py-2.5 px-3 text-right text-indigo-600 dark:text-indigo-400 font-black">{pct}%</td>
+                              <td className="py-2.5 px-3 text-center font-mono text-slate-700 dark:text-slate-300">{d.tot}</td>
+                              <td className="py-2.5 px-3 text-center font-mono text-emerald-600 dark:text-emerald-400 font-black">{d.pub}</td>
+                              <td className="py-2.5 px-3 text-center font-mono text-purple-600 dark:text-purple-400 font-black">{d.virt}</td>
+                              <td className="py-2.5 px-3 text-center font-mono text-rose-600 dark:text-rose-400 font-black">{d.notAtt}</td>
+                              <td className="py-2.5 px-3 text-center font-mono text-amber-600 dark:text-amber-400">{d.errs}</td>
+                              <td className="py-2.5 px-3 text-right font-mono text-indigo-600 dark:text-indigo-400 font-black">{d.pct}%</td>
                             </tr>
-                          );
-                        })}
+                          ))}
 
-                        {/* Academic Year breakdown rows */}
-                        {['II', 'III', 'IV'].map((yr) => {
-                          let yStats = yearStats?.[yr] || { total: 0, public: 0, virtual: 0, not_attended: 0, errors: 0 };
-                          if (yStats.total === 0 && (matrixRows.length > 0 || cachedStudents?.length > 0 || globalStudents?.length > 0)) {
-                            const pool = matrixRows.length > 0 ? matrixRows : (cachedStudents?.length > 0 ? cachedStudents : globalStudents);
-                            const yrNorm = normalizeYear(yr);
-                            const yrStudents = pool.filter((s: any) => normalizeYear(s.year || s.year_level || s.academic_year, s.reg_no || s.register_number) === yrNorm);
-                            if (yrStudents.length > 0) {
-                              const t = yrStudents.length;
-                              const p = yrStudents.filter((s: any) => ['PUBLIC_ATTENDED', 'PUBLIC', 'ATTENDED'].includes((s.participation_status || s.status || '').toUpperCase())).length;
-                              const v = yrStudents.filter((s: any) => ['VIRTUAL_ATTENDED', 'VIRTUAL'].includes((s.participation_status || s.status || '').toUpperCase())).length;
-                              const e = yrStudents.filter((s: any) => ['DATA_ERROR', 'SOURCE_ERROR', 'CONFLICT'].includes((s.participation_status || s.status || '').toUpperCase())).length;
-                              const n = Math.max(0, t - (p + v + e));
-                              yStats = { total: t, public: p, virtual: v, not_attended: n, errors: e };
-                            }
-                          }
-                          const tot = yStats.total || 0;
-                          const pub = yStats.public || 0;
-                          const virt = yStats.virtual || 0;
-                          const errs = yStats.errors || 0;
-                          let notAtt = yStats.not_attended || 0;
-                          if (notAtt === 0 && tot > (pub + virt + errs)) {
-                            notAtt = tot - (pub + virt + errs);
-                          }
-                          const pct = tot > 0 ? (((pub + virt) / tot) * 100).toFixed(1) : '0.0';
-
-                          return (
-                            <tr key={yr} className="hover:bg-slate-50 dark:hover:bg-navy-800/50 bg-slate-50/40 dark:bg-navy-950/20">
+                          {yearRows.map((y) => (
+                            <tr
+                              key={y.yr}
+                              onClick={() => setSelectedYearFilter(y.isSelected ? 'ALL' : y.yr)}
+                              className={`cursor-pointer transition-colors hover:bg-slate-50 dark:hover:bg-navy-800/50 ${
+                                y.isSelected ? 'bg-purple-50/70 dark:bg-purple-950/30' : 'bg-slate-50/40 dark:bg-navy-950/20'
+                              }`}
+                            >
                               <td className="py-2.5 px-3 font-extrabold text-slate-900 dark:text-white">
                                 <div className="flex items-center gap-2">
-                                  <span className="w-2.5 h-2.5 rounded-full bg-purple-500 shrink-0"></span>
-                                  <span>Academic Year: {yr === 'I' || yr === '1' ? '1st' : yr === 'II' || yr === '2' ? '2nd' : yr === 'III' || yr === '3' ? '3rd' : yr === 'IV' || yr === '4' ? '4th' : yr} Year ({yr === 'I' || yr === '1' ? '2026–2030' : (yr === 'II' || yr === '2' ? '2025–2029' : (yr === 'III' || yr === '3' ? '2024–2028' : '2023–2027'))})</span>
+                                  <span className="w-2.5 h-2.5 rounded-full bg-purple-500 shrink-0" />
+                                  <span>{y.title}</span>
+                                  <span className="text-[11px] font-mono font-medium text-slate-500 dark:text-slate-400">({y.batch})</span>
                                 </div>
                               </td>
-                              <td className="py-2.5 px-3 text-center text-slate-700 dark:text-slate-300">{tot}</td>
-                              <td className="py-2.5 px-3 text-center text-emerald-600 dark:text-emerald-400 font-black">{pub}</td>
-                              <td className="py-2.5 px-3 text-center text-purple-600 dark:text-purple-400 font-black">{virt}</td>
-                              <td className="py-2.5 px-3 text-center text-rose-600 dark:text-rose-400 font-black">{notAtt}</td>
-                              <td className="py-2.5 px-3 text-center text-amber-600 dark:text-amber-400">{errs}</td>
-                              <td className="py-2.5 px-3 text-right text-purple-600 dark:text-purple-400 font-black">{pct}%</td>
+                              <td className="py-2.5 px-3 text-center font-mono text-slate-700 dark:text-slate-300">{y.tot}</td>
+                              <td className="py-2.5 px-3 text-center font-mono text-emerald-600 dark:text-emerald-400 font-black">{y.pub}</td>
+                              <td className="py-2.5 px-3 text-center font-mono text-purple-600 dark:text-purple-400 font-black">{y.virt}</td>
+                              <td className="py-2.5 px-3 text-center font-mono text-rose-600 dark:text-rose-400 font-black">{y.notAtt}</td>
+                              <td className="py-2.5 px-3 text-center font-mono text-amber-600 dark:text-amber-400">{y.errs}</td>
+                              <td className="py-2.5 px-3 text-right font-mono text-purple-600 dark:text-purple-400 font-black">{y.pct}%</td>
                             </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+
+                    {/* Mobile Native Card View */}
+                    <div className="block md:hidden space-y-4">
+                      {/* Departments */}
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                            Departments ({deptRows.length})
+                          </span>
+                          {isUserHod && deptRows.length === 1 && (
+                            <span className="text-[10px] font-semibold text-indigo-600 dark:text-indigo-400">
+                              HOD Assigned Scope
+                            </span>
+                          )}
+                        </div>
+                        <div className="grid grid-cols-1 gap-2.5">
+                          {deptRows.map((d) => {
+                            const canToggleDept = isUserGlobal || departments.length > 1;
+                            return (
+                              <button
+                                key={d.code}
+                                type="button"
+                                disabled={!canToggleDept}
+                                onClick={() => {
+                                  if (canToggleDept) {
+                                    triggerHaptic('selection');
+                                    setSelectedDeptFilter(d.isSelected ? 'ALL' : d.code);
+                                  }
+                                }}
+                                className={`w-full text-left p-3.5 rounded-2xl border transition-all space-y-3 touch-manipulation ${
+                                  d.isSelected
+                                    ? 'border-indigo-500 bg-indigo-500/[0.06] ring-1 ring-indigo-500/30 shadow-sm'
+                                    : 'border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#151B28] shadow-subtle'
+                                } ${canToggleDept ? 'cursor-pointer active:scale-[0.99]' : 'cursor-default'}`}
+                              >
+                                <div className="flex items-start justify-between gap-2.5">
+                                  <div className="min-w-0 flex-1 space-y-1">
+                                    <div className="flex items-center gap-1.5 flex-wrap">
+                                      <span className="px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 font-mono text-[10.5px] font-bold border border-indigo-500/20">
+                                        {d.code}
+                                      </span>
+                                      {normSelectedYear && (
+                                        <span className="px-2 py-0.5 rounded-md bg-purple-500/10 text-purple-700 dark:text-purple-300 text-[10.5px] font-bold border border-purple-500/20">
+                                          {yearMeta[normSelectedYear]?.title}
+                                        </span>
+                                      )}
+                                    </div>
+                                    <p className="text-xs font-bold text-slate-900 dark:text-white leading-snug">
+                                      {d.name}
+                                    </p>
+                                  </div>
+                                  <span className="px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border border-indigo-500/20 shrink-0 tabular-nums">
+                                    {d.pct}%
+                                  </span>
+                                </div>
+
+                                <div className="grid grid-cols-5 gap-1.5 text-center text-[11px] font-mono tabular-nums">
+                                  <div className="py-1.5 px-1 rounded-xl bg-slate-100/90 dark:bg-white/[0.05]">
+                                    <span className="block text-[8.5px] font-sans font-bold text-slate-500 dark:text-slate-400 uppercase">Total</span>
+                                    <span className="font-black text-slate-900 dark:text-white">{d.tot}</span>
+                                  </div>
+                                  <div className="py-1.5 px-1 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
+                                    <span className="block text-[8.5px] font-sans font-bold text-emerald-600 dark:text-emerald-400 uppercase">Live</span>
+                                    <span className="font-black text-emerald-700 dark:text-emerald-300">{d.pub}</span>
+                                  </div>
+                                  <div className="py-1.5 px-1 rounded-xl bg-purple-500/10 border border-purple-500/20">
+                                    <span className="block text-[8.5px] font-sans font-bold text-purple-600 dark:text-purple-400 uppercase">Virt</span>
+                                    <span className="font-black text-purple-700 dark:text-purple-300">{d.virt}</span>
+                                  </div>
+                                  <div className="py-1.5 px-1 rounded-xl bg-rose-500/10 border border-rose-500/20">
+                                    <span className="block text-[8.5px] font-sans font-bold text-rose-600 dark:text-rose-400 uppercase">Abs</span>
+                                    <span className="font-black text-rose-700 dark:text-rose-300">{d.notAtt}</span>
+                                  </div>
+                                  <div className="py-1.5 px-1 rounded-xl bg-amber-500/10 border border-amber-500/20">
+                                    <span className="block text-[8.5px] font-sans font-bold text-amber-600 dark:text-amber-400 uppercase">Err</span>
+                                    <span className="font-black text-amber-700 dark:text-amber-300">{d.errs}</span>
+                                  </div>
+                                </div>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      {/* Academic Years */}
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                            Academic Years ({yearRows.length})
+                          </span>
+                          <span className="text-[10px] text-slate-400 dark:text-slate-500 font-medium">
+                            {normSelectedYear ? 'Tap card to view all years' : 'Tap a year to isolate'}
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-1 gap-2.5">
+                          {yearRows.map((y) => (
+                            <button
+                              key={y.yr}
+                              type="button"
+                              onClick={() => {
+                                triggerHaptic('selection');
+                                setSelectedYearFilter(y.isSelected ? 'ALL' : y.yr);
+                              }}
+                              className={`w-full text-left p-3.5 rounded-2xl border transition-all space-y-3 cursor-pointer active:scale-[0.99] touch-manipulation ${
+                                y.isSelected
+                                  ? 'border-purple-500 bg-purple-500/[0.08] ring-1 ring-purple-500/30 shadow-sm'
+                                  : 'border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#151B28] shadow-subtle hover:border-purple-400/50'
+                              }`}
+                            >
+                              <div className="flex items-center justify-between gap-2">
+                                <div className="flex items-center gap-2 min-w-0">
+                                  <span className="w-2 h-2 rounded-full bg-purple-500 shrink-0" />
+                                  <span className="text-xs font-extrabold text-slate-900 dark:text-white truncate">
+                                    {y.title}
+                                  </span>
+                                  <span className="px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-white/[0.06] font-mono text-[10px] font-semibold text-slate-500 dark:text-slate-400 shrink-0">
+                                    {y.batch}
+                                  </span>
+                                </div>
+                                <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold shrink-0 tabular-nums border ${
+                                  y.isSelected
+                                    ? 'bg-purple-600 text-white border-purple-600'
+                                    : 'bg-purple-500/10 text-purple-700 dark:text-purple-300 border-purple-500/20'
+                                }`}>
+                                  {y.pct}%
+                                </span>
+                              </div>
+
+                              <div className="grid grid-cols-5 gap-1.5 text-center text-[11px] font-mono tabular-nums">
+                                <div className="py-1.5 px-1 rounded-xl bg-slate-100/90 dark:bg-white/[0.05]">
+                                  <span className="block text-[8.5px] font-sans font-bold text-slate-500 dark:text-slate-400 uppercase">Total</span>
+                                  <span className="font-black text-slate-900 dark:text-white">{y.tot}</span>
+                                </div>
+                                <div className="py-1.5 px-1 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
+                                  <span className="block text-[8.5px] font-sans font-bold text-emerald-600 dark:text-emerald-400 uppercase">Live</span>
+                                  <span className="font-black text-emerald-700 dark:text-emerald-300">{y.pub}</span>
+                                </div>
+                                <div className="py-1.5 px-1 rounded-xl bg-purple-500/10 border border-purple-500/20">
+                                  <span className="block text-[8.5px] font-sans font-bold text-purple-600 dark:text-purple-400 uppercase">Virt</span>
+                                  <span className="font-black text-purple-700 dark:text-purple-300">{y.virt}</span>
+                                </div>
+                                <div className="py-1.5 px-1 rounded-xl bg-rose-500/10 border border-rose-500/20">
+                                  <span className="block text-[8.5px] font-sans font-bold text-rose-600 dark:text-rose-400 uppercase">Abs</span>
+                                  <span className="font-black text-rose-700 dark:text-rose-300">{y.notAtt}</span>
+                                </div>
+                                <div className="py-1.5 px-1 rounded-xl bg-amber-500/10 border border-amber-500/20">
+                                  <span className="block text-[8.5px] font-sans font-bold text-amber-600 dark:text-amber-400 uppercase">Err</span>
+                                  <span className="font-black text-amber-700 dark:text-amber-300">{y.errs}</span>
+                                </div>
+                              </div>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
                   </div>
-
-                  {/* Mobile Native Card View (Zero Horizontal Scroll on mobile) */}
-                  <div className="block md:hidden space-y-3">
-                    <div className="text-[11px] font-black uppercase tracking-wider text-slate-400 pb-1">
-                      Departments ({departments.length})
-                    </div>
-                    <div className="grid grid-cols-1 gap-2.5">
-                      {departments.map((dept, index) => {
-                        const deptCode = dept.code;
-                        const deptNorm = normalizeDepartment(dept.code || dept.name);
-                        let dStats = { total: 0, public: 0, virtual: 0, not_attended: 0, errors: 0 };
-
-                        if (departmentStats && typeof departmentStats === 'object') {
-                          for (const [key, val] of Object.entries(departmentStats)) {
-                            if (normalizeDepartment(key) === deptNorm || key === dept.code || key === dept.name) {
-                              const dVal: any = val;
-                              dStats = {
-                                total: Number(dVal?.total || 0),
-                                public: Number(dVal?.public ?? dVal?.publicAttended ?? dVal?.officialAttended ?? dVal?.actual ?? 0),
-                                virtual: Number(dVal?.virtual ?? dVal?.virtualAttended ?? 0),
-                                not_attended: Number(dVal?.not_attended ?? dVal?.notAttended ?? 0),
-                                errors: Number(dVal?.errors ?? dVal?.totalErrors ?? dVal?.dataErrors ?? 0)
-                              };
-                              break;
-                            }
-                          }
-                        }
-
-                        if (dStats.public === 0 && dStats.virtual === 0 && (matrixRows.length > 0 || cachedStudents?.length > 0)) {
-                          const studentPool = matrixRows.length > 0 ? matrixRows : cachedStudents;
-                          const deptStudents = studentPool.filter((s: any) => normalizeDepartment(s.department_id || s.dept || s.department || s.department_code) === deptNorm);
-                          if (deptStudents.length > 0) {
-                            const tot = deptStudents.length;
-                            const pub = deptStudents.filter((s: any) => ['PUBLIC_ATTENDED', 'PUBLIC', 'ATTENDED'].includes((s.participation_status || s.status || '').toUpperCase())).length;
-                            const virt = deptStudents.filter((s: any) => ['VIRTUAL_ATTENDED', 'VIRTUAL'].includes((s.participation_status || s.status || '').toUpperCase())).length;
-                            const notAtt = deptStudents.filter((s: any) => ['PUBLIC_NOT_ATTENDED', 'NOT_ATTENDED'].includes((s.participation_status || s.status || '').toUpperCase())).length;
-                            const errs = deptStudents.filter((s: any) => ['DATA_ERROR', 'SOURCE_ERROR', 'CONFLICT'].includes((s.participation_status || s.status || '').toUpperCase())).length;
-                            dStats = { total: tot, public: pub, virtual: virt, not_attended: notAtt, errors: errs };
-                          }
-                        }
-
-                        const tot = dStats.total || 0;
-                        const pub = dStats.public || 0;
-                        const virt = dStats.virtual || 0;
-                        const errs = dStats.errors || 0;
-                        const notAtt = dStats.not_attended || Math.max(0, tot - (pub + virt + errs));
-                        const pct = tot > 0 ? (((pub + virt) / tot) * 100).toFixed(1) : '0.0';
-
-                        return (
-                          <div key={deptCode} className="p-3.5 rounded-2xl border border-slate-200 dark:border-navy-800 bg-slate-50/50 dark:bg-navy-900/60 shadow-xs space-y-2.5">
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="text-xs font-black text-slate-900 dark:text-white truncate">
-                                {dept.name}
-                              </span>
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 shrink-0">
-                                {pct}% Attended
-                              </span>
-                            </div>
-                            <div className="grid grid-cols-5 gap-1.5 text-center text-[10.5px] font-mono">
-                              <div className="p-1 rounded-lg bg-slate-100 dark:bg-navy-800">
-                                <span className="block text-[8px] font-bold text-slate-400 uppercase">Total</span>
-                                <span className="font-black text-slate-800 dark:text-slate-200">{tot}</span>
-                              </div>
-                              <div className="p-1 rounded-lg bg-emerald-500/10 border border-emerald-500/20">
-                                <span className="block text-[8px] font-bold text-emerald-600 dark:text-emerald-400 uppercase">Live</span>
-                                <span className="font-black text-emerald-600 dark:text-emerald-400">{pub}</span>
-                              </div>
-                              <div className="p-1 rounded-lg bg-purple-500/10 border border-purple-500/20">
-                                <span className="block text-[8px] font-bold text-purple-600 dark:text-purple-400 uppercase">Virt</span>
-                                <span className="font-black text-purple-600 dark:text-purple-400">{virt}</span>
-                              </div>
-                              <div className="p-1 rounded-lg bg-rose-500/10 border border-rose-500/20">
-                                <span className="block text-[8px] font-bold text-rose-600 dark:text-rose-400 uppercase">Abs</span>
-                                <span className="font-black text-rose-600 dark:text-rose-400">{notAtt}</span>
-                              </div>
-                              <div className="p-1 rounded-lg bg-amber-500/10 border border-amber-500/20">
-                                <span className="block text-[8px] font-bold text-amber-600 dark:text-amber-400 uppercase">Err</span>
-                                <span className="font-black text-amber-600 dark:text-amber-400">{errs}</span>
-                              </div>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-
-                    <div className="text-[11px] font-black uppercase tracking-wider text-slate-400 pt-2 pb-1">
-                      Academic Years
-                    </div>
-                    <div className="grid grid-cols-1 gap-2.5">
-                      {['II', 'III', 'IV'].map((yr) => {
-                        let yStats = yearStats?.[yr] || { total: 0, public: 0, virtual: 0, not_attended: 0, errors: 0 };
-                        if (yStats.total === 0 && (matrixRows.length > 0 || cachedStudents?.length > 0 || globalStudents?.length > 0)) {
-                          const pool = matrixRows.length > 0 ? matrixRows : (cachedStudents?.length > 0 ? cachedStudents : globalStudents);
-                          const yrNorm = normalizeYear(yr);
-                          const yrStudents = pool.filter((s: any) => normalizeYear(s.year || s.year_level || s.academic_year, s.reg_no || s.register_number) === yrNorm);
-                          if (yrStudents.length > 0) {
-                            const t = yrStudents.length;
-                            const p = yrStudents.filter((s: any) => ['PUBLIC_ATTENDED', 'PUBLIC', 'ATTENDED'].includes((s.participation_status || s.status || '').toUpperCase())).length;
-                            const v = yrStudents.filter((s: any) => ['VIRTUAL_ATTENDED', 'VIRTUAL'].includes((s.participation_status || s.status || '').toUpperCase())).length;
-                            const e = yrStudents.filter((s: any) => ['DATA_ERROR', 'SOURCE_ERROR', 'CONFLICT'].includes((s.participation_status || s.status || '').toUpperCase())).length;
-                            const n = Math.max(0, t - (p + v + e));
-                            yStats = { total: t, public: p, virtual: v, not_attended: n, errors: e };
-                          }
-                        }
-                        const tot = yStats.total || 0;
-                        const pub = yStats.public || 0;
-                        const virt = yStats.virtual || 0;
-                        const errs = yStats.errors || 0;
-                        const notAtt = yStats.not_attended || Math.max(0, tot - (pub + virt + errs));
-                        const pct = tot > 0 ? (((pub + virt) / tot) * 100).toFixed(1) : '0.0';
-
-                        return (
-                          <div key={yr} className="p-3.5 rounded-2xl border border-purple-200/80 dark:border-purple-900/50 bg-purple-50/30 dark:bg-purple-950/20 shadow-xs space-y-2.5">
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="text-xs font-black text-purple-900 dark:text-purple-200 truncate">
-                                Academic Year: {yr === 'I' || yr === '1' ? '1st' : yr === 'II' || yr === '2' ? '2nd' : yr === 'III' || yr === '3' ? '3rd' : yr === 'IV' || yr === '4' ? '4th' : yr} Year ({yr === 'I' || yr === '1' ? '2026–2030' : (yr === 'II' || yr === '2' ? '2025–2029' : (yr === 'III' || yr === '3' ? '2024–2028' : '2023–2027'))})
-                              </span>
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-purple-600 text-white shrink-0">
-                                {pct}%
-                              </span>
-                            </div>
-                            <div className="grid grid-cols-5 gap-1.5 text-center text-[10.5px] font-mono">
-                              <div className="p-1 rounded-lg bg-white/60 dark:bg-navy-900">
-                                <span className="block text-[8px] font-bold text-slate-400 uppercase">Total</span>
-                                <span className="font-black text-slate-800 dark:text-slate-200">{tot}</span>
-                              </div>
-                              <div className="p-1 rounded-lg bg-emerald-500/10 border border-emerald-500/20">
-                                <span className="block text-[8px] font-bold text-emerald-600 dark:text-emerald-400 uppercase">Live</span>
-                                <span className="font-black text-emerald-600 dark:text-emerald-400">{pub}</span>
-                              </div>
-                              <div className="p-1 rounded-lg bg-purple-500/10 border border-purple-500/20">
-                                <span className="block text-[8px] font-bold text-purple-600 dark:text-purple-400 uppercase">Virt</span>
-                                <span className="font-black text-purple-600 dark:text-purple-400">{virt}</span>
-                              </div>
-                              <div className="p-1 rounded-lg bg-rose-500/10 border border-rose-500/20">
-                                <span className="block text-[8px] font-bold text-rose-600 dark:text-rose-400 uppercase">Abs</span>
-                                <span className="font-black text-rose-600 dark:text-rose-400">{notAtt}</span>
-                              </div>
-                              <div className="p-1 rounded-lg bg-amber-500/10 border border-amber-500/20">
-                                <span className="block text-[8px] font-bold text-amber-600 dark:text-amber-400 uppercase">Err</span>
-                                <span className="font-black text-amber-600 dark:text-amber-400">{errs}</span>
-                              </div>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </div>
-              )}
+                );
+              })()}
 
               {/* Tab 3: Itemized Data Quality Error Board */}
               {subTab === 'error_board' && (() => {
@@ -6520,213 +6734,351 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
             </div>
           )}
 
-          {/* Interactive Report Preview Modal — Auto-fitted Viewport Card (Matches Student Modal) */}
+          {/* Interactive Report Preview Modal */}
           {showPreviewModal && typeof document !== 'undefined' && createPortal(
-            <div
-              className="modal-overlay-responsive animate-modal-backdrop"
-              style={{ zIndex: 100000 }}
-              onClick={(e) => { if (e.target === e.currentTarget) setShowPreviewModal(false); }}
-            >
-              <div className="modal-container-responsive mobile-responsive-modal max-w-5xl bg-white dark:bg-navy-950 rounded-t-[28px] sm:rounded-3xl rounded-b-none sm:rounded-b-3xl shadow-lg border-t sm:border border-slate-200 dark:border-slate-800 animate-slide-up-drawer sm:animate-modal-content">
+            (() => {
+              const previewCounts = previewDataset.reduce(
+                (acc, r: any) => {
+                  const st = String(r.participation_status || r.status || '').toUpperCase();
+                  if (st === 'PUBLIC_ATTENDED' || st === 'PUBLIC' || st === 'ATTENDED') acc.pub += 1;
+                  else if (st === 'VIRTUAL_ATTENDED' || st === 'VIRTUAL') acc.virt += 1;
+                  else if (['DATA_ERROR', 'SOURCE_ERROR', 'CONFLICT', 'USERNAME_NOT_FOUND', 'FETCH_ERROR'].includes(st)) acc.err += 1;
+                  else acc.abs += 1;
+                  return acc;
+                },
+                { pub: 0, virt: 0, abs: 0, err: 0 }
+              );
 
-                {/* A. SLEEK GRADIENT HEADER (Matches Image 2) */}
-                <div className="relative overflow-hidden p-4 sm:p-5 bg-gradient-to-r from-brand-950 via-slate-900 to-navy-950 text-white flex items-center justify-between shrink-0">
-                  <div className="flex items-center space-x-3 min-w-0">
-                    <div className="shrink-0 w-11 h-11 rounded-2xl bg-gradient-to-br from-brand-600 to-brand-700 flex items-center justify-center font-black text-white text-base shadow-lg shadow-brand-600/30">
-                      <FileSpreadsheet className="w-5 h-5 text-white" />
-                    </div>
-                    <div className="min-w-0">
-                      <div className="flex items-center space-x-2 flex-wrap gap-y-1">
-                        <h3 className="text-base sm:text-lg font-black text-white tracking-tight truncate">
-                          Report Live Preview
-                        </h3>
-                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
-                          Verified Dataset
-                        </span>
-                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-amber-500/20 text-amber-300 border border-amber-400/30 font-mono">
-                          {activeSessionObj?.contestName || 'Weekly Contest'}
-                        </span>
+              const deptFilterLabel = selectedDeptFilter !== 'ALL'
+                ? selectedDeptFilter
+                : (isUserHod && departments.length === 1 ? departments[0].code : 'All Depts');
+              const yearNorm = selectedYearFilter !== 'ALL' ? normalizeYear(selectedYearFilter) : 'ALL';
+              const yearFilterLabel =
+                yearNorm === 'I' ? '1st Year'
+                : yearNorm === 'II' ? '2nd Year'
+                : yearNorm === 'III' ? '3rd Year'
+                : yearNorm === 'IV' ? '4th Year'
+                : 'All Years';
+              const statusFilterLabel =
+                selectedAttendanceFilter === 'PUBLIC_ATTENDED' ? 'Public'
+                : selectedAttendanceFilter === 'VIRTUAL_ATTENDED' ? 'Virtual'
+                : selectedAttendanceFilter === 'PUBLIC_NOT_ATTENDED' ? 'Absent'
+                : selectedAttendanceFilter === 'DATA_ERROR' ? 'Errors'
+                : selectedAttendanceFilter === 'ALL_ATTENDED' ? 'Participated'
+                : 'All Status';
+
+              return (
+                <div
+                  className="modal-overlay-responsive animate-modal-backdrop"
+                  style={{ zIndex: 100000 }}
+                  onClick={(e) => { if (e.target === e.currentTarget) setShowPreviewModal(false); }}
+                >
+                  <div className="modal-container-responsive mobile-responsive-modal max-w-5xl bg-white dark:bg-navy-950 rounded-t-[26px] sm:rounded-3xl rounded-b-none sm:rounded-b-3xl shadow-xl border-t sm:border border-slate-200 dark:border-slate-800 animate-slide-up-drawer sm:animate-modal-content">
+
+                    {/* Header */}
+                    <div className="px-4 sm:px-5 py-3.5 sm:py-4 bg-slate-900 dark:bg-[#0D111A] text-white border-b border-white/10 flex items-start justify-between gap-3 shrink-0">
+                      <div className="flex items-start gap-3 min-w-0">
+                        <div className="shrink-0 w-9 h-9 rounded-xl bg-white/10 border border-white/10 flex items-center justify-center text-white mt-0.5">
+                          <FileSpreadsheet className="w-4 h-4" />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <h3 className="text-sm sm:text-base font-extrabold text-white tracking-tight">
+                              Report Live Preview
+                            </h3>
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/25">
+                              {isPreviewLoading ? 'Syncing...' : `${previewDataset.length} Students`}
+                            </span>
+                          </div>
+                          <div className="flex items-center flex-wrap gap-1.5 mt-1 text-[11px] text-slate-300">
+                            <span className="font-semibold text-white/90">
+                              {activeSessionObj?.contestName || 'Weekly Contest'}
+                            </span>
+                            {activeSessionObj?.sessionDate && (
+                              <>
+                                <span className="opacity-40">·</span>
+                                <span className="font-mono text-slate-300">{activeSessionObj.sessionDate}</span>
+                              </>
+                            )}
+                          </div>
+                        </div>
                       </div>
-                      <p className="text-xs text-brand-200/80 font-medium truncate mt-0.5">
-                        Nandha Engineering College • Session Date: {activeSessionObj?.sessionDate || 'Sunday Session'} • Showing {previewDataset.length} Students
-                      </p>
+
+                      <button
+                        type="button"
+                        onClick={() => setShowPreviewModal(false)}
+                        aria-label="Close report preview"
+                        className="shrink-0 p-2 sm:px-3 sm:py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white transition-colors font-bold text-xs flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <X className="w-4 h-4" />
+                        <span className="hidden sm:inline">Close</span>
+                      </button>
                     </div>
-                  </div>
 
-                  <button
-                    type="button"
-                    onClick={() => setShowPreviewModal(false)}
-                    aria-label="Close report preview"
-                    className="shrink-0 ml-2 px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-rose-500 text-white transition-all font-bold text-xs flex items-center space-x-1.5 cursor-pointer shadow-sm"
-                  >
-                    <X className="w-4 h-4" />
-                    <span>Close</span>
-                  </button>
-                </div>
-
-                {/* B. COMPACT METRICS & FILTER SUMMARY BAR */}
-                <div className="px-4 py-2.5 bg-slate-50 dark:bg-navy-950 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2.5 text-xs shrink-0">
-                  {/* Quick Metrics Badges */}
-                  <div className="flex items-center space-x-2 flex-wrap gap-y-1">
-                    <span className="px-2.5 py-1 rounded-xl bg-brand-50 dark:bg-brand-950/50 text-brand-700 dark:text-brand-300 border border-brand-200 dark:border-brand-800/50 font-black text-[11px]">
-                      Roster: {previewDataset.length}
-                    </span>
-                    <span className="px-2.5 py-1 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/50 font-black text-[11px]">
-                      Public: {stats.attendedRows}
-                    </span>
-                    <span className="px-2.5 py-1 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800/50 font-black text-[11px]">
-                      Not Attended: {stats.notAttendedRows}
-                    </span>
-                  </div>
-
-                  {/* Active Filter Badges */}
-                  <div className="flex items-center space-x-1.5 flex-wrap gap-y-1 text-[11px] font-bold text-slate-500">
-                    <span>Filters:</span>
-                    <span className="px-2 py-0.5 rounded-lg bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300 font-bold">{selectedDeptFilter}</span>
-                    <span className="px-2 py-0.5 rounded-lg bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300 font-bold">{selectedYearFilter}</span>
-                    <span className="px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 font-bold">{selectedAttendanceFilter}</span>
-                  </div>
-                </div>
-
-                {/* C. SCROLLABLE PREVIEW TABLE */}
-                <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3 sm:p-4">
-                  <div className="border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-sm">
-                    {/* Desktop Preview Table */}
-                    <div className="hidden md:block overflow-x-auto touch-pan-x overscroll-x-contain">
-                      <table className="w-full min-w-[780px] text-left text-xs">
-                        <thead className="bg-navy-950 text-white font-black uppercase sticky top-0 z-10 text-[11px]">
-                          <tr>
-                            <th className="px-3 py-2 text-center w-12">S.No</th>
-                            <th className="px-3 py-2">Reg No</th>
-                            <th className="px-3 py-2">Student Name</th>
-                            <th className="px-3 py-2 text-center">Dept</th>
-                            <th className="px-3 py-2 text-center">Year</th>
-                            <th className="px-3 py-2 text-center">Status</th>
-                            <th className="px-2 py-2 text-center w-10">Q1</th>
-                            <th className="px-2 py-2 text-center w-10">Q2</th>
-                            <th className="px-2 py-2 text-center w-10">Q3</th>
-                            <th className="px-2 py-2 text-center w-10">Q4</th>
-                            <th className="px-3 py-2 text-right">Contest Solved</th>
-                            <th className="px-2 py-2 text-right">Score</th>
-                            <th className="px-3 py-2 text-right">Contest Rank</th>
-                            <th className="px-3 py-2 text-right">Contest Rating</th>
-                            <th className="px-3 py-2 text-right">Global Rank</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-gray-100 dark:divide-gray-800/80">
-                          {previewPaginatedRows.length === 0 ? (
-                            <tr>
-                              <td colSpan={15} className="p-8 text-center text-slate-500 font-bold">
-                                No matching student records found for the active filter selection.
-                              </td>
-                            </tr>
-                          ) : (
-                            previewPaginatedRows.map((r, idx) => {
-                              const actualIdx = (previewPage - 1) * previewPageSize + idx;
-                              const isPublicAttended = r.participation_status === 'PUBLIC_ATTENDED' || r.participation_status === 'PUBLIC' || r.status === 'PUBLIC';
-                              const isVirtualAttended = r.participation_status === 'VIRTUAL_ATTENDED' || r.participation_status === 'VIRTUAL' || r.status === 'VIRTUAL';
-                              const isAttended = isPublicAttended || isVirtualAttended;
-                              return (
-                                <tr key={actualIdx} className="hover:bg-brand-50/40 dark:hover:bg-navy-800/40 transition-colors">
-                                  <td className="px-3 py-1.5 text-center text-slate-400 font-mono text-[11px]">{actualIdx + 1}</td>
-                                  <td className="px-3 py-1.5 font-bold font-mono text-slate-900 dark:text-white text-[11px]">{r.reg_no}</td>
-                                  <td className="px-3 py-1.5 font-semibold text-slate-800 dark:text-slate-200 uppercase">{(r.name || '').toUpperCase()}</td>
-                                  <td className="px-3 py-1.5 text-center font-bold text-indigo-600 dark:text-indigo-400">
-                                    {typeof r.dept === 'object' ? (r.dept?.code || r.dept?.name || '—') : (r.dept || '—')}
-                                  </td>
-                                  <td className="px-3 py-1.5 text-center text-slate-600 dark:text-slate-400 font-bold">
-                                    {typeof r.year === 'object' ? (r.year?.year || r.year?.name || '—') : (r.year || '—')}
-                                  </td>
-                                  <td className="px-3 py-1.5 text-center">
-                                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${isPublicAttended
-                                      ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
-                                      : isVirtualAttended
-                                        ? 'bg-brand-100 text-brand-800 dark:bg-brand-950 dark:text-brand-300'
-                                        : r.status === 'USERNAME_NOT_FOUND'
-                                          ? 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
-                                          : 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
-                                      }`}>
-                                      {isPublicAttended ? 'PUBLIC' : isVirtualAttended ? 'VIRTUAL' : r.status === 'USERNAME_NOT_FOUND' ? (r.username ? 'INVALID HANDLE' : 'UNLINKED') : 'NOT ATTENDED'}
-                                    </span>
-                                  </td>
-                                  <td className="px-2 py-1.5 text-center font-bold">{isAttended ? (r.q1 === 1 || r.q1 === '1' ? <span className="text-emerald-600 font-black">1</span> : <span className="text-rose-400 font-bold">0</span>) : <span className="text-slate-400 font-bold">0</span>}</td>
-                                  <td className="px-2 py-1.5 text-center font-bold">{isAttended ? (r.q2 === 1 || r.q2 === '1' ? <span className="text-emerald-600 font-black">1</span> : <span className="text-rose-400 font-bold">0</span>) : <span className="text-slate-400 font-bold">0</span>}</td>
-                                  <td className="px-2 py-1.5 text-center font-bold">{isAttended ? (r.q3 === 1 || r.q3 === '1' ? <span className="text-emerald-600 font-black">1</span> : <span className="text-rose-400 font-bold">0</span>) : <span className="text-slate-400 font-bold">0</span>}</td>
-                                  <td className="px-2 py-1.5 text-center font-bold">{isAttended ? (r.q4 === 1 || r.q4 === '1' ? <span className="text-emerald-600 font-black">1</span> : <span className="text-rose-400 font-bold">0</span>) : <span className="text-slate-400 font-bold">0</span>}</td>
-                                  <td className="px-3 py-1.5 text-right font-black text-emerald-600 dark:text-emerald-400">{isAttended ? (r.total_solved ?? 0) : 0}</td>
-                                  <td className="px-2 py-1.5 text-right font-bold text-indigo-600 dark:text-indigo-400">{isAttended ? (r.score ?? 0) : 0}</td>
-                                  <td className="px-3 py-1.5 text-right font-mono font-bold text-amber-600 dark:text-amber-400">{isAttended && (r.contest_rank || r.rank) && String(r.contest_rank || r.rank) !== '—' ? `#${Number(String(r.contest_rank || r.rank).replace(/[^0-9]/g, '')).toLocaleString()}` : '—'}</td>
-                                  <td className="px-3 py-1.5 text-right font-mono font-bold text-slate-700 dark:text-slate-300">{r.contest_rating && String(r.contest_rating) !== 'Unrated' && String(r.contest_rating) !== '—' ? (typeof r.contest_rating === 'number' ? Math.round(r.contest_rating) : r.contest_rating) : (r.rating && String(r.rating) !== 'Unrated' && String(r.rating) !== '—' ? (typeof r.rating === 'number' ? Math.round(r.rating) : r.rating) : 'Unrated')}</td>
-                                  <td className="px-3 py-1.5 text-right font-mono font-bold text-slate-600 dark:text-slate-400">{r.contest_global_rank && String(r.contest_global_rank) !== 'Unrated' ? r.contest_global_rank : (r.global_rank && String(r.global_rank) !== 'Unrated' ? r.global_rank : 'Unrated')}</td>
-                                </tr>
-                              );
-                            })
+                    {/* Metrics, Readable Filter Chips & Search Bar */}
+                    <div className="px-4 py-3 bg-slate-50/90 dark:bg-[#111622] border-b border-slate-200 dark:border-slate-800 space-y-2.5 text-xs shrink-0">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        {/* Exact Scoped Counts */}
+                        <div className="flex items-center flex-wrap gap-1.5">
+                          <span className="px-2.5 py-1 rounded-lg bg-white dark:bg-white/[0.06] text-slate-800 dark:text-slate-100 border border-slate-200/80 dark:border-white/[0.08] font-bold text-[11px] tabular-nums">
+                            Roster: {previewDataset.length}
+                          </span>
+                          <span className="px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 font-bold text-[11px] tabular-nums">
+                            Public: {previewCounts.pub}
+                          </span>
+                          {previewCounts.virt > 0 && (
+                            <span className="px-2.5 py-1 rounded-lg bg-violet-500/10 text-violet-700 dark:text-violet-300 border border-violet-500/20 font-bold text-[11px] tabular-nums">
+                              Virtual: {previewCounts.virt}
+                            </span>
                           )}
-                        </tbody>
-                      </table>
+                          <span className="px-2.5 py-1 rounded-lg bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-500/20 font-bold text-[11px] tabular-nums">
+                            Absent: {previewCounts.abs}
+                          </span>
+                          {previewCounts.err > 0 && (
+                            <span className="px-2.5 py-1 rounded-lg bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20 font-bold text-[11px] tabular-nums">
+                              Errors: {previewCounts.err}
+                            </span>
+                          )}
+                        </div>
+
+                        {/* Labeled Active Scope Chips */}
+                        <div className="flex items-center flex-wrap gap-1.5 text-[11px]">
+                          <span className="px-2 py-0.5 rounded-md bg-slate-200/70 dark:bg-white/[0.07] text-slate-700 dark:text-slate-200 font-semibold">
+                            Dept: {deptFilterLabel}
+                          </span>
+                          <span className="px-2 py-0.5 rounded-md bg-slate-200/70 dark:bg-white/[0.07] text-slate-700 dark:text-slate-200 font-semibold">
+                            Year: {yearFilterLabel}
+                          </span>
+                          <span className="px-2 py-0.5 rounded-md bg-slate-200/70 dark:bg-white/[0.07] text-slate-700 dark:text-slate-200 font-semibold">
+                            Status: {statusFilterLabel}
+                          </span>
+                          {selectedBenchmarkFilter !== 'ALL' && (
+                            <span className="px-2 py-0.5 rounded-md bg-brand-500/15 text-brand-700 dark:text-brand-300 font-semibold">
+                              {BENCHMARK_FILTER_LABELS[selectedBenchmarkFilter]}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Quick Search inside Preview */}
+                      <div className="relative">
+                        <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <input
+                          type="text"
+                          value={previewSearchTerm}
+                          onChange={(e) => {
+                            setPreviewSearchTerm(e.target.value);
+                            setPreviewPage(1);
+                          }}
+                          placeholder="Search by name, register no, or handle..."
+                          className="w-full pl-8 pr-8 py-1.5 rounded-xl bg-white dark:bg-white/[0.04] border border-slate-200 dark:border-white/[0.08] text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500/30"
+                        />
+                        {previewSearchTerm && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPreviewSearchTerm('');
+                              setPreviewPage(1);
+                            }}
+                            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                            aria-label="Clear preview search"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
                     </div>
 
-                    {/* Mobile Preview Cards */}
-                    <div className="block md:hidden p-2.5 space-y-2">
-                      {previewPaginatedRows.length === 0 ? (
-                        <div className="p-6 text-center text-slate-500 font-bold text-xs">
-                          No matching student records found.
+                    {/* Scrollable Preview Content */}
+                    <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3 sm:p-4">
+                      {isPreviewLoading && previewDataset.length <= 25 ? (
+                        <div className="py-12 text-center space-y-2">
+                          <RefreshCw className="w-5 h-5 animate-spin text-brand-500 mx-auto" />
+                          <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                            Loading full verified dataset...
+                          </p>
                         </div>
                       ) : (
-                        previewPaginatedRows.map((r, idx) => {
-                          const actualIdx = (previewPage - 1) * previewPageSize + idx;
-                          const isPublicAttended = r.participation_status === 'PUBLIC_ATTENDED' || r.participation_status === 'PUBLIC' || r.status === 'PUBLIC';
-                          const isVirtualAttended = r.participation_status === 'VIRTUAL_ATTENDED' || r.participation_status === 'VIRTUAL' || r.status === 'VIRTUAL';
-                          return (
-                            <div key={actualIdx} className="p-3 rounded-xl border border-slate-200 dark:border-navy-800 bg-slate-50/60 dark:bg-navy-900/60 text-xs space-y-1.5">
-                              <div className="flex items-center justify-between gap-2">
-                                <span className="font-mono font-bold text-slate-500 text-[11px]">#{actualIdx + 1} • {r.reg_no}</span>
-                                <span className={`px-2 py-0.5 rounded-full text-[9.5px] font-black ${isPublicAttended ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300' :
-                                  isVirtualAttended ? 'bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300' :
-                                    'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
-                                  }`}>
-                                  {isPublicAttended ? 'PUBLIC' : isVirtualAttended ? 'VIRTUAL' : 'NOT ATTENDED'}
-                                </span>
+                        <div className="border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-sm">
+                          {/* Desktop Preview Table */}
+                          <div className="hidden md:block overflow-x-auto touch-pan-x overscroll-x-contain">
+                            <table className="w-full min-w-[780px] text-left text-xs">
+                              <thead className="bg-navy-950 text-white font-black uppercase sticky top-0 z-10 text-[11px]">
+                                <tr>
+                                  <th className="px-3 py-2 text-center w-12">S.No</th>
+                                  <th className="px-3 py-2">Reg No</th>
+                                  <th className="px-3 py-2">Student Name</th>
+                                  <th className="px-3 py-2 text-center">Dept</th>
+                                  <th className="px-3 py-2 text-center">Year</th>
+                                  <th className="px-3 py-2 text-center">Status</th>
+                                  <th className="px-2 py-2 text-center w-10">Q1</th>
+                                  <th className="px-2 py-2 text-center w-10">Q2</th>
+                                  <th className="px-2 py-2 text-center w-10">Q3</th>
+                                  <th className="px-2 py-2 text-center w-10">Q4</th>
+                                  <th className="px-3 py-2 text-right">Contest Solved</th>
+                                  <th className="px-2 py-2 text-right">Score</th>
+                                  <th className="px-3 py-2 text-right">Contest Rank</th>
+                                  <th className="px-3 py-2 text-right">Contest Rating</th>
+                                  <th className="px-3 py-2 text-right">Global Rank</th>
+                                </tr>
+                              </thead>
+                              <tbody className="divide-y divide-gray-100 dark:divide-gray-800/80">
+                                {previewPaginatedRows.length === 0 ? (
+                                  <tr>
+                                    <td colSpan={15} className="p-8 text-center text-slate-500 font-bold">
+                                      No matching student records found for the active filter selection.
+                                    </td>
+                                  </tr>
+                                ) : (
+                                  previewPaginatedRows.map((r, idx) => {
+                                    const actualIdx = (previewPage - 1) * previewPageSize + idx;
+                                    const isPublicAttended = r.participation_status === 'PUBLIC_ATTENDED' || r.participation_status === 'PUBLIC' || r.status === 'PUBLIC';
+                                    const isVirtualAttended = r.participation_status === 'VIRTUAL_ATTENDED' || r.participation_status === 'VIRTUAL' || r.status === 'VIRTUAL';
+                                    const isAttended = isPublicAttended || isVirtualAttended;
+                                    return (
+                                      <tr key={actualIdx} className="hover:bg-brand-50/40 dark:hover:bg-navy-800/40 transition-colors">
+                                        <td className="px-3 py-1.5 text-center text-slate-400 font-mono text-[11px]">{actualIdx + 1}</td>
+                                        <td className="px-3 py-1.5 font-bold font-mono text-slate-900 dark:text-white text-[11px]">{r.reg_no}</td>
+                                        <td className="px-3 py-1.5 font-semibold text-slate-800 dark:text-slate-200 uppercase">{(r.name || '').toUpperCase()}</td>
+                                        <td className="px-3 py-1.5 text-center font-bold text-indigo-600 dark:text-indigo-400">
+                                          {typeof r.dept === 'object' ? (r.dept?.code || r.dept?.name || '—') : (r.dept || '—')}
+                                        </td>
+                                        <td className="px-3 py-1.5 text-center text-slate-600 dark:text-slate-400 font-bold">
+                                          {typeof r.year === 'object' ? (r.year?.year || r.year?.name || '—') : (r.year || '—')}
+                                        </td>
+                                        <td className="px-3 py-1.5 text-center">
+                                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${isPublicAttended
+                                            ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                                            : isVirtualAttended
+                                              ? 'bg-brand-100 text-brand-800 dark:bg-brand-950 dark:text-brand-300'
+                                              : r.status === 'USERNAME_NOT_FOUND'
+                                                ? 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
+                                                : 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
+                                            }`}>
+                                            {isPublicAttended ? 'PUBLIC' : isVirtualAttended ? 'VIRTUAL' : r.status === 'USERNAME_NOT_FOUND' ? (r.username ? 'INVALID HANDLE' : 'UNLINKED') : 'NOT ATTENDED'}
+                                          </span>
+                                        </td>
+                                        <td className="px-2 py-1.5 text-center font-bold">{isAttended ? (r.q1 === 1 || r.q1 === '1' ? <span className="text-emerald-600 font-black">1</span> : <span className="text-rose-400 font-bold">0</span>) : <span className="text-slate-400 font-bold">0</span>}</td>
+                                        <td className="px-2 py-1.5 text-center font-bold">{isAttended ? (r.q2 === 1 || r.q2 === '1' ? <span className="text-emerald-600 font-black">1</span> : <span className="text-rose-400 font-bold">0</span>) : <span className="text-slate-400 font-bold">0</span>}</td>
+                                        <td className="px-2 py-1.5 text-center font-bold">{isAttended ? (r.q3 === 1 || r.q3 === '1' ? <span className="text-emerald-600 font-black">1</span> : <span className="text-rose-400 font-bold">0</span>) : <span className="text-slate-400 font-bold">0</span>}</td>
+                                        <td className="px-2 py-1.5 text-center font-bold">{isAttended ? (r.q4 === 1 || r.q4 === '1' ? <span className="text-emerald-600 font-black">1</span> : <span className="text-rose-400 font-bold">0</span>) : <span className="text-slate-400 font-bold">0</span>}</td>
+                                        <td className="px-3 py-1.5 text-right font-black text-emerald-600 dark:text-emerald-400">{isAttended ? (r.total_solved ?? 0) : 0}</td>
+                                        <td className="px-2 py-1.5 text-right font-bold text-indigo-600 dark:text-indigo-400">{isAttended ? (r.score ?? 0) : 0}</td>
+                                        <td className="px-3 py-1.5 text-right font-mono font-bold text-amber-600 dark:text-amber-400">{isAttended && (r.contest_rank || r.rank) && String(r.contest_rank || r.rank) !== '—' ? `#${Number(String(r.contest_rank || r.rank).replace(/[^0-9]/g, '')).toLocaleString()}` : '—'}</td>
+                                        <td className="px-3 py-1.5 text-right font-mono font-bold text-slate-700 dark:text-slate-300">{r.contest_rating && String(r.contest_rating) !== 'Unrated' && String(r.contest_rating) !== '—' ? (typeof r.contest_rating === 'number' ? Math.round(r.contest_rating) : r.contest_rating) : (r.rating && String(r.rating) !== 'Unrated' && String(r.rating) !== '—' ? (typeof r.rating === 'number' ? Math.round(r.rating) : r.rating) : 'Unrated')}</td>
+                                        <td className="px-3 py-1.5 text-right font-mono font-bold text-slate-600 dark:text-slate-400">{r.contest_global_rank && String(r.contest_global_rank) !== 'Unrated' ? r.contest_global_rank : (r.global_rank && String(r.global_rank) !== 'Unrated' ? r.global_rank : 'Unrated')}</td>
+                                      </tr>
+                                    );
+                                  })
+                                )}
+                              </tbody>
+                            </table>
+                          </div>
+
+                          {/* Mobile Preview Cards */}
+                          <div className="block md:hidden divide-y divide-slate-100 dark:divide-white/[0.06] bg-white dark:bg-[#121622]">
+                            {previewPaginatedRows.length === 0 ? (
+                              <div className="p-8 text-center text-slate-500 font-semibold text-xs">
+                                No matching student records found.
                               </div>
-                              <p className="font-black text-slate-900 dark:text-white uppercase truncate">{r.name}</p>
-                              <div className="flex items-center justify-between text-[11px] font-mono pt-1 border-t border-slate-200/60 dark:border-navy-800">
-                                <span className="text-slate-600 dark:text-slate-400">{typeof r.dept === 'object' ? (r.dept?.code || r.dept?.name || '—') : (r.dept || '—')} • {typeof r.year === 'object' ? (r.year?.year || r.year?.name || '—') : (r.year || '—')} Year</span>
-                                <span className="font-black text-emerald-600 dark:text-emerald-400">{r.total_solved ?? 0}/4 Solved</span>
-                              </div>
-                            </div>
-                          );
-                        })
+                            ) : (
+                              previewPaginatedRows.map((r, idx) => {
+                                const actualIdx = (previewPage - 1) * previewPageSize + idx;
+                                const isPublicAttended = r.participation_status === 'PUBLIC_ATTENDED' || r.participation_status === 'PUBLIC' || r.status === 'PUBLIC';
+                                const isVirtualAttended = r.participation_status === 'VIRTUAL_ATTENDED' || r.participation_status === 'VIRTUAL' || r.status === 'VIRTUAL';
+                                const isError = r.participation_status === 'DATA_ERROR' || r.participation_status === 'SOURCE_ERROR' || r.participation_status === 'CONFLICT' || r.status === 'USERNAME_NOT_FOUND' || r.status === 'FETCH_ERROR';
+                                const isAttended = isPublicAttended || isVirtualAttended;
+                                const deptLabel = typeof r.dept === 'object' ? (r.dept?.code || r.dept?.name || '—') : (r.dept || '—');
+                                const yearLabel = typeof r.year === 'object' ? (r.year?.year || r.year?.name || '—') : (r.year || '—');
+                                const solvedCount = Number(r.total_solved);
+                                const solvedDisplay = Number.isFinite(solvedCount) ? solvedCount : ((r.q1 === 1 || r.q1 === '1' ? 1 : 0) + (r.q2 === 1 || r.q2 === '1' ? 1 : 0) + (r.q3 === 1 || r.q3 === '1' ? 1 : 0) + (r.q4 === 1 || r.q4 === '1' ? 1 : 0));
+
+                                return (
+                                  <div key={actualIdx} className="px-3.5 py-3 text-xs space-y-1.5">
+                                    <div className="flex items-center justify-between gap-2">
+                                      <div className="flex items-center gap-1.5 min-w-0 font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                                        <span className="font-semibold">#{actualIdx + 1}</span>
+                                        <span className="opacity-40">·</span>
+                                        <span className="font-bold text-slate-700 dark:text-slate-300 truncate">{r.reg_no}</span>
+                                      </div>
+                                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
+                                        isPublicAttended
+                                          ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                                          : isVirtualAttended
+                                            ? 'bg-violet-500/10 text-violet-700 dark:text-violet-300'
+                                            : isError
+                                              ? 'bg-amber-500/10 text-amber-700 dark:text-amber-300'
+                                              : 'bg-rose-500/10 text-rose-700 dark:text-rose-300'
+                                      }`}>
+                                        {isPublicAttended ? 'Public' : isVirtualAttended ? 'Virtual' : isError ? (r.username ? 'Error' : 'Unlinked') : 'Not Attended'}
+                                      </span>
+                                    </div>
+
+                                    <p className="font-bold text-[13px] text-slate-900 dark:text-white uppercase truncate">
+                                      {r.name}
+                                    </p>
+
+                                    <div className="flex items-center justify-between text-[11px] pt-0.5">
+                                      <span className="font-mono text-slate-500 dark:text-slate-400">
+                                        {deptLabel} · {yearLabel} Year
+                                      </span>
+                                      {isAttended ? (
+                                        <span className={`px-2 py-0.5 rounded-md font-mono font-bold ${
+                                          isPublicAttended
+                                            ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                                            : 'bg-violet-500/10 text-violet-700 dark:text-violet-300'
+                                        }`}>
+                                          {solvedDisplay}/4 Solved
+                                        </span>
+                                      ) : isError ? (
+                                        <span className="font-medium text-amber-600 dark:text-amber-400">
+                                          Needs handle
+                                        </span>
+                                      ) : (
+                                        <span className="font-medium text-slate-400 dark:text-slate-500">
+                                          Not participated
+                                        </span>
+                                      )}
+                                    </div>
+                                  </div>
+                                );
+                              })
+                            )}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Preview Pagination Toolbar */}
+                      {searchedPreviewDataset.length > previewPageSize && (
+                        <div className="mt-3 px-3 py-2 bg-slate-100 dark:bg-navy-950 rounded-xl flex items-center justify-between text-xs font-bold text-slate-500">
+                          <span className="font-mono tabular-nums">
+                            Page {previewPage} / {previewTotalPages} ({searchedPreviewDataset.length})
+                          </span>
+                          <div className="flex items-center space-x-1.5">
+                            <button
+                              type="button"
+                              disabled={previewPage <= 1}
+                              onClick={() => setPreviewPage(p => Math.max(1, p - 1))}
+                              className="px-2.5 py-1 rounded-lg bg-white dark:bg-navy-950 border border-slate-200 dark:border-slate-800 disabled:opacity-40 cursor-pointer"
+                            >
+                              ‹ Prev
+                            </button>
+                            <button
+                              type="button"
+                              disabled={previewPage >= previewTotalPages}
+                              onClick={() => setPreviewPage(p => Math.min(previewTotalPages, p + 1))}
+                              className="px-2.5 py-1 rounded-lg bg-white dark:bg-navy-950 border border-slate-200 dark:border-slate-800 disabled:opacity-40 cursor-pointer"
+                            >
+                              Next ›
+                            </button>
+                          </div>
+                        </div>
                       )}
                     </div>
                   </div>
-
-                  {/* Preview Pagination Toolbar */}
-                  {previewDataset.length > previewPageSize && (
-                    <div className="mt-3 px-3 py-2 bg-slate-100 dark:bg-navy-950 rounded-xl flex items-center justify-between text-xs font-bold text-slate-500">
-                      <span>Page {previewPage} of {previewTotalPages} ({previewDataset.length} total)</span>
-                      <div className="flex items-center space-x-1.5">
-                        <button
-                          type="button"
-                          disabled={previewPage <= 1}
-                          onClick={() => setPreviewPage(p => Math.max(1, p - 1))}
-                          className="px-2.5 py-1 rounded-lg bg-white dark:bg-navy-950 border border-slate-200 dark:border-slate-800 disabled:opacity-40 cursor-pointer"
-                        >
-                          ‹ Prev
-                        </button>
-                        <button
-                          type="button"
-                          disabled={previewPage >= previewTotalPages}
-                          onClick={() => setPreviewPage(p => Math.min(previewTotalPages, p + 1))}
-                          className="px-2.5 py-1 rounded-lg bg-white dark:bg-navy-950 border border-slate-200 dark:border-slate-800 disabled:opacity-40 cursor-pointer"
-                        >
-                          Next ›
-                        </button>
-                      </div>
-                    </div>
-                  )}
                 </div>
-              </div>
-            </div>,
+              );
+            })(),
             document.body
           )}
 

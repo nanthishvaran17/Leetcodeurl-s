@@ -43,11 +43,19 @@ def get_super_admin_dashboard(
     cache_key = "dash:super_admin"
 
     def _compute():
+        from backend.constants import is_production_department, get_test_student_exclusion_clauses
+        prod_depts = [
+            d for d in db.query(Department).all()
+            if is_production_department(str(d.code or ""), str(d.name or ""))
+        ]
+        prod_dept_ids = [d.id for d in prod_depts]
+
         total_students = db.query(func.count(Student.id)).filter(
-            (Student.is_active == True) | (Student.is_active.is_(None))
+            Student.is_active == True,
+            *get_test_student_exclusion_clauses(Student),
+            *( [Student.department_id.in_(prod_dept_ids)] if prod_dept_ids else [] )
         ).scalar() or 0
     
-        total_depts = db.query(func.count(Department.id)).scalar() or 0
         total_faculty = db.query(func.count(User.id)).filter(
             User.role.in_(["Faculty", "faculty", "Staff", "staff"])
         ).scalar() or 0
@@ -63,7 +71,7 @@ def get_super_admin_dashboard(
         sync_breakdown = {status or "unknown": cnt for status, cnt in sync_stats}
     
         # Department breakdown matrix using efficient single grouped SQL queries
-        depts = db.query(Department).all()
+        depts = prod_depts
     
         dept_rows = db.query(
             Student.department_id,
@@ -71,7 +79,10 @@ def get_super_admin_dashboard(
             func.coalesce(func.sum(LeetCodeProfileStats.total_solved), 0).label("total_solved"),
             func.coalesce(func.avg(LeetCodeProfileStats.contest_rating), 0.0).label("avg_rating")
         ).outerjoin(LeetCodeProfileStats, Student.id == LeetCodeProfileStats.student_id)\
-         .filter((Student.is_active == True) | (Student.is_active.is_(None)))\
+         .filter(
+             Student.is_active == True,
+             *get_test_student_exclusion_clauses(Student)
+         )\
          .group_by(Student.department_id).all()
     
         dept_student_stats = {r[0]: (r[1], r[2], r[3]) for r in dept_rows}
@@ -90,6 +101,8 @@ def get_super_admin_dashboard(
         for d in depts:
             stats = dept_student_stats.get(d.id)
             d_students = stats[0] if stats else 0
+            if d_students == 0:
+                continue
             d_solved = int(stats[1]) if stats else 0
             d_avg_rating = round(float(stats[2]), 1) if stats else 0.0
             d_faculty = dept_faculty_counts.get(d.id, 0)
@@ -104,6 +117,7 @@ def get_super_admin_dashboard(
                 "avg_contest_rating": d_avg_rating,
                 "avg_solved_per_student": round(d_solved / d_students, 1) if d_students > 0 else 0
             })
+        total_depts = len(dept_matrix)
     
         # Latest contest session status
         latest_sess = db.query(WeeklySession).order_by(WeeklySession.id.desc()).first()
@@ -287,11 +301,14 @@ def get_faculty_dashboard(
     assigned_ids = faculty_assignment_service.get_faculty_assigned_student_ids(db, current_user.id)
     
     if not assigned_ids:
+        from backend.services.authorization_service import resolve_user_report_department_scope
+        _, auth_codes = resolve_user_report_department_scope(db, current_user)
+        dept_label = current_user.department.code if current_user.department else (auth_codes[0] if auth_codes else "DEPT")
         return {
             "role": "Faculty",
             "faculty_id": current_user.id,
             "faculty_name": current_user.username,
-            "department": current_user.department.code if current_user.department else "CSE",
+            "department": dept_label,
             "assigned_count": 0,
             "recommended_ratio": 20,
             "workload_status": "NORMAL",

@@ -58,7 +58,7 @@ async def get_leaderboard_fast(
     """
     current_user = get_current_user_optional(request, request_db) if request else None
     user_scope = f"{current_user.id}:{current_user.role}" if current_user else "public"
-    cache_key = f"leaderboard_fast_v4:{user_scope}:{dept_id}:{year_level}:{limit}"
+    cache_key = f"leaderboard_fast_v5:{user_scope}:{dept_id}:{year_level}:{limit}"
 
     if refresh:
         cache.delete(cache_key)
@@ -118,6 +118,7 @@ async def get_leaderboard_fast(
                 if m:
                     c_num = int(m.group(0))
 
+            from backend.constants import is_production_department, get_test_student_exclusion_clauses
             # --- Step 2: Load students with a single joined query ---
             query = (
                 db.query(Student)
@@ -127,7 +128,10 @@ async def get_leaderboard_fast(
                     joinedload(Student.stats),
                     joinedload(Student.lc_activity).defer(LeetCodeActivity.submission_calendar_json),  # type: ignore
                 )
-                .filter((Student.is_active == True) | (Student.is_active.is_(None)))
+                .filter(
+                    Student.is_active == True,
+                    *get_test_student_exclusion_clauses(Student),
+                )
             )
 
             if current_user:
@@ -143,7 +147,10 @@ async def get_leaderboard_fast(
             query = query.order_by(nullslast(desc(LeetCodeProfileStats.total_solved)), Student.name.asc())
             if isinstance(limit, int) and limit > 0:
                 query = query.limit(limit)
-            students = query.all()
+            students = [
+                st for st in query.all()
+                if st.department is None or is_production_department(str(st.department.code or ""), str(st.department.name or ""))
+            ]
 
             if not students:
                 return b'[]'

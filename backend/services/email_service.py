@@ -2280,7 +2280,8 @@ def send_manual_report_email(
     year: str = "ALL",
     attendance: str = "ALL",
     custom_message: Optional[str] = None,
-    is_safe_test: bool = False
+    is_safe_test: bool = False,
+    current_user: Optional[Any] = None
 ) -> Dict[str, Any]:
     """
     Triggers immediate email dispatch of the EXACT filtered Weekly Contest Excel report.
@@ -2292,7 +2293,14 @@ def send_manual_report_email(
     from backend.exporters.word_exporter import export_word_from_dataset
 
     report_id_str = f"Session_{session_id}" if session_id else "official"
-    dataset, filename_base = _get_dataset_for_id(report_id_str, db, dept=dept, year=year, attendance=attendance)
+    dataset, filename_base = _get_dataset_for_id(
+        report_id_str,
+        db,
+        dept=dept,
+        year=year,
+        attendance=attendance,
+        current_user=current_user,
+    )
     
     # 1. Generate multi-sheet institutional Excel
     excel_bytes = export_excel_from_dataset(dataset)
@@ -2325,7 +2333,10 @@ def send_manual_report_email(
     gen_time_str = dataset.get("generatedAtIST") or format_ist_datetime(now_ist())
 
     # Format department, year, attendance labels for display
-    dept_label = "All Departments" if dept == "ALL" else dept
+    resolved_dept = dataset.get("deptFilter") or dataset.get("department") or dept or "ALL"
+    dept_label = "All Departments" if str(resolved_dept).upper() == "ALL" else str(resolved_dept)
+    if dataset.get("assigned_mentees_count"):
+        dept_label = f"{dept_label} (Assigned Mentees Scope)"
     year_label = "All Years" if year == "ALL" else f"{year} Year"
     att_label = "Public Attended" if attendance == "PUBLIC_ATTENDED" else ("Virtual Attended" if attendance == "VIRTUAL_ATTENDED" else ("Not Attended" if attendance == "PUBLIC_NOT_ATTENDED" else "All Attendance"))
 
@@ -2413,9 +2424,18 @@ def send_manual_report_email(
     queued_log_ids = []
     total_bytes_all = sum(len(b) for _, b in attachments_bundle)
 
+    dispatch_role = "ADMIN_DISPATCH"
+    if current_user is not None:
+        from backend.services.authorization_service import _normalize_role, _HOD_ROLES, _STAFF_ROLES
+        r_clean = _normalize_role(current_user)
+        if r_clean in _HOD_ROLES:
+            dispatch_role = "HOD_DISPATCH"
+        elif r_clean in _STAFF_ROLES or "staff" in r_clean or "faculty" in r_clean or "mentor" in r_clean:
+            dispatch_role = "STAFF_DISPATCH"
+
     for email in recipient_emails:
         exec_id = f"EXEC-{datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%d')}-{int(time.time()*1000) % 100000}"
-        idempotency_key = f"SAFE-TEST-{email}-{int(time.time())}" if is_safe_test else f"CONTEST_PUBLIC_{session_id}_{email}_{dept}_{year}_{attendance}_{int(time.time())}"
+        idempotency_key = f"SAFE-TEST-{email}-{int(time.time())}" if is_safe_test else f"CONTEST_PUBLIC_{session_id}_{email}_{resolved_dept}_{year}_{attendance}_{int(time.time())}"
         queued_log_ids.append(exec_id)
 
         log = EmailDispatchLog(
@@ -2424,7 +2444,7 @@ def send_manual_report_email(
             session_id=session_id,
             idempotency_key=idempotency_key,
             recipient=email,
-            role="ADMIN_DISPATCH",
+            role=dispatch_role,
             subject=subject,
             dispatch_type="TEST" if is_safe_test else "MANUAL",
             provider="BREVO_API",

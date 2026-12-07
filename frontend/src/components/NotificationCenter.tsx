@@ -320,7 +320,7 @@ export const NotificationCenter: React.FC = () => {
                   <div className="w-7 h-7 rounded-lg bg-rose-500/10 text-rose-500 flex items-center justify-center shrink-0">
                     <Bell className="w-3.5 h-3.5" />
                   </div>
-                  <span className="min-w-0 flex-1 text-xs font-semibold text-slate-800 dark:text-slate-200 truncate">
+                  <span className="min-w-0 flex-1 text-xs font-semibold text-slate-800 dark:text-slate-200 line-clamp-2 break-words">
                     {confirmOptions.detail}
                   </span>
                 </div>

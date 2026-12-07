@@ -21,6 +21,56 @@ def is_production_department(code: str, name: str = "") -> bool:
 
     return True
 
+
+_TEST_REG_PREFIXES = (
+    "7322TEST",
+    "7322P930",
+    "TEST999",
+    "TEST_URL_",
+    "REG_T",
+    "CONCUR_",
+    "NOTIF_STU_",
+    "732224TEST",
+)
+
+_TEST_STUDENT_NAMES = frozenset({
+    "TEST STUDENT 1",
+    "TEST STUDENT ALPHA",
+    "TEST STUDENT EEE",
+    "OTP TEST STUDENT",
+    "OFFICIAL SOLVER",
+    "POST 930 SOLVER",
+    "QUIET SOLVER",
+    "TEST PRESERVED",
+    "TEST RANKS",
+    "SURVIVE TEST",
+    "UNCHANGED TEST",
+    "SNAPSHOT TEST",
+    "CONCURRENT TEST STUDENT",
+    "NOTIFICATION TEST STUDENT",
+})
+
+
+def is_test_student_record(reg_no: Optional[str], name: Optional[str] = None) -> bool:
+    """Returns True for synthetic/test-fixture student rows that should be hidden from production metrics."""
+    reg_u = (reg_no or "").strip().upper()
+    if any(reg_u.startswith(p) for p in _TEST_REG_PREFIXES):
+        return True
+    if "TEST" in reg_u and not reg_u.startswith("73222"):
+        return True
+    name_u = (name or "").strip().upper()
+    if name_u in _TEST_STUDENT_NAMES:
+        return True
+    return False
+
+
+def get_test_student_exclusion_clauses(student_model: Any) -> List[Any]:
+    """SQLAlchemy filter clauses excluding synthetic test-fixture student rows."""
+    from sqlalchemy import not_, func
+    clauses = [not_(student_model.reg_no.ilike(f"{p}%")) for p in _TEST_REG_PREFIXES]
+    clauses.append(~func.upper(func.coalesce(student_model.name, "")).in_(_TEST_STUDENT_NAMES))
+    return clauses
+
 from typing import Optional, List, Any
 from sqlalchemy import func, or_
 

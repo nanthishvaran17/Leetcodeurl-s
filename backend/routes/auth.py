@@ -94,14 +94,13 @@ def _get_user_dept_scope(db: Session, user: User) -> dict:
     }
     from backend.services.authorization_service import (
         is_user_global_admin,
-        get_hod_authorized_department_ids,
-        get_hod_authorized_department_codes
+        resolve_user_report_department_scope
     )
     if not is_user_global_admin(user):
-        auth_dept_ids = get_hod_authorized_department_ids(db, user)
+        auth_dept_ids, auth_dept_codes = resolve_user_report_department_scope(db, user)
         if auth_dept_ids:
             scope["authorized_department_ids"] = auth_dept_ids
-            scope["authorized_department_codes"] = get_hod_authorized_department_codes(db, user)
+            scope["authorized_department_codes"] = auth_dept_codes
             # Resolve primary department metadata
             primary_dept_id = getattr(user, "department_id", None) or auth_dept_ids[0]
             from backend.models import Department
@@ -971,8 +970,11 @@ def verify_otp(req: VerifyOtpRequest, request: Request, response: Response, db: 
         "user": {
             "id": user.id,
             "username": user.username,
+            "full_name": getattr(user, "full_name", None) or user.username,
             "email": user.email,
             "role": user.role,
+            "department_id": user.department_id,
+            "section_id": user.section_id,
             "is_active": True,
             **dept_scope
         }

@@ -382,8 +382,6 @@ const AppearanceThemeCard: React.FC<{
   const [customHeroTextDraft, setCustomHeroTextDraft] = useState<string>(heroCustomTextColor || '#ffffff');
   const [activeColorPicker, setActiveColorPicker] = useState<'accent' | 'hero-bg' | 'hero-text' | null>(null);
 
-  const accentSyncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const heroSyncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const appearanceSyncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pendingMetaPatchRef = useRef<Record<string, any>>({});
   const pendingTopFieldsRef = useRef<{ theme?: string; accent_color?: string }>({});
@@ -400,11 +398,41 @@ const AppearanceThemeCard: React.FC<{
     setCustomHeroTextDraft(heroCustomTextColor);
   }, [heroCustomTextColor]);
 
+  const flushAppearanceSync = () => {
+    if (appearanceSyncTimerRef.current) {
+      clearTimeout(appearanceSyncTimerRef.current);
+      appearanceSyncTimerRef.current = null;
+    }
+    const hasMeta = Object.keys(pendingMetaPatchRef.current).length > 0;
+    const hasTop = Object.keys(pendingTopFieldsRef.current).length > 0;
+    if (!hasMeta && !hasTop) return;
+
+    const fullMeta = { ...pendingMetaPatchRef.current };
+    const topFields = { ...pendingTopFieldsRef.current };
+    pendingMetaPatchRef.current = {};
+    pendingTopFieldsRef.current = {};
+
+    try {
+      localStorage.setItem('nec_appearance_updated_at', String(fullMeta.appearance_updated_at || Date.now()));
+      const storedUserRaw = localStorage.getItem('user');
+      if (storedUserRaw) {
+        const parsedUser = JSON.parse(storedUserRaw);
+        parsedUser.profile_metadata = { ...(parsedUser.profile_metadata || {}), ...fullMeta };
+        localStorage.setItem('user', JSON.stringify(parsedUser));
+      }
+    } catch { }
+    invalidateApiCache('/auth/me');
+    try {
+      api.put('/auth/profile', {
+        ...topFields,
+        profile_metadata: fullMeta,
+      }).then(() => invalidateApiCache('/auth/me')).catch(() => { });
+    } catch { }
+  };
+
   useEffect(() => {
     return () => {
-      if (accentSyncTimerRef.current) clearTimeout(accentSyncTimerRef.current);
-      if (heroSyncTimerRef.current) clearTimeout(heroSyncTimerRef.current);
-      if (appearanceSyncTimerRef.current) clearTimeout(appearanceSyncTimerRef.current);
+      flushAppearanceSync();
     };
   }, []);
 
@@ -434,28 +462,7 @@ const AppearanceThemeCard: React.FC<{
 
     // Defer localStorage JSON serialization & API sync until after the paint frame so theme taps are instant
     appearanceSyncTimerRef.current = setTimeout(() => {
-      const fullMeta = { ...pendingMetaPatchRef.current };
-      const topFields = { ...pendingTopFieldsRef.current };
-      pendingMetaPatchRef.current = {};
-      pendingTopFieldsRef.current = {};
-      appearanceSyncTimerRef.current = null;
-
-      try {
-        localStorage.setItem('nec_appearance_updated_at', String(fullMeta.appearance_updated_at || Date.now()));
-        const storedUserRaw = localStorage.getItem('user');
-        if (storedUserRaw) {
-          const parsedUser = JSON.parse(storedUserRaw);
-          parsedUser.profile_metadata = { ...(parsedUser.profile_metadata || {}), ...fullMeta };
-          localStorage.setItem('user', JSON.stringify(parsedUser));
-        }
-      } catch { }
-      invalidateApiCache('/auth/me');
-      try {
-        api.put('/auth/profile', {
-          ...topFields,
-          profile_metadata: fullMeta,
-        }).then(() => invalidateApiCache('/auth/me')).catch(() => { });
-      } catch { }
+      flushAppearanceSync();
     }, 240);
   };
 
@@ -466,16 +473,29 @@ const AppearanceThemeCard: React.FC<{
     lastLocalAppearanceEditRef.current = Date.now();
     setCustomHeroDraft(normBg);
     setCustomHeroTextDraft(normTxt);
-    setHeroCustomColor(normBg, undefined, true);
-    setHeroCustomTextColor(normTxt, undefined, true);
-    if (heroSyncTimerRef.current) clearTimeout(heroSyncTimerRef.current);
-    heroSyncTimerRef.current = setTimeout(() => {
-      syncAppearanceToServer({
-        hero_theme: 'custom',
-        hero_custom_color: normBg,
-        hero_custom_text: normTxt,
-      });
-    }, 350);
+    setHeroCustomColor(normBg);
+    setHeroCustomTextColor(normTxt);
+    syncAppearanceToServer({
+      hero_theme: 'custom',
+      hero_custom_color: normBg,
+      hero_custom_text: normTxt,
+    });
+  };
+
+  const handleColorStudioSelect = (nextHex: string) => {
+    if (activeColorPicker === 'accent') {
+      lastLocalAppearanceEditRef.current = Date.now();
+      setCustomAccentDraft(nextHex);
+      setCustomAccentHex(nextHex);
+      syncAppearanceToServer(
+        { accent_color: 'custom', accent_custom_color: nextHex },
+        { accent_color: 'custom' }
+      );
+    } else if (activeColorPicker === 'hero-bg') {
+      applyCustomColors(nextHex, activeText);
+    } else if (activeColorPicker === 'hero-text') {
+      applyCustomColors(activeBg, nextHex);
+    }
   };
 
   return (
@@ -742,7 +762,7 @@ const AppearanceThemeCard: React.FC<{
             <button
               type="button"
               onClick={() => {
-                setHeroTheme('obsidian', undefined, true);
+                setHeroTheme('obsidian');
                 triggerHaptic('selection');
                 syncAppearanceToServer({ hero_theme: 'obsidian' });
               }}
@@ -764,7 +784,7 @@ const AppearanceThemeCard: React.FC<{
                 key={preset.id}
                 type="button"
                 onClick={() => {
-                  setHeroTheme(preset.id, undefined, true);
+                  setHeroTheme(preset.id);
                   triggerHaptic('selection');
                   syncAppearanceToServer({ hero_theme: preset.id });
                 }}
@@ -1034,24 +1054,8 @@ const AppearanceThemeCard: React.FC<{
               ? ['#FFFFFF', '#F8FAFC', '#E2E8F0', '#FDE68A', '#A7F3D0', '#93C5FD', '#DDD6FE', '#FDA4AF', '#CBD5E1', '#0F172A']
               : ['#4F46E5', '#2563EB', '#06B6D4', '#10B981', '#8B5CF6', '#EC4899', '#F43F5E', '#F59E0B', '#14B8A6', '#6366F1']
         }
-        onChange={(nextHex) => {
-          if (activeColorPicker === 'accent') {
-            lastLocalAppearanceEditRef.current = Date.now();
-            setCustomAccentDraft(nextHex);
-            setCustomAccentHex(nextHex, undefined, true);
-            if (accentSyncTimerRef.current) clearTimeout(accentSyncTimerRef.current);
-            accentSyncTimerRef.current = setTimeout(() => {
-              syncAppearanceToServer(
-                { accent_color: 'custom', accent_custom_color: nextHex },
-                { accent_color: 'custom' }
-              );
-            }, 350);
-          } else if (activeColorPicker === 'hero-bg') {
-            applyCustomColors(nextHex, activeText);
-          } else if (activeColorPicker === 'hero-text') {
-            applyCustomColors(activeBg, nextHex);
-          }
-        }}
+        onChange={handleColorStudioSelect}
+        onDone={handleColorStudioSelect}
       />
     </div>
   );
