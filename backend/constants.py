@@ -3,6 +3,9 @@ Centralized Production Department Constants and Helpers.
 Includes all valid institutional departments across pages and filters.
 """
 
+from typing import Optional, List, Any
+from sqlalchemy import func, not_, or_
+
 EXCLUDED_DEPT_KEYWORDS = ["TEST", "DEMO", "DEV", "TEMP", "CSE-EDIT-TEST", "CSE_TEST", "UNSEEN", "DUMMY"]
 
 def is_production_department(code: str, name: str = "") -> bool:
@@ -66,13 +69,10 @@ def is_test_student_record(reg_no: Optional[str], name: Optional[str] = None) ->
 
 def get_test_student_exclusion_clauses(student_model: Any) -> List[Any]:
     """SQLAlchemy filter clauses excluding synthetic test-fixture student rows."""
-    from sqlalchemy import not_, func
     clauses = [not_(student_model.reg_no.ilike(f"{p}%")) for p in _TEST_REG_PREFIXES]
     clauses.append(~func.upper(func.coalesce(student_model.name, "")).in_(_TEST_STUDENT_NAMES))
     return clauses
 
-from typing import Optional, List, Any
-from sqlalchemy import func, or_
 
 def get_academic_year_variants(year_input: Optional[str]) -> List[str]:
     """
