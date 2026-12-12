@@ -155,6 +155,7 @@ async def run_friday_rating_sync():
                         db.add(stats)
 
                     # Update solved problem metrics if available
+                    old_total_before_sync = stats.total_solved or 0
                     for ac in ac_subs:
                         diff = (ac.get("difficulty") or "").lower()
                         cnt = int(ac.get("count") or 0)
@@ -166,6 +167,15 @@ async def run_friday_rating_sync():
                             stats.medium_solved = cnt
                         elif diff == "hard":
                             stats.hard_solved = cnt
+
+                    if (stats.total_solved or 0) > old_total_before_sync:
+                        try:
+                            from backend.services.automatic_notification_engine import AutomaticNotificationEngine
+                            AutomaticNotificationEngine.check_and_emit_single_day_surge(
+                                db=db, student_id=s.id, current_total=int(stats.total_solved or 0)
+                            )
+                        except Exception:
+                            pass
 
                     if official_rating and official_rating > 0:
                         prev_rating = stats.contest_rating or 0.0

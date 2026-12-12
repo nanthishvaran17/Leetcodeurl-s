@@ -757,6 +757,12 @@ def run_friday_weekly_pipeline(db: Optional[Session] = None, force: bool = False
         # STAGE 12: NOTIFY
         try:
             from backend.services.automatic_notification_engine import AutomaticNotificationEngine
+            rbac_friday_res = AutomaticNotificationEngine.emit_friday_old_vs_new_comparison(
+                db=db,
+                dataset=dataset,
+                period_id=period_id,
+                contest_label=contest_label,
+            )
             AutomaticNotificationEngine.emit_admin_system_alert(
                 db=db,
                 alert_title=f"Friday Intelligence Report READY -- {contest_label}",
@@ -769,7 +775,7 @@ def run_friday_weekly_pipeline(db: Optional[Session] = None, force: bool = False
                 ),
                 error_details=None,
             )
-            result["stages"]["notify"] = {"ok": True}
+            result["stages"]["notify"] = {"ok": True, "rbac_old_vs_new": rbac_friday_res}
         except Exception as e:
             result["stages"]["notify"] = {"ok": False, "reason": str(e)}
             logger.warning(f"[FRIDAY_PIPELINE] STAGE 12 Notify failed (non-fatal): {e}")

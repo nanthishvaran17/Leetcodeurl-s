@@ -22,7 +22,8 @@ from sqlalchemy.orm import Session
 from backend.logger import logger
 from backend.database import SessionLocal
 from backend.models import (
-    WeeklySession, WeeklyContestErrorLog, Student, WeeklyPublicResult
+    WeeklySession, WeeklyContestErrorLog, Student, WeeklyPublicResult,
+    LeetCodeProfileStats,
 )
 from backend.services.contest_discovery import (
     discover_contest_metadata, get_current_ist_datetime,
@@ -580,45 +581,42 @@ class UniversalWeeklyContestAutopilot:
             self.last_action_summary = f"Live telemetry synced: {live_attended} Live Solvers"
             self.telemetry["processed_count"] = total_roster
 
-            # Emit idempotent mid-contest live updates (08:30, 09:00 IST) & 15-min ending alert (09:15 IST)
+            # Emit RBAC-scoped mid-contest live updates (08:30, 09:00 IST) & 15-min ending alert (09:15 IST)
             try:
                 now_ist = get_current_ist_datetime()
                 hhmm = now_ist.hour * 60 + now_ist.minute
-                date_tag = session.session_date or now_ist.strftime("%Y-%m-%d")
-                from backend.services.notification_service import NotificationService
+                from backend.services.automatic_notification_engine import AutomaticNotificationEngine
 
-                checkpoint_payload = None
+                checkpoint_spec = None
                 if 510 <= hhmm < 540:  # 08:30 - 08:59 IST
-                    checkpoint_payload = (
+                    checkpoint_spec = (
+                        "live_update_0830",
                         "CONTEST_UPDATED",
-                        f"contest_live_update_0830_{session.id}_{date_tag}",
-                        f"📊 {session.contest_name} — 30-Min Live Update",
+                        "30-Min Live Update",
                         (
                             f"30 minutes into {session.contest_name}!\n\n"
                             f"• Live Active Solvers: {live_attended} / {total_roster} students\n"
-                            f"• Live telemetry and department rankings are updating continuously.\n"
-                            f"• Tap to monitor live contest leaderboard progress."
+                            f"• Live telemetry and department rankings are updating continuously."
                         ),
                         "high",
                     )
                 elif 540 <= hhmm < 555:  # 09:00 - 09:14 IST
-                    checkpoint_payload = (
+                    checkpoint_spec = (
+                        "live_update_0900",
                         "CONTEST_UPDATED",
-                        f"contest_live_update_0900_{session.id}_{date_tag}",
-                        f"⚡ {session.contest_name} — 1-Hour Live Standings",
+                        "1-Hour Live Standings",
                         (
                             f"60 minutes completed in {session.contest_name} (30 mins remaining)!\n\n"
                             f"• Live Active Solvers: {live_attended} / {total_roster} students\n"
-                            f"• Real-time submissions and problem solves are being verified.\n"
-                            f"• Tap to view live contest standings."
+                            f"• Submit your solutions to boost your college & department rank."
                         ),
                         "high",
                     )
                 elif 555 <= hhmm < 570:  # 09:15 - 09:29 IST
-                    checkpoint_payload = (
+                    checkpoint_spec = (
+                        "ending_15m_0915",
                         "CONTEST_ENDING",
-                        f"contest_ending_15m_{session.id}_{date_tag}",
-                        f"⏳ {session.contest_name} Ends in 15 Minutes!",
+                        "Ends in 15 Minutes!",
                         (
                             f"Final 15 minutes left in {session.contest_name} (closes at 09:30 AM IST)!\n\n"
                             f"• Current Live Solvers: {live_attended} / {total_roster} students\n"
@@ -627,16 +625,16 @@ class UniversalWeeklyContestAutopilot:
                         "critical",
                     )
 
-                if checkpoint_payload:
-                    evt_type, evt_id, evt_title, evt_body, evt_prio = checkpoint_payload
-                    NotificationService.emit_event(
+                if checkpoint_spec:
+                    cp_tag, evt_type, t_suffix, std_body, prio = checkpoint_spec
+                    AutomaticNotificationEngine.emit_rbac_contest_live_update(
+                        db=db,
+                        session=session,
+                        checkpoint_tag=cp_tag,
                         event_type=evt_type,
-                        title=evt_title,
-                        body=evt_body,
-                        priority=evt_prio,
-                        recipient_scope="ALL",
-                        route="/weekly-contest",
-                        event_id=evt_id,
+                        title_suffix=t_suffix,
+                        student_body=std_body,
+                        priority=prio,
                     )
             except Exception as _live_notif_err:
                 logger.warning(f"[AUTOPILOT] Live checkpoint notification note: {_live_notif_err}")
@@ -793,37 +791,36 @@ class UniversalWeeklyContestAutopilot:
             self.last_sync_timestamp = datetime.datetime.now(datetime.timezone.utc)
             self.last_action_summary = f"Contest {session.contest_name} Finalized ({session.finalization_method}): {live_cnt} Live | {virt_cnt} Virtual | {not_cnt} Absent"
 
-            # 09:30 AM IST Contest Finalized Push Trigger
-            try:
-                from backend.services.notification_service import NotificationService
-                date_tag = session.session_date or datetime.date.today().strftime('%Y-%m-%d')
-                final_event_id = f"contest_finalized_0930_{session.id}_{date_tag}"
-                NotificationService.emit_event(
-                    event_type="CONTEST_FINALIZED",
-                    title=f"🏁 {session.contest_name} Concluded & Finalized",
-                    body=(
-                        f"Weekly Contest {session.contest_name} concluded with {live_cnt} authentic solvers!\n\n"
-                        f"• Final Results: {live_cnt} Official Solvers | {virt_cnt} Virtual Solvers\n"
-                        f"• All question times and leaderboard ranks are reconciled.\n"
-                        f"• Tap to view final standings and celebrate top performers!"
-                    ),
-                    priority="high",
-                    recipient_scope="ALL",
-                    route="/weekly-contest",
-                    event_id=final_event_id
-                )
-                logger.info(f"[AUTOPILOT] 09:30 AM Contest Finalized push dispatched for {session.contest_name}")
-            except Exception as _notif_err:
-                logger.warning(f"[AUTOPILOT] Contest finalized notification note: {_notif_err}")
-
-            # Immediately broadcast Contest End sync & role-wise absentee name rosters (idempotent)
+            # 09:30 AM IST Contest Finalized RBAC Push + Sync Broadcast + Absentee Rosters + 100-Solve Check
             try:
                 from backend.services.automatic_notification_engine import AutomaticNotificationEngine
+                AutomaticNotificationEngine.emit_rbac_contest_live_update(
+                    db=db,
+                    session=session,
+                    checkpoint_tag="finalized_0930",
+                    event_type="CONTEST_FINALIZED",
+                    title_suffix="Concluded & Finalized",
+                    student_body=(
+                        f"Weekly Contest {session.contest_name} concluded with {live_cnt} authentic solvers!\n\n"
+                        f"• Final Results: {live_cnt} Official Solvers | {virt_cnt} Virtual Solvers\n"
+                        f"• All question times and leaderboard ranks are reconciled."
+                    ),
+                    priority="high",
+                )
                 AutomaticNotificationEngine.emit_contest_finalized_sync_broadcast(db, session.id)
                 AutomaticNotificationEngine.emit_sunday_contest_role_summaries(db, session.id)
-                logger.info(f"[AUTOPILOT] Finalized sync broadcast & absentee summaries dispatched for session {session.id}")
+
+                # Check Sunday Contest Day 100+ same-day solved surge for active roster
+                for st_row in db.query(LeetCodeProfileStats).filter(LeetCodeProfileStats.total_solved >= 100).all():
+                    AutomaticNotificationEngine.check_and_emit_single_day_surge(
+                        db=db,
+                        student_id=st_row.student_id,
+                        current_total=int(st_row.total_solved or 0),
+                    )
+
+                logger.info(f"[AUTOPILOT] 09:30 AM RBAC Contest Finalized + Absentee + Surge checks dispatched for session {session.id}")
             except Exception as _auto_notif_err:
-                logger.warning(f"[AUTOPILOT] Role summary notification note: {_auto_notif_err}")
+                logger.warning(f"[AUTOPILOT] Finalization notification note: {_auto_notif_err}")
 
             return {
                 "phase": "FINALIZATION",

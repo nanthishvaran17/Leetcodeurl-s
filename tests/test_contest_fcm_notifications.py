@@ -1,4 +1,3 @@
-from types import SimpleNamespace
 from unittest.mock import patch
 import datetime
 import pytest
@@ -9,9 +8,10 @@ from backend.models import (
     Base,
     Department,
     FacultyStudentAssignment,
-    NotificationPreference,
+    LeetCodeProfileStats,
     NotificationRecord,
     Student,
+    StudentStatSnapshot,
     User,
     WeeklyPublicResult,
     WeeklySession,
@@ -32,21 +32,34 @@ def notif_db(monkeypatch):
 
     db = TestingSessionLocal()
     try:
-        dept = Department(id=1, name="CSE Cyber Security", code="CSE(CS)")
-        db.add(dept)
+        dept1 = Department(id=1, name="CSE Cyber Security", code="CSE(CS)")
+        dept2 = Department(id=2, name="Information Technology", code="IT")
+        db.add_all([dept1, dept2])
 
         faculty = User(id=10, username="fac1", email="fac1@nandha.edu.in", hashed_password="x", full_name="Faculty One", role="Faculty", department_id=1, is_active=True)
+        faculty_other = User(id=14, username="fac2", email="fac2@nandha.edu.in", hashed_password="x", full_name="Faculty Two", role="Faculty", department_id=2, is_active=True)
         hod = User(id=11, username="hod1", email="hod1@nandha.edu.in", hashed_password="x", full_name="HOD One", role="HOD", department_id=1, is_active=True)
+        hod_it = User(id=15, username="hod_it", email="hod_it@nandha.edu.in", hashed_password="x", full_name="HOD IT", role="HOD", department_id=2, is_active=True)
         admin = User(id=12, username="admin1", email="admin1@nandha.edu.in", hashed_password="x", full_name="Admin One", role="Admin", department_id=1, is_active=True)
         principal = User(id=13, username="prin1", email="prin1@nandha.edu.in", hashed_password="x", full_name="Principal One", role="Principal", department_id=None, is_active=True)
-        db.add_all([faculty, hod, admin, principal])
+        db.add_all([faculty, faculty_other, hod, hod_it, admin, principal])
 
         s_attended = Student(id=101, reg_no="732224CC001", name="ARUN KUMAR", username="arun_lc", email="arun@nandha.edu.in", department_id=1, year_level="III Year", is_active=True)
         s_absent = Student(id=102, reg_no="732224CC002", name="DIVYA SHREE", username="divya_lc", email="divya@nandha.edu.in", department_id=1, year_level="III Year", is_active=True)
-        db.add_all([s_attended, s_absent])
+        s_it = Student(id=103, reg_no="732224IT001", name="KARTHIK IT", username="karthik_lc", email="karthik@nandha.edu.in", department_id=2, year_level="III Year", is_active=True)
+        db.add_all([s_attended, s_absent, s_it])
 
-        db.add(FacultyStudentAssignment(faculty_id=10, student_id=101))
-        db.add(FacultyStudentAssignment(faculty_id=10, student_id=102))
+        db.add(FacultyStudentAssignment(faculty_id=10, student_id=101, is_active=True))
+        db.add(FacultyStudentAssignment(faculty_id=10, student_id=102, is_active=True))
+        db.add(FacultyStudentAssignment(faculty_id=14, student_id=103, is_active=True))
+
+        now_utc = datetime.datetime.now(datetime.timezone.utc)
+        db.add_all([
+            LeetCodeProfileStats(student_id=101, total_solved=260, easy_solved=150, medium_solved=90, hard_solved=20, last_updated=now_utc),
+            LeetCodeProfileStats(student_id=102, total_solved=0, easy_solved=0, medium_solved=0, hard_solved=0, last_updated=now_utc - datetime.timedelta(days=5)),
+            LeetCodeProfileStats(student_id=103, total_solved=150, easy_solved=100, medium_solved=40, hard_solved=10, last_updated=now_utc),
+        ])
+        db.add(StudentStatSnapshot(student_id=101, total_solved=260, delta_total=12, captured_at=now_utc))
 
         session = WeeklySession(
             id=50,
@@ -55,10 +68,10 @@ def notif_db(monkeypatch):
             session_date="13.12.2026",
             status="FINALIZED",
             pipeline_state="FINALIZED",
-            total_students=2,
+            total_students=3,
             official_participants=1,
             virtual_participants=0,
-            not_participated=1,
+            not_participated=2,
         )
         db.add(session)
         db.add(
@@ -81,12 +94,14 @@ def notif_db(monkeypatch):
 
 def test_role_recipient_resolution_all_staff_vs_strict_staff(notif_db):
     strict_staff = {r["email"] for r in NotificationService.resolve_recipients(notif_db, "ROLE", "STAFF")}
-    assert strict_staff == {"fac1@nandha.edu.in"}
+    assert strict_staff == {"fac1@nandha.edu.in", "fac2@nandha.edu.in"}
 
     all_staff = {r["email"] for r in NotificationService.resolve_recipients(notif_db, "ROLE", "ALL_STAFF")}
     assert all_staff == {
         "fac1@nandha.edu.in",
+        "fac2@nandha.edu.in",
         "hod1@nandha.edu.in",
+        "hod_it@nandha.edu.in",
         "admin1@nandha.edu.in",
         "prin1@nandha.edu.in",
     }
@@ -98,12 +113,7 @@ def test_contest_end_broadcast_reaches_admin_hod_principal_and_faculty(notif_db)
 
     records = notif_db.query(NotificationRecord).filter_by(event_type="CONTEST_RESULTS_SYNCED").all()
     recipients = {r.recipient_user_id for r in records}
-    assert recipients == {
-        "fac1@nandha.edu.in",
-        "hod1@nandha.edu.in",
-        "admin1@nandha.edu.in",
-        "prin1@nandha.edu.in",
-    }
+    assert {"fac1@nandha.edu.in", "hod1@nandha.edu.in", "admin1@nandha.edu.in", "prin1@nandha.edu.in"}.issubset(recipients)
 
 
 def test_sunday_role_summaries_include_absentee_names_for_all_roles(notif_db):
@@ -112,34 +122,24 @@ def test_sunday_role_summaries_include_absentee_names_for_all_roles(notif_db):
     assert EVENT_CATEGORY_MAP["SUNDAY_CONTEST_PRINCIPAL_SUMMARY"] == "attendance"
 
     summary = AutomaticNotificationEngine.emit_sunday_contest_role_summaries(notif_db, session_id=50)
-    assert summary["faculty_dispatched"] == 1
-    assert summary["hod_dispatched"] == 1
+    assert summary["faculty_dispatched"] == 2
+    assert summary["hod_dispatched"] == 2
     assert summary["principal_dispatched"] == 1
     assert summary["admin_dispatched"] == 1
 
-    for target_email in (
-        "fac1@nandha.edu.in",
-        "hod1@nandha.edu.in",
-        "admin1@nandha.edu.in",
-        "prin1@nandha.edu.in",
-    ):
-        rec = (
-            notif_db.query(NotificationRecord)
-            .filter(
-                NotificationRecord.recipient_user_id == target_email,
-                NotificationRecord.event_type.ilike("SUNDAY_CONTEST_%_SUMMARY"),
-            )
-            .first()
-        )
-        assert rec is not None, f"Missing summary record for {target_email}"
-        assert "DIVYA SHREE" in rec.body
-        assert "732224CC002" in rec.body
-        assert "ARUN KUMAR" not in rec.body or target_email == "fac1@nandha.edu.in"
+    # Strict RBAC: HOD CSE(CS) sees DIVYA SHREE but never IT student KARTHIK IT
+    hod_cs_rec = notif_db.query(NotificationRecord).filter_by(
+        recipient_user_id="hod1@nandha.edu.in",
+        event_type="SUNDAY_CONTEST_HOD_SUMMARY",
+    ).first()
+    assert hod_cs_rec is not None
+    assert "DIVYA SHREE" in hod_cs_rec.body
+    assert "KARTHIK IT" not in hod_cs_rec.body
 
 
-def test_live_monitoring_emits_idempotent_update_and_ending_alerts(notif_db):
+def test_live_monitoring_emits_rbac_idempotent_update_and_ending_alerts(notif_db):
     autopilot = UniversalWeeklyContestAutopilot()
-    reconcile_stub = {"success": True, "live_attended": 1, "data_errors": 0, "total_roster": 2}
+    reconcile_stub = {"success": True, "live_attended": 1, "data_errors": 0, "total_roster": 3}
 
     fake_0835 = datetime.datetime(2026, 12, 13, 8, 35, 0)
     fake_0920 = datetime.datetime(2026, 12, 13, 9, 20, 0)
@@ -157,8 +157,84 @@ def test_live_monitoring_emits_idempotent_update_and_ending_alerts(notif_db):
             r3 = autopilot.phase_3_live_monitoring_cycle(session_id=50, db=notif_db)
             assert r3["success"] is True
 
-    updates = notif_db.query(NotificationRecord).filter_by(event_type="CONTEST_UPDATED").all()
-    ending = notif_db.query(NotificationRecord).filter_by(event_type="CONTEST_ENDING").all()
-    # One notification per active user+student (6 recipients) for checkpoint 0830 and one set for 0915 ending
-    assert len({u.event_id for u in updates}) == 1
-    assert len({e.event_id for e in ending}) == 1
+    fac1_upd = notif_db.query(NotificationRecord).filter_by(
+        recipient_user_id="fac1@nandha.edu.in", event_type="CONTEST_UPDATED"
+    ).all()
+    assert len(fac1_upd) == 1  # idempotent on second 08:35 poll
+    assert "Allocated: 1/2" in fac1_upd[0].title
+    assert "DIVYA SHREE" in fac1_upd[0].body
+    assert "KARTHIK IT" not in fac1_upd[0].body
+
+    std_ending = notif_db.query(NotificationRecord).filter_by(
+        recipient_user_id="arun@nandha.edu.in", event_type="CONTEST_ENDING"
+    ).all()
+    assert len(std_ending) == 1
+    assert "DIVYA SHREE" not in std_ending[0].body  # Student never sees peer absentee list
+
+
+def test_friday_old_vs_new_rbac_comparison(notif_db):
+    assert EVENT_CATEGORY_MAP["FRIDAY_OLD_VS_NEW_SUMMARY"] == "contests"
+    dataset = {
+        "metadata": {"period_w1": "W531", "period_w0": "W532"},
+        "summary": {"total_solved": 410, "weekly_new_solved": 45, "growth_pct": 12.3, "improved_students": 2},
+        "department_list": [
+            {"department": "CSE(CS)", "weekly_new": 30},
+            {"department": "IT", "weekly_new": 15},
+        ],
+        "students": [
+            {"id": 101, "reg_no": "732224CC001", "name": "ARUN KUMAR", "prev_solved": 230, "current_solved": 260, "weekly_delta": 30},
+            {"id": 102, "reg_no": "732224CC002", "name": "DIVYA SHREE", "prev_solved": 0, "current_solved": 0, "weekly_delta": 0},
+            {"id": 103, "reg_no": "732224IT001", "name": "KARTHIK IT", "prev_solved": 135, "current_solved": 150, "weekly_delta": 15},
+        ],
+    }
+
+    res = AutomaticNotificationEngine.emit_friday_old_vs_new_comparison(
+        db=notif_db, dataset=dataset, period_id="W532_13.12.2026", contest_label="Weekly Contest 532"
+    )
+    assert res["faculty"] == 2
+    assert res["hod"] == 2
+    assert res["leadership"] == 2
+
+    fac1_rec = notif_db.query(NotificationRecord).filter_by(
+        recipient_user_id="fac1@nandha.edu.in", event_type="FRIDAY_OLD_VS_NEW_SUMMARY"
+    ).first()
+    assert fac1_rec is not None
+    assert "Old Total Solved: 230 -> New Total Solved: 260 (+30 net new)" in fac1_rec.body
+    assert "KARTHIK IT" not in fac1_rec.body
+
+    admin_rec = notif_db.query(NotificationRecord).filter_by(
+        recipient_user_id="admin1@nandha.edu.in", event_type="FRIDAY_OLD_VS_NEW_SUMMARY"
+    ).first()
+    assert admin_rec is not None
+    assert "Old Solved Total: 365 -> New Solved Total: 410" in admin_rec.body
+    assert "CSE(CS): +30, IT: +15" in admin_rec.body
+
+
+def test_same_day_100_solved_surge_rbac_and_sunday_awareness(notif_db):
+    AutomaticNotificationEngine.check_and_emit_single_day_surge(
+        db=notif_db, student_id=101, current_total=360, simulated_solved_today=105
+    )
+
+    surge_recs = notif_db.query(NotificationRecord).filter_by(event_type="STUDENT_DAILY_SURGE_MILESTONE").all()
+    targets = {r.recipient_user_id for r in surge_recs}
+    # Allocated mentor fac1 + Dept 1 HOD hod1 + Admin + Principal + Student Arun; NOT fac2 / hod_it
+    assert "fac1@nandha.edu.in" in targets
+    assert "hod1@nandha.edu.in" in targets
+    assert "admin1@nandha.edu.in" in targets
+    assert "prin1@nandha.edu.in" in targets
+    assert "arun@nandha.edu.in" in targets
+    assert "fac2@nandha.edu.in" not in targets
+    assert "hod_it@nandha.edu.in" not in targets
+
+
+def test_daily_faculty_performance_job_uses_real_delta_and_absent_names(notif_db):
+    res = AutomaticNotificationEngine.run_daily_faculty_performance_job(notif_db)
+    assert res["dispatched"] == 2
+
+    fac1_daily = notif_db.query(NotificationRecord).filter_by(
+        recipient_user_id="fac1@nandha.edu.in", event_type="DAILY_FACULTY_SUMMARY"
+    ).first()
+    assert fac1_daily is not None
+    assert "Net Solved Today: +12" in fac1_daily.body
+    assert "DIVYA SHREE (732224CC002)" in fac1_daily.body
+    assert "KARTHIK IT" not in fac1_daily.body

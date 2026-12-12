@@ -144,23 +144,36 @@ class AutomaticNotificationEngine:
                 ).count()
                 diff_attention = attention_today - attention_yesterday
 
-                # Problems solved today (0-24h)
+                # Net problems solved today (0-24h) vs yesterday (24-48h) via StudentStatSnapshot deltas
                 new_problems = db.query(
-                    func.coalesce(func.sum(LeetCodeProfileStats.easy_solved + LeetCodeProfileStats.medium_solved + LeetCodeProfileStats.hard_solved), 0)
+                    func.coalesce(func.sum(StudentStatSnapshot.delta_total), 0)
                 ).filter(
-                    LeetCodeProfileStats.student_id.in_(student_ids),
-                    LeetCodeProfileStats.last_updated >= cutoff_24h
+                    StudentStatSnapshot.student_id.in_(student_ids),
+                    StudentStatSnapshot.captured_at >= cutoff_24h
                 ).scalar() or 0
 
-                # Problems solved yesterday (24-48h)
                 problems_yesterday = db.query(
-                    func.coalesce(func.sum(LeetCodeProfileStats.easy_solved + LeetCodeProfileStats.medium_solved + LeetCodeProfileStats.hard_solved), 0)
+                    func.coalesce(func.sum(StudentStatSnapshot.delta_total), 0)
                 ).filter(
-                    LeetCodeProfileStats.student_id.in_(student_ids),
-                    LeetCodeProfileStats.last_updated >= cutoff_48h,
-                    LeetCodeProfileStats.last_updated < cutoff_24h
+                    StudentStatSnapshot.student_id.in_(student_ids),
+                    StudentStatSnapshot.captured_at >= cutoff_48h,
+                    StudentStatSnapshot.captured_at < cutoff_24h
                 ).scalar() or 0
                 diff_problems = new_problems - problems_yesterday
+
+                # Allocated mentees needing attention (0-solved or 3+ days inactive)
+                attention_students = db.query(Student).outerjoin(
+                    LeetCodeProfileStats, Student.id == LeetCodeProfileStats.student_id
+                ).filter(
+                    Student.id.in_(student_ids),
+                    or_(
+                        LeetCodeProfileStats.id.is_(None),
+                        LeetCodeProfileStats.last_updated < cutoff_3d,
+                        LeetCodeProfileStats.total_solved == 0,
+                        LeetCodeProfileStats.last_updated.is_(None),
+                    )
+                ).order_by(Student.reg_no.asc()).all()
+                att_names_str = AutomaticNotificationEngine._format_absentee_roster(attention_students, limit=8)
 
                 new_milestones = 0
                 for s in assigned_students:
@@ -176,16 +189,19 @@ class AutomaticNotificationEngine:
 
                 logger.info(f"[DAILY_FACULTY_INTELLIGENCE] intelligence_calculated faculty_id={faculty.id}")
 
-                # 4. Format detailed faculty message with Yesterday vs Today allocation status difference
-                title = "Daily Allocation Status & Performance Summary (10:00 AM)"
+                # 4. Format detailed RBAC faculty message scoped strictly to allocated mentees
+                title = "Daily Allocated Mentees Status (10:00 AM)"
                 body = (
-                    f" Daily Allocation Status & Progress Summary (10:00 AM IST)\n\n"
-                    f" Total Allocated Mentees: {total_assigned}\n"
-                    f" Active Solvers: {active_today} today (vs {active_yesterday} yesterday | Diff: {fmt_diff(diff_active)})\n"
-                    f"Problems Solved: {new_problems} today (vs {problems_yesterday} yesterday | Diff: {fmt_diff(diff_problems)})\n"
-                    f"Requiring Attention: {attention_today} today (vs {attention_yesterday} yesterday | Diff: {fmt_diff(diff_attention)})\n"
-                    f"New Milestones: {new_milestones}\n\n"
-                    f"View detailed student performance & mentee allocation status."
+                    f"Dear {faculty.full_name or faculty.username or 'Faculty'},\n\n"
+                    f"Allocated Mentees Daily Progress (10:00 AM IST):\n\n"
+                    f"• Allocated Mentees: {total_assigned}\n"
+                    f"• Active Today: {active_today} (Yesterday: {active_yesterday} | {fmt_diff(diff_active)})\n"
+                    f"• Net Solved Today: +{new_problems} (Yesterday: +{problems_yesterday} | {fmt_diff(diff_problems)})\n"
+                    f"• Inactive / Absent (3d+): {attention_today} (Yesterday: {attention_yesterday} | {fmt_diff(diff_attention)})\n"
+                    f"• New Milestones: {new_milestones}\n\n"
+                    f"Students Requiring Follow-up ({len(attention_students)}):\n"
+                    f"{att_names_str}\n\n"
+                    f"Tap to review your allocated mentee roster."
                 )
 
                 idempotency_key = f"faculty_daily_intelligence:{faculty.id}:{today_str}"
@@ -658,6 +674,373 @@ class AutomaticNotificationEngine:
         }
 
     @staticmethod
+    def emit_rbac_contest_live_update(
+        db: Session,
+        session: WeeklySession,
+        checkpoint_tag: str,
+        event_type: str,
+        title_suffix: str,
+        student_body: str,
+        priority: str = "high",
+    ) -> Dict[str, Any]:
+        """
+        Dispatches Role-Based Access Controlled (RBAC) live contest progress notifications:
+        - Allocated Faculty/Mentor: sees ONLY their allocated mentees' solved / not-yet-attended status + names.
+        - HOD: sees ONLY their department's solved / not-yet-attended status + names.
+        - Principal & Admin: sees college-wide totals & department-wise breakdown.
+        - Students: receives clean personal contest progress reminder (no peer absentee data).
+        """
+        sess_id = session.id
+        contest_name = session.contest_name or f"Weekly Contest {sess_id}"
+        dept_code_map = {d.id: (d.code or d.name) for d in db.query(Department).all()}
+        date_tag = session.session_date or _today_ist_str()
+        base_event_id = f"contest_rbac_{checkpoint_tag}_{sess_id}_{date_tag}"
+
+        all_results = db.query(WeeklyPublicResult).filter(WeeklyPublicResult.session_id == sess_id).all()
+        results_by_student: Dict[int, WeeklyPublicResult] = {r.student_id: r for r in all_results}
+
+        def _partition_live(cohort: List[Student]) -> tuple[List[Student], List[Student]]:
+            live_solvers: List[Student] = []
+            not_yet: List[Student] = []
+            for st in cohort:
+                res_row = results_by_student.get(st.id)
+                st_status = (res_row.participation_status or "").upper() if res_row else ""
+                st_solved = (res_row.total_contest_solved or 0) if res_row else 0
+                if st_status in ("OFFICIAL_ATTENDED", "PUBLIC", "ATTENDED", "LIVE") or st_solved > 0:
+                    live_solvers.append(st)
+                else:
+                    not_yet.append(st)
+            return live_solvers, not_yet
+
+        dispatched = {"faculty": 0, "hod": 0, "leadership": 0, "student_broadcast": False}
+
+        # 1. Allocated Faculty / Staff / Mentors (strictly their allocated mentees)
+        faculty_users = db.query(User).filter(
+            User.is_active == True,
+            or_(
+                func.lower(User.role) == "faculty",
+                func.lower(User.role) == "staff",
+                func.lower(User.role) == "instructor",
+                func.lower(User.role) == "mentor",
+            ),
+        ).all()
+        for faculty in faculty_users:
+            try:
+                mentees = db.query(Student).join(
+                    FacultyStudentAssignment, Student.id == FacultyStudentAssignment.student_id
+                ).filter(
+                    FacultyStudentAssignment.faculty_id == faculty.id,
+                    or_(FacultyStudentAssignment.is_active == True, FacultyStudentAssignment.is_active.is_(None)),
+                    Student.is_active == True,
+                ).order_by(Student.reg_no.asc()).all()
+                if not mentees:
+                    continue
+                solved_list, not_att_list = _partition_live(mentees)
+                not_att_names = AutomaticNotificationEngine._format_absentee_roster(not_att_list, limit=10)
+                f_name = faculty.full_name or faculty.username or "Faculty"
+                res_f = NotificationService.emit_event(
+                    event_type=event_type,
+                    title=f"{contest_name} — {title_suffix} (Allocated: {len(solved_list)}/{len(mentees)})",
+                    body=(
+                        f"Dear {f_name},\n\n"
+                        f"Allocated Mentees Live Contest Status ({contest_name}):\n"
+                        f"• Total Allocated: {len(mentees)}\n"
+                        f"• Live Solved / Attended: {len(solved_list)}\n"
+                        f"• Not Yet Attended / 0 Solved: {len(not_att_list)}\n\n"
+                        f"Pending / Not Yet Attended ({len(not_att_list)}):\n"
+                        f"{not_att_names}\n\n"
+                        f"Tap to open live contest monitor."
+                    ),
+                    priority=priority,
+                    recipient_scope="USER",
+                    recipient_target=str(faculty.email) if faculty.email else f"STAFF_{faculty.id}",
+                    route="/weekly-contest",
+                    event_id=f"{base_event_id}_fac_{faculty.id}",
+                )
+                if res_f.get("success") and not res_f.get("duplicate_prevented"):
+                    dispatched["faculty"] += 1
+            except Exception as err:
+                logger.warning(f"[AUTO_NOTIF] RBAC live contest faculty note: {err}")
+
+        # 2. Department HODs (strictly their department)
+        hod_users = db.query(User).filter(
+            User.is_active == True,
+            or_(func.lower(User.role) == "hod", func.lower(User.role).like("%head of department%")),
+        ).all()
+        for hod in hod_users:
+            try:
+                if not hod.department_id:
+                    continue
+                dept_students = db.query(Student).filter_by(
+                    department_id=hod.department_id, is_active=True
+                ).order_by(Student.reg_no.asc()).all()
+                if not dept_students:
+                    continue
+                dept_lbl = dept_code_map.get(hod.department_id, "Department")
+                solved_list, not_att_list = _partition_live(dept_students)
+                not_att_names = AutomaticNotificationEngine._format_absentee_roster(not_att_list, limit=12)
+                h_name = hod.full_name or hod.username or "HOD"
+                res_h = NotificationService.emit_event(
+                    event_type=event_type,
+                    title=f"{contest_name} — {title_suffix} ({dept_lbl}: {len(solved_list)}/{len(dept_students)})",
+                    body=(
+                        f"Dear {h_name} (HOD - {dept_lbl}),\n\n"
+                        f"Department Live Contest Status ({dept_lbl}):\n"
+                        f"• Department Students: {len(dept_students)}\n"
+                        f"• Live Solved / Attended: {len(solved_list)}\n"
+                        f"• Not Yet Attended / Absent: {len(not_att_list)}\n\n"
+                        f"Not Yet Attended ({len(not_att_list)}):\n"
+                        f"{not_att_names}"
+                    ),
+                    priority=priority,
+                    recipient_scope="USER",
+                    recipient_target=str(hod.email) if hod.email else f"STAFF_{hod.id}",
+                    route="/department-dashboard",
+                    event_id=f"{base_event_id}_hod_{hod.id}",
+                )
+                if res_h.get("success") and not res_h.get("duplicate_prevented"):
+                    dispatched["hod"] += 1
+            except Exception as err:
+                logger.warning(f"[AUTO_NOTIF] RBAC live contest HOD note: {err}")
+
+        # 3. Admin & Principal (college-wide live summary + dept pending counts)
+        leaders = db.query(User).filter(
+            User.is_active == True,
+            or_(func.lower(User.role) == "principal", func.lower(User.role).like("%admin%")),
+        ).all()
+        if leaders:
+            all_students = db.query(Student).filter_by(is_active=True).order_by(Student.reg_no.asc()).all()
+            solved_all, not_att_all = _partition_live(all_students)
+            dept_pending: Dict[str, int] = {}
+            for ns in not_att_all:
+                d_key = dept_code_map.get(ns.department_id, "Other")
+                dept_pending[d_key] = dept_pending.get(d_key, 0) + 1
+            dept_line = ", ".join(f"{k}: {v}" for k, v in sorted(dept_pending.items())) or "None"
+            for leader in leaders:
+                try:
+                    l_name = leader.full_name or leader.username or "Admin"
+                    res_l = NotificationService.emit_event(
+                        event_type=event_type,
+                        title=f"{contest_name} — {title_suffix} ({len(solved_all)}/{len(all_students)} Live)",
+                        body=(
+                            f"Dear {l_name},\n\n"
+                            f"College-Wide Live Contest Status ({contest_name}):\n"
+                            f"• Total Enrolled: {len(all_students)}\n"
+                            f"• Live Solved / Attended: {len(solved_all)}\n"
+                            f"• Not Yet Attended: {len(not_att_all)} ({dept_line})\n\n"
+                            f"Tap to view live executive contest command center."
+                        ),
+                        priority=priority,
+                        recipient_scope="USER",
+                        recipient_target=str(leader.email) if leader.email else f"STAFF_{leader.id}",
+                        route="/weekly-contest",
+                        event_id=f"{base_event_id}_lead_{leader.id}",
+                    )
+                    if res_l.get("success") and not res_l.get("duplicate_prevented"):
+                        dispatched["leadership"] += 1
+                except Exception as err:
+                    logger.warning(f"[AUTO_NOTIF] RBAC live contest leadership note: {err}")
+
+        # 4. Students (clean student-only alert)
+        res_std = NotificationService.emit_event(
+            event_type=event_type,
+            title=f"{contest_name} — {title_suffix}",
+            body=student_body,
+            priority=priority,
+            recipient_scope="ROLE",
+            recipient_target="STUDENT",
+            route="/weekly-contest",
+            event_id=f"{base_event_id}_students",
+        )
+        dispatched["student_broadcast"] = bool(res_std.get("success"))
+        return dispatched
+
+    @staticmethod
+    def emit_friday_old_vs_new_comparison(
+        db: Session,
+        dataset: Dict[str, Any],
+        period_id: str,
+        contest_label: str,
+    ) -> Dict[str, Any]:
+        """
+        Emits Friday Old-vs-New LeetCode solved & growth comparison notifications with strict RBAC:
+        - Allocated Faculty/Mentor: sees ONLY their allocated mentees (Old -> New, +Delta, Stalled list).
+        - HOD: sees ONLY their department's Old -> New metrics & top/stalled students.
+        - Principal & Admin: sees college-wide Old -> New summary + department breakdown + top movers.
+        """
+        meta = dataset.get("metadata", {}) or {}
+        summary = dataset.get("summary", {}) or {}
+        student_rows = dataset.get("students", []) or []
+        dept_rows = dataset.get("department_list", []) or []
+        w_old = meta.get("period_w1", "Last Week")
+        w_new = meta.get("period_w0", "This Week")
+
+        rows_by_id: Dict[int, Dict[str, Any]] = {
+            int(r["id"]): r for r in student_rows if r.get("id") is not None
+        }
+        dept_code_map = {d.id: (d.code or d.name) for d in db.query(Department).all()}
+
+        def _fmt_movers(rows: List[Dict[str, Any]], reverse: bool = True, limit: int = 5) -> str:
+            ordered = sorted(rows, key=lambda x: x.get("weekly_delta") or 0, reverse=reverse)[:limit]
+            if not ordered:
+                return "  None"
+            lines = []
+            for r in ordered:
+                old_v = r.get("prev_solved") or 0
+                new_v = r.get("current_solved") or 0
+                delta_v = r.get("weekly_delta") or 0
+                sign = "+" if delta_v > 0 else ""
+                lines.append(f"  • {r.get('name')} ({r.get('reg_no')}): {old_v} -> {new_v} ({sign}{delta_v})")
+            return "\n".join(lines)
+
+        dispatched = {"faculty": 0, "hod": 0, "leadership": 0}
+
+        # 1. Allocated Faculty / Staff / Mentors
+        faculty_users = db.query(User).filter(
+            User.is_active == True,
+            or_(
+                func.lower(User.role) == "faculty",
+                func.lower(User.role) == "staff",
+                func.lower(User.role) == "instructor",
+                func.lower(User.role) == "mentor",
+            ),
+        ).all()
+        for faculty in faculty_users:
+            try:
+                mentees = db.query(Student).join(
+                    FacultyStudentAssignment, Student.id == FacultyStudentAssignment.student_id
+                ).filter(
+                    FacultyStudentAssignment.faculty_id == faculty.id,
+                    or_(FacultyStudentAssignment.is_active == True, FacultyStudentAssignment.is_active.is_(None)),
+                    Student.is_active == True,
+                ).all()
+                m_rows = [rows_by_id[m.id] for m in mentees if m.id in rows_by_id]
+                if not m_rows:
+                    continue
+                old_sum = sum((r.get("prev_solved") or 0) for r in m_rows)
+                new_sum = sum((r.get("current_solved") or 0) for r in m_rows)
+                delta_sum = sum((r.get("weekly_delta") or 0) for r in m_rows)
+                improved_cnt = sum(1 for r in m_rows if (r.get("weekly_delta") or 0) > 0)
+                stalled_rows = [r for r in m_rows if (r.get("weekly_delta") or 0) <= 0]
+                movers_txt = _fmt_movers([r for r in m_rows if (r.get("weekly_delta") or 0) > 0], reverse=True, limit=5)
+                stalled_txt = _fmt_movers(stalled_rows, reverse=False, limit=6)
+                f_name = faculty.full_name or faculty.username or "Faculty"
+
+                res_f = NotificationService.emit_event(
+                    event_type="FRIDAY_OLD_VS_NEW_SUMMARY",
+                    title=f"Friday Old vs New LeetCode Update (+{delta_sum}) — {contest_label}",
+                    body=(
+                        f"Dear {f_name},\n\n"
+                        f"Friday Weekly Old vs New Update ({w_old} -> {w_new}) for Your Allocated Mentees ({len(m_rows)}):\n"
+                        f"• Old Total Solved: {old_sum} -> New Total Solved: {new_sum} (+{delta_sum} net new)\n"
+                        f"• Improved: {improved_cnt} | Zero-Growth / Stalled: {len(stalled_rows)}\n\n"
+                        f"Top Weekly Solvers:\n{movers_txt}\n\n"
+                        f"Needs Follow-Up (0 New Solved):\n{stalled_txt}\n\n"
+                        f"Tap to open Friday Weekly Intelligence report."
+                    ),
+                    priority="high",
+                    recipient_scope="USER",
+                    recipient_target=str(faculty.email) if faculty.email else f"STAFF_{faculty.id}",
+                    route="/reports",
+                    event_id=f"friday_old_new_fac_{faculty.id}_{period_id}",
+                )
+                if res_f.get("success") and not res_f.get("duplicate_prevented"):
+                    dispatched["faculty"] += 1
+            except Exception as err:
+                logger.warning(f"[AUTO_NOTIF] Friday Old/New faculty note: {err}")
+
+        # 2. Department HODs
+        hod_users = db.query(User).filter(
+            User.is_active == True,
+            or_(func.lower(User.role) == "hod", func.lower(User.role).like("%head of department%")),
+        ).all()
+        for hod in hod_users:
+            try:
+                if not hod.department_id:
+                    continue
+                dept_lbl = dept_code_map.get(hod.department_id, "Department")
+                dept_student_ids = {
+                    s.id for s in db.query(Student.id).filter_by(department_id=hod.department_id, is_active=True).all()
+                }
+                d_rows = [rows_by_id[sid] for sid in dept_student_ids if sid in rows_by_id]
+                if not d_rows:
+                    continue
+                old_sum = sum((r.get("prev_solved") or 0) for r in d_rows)
+                new_sum = sum((r.get("current_solved") or 0) for r in d_rows)
+                delta_sum = sum((r.get("weekly_delta") or 0) for r in d_rows)
+                improved_cnt = sum(1 for r in d_rows if (r.get("weekly_delta") or 0) > 0)
+                stalled_cnt = len(d_rows) - improved_cnt
+                growth_pct = round((delta_sum / max(1, old_sum)) * 100, 1) if old_sum > 0 else 0.0
+                movers_txt = _fmt_movers([r for r in d_rows if (r.get("weekly_delta") or 0) > 0], reverse=True, limit=5)
+                h_name = hod.full_name or hod.username or "HOD"
+
+                res_h = NotificationService.emit_event(
+                    event_type="FRIDAY_OLD_VS_NEW_SUMMARY",
+                    title=f"Friday Old vs New ({dept_lbl}: +{delta_sum}) — {contest_label}",
+                    body=(
+                        f"Dear {h_name} (HOD - {dept_lbl}),\n\n"
+                        f"Friday Old vs New Comparison ({w_old} -> {w_new}):\n"
+                        f"• Old Total: {old_sum} -> New Total: {new_sum} (+{delta_sum} | {growth_pct}%)\n"
+                        f"• Improved: {improved_cnt}/{len(d_rows)} | Zero-Growth: {stalled_cnt}\n\n"
+                        f"Department Top Movers:\n{movers_txt}"
+                    ),
+                    priority="high",
+                    recipient_scope="USER",
+                    recipient_target=str(hod.email) if hod.email else f"STAFF_{hod.id}",
+                    route="/reports",
+                    event_id=f"friday_old_new_hod_{hod.id}_{period_id}",
+                )
+                if res_h.get("success") and not res_h.get("duplicate_prevented"):
+                    dispatched["hod"] += 1
+            except Exception as err:
+                logger.warning(f"[AUTO_NOTIF] Friday Old/New HOD note: {err}")
+
+        # 3. Admin & Principal (College-wide Old vs New Comparison)
+        leaders = db.query(User).filter(
+            User.is_active == True,
+            or_(func.lower(User.role) == "principal", func.lower(User.role).like("%admin%")),
+        ).all()
+        if leaders and student_rows:
+            total_new = summary.get("total_solved") or sum((r.get("current_solved") or 0) for r in student_rows)
+            weekly_new = summary.get("weekly_new_solved") or sum((r.get("weekly_delta") or 0) for r in student_rows)
+            total_old = max(0, total_new - weekly_new)
+            growth_pct = summary.get("growth_pct") or (round((weekly_new / max(1, total_old)) * 100, 1) if total_old > 0 else 0.0)
+            improved_all = summary.get("improved_students") or sum(1 for r in student_rows if (r.get("weekly_delta") or 0) > 0)
+            dept_deltas = ", ".join(
+                f"{d.get('department')}: +{d.get('weekly_new', 0)}" for d in dept_rows
+            ) or "All active departments synced"
+            movers_all = _fmt_movers([r for r in student_rows if (r.get("weekly_delta") or 0) > 0], reverse=True, limit=5)
+
+            for leader in leaders:
+                try:
+                    l_name = leader.full_name or leader.username or "Admin"
+                    res_l = NotificationService.emit_event(
+                        event_type="FRIDAY_OLD_VS_NEW_SUMMARY",
+                        title=f"Friday Old vs New LeetCode Update (+{weekly_new}) — {contest_label}",
+                        body=(
+                            f"Dear {l_name},\n\n"
+                            f"Friday Institutional Old vs New Comparison ({w_old} -> {w_new}):\n"
+                            f"• Old Solved Total: {total_old} -> New Solved Total: {total_new}\n"
+                            f"• Net Weekly Growth: +{weekly_new} problems (+{growth_pct}%)\n"
+                            f"• Improved Students: {improved_all}/{len(student_rows)}\n"
+                            f"• Dept New Solves: {dept_deltas}\n\n"
+                            f"Top College Weekly Movers:\n{movers_all}\n\n"
+                            f"Tap to open full Friday Intelligence PDF & Excel report."
+                        ),
+                        priority="high",
+                        recipient_scope="USER",
+                        recipient_target=str(leader.email) if leader.email else f"STAFF_{leader.id}",
+                        route="/reports",
+                        event_id=f"friday_old_new_lead_{leader.id}_{period_id}",
+                    )
+                    if res_l.get("success") and not res_l.get("duplicate_prevented"):
+                        dispatched["leadership"] += 1
+                except Exception as err:
+                    logger.warning(f"[AUTO_NOTIF] Friday Old/New leadership note: {err}")
+
+        return dispatched
+
+    @staticmethod
     def check_and_emit_student_milestones(db: Session, student_id: int, old_solved: int, new_solved: int) -> List[Dict[str, Any]]:
         """
         Detects milestone transitions (e.g. crossing 50, 100, 200, 500) and emits deduplicated alerts.
@@ -764,21 +1147,23 @@ class AutomaticNotificationEngine:
 
         dept_name = student.department.name if student.department else (student.dept or "N/A")
 
-        assignments = db.query(FacultyStudentAssignment).filter_by(student_id=student_id).all()
+        assignments = db.query(FacultyStudentAssignment).filter(
+            FacultyStudentAssignment.student_id == student_id,
+            or_(FacultyStudentAssignment.is_active == True, FacultyStudentAssignment.is_active.is_(None)),
+        ).all()
         fac_targets = set()
         for a in assignments:
             if a.faculty_id:
-                u = db.query(User).filter_by(id=a.faculty_id).first()
-                if u and u.email:
-                    fac_targets.add(str(u.email))
-                else:
-                    fac_targets.add(f"STAFF_{a.faculty_id}")
+                u = db.query(User).filter_by(id=a.faculty_id, is_active=True).first()
+                if u:
+                    fac_targets.add(str(u.email) if u.email else f"STAFF_{u.id}")
 
-        staff_title = f"100 Solved in a Single Day: {student.name} ({student.reg_no})"
+        contest_day_tag = " (Sunday Contest Day)" if now_ist.weekday() == 6 else ""
+        staff_title = f"100+ Solved Same Day{contest_day_tag}: {student.name} ({student.reg_no})"
         staff_body = (
             f"Dear Sir/Ma'am,\n\n"
-            f"Your student / mentee {student.name} (Roll No: {student.reg_no}) has achieved a remarkable milestone "
-            f"of solving {solved_today} LeetCode problems on the same day today ({today_ist_str})!\n\n"
+            f"Student {student.name} (Roll No: {student.reg_no}, Dept: {dept_name}) achieved a remarkable milestone "
+            f"of solving {solved_today} LeetCode problems on the same day today ({today_ist_str}){contest_day_tag}!\n\n"
             f"Student Details:\n"
             f"• Student Name: {student.name}\n"
             f"• Roll Number: {student.reg_no}\n"
@@ -786,8 +1171,7 @@ class AutomaticNotificationEngine:
             f"• Problems Solved Today: {solved_today}\n"
             f"• Cumulative Total Solved: {current_total}\n"
             f"• Recorded At: {time_ist_str}\n\n"
-            f"This unique dedication demonstrates top problem-solving performance. "
-            f"Please appreciate and mentor them to maintain this exceptional momentum!"
+            f"This extraordinary dedication demonstrates top problem-solving consistency."
         )
 
         idempotency_key = f"single_day_surge_100_{student_id}_{today_date_key}"
@@ -807,15 +1191,17 @@ class AutomaticNotificationEngine:
             )
             results.append(res_fac)
 
-        # If student has no assigned mentor, notify their department HOD (never blast all college staff)
-        if not fac_targets and student.department_id:
+        # RBAC: Notify Department HOD strictly for their own department's student (even when mentor exists)
+        if student.department_id:
             dept_hods = db.query(User).filter(
                 User.is_active == True,
-                func.lower(User.role) == "hod",
+                or_(func.lower(User.role) == "hod", func.lower(User.role).like("%head of department%")),
                 User.department_id == student.department_id
             ).all()
             for h in dept_hods:
                 h_target = str(h.email) if h.email else f"STAFF_{h.id}"
+                if h_target in fac_targets:
+                    continue
                 res_hod = NotificationService.emit_event(
                     event_type="STUDENT_DAILY_SURGE_MILESTONE",
                     title=staff_title,
@@ -829,6 +1215,29 @@ class AutomaticNotificationEngine:
                     event_id=f"{idempotency_key}_hod_{h.id}"
                 )
                 results.append(res_hod)
+
+        # RBAC: Notify Admin & Principal (college-wide executive visibility)
+        leaders = db.query(User).filter(
+            User.is_active == True,
+            or_(func.lower(User.role) == "principal", func.lower(User.role).like("%admin%")),
+        ).all()
+        for ld in leaders:
+            l_target = str(ld.email) if ld.email else f"STAFF_{ld.id}"
+            if l_target in fac_targets:
+                continue
+            res_ld = NotificationService.emit_event(
+                event_type="STUDENT_DAILY_SURGE_MILESTONE",
+                title=staff_title,
+                body=staff_body,
+                priority="high",
+                recipient_scope="USER",
+                recipient_target=l_target,
+                entity_type="student",
+                entity_id=str(student_id),
+                route=f"/student/{student_id}",
+                event_id=f"{idempotency_key}_lead_{ld.id}"
+            )
+            results.append(res_ld)
 
         student_title = f"100 Problems Solved in One Day! Keep It Up, {student.name}!"
         student_body = (

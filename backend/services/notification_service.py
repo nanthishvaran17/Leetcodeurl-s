@@ -89,6 +89,8 @@ EVENT_CATEGORY_MAP = {
     "RANK_UPDATED": "contests", "ACHIEVEMENT_UNLOCKED": "contests",
     "STUDENT_MILESTONE": "contests", "SUNDAY_CONTEST_SUMMARY": "contests", "CONTEST_FINALIZED": "contests",
     "STUDENT_DAILY_SURGE_MILESTONE": "contests", "STUDENT_FETCH_SURGE_DELTA": "contests",
+    "STUDENT_GROWTH_ALERT": "contests", "STUDENT_INACTIVITY_REVIEW": "attendance",
+    "FRIDAY_OLD_VS_NEW_SUMMARY": "contests",
     "CONTEST_RESULTS_SYNCED": "contests", "SUNDAY_CONTEST_ATTENDANCE_REPORT": "attendance",
     "SUNDAY_CONTEST_FACULTY_SUMMARY": "attendance", "SUNDAY_CONTEST_HOD_SUMMARY": "attendance",
     "SUNDAY_CONTEST_PRINCIPAL_SUMMARY": "attendance", "SUNDAY_CONTEST_ADMIN_SUMMARY": "attendance",
@@ -124,6 +126,9 @@ EVENT_DESTINATION_MAP = {
     "SUNDAY_CONTEST_HOD_SUMMARY": {"route": "/department-dashboard", "priority": "high", "entity_type": "CONTEST"},
     "SUNDAY_CONTEST_PRINCIPAL_SUMMARY": {"route": "/dashboard", "priority": "high", "entity_type": "CONTEST"},
     "SUNDAY_CONTEST_ADMIN_SUMMARY": {"route": "/weekly-contest", "priority": "high", "entity_type": "CONTEST"},
+    "FRIDAY_OLD_VS_NEW_SUMMARY": {"route": "/reports", "priority": "high", "entity_type": "REPORT"},
+    "STUDENT_GROWTH_ALERT": {"route": "/students", "priority": "normal", "entity_type": "STUDENT"},
+    "STUDENT_INACTIVITY_REVIEW": {"route": "/faculty-actions", "priority": "high", "entity_type": "STUDENT"},
 }
 
 
