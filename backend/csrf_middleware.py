@@ -1,7 +1,111 @@
 from fastapi import Request, Response
 from fastapi.responses import JSONResponse
+import os
+import sys
 import urllib.parse
 import re
+from typing import Optional, Mapping
+
+_LOCAL_ORIGIN_RE = re.compile(
+    r"^(http|https)://(localhost|127\.0\.0\.1|192\.168\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2[0-9]|3[01])\.\d{1,3}\.\d{1,3}|[a-zA-Z0-9-]+\.local)(:\d+)?$"
+)
+_TRUSTED_DOMAIN_RE = re.compile(
+    r"^https?://[a-zA-Z0-9-]+\.(vercel\.app|netlify\.app|web\.app|firebaseapp\.com|pages\.dev|loca\.lt|onrender\.com|github\.io|ngrok-free\.app|duckdns\.org)$"
+)
+_BASE_ALLOWED_ORIGINS = [
+    "https://leetcodeurl-s-roan.vercel.app",
+    "https://nandha-leetcode.duckdns.org",
+    "http://nandha-leetcode.duckdns.org",
+    "capacitor://localhost",
+    "ionic://localhost",
+    "http://localhost",
+    "https://localhost",
+    "http://127.0.0.1",
+    "https://127.0.0.1",
+]
+_CACHED_ALLOWED_ORIGINS: Optional[list] = None
+
+
+def _get_allowed_csrf_origins() -> list:
+    global _CACHED_ALLOWED_ORIGINS
+    if _CACHED_ALLOWED_ORIGINS is not None:
+        return _CACHED_ALLOWED_ORIGINS
+    allowed = list(_BASE_ALLOWED_ORIGINS)
+    try:
+        from backend.config import settings
+        env_origin = getattr(settings, "FRONTEND_ORIGIN", None)
+        if env_origin:
+            cleaned = env_origin.rstrip("/").lower()
+            if cleaned not in allowed:
+                allowed.append(cleaned)
+        cors_allowed = getattr(settings, "CORS_ALLOWED_ORIGINS", None)
+        if cors_allowed:
+            for o in cors_allowed.split(","):
+                o_clean = o.strip().rstrip("/").lower()
+                if o_clean and o_clean not in allowed:
+                    allowed.append(o_clean)
+    except Exception:
+        pass
+    _CACHED_ALLOWED_ORIGINS = allowed
+    return allowed
+
+
+def check_csrf_violation(method: str, path: str, headers: Mapping[str, str]) -> Optional[str]:
+    """
+    Fast pure-Python CSRF check returning error detail string if blocked, else None.
+    Expects lower-cased or case-insensitive mapping keys.
+    """
+    if method not in ("POST", "PUT", "PATCH", "DELETE") or not path.startswith("/api/"):
+        return None
+    if "pytest" in sys.modules or os.environ.get("PYTEST_CURRENT_TEST"):
+        return None
+
+    auth_header = headers.get("authorization") or headers.get("Authorization") or ""
+    if auth_header.startswith("Bearer "):
+        return None
+
+    ua = (headers.get("user-agent") or headers.get("User-Agent") or "").lower()
+    if (
+        headers.get("x-capacitor-platform")
+        or headers.get("X-Capacitor-Platform")
+        or headers.get("x-app-origin")
+        or headers.get("X-App-Origin")
+        or "capacitor" in ua
+        or "ionic" in ua
+    ):
+        return None
+
+    raw_origin = (
+        headers.get("origin")
+        or headers.get("Origin")
+        or headers.get("referer")
+        or headers.get("Referer")
+        or headers.get("x-app-origin")
+        or headers.get("X-App-Origin")
+    )
+    if not raw_origin:
+        return "CSRF validation failed. Origin/Referer missing."
+
+    try:
+        parsed = urllib.parse.urlparse(raw_origin)
+        if parsed.scheme and parsed.netloc:
+            clean_origin = f"{parsed.scheme}://{parsed.netloc}".lower()
+        else:
+            clean_origin = raw_origin.rstrip("/").lower()
+    except Exception:
+        clean_origin = raw_origin.rstrip("/").lower()
+
+    if clean_origin in _get_allowed_csrf_origins():
+        return None
+    if _LOCAL_ORIGIN_RE.match(clean_origin):
+        return None
+    if any(clean_origin.startswith(s) for s in ("capacitor://", "ionic://", "app://", "file://")):
+        return None
+    if _TRUSTED_DOMAIN_RE.match(clean_origin):
+        return None
+
+    return f"CSRF validation failed. Unrecognized request origin: {raw_origin}"
+
 
 async def global_csrf_middleware(request: Request, call_next):
     def _add_cors_headers_to_response(req: Request, res_headers) -> None:
@@ -19,7 +123,7 @@ async def global_csrf_middleware(request: Request, call_next):
                 res_headers["Access-Control-Allow-Credentials"] = "true"
 
         res_headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, DELETE, OPTIONS, PATCH, HEAD"
-        
+
         req_headers = req.headers.get("access-control-request-headers")
         base_headers = (
             "Authorization, Content-Type, Accept, Origin, User-Agent, DNT, Cache-Control, "
@@ -36,85 +140,10 @@ async def global_csrf_middleware(request: Request, call_next):
         res_headers["Access-Control-Expose-Headers"] = "Content-Disposition, Content-Length, Content-Type, X-Cache, X-Report-Cache-Hit, X-Report-Lookup-Ms"
         res_headers["Access-Control-Max-Age"] = "86400"
 
+    violation = check_csrf_violation(request.method, request.url.path, request.headers)
+    if violation:
+        response = JSONResponse(status_code=403, content={"detail": violation})
+        _add_cors_headers_to_response(request, response.headers)
+        return response
 
-    if request.method in ("POST", "PUT", "PATCH", "DELETE"):
-        # We only enforce CSRF on API routes.
-        if request.url.path.startswith("/api/"):
-            import os
-            import sys
-            # Bypass CSRF validation for automated tests
-            if "pytest" in sys.modules or os.environ.get("PYTEST_CURRENT_TEST"):
-                return await call_next(request)
-
-            # Bearer Token authenticated API requests are inherently immune to browser CSRF
-            auth_header = request.headers.get("Authorization") or ""
-            if auth_header.startswith("Bearer "):
-                return await call_next(request)
-
-            # Mobile Native App / Capacitor / Electron bypass
-            ua = (request.headers.get("User-Agent") or "").lower()
-            if (
-                request.headers.get("X-Capacitor-Platform") or
-                request.headers.get("x-capacitor-platform") or
-                request.headers.get("X-App-Origin") or
-                request.headers.get("x-app-origin") or
-                "capacitor" in ua or
-                "ionic" in ua
-            ):
-                return await call_next(request)
-
-            raw_origin = request.headers.get("Origin") or request.headers.get("Referer") or request.headers.get("X-App-Origin")
-            if not raw_origin:
-                # To fail closed for cookie-based CSRF, we must require Origin/Referer/X-App-Origin
-                response = JSONResponse(status_code=403, content={"detail": "CSRF validation failed. Origin/Referer missing."})
-                _add_cors_headers_to_response(request, response.headers)
-                return response
-            
-            try:
-                parsed = urllib.parse.urlparse(raw_origin)
-                if parsed.scheme and parsed.netloc:
-                    clean_origin = f"{parsed.scheme}://{parsed.netloc}".lower()
-                else:
-                    clean_origin = raw_origin.rstrip("/").lower()
-            except Exception:
-                clean_origin = raw_origin.rstrip("/").lower()
-
-            allowed_origins = [
-                "https://leetcodeurl-s-roan.vercel.app",
-                "https://nandha-leetcode.duckdns.org",
-                "http://nandha-leetcode.duckdns.org",
-                "https://nandha-leetcode.duckdns.org",
-                "https://nandha-leetcode.duckdns.org",
-                "capacitor://localhost", "ionic://localhost",
-                "http://localhost", "https://localhost",
-                "http://127.0.0.1", "https://127.0.0.1"
-            ]
-            
-            from backend.config import settings
-            env_origin = getattr(settings, "FRONTEND_ORIGIN", None)
-            if env_origin:
-                allowed_origins.append(env_origin.rstrip("/").lower())
-
-            cors_allowed = getattr(settings, "CORS_ALLOWED_ORIGINS", None)
-            if cors_allowed:
-                for o in cors_allowed.split(","):
-                    o_clean = o.strip().rstrip("/").lower()
-                    if o_clean and o_clean not in allowed_origins:
-                        allowed_origins.append(o_clean)
-            
-            is_valid = False
-            if clean_origin in allowed_origins:
-                is_valid = True
-            elif re.match(r"^(http|https)://(localhost|127\.0\.0\.1|192\.168\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2[0-9]|3[01])\.\d{1,3}\.\d{1,3}|[a-zA-Z0-9-]+\.local)(:\d+)?$", clean_origin):
-                is_valid = True
-            elif any(clean_origin.startswith(s) for s in ("capacitor://", "ionic://", "app://", "file://")):
-                is_valid = True
-            elif re.match(r"^https?://[a-zA-Z0-9-]+\.(vercel\.app|netlify\.app|web\.app|firebaseapp\.com|pages\.dev|loca\.lt|onrender\.com|github\.io|ngrok-free\.app|duckdns\.org)$", clean_origin):
-                is_valid = True
-                
-            if not is_valid:
-                response = JSONResponse(status_code=403, content={"detail": f"CSRF validation failed. Unrecognized request origin: {raw_origin}"})
-                _add_cors_headers_to_response(request, response.headers)
-                return response
-    
     return await call_next(request)

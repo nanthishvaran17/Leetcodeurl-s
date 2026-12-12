@@ -498,6 +498,22 @@ class NotificationService:
             logger.info(f"[NOTIFICATION] persisted notification_id={eff_event_id}")
             logger.info(f"[NOTIF-DEBUG] DB_SAVED created_count={len(notif_records)} event_id={eff_event_id}")
 
+            # Immediately invalidate notification unread-count & list caches so new alerts appear in <1ms
+            try:
+                from backend.cache import cache as _app_cache
+                _app_cache.invalidate_tag("notif_unread")
+            except Exception:
+                pass
+            try:
+                import sys as _sys
+                _main_mod = _sys.modules.get("backend.main")
+                if _main_mod and hasattr(_main_mod, "_API_MEMORY_CACHE"):
+                    _mem = _main_mod._API_MEMORY_CACHE
+                    for _k in [k for k in list(_mem.keys()) if k.startswith("/api/notifications")]:
+                        _mem.pop(_k, None)
+            except Exception:
+                pass
+
             # 1.5 Real-Time WebSocket Delivery
             try:
                 from backend.websocket_manager import manager

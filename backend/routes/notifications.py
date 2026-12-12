@@ -323,23 +323,31 @@ def get_user_notifications_endpoint(
             "expiresAt": r.expires_at.isoformat() if r.expires_at else None
         })
 
-    # Calculate exact unread count across unique notification events for this user
-    all_user_records = db.query(NotificationRecord).filter(
-        NotificationRecord.recipient_user_id.in_(list(user_id_variants))
-    ).all()
-    
-    unread_event_groups = set()
-    for rec in all_user_records:
-        g_key = rec.event_id if rec.event_id else f"{rec.title}_{rec.body}"
-        if not rec.is_read:
-            # Check if any record in this group was read
-            unread_event_groups.add(g_key)
+    # Calculate exact unread count across unique notification events for this user (reuse loaded records when unfiltered)
+    has_category_filter = bool(category and isinstance(category, str) and category.lower() != "all")
+    if has_category_filter:
+        all_user_rows = (
+            db.query(
+                NotificationRecord.event_id,
+                NotificationRecord.title,
+                NotificationRecord.body,
+                NotificationRecord.is_read,
+            )
+            .filter(NotificationRecord.recipient_user_id.in_(list(user_id_variants)))
+            .all()
+        )
+    else:
+        all_user_rows = [(r.event_id, r.title, r.body, r.is_read) for r in records]
 
-    # Remove groups where at least one record is marked read
-    for rec in all_user_records:
-        g_key = rec.event_id if rec.event_id else f"{rec.title}_{rec.body}"
-        if rec.is_read and g_key in unread_event_groups:
-            unread_event_groups.remove(g_key)
+    unread_event_groups = set()
+    read_event_groups = set()
+    for ev_id, r_title, r_body, r_is_read in all_user_rows:
+        g_key = ev_id if ev_id else f"{r_title}_{r_body}"
+        if r_is_read:
+            read_event_groups.add(g_key)
+        else:
+            unread_event_groups.add(g_key)
+    unread_event_groups -= read_event_groups
 
     total_count = len(items)
     paginated_items = items[(page - 1) * limit : page * limit]
@@ -353,30 +361,52 @@ def get_user_notifications_endpoint(
     }
 
 
+def _invalidate_notif_unread_cache():
+    try:
+        from backend.cache import cache
+        cache.invalidate_tag("notif_unread")
+    except Exception:
+        pass
+
+
 @router.get("/unread-count")
 def get_unread_notification_count_endpoint(
     db: Session = Depends(get_db),
     current_user: Any = Depends(get_current_active_user)
 ):
-    """Returns exact unread notification count across unique notification events."""
+    """Returns exact unread notification count across unique notification events (projection + 10s cache)."""
+    from backend.cache import cache
     user_id_variants = get_user_id_variants(current_user)
+    db_id = id(db.get_bind()) if db is not None else 0
+    cache_key = f"notif_unread_v1:{db_id}:{'|'.join(sorted(user_id_variants))}"
+    cached = cache.get(cache_key)
+    if cached is not None:
+        return {"unreadCount": cached}
 
-    all_user_records = db.query(NotificationRecord).filter(
-        NotificationRecord.recipient_user_id.in_(list(user_id_variants))
-    ).all()
+    rows = (
+        db.query(
+            NotificationRecord.event_id,
+            NotificationRecord.title,
+            NotificationRecord.body,
+            NotificationRecord.is_read,
+        )
+        .filter(NotificationRecord.recipient_user_id.in_(list(user_id_variants)))
+        .all()
+    )
 
     unread_groups = set()
-    for rec in all_user_records:
-        g_key = rec.event_id if rec.event_id else f"{rec.title}_{rec.body}"
-        if not rec.is_read:
+    read_groups = set()
+    for ev_id, r_title, r_body, r_is_read in rows:
+        g_key = ev_id if ev_id else f"{r_title}_{r_body}"
+        if r_is_read:
+            read_groups.add(g_key)
+        else:
             unread_groups.add(g_key)
+    unread_groups -= read_groups
 
-    for rec in all_user_records:
-        g_key = rec.event_id if rec.event_id else f"{rec.title}_{rec.body}"
-        if rec.is_read and g_key in unread_groups:
-            unread_groups.remove(g_key)
-
-    return {"unreadCount": len(unread_groups)}
+    cnt = len(unread_groups)
+    cache.set(cache_key, cnt, ttl_seconds=10, tags=["notif_unread"])
+    return {"unreadCount": cnt}
 
 
 @router.put("/{notification_id}/read")
@@ -408,6 +438,7 @@ def mark_notification_read_endpoint(
             cast(Any, r).read_at = now_utc
             updated_count += 1
         db.commit()
+        _invalidate_notif_unread_cache()
         return {"success": True, "marked_count": updated_count}
 
     # Locate target record strictly owned by current user
@@ -444,6 +475,7 @@ def mark_notification_read_endpoint(
             updated_count += 1
 
         db.commit()
+        _invalidate_notif_unread_cache()
 
     return {"success": True, "notification_id": notification_id, "is_read": True, "marked_count": updated_count}
 
@@ -493,6 +525,7 @@ def mark_notification_unread_endpoint(
             updated_count += 1
 
         db.commit()
+        _invalidate_notif_unread_cache()
 
     return {"success": True, "notification_id": notification_id, "is_read": False, "marked_count": updated_count}
 
@@ -527,6 +560,7 @@ def mark_all_notifications_read_endpoint(
         cast(Any, r).read_at = now_utc
 
     db.commit()
+    _invalidate_notif_unread_cache()
     return {"success": True, "marked_count": len(records)}
 
 
@@ -554,6 +588,7 @@ def clear_all_notifications_endpoint(
         deleted_count += 1
 
     db.commit()
+    _invalidate_notif_unread_cache()
     return {"success": True, "deleted_count": deleted_count}
 
 
@@ -606,6 +641,7 @@ def delete_notification_endpoint(
             deleted_count += 1
 
         db.commit()
+        _invalidate_notif_unread_cache()
 
     return {"success": True, "notification_id": notification_id, "deleted_count": deleted_count}
 

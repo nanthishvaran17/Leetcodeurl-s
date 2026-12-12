@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import Session, joinedload, selectinload
 from typing import List, Optional, Union, Literal
 from sqlalchemy import func, desc, nullslast
 
@@ -41,7 +41,8 @@ async def get_leaderboard(
                 joinedload(Student.lc_profile),
                 joinedload(Student.lc_problem_stats),
                 joinedload(Student.lc_contest_standing),
-                joinedload(Student.lc_activity)
+                joinedload(Student.lc_activity),
+                selectinload(Student.leetcode_accounts)
             ).filter(
                 (Student.is_active == True) | (Student.is_active.is_(None)),
                 LeetCodeProfileStats.sync_status.in_(["success", "OK", "verified"]),
@@ -200,7 +201,8 @@ def get_top_performers(
     query = db.query(Student).options(
         joinedload(Student.department),
         joinedload(Student.section),
-        joinedload(Student.stats)
+        joinedload(Student.stats),
+        selectinload(Student.leetcode_accounts)
     ).filter(
         (Student.is_active == True) | (Student.is_active.is_(None))
     )

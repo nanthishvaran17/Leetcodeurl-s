@@ -86,9 +86,21 @@ def get_data_health_check(
     GET /api/admin/data-health
     Dynamic, authoritative database health and synchronization integrity verification.
     """
-    from backend.models import Student
-    students = db.query(Student).filter((Student.is_active == True) | (Student.is_active.is_(None))).all()
-    total_students = len(students)
+    from backend.models import Student, LeetCodeProfileStats
+    rows = (
+        db.query(
+            Student.username,
+            LeetCodeProfileStats.id.label("stats_id"),
+            LeetCodeProfileStats.sync_status,
+            LeetCodeProfileStats.validation_status,
+            LeetCodeProfileStats.status,
+            LeetCodeProfileStats.total_solved,
+        )
+        .outerjoin(LeetCodeProfileStats, Student.id == LeetCodeProfileStats.student_id)
+        .filter((Student.is_active == True) | (Student.is_active.is_(None)))
+        .all()
+    )
+    total_students = len(rows)
 
     verified = 0
     pending = 0
@@ -99,27 +111,25 @@ def get_data_health_check(
     active_solvers = 0
     verified_problems_solved = 0
 
-    for s in students:
-        has_uname = bool(s.username and str(s.username).strip())
-        st = s.stats
-        
+    for uname, stats_id, sync_status, validation_status, status_val, total_solved_val in rows:
+        has_uname = bool(uname and str(uname).strip())
         if not has_uname:
             pending += 1
-        elif not st:
+        elif stats_id is None:
             failed += 1
-        elif st.sync_status == "mismatch" or st.validation_status == "identity_mismatch":
+        elif sync_status == "mismatch" or validation_status == "identity_mismatch":
             conflicts += 1
-        elif st.sync_status in ("success", "verified") and st.status in ("OK", "verified"):
+        elif sync_status in ("success", "verified") and status_val in ("OK", "verified"):
             verified += 1
-            solved = st.total_solved or 0
+            solved = total_solved_val or 0
             verified_problems_solved += solved
             if solved > 0:
                 active_solvers += 1
             else:
                 zero_solved_verified += 1
-        elif st.sync_status == "stale" or st.status == "STALE":
+        elif sync_status == "stale" or status_val == "STALE":
             stale += 1
-            solved = st.total_solved or 0
+            solved = total_solved_val or 0
             if solved > 0:
                 active_solvers += 1
         else:
@@ -1877,12 +1887,25 @@ def get_all_staff_users(
     if staff_ids:
         try:
             from backend.models import AdminAuditLog
-            recent_logs = db.query(AdminAuditLog.admin_user_id, AdminAuditLog.client_ip, AdminAuditLog.ip_address).filter(
-                AdminAuditLog.admin_user_id.in_(staff_ids),
-                (AdminAuditLog.client_ip.isnot(None)) | (AdminAuditLog.ip_address.isnot(None))
-            ).order_by(AdminAuditLog.event_timestamp.desc()).all()
+            latest_ip_subq = (
+                db.query(
+                    AdminAuditLog.admin_user_id.label("uid"),
+                    func.max(AdminAuditLog.id).label("max_id"),
+                )
+                .filter(
+                    AdminAuditLog.admin_user_id.in_(staff_ids),
+                    or_(AdminAuditLog.client_ip.isnot(None), AdminAuditLog.ip_address.isnot(None)),
+                )
+                .group_by(AdminAuditLog.admin_user_id)
+                .subquery()
+            )
+            recent_logs = (
+                db.query(AdminAuditLog.admin_user_id, AdminAuditLog.client_ip, AdminAuditLog.ip_address)
+                .join(latest_ip_subq, AdminAuditLog.id == latest_ip_subq.c.max_id)
+                .all()
+            )
             for r in recent_logs:
-                if r[0] not in ip_map and (r[1] or r[2]):
+                if r[1] or r[2]:
                     ip_map[r[0]] = r[1] or r[2]
         except Exception:
             pass

@@ -242,11 +242,13 @@ def get_command_center_summary(
             db, current_user, dept_id=dept_id, year_level=year_level
         )
 
+        all_depts = db.query(Department).all()
+        dept_by_id = {d.id: d for d in all_depts}
         auth_depts = get_hod_authorized_department_ids(db, current_user) if (is_hod and not is_global_admin) else None
-        prod_dept_ids = auth_depts if auth_depts else [d.id for d in db.query(Department).all() if _is_real_dept(str(d.code))]
+        prod_dept_ids = auth_depts if auth_depts else [d.id for d in all_depts if _is_real_dept(str(d.code))]
 
         # Department metadata
-        dept_obj = db.query(Department).filter(Department.id == dept_id).first() if dept_id else (
+        dept_obj = dept_by_id.get(dept_id) if dept_id else (
             current_user.department if current_user and current_user.department else None
         )
         if not dept_id and auth_depts and len(auth_depts) > 1:
@@ -373,6 +375,23 @@ def get_command_center_summary(
             for fid, cnt in staff_sunday_q.group_by(FacultyStudentAssignment.faculty_id).all():
                 staff_sunday_stats_map[fid] = int(cnt or 0)
 
+        missing_dept_staff_ids = [u.id for u in staff_users if not u.department]
+        fallback_dept_map: dict = {}
+        if missing_dept_staff_ids:
+            fb_rows = (
+                db.query(FacultyStudentAssignment.faculty_id, Department.code)
+                .join(Student, FacultyStudentAssignment.student_id == Student.id)
+                .join(Department, Student.department_id == Department.id)
+                .filter(
+                    FacultyStudentAssignment.faculty_id.in_(missing_dept_staff_ids),
+                    FacultyStudentAssignment.is_active == True,
+                )
+                .all()
+            )
+            for fid, dc in fb_rows:
+                if fid not in fallback_dept_map and dc:
+                    fallback_dept_map[fid] = dc
+
         staff_list = []
         for u in staff_users:
             s_stat = staff_stats_map.get(u.id, {"assigned_cnt": 0, "active_cnt": 0, "completed_cnt": 0, "coding_activity": 0})
@@ -388,11 +407,7 @@ def get_command_center_summary(
             if dept_obj and is_hod_only_role(u.role) and u.department_id != dept_id:
                 d_code = dept_obj.code
             else:
-                d_code = u.department.code if u.department else (
-                    db.query(Department.code).join(Student, Student.department_id == Department.id).join(
-                        FacultyStudentAssignment, FacultyStudentAssignment.student_id == Student.id
-                    ).filter(FacultyStudentAssignment.faculty_id == u.id, FacultyStudentAssignment.is_active == True).limit(1).scalar() or dept_code
-                )
+                d_code = u.department.code if u.department else fallback_dept_map.get(u.id, dept_code)
 
             sunday_att_cnt = staff_sunday_stats_map.get(u.id, 0)
             sunday_turnout = round((sunday_att_cnt / float(assigned_cnt)) * 100.0) if assigned_cnt > 0 else 0

@@ -99,6 +99,13 @@ class MessagingService:
             return set()
 
         target_clean = str(user_id_str).strip()
+        from backend.cache import cache
+        db_id = id(db.get_bind()) if db is not None else 0
+        c_key = f"msg_ident_v1:{db_id}:{target_clean.lower()}"
+        cached = cache.get(c_key)
+        if cached is not None:
+            return set(cached)
+
         targets = {target_clean, target_clean.lower(), target_clean.upper()}
 
         if target_clean.lower().startswith("staff_"):
@@ -132,7 +139,9 @@ class MessagingService:
             if s.id:
                 targets.add(str(s.id).strip().lower())
 
-        return targets
+        frozen = frozenset(targets)
+        cache.set(c_key, frozen, ttl_seconds=30, tags=["msg_identity"])
+        return set(frozen)
 
     @staticmethod
     def _is_user_online(db: Session, user_id_str: str) -> bool:
@@ -157,12 +166,19 @@ class MessagingService:
 
     @staticmethod
     def _get_user_display(db: Session, user_id: str) -> dict:
-        """Returns minimal display info for a user ID."""
+        """Returns minimal display info for a user ID with short TTL caching."""
         if not user_id:
             return {"id": "", "name": "Unknown User", "role": "Unknown", "department": "", "type": "UNKNOWN"}
 
         target_clean = user_id.strip()
+        from backend.cache import cache
+        db_id = id(db.get_bind()) if db is not None else 0
+        c_key = f"msg_disp_v1:{db_id}:{target_clean.lower()}"
+        cached = cache.get(c_key)
+        if cached is not None:
+            return dict(cached)
 
+        res = None
         # 1. First, check Student directly (by reg_no, email, or username)
         s = db.query(Student).filter(
             or_(
@@ -174,7 +190,7 @@ class MessagingService:
         if s:
             dept = s.department.code if s.department else ""
             year_info = f" • {s.year_level} Year" if s.year_level else ""
-            return {
+            res = {
                 "id": MessagingService._get_user_id(s),
                 "name": s.name,
                 "role": "Student",
@@ -185,50 +201,56 @@ class MessagingService:
                 "username": s.username
             }
 
-        # 2. Check Staff / User table
-        uid_num = int(target_clean.replace("STAFF_", "")) if (target_clean.isdigit() or ("STAFF_" in target_clean and target_clean.replace("STAFF_", "").isdigit())) else -1
-        u = db.query(User).filter(
-            or_(
-                func.lower(User.email) == target_clean.lower(),
-                func.lower(User.username) == target_clean.lower(),
-                User.id == uid_num
-            )
-        ).first()
-        if u:
-            # Check if this user account is a student login
-            if (u.role and "student" in u.role.lower()) or not u.full_name:
-                s_linked = db.query(Student).filter(
-                    or_(
-                        func.lower(Student.reg_no) == func.lower(u.username or ""),
-                        func.lower(Student.email) == func.lower(u.email or "")
-                    )
-                ).first()
-                if s_linked:
-                    dept = s_linked.department.code if s_linked.department else ""
-                    year_info = f" • {s_linked.year_level} Year" if s_linked.year_level else ""
-                    return {
-                        "id": MessagingService._get_user_id(s_linked),
-                        "name": s_linked.name,
-                        "role": "Student",
-                        "department": f"{dept}{year_info}".strip(),
-                        "type": "STUDENT",
-                        "regNo": s_linked.reg_no,
-                        "email": s_linked.email,
-                        "username": s_linked.username
+        if res is None:
+            # 2. Check Staff / User table
+            uid_num = int(target_clean.replace("STAFF_", "")) if (target_clean.isdigit() or ("STAFF_" in target_clean and target_clean.replace("STAFF_", "").isdigit())) else -1
+            u = db.query(User).filter(
+                or_(
+                    func.lower(User.email) == target_clean.lower(),
+                    func.lower(User.username) == target_clean.lower(),
+                    User.id == uid_num
+                )
+            ).first()
+            if u:
+                # Check if this user account is a student login
+                if (u.role and "student" in u.role.lower()) or not u.full_name:
+                    s_linked = db.query(Student).filter(
+                        or_(
+                            func.lower(Student.reg_no) == func.lower(u.username or ""),
+                            func.lower(Student.email) == func.lower(u.email or "")
+                        )
+                    ).first()
+                    if s_linked:
+                        dept = s_linked.department.code if s_linked.department else ""
+                        year_info = f" • {s_linked.year_level} Year" if s_linked.year_level else ""
+                        res = {
+                            "id": MessagingService._get_user_id(s_linked),
+                            "name": s_linked.name,
+                            "role": "Student",
+                            "department": f"{dept}{year_info}".strip(),
+                            "type": "STUDENT",
+                            "regNo": s_linked.reg_no,
+                            "email": s_linked.email,
+                            "username": s_linked.username
+                        }
+
+                if res is None:
+                    dept = u.department.name if u.department else "Administration"
+                    res = {
+                        "id": MessagingService._get_user_id(u),
+                        "name": u.full_name or u.username,
+                        "role": u.role or "Staff",
+                        "department": dept,
+                        "type": "STAFF",
+                        "email": u.email,
+                        "username": u.username
                     }
 
-            dept = u.department.name if u.department else "Administration"
-            return {
-                "id": MessagingService._get_user_id(u),
-                "name": u.full_name or u.username,
-                "role": u.role or "Staff",
-                "department": dept,
-                "type": "STAFF",
-                "email": u.email,
-                "username": u.username
-            }
-        
-        return {"id": user_id, "name": "Unknown User", "role": "Unknown", "department": "", "type": "UNKNOWN"}
+        if res is None:
+            res = {"id": user_id, "name": "Unknown User", "role": "Unknown", "department": "", "type": "UNKNOWN"}
+
+        cache.set(c_key, dict(res), ttl_seconds=30, tags=["msg_identity"])
+        return res
 
     @staticmethod
     def _format_message_dict(

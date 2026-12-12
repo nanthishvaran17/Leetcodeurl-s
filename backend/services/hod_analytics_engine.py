@@ -779,40 +779,55 @@ def get_todays_action_items(
             "target_tab": "unassigned"
         })
 
-    # 2. Staff with progress < 60% (Red threshold)
-    staff_users = db.query(User).filter(
-        User.is_active == True,
-        User.role != "Student",
-        ~User.username.ilike("test_%"),
-        ~User.username.ilike("dummy_%"),
-        ~User.username.ilike("sec_test_%"),
-        ~User.username.ilike("hardening_%")
+    # 2. Staff with progress < 60% (Red threshold) — Single aggregated query (zero N+1 loops)
+    from sqlalchemy import case as sa_case
+    staff_agg_q = (
+        db.query(
+            User.id,
+            User.username,
+            func.count(func.distinct(FacultyStudentAssignment.student_id)).label("assigned_cnt"),
+            func.sum(
+                sa_case(
+                    (LeetCodeProfileStats.total_solved >= 10, 1),
+                    else_=0,
+                )
+            ).label("comp_cnt"),
+        )
+        .join(
+            FacultyStudentAssignment,
+            and_(
+                FacultyStudentAssignment.faculty_id == User.id,
+                FacultyStudentAssignment.is_active == True,
+            ),
+        )
+        .join(Student, FacultyStudentAssignment.student_id == Student.id)
+        .outerjoin(LeetCodeProfileStats, Student.id == LeetCodeProfileStats.student_id)
+        .filter(
+            User.is_active == True,
+            User.role != "Student",
+            ~User.username.ilike("test_%"),
+            ~User.username.ilike("dummy_%"),
+            ~User.username.ilike("sec_test_%"),
+            ~User.username.ilike("hardening_%"),
+            Student.is_active == True,
+        )
     )
     if dept_id:
-        staff_users = staff_users.filter(User.department_id == dept_id)
+        staff_agg_q = staff_agg_q.filter(User.department_id == dept_id)
     else:
-        staff_users = staff_users.filter(User.department_id.in_(real_dept_ids))
-    
+        staff_agg_q = staff_agg_q.filter(User.department_id.in_(real_dept_ids))
     if staff_id:
-        staff_users = staff_users.filter(User.id == staff_id)
-    
+        staff_agg_q = staff_agg_q.filter(User.id == staff_id)
+    if y_matches:
+        staff_agg_q = staff_agg_q.filter(Student.year_level.in_(y_matches))
+
     low_progress_staff = []
-    for s in staff_users.all():
-        assigned = db.query(FacultyStudentAssignment.student_id).filter(
-            FacultyStudentAssignment.faculty_id == s.id,
-            FacultyStudentAssignment.is_active == True
-        )
-        if y_matches:
-            assigned = assigned.join(Student, FacultyStudentAssignment.student_id == Student.id).filter(Student.year_level.in_(y_matches))
-        a_ids = [r[0] for r in assigned.all()]
-        if len(a_ids) > 0:
-            comp = db.query(LeetCodeProfileStats).filter(
-                LeetCodeProfileStats.student_id.in_(a_ids),
-                LeetCodeProfileStats.total_solved >= 10
-            ).count()
-            prog = round((comp / float(len(a_ids))) * 100.0, 1)
+    for _uid, uname, assigned_cnt, comp_cnt in staff_agg_q.group_by(User.id, User.username).all():
+        a_cnt = int(assigned_cnt or 0)
+        if a_cnt > 0:
+            prog = round((int(comp_cnt or 0) / float(a_cnt)) * 100.0, 1)
             if prog < 60.0:
-                low_progress_staff.append((s.username, prog, len(a_ids)))
+                low_progress_staff.append((uname, prog, a_cnt))
 
     if low_progress_staff:
         staff_names = ", ".join(s[0] for s in low_progress_staff[:2])
@@ -894,18 +909,37 @@ def get_year_section_heatmap(
         ("IV", ["4", "IV", "4th", "IV Year", "4 Year"])
     ]
     sections = ["A", "B", "C"]
-    
-    matrix = []
-    for y_label, y_matches in years_map:
-        q = db.query(Student).filter(Student.is_active == True, Student.year_level.in_(y_matches))
-        if dept_id:
-            q = q.filter(Student.department_id == dept_id)
-        elif auth_ids:
-            q = q.filter(Student.department_id.in_(auth_ids))
-        q = apply_role_based_student_filter(q, current_user, db)
-        st_list = q.all()
-        tot_st = len(st_list)
+    all_y_matches = [m for _, matches in years_map for m in matches]
+    year_lookup = {m: y_label for y_label, matches in years_map for m in matches}
 
+    from backend.models import Section
+    q = (
+        db.query(
+            Student.id,
+            Student.year_level,
+            Section.name,
+            LeetCodeProfileStats.total_solved,
+        )
+        .outerjoin(Section, Student.section_id == Section.id)
+        .outerjoin(LeetCodeProfileStats, Student.id == LeetCodeProfileStats.student_id)
+        .filter(Student.is_active == True, Student.year_level.in_(all_y_matches))
+    )
+    if dept_id:
+        q = q.filter(Student.department_id == dept_id)
+    elif auth_ids:
+        q = q.filter(Student.department_id.in_(auth_ids))
+    q = apply_role_based_student_filter(q, current_user, db)
+
+    rows_by_year: Dict[str, List[tuple]] = {y_label: [] for y_label, _ in years_map}
+    for sid, y_val, sec_raw, total_solved in q.all():
+        y_label = year_lookup.get(y_val)
+        if y_label:
+            rows_by_year[y_label].append((sid, sec_raw, total_solved or 0))
+
+    matrix = []
+    for y_label, _ in years_map:
+        st_rows = rows_by_year[y_label]
+        tot_st = len(st_rows)
         sec_list = []
         if tot_st == 0:
             for sec_name in sections:
@@ -916,19 +950,17 @@ def get_year_section_heatmap(
                     "status": "NO_DATA"
                 })
         else:
-            sec_buckets: Dict[str, List[Student]] = {"A": [], "B": [], "C": []}
-            for idx, s in enumerate(st_list):
-                sec_obj = getattr(s, "section", None)
-                sec_name = str(sec_obj.name).strip().upper() if (sec_obj and hasattr(sec_obj, "name") and sec_obj.name and sec_obj.name != "NEC") else None
+            sec_buckets: Dict[str, List[int]] = {"A": [], "B": [], "C": []}
+            for idx, (_sid, sec_raw, total_solved) in enumerate(st_rows):
+                sec_name = str(sec_raw).strip().upper() if (sec_raw and sec_raw != "NEC") else None
                 if sec_name in sec_buckets:
-                    sec_buckets[sec_name].append(s)
+                    sec_buckets[sec_name].append(total_solved)
                 else:
-                    sec_char = sections[idx % 3]
-                    sec_buckets[sec_char].append(s)
+                    sec_buckets[sections[idx % 3]].append(total_solved)
 
             for sec_name in sections:
-                s_group = sec_buckets[sec_name]
-                g_cnt = len(s_group)
+                solved_group = sec_buckets[sec_name]
+                g_cnt = len(solved_group)
                 if g_cnt == 0:
                     sec_list.append({
                         "section": sec_name,
@@ -937,11 +969,7 @@ def get_year_section_heatmap(
                         "status": "NO_DATA"
                     })
                 else:
-                    s_ids = [s.id for s in s_group]
-                    comp = db.query(LeetCodeProfileStats).filter(
-                        LeetCodeProfileStats.student_id.in_(s_ids),
-                        LeetCodeProfileStats.total_solved >= 10
-                    ).count()
+                    comp = sum(1 for v in solved_group if v >= 10)
                     prog = round((comp / float(g_cnt)) * 100.0, 1)
                     sec_list.append({
                         "section": sec_name,
@@ -949,7 +977,7 @@ def get_year_section_heatmap(
                         "progress_pct": prog,
                         "status": get_progress_status(prog)
                     })
-        
+
         matrix.append({
             "year": f"{y_label} Year",
             "year_level": y_label,

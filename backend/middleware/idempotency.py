@@ -1,18 +1,17 @@
 import time
 import asyncio
-from typing import Dict, Any, Optional
-from fastapi import Request, Response
-from starlette.middleware.base import BaseHTTPMiddleware
-from starlette.responses import Response as StarletteResponse
+from typing import Dict, Any, List, Tuple
 from backend.logger import logger
 
-# Store completed idempotent responses: key -> {"status_code": int, "body": bytes, "headers": dict, "timestamp": float}
+# Store completed idempotent responses: key -> {"status_code": int, "body": bytes, "raw_headers": list[tuple[bytes, bytes]], "timestamp": float}
 _IDEMPOTENCY_STORE: Dict[str, Dict[str, Any]] = {}
 # Store in-flight requests: key -> asyncio.Event
 _IDEMPOTENCY_IN_FLIGHT: Dict[str, asyncio.Event] = {}
 _IDEMPOTENCY_LOCK = asyncio.Lock()
 
 TTL_SECONDS = 300  # 5 minutes cache lifetime
+_MUTATING_METHODS = ("POST", "PUT", "DELETE", "PATCH")
+
 
 async def cleanup_expired_keys():
     """Periodically prunes expired idempotency keys."""
@@ -22,86 +21,127 @@ async def cleanup_expired_keys():
         for k in expired:
             _IDEMPOTENCY_STORE.pop(k, None)
 
-class IdempotencyMiddleware(BaseHTTPMiddleware):
-    async def dispatch(self, request: Request, call_next):
-        # Only handle mutating HTTP methods (POST, PUT, DELETE, PATCH)
-        if request.method not in ("POST", "PUT", "DELETE", "PATCH"):
-            return await call_next(request)
 
-        idempotency_key = request.headers.get("X-Idempotency-Key") or request.headers.get("Idempotency-Key")
-        if not idempotency_key or not idempotency_key.strip():
-            return await call_next(request)
+class IdempotencyMiddleware:
+    """Pure ASGI idempotency middleware (zero BaseHTTPMiddleware task-group overhead)."""
 
-        key = f"{request.method}:{request.url.path}:{idempotency_key.strip()}"
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        method = scope.get("method", "GET")
+        if method not in _MUTATING_METHODS:
+            await self.app(scope, receive, send)
+            return
+
+        idempotency_key = None
+        for k, v in scope.get("headers", ()):
+            kl = k.lower()
+            if kl == b"x-idempotency-key" or kl == b"idempotency-key":
+                idempotency_key = v.decode("latin1").strip()
+                if idempotency_key:
+                    break
+
+        if not idempotency_key:
+            await self.app(scope, receive, send)
+            return
+
+        path = scope.get("path", "")
+        key = f"{method}:{path}:{idempotency_key}"
         now = time.time()
 
-        # Check if response already cached
         async with _IDEMPOTENCY_LOCK:
             cached = _IDEMPOTENCY_STORE.get(key)
             if cached and (now - cached["timestamp"] < TTL_SECONDS):
                 logger.info(f"[IDEMPOTENCY] Replaying cached response for key: {idempotency_key}")
-                response_headers = dict(cached["headers"])
-                response_headers["X-Cache-Lookup"] = "HIT-IDEMPOTENT"
-                return StarletteResponse(
-                    content=cached["body"],
-                    status_code=cached["status_code"],
-                    headers=response_headers,
-                    media_type=cached.get("media_type")
-                )
+                await self._send_cached(send, cached, b"HIT-IDEMPOTENT")
+                return
 
-            # Check if request is currently in-flight
             if key in _IDEMPOTENCY_IN_FLIGHT:
                 event = _IDEMPOTENCY_IN_FLIGHT[key]
-                # Wait for in-flight request to finish (up to 30s timeout)
                 try:
                     await asyncio.wait_for(event.wait(), timeout=30.0)
                     cached = _IDEMPOTENCY_STORE.get(key)
                     if cached:
-                        response_headers = dict(cached["headers"])
-                        response_headers["X-Cache-Lookup"] = "HIT-IDEMPOTENT-WAIT"
-                        return StarletteResponse(
-                            content=cached["body"],
-                            status_code=cached["status_code"],
-                            headers=response_headers,
-                            media_type=cached.get("media_type")
-                        )
+                        await self._send_cached(send, cached, b"HIT-IDEMPOTENT-WAIT")
+                        return
                 except asyncio.TimeoutError:
                     pass
 
-            # Mark key as in-flight
             event = asyncio.Event()
             _IDEMPOTENCY_IN_FLIGHT[key] = event
 
-        try:
-            response = await call_next(request)
+        status_code = 500
+        captured_headers: List[Tuple[bytes, bytes]] = []
+        body_chunks: List[bytes] = []
 
-            # Read response body stream so it can be cached and replayed
-            response_body = [chunk async for chunk in response.body_iterator]
-            body_bytes = b"".join(response_body)
-
-            # Filter headers to remove content-length so Starlette recalculates correctly
-            headers = {k: v for k, v in response.headers.items() if k.lower() != "content-length"}
-
-            # Cache successful or client-side responses (status < 500)
-            if response.status_code < 500:
-                async with _IDEMPOTENCY_LOCK:
-                    _IDEMPOTENCY_STORE[key] = {
-                        "status_code": response.status_code,
+        async def send_wrapper(message):
+            nonlocal status_code, captured_headers
+            if message["type"] == "http.response.start":
+                status_code = message.get("status", 200)
+                captured_headers = [
+                    (hk, hv) for hk, hv in message.get("headers", ())
+                    if hk.lower() != b"content-length"
+                ]
+            elif message["type"] == "http.response.body":
+                chunk = message.get("body", b"")
+                if chunk:
+                    body_chunks.append(chunk)
+                if not message.get("more_body", False):
+                    body_bytes = b"".join(body_chunks)
+                    out_headers = list(captured_headers) + [
+                        (b"content-length", str(len(body_bytes)).encode("ascii"))
+                    ]
+                    if status_code < 500:
+                        async with _IDEMPOTENCY_LOCK:
+                            _IDEMPOTENCY_STORE[key] = {
+                                "status_code": status_code,
+                                "body": body_bytes,
+                                "raw_headers": list(captured_headers),
+                                "timestamp": time.time(),
+                            }
+                    await send({
+                        "type": "http.response.start",
+                        "status": status_code,
+                        "headers": out_headers,
+                    })
+                    await send({
+                        "type": "http.response.body",
                         "body": body_bytes,
-                        "headers": headers,
-                        "media_type": response.media_type,
-                        "timestamp": time.time()
-                    }
+                        "more_body": False,
+                    })
+                return
+            elif message["type"] != "http.response.start":
+                await send(message)
 
-            # Return fresh StarletteResponse with copied body
-            return StarletteResponse(
-                content=body_bytes,
-                status_code=response.status_code,
-                headers=headers,
-                media_type=response.media_type
-            )
+        try:
+            await self.app(scope, receive, send_wrapper)
         finally:
             async with _IDEMPOTENCY_LOCK:
                 if key in _IDEMPOTENCY_IN_FLIGHT:
                     evt = _IDEMPOTENCY_IN_FLIGHT.pop(key)
                     evt.set()
+
+    @staticmethod
+    async def _send_cached(send, cached: Dict[str, Any], lookup_val: bytes):
+        body_bytes = cached["body"]
+        headers = [
+            (hk, hv) for hk, hv in cached["raw_headers"]
+            if hk.lower() not in (b"content-length", b"x-cache-lookup")
+        ]
+        headers.append((b"x-cache-lookup", lookup_val))
+        headers.append((b"content-length", str(len(body_bytes)).encode("ascii")))
+        await send({
+            "type": "http.response.start",
+            "status": cached["status_code"],
+            "headers": headers,
+        })
+        await send({
+            "type": "http.response.body",
+            "body": body_bytes,
+            "more_body": False,
+        })

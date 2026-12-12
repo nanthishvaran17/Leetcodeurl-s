@@ -252,10 +252,50 @@ async def _deferred_startup_tasks():
         except Exception as e:
             logger.warning(f"[STARTUP] Scheduler initialization note: {e}")
 
-    # STEP 5: LEADERBOARD CACHE PRE-WARM
-    # NOTE: Disabled at startup to prevent OOM memory spikes on 512MB Render RAM.
-    # Leaderboard cache is warmed on-demand when requested by the frontend.
-    logger.info("[STARTUP] Step 5: Leaderboard pre-warm deferred to first request (OOM prevention).")
+    # STEP 5: NON-BLOCKING LIGHTWEIGHT CACHE PRE-WARM (skipped under pytest / 512MB Render)
+    import sys as _sys_mod
+    is_pytest_run = ("pytest" in _sys_mod.modules) or bool(os.environ.get("PYTEST_CURRENT_TEST"))
+    is_render_host = bool(os.environ.get("RENDER"))
+    if not is_pytest_run and not is_render_host:
+        async def _warm_hot_public_caches():
+            try:
+                await asyncio.sleep(1.5)
+                warm_targets = [
+                    ("/api/public/stats", b""),
+                    ("/api/departments", b""),
+                    ("/api/public/leaderboard", b""),
+                    ("/api/students/leaderboard-fast", b""),
+                ]
+                for w_path, w_qs in warm_targets:
+                    for enc in (b"gzip", b"identity"):
+                        scope = {
+                            "type": "http",
+                            "asgi": {"version": "3.0"},
+                            "http_version": "1.1",
+                            "method": "GET",
+                            "scheme": "http",
+                            "path": w_path,
+                            "raw_path": w_path.encode("ascii"),
+                            "query_string": w_qs,
+                            "headers": [
+                                (b"host", b"127.0.0.1:8000"),
+                                (b"accept-encoding", enc),
+                            ],
+                            "client": ("127.0.0.1", 0),
+                            "server": ("127.0.0.1", 8000),
+                        }
+                        async def _empty_recv():
+                            return {"type": "http.request", "body": b"", "more_body": False}
+                        async def _noop_send(_msg):
+                            return None
+                        await app(scope, _empty_recv, _noop_send)
+                logger.info("[STARTUP] Step 5: Public/Leaderboard RAM caches pre-warmed (gzip + plain).")
+            except Exception as _w_err:
+                logger.debug(f"[STARTUP] Cache warm-up skipped: {_w_err}")
+
+        asyncio.create_task(_warm_hot_public_caches())
+    else:
+        logger.info("[STARTUP] Step 5: Leaderboard pre-warm deferred (test/low-RAM mode).")
 
 
 @asynccontextmanager
@@ -1036,9 +1076,11 @@ _CACHE_TTL_MAP: dict = {
     "/api/contest-integrity/analysis": 120,
     "/api/data-issues/summary": 60,
     "/api/notifications": 30,
+    "/api/notifications/unread-count": 10,
     "/api/system/health": 45,
     "/api/data/freshness": 60,
     "/api/admin/staff-list": 120,
+    "/api/admin/data-health": 30,
     "/api/admin/scheduler-health": 30,
     "/api/settings": 180,
     "/api/settings/audit-logs": 60,
@@ -1068,7 +1110,48 @@ _DASHBOARD_CASCADE_PREFIXES = (
     "/api/departments",
     "/api/reports",
     "/api/growth",
+    "/api/admin/data-health",
 )
+
+# Pre-encoded static security headers for zero-allocation ASGI emission
+_STATIC_SECURITY_HEADER_TUPLES = (
+    (b"x-frame-options", b"SAMEORIGIN"),
+    (b"x-content-type-options", b"nosniff"),
+    (b"x-xss-protection", b"1; mode=block"),
+    (b"referrer-policy", b"strict-origin-when-cross-origin"),
+    (b"cross-origin-opener-policy", b"same-origin-allow-popups"),
+    (b"permissions-policy", b"camera=(), microphone=(), geolocation=(), payment=()"),
+    (b"strict-transport-security", b"max-age=63072000; includeSubDomains; preload"),
+    (
+        b"content-security-policy",
+        b"default-src 'self'; "
+        b"script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://apis.google.com https://*.firebaseapp.com; "
+        b"style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; "
+        b"font-src 'self' https://fonts.gstatic.com data:; "
+        b"img-src 'self' data: https: blob: https://cdn.jsdelivr.net https://fastapi.tiangolo.com; "
+        b"connect-src 'self' https: wss: ws:; "
+        b"frame-ancestors 'self';"
+    ),
+)
+_SECURITY_HEADER_NAMES = {k for k, _ in _STATIC_SECURITY_HEADER_TUPLES} | {
+    b"access-control-allow-origin",
+    b"access-control-allow-credentials",
+    b"access-control-allow-methods",
+    b"access-control-allow-headers",
+    b"access-control-expose-headers",
+    b"access-control-max-age",
+}
+_NO_STORE_PREFIXES = ("/api/admin", "/api/auth", "/api/settings", "/api/data-issues", "/api/faculty-assignments")
+_STATIC_ASSET_EXTS = (".js", ".css", ".png", ".jpg", ".webp", ".svg", ".ico", ".woff2")
+_RATE_BYPASS_PATHS = frozenset({"/health", "/api/health", "/ready", "/api/ready", "/system-health"})
+_CORS_BASE_ALLOW_HEADERS = (
+    "Authorization, Content-Type, Accept, Origin, User-Agent, DNT, Cache-Control, "
+    "X-Mx-ReqToken, X-Requested-With, Bypass-Tunnel-Reminder, X-App-Origin, "
+    "X-Capacitor-Platform, X-Electron-Platform, X-Device-Key, X-Client-Version, "
+    "X-CSRF-Token, X-Forwarded-For, X-Real-IP, Accept-Encoding, Accept-Language, "
+    "Sec-Ch-Ua, Sec-Ch-Ua-Mobile, Sec-Ch-Ua-Platform"
+)
+_CORS_EXPOSE_BYTES = b"Content-Disposition, Content-Length, Content-Type, X-Cache, X-Report-Cache-Hit, X-Report-Lookup-Ms"
 
 
 def _get_cache_ttl_for_path(path: str) -> int:
@@ -1113,135 +1196,109 @@ def _add_cors_headers_to_response(request, response_headers) -> None:
             response_headers["Access-Control-Allow-Credentials"] = "true"
 
     response_headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, DELETE, OPTIONS, PATCH, HEAD"
-    
+
     req_headers = request.headers.get("access-control-request-headers")
-    base_headers = (
-        "Authorization, Content-Type, Accept, Origin, User-Agent, DNT, Cache-Control, "
-        "X-Mx-ReqToken, X-Requested-With, Bypass-Tunnel-Reminder, X-App-Origin, "
-        "X-Capacitor-Platform, X-Electron-Platform, X-Device-Key, X-Client-Version, "
-        "X-CSRF-Token, X-Forwarded-For, X-Real-IP, Accept-Encoding, Accept-Language, "
-        "Sec-Ch-Ua, Sec-Ch-Ua-Mobile, Sec-Ch-Ua-Platform"
-    )
     if req_headers:
-        response_headers["Access-Control-Allow-Headers"] = f"{base_headers}, {req_headers}"
+        response_headers["Access-Control-Allow-Headers"] = f"{_CORS_BASE_ALLOW_HEADERS}, {req_headers}"
     else:
-        response_headers["Access-Control-Allow-Headers"] = base_headers
+        response_headers["Access-Control-Allow-Headers"] = _CORS_BASE_ALLOW_HEADERS
 
     response_headers["Access-Control-Expose-Headers"] = "Content-Disposition, Content-Length, Content-Type, X-Cache, X-Report-Cache-Hit, X-Report-Lookup-Ms"
     response_headers["Access-Control-Max-Age"] = "86400"
 
 
-@app.middleware("http")
-async def ultra_fast_memory_cache_middleware(request, call_next):
-    method = request.method
-    path = request.url.path
+def _build_cors_asgi_headers(hdrs: dict) -> list:
+    out = []
+    origin = hdrs.get("origin")
+    if origin and origin != "null":
+        out.append((b"access-control-allow-origin", origin.encode("latin1")))
+        out.append((b"access-control-allow-credentials", b"true"))
+    else:
+        app_origin = hdrs.get("x-app-origin")
+        if app_origin and app_origin != "null":
+            out.append((b"access-control-allow-origin", app_origin.encode("latin1")))
+            out.append((b"access-control-allow-credentials", b"true"))
+        elif origin:
+            out.append((b"access-control-allow-origin", origin.encode("latin1")))
+            out.append((b"access-control-allow-credentials", b"true"))
 
-    # Selective cache invalidation on mutations (skip non-mutating telemetry/auth posts)
-    if method in ("POST", "PUT", "DELETE", "PATCH"):
-        if not any(path.startswith(p) for p in _NON_MUTATING_POST_PATHS):
-            path_parts = path.strip("/").split("/")
-            invalidation_prefix = f"/{path_parts[0]}/{path_parts[1]}" if len(path_parts) >= 2 else path
-            is_student_or_sync_mutation = any(
-                invalidation_prefix.startswith(p)
-                for p in ("/api/students", "/api/sync", "/api/contests", "/api/sessions", "/api/data-issues", "/api/departments")
-            )
-            if is_student_or_sync_mutation:
-                keys_to_remove = [
-                    k for k in _API_MEMORY_CACHE
-                    if k.startswith(_DASHBOARD_CASCADE_PREFIXES)
-                ]
-            else:
-                keys_to_remove = [k for k in _API_MEMORY_CACHE if k.startswith(invalidation_prefix)]
-            for k in keys_to_remove:
-                _API_MEMORY_CACHE.pop(k, None)
+    out.append((b"access-control-allow-methods", b"GET, POST, PUT, DELETE, OPTIONS, PATCH, HEAD"))
+    req_headers = hdrs.get("access-control-request-headers")
+    allow_hdrs = f"{_CORS_BASE_ALLOW_HEADERS}, {req_headers}" if req_headers else _CORS_BASE_ALLOW_HEADERS
+    out.append((b"access-control-allow-headers", allow_hdrs.encode("latin1")))
+    out.append((b"access-control-expose-headers", _CORS_EXPOSE_BYTES))
+    out.append((b"access-control-max-age", b"86400"))
+    return out
 
-        response = await call_next(request)
-        _add_cors_headers_to_response(request, response.headers)
-        return response
 
-    if method == "OPTIONS":
-        response = await call_next(request)
-        _add_cors_headers_to_response(request, response.headers)
-        return response
+def _extract_session_cookie(cookie_hdr: str) -> str:
+    if not cookie_hdr:
+        return ""
+    admin_tok = ""
+    sess_tok = ""
+    for part in cookie_hdr.split(";"):
+        eq = part.find("=")
+        if eq <= 0:
+            continue
+        k = part[:eq].strip()
+        if k == "admin_session_token":
+            admin_tok = part[eq + 1 :].strip()
+            break
+        if k == "session_token" and not sess_tok:
+            sess_tok = part[eq + 1 :].strip()
+    return admin_tok or sess_tok
 
-    ttl = _get_cache_ttl_for_path(path) if method == "GET" else 0
-    if ttl > 0:
-        import time
-        from fastapi.responses import Response as FastResponse
-        from backend.middleware.performance_profiler import record_cache_hit, record_cache_miss
 
-        now = time.time()
-        auth_hdr = request.headers.get("authorization", "")
-        sess_cookie = request.cookies.get("admin_session_token", "") or request.cookies.get("session_token", "")
-        auth_sig = _hashlib.sha1(f"{auth_hdr}|{sess_cookie}".encode("utf-8")).hexdigest()[:16] if (auth_hdr or sess_cookie) else "anon"
-        accept_enc = request.headers.get("accept-encoding", "").lower()
-        enc_key = "br" if "br" in accept_enc else ("gzip" if "gzip" in accept_enc else "plain")
-        cache_key = f"{path}?{request.url.query}#auth:{auth_sig}#enc:{enc_key}"
+def _apply_final_asgi_headers(
+    raw_headers: list,
+    path: str,
+    hdrs: dict,
+    extra_cache_control: Optional[bytes] = None,
+    override_cache_hdr: Optional[bytes] = None,
+) -> list:
+    cleaned = []
+    has_cache_control = False
+    for k, v in raw_headers:
+        kl = k.lower()
+        if kl in _SECURITY_HEADER_NAMES:
+            continue
+        if override_cache_hdr is not None and kl == b"x-cache":
+            continue
+        if kl == b"cache-control":
+            has_cache_control = True
+            if path.startswith(_NO_STORE_PREFIXES) or extra_cache_control is not None:
+                continue
+        if path.startswith(_NO_STORE_PREFIXES) and kl in (b"pragma", b"expires"):
+            continue
+        cleaned.append((k, v))
 
-        force_bypass = (
-            request.query_params.get("refresh", "").lower() in ("true", "1")
-            or request.query_params.get("force_refresh", "").lower() in ("true", "1")
-            or "no-cache" in request.headers.get("cache-control", "").lower()
-        )
-        if force_bypass:
-            _API_MEMORY_CACHE.pop(cache_key, None)
-        else:
-            cached_item = _API_MEMORY_CACHE.get(cache_key)
-            if cached_item and now < cached_item["expires_at"]:
-                record_cache_hit()
-                res_headers = dict(cached_item.get("headers", {}))
-                res_headers["X-Cache"] = "HIT-FASTAPI-RAM"
-                res_headers["Cache-Control"] = f"private, max-age={ttl}"
-                etag = cached_item.get("etag")
-                if etag:
-                    res_headers["ETag"] = etag
-                    if_none_match = request.headers.get("if-none-match")
-                    if if_none_match and if_none_match.strip() == etag:
-                        _add_cors_headers_to_response(request, res_headers)
-                        return FastResponse(status_code=304, headers=res_headers)
-                _add_cors_headers_to_response(request, res_headers)
-                return FastResponse(
-                    content=cached_item["body"],
-                    status_code=cached_item["status"],
-                    headers=res_headers,
-                )
+    cleaned.extend(_STATIC_SECURITY_HEADER_TUPLES)
+    cleaned.extend(_build_cors_asgi_headers(hdrs))
+    if override_cache_hdr is not None:
+        cleaned.append((b"x-cache", override_cache_hdr))
 
-        record_cache_miss()
-        response = await call_next(request)
-        if response.status_code == 200 and hasattr(response, "body_iterator"):
-            chunks = [chunk async for chunk in response.body_iterator]
-            body = b"".join(chunks)
-            raw_headers = {
-                k.lower(): v for k, v in response.headers.items()
-                if k.lower() not in ("content-length", "x-cache")
-            }
-            etag = f'"{_hashlib.sha1(body).hexdigest()[:16]}"'
-            raw_headers["etag"] = etag
-            if len(body) <= 3_000_000:
-                _API_MEMORY_CACHE[cache_key] = {
-                    "body": body,
-                    "status": response.status_code,
-                    "headers": raw_headers,
-                    "etag": etag,
-                    "expires_at": time.time() + ttl,
-                }
-                _cleanup_expired_cache_entries(now)
+    if path.startswith(_NO_STORE_PREFIXES):
+        cleaned.append((b"cache-control", b"no-store, no-cache, must-revalidate, private, max-age=0"))
+        cleaned.append((b"pragma", b"no-cache"))
+        cleaned.append((b"expires", b"0"))
+    elif extra_cache_control is not None:
+        cleaned.append((b"cache-control", extra_cache_control))
+    elif not has_cache_control:
+        if path.startswith("/assets/") or path.endswith(_STATIC_ASSET_EXTS):
+            cleaned.append((b"cache-control", b"public, max-age=31536000, immutable"))
+        elif path.startswith("/api/public/"):
+            cleaned.append((b"cache-control", b"public, max-age=60, s-maxage=60"))
+    return cleaned
 
-            out_headers = dict(raw_headers)
-            out_headers["X-Cache"] = "MISS-POPULATED"
-            _add_cors_headers_to_response(request, out_headers)
-            return FastResponse(
-                content=body,
-                status_code=response.status_code,
-                headers=out_headers,
-            )
 
-        _add_cors_headers_to_response(request, response.headers)
-        return response
+async def _send_json_asgi(send, status: int, payload: bytes, path: str, hdrs: dict, extra_headers: Optional[list] = None):
+    base = [(b"content-type", b"application/json"), (b"content-length", str(len(payload)).encode("ascii"))]
+    if extra_headers:
+        base.extend(extra_headers)
+    final_hdrs = _apply_final_asgi_headers(base, path, hdrs)
+    await send({"type": "http.response.start", "status": status, "headers": final_hdrs})
+    await send({"type": "http.response.body", "body": payload, "more_body": False})
 
-    response = await call_next(request)
-    _add_cors_headers_to_response(request, response.headers)
-    return response
 
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception):
@@ -1253,101 +1310,232 @@ async def global_exception_handler(request: Request, exc: Exception):
     _add_cors_headers_to_response(request, response.headers)
     return response
 
-from backend.csrf_middleware import global_csrf_middleware
 
-@app.middleware("http")
-async def add_global_csrf_middleware(request, call_next):
-    return await global_csrf_middleware(request, call_next)
+from backend.csrf_middleware import check_csrf_violation
+from backend.middleware.performance_profiler import record_cache_hit, record_cache_miss
 
 # In-memory sliding-window request rate limiter per client IP
 _IP_REQUEST_TIMESTAMPS: dict = {}
 _LAST_RATE_CLEANUP = 0.0
+_PAYLOAD_TOO_LARGE_BYTES = b'{"detail":"Payload too large. Maximum allowed size is 10MB."}'
+_RATE_LIMIT_BYTES = b'{"detail":"Rate limit exceeded (HTTP 429). Too many requests from your IP. Please try again in 1 minute."}'
 
-@app.middleware("http")
-async def global_anti_abuse_rate_limiter(request: Request, call_next):
-    global _LAST_RATE_CLEANUP
-    # Enforce 10MB maximum request size upfront without an extra middleware hop
-    content_length = request.headers.get("content-length")
-    if content_length and int(content_length) > 10 * 1024 * 1024:
-        return JSONResponse(status_code=413, content={"detail": "Payload too large. Maximum allowed size is 10MB."})
 
-    path = request.url.path
-    
-    # Bypass health checks, static assets, and WebSocket handshakes
-    if (
-        path in ("/health", "/api/health", "/ready", "/api/ready", "/system-health")
-        or path.startswith(("/assets/", "/static/"))
-        or path.endswith((".js", ".css", ".png", ".jpg", ".webp", ".svg", ".ico", ".woff2"))
-        or request.headers.get("upgrade", "").lower() == "websocket"
-    ):
-        return await call_next(request)
+class UnifiedFastAPIGateway:
+    """
+    Single Pure-ASGI edge gateway replacing 4 stacked @app.middleware('http') layers.
+    Handles payload size limits, rate limiting, CSRF validation, RAM response caching
+    (including pre-gzipped bytes), security headers, and dynamic CORS with zero task-group hops.
+    """
 
-    # Resolve real client IP
-    forwarded = request.headers.get("x-forwarded-for") or request.headers.get("cf-connecting-ip") or request.headers.get("x-real-ip")
-    client_ip = forwarded.split(",")[0].strip() if forwarded else (request.client.host if request.client else "127.0.0.1")
+    def __init__(self, asgi_app):
+        self.app = asgi_app
 
-    now = time.time()
-    # Prune old entries every 60 seconds
-    if now - _LAST_RATE_CLEANUP > 60:
-        _LAST_RATE_CLEANUP = now
-        stale_cutoff = now - 60
-        stale_ips = [ip for ip, timestamps in _IP_REQUEST_TIMESTAMPS.items() if not timestamps or timestamps[-1] < stale_cutoff]
-        for ip in stale_ips:
-            _IP_REQUEST_TIMESTAMPS.pop(ip, None)
+    async def __call__(self, scope, receive, send):
+        global _LAST_RATE_CLEANUP
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
 
-    timestamps = _IP_REQUEST_TIMESTAMPS.setdefault(client_ip, [])
-    # Keep only requests within the last 60 seconds
-    one_min_ago = now - 60
-    _IP_REQUEST_TIMESTAMPS[client_ip] = [t for t in timestamps if t > one_min_ago]
+        method = scope.get("method", "GET")
+        path = scope.get("path", "")
+        hdrs = {k.lower().decode("latin1"): v.decode("latin1") for k, v in scope.get("headers", ())}
 
-    # Limit: 200 requests per minute per IP for standard API traffic
-    max_rpm = 200
-    if len(_IP_REQUEST_TIMESTAMPS[client_ip]) >= max_rpm:
-        return JSONResponse(
-            status_code=429,
-            content={"detail": "Rate limit exceeded (HTTP 429). Too many requests from your IP. Please try again in 1 minute."},
-            headers={"Retry-After": "60"}
-        )
+        # 1. Request size guard (10MB)
+        content_len_raw = hdrs.get("content-length")
+        if content_len_raw:
+            try:
+                if int(content_len_raw) > 10 * 1024 * 1024:
+                    await _send_json_asgi(send, 413, _PAYLOAD_TOO_LARGE_BYTES, path, hdrs)
+                    return
+            except ValueError:
+                pass
 
-    _IP_REQUEST_TIMESTAMPS[client_ip].append(now)
-    return await call_next(request)
+        # 2. Anti-abuse IP rate limiter (bypass health checks, static assets, WebSocket upgrades)
+        if not (
+            path in _RATE_BYPASS_PATHS
+            or path.startswith(("/assets/", "/static/"))
+            or path.endswith(_STATIC_ASSET_EXTS)
+            or hdrs.get("upgrade", "").lower() == "websocket"
+        ):
+            forwarded = hdrs.get("x-forwarded-for") or hdrs.get("cf-connecting-ip") or hdrs.get("x-real-ip")
+            if forwarded:
+                client_ip = forwarded.split(",")[0].strip()
+            else:
+                client_tuple = scope.get("client")
+                client_ip = client_tuple[0] if client_tuple else "127.0.0.1"
 
-@app.middleware("http")
-async def add_security_headers_and_performance_middleware(request, call_next):
-    response = await call_next(request)
-    path = request.url.path
-    
-    # 1. Enterprise Banking-Grade Security Headers
-    response.headers["X-Frame-Options"] = "SAMEORIGIN"
-    response.headers["X-Content-Type-Options"] = "nosniff"
-    response.headers["X-XSS-Protection"] = "1; mode=block"
-    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
-    response.headers["Cross-Origin-Opener-Policy"] = "same-origin-allow-popups"
-    response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=()"
-    response.headers["Strict-Transport-Security"] = "max-age=63072000; includeSubDomains; preload"
-    _add_cors_headers_to_response(request, response.headers)
-    response.headers["Content-Security-Policy"] = (
-        "default-src 'self'; "
-        "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://apis.google.com https://*.firebaseapp.com; "
-        "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; "
-        "font-src 'self' https://fonts.gstatic.com data:; "
-        "img-src 'self' data: https: blob: https://cdn.jsdelivr.net https://fastapi.tiangolo.com; "
-        "connect-src 'self' https: wss: ws:; "
-        "frame-ancestors 'self';"
-    )
+            now_rl = time.time()
+            if now_rl - _LAST_RATE_CLEANUP > 60:
+                _LAST_RATE_CLEANUP = now_rl
+                stale_cutoff = now_rl - 60
+                stale_ips = [ip for ip, ts_list in _IP_REQUEST_TIMESTAMPS.items() if not ts_list or ts_list[-1] < stale_cutoff]
+                for ip in stale_ips:
+                    _IP_REQUEST_TIMESTAMPS.pop(ip, None)
 
-    # 2. Banking-Grade Cache Isolation (No-Store for sensitive auth & administrative data)
-    if path.startswith(("/api/admin", "/api/auth", "/api/settings", "/api/data-issues", "/api/faculty-assignments")):
-        response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, private, max-age=0"
-        response.headers["Pragma"] = "no-cache"
-        response.headers["Expires"] = "0"
-    elif path.startswith("/assets/") or path.endswith((".js", ".css", ".png", ".jpg", ".ico", ".svg", ".woff2")):
-        response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
-    elif path.startswith("/api/public/"):
-        if "Cache-Control" not in response.headers:
-            response.headers["Cache-Control"] = "public, max-age=60, s-maxage=60"
-        
-    return response
+            one_min_ago = now_rl - 60
+            timestamps = [t for t in _IP_REQUEST_TIMESTAMPS.get(client_ip, ()) if t > one_min_ago]
+            if len(timestamps) >= 200:
+                _IP_REQUEST_TIMESTAMPS[client_ip] = timestamps
+                await _send_json_asgi(send, 429, _RATE_LIMIT_BYTES, path, hdrs, extra_headers=[(b"retry-after", b"60")])
+                return
+            timestamps.append(now_rl)
+            _IP_REQUEST_TIMESTAMPS[client_ip] = timestamps
+
+        # 3. CSRF validation on mutating /api/ routes
+        csrf_error = check_csrf_violation(method, path, hdrs)
+        if csrf_error:
+            import json as _json_mod
+            err_bytes = _json_mod.dumps({"detail": csrf_error}).encode("utf-8")
+            await _send_json_asgi(send, 403, err_bytes, path, hdrs)
+            return
+
+        # 4. Selective cache invalidation on mutations
+        if method in ("POST", "PUT", "DELETE", "PATCH"):
+            if not any(path.startswith(p) for p in _NON_MUTATING_POST_PATHS):
+                path_parts = path.strip("/").split("/")
+                invalidation_prefix = f"/{path_parts[0]}/{path_parts[1]}" if len(path_parts) >= 2 else path
+                is_student_or_sync_mutation = any(
+                    invalidation_prefix.startswith(p)
+                    for p in ("/api/students", "/api/sync", "/api/contests", "/api/sessions", "/api/data-issues", "/api/departments")
+                )
+                if is_student_or_sync_mutation:
+                    keys_to_remove = [k for k in _API_MEMORY_CACHE if k.startswith(_DASHBOARD_CASCADE_PREFIXES)]
+                else:
+                    keys_to_remove = [k for k in _API_MEMORY_CACHE if k.startswith(invalidation_prefix)]
+                for k in keys_to_remove:
+                    _API_MEMORY_CACHE.pop(k, None)
+                if path.startswith("/api/notifications"):
+                    try:
+                        from backend.cache import cache as _notif_cache
+                        _notif_cache.invalidate_tag("notif_unread")
+                    except Exception:
+                        pass
+
+        # 5. Sub-millisecond RAM response cache for eligible GET endpoints
+        ttl = _get_cache_ttl_for_path(path) if method == "GET" else 0
+        if ttl > 0:
+            now_c = time.time()
+            qs_raw = scope.get("query_string", b"").decode("latin1")
+            auth_hdr = hdrs.get("authorization", "")
+            sess_cookie = _extract_session_cookie(hdrs.get("cookie", ""))
+            auth_sig = _hashlib.sha1(f"{auth_hdr}|{sess_cookie}".encode("utf-8")).hexdigest()[:16] if (auth_hdr or sess_cookie) else "anon"
+            accept_enc = hdrs.get("accept-encoding", "").lower()
+            enc_key = "gzip" if "gzip" in accept_enc else "plain"
+            cache_key = f"{path}?{qs_raw}#auth:{auth_sig}#enc:{enc_key}"
+
+            force_bypass = (
+                "refresh=true" in qs_raw.lower()
+                or "refresh=1" in qs_raw.lower()
+                or "force_refresh=true" in qs_raw.lower()
+                or "force_refresh=1" in qs_raw.lower()
+                or "no-cache" in hdrs.get("cache-control", "").lower()
+            )
+            if force_bypass:
+                _API_MEMORY_CACHE.pop(cache_key, None)
+            else:
+                cached_item = _API_MEMORY_CACHE.get(cache_key)
+                if cached_item and now_c < cached_item["expires_at"]:
+                    record_cache_hit()
+                    etag_val = cached_item.get("etag")
+                    cc_bytes = f"private, max-age={ttl}".encode("ascii")
+                    if etag_val:
+                        inm = hdrs.get("if-none-match", "").strip()
+                        if inm == etag_val:
+                            hdr_list = _apply_final_asgi_headers(
+                                list(cached_item["raw_headers"]), path, hdrs,
+                                extra_cache_control=cc_bytes,
+                                override_cache_hdr=b"HIT-FASTAPI-RAM",
+                            )
+                            await send({"type": "http.response.start", "status": 304, "headers": hdr_list})
+                            await send({"type": "http.response.body", "body": b"", "more_body": False})
+                            return
+
+                    body_bytes = cached_item["body"]
+                    raw_h = [
+                        (hk, hv) for hk, hv in cached_item["raw_headers"]
+                        if hk.lower() != b"content-length"
+                    ]
+                    raw_h.append((b"content-length", str(len(body_bytes)).encode("ascii")))
+                    hdr_list = _apply_final_asgi_headers(
+                        raw_h, path, hdrs,
+                        extra_cache_control=cc_bytes,
+                        override_cache_hdr=b"HIT-FASTAPI-RAM",
+                    )
+                    await send({"type": "http.response.start", "status": cached_item["status"], "headers": hdr_list})
+                    await send({"type": "http.response.body", "body": body_bytes, "more_body": False})
+                    return
+
+            record_cache_miss()
+            cap_status = 0
+            cap_headers: list = []
+            cap_chunks: list = []
+            streaming_passthrough = False
+
+            async def cache_capture_send(message):
+                nonlocal cap_status, cap_headers, streaming_passthrough
+                m_type = message["type"]
+                if m_type == "http.response.start":
+                    cap_status = message.get("status", 200)
+                    raw_h = list(message.get("headers", ()))
+                    if cap_status != 200:
+                        streaming_passthrough = True
+                        message = {
+                            "type": "http.response.start",
+                            "status": cap_status,
+                            "headers": _apply_final_asgi_headers(raw_h, path, hdrs),
+                        }
+                        await send(message)
+                    else:
+                        cap_headers = [(hk, hv) for hk, hv in raw_h if hk.lower() not in (b"content-length", b"x-cache")]
+                elif m_type == "http.response.body":
+                    if streaming_passthrough:
+                        await send(message)
+                        return
+                    chunk = message.get("body", b"")
+                    if chunk:
+                        cap_chunks.append(chunk)
+                    if not message.get("more_body", False):
+                        body_bytes = b"".join(cap_chunks)
+                        etag_str = f'"{_hashlib.sha1(body_bytes).hexdigest()[:16]}"'
+                        etag_bytes = etag_str.encode("ascii")
+                        base_h = [(hk, hv) for hk, hv in cap_headers if hk.lower() != b"etag"]
+                        base_h.append((b"etag", etag_bytes))
+                        if len(body_bytes) <= 3_000_000:
+                            _API_MEMORY_CACHE[cache_key] = {
+                                "body": body_bytes,
+                                "status": cap_status,
+                                "raw_headers": list(base_h),
+                                "etag": etag_str,
+                                "expires_at": time.time() + ttl,
+                            }
+                            _cleanup_expired_cache_entries(now_c)
+                        out_h = list(base_h)
+                        out_h.append((b"content-length", str(len(body_bytes)).encode("ascii")))
+                        final_h = _apply_final_asgi_headers(out_h, path, hdrs, override_cache_hdr=b"MISS-POPULATED")
+                        await send({"type": "http.response.start", "status": cap_status, "headers": final_h})
+                        await send({"type": "http.response.body", "body": body_bytes, "more_body": False})
+                else:
+                    await send(message)
+
+            await self.app(scope, receive, cache_capture_send)
+            return
+
+        # 6. Uncached route fast pass-through with zero-allocation security & CORS header injection
+        async def passthrough_send(message):
+            if message["type"] == "http.response.start":
+                message = {
+                    "type": "http.response.start",
+                    "status": message.get("status", 200),
+                    "headers": _apply_final_asgi_headers(list(message.get("headers", ())), path, hdrs),
+                }
+            await send(message)
+
+        await self.app(scope, receive, passthrough_send)
+
+
+# Register outermost edge gateway once (wraps GZip + CORSMiddleware + IdempotencyMiddleware cleanly)
+app.add_middleware(UnifiedFastAPIGateway)
 
 # Mount All API Routers
 # RULE: Routers whose own prefix already starts with /api are mounted ONCE (no extra prefix).
