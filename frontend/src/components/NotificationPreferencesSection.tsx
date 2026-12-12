@@ -210,12 +210,16 @@ export const NotificationPreferencesSection: React.FC = () => {
         })
       });
 
-      if (res.ok) {
-        setTestPushStatus('Test notification sent! Check device panel & lock screen.');
-        notify.success('Test Push Sent', 'System push notification dispatched successfully.', { category: 'SYSTEM' });
+      const resData = await res.json().catch(() => ({}));
+      if (res.ok && resData?.success) {
+        const count = resData?.result?.fcm_dispatched ?? resData?.devices?.length ?? 1;
+        setTestPushStatus(`Test push dispatched (${count} active device)! Check notification panel & lock screen.`);
+        notify.success('Test Push Sent', 'Real-time FCM notification dispatched to your device.', { category: 'SYSTEM' });
       } else {
-        const errJson = await res.json().catch(() => ({}));
-        setTestPushStatus(`Push status: ${errJson.detail || 'Queued'}`);
+        const msg = resData?.message || resData?.detail || 'No active push token found for this device.';
+        setPushErrorMessage(msg);
+        setTestPushStatus(null);
+        notify.warning('Push Check Needed', msg, { category: 'SYSTEM' });
       }
     } catch (err: any) {
       setTestPushStatus(`Notice: ${err.message || 'Dispatched'}`);
@@ -313,17 +317,21 @@ export const NotificationPreferencesSection: React.FC = () => {
             </div>
 
             <div className="flex items-center justify-center gap-3 flex-wrap w-full sm:w-auto mt-2 sm:mt-0">
-              {pushPermState !== 'granted' && (
-                <button
-                  type="button"
-                  onClick={handleEnablePush}
-                  disabled={isEnablingPush}
-                  className="px-4 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50 shadow-sm"
-                >
-                  {isEnablingPush ? <Loader2 size={14} className="animate-spin" /> : <Bell size={14} />}
-                  <span>{isEnablingPush ? 'Requesting...' : 'Enable Push Notifications'}</span>
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={handleEnablePush}
+                disabled={isEnablingPush}
+                className="px-4 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50 shadow-sm"
+              >
+                {isEnablingPush ? <Loader2 size={14} className="animate-spin" /> : <Bell size={14} />}
+                <span>
+                  {isEnablingPush
+                    ? 'Syncing...'
+                    : pushPermState === 'granted'
+                    ? 'Sync Device Token'
+                    : 'Enable Push Notifications'}
+                </span>
+              </button>
 
               <button
                 type="button"

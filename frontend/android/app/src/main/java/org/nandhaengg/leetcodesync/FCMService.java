@@ -198,7 +198,7 @@ public class FCMService extends FirebaseMessagingService {
             int notificationId = (int) (System.currentTimeMillis() % Integer.MAX_VALUE);
             String notifIdStr = data.get("notificationId");
             if (notifIdStr != null) {
-                notificationId = Math.abs(notifIdStr.hashCode());
+                notificationId = (notifIdStr.hashCode() & 0x7fffffff);
             }
 
             NotificationManagerCompat manager = NotificationManagerCompat.from(this);

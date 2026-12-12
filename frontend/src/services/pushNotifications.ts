@@ -1,4 +1,5 @@
 import { PushNotifications, Channel } from '@capacitor/push-notifications';
+import { App as CapacitorApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import api from './api';
 
@@ -165,7 +166,7 @@ export const syncTokenToBackend = async (deviceToken: string, userEmailOrId?: st
       user_id: userEmailOrId || undefined,
       device_token: deviceToken,
       platform: platform,
-      app_version: '4.3.7',
+      app_version: '4.7.1',
       device_model: navigator.userAgent,
     }, {
       headers: {
@@ -342,6 +343,19 @@ export const listenForForegroundMessages = () => {
           detail: { route, data },
         });
         window.dispatchEvent(navEvent);
+      });
+      // Re-sync cached/native token whenever user returns app to foreground
+      CapacitorApp.addListener('appStateChange', ({ isActive }) => {
+        if (!isActive) return;
+        const resolvedUser = currentTargetUserId || localStorage.getItem('fcm_target_user_id');
+        const hasAuthToken = Boolean(localStorage.getItem('token'));
+        if (resolvedUser && hasAuthToken) {
+          PushNotifications.checkPermissions().then((perm) => {
+            if (perm.receive === 'granted') {
+              PushNotifications.register().catch(() => {});
+            }
+          }).catch(() => {});
+        }
       });
     } catch (err) {
       console.warn('[Push] Native listeners setup note:', err);

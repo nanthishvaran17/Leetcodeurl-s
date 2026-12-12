@@ -41,6 +41,28 @@ export const SYSTEM_CHANNELS: Channel[] = [
     lightColor: '#3b82f6',
   },
   {
+    id: 'contest_updates',
+    name: 'Contest Updates',
+    description: 'Live contest alerts, reminders, and contest result announcements',
+    importance: 5,
+    visibility: 1,
+    sound: 'default',
+    vibration: true,
+    lights: true,
+    lightColor: '#3b82f6',
+  },
+  {
+    id: 'weekly_reports',
+    name: 'Weekly Performance Reports',
+    description: 'Weekly student performance reports and analytical summaries',
+    importance: 5,
+    visibility: 1,
+    sound: 'default',
+    vibration: true,
+    lights: true,
+    lightColor: '#3b82f6',
+  },
+  {
     id: 'academic_announcements',
     name: 'Academic Announcements',
     description: 'Institutional announcements, department notices, and student allocations',
@@ -137,9 +159,16 @@ export const triggerSystemNotification = async (options: SystemNotificationOptio
       const rawId = notifId ? String(notifId) : `${Date.now()}_${Math.random()}`;
       const numericId = (hashCode(rawId) % 2147483000) + 1;
 
-      const targetChannel = category === 'messages' || category === 'direct_message'
+      const normCat = String(category || '').toLowerCase();
+      const targetChannel = normCat === 'messages' || normCat === 'direct_message'
         ? 'messages_channel'
-        : (category === 'announcements' ? 'academic_announcements' : 'leetcode_intelligence_channel');
+        : normCat.includes('contest') || normCat.includes('attendance')
+        ? 'contest_updates'
+        : normCat.includes('report')
+        ? 'weekly_reports'
+        : normCat === 'announcements'
+        ? 'academic_announcements'
+        : 'leetcode_intelligence_channel';
 
       await LocalNotifications.schedule({
         notifications: [

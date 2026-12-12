@@ -140,34 +140,47 @@ def send_test_push_endpoint(
     user_id = get_primary_user_id(current_user)
     variants = list(get_user_id_variants(current_user))
     
-    # Check registered devices
-    from backend.models import FCMDevice
+    # Check registered devices across both FCMDevice and FCMDeviceToken tables
+    from backend.models import FCMDevice, FCMDeviceToken
     devices = db.query(FCMDevice).filter(
         FCMDevice.user_id.in_(variants),
         FCMDevice.is_active == True
     ).all()
-    
-    if not devices:
+    tokens = db.query(FCMDeviceToken).filter(
+        FCMDeviceToken.user_id.in_(variants),
+        FCMDeviceToken.is_active == True
+    ).all()
+
+    if not devices and not tokens:
         return {
             "success": False,
-            "message": "No active mobile device registered for this user.",
-            "instructions": "Open the web app on your phone browser (Chrome/Safari) and click 'Allow Notifications' when prompted."
+            "message": "No active mobile/browser push token registered for this account. Tap 'Sync Device Token' first.",
+            "instructions": "Allow notification permission and tap 'Sync Device Token' in Notification Settings."
         }
-        
+
     result = NotificationService.emit_event(
         event_type="URGENT_ANNOUNCEMENT",
         title="Push Notification Verified",
-        body="Your device is 100% connected to receive real-time admin messages and student allocations.",
+        body="Your mobile APK & account are 100% connected to receive Contest, Absentee & 100+ Surge FCM alerts.",
         actor_user_id=user_id,
         recipient_scope="INDIVIDUAL",
         recipient_target=user_id,
         route="/dashboard",
         priority="critical"
     )
-    
+
+    fcm_count = int(result.get("fcm_dispatched", 0) or 0) if isinstance(result, dict) else 0
+    if fcm_count <= 0:
+        return {
+            "success": False,
+            "message": "Device record exists, but 0 FCM pushes were accepted by Firebase. Tap 'Sync Device Token' and verify Push Notifications toggle is ON.",
+            "devices": [{"id": d.id, "platform": d.platform, "device_model": d.device_model} for d in devices],
+            "result": result,
+        }
+
     return {
         "success": True,
-        "message": f"Test push sent successfully to {len(devices)} active device(s).",
+        "message": f"Test push delivered to {fcm_count} active FCM token(s).",
         "devices": [{"id": d.id, "platform": d.platform, "device_model": d.device_model} for d in devices],
         "result": result
     }

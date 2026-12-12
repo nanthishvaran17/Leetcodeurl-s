@@ -175,7 +175,7 @@ export const GlobalNotificationProvider: React.FC<{ children: ReactNode }> = ({ 
         body: JSON.stringify({
           device_token: fcmToken,
           platform: resolvedPlatform,
-          app_version: '2.2.0'
+          app_version: '4.7.1'
         })
       });
       if (res.ok) {
@@ -503,7 +503,9 @@ export const GlobalNotificationProvider: React.FC<{ children: ReactNode }> = ({ 
         duration: 5000,
         actionLabel: 'Open',
         onAction: () => {
-          if (actionRoute) window.location.href = actionRoute;
+          if (actionRoute) {
+            window.dispatchEvent(new CustomEvent('navigate_to_route', { detail: { route: actionRoute } }));
+          }
         }
       });
 
