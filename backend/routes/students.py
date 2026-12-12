@@ -1386,6 +1386,7 @@ class BatchDeletePreviewRequest(BaseModel):
     department: Optional[str] = None
     year_level: Optional[str] = None
     college: Optional[str] = None
+    soft_delete: Optional[bool] = True
 
 class DeleteByDeptYearRequest(BaseModel):
     department_id: Optional[int] = None
@@ -1442,63 +1443,112 @@ def _perform_bulk_delete_students(
             try:
                 sids_str = ",".join(str(int(sid)) for sid in safe_student_ids)
                 db.execute(text("PRAGMA foreign_keys = OFF;"))
-
-                # Clean up faculty_action_audit_logs if referencing faculty_action_queue
                 try:
-                    db.execute(text(f"""
-                        DELETE FROM faculty_action_audit_logs 
-                        WHERE action_id IN (SELECT id FROM faculty_action_queue WHERE student_id IN ({sids_str}))
-                    """))
-                except Exception as faq_err:
-                    logger.debug(f"[CASCADE_FAQ_AUDIT] {faq_err}")
+                    # Clean up secondary child audit logs referencing faculty_action_queue
+                    try:
+                        db.execute(text(f"""
+                            DELETE FROM "faculty_action_audit_logs"
+                            WHERE "action_id" IN (SELECT id FROM "faculty_action_queue" WHERE "student_id" IN ({sids_str}))
+                        """))
+                    except Exception as faq_err:
+                        logger.debug(f"[CASCADE_FAQ_AUDIT] {faq_err}")
 
-                # Dynamically delete from all tables referencing students
-                res = db.execute(text("SELECT name FROM sqlite_master WHERE type='table'")).fetchall()
-                for (tbl,) in res:
-                    fks = db.execute(text(f"PRAGMA foreign_key_list('{tbl}')")).fetchall()
-                    for fk in fks:
-                        if str(fk[2]).lower() == 'students':
-                            col = fk[3]
-                            try:
-                                db.execute(text(f"DELETE FROM {tbl} WHERE {col} IN ({sids_str})"))
-                            except Exception as del_err:
-                                logger.debug(f"[CASCADE_TABLE_DEL] {tbl}.{col}: {del_err}")
+                    # Dynamically delete from all tables referencing students
+                    res = db.execute(text("SELECT name FROM sqlite_master WHERE type='table'")).fetchall()
+                    for (tbl,) in res:
+                        tbl_q = str(tbl).replace('"', '""')
+                        fks = db.execute(text(f'PRAGMA foreign_key_list("{tbl_q}")')).fetchall()
+                        for fk in fks:
+                            if str(fk[2]).lower() == 'students':
+                                col_q = str(fk[3]).replace('"', '""')
+                                try:
+                                    db.execute(text(f'DELETE FROM "{tbl_q}" WHERE "{col_q}" IN ({sids_str})'))
+                                except Exception as del_err:
+                                    logger.debug(f"[CASCADE_TABLE_DEL] {tbl}.{fk[3]}: {del_err}")
 
-                # Delete from students table itself
-                db.execute(text(f"DELETE FROM students WHERE id IN ({sids_str})"))
-                db.execute(text("PRAGMA foreign_keys = ON;"))
+                    # Delete from students table itself
+                    db.execute(text(f'DELETE FROM "students" WHERE "id" IN ({sids_str})'))
+                finally:
+                    try:
+                        db.execute(text("PRAGMA foreign_keys = ON;"))
+                    except Exception:
+                        pass
             except Exception as sql_err:
                 logger.error(f"[SQLITE_BULK_DELETE_ERROR] {sql_err}")
                 db.rollback()
                 raise HTTPException(status_code=500, detail=f"Database cascade deletion failed: {str(sql_err)}")
         else:
-            from backend.models import (
-                WeeklySessionSnapshot, MentorNote, StudentStatSnapshot, StudentContestSnapshot,
-                StudentContestParticipation, ContestParticipation, FacultyStudentAssignment,
-                LeetCodeAccount, LeetCodeActivity, LeetCodeContestRatingHistory,
-                WeeklyPublicResult, WeeklyVirtualResult, StudentAssignmentHistory,
-                StudentWeeklyTarget, StudentGoal, StudentRiskProfile, StudentSkillProfile,
-                StudentLearningPath, OfficialPublicParticipant, PreviousWeekParticipationRecord,
-                WeeklyVerificationRecord, LeetCodeProblemStats, LeetCodeContest, LeetCodeBadge,
-                FacultyActionQueueItem
-            )
-            for model in (
-                LeetCodeProfileStats, WeeklyStudentProgress, WeeklySessionSnapshot, MentorNote,
-                StudentStatSnapshot, StudentContestSnapshot, StudentContestParticipation,
-                ContestParticipation, FacultyStudentAssignment, LeetCodeAccount,
-                LeetCodeActivity, LeetCodeContestRatingHistory, WeeklyPublicResult,
-                WeeklyVirtualResult, StudentAssignmentHistory, StudentWeeklyTarget,
-                StudentGoal, StudentRiskProfile, StudentSkillProfile, StudentLearningPath,
-                OfficialPublicParticipant, PreviousWeekParticipationRecord,
-                WeeklyVerificationRecord, LeetCodeProblemStats, LeetCodeContest, LeetCodeBadge,
-                FacultyActionQueueItem
-            ):
+            from backend.models import Base as _BaseModel
+            try:
+                # 1. Clean secondary child table (faculty_action_audit_logs -> faculty_action_queue -> students)
                 try:
-                    db.query(model).filter(model.student_id.in_(safe_student_ids)).delete(synchronize_session=False)
-                except Exception as e:
-                    logger.debug(f"[BATCH_DELETE_CASCADE] {getattr(model, '__tablename__', str(model))}: {e}")
+                    with db.begin_nested():
+                        db.execute(
+                            text(
+                                "DELETE FROM faculty_action_audit_logs "
+                                "WHERE action_id IN (SELECT id FROM faculty_action_queue WHERE student_id = ANY(:sids))"
+                            ),
+                            {"sids": safe_student_ids},
+                        )
+                except Exception as faq_err:
+                    logger.debug(f"[PG_CASCADE_FAQ_AUDIT] {faq_err}")
 
-            db.query(Student).filter(Student.id.in_(safe_student_ids)).delete(synchronize_session=False)
+                # 2. Dynamically clean ALL SQLAlchemy child tables with FK -> students.id inside savepoints
+                cleaned_pairs = set()
+                for tbl in reversed(_BaseModel.metadata.sorted_tables):
+                    if tbl.name == "students":
+                        continue
+                    for fk in tbl.foreign_keys:
+                        if fk.column.table.name == "students":
+                            col_name = fk.parent.name
+                            if (tbl.name, col_name) in cleaned_pairs:
+                                continue
+                            cleaned_pairs.add((tbl.name, col_name))
+                            try:
+                                with db.begin_nested():
+                                    db.execute(tbl.delete().where(fk.parent.in_(safe_student_ids)))
+                            except Exception as e:
+                                logger.debug(f"[BATCH_DELETE_CASCADE] {tbl.name}.{col_name}: {e}")
+
+                # 3. Safety net via PostgreSQL information_schema for any unmapped FK table
+                try:
+                    fk_rows = db.execute(
+                        text("""
+                            SELECT kcu.table_name, kcu.column_name
+                            FROM information_schema.table_constraints tc
+                            JOIN information_schema.key_column_usage kcu
+                              ON tc.constraint_name = kcu.constraint_name
+                             AND tc.table_schema = kcu.table_schema
+                            JOIN information_schema.constraint_column_usage ccu
+                              ON ccu.constraint_name = tc.constraint_name
+                             AND ccu.table_schema = tc.table_schema
+                            WHERE tc.constraint_type = 'FOREIGN KEY'
+                              AND tc.table_schema = 'public'
+                              AND ccu.table_name = 'students'
+                        """)
+                    ).fetchall()
+                    for tbl_name, col_name in fk_rows:
+                        if (tbl_name, col_name) in cleaned_pairs:
+                            continue
+                        cleaned_pairs.add((tbl_name, col_name))
+                        tbl_q = str(tbl_name).replace('"', '""')
+                        col_q = str(col_name).replace('"', '""')
+                        try:
+                            with db.begin_nested():
+                                db.execute(
+                                    text(f'DELETE FROM "{tbl_q}" WHERE "{col_q}" = ANY(:sids)'),
+                                    {"sids": safe_student_ids},
+                                )
+                        except Exception as pg_err:
+                            logger.debug(f"[PG_EXTRA_CASCADE] {tbl_name}.{col_name}: {pg_err}")
+                except Exception as meta_err:
+                    logger.debug(f"[PG_META_CASCADE] {meta_err}")
+
+                db.query(Student).filter(Student.id.in_(safe_student_ids)).delete(synchronize_session=False)
+            except Exception as pg_del_err:
+                logger.error(f"[PG_BULK_DELETE_ERROR] {pg_del_err}")
+                db.rollback()
+                raise HTTPException(status_code=500, detail=f"Database deletion failed: {str(pg_del_err)}")
 
         effective_action = action_name
         msg = custom_msg or f"Successfully deleted {count} student records."
@@ -1524,6 +1574,8 @@ def _perform_bulk_delete_students(
     except Exception as rank_err:
         logger.warning(f"Error updating rankings after batch delete: {rank_err}")
     cache.invalidate_tag("students")
+    cache.invalidate_tag("leaderboard")
+    cache.invalidate_tag("analytics")
 
     return {"message": msg, "count": count}
 
@@ -1533,7 +1585,8 @@ def _build_dept_year_filter_query(
     department: Optional[str] = None,
     year_level: Optional[str] = None,
     college: Optional[str] = None,
-    include_inactive: bool = True
+    include_inactive: bool = True,
+    authorized_dept_ids: Optional[List[int]] = None,
 ):
     from backend.models import Department, Student
     from backend.constants import get_academic_year_filter_clause
@@ -1547,24 +1600,37 @@ def _build_dept_year_filter_query(
     if effective_dept_id is None and dept_val:
         raw_d = dept_val.strip().upper()
         if raw_d not in ("ALL", "ALL DEPARTMENTS", "ALL_DEPARTMENTS", ""):
-            dept_lookup = {
-                "CSE(CS)": 1, "CS": 1, "CYBER": 1, "CYBER SECURITY": 1, "CSE_CS": 1, "CSE-CS": 1, "CSE (CS)": 1,
-                "CSE(IOT)": 2, "IOT": 2, "INTERNET OF THINGS": 2, "CSE_IOT": 2, "CSE-IOT": 2, "CSE (IOT)": 2,
-                "IT": 4, "INFORMATION TECHNOLOGY": 4,
-                "CSE": 5, "AIDS": 10, "ECE": 12, "AGRI": 17, "MECH": 18, "CIVIL": 19, "EEE": 20
+            alias_to_code = {
+                "CS": "CSE(CS)", "CYBER": "CSE(CS)", "CYBER SECURITY": "CSE(CS)", "CSE_CS": "CSE(CS)", "CSE-CS": "CSE(CS)", "CSE (CS)": "CSE(CS)",
+                "IOT": "CSE(IOT)", "INTERNET OF THINGS": "CSE(IOT)", "CSE_IOT": "CSE(IOT)", "CSE-IOT": "CSE(IOT)", "CSE (IOT)": "CSE(IOT)",
+                "INFORMATION TECHNOLOGY": "IT",
             }
-            if raw_d in dept_lookup:
-                effective_dept_id = dept_lookup[raw_d]
-            else:
+            canonical_d = alias_to_code.get(raw_d, raw_d)
+            d_obj = db.query(Department).filter(func.upper(Department.code) == canonical_d).first()
+            if not d_obj:
                 d_obj = db.query(Department).filter(
                     (func.upper(Department.code) == raw_d) |
                     (Department.code.ilike(f"%{raw_d}%")) |
                     (Department.name.ilike(f"%{raw_d}%"))
                 ).first()
-                if d_obj:
-                    effective_dept_id = d_obj.id
+            if d_obj:
+                effective_dept_id = d_obj.id
+            else:
+                dept_lookup = {
+                    "CSE(CS)": 1, "CSE(IOT)": 2, "IT": 4, "CSE": 5, "AIDS": 10, "ECE": 12,
+                    "AGRI": 17, "MECH": 18, "CIVIL": 19, "EEE": 20
+                }
+                if canonical_d in dept_lookup:
+                    effective_dept_id = dept_lookup[canonical_d]
 
-    if effective_dept_id:
+    if authorized_dept_ids is not None:
+        if effective_dept_id:
+            if effective_dept_id not in authorized_dept_ids:
+                effective_dept_id = authorized_dept_ids[0] if len(authorized_dept_ids) == 1 else effective_dept_id
+            query = query.filter(Student.department_id == effective_dept_id, Student.department_id.in_(authorized_dept_ids))
+        else:
+            query = query.filter(Student.department_id.in_(authorized_dept_ids))
+    elif effective_dept_id:
         query = query.filter(Student.department_id == effective_dept_id)
 
     if year_level and str(year_level).strip().upper() not in ['ALL', 'ALL YEARS', 'ALL_YEARS', '']:
@@ -1596,14 +1662,20 @@ def preview_batch_delete(
     db: Session = Depends(get_db),
     current_user=Depends(require_security_access(resource_name="Preview Batch Delete", required_roles=["admin", "super admin", "hod"]))
 ):
-    role = (getattr(current_user, "role", "") or "").strip().lower()
-    if not req.soft_delete and role not in ["admin", "administrator", "super admin", "super_admin"]:
+    role = (getattr(current_user, "override_role", None) or getattr(current_user, "role", "") or "").strip().lower()
+    soft_delete = True if req.soft_delete is None else bool(req.soft_delete)
+    is_admin_role = role in ["admin", "administrator", "super admin", "super_admin"]
+    if not soft_delete and not is_admin_role:
         raise HTTPException(
             status_code=403,
             detail="Access restricted: Only Administrators can permanently delete student records. Use soft delete (Recycle Bin) instead."
         )
-    if role == "hod" and getattr(current_user, "department_id", None):
-        req.department_id = current_user.department_id
+    auth_dept_ids = None
+    if "hod" in role and not is_admin_role:
+        from backend.services.authorization_service import get_hod_authorized_department_ids
+        auth_dept_ids = get_hod_authorized_department_ids(db, current_user) or (
+            [current_user.department_id] if getattr(current_user, "department_id", None) else None
+        )
 
     dept_specified = bool(req.department_id) or (bool(req.department) and str(req.department).strip().upper() not in ("ALL", "ALL DEPARTMENTS", "ALL_DEPARTMENTS", ""))
     year_specified = bool(req.year_level) and str(req.year_level).strip().upper() not in ("ALL", "ALL YEARS", "ALL_YEARS", "")
@@ -1619,7 +1691,7 @@ def preview_batch_delete(
         }
 
     query, effective_dept_id = _build_dept_year_filter_query(
-        db, req.department_id, req.department, req.year_level, req.college, include_inactive=True
+        db, req.department_id, req.department, req.year_level, req.college, include_inactive=True, authorized_dept_ids=auth_dept_ids
     )
     from backend.models import Department
     students = query.options(joinedload(Student.department)).all()
@@ -1668,14 +1740,19 @@ def delete_students_by_dept_year(
     db: Session = Depends(get_db),
     current_user=Depends(require_security_access(resource_name="Delete Students by Dept and Year", required_roles=["admin", "super admin", "hod"]))
 ):
-    role = (getattr(current_user, "role", "") or "").strip().lower()
-    if not req.soft_delete and role not in ["admin", "administrator", "super admin", "super_admin"]:
+    role = (getattr(current_user, "override_role", None) or getattr(current_user, "role", "") or "").strip().lower()
+    is_admin_role = role in ["admin", "administrator", "super admin", "super_admin"]
+    if not req.soft_delete and not is_admin_role:
         raise HTTPException(
             status_code=403,
             detail="Access restricted: Only Administrators can permanently delete student records. Use soft delete (Recycle Bin) instead."
         )
-    if role == "hod" and getattr(current_user, "department_id", None):
-        req.department_id = current_user.department_id
+    auth_dept_ids = None
+    if "hod" in role and not is_admin_role:
+        from backend.services.authorization_service import get_hod_authorized_department_ids
+        auth_dept_ids = get_hod_authorized_department_ids(db, current_user) or (
+            [current_user.department_id] if getattr(current_user, "department_id", None) else None
+        )
 
     dept_specified = bool(req.department_id) or (bool(req.department) and str(req.department).strip().upper() not in ("ALL", "ALL DEPARTMENTS", "ALL_DEPARTMENTS", ""))
     year_specified = bool(req.year_level) and str(req.year_level).strip().upper() not in ("ALL", "ALL YEARS", "ALL_YEARS", "")
@@ -1684,7 +1761,7 @@ def delete_students_by_dept_year(
         raise HTTPException(status_code=400, detail="Safety check: Please select at least a Department or an Academic Year to delete.")
 
     query, effective_dept_id = _build_dept_year_filter_query(
-        db, req.department_id, req.department, req.year_level, req.college, include_inactive=True
+        db, req.department_id, req.department, req.year_level, req.college, include_inactive=True, authorized_dept_ids=auth_dept_ids
     )
     from backend.models import Department
     students = query.all()

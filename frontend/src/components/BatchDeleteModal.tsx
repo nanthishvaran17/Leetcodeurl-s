@@ -226,7 +226,8 @@ export const BatchDeleteModal: React.FC<BatchDeleteModalProps> = ({
     const timer = setTimeout(async () => {
       try {
         const payload: any = {
-          college: selectedCollege !== 'ALL' ? selectedCollege : undefined
+          college: selectedCollege !== 'ALL' ? selectedCollege : undefined,
+          soft_delete: isSoftDelete
         };
         if (selectedDept !== 'ALL') {
           payload.department = selectedDept;
@@ -247,7 +248,13 @@ export const BatchDeleteModal: React.FC<BatchDeleteModalProps> = ({
         setSelectedStudentIds(allIds);
       } catch (err: any) {
         if (err.name !== 'CanceledError' && err.code !== 'ERR_CANCELED') {
-          setErrorMsg(err.response?.data?.detail || 'Failed to load preview for selected criteria.');
+          const rawDetail = err.response?.data?.detail;
+          const detailText = typeof rawDetail === 'string'
+            ? rawDetail
+            : Array.isArray(rawDetail)
+              ? rawDetail.map((d: any) => d?.msg || JSON.stringify(d)).join(', ')
+              : null;
+          setErrorMsg(detailText || 'Failed to load preview for selected criteria.');
         }
       } finally {
         setIsLoadingPreview(false);
@@ -258,7 +265,7 @@ export const BatchDeleteModal: React.FC<BatchDeleteModalProps> = ({
       clearTimeout(timer);
       controller.abort();
     };
-  }, [isOpen, selectedDept, selectedYear, selectedCollege, hasSpecificFilter]);
+  }, [isOpen, selectedDept, selectedYear, selectedCollege, isSoftDelete, hasSpecificFilter]);
 
   // All student items currently loaded
   const studentList: StudentItem[] = useMemo(() => {
@@ -376,7 +383,13 @@ export const BatchDeleteModal: React.FC<BatchDeleteModalProps> = ({
       onSuccess();
       onClose();
     } catch (err: any) {
-      setErrorMsg(err.response?.data?.detail || 'Failed to delete students. Please check your permissions and try again.');
+      const rawDetail = err.response?.data?.detail;
+      const detailText = typeof rawDetail === 'string'
+        ? rawDetail
+        : Array.isArray(rawDetail)
+          ? rawDetail.map((d: any) => d?.msg || JSON.stringify(d)).join(', ')
+          : null;
+      setErrorMsg(detailText || 'Failed to delete students. Please check your permissions and try again.');
     } finally {
       setIsDeleting(false);
     }
