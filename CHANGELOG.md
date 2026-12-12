@@ -11,9 +11,9 @@
 
 [![Keep a Changelog](https://img.shields.io/badge/Changelog-Keep%20a%20Changelog%20v1.1.0-orange.svg?style=flat-square)](https://keepachangelog.com/en/1.1.0/)
 [![Semantic Versioning](https://img.shields.io/badge/SemVer-2.0.0-blue.svg?style=flat-square)](https://semver.org/spec/v2.0.0.html)
-[![Current Production Release](https://img.shields.io/badge/Release-v4.7.0-success.svg?style=flat-square)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases)
-[![Android APK](https://img.shields.io/badge/Android%20APK-v4.7.0%20Signed-green.svg?style=flat-square)](releases/android/Nandha_LeetCode_Intelligence_v4.7.0_latest.apk)
-[![Windows Setup EXE](https://img.shields.io/badge/Windows%20Setup-v4.5.2%20EXE-blueviolet.svg?style=flat-square)](releases/desktop/Nandha_LeetCode_Intelligence_Setup_4.5.2.exe)
+[![Current Production Release](https://img.shields.io/badge/Release-v4.7.1-success.svg?style=flat-square)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases)
+[![Android APK](https://img.shields.io/badge/Android%20APK-v4.7.1%20Signed-green.svg?style=flat-square)](releases/android/Nandha_LeetCode_Intelligence_v4.7.1_latest.apk)
+[![Windows Setup EXE](https://img.shields.io/badge/Windows%20Setup-v4.5.2%20EXE-blueviolet.svg?style=flat-square)](releases/windows/Nandha_LeetCode_Intelligence_v4.5.2_Setup.exe)
 [![CI/CD Autopilot Pipeline](https://img.shields.io/badge/Autopilot%20CI%2FCD-Active%205--Phase-blue.svg?style=flat-square)](.github/workflows/sunday_autopilot.yml)
 
 ---
@@ -26,7 +26,7 @@
 
 ## 📑 Table of Contents
 1. [Release Philosophy & Governance](#-release-philosophy--governance)
-2. [Version 4.5.x — Multi-Department Governance & Mobile Polish (Current)](#version-45x--multi-department-governance--mobile-polish-current)
+2. [Version 4.7.x — High-Speed Pure ASGI, Live FCM Push & Forensic Replay (Current)](#version-47x--high-speed-pure-asgi-live-fcm-push--forensic-replay-current)
 3. [Version 4.4.x - 4.0.x — Autonomous Pipelines & High-Velocity Architecture](#version-44x---40x--autonomous-pipelines--high-velocity-architecture)
 4. [Version 3.x — Departmental Dashboards & Accreditation Dossiers](#version-3x--departmental-dashboards--accreditation-dossiers)
 5. [Version 2.x — LeetCode Scraper & Contest Ingestion](#version-2x--leetcode-scraper--contest-ingestion)
@@ -40,12 +40,18 @@ All notable institutional updates, architectural milestones, bug fixes, and secu
 
 * **Formatting Standard:** Adheres strictly to [Keep a Changelog v1.1.0](https://keepachangelog.com/en/1.1.0/).
 * **Versioning Scheme:** Governed by [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) (`MAJOR.MINOR.PATCH`).
-* **Android Release Tracking:** Every minor/patch release maps to an immutable, sequentially incremented `versionCode` (Current: `versionCode 110`).
+* **Android Release Tracking:** Every minor/patch release maps to an immutable, sequentially incremented `versionCode` (Current: `versionCode 111`).
 * **Audit Trail:** Backed by cryptographically signed Git commits and automated continuous verification pipelines.
 
 ---
 
-## Version 4.7.x — Forensic Replay, Data Recovery & Smooth UI Architecture (Current)
+## Version 4.7.x — High-Speed Pure ASGI, Live FCM Push & Forensic Replay (Current)
+
+### [4.7.1] - 2026-12-12 (Production Release — Build 111 Milestone)
+- **⚡ Pure ASGI Edge Gateway & Full Backend API Optimization (`backend/main.py`, `backend/middleware/idempotency.py`, `backend/csrf_middleware.py`, `backend/routes/admin.py`, `backend/routes/leaderboard.py`, `backend/services/hod_analytics_engine.py`, `backend/routes/notifications.py`)**: Replaced 4 stacked `@app.middleware("http")` layers and `IdempotencyMiddleware(BaseHTTPMiddleware)` with a single Pure ASGI `UnifiedFastAPIGateway` serving pre-compressed RAM cache hits (`0.035–0.045ms` in-process warm hits, `~1.5ms` live EC2 curl), replaced full `AdminAuditLog` scans in `/api/admin/staff-list` (`578ms -> 1.2ms` SQL), eliminated N+1 lazy loads in `/api/leaderboard` (`105q -> 6q`) and `hod_analytics_engine.py`, added `idx_audit_admin_user_id`/`idx_audit_admin_user_ts` indexes in `database.py`, and added non-blocking startup cache warm-up `_warm_hot_public_caches()`.
+- **🔔 Live Firebase FCM Push Notifications & Android Channels (`notification_service.py`, `pushNotifications.ts`, `notifications.py`)**: Enabled service account push delivery, automatic Android token re-sync, dedicated Android notification channels, live Contest Update & Contest End broadcasts, role-scoped absentee summaries (Faculty, HOD, Principal, Admin), Friday old-vs-new delta & 100-solved surge notifications, and unread-count cache invalidation.
+- **💬 Real-Time Chat Double-Tick & Blue-Tick Read Receipts (`messaging_service.py`, `MessagingPage.tsx`)**: Fixed instant WebSocket `DELIVERED` and `READ` transitions upon message retrieval/open and added TTL-cached participant resolution.
+- **📱 Signed Android Release v4.7.1 (`versionCode 111`)**: Built via Capacitor 7 & Gradle `assembleRelease` and signed with `nandha-release-key.jks` (`minSdk 24`, `targetSdk 36`).
 
 ### [4.7.0] - 2026-12-07 (Production Release — Build 110 Milestone)
 - **🔍 Official Code Replay & Zero-Fabrication Policy (`ContestForensicModal.tsx`, `weekly_contests.py`, `auto_code_sync_service.py`)**: Removed synthesized fallback code and synthetic submission IDs across backend and frontend, adding an **Official Code Replay** launcher that links directly to the student's paginated LeetCode Contest Leaderboard page (`?pagination=<rank/25>&region=global_v2`) with 1-click handle copy.
