@@ -472,14 +472,27 @@ class MessagingService:
 
         # 2. Get or create conversation
         conv = MessagingService.get_or_create_conversation(db, sender_id, receiver_id)
-        
-        # Determine initial status (Check if recipient is online / connected via WebSocket)
-        initial_status = "SENT"
-        delivered_at_val = None
+        conv_id_str = str(conv.conversation_id)
+
+        # Replying inside this conversation implies sender has read prior incoming messages in this thread
+        MessagingService.mark_as_read(db, current_user, conv_id_str)
+
+        # Determine initial status (READ if actively viewing thread, DELIVERED if online via WebSocket)
+        now_send = datetime.datetime.now(datetime.timezone.utc)
+        is_recipient_viewing = MessagingService._is_receiver_viewing_conversation(db, receiver_id, conv_id_str)
         is_recipient_connected = MessagingService._is_user_online(db, receiver_id)
-        if is_recipient_connected:
+        if is_recipient_viewing:
+            initial_status = "READ"
+            delivered_at_val = now_send
+            read_at_val = now_send
+        elif is_recipient_connected:
             initial_status = "DELIVERED"
-            delivered_at_val = datetime.datetime.now(datetime.timezone.utc)
+            delivered_at_val = now_send
+            read_at_val = None
+        else:
+            initial_status = "SENT"
+            delivered_at_val = None
+            read_at_val = None
 
         # 3. Create Message
         msg = Message(
@@ -490,6 +503,7 @@ class MessagingService:
             content=content,
             status=initial_status,
             delivered_at=delivered_at_val,
+            read_at=read_at_val,
             attachment_file_id=attachment_file_id,
             reply_to_message_id=reply_to_message_id,
             client_message_id=client_message_id,
@@ -502,10 +516,11 @@ class MessagingService:
         preview_text = content[:100] if content else "Sent an attachment"
         conv.last_message_preview = preview_text  # type: ignore[assignment]
         conv.last_message_at = datetime.datetime.now(datetime.timezone.utc)  # type: ignore[assignment]
-        if conv.participant_1_id == receiver_id:
-            conv.unread_count_1 = (conv.unread_count_1 or 0) + 1  # type: ignore[assignment]
-        else:
-            conv.unread_count_2 = (conv.unread_count_2 or 0) + 1  # type: ignore[assignment]
+        if not is_recipient_viewing:
+            if conv.participant_1_id == receiver_id:
+                conv.unread_count_1 = (conv.unread_count_1 or 0) + 1  # type: ignore[assignment]
+            else:
+                conv.unread_count_2 = (conv.unread_count_2 or 0) + 1  # type: ignore[assignment]
             
         db.commit()
         t2_auth_persist = int(time.time() * 1000)
@@ -536,11 +551,17 @@ class MessagingService:
             "message": message_payload
         })
         
-        # Check if recipient is actively viewing this specific conversation via WebSocket
-        conv_id_str = str(conv.conversation_id)
-        if manager.is_user_in_conversation(receiver_id, conv_id_str):
-            logger.info(f"[MESSAGING] Recipient {receiver_id} is active in {conv_id_str}, marking READ instantly.")
-            MessagingService.mark_as_read(db, current_user, conv_id_str)
+        # If recipient was actively viewing this conversation, immediately notify READ receipt
+        if is_recipient_viewing:
+            iso_now = MessagingService._format_utc_iso(now_send)
+            manager.send_to_users_sync(list(target_ids), {
+                "type": "MESSAGE_STATUS_UPDATE",
+                "conversationId": conv_id_str,
+                "status": "READ",
+                "messageIds": [msg.message_id],
+                "deliveredAt": iso_now,
+                "readAt": iso_now,
+            })
             return msg
         
         # 5. Emit Notification asynchronously in background thread (Deep linked to exact conversation)
@@ -887,9 +908,23 @@ class MessagingService:
         return result
 
     @staticmethod
+    def _is_receiver_viewing_conversation(db: Session, user_id_str: str, conversation_id: str) -> bool:
+        """Checks whether any WebSocket session matching receiver aliases is actively viewing this conversation."""
+        for rid in MessagingService._resolve_all_participant_identifiers(db, user_id_str):
+            if manager.is_user_in_conversation(rid, conversation_id):
+                return True
+        return False
+
+    @staticmethod
     def get_messages(db: Session, current_user, conversation_id: str, limit: int = 50) -> list:
         user_id = MessagingService._get_user_id(current_user)
-        user_ids = MessagingService._get_all_user_identifiers(current_user)
+        user_ids = {
+            str(x).strip().lower()
+            for x in (
+                MessagingService._get_all_user_identifiers(current_user)
+                | MessagingService._resolve_all_participant_identifiers(db, user_id)
+            )
+        }
         conv = db.query(Conversation).filter_by(conversation_id=conversation_id).first()
         if not conv:
             raise ValueError("Conversation not found")
@@ -899,13 +934,27 @@ class MessagingService:
             
         # Automatically mark pending received SENT messages as DELIVERED upon retrieval
         pending_sent = db.query(Message).filter_by(conversation_id=conversation_id, status="SENT").all()
+        delivered_ids = []
+        now_deliv = datetime.datetime.now(datetime.timezone.utc)
         if pending_sent:
-            now = datetime.datetime.now(datetime.timezone.utc)
             for m in pending_sent:
                 if str(m.receiver_id).strip().lower() in user_ids:
                     m.status = "DELIVERED"  # type: ignore[assignment]
-                    m.delivered_at = now  # type: ignore[assignment]
-            db.commit()
+                    m.delivered_at = now_deliv  # type: ignore[assignment]
+                    delivered_ids.append(m.message_id)
+            if delivered_ids:
+                db.commit()
+                all_targets = (
+                    MessagingService._resolve_all_participant_identifiers(db, str(conv.participant_1_id))
+                    | MessagingService._resolve_all_participant_identifiers(db, str(conv.participant_2_id))
+                )
+                manager.send_to_users_sync(list(all_targets), {
+                    "type": "MESSAGE_STATUS_UPDATE",
+                    "conversationId": conversation_id,
+                    "status": "DELIVERED",
+                    "messageIds": delivered_ids,
+                    "deliveredAt": MessagingService._format_utc_iso(now_deliv),
+                })
 
         messages = db.query(Message).filter_by(conversation_id=conversation_id).order_by(desc(Message.created_at), desc(Message.id)).limit(limit).all()
         
@@ -922,7 +971,14 @@ class MessagingService:
         if not conv or not MessagingService._is_participant(conv, current_user):
             return
             
-        user_ids = MessagingService._get_all_user_identifiers(current_user)
+        canon_uid = MessagingService._get_user_id(current_user)
+        user_ids = {
+            str(x).strip().lower()
+            for x in (
+                MessagingService._get_all_user_identifiers(current_user)
+                | MessagingService._resolve_all_participant_identifiers(db, canon_uid)
+            )
+        }
         is_p1 = MessagingService._is_user_p1(conv, current_user)
         if is_p1:
             conv.unread_count_1 = 0  # type: ignore[assignment]
@@ -949,12 +1005,14 @@ class MessagingService:
 
         if updated_ids:
             all_targets = MessagingService._resolve_all_participant_identifiers(db, str(conv.participant_1_id)) | MessagingService._resolve_all_participant_identifiers(db, str(conv.participant_2_id))
+            iso_now = MessagingService._format_utc_iso(now)
             manager.send_to_users_sync(list(all_targets), {
                 "type": "MESSAGE_STATUS_UPDATE",
                 "conversationId": conversation_id,
                 "status": "READ",
                 "messageIds": updated_ids,
-                "readAt": MessagingService._format_utc_iso(now)
+                "deliveredAt": iso_now,
+                "readAt": iso_now
             })
 
     @staticmethod

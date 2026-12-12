@@ -333,6 +333,9 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onNavigateTab }) => 
         setActiveConversationId(msg.conversationId);
       }
       setMessages(prev => mergeMessages(prev, msg));
+      if (sId !== myId && document.visibilityState === 'visible' && msg.conversationId) {
+        api.post(`/messaging/conversations/${msg.conversationId}/read`, {}).catch(() => {});
+      }
     }
   }, [conversations, currentUserStr, fetchConversations]);
 
@@ -367,8 +370,21 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onNavigateTab }) => 
         setTypingUsers(prev => ({ ...prev, [conversationId]: isTyping }));
       }
     },
-    onMessageStatusUpdate: ({ messageId, status, deliveredAt, readAt }) => {
-      setMessages(prev => prev.map(m => m.messageId === messageId ? { ...m, status, deliveredAt, readAt } : m));
+    onMessageStatusUpdate: ({ messageId, messageIds, conversationId, status, deliveredAt, readAt }) => {
+      const idSet = new Set<string>(
+        Array.isArray(messageIds) ? messageIds : (messageId ? [messageId] : [])
+      );
+      setMessages(prev => prev.map(m => {
+        const matchesId = idSet.size > 0 && idSet.has(m.messageId);
+        const matchesConv = idSet.size === 0 && conversationId && m.conversationId === conversationId && m.status !== 'READ';
+        if (!matchesId && !matchesConv) return m;
+        return {
+          ...m,
+          status: status || m.status,
+          ...(deliveredAt ? { deliveredAt } : {}),
+          ...(readAt ? { readAt } : {}),
+        };
+      }));
     }
   });
 
