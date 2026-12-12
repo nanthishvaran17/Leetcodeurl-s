@@ -87,22 +87,27 @@ EVENT_CATEGORY_MAP = {
     "CONTEST_CREATED": "contests", "CONTEST_UPDATED": "contests", "CONTEST_STARTED": "contests",
     "CONTEST_REMINDER": "contests", "CONTEST_ENDING": "contests", "CONTEST_RESULT": "contests",
     "RANK_UPDATED": "contests", "ACHIEVEMENT_UNLOCKED": "contests",
-    "STUDENT_MILESTONE": "contests", "SUNDAY_CONTEST_SUMMARY": "contests", "CONTEST_FINALIZED": "contests",
+    "STUDENT_MILESTONE": "contests", "STUDENT_MILESTONE_REACHED": "contests",
+    "CONTEST_RATING_IMPROVED": "contests", "CONTEST_ATTENDANCE_UPDATE": "attendance",
+    "SUNDAY_CONTEST_SUMMARY": "contests", "CONTEST_FINALIZED": "contests",
     "STUDENT_DAILY_SURGE_MILESTONE": "contests", "STUDENT_FETCH_SURGE_DELTA": "contests",
-    "STUDENT_GROWTH_ALERT": "contests", "STUDENT_INACTIVITY_REVIEW": "attendance",
+    "STUDENT_GROWTH_ALERT": "contests", "LARGE_GROWTH_REVIEW": "contests",
+    "STUDENT_INACTIVITY_REVIEW": "attendance",
     "FRIDAY_OLD_VS_NEW_SUMMARY": "contests",
     "CONTEST_RESULTS_SYNCED": "contests", "SUNDAY_CONTEST_ATTENDANCE_REPORT": "attendance",
     "SUNDAY_CONTEST_FACULTY_SUMMARY": "attendance", "SUNDAY_CONTEST_HOD_SUMMARY": "attendance",
     "SUNDAY_CONTEST_PRINCIPAL_SUMMARY": "attendance", "SUNDAY_CONTEST_ADMIN_SUMMARY": "attendance",
-    "DAILY_FACULTY_SUMMARY": "reports",
     
     "PLACEMENT_DRIVE_CREATED": "announcements", "PLACEMENT_DRIVE_UPDATED": "announcements",
     "INTERVIEW_SCHEDULED": "announcements", "SELECTION_RESULT": "announcements",
+    "NEW_STUDENT_ADDED": "announcements",
     
     "ANNOUNCEMENT_CREATED": "announcements", "ANNOUNCEMENT_UPDATED": "announcements",
     "URGENT_ANNOUNCEMENT": "announcements", "DEPARTMENT_ANNOUNCEMENT": "announcements",
     "APP_UPDATE_AVAILABLE": "announcements", "APP_UPDATE_REQUIRED": "announcements",
     "MAINTENANCE_SCHEDULED": "announcements", "SYSTEM_ANNOUNCEMENT": "announcements", "SECURITY_ALERT": "announcements",
+    "SYSTEM_AUTOMATION_ALERT": "system", "SYNC_COMPLETED_SUMMARY": "system", "SYNC_FAILED_SUMMARY": "system",
+    "RECOVERY_COMPLETED": "system", "DATA_VERIFICATION_ISSUE": "system", "ACCOUNT_MAPPING_ISSUE": "system",
     "DIRECT_MESSAGE": "messages"
 }
 

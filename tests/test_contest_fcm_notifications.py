@@ -238,3 +238,61 @@ def test_daily_faculty_performance_job_uses_real_delta_and_absent_names(notif_db
     assert "Net Solved Today: +12" in fac1_daily.body
     assert "DIVYA SHREE (732224CC002)" in fac1_daily.body
     assert "KARTHIK IT" not in fac1_daily.body
+
+
+def test_all_remaining_notification_engines_and_admin_alerts(notif_db):
+    # Daily HOD & Principal summaries
+    hod_res = AutomaticNotificationEngine.run_daily_hod_performance_job(notif_db)
+    prin_res = AutomaticNotificationEngine.run_daily_principal_executive_job(notif_db)
+    assert hod_res["dispatched"] == 2
+    assert prin_res["dispatched"] == 1
+
+    # Fetch surge (>=50 jump), Growth, Rating, Milestone, Inactivity
+    fetch_res = AutomaticNotificationEngine.check_and_emit_fetch_surge_alert(
+        notif_db, student_id=101, previous_total=200, current_total=260, delta_easy=20, delta_medium=30, delta_hard=10
+    )
+    growth_res = AutomaticNotificationEngine.check_and_emit_student_growth(
+        notif_db, student_id=101, old_total=200, new_total=260
+    )
+    rating_res = AutomaticNotificationEngine.check_and_emit_rating_improvement(
+        notif_db, student_id=101, old_rating=1500.0, new_rating=1580.0
+    )
+    mile_res = AutomaticNotificationEngine.check_and_emit_student_milestones(
+        notif_db, student_id=101, old_solved=240, new_solved=260
+    )
+    assert len(fetch_res) >= 1 and fetch_res[0]["success"] is True
+    assert len(growth_res) >= 1 and growth_res[0]["success"] is True
+    assert len(rating_res) >= 1 and rating_res[0]["success"] is True
+    assert len(mile_res) >= 1 and mile_res[0]["success"] is True
+
+    # New student + Admin ops alerts (Sync Completed/Failed, Recovery, Data Verification, System Alert)
+    assert AutomaticNotificationEngine.check_and_emit_new_student_added(notif_db, student_id=101)["success"] is True
+    assert AutomaticNotificationEngine.check_and_emit_sync_completed_summary(
+        notif_db, job_id="job_test_1", summary_data={"total_eligible": 3, "fetched": 3, "updated": 2}
+    )["success"] is True
+    assert AutomaticNotificationEngine.check_and_emit_sync_failed_summary(
+        notif_db, job_id="job_test_2", error_message="Timeout test", affected_count=1
+    )["success"] is True
+    assert AutomaticNotificationEngine.emit_recovery_completed(notif_db, job_id="job_rec_1", recovered_count=1)["success"] is True
+    assert AutomaticNotificationEngine.emit_data_verification_issue(notif_db, student_id=102, issue_description="Test drop")["success"] is True
+    assert AutomaticNotificationEngine.emit_admin_system_alert(notif_db, alert_title="Test Alert", alert_message="Operational check")["success"] is True
+
+    for expected_evt in (
+        "DAILY_HOD_SUMMARY",
+        "DAILY_PRINCIPAL_SUMMARY",
+        "STUDENT_FETCH_SURGE_DELTA",
+        "STUDENT_GROWTH_ALERT",
+        "CONTEST_RATING_IMPROVED",
+        "NEW_STUDENT_ADDED",
+        "SYNC_COMPLETED_SUMMARY",
+        "SYNC_FAILED_SUMMARY",
+        "RECOVERY_COMPLETED",
+        "DATA_VERIFICATION_ISSUE",
+        "SYSTEM_AUTOMATION_ALERT",
+    ):
+        count = notif_db.query(NotificationRecord).filter_by(event_type=expected_evt).count()
+        assert count >= 1, f"Expected notification record for {expected_evt}"
+        assert NotificationService.resolve_category(expected_evt) in (
+            "contests", "attendance", "reports", "announcements", "system", "assignments", "messages"
+        )
+
