@@ -972,11 +972,8 @@ from backend.middleware.idempotency import IdempotencyMiddleware
 # Add idempotency protection for mutation retries
 app.add_middleware(IdempotencyMiddleware)
 
-# Enable ultra-fast Brotli (20-30% smaller than GZip) with fallback to GZip
-if BrotliMiddleware is not None:
-    app.add_middleware(BrotliMiddleware, quality=5, minimum_size=500)
-# Enable fast, lightweight GZip compression on responses >= 500 bytes (10x-14x smaller network payload)
-app.add_middleware(GZipMiddleware, minimum_size=500, compresslevel=6)
+# Enable single fast lightweight GZip compression on responses >= 1KB (avoid double Brotli+GZip CPU pass)
+app.add_middleware(GZipMiddleware, minimum_size=1024, compresslevel=4)
 
 app.add_middleware(
     CORSMiddleware,
@@ -1016,8 +1013,15 @@ _CACHE_TTL_MAP: dict = {
     "/api/analytics/activity/aggregate": 90,
     "/api/contests/current-session": 30,
     "/api/contests/sessions": 60,
+    "/api/contests/list": 60,
     "/api/contests/post-930-solvers": 45,
     "/api/weekly-contests/active-contest": 60,
+    "/api/analytics/topics": 90,
+    "/api/analytics/languages": 90,
+    "/api/messaging/available-recipients": 120,
+    "/api/messaging/conversations": 6,
+    "/api/faculty-assignments/my-students": 45,
+    "/api/data-issues/ledger": 30,
     "/api/placement-eligibility/students": 120,
     "/api/gamification/leaderboard": 120,
     "/api/hr-candidate-finder/candidates": 90,
@@ -1262,6 +1266,11 @@ _LAST_RATE_CLEANUP = 0.0
 @app.middleware("http")
 async def global_anti_abuse_rate_limiter(request: Request, call_next):
     global _LAST_RATE_CLEANUP
+    # Enforce 10MB maximum request size upfront without an extra middleware hop
+    content_length = request.headers.get("content-length")
+    if content_length and int(content_length) > 10 * 1024 * 1024:
+        return JSONResponse(status_code=413, content={"detail": "Payload too large. Maximum allowed size is 10MB."})
+
     path = request.url.path
     
     # Bypass health checks, static assets, and WebSocket handshakes
@@ -1301,14 +1310,6 @@ async def global_anti_abuse_rate_limiter(request: Request, call_next):
         )
 
     _IP_REQUEST_TIMESTAMPS[client_ip].append(now)
-    return await call_next(request)
-
-@app.middleware("http")
-async def request_size_limiter(request: Request, call_next):
-    # Enforce 10MB maximum request size for all endpoints to prevent DoS via payload size
-    content_length = request.headers.get("content-length")
-    if content_length and int(content_length) > 10 * 1024 * 1024:
-        return JSONResponse(status_code=413, content={"detail": "Payload too large. Maximum allowed size is 10MB."})
     return await call_next(request)
 
 @app.middleware("http")

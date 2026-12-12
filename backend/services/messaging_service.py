@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import or_, and_, desc, func, not_
 
 from backend.models import (
-    User, Student, Conversation, Message, FacultyStudentAssignment, NotificationFile
+    User, Student, Department, Conversation, Message, FacultyStudentAssignment, NotificationFile
 )
 from backend.services.notification_service import NotificationService
 from backend.websocket_manager import manager
@@ -231,7 +231,14 @@ class MessagingService:
         return {"id": user_id, "name": "Unknown User", "role": "Unknown", "department": "", "type": "UNKNOWN"}
 
     @staticmethod
-    def _format_message_dict(db: Session, m: Message, current_user_id: str | None = None) -> dict | None:
+    def _format_message_dict(
+        db: Session,
+        m: Message,
+        current_user_id: str | None = None,
+        parent_msg_map: dict | None = None,
+        file_map: dict | None = None,
+        sender_disp_cache: dict | None = None,
+    ) -> dict | None:
         """Formats a Message database model into a full JSON payload."""
         # Check delete for me list
         deleted_by = []
@@ -260,7 +267,11 @@ class MessagingService:
         # Parent reply object if present
         reply_to_data = None
         if m.reply_to_message_id and not m.is_deleted_everyone:
-            parent_msg = db.query(Message).filter_by(message_id=m.reply_to_message_id).first()
+            parent_msg = (
+                parent_msg_map.get(m.reply_to_message_id)
+                if parent_msg_map is not None
+                else db.query(Message).filter_by(message_id=m.reply_to_message_id).first()
+            )
             if parent_msg:
                 reply_to_data = {
                     "messageId": parent_msg.message_id,
@@ -274,14 +285,24 @@ class MessagingService:
         filename = None
         file_size = None
         if m.attachment_file_id and not m.is_deleted_everyone:
-            f_rec = db.query(NotificationFile).filter_by(file_id=m.attachment_file_id).first()
+            f_rec = (
+                file_map.get(m.attachment_file_id)
+                if file_map is not None
+                else db.query(NotificationFile).filter_by(file_id=m.attachment_file_id).first()
+            )
             if f_rec:
                 file_mime_type = f_rec.file_type
                 filename = f_rec.filename
                 file_size = f_rec.file_size
 
-        # Sender display details
-        sender_disp = MessagingService._get_user_display(db, m.sender_id)
+        # Sender display details (reuses caller cache to prevent N+1 queries)
+        sender_key = str(m.sender_id or "").strip().lower()
+        if sender_disp_cache is not None and sender_key in sender_disp_cache:
+            sender_disp = sender_disp_cache[sender_key]
+        else:
+            sender_disp = MessagingService._get_user_display(db, m.sender_id)
+            if sender_disp_cache is not None and sender_key:
+                sender_disp_cache[sender_key] = sender_disp
         sender_name = sender_disp.get("name") or "Staff"
         sender_role = sender_disp.get("role") or ""
         sender_dept = sender_disp.get("department") or ""
@@ -374,6 +395,7 @@ class MessagingService:
             email = (getattr(u, "email", "") or "").lower()
             return any(p in uname or p in email for p in _TEST_PATTERNS)
 
+        dept_map = {d.id: d for d in db.query(Department).all()}
         seen = set([str(current_id).strip().lower()])
         result = []
         for u in staff:
@@ -385,7 +407,8 @@ class MessagingService:
                 seen.add(uid_key)
                 if u.email: seen.add(str(u.email).strip().lower())
                 if u.username: seen.add(str(u.username).strip().lower())
-                dept = u.department.name if u.department else "Administration"
+                d_obj = dept_map.get(getattr(u, "department_id", None))
+                dept = d_obj.name if d_obj else "Administration"
                 result.append({"id": uid, "name": u.full_name or u.username, "role": u.role or "Staff", "department": dept, "type": "STAFF"})
         
         for s in students:
@@ -398,7 +421,8 @@ class MessagingService:
                 seen.add(uid_key)
                 if reg_key: seen.add(reg_key)
                 if email_key: seen.add(email_key)
-                dept = s.department.code if s.department else ""
+                d_obj = dept_map.get(getattr(s, "department_id", None))
+                dept = d_obj.code if d_obj else ""
                 year_info = f" • {s.year_level} Year" if s.year_level else ""
                 result.append({"id": uid, "name": s.name, "role": "Student", "department": f"{dept}{year_info}".strip(), "type": "STUDENT"})
                 
@@ -859,21 +883,53 @@ class MessagingService:
 
     @staticmethod
     def get_conversations(db: Session, current_user) -> list:
-        user_ids = MessagingService._get_all_user_identifiers(current_user)
-        conversations = db.query(Conversation).all()
-        user_convs = [c for c in conversations if MessagingService._is_participant(c, current_user)]
-        user_convs.sort(key=lambda c: c.last_message_at or datetime.datetime.min, reverse=True)
-        
+        user_ids = {str(x).strip().lower() for x in MessagingService._get_all_user_identifiers(current_user)}
+        if not user_ids:
+            return []
+
+        user_convs = db.query(Conversation).filter(
+            or_(
+                func.lower(Conversation.participant_1_id).in_(list(user_ids)),
+                func.lower(Conversation.participant_2_id).in_(list(user_ids)),
+            )
+        ).order_by(desc(Conversation.last_message_at)).all()
+        if not user_convs:
+            return []
+
+        # Build fast O(1) WebSocket online identifier set once
+        ws_online_ids = set()
+        for ctx in manager._ws_user.values():
+            if not ctx:
+                continue
+            for k in ("user_id", "email", "sub", "reg_no"):
+                v = ctx.get(k)
+                if v:
+                    ws_online_ids.add(str(v).strip().lower())
+
+        # Preload unique participant display info once per request
+        disp_cache: dict[str, tuple[dict, set[str]]] = {}
+
+        def _fast_other_info(other_id: str) -> dict:
+            key = str(other_id).strip().lower()
+            if key not in disp_cache:
+                info = MessagingService._get_user_display(db, other_id)
+                aliases = {
+                    str(x).strip().lower()
+                    for x in {other_id, info.get("id"), info.get("regNo"), info.get("email"), info.get("username")}
+                    if x
+                }
+                disp_cache[key] = (info, aliases)
+            info, aliases = disp_cache[key]
+            out = dict(info)
+            out["isOnline"] = bool(aliases & ws_online_ids)
+            return out
+
         result = []
         for c in user_convs:
             is_p1 = MessagingService._is_user_p1(c, current_user)
             other_id = str(c.participant_2_id) if is_p1 else str(c.participant_1_id)
             unread = c.unread_count_1 if is_p1 else c.unread_count_2
-            other_info = MessagingService._get_user_display(db, other_id)
-            
-            # Check online status of other_user via manager connections
-            is_online = MessagingService._is_user_online(db, other_id)
-            other_info["isOnline"] = is_online
+            other_info = _fast_other_info(other_id)
             
             pinned_by = []
             if c.pinned_by_users:
@@ -957,10 +1013,30 @@ class MessagingService:
                 })
 
         messages = db.query(Message).filter_by(conversation_id=conversation_id).order_by(desc(Message.created_at), desc(Message.id)).limit(limit).all()
-        
+
+        # Preload replies, attachments, and unique sender profiles in batched O(1) queries
+        reply_ids = {m.reply_to_message_id for m in messages if m.reply_to_message_id and not m.is_deleted_everyone}
+        file_ids = {m.attachment_file_id for m in messages if m.attachment_file_id and not m.is_deleted_everyone}
+        parent_msg_map = (
+            {pm.message_id: pm for pm in db.query(Message).filter(Message.message_id.in_(list(reply_ids))).all()}
+            if reply_ids else {}
+        )
+        file_map = (
+            {fr.file_id: fr for fr in db.query(NotificationFile).filter(NotificationFile.file_id.in_(list(file_ids))).all()}
+            if file_ids else {}
+        )
+        sender_disp_cache: dict = {}
+
         result = []
         for m in reversed(messages): # Oldest to newest
-            formatted = MessagingService._format_message_dict(db, m, user_id)
+            formatted = MessagingService._format_message_dict(
+                db,
+                m,
+                user_id,
+                parent_msg_map=parent_msg_map,
+                file_map=file_map,
+                sender_disp_cache=sender_disp_cache,
+            )
             if formatted:
                 result.append(formatted)
         return result

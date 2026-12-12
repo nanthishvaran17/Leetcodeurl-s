@@ -1505,7 +1505,15 @@ def run_migrations():
                 ("idx_audit_correlation_id", "CREATE INDEX IF NOT EXISTS idx_audit_correlation_id ON admin_audit_logs(correlation_id)"),
                 ("idx_cert_verification_code", "CREATE INDEX IF NOT EXISTS idx_cert_verification_code ON certificate_records(verification_code)"),
                 ("idx_cert_trace_id", "CREATE INDEX IF NOT EXISTS idx_cert_trace_id ON certificate_records(trace_id)"),
-                ("idx_scp_stud_contest", "CREATE INDEX IF NOT EXISTS idx_scp_stud_contest ON student_contest_participations(student_id, contest_id)")
+                ("idx_scp_stud_contest", "CREATE INDEX IF NOT EXISTS idx_scp_stud_contest ON student_contest_participations(student_id, contest_id)"),
+                ("idx_msg_conv_created", "CREATE INDEX IF NOT EXISTS idx_msg_conv_created ON messages(conversation_id, created_at)"),
+                ("idx_msg_conv_status", "CREATE INDEX IF NOT EXISTS idx_msg_conv_status ON messages(conversation_id, status)"),
+                ("idx_msg_message_id", "CREATE INDEX IF NOT EXISTS idx_msg_message_id ON messages(message_id)"),
+                ("idx_conv_participants", "CREATE INDEX IF NOT EXISTS idx_conv_participants ON conversations(participant_1_id, participant_2_id)"),
+                ("idx_notif_recip_read", "CREATE INDEX IF NOT EXISTS idx_notif_recip_read ON notification_records(recipient_user_id, is_read, created_at)"),
+                ("idx_notif_event_id", "CREATE INDEX IF NOT EXISTS idx_notif_event_id ON notification_records(event_id)"),
+                ("idx_fcm_user_active", "CREATE INDEX IF NOT EXISTS idx_fcm_user_active ON fcm_devices(user_id, is_active)"),
+                ("idx_notif_pref_user", "CREATE INDEX IF NOT EXISTS idx_notif_pref_user ON notification_preferences(user_id)")
             ]
             for idx_name, idx_sql in indexes:
                 try:
@@ -1589,7 +1597,15 @@ def run_migrations():
                     "CREATE INDEX IF NOT EXISTS idx_email_otp_request_id ON email_otp_records(request_id)",
                     "CREATE INDEX IF NOT EXISTS idx_email_otp_created_at ON email_otp_records(created_at)",
                     "CREATE INDEX IF NOT EXISTS idx_admin_sessions_token_hash ON admin_sessions(token_hash)",
-                    "CREATE INDEX IF NOT EXISTS idx_admin_sessions_expires_at ON admin_sessions(expires_at)"
+                    "CREATE INDEX IF NOT EXISTS idx_admin_sessions_expires_at ON admin_sessions(expires_at)",
+                    "CREATE INDEX IF NOT EXISTS idx_msg_conv_created ON messages(conversation_id, created_at)",
+                    "CREATE INDEX IF NOT EXISTS idx_msg_conv_status ON messages(conversation_id, status)",
+                    "CREATE INDEX IF NOT EXISTS idx_msg_message_id ON messages(message_id)",
+                    "CREATE INDEX IF NOT EXISTS idx_conv_participants ON conversations(participant_1_id, participant_2_id)",
+                    "CREATE INDEX IF NOT EXISTS idx_notif_recip_read ON notification_records(recipient_user_id, is_read, created_at)",
+                    "CREATE INDEX IF NOT EXISTS idx_notif_event_id ON notification_records(event_id)",
+                    "CREATE INDEX IF NOT EXISTS idx_fcm_user_active ON fcm_devices(user_id, is_active)",
+                    "CREATE INDEX IF NOT EXISTS idx_notif_pref_user ON notification_preferences(user_id)"
                 ]
                 for pgi in pg_indexes:
                     try:

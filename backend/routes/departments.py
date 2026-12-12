@@ -47,6 +47,9 @@ def get_departments(
         if getattr(d, "is_active", None) != should_be_active:
             d.is_active = should_be_active
             db_changed = True
+        if d.code and str(d.code).upper() == "IT" and d.name != "Information Technology":
+            d.name = "Information Technology"  # type: ignore[assignment]
+            db_changed = True
 
     if db_changed:
         try:
@@ -82,15 +85,6 @@ def get_departments(
         if is_production_department(str(d.code or ""), str(d.name or ""))
         and (all_depts or not active_only or student_counts.get(d.id, 0) > 0 or d.id in hod_authorized_ids or (current_user and current_user.department_id == d.id))
     ]
-
-    for d in all_d:
-        if d.code and str(d.code).upper() == "IT" and d.name != "Information Technology":
-            d.name = "Information Technology"  # type: ignore[assignment]
-            db.add(d)
-            try:
-                db.commit()
-            except Exception:
-                db.rollback()
 
     # Scope restrictions by role:
     # Any user with departmental assignment (HOD, Staff, Faculty, STC, PLC, Mentor) can NEVER see other departments.
