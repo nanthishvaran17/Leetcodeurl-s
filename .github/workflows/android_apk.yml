@@ -45,7 +45,7 @@ jobs:
         run: |
           cd frontend/android
           chmod +x gradlew
-          ./gradlew assembleRelease bundleRelease --no-daemon
+          ./gradlew assembleRelease bundleRelease --no-daemon --max-workers=2 || (sleep 25 && ./gradlew assembleRelease bundleRelease --no-daemon --max-workers=2)
 
       - name: Upload Play Store AAB Bundle
         uses: actions/upload-artifact@v4
@@ -83,10 +83,10 @@ jobs:
           name: "Nandha LeetCode Intelligence v${{ env.APP_VERSION }} (Production Release)"
           body: |
             ### 🚀 Official Production Release v${{ env.APP_VERSION }} (VersionCode ${{ env.APP_VERSION_CODE }})
+            - **🔔 Complete RBAC Mobile Push Notifications (FCM v4.7.1)**: Auto resume token re-sync, unified high-importance Android channels (`contest_updates`, `weekly_reports`), Friday Old-vs-New weekly growth alerts, Same-Day 100+ Solve surge alerts, Live Contest milestone/ending updates, & role-scoped Absentee Name rosters for Faculty, HOD, Principal, and Admin.
             - **🔍 Official Code Replay & Contest Forensics**: Verified submission links and direct paginated leaderboard Code Replay launcher (`?pagination=<page>&region=global_v2`).
             - **🎛️ Student Data Issues Smart Search & Select All**: Punctuation-normalized search with cross-filter fallback + 1-tap Select All / Deselect All toolbar.
             - **✨ Smooth Circular Reveal Theme Switching**: GPU `startViewTransition` radial animation for Light, Dark, System & Accent switches.
-            - **🌐 Authoritative Portal Links**: All emails, bot notifications, and WhatsApp share summaries standardized to `https://nandha-leetcode.duckdns.org/`.
             - **📱 Production Android Release v${{ env.APP_VERSION }}**: Native Capacitor 7 Release APK with full APK Signature Scheme v2 & v3 + 4-byte zipalign, verified across Android 11–16.
             - **Target SDK 36 (Android 16)** Google Play Ready
             - **ProGuard / R8 Optimization** active lean release APK
