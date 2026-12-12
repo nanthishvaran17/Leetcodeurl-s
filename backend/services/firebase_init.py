@@ -40,6 +40,17 @@ def get_firebase_app():
         _FIREBASE_APP = default_app
         return default_app
 
+    # Ensure root .env variables are loaded even under systemd/uvicorn without EnvironmentFile
+    try:
+        from dotenv import load_dotenv
+        root_env = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), ".env")
+        if os.path.exists(root_env):
+            load_dotenv(root_env, override=False)
+        else:
+            load_dotenv(override=False)
+    except Exception:
+        pass
+
     default_proj_id = (
         os.environ.get("FIREBASE_PROJECT_ID") or 
         os.environ.get("GOOGLE_CLOUD_PROJECT") or 
