@@ -359,10 +359,63 @@ class AutomaticNotificationEngine:
         return {"dispatched": dispatched, "date": today_str}
 
     @staticmethod
+    def _format_absentee_roster(
+        absent_students: List[Student],
+        limit: int = 12,
+        dept_code_map: Optional[Dict[int, str]] = None,
+    ) -> str:
+        """Format absent student names for concise mobile push notification payloads."""
+        if not absent_students:
+            return "  None (100% Participation!)"
+        lines = []
+        for s in absent_students[:limit]:
+            reg = s.reg_no or s.username or "N/A"
+            dept_tag = f" - {dept_code_map[s.department_id]}" if (dept_code_map and s.department_id in dept_code_map) else ""
+            lines.append(f"  • {s.name} ({reg}{dept_tag})")
+        if len(absent_students) > limit:
+            lines.append(f"  ...and {len(absent_students) - limit} more absentees")
+        return "\n".join(lines)
+
+    @staticmethod
+    def _classify_contest_students(students: List[Student], results: List[WeeklyPublicResult]) -> Dict[str, Any]:
+        """Partition active students into participated vs absent cohorts from contest results."""
+        attended_statuses = {"OFFICIAL_ATTENDED", "VIRTUAL_ATTENDED", "PUBLIC", "ATTENDED"}
+        participated_ids = set()
+        official_cnt = 0
+        virtual_cnt = 0
+        completed_cnt = 0
+        partial_cnt = 0
+
+        for r in results:
+            status = (r.participation_status or "").upper()
+            solved = r.total_contest_solved or 0
+            if status in attended_statuses or solved > 0:
+                participated_ids.add(r.student_id)
+                if status == "VIRTUAL_ATTENDED":
+                    virtual_cnt += 1
+                else:
+                    official_cnt += 1
+                if solved >= 4:
+                    completed_cnt += 1
+                elif solved >= 1:
+                    partial_cnt += 1
+
+        participated_students = [s for s in students if s.id in participated_ids]
+        absent_students = [s for s in students if s.id not in participated_ids]
+        return {
+            "participated_students": participated_students,
+            "absent_students": absent_students,
+            "official_count": official_cnt,
+            "virtual_count": virtual_cnt,
+            "completed_count": completed_cnt,
+            "partial_count": partial_cnt,
+        }
+
+    @staticmethod
     def emit_sunday_contest_role_summaries(db: Session, session_id: Optional[int] = None) -> Dict[str, Any]:
         """
-        Executed after Sunday contest finalization (e.g. 09:40 AM IST).
-        Calculates exact contest participation & absence metrics per Faculty, HOD, and Principal.
+        Executed after Sunday contest finalization (e.g. 09:30 / 09:40 AM IST).
+        Sends participation stats & absentee student names to Faculty, HOD, Principal, and Admin.
         """
         logger.info("[AUTO_NOTIF] Generating Sunday Contest Role Summaries...")
 
@@ -378,6 +431,7 @@ class AutomaticNotificationEngine:
 
         sess_id = session.id
         contest_name = session.contest_name or "Weekly Contest"
+        dept_code_map = {d.id: (d.code or d.name) for d in db.query(Department).all()}
 
         # 1. FACULTY CONTEST SUMMARIES
         faculty_users = db.query(User).filter(
@@ -385,7 +439,8 @@ class AutomaticNotificationEngine:
             or_(
                 func.lower(User.role) == "faculty",
                 func.lower(User.role) == "staff",
-                func.lower(User.role) == "instructor"
+                func.lower(User.role) == "instructor",
+                func.lower(User.role) == "mentor"
             )
         ).all()
 
@@ -404,48 +459,24 @@ class AutomaticNotificationEngine:
                     continue
 
                 student_ids = [s.id for s in assigned_students]
-
-                # Fetch contest results for assigned students
                 results = db.query(WeeklyPublicResult).filter(
                     WeeklyPublicResult.session_id == sess_id,
                     WeeklyPublicResult.student_id.in_(student_ids)
                 ).all()
 
-                participated_students = []
-                absent_students = []
-                participated_ids = set()
-                completed_count = 0
-                partial_count = 0
-
-                for r in results:
-                    status = (r.participation_status or "").upper()
-                    solved = r.total_contest_solved or 0
-                    if status in ("OFFICIAL_ATTENDED", "VIRTUAL_ATTENDED", "PUBLIC", "ATTENDED") or solved > 0:
-                        participated_ids.add(r.student_id)
-                        if solved >= 4:
-                            completed_count += 1
-                        elif solved >= 1:
-                            partial_count += 1
-
-                for s in assigned_students:
-                    if s.id in participated_ids:
-                        participated_students.append(s)
-                    else:
-                        absent_students.append(s)
-
+                stats = AutomaticNotificationEngine._classify_contest_students(assigned_students, results)
+                participated_students = stats["participated_students"]
+                absent_students = stats["absent_students"]
                 participated_count = len(participated_students)
                 absent_count = len(absent_students)
-                follow_up_count = absent_count
 
                 att_list_str = "\n".join([f"  • {s.name} ({s.reg_no})" for s in participated_students[:8]])
                 if len(participated_students) > 8:
                     att_list_str += f"\n  ...and {len(participated_students) - 8} more"
 
-                abs_list_str = "\n".join([f"  • {s.name} ({s.reg_no})" for s in absent_students[:10]])
-                if len(absent_students) > 10:
-                    abs_list_str += f"\n  ...and {len(absent_students) - 10} more"
+                abs_list_str = AutomaticNotificationEngine._format_absentee_roster(absent_students, limit=12)
 
-                title = f"Sunday Contest Attendance Report — {contest_name}"
+                title = f"Sunday Contest Attendance & Absentees — {contest_name}"
                 fac_name = faculty.full_name or faculty.username or "Faculty"
                 body = (
                     f"Dear {fac_name},\n\n"
@@ -453,17 +484,16 @@ class AutomaticNotificationEngine:
                     f"• Total Assigned Mentees: {assigned_count}\n"
                     f"• Attended Students: {participated_count}\n"
                     f"• Absent Students (Not Attended): {absent_count}\n"
-                    f"• Completed (All Solved): {completed_count}\n"
-                    f"• Partial Solvers: {partial_count}\n\n"
-                    f"Absent Students (Follow-up Required):\n"
-                    f"{abs_list_str or '  None (All attended!)'}\n\n"
+                    f"• Completed (All Solved): {stats['completed_count']}\n"
+                    f"• Partial Solvers: {stats['partial_count']}\n\n"
+                    f"Absent Students ({absent_count}):\n"
+                    f"{abs_list_str}\n\n"
                     f"Attended Students:\n"
                     f"{att_list_str or '  None'}\n\n"
                     f"Tap to view the full live contest report and mentor action center."
                 )
 
                 idempotency_key = f"sunday_contest_faculty_{faculty.id}_{sess_id}"
-
                 res = NotificationService.emit_event(
                     event_type="SUNDAY_CONTEST_FACULTY_SUMMARY",
                     title=title,
@@ -480,10 +510,13 @@ class AutomaticNotificationEngine:
             except Exception as f_err:
                 logger.error(f"[AUTO_NOTIF] Error in Sunday contest summary for Faculty {faculty.email}: {f_err}")
 
-        # 2. HOD CONTEST SUMMARIES
+        # 2. HOD CONTEST SUMMARIES (includes Department Absentee Student Names)
         hod_users = db.query(User).filter(
             User.is_active == True,
-            func.lower(User.role) == "hod"
+            or_(
+                func.lower(User.role) == "hod",
+                func.lower(User.role).like("%head of department%"),
+            )
         ).all()
 
         hod_dispatched = 0
@@ -496,41 +529,38 @@ class AutomaticNotificationEngine:
                 dept = db.query(Department).filter_by(id=dept_id).first()
                 dept_name = dept.name if dept else "Department"
 
-                dept_students = db.query(Student).filter_by(department_id=dept_id, is_active=True).all()
+                dept_students = db.query(Student).filter_by(department_id=dept_id, is_active=True).order_by(Student.reg_no.asc()).all()
                 total_dept = len(dept_students)
                 if total_dept == 0:
                     continue
 
                 dept_student_ids = [s.id for s in dept_students]
-
                 results = db.query(WeeklyPublicResult).filter(
                     WeeklyPublicResult.session_id == sess_id,
                     WeeklyPublicResult.student_id.in_(dept_student_ids)
                 ).all()
 
-                participated_count = 0
-                for r in results:
-                    status = (r.participation_status or "").upper()
-                    solved = r.total_contest_solved or 0
-                    if status in ("OFFICIAL_ATTENDED", "VIRTUAL_ATTENDED", "PUBLIC", "ATTENDED") or solved > 0:
-                        participated_count += 1
-
-                absent_count = max(0, total_dept - participated_count)
+                stats = AutomaticNotificationEngine._classify_contest_students(dept_students, results)
+                participated_count = len(stats["participated_students"])
+                absent_students = stats["absent_students"]
+                absent_count = len(absent_students)
                 part_pct = round((participated_count / total_dept) * 100, 1)
+                abs_list_str = AutomaticNotificationEngine._format_absentee_roster(absent_students, limit=15)
 
-                title = f"Sunday Contest Department Report — {dept_name}"
+                title = f"Contest Attendance & Absentees ({dept_name}) — {contest_name}"
                 hod_name = hod.full_name or hod.username or "HOD"
                 body = (
                     f"Dear {hod_name} (HOD - {dept_name}),\n\n"
-                    f"Sunday Contest Department Summary ({dept_name}):\n\n"
-                    f"Total Department Students: {total_dept}\n"
-                    f"Participated: {participated_count} ({part_pct}%)\n"
-                    f"Absent: {absent_count}\n\n"
-                    f"View department contest breakdown."
+                    f"Contest Summary for {contest_name} ({dept_name}):\n\n"
+                    f"• Total Students: {total_dept}\n"
+                    f"• Participated: {participated_count} ({part_pct}%)\n"
+                    f"• Absent: {absent_count}\n\n"
+                    f"Absentee Names ({absent_count}):\n"
+                    f"{abs_list_str}\n\n"
+                    f"Tap to view full department contest breakdown & export."
                 )
 
                 idempotency_key = f"sunday_contest_hod_{hod.id}_{sess_id}"
-
                 res = NotificationService.emit_event(
                     event_type="SUNDAY_CONTEST_HOD_SUMMARY",
                     title=title,
@@ -547,58 +577,83 @@ class AutomaticNotificationEngine:
             except Exception as h_err:
                 logger.error(f"[AUTO_NOTIF] Error in Sunday contest summary for HOD {hod.email}: {h_err}")
 
-        # 3. PRINCIPAL CONTEST SUMMARY
-        principal_users = db.query(User).filter(
+        # 3. PRINCIPAL & ADMIN CONTEST EXECUTIVE SUMMARIES (includes College Absentees + Names)
+        leadership_users = db.query(User).filter(
             User.is_active == True,
-            func.lower(User.role) == "principal"
+            or_(
+                func.lower(User.role) == "principal",
+                func.lower(User.role).like("%admin%"),
+            )
         ).all()
 
         prin_dispatched = 0
-        for principal in principal_users:
-            try:
-                total_college = db.query(Student).filter_by(is_active=True).count()
-                if total_college == 0:
-                    continue
-
+        admin_dispatched = 0
+        if leadership_users:
+            all_active_students = db.query(Student).filter_by(is_active=True).order_by(Student.reg_no.asc()).all()
+            total_college = len(all_active_students)
+            if total_college > 0:
                 all_college_results = db.query(WeeklyPublicResult).filter(WeeklyPublicResult.session_id == sess_id).all()
-                official_cnt = sum(1 for r in all_college_results if (r.participation_status or "").upper() in ("OFFICIAL_ATTENDED", "PUBLIC", "ATTENDED"))
-                virtual_cnt = sum(1 for r in all_college_results if (r.participation_status or "").upper() == "VIRTUAL_ATTENDED")
-                total_part = sum(1 for r in all_college_results if (r.participation_status or "").upper() in ("OFFICIAL_ATTENDED", "VIRTUAL_ATTENDED", "PUBLIC", "ATTENDED") or (r.total_contest_solved or 0) > 0)
-                part_pct = round((total_part / total_college) * 100, 1) if total_college > 0 else 0
+                college_stats = AutomaticNotificationEngine._classify_contest_students(all_active_students, all_college_results)
+                total_part = len(college_stats["participated_students"])
+                absent_students = college_stats["absent_students"]
+                absent_count = len(absent_students)
+                official_cnt = college_stats["official_count"]
+                virtual_cnt = college_stats["virtual_count"]
+                part_pct = round((total_part / total_college) * 100, 1)
 
-                title = f"Sunday Contest Executive Report — {contest_name}"
-                p_name = principal.full_name or principal.username or "Principal"
-                body = (
-                    f"Dear {p_name},\n\n"
-                    f"Sunday Contest Executive College Summary:\n\n"
-                    f"Total College Enrolled: {total_college}\n"
-                    f"Total Participated: {total_part} ({part_pct}%)\n"
-                    f"Official Live: {official_cnt} | Virtual: {virtual_cnt}\n\n"
-                    f"View executive dashboard."
+                dept_abs_counts: Dict[str, int] = {}
+                for abs_s in absent_students:
+                    d_lbl = dept_code_map.get(abs_s.department_id, "Other")
+                    dept_abs_counts[d_lbl] = dept_abs_counts.get(d_lbl, 0) + 1
+                dept_abs_line = ", ".join(f"{k}: {v}" for k, v in sorted(dept_abs_counts.items())) or "None"
+                abs_list_str = AutomaticNotificationEngine._format_absentee_roster(
+                    absent_students, limit=15, dept_code_map=dept_code_map
                 )
 
-                idempotency_key = f"sunday_contest_principal_{principal.id}_{sess_id}"
+                for leader in leadership_users:
+                    try:
+                        role_lower = (leader.role or "").lower()
+                        is_principal = "principal" in role_lower and "admin" not in role_lower
+                        evt_type = "SUNDAY_CONTEST_PRINCIPAL_SUMMARY" if is_principal else "SUNDAY_CONTEST_ADMIN_SUMMARY"
+                        key_prefix = "sunday_contest_principal" if is_principal else "sunday_contest_admin"
+                        route = "/dashboard" if is_principal else "/weekly-contest"
 
-                res = NotificationService.emit_event(
-                    event_type="SUNDAY_CONTEST_PRINCIPAL_SUMMARY",
-                    title=title,
-                    body=body,
-                    priority="high",
-                    recipient_scope="USER",
-                    recipient_target=str(principal.email) if principal.email else f"STAFF_{principal.id}",
-                    route="/dashboard",
-                    event_id=idempotency_key
-                )
-                if res.get("success"):
-                    prin_dispatched += 1
+                        l_name = leader.full_name or leader.username or ("Principal" if is_principal else "Admin")
+                        title = f"Contest Final Summary & Absentees — {contest_name}"
+                        body = (
+                            f"Dear {l_name},\n\n"
+                            f"Executive Contest Report for {contest_name}:\n\n"
+                            f"• Enrolled: {total_college} | Participated: {total_part} ({part_pct}%)\n"
+                            f"• Official Live: {official_cnt} | Virtual: {virtual_cnt}\n"
+                            f"• Absent: {absent_count} ({dept_abs_line})\n\n"
+                            f"Absentee Names ({absent_count}):\n"
+                            f"{abs_list_str}\n\n"
+                            f"Tap to view complete absentee roster and analytics."
+                        )
 
-            except Exception as p_err:
-                logger.error(f"[AUTO_NOTIF] Error in Sunday contest summary for Principal {principal.email}: {p_err}")
+                        res = NotificationService.emit_event(
+                            event_type=evt_type,
+                            title=title,
+                            body=body,
+                            priority="high",
+                            recipient_scope="USER",
+                            recipient_target=str(leader.email) if leader.email else f"STAFF_{leader.id}",
+                            route=route,
+                            event_id=f"{key_prefix}_{leader.id}_{sess_id}"
+                        )
+                        if res.get("success"):
+                            if is_principal:
+                                prin_dispatched += 1
+                            else:
+                                admin_dispatched += 1
+                    except Exception as l_err:
+                        logger.error(f"[AUTO_NOTIF] Error in Sunday contest summary for {leader.email}: {l_err}")
 
         return {
             "faculty_dispatched": fac_dispatched,
             "hod_dispatched": hod_dispatched,
             "principal_dispatched": prin_dispatched,
+            "admin_dispatched": admin_dispatched,
             "session_id": sess_id
         }
 
@@ -981,7 +1036,7 @@ class AutomaticNotificationEngine:
 
         title = f"Contest Results Published & Web/App Synced — {contest_name}"
         body = (
-            f"Dear Faculty & Staff,\n\n"
+            f"Dear Sir/Ma'am,\n\n"
             f"Official results and attendance datasets for {contest_name} have been finalized and published!\n\n"
             f"Contest Summary:\n"
             f"• Total Students Tracked: {total_students}\n"
@@ -1000,7 +1055,7 @@ class AutomaticNotificationEngine:
             body=body,
             priority="high",
             recipient_scope="ROLE",
-            recipient_target="STAFF",
+            recipient_target="ALL_STAFF",
             route="/weekly-contest",
             event_id=idempotency_key
         )

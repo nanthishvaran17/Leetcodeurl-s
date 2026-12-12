@@ -580,6 +580,67 @@ class UniversalWeeklyContestAutopilot:
             self.last_action_summary = f"Live telemetry synced: {live_attended} Live Solvers"
             self.telemetry["processed_count"] = total_roster
 
+            # Emit idempotent mid-contest live updates (08:30, 09:00 IST) & 15-min ending alert (09:15 IST)
+            try:
+                now_ist = get_current_ist_datetime()
+                hhmm = now_ist.hour * 60 + now_ist.minute
+                date_tag = session.session_date or now_ist.strftime("%Y-%m-%d")
+                from backend.services.notification_service import NotificationService
+
+                checkpoint_payload = None
+                if 510 <= hhmm < 540:  # 08:30 - 08:59 IST
+                    checkpoint_payload = (
+                        "CONTEST_UPDATED",
+                        f"contest_live_update_0830_{session.id}_{date_tag}",
+                        f"📊 {session.contest_name} — 30-Min Live Update",
+                        (
+                            f"30 minutes into {session.contest_name}!\n\n"
+                            f"• Live Active Solvers: {live_attended} / {total_roster} students\n"
+                            f"• Live telemetry and department rankings are updating continuously.\n"
+                            f"• Tap to monitor live contest leaderboard progress."
+                        ),
+                        "high",
+                    )
+                elif 540 <= hhmm < 555:  # 09:00 - 09:14 IST
+                    checkpoint_payload = (
+                        "CONTEST_UPDATED",
+                        f"contest_live_update_0900_{session.id}_{date_tag}",
+                        f"⚡ {session.contest_name} — 1-Hour Live Standings",
+                        (
+                            f"60 minutes completed in {session.contest_name} (30 mins remaining)!\n\n"
+                            f"• Live Active Solvers: {live_attended} / {total_roster} students\n"
+                            f"• Real-time submissions and problem solves are being verified.\n"
+                            f"• Tap to view live contest standings."
+                        ),
+                        "high",
+                    )
+                elif 555 <= hhmm < 570:  # 09:15 - 09:29 IST
+                    checkpoint_payload = (
+                        "CONTEST_ENDING",
+                        f"contest_ending_15m_{session.id}_{date_tag}",
+                        f"⏳ {session.contest_name} Ends in 15 Minutes!",
+                        (
+                            f"Final 15 minutes left in {session.contest_name} (closes at 09:30 AM IST)!\n\n"
+                            f"• Current Live Solvers: {live_attended} / {total_roster} students\n"
+                            f"• Submit final solutions before the official 09:30 AM IST cutoff."
+                        ),
+                        "critical",
+                    )
+
+                if checkpoint_payload:
+                    evt_type, evt_id, evt_title, evt_body, evt_prio = checkpoint_payload
+                    NotificationService.emit_event(
+                        event_type=evt_type,
+                        title=evt_title,
+                        body=evt_body,
+                        priority=evt_prio,
+                        recipient_scope="ALL",
+                        route="/weekly-contest",
+                        event_id=evt_id,
+                    )
+            except Exception as _live_notif_err:
+                logger.warning(f"[AUTOPILOT] Live checkpoint notification note: {_live_notif_err}")
+
             return {
                 "phase": "LIVE_CYCLE",
                 "success": True,
@@ -754,6 +815,15 @@ class UniversalWeeklyContestAutopilot:
                 logger.info(f"[AUTOPILOT] 09:30 AM Contest Finalized push dispatched for {session.contest_name}")
             except Exception as _notif_err:
                 logger.warning(f"[AUTOPILOT] Contest finalized notification note: {_notif_err}")
+
+            # Immediately broadcast Contest End sync & role-wise absentee name rosters (idempotent)
+            try:
+                from backend.services.automatic_notification_engine import AutomaticNotificationEngine
+                AutomaticNotificationEngine.emit_contest_finalized_sync_broadcast(db, session.id)
+                AutomaticNotificationEngine.emit_sunday_contest_role_summaries(db, session.id)
+                logger.info(f"[AUTOPILOT] Finalized sync broadcast & absentee summaries dispatched for session {session.id}")
+            except Exception as _auto_notif_err:
+                logger.warning(f"[AUTOPILOT] Role summary notification note: {_auto_notif_err}")
 
             return {
                 "phase": "FINALIZATION",

@@ -5,7 +5,7 @@ import json
 import uuid
 import datetime
 from sqlalchemy.orm import Session
-from sqlalchemy import or_, and_
+from sqlalchemy import or_, and_, func
 from sqlalchemy.exc import IntegrityError
 
 _in_flight_events = set()
@@ -90,7 +90,9 @@ EVENT_CATEGORY_MAP = {
     "STUDENT_MILESTONE": "contests", "SUNDAY_CONTEST_SUMMARY": "contests", "CONTEST_FINALIZED": "contests",
     "STUDENT_DAILY_SURGE_MILESTONE": "contests", "STUDENT_FETCH_SURGE_DELTA": "contests",
     "CONTEST_RESULTS_SYNCED": "contests", "SUNDAY_CONTEST_ATTENDANCE_REPORT": "attendance",
-    "SUNDAY_CONTEST_FACULTY_SUMMARY": "attendance", "DAILY_FACULTY_SUMMARY": "reports",
+    "SUNDAY_CONTEST_FACULTY_SUMMARY": "attendance", "SUNDAY_CONTEST_HOD_SUMMARY": "attendance",
+    "SUNDAY_CONTEST_PRINCIPAL_SUMMARY": "attendance", "SUNDAY_CONTEST_ADMIN_SUMMARY": "attendance",
+    "DAILY_FACULTY_SUMMARY": "reports",
     
     "PLACEMENT_DRIVE_CREATED": "announcements", "PLACEMENT_DRIVE_UPDATED": "announcements",
     "INTERVIEW_SCHEDULED": "announcements", "SELECTION_RESULT": "announcements",
@@ -113,9 +115,15 @@ EVENT_DESTINATION_MAP = {
     "ATTENDANCE_UPDATED": {"route": "/students", "priority": "normal", "entity_type": "ATTENDANCE"},
     "STUDENT_DAILY_SURGE_MILESTONE": {"route": "/students", "priority": "high", "entity_type": "STUDENT"},
     "STUDENT_FETCH_SURGE_DELTA": {"route": "/students", "priority": "high", "entity_type": "STUDENT"},
+    "CONTEST_UPDATED": {"route": "/weekly-contest", "priority": "high", "entity_type": "CONTEST"},
+    "CONTEST_ENDING": {"route": "/weekly-contest", "priority": "critical", "entity_type": "CONTEST"},
+    "CONTEST_FINALIZED": {"route": "/weekly-contest", "priority": "high", "entity_type": "CONTEST"},
     "CONTEST_RESULTS_SYNCED": {"route": "/weekly-contest", "priority": "high", "entity_type": "CONTEST"},
     "SUNDAY_CONTEST_ATTENDANCE_REPORT": {"route": "/weekly-contest", "priority": "high", "entity_type": "CONTEST"},
     "SUNDAY_CONTEST_FACULTY_SUMMARY": {"route": "/weekly-contest", "priority": "high", "entity_type": "CONTEST"},
+    "SUNDAY_CONTEST_HOD_SUMMARY": {"route": "/department-dashboard", "priority": "high", "entity_type": "CONTEST"},
+    "SUNDAY_CONTEST_PRINCIPAL_SUMMARY": {"route": "/dashboard", "priority": "high", "entity_type": "CONTEST"},
+    "SUNDAY_CONTEST_ADMIN_SUMMARY": {"route": "/weekly-contest", "priority": "high", "entity_type": "CONTEST"},
 }
 
 
@@ -216,7 +224,7 @@ class NotificationService:
                     })
             else:
                 query = db.query(User).filter(User.is_active == True)
-                if target_role and target_upper != "ALL":
+                if target_role and target_upper not in ("ALL", "ALL_STAFF", "STAFF_AND_LEADERSHIP"):
                     if target_upper in ("STAFF", "FACULTY", "MENTOR", "INSTRUCTOR"):
                         # Strictly teaching/mentoring staff — exclude HOD, Admin, and Principal
                         query = query.filter(
@@ -636,6 +644,7 @@ class NotificationService:
                     "account": "account_security",
                     "security": "account_security",
                     "contests": "contest_updates",
+                    "attendance": "contest_updates",
                     "reports": "weekly_reports",
                     "weekly_reports": "weekly_reports",
                     "performance": "performance_updates",
@@ -672,13 +681,19 @@ class NotificationService:
                 token_user_ids = list({t_obj.user_id for t_obj in active_tokens_raw if t_obj.user_id})
                 prefs_map: Dict[str, Any] = {}
                 if token_user_ids:
-                    for p in db.query(NotificationPreference).filter(NotificationPreference.user_id.in_(token_user_ids)).all():
-                        prefs_map[str(p.user_id)] = p
+                    lower_ids = list({uid.lower() for uid in token_user_ids})
+                    for p in db.query(NotificationPreference).filter(
+                        or_(
+                            NotificationPreference.user_id.in_(token_user_ids),
+                            func.lower(NotificationPreference.user_id).in_(lower_ids),
+                        )
+                    ).all():
+                        prefs_map[str(p.user_id).lower()] = p
 
                 # Filter out tokens where user opted out of non-critical notification categories
                 active_tokens = []
                 for t_obj in active_tokens_raw:
-                    user_pref = prefs_map.get(str(t_obj.user_id))
+                    user_pref = prefs_map.get(str(t_obj.user_id).lower())
                     if user_pref:
                         if not user_pref.push_enabled:
                             continue
