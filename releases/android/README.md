@@ -15,6 +15,7 @@ Latest Release: **v4.7.2 (VersionCode 112)**
 - **🔐 Mobile Biometric Unlock, Keystore & Save Password (`LoginPage.tsx`, `App.tsx`, `auth.py`, `AndroidManifest.xml`)**: Added OS Password Manager `Save Password?` prompt, Android Keystore credential saving (`NativeBiometric.setCredentials`), 1-tap & cold-launch Biometric / Device PIN unlock with Password fallback, and DB-persisted biometric keys across server restarts.
 - **📱 Mobile Zero Extra Whitespace & Multi-Device Fit (`MainActivity.java`, `index.css`, `App.tsx`)**: Eliminated redundant mobile bottom whitespace and horizontal edge strips across `320px–480px` phones, plus enabled WebView `setUseWideViewPort` & `setLoadWithOverviewMode`.
 - **🛰️ Real Device IP Accuracy & Daily Yesterday-vs-Today Reports**: Accurate public device IP resolution behind Nginx/proxies plus Yesterday-vs-Today solve increases across Faculty, HOD, Principal, and Admin daily digests.
+- **🔎 Unclipped Search & Input Focus Polish (`ModernSearchInput.tsx`, `index.css`)**: Eliminated horizontal/vertical text cutting and browser square focus outlines across all search inputs on mobile and desktop.
 - **📱 Production APK v4.7.2 (Build 112)**: Compiled via Gradle release build (`assembleRelease`) and signed with `nandha-release-key.jks`.
 
 ### Changelog v4.7.1 (Build 111 Milestone)

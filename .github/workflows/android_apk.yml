@@ -84,7 +84,7 @@ jobs:
           body: |
             ### 🚀 Official Production Release v${{ env.APP_VERSION }} (VersionCode ${{ env.APP_VERSION_CODE }})
             - **🔐 Biometric Unlock & Save Password (v4.7.2)**: Persistent device biometric quick unlock, Android Hardware Keystore credential vault (`NativeBiometric`), OS `Save Password?` prompt, cold-launch Biometric / PIN unlock with Password fallback, and `USE_BIOMETRIC` permissions.
-            - **📱 Mobile Zero-Whitespace Adaptation**: Eliminated redundant bottom whitespace and narrow-screen right-edge strips across Android 320px–480px displays (`setUseWideViewPort` + `overflow-x: clip`).
+            - **📱 Mobile Zero-Whitespace & Unclipped Search Inputs**: Eliminated redundant bottom whitespace, narrow-screen right-edge strips (`setUseWideViewPort` + `overflow-x: clip`), search-box text clipping, and square focus outlines across Android 320px–480px displays.
             - **🔔 Complete RBAC Mobile Push Notifications (FCM)**: Auto resume token re-sync, Android channels, Friday Old-vs-New weekly growth alerts, Same-Day 100+ Solve surge alerts, Daily Role Yesterday-vs-Today solve increases, & role-scoped Absentee rosters.
             - **🛰️ Canonical Real Client IP & Reliability**: True client IP detection behind Nginx/proxies + zero-500 non-blocking backend & cron hardening.
             - **📱 Production Android Release v${{ env.APP_VERSION }}**: Native Capacitor 7 Release APK with full APK Signature Scheme v2 & v3 + 4-byte zipalign, verified across Android 11–16.
