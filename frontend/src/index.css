@@ -2350,8 +2350,9 @@ body:has(.modal-backdrop:not(.ai-backdrop)) .ai-floating-widget {
 }
 
 body {
-  overflow-x: hidden;
-  max-width: 100%;
+  overflow-x: clip !important;
+  max-width: 100% !important;
+  width: 100%;
 }
 
 
@@ -2929,4 +2930,37 @@ header.sticky {
 :where(html:not(.dark)) .placeholder\:text-slate-500::placeholder {
   color: #475569;
   opacity: 1;
+}
+
+/* ========================================================
+   UNIVERSAL MOBILE VIEWPORT & ZERO EXTRA WHITESPACE GUARD
+   Adapts edge-to-edge on 320px-480px screens (Android/iOS)
+   ======================================================== */
+@media (max-width: 767px) {
+  html,
+  body,
+  #root {
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow-x: clip !important;
+    min-height: 100dvh;
+  }
+
+  /* Collapse redundant page-level bottom padding inside App shell (App shell already clears MobileBottomNav) */
+  .app-main-viewport > div {
+    padding-bottom: 0.75rem !important;
+    min-height: auto !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  /* Prevent flex/grid children from pushing viewport wider and creating a right-edge white strip */
+  .app-main-viewport :where(.grid > *, .flex > *) {
+    min-width: 0;
+  }
+
+  /* Keep explicitly scrollable tables & horizontal pill strips intact while bounding outer width */
+  .app-main-viewport .overflow-x-auto {
+    max-width: 100%;
+  }
 }

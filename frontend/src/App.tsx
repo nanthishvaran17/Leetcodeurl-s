@@ -1243,7 +1243,7 @@ const MainAppContent: React.FC = () => {
           </Suspense>
         </ErrorBoundary>
       ) : (
-        <div className={`overflow-x-clip max-w-full min-w-0 box-border bg-[#F8FAFC] dark:bg-transparent text-slate-900 dark:text-slate-100 flex flex-col font-sans transition-colors duration-200 w-full relative ${activeTab === 'messages' ? 'h-[100dvh] max-h-[100dvh] overflow-hidden' : 'min-h-screen'
+        <div className={`overflow-x-clip max-w-full min-w-0 box-border bg-[#F8FAFC] dark:bg-transparent text-slate-900 dark:text-slate-100 flex flex-col font-sans transition-colors duration-200 w-full relative ${activeTab === 'messages' ? 'h-[100dvh] max-h-[100dvh] overflow-hidden' : 'min-h-[100dvh]'
           }`}>
           {/* Top Page Transition Progress Loader */}
           {isNavigating && (
@@ -1296,7 +1296,7 @@ const MainAppContent: React.FC = () => {
 
           <div className={`w-full max-w-full min-w-0 mx-auto relative flex flex-col overflow-x-clip box-border ${activeTab === 'messages'
               ? 'flex-1 min-h-0 pt-0 pb-0 px-0 max-w-full overflow-hidden h-full'
-              : 'pt-2 sm:pt-4 pb-36 sm:pb-8 md:pb-16 lg:pb-20 px-3.5 sm:px-6 lg:px-8 w-full max-w-full mx-auto'
+              : 'pt-2 sm:pt-4 pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))] sm:pb-8 md:pb-12 px-2.5 sm:px-6 lg:px-8 w-full max-w-full mx-auto'
             }`}>
 
             {/* Slide-out Sidebar Drawer */}
@@ -1329,7 +1329,7 @@ const MainAppContent: React.FC = () => {
               <main
                 id="main-content"
                 key={activeTab}
-                className={`min-w-0 w-full max-w-full overflow-x-clip box-border animate-fade-in ${activeTab === 'messages' ? 'flex-1 min-h-0 h-full flex flex-col overflow-hidden' : ''}`}
+                className={`app-main-viewport min-w-0 w-full max-w-full overflow-x-clip box-border animate-fade-in ${activeTab === 'messages' ? 'flex-1 min-h-0 h-full flex flex-col overflow-hidden' : ''}`}
               >
 
                 <ErrorBoundary>

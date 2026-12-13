@@ -43,6 +43,8 @@ public class MainActivity extends BridgeActivity {
                 settings.setDomStorageEnabled(true);
                 settings.setDatabaseEnabled(true);
                 settings.setCacheMode(android.webkit.WebSettings.LOAD_DEFAULT);
+                settings.setUseWideViewPort(true);
+                settings.setLoadWithOverviewMode(true);
                 // Hardware accelerated layer for 120Hz smooth scrolling
                 webView.setLayerType(android.view.View.LAYER_TYPE_HARDWARE, null);
                 webView.setOverScrollMode(android.view.View.OVER_SCROLL_IF_CONTENT_SCROLLS);
