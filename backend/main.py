@@ -1828,7 +1828,7 @@ def download_android_apk_endpoint():
     """Serves direct high-speed Android APK package downloads with fallback to CDN."""
     base_dir = os.path.dirname(os.path.abspath(__file__))
     candidates = [
-        os.path.abspath(os.path.join(base_dir, "..", "releases", "android", "Nandha_LeetCode_Intelligence_v4.1.1_latest.apk")),
+        os.path.abspath(os.path.join(base_dir, "..", "releases", "android", "Nandha_LeetCode_Intelligence_v4.7.2_latest.apk")),
         os.path.abspath(os.path.join(base_dir, "..", "releases", "android", "Nandha-LeetCode-Tracker-Latest.apk")),
         os.path.abspath(os.path.join(base_dir, "..", "releases", "android", "nandha-leetcode.apk")),
         os.path.abspath(os.path.join(base_dir, "..", "frontend", "public", "nandha-leetcode.apk")),
@@ -1839,7 +1839,7 @@ def download_android_apk_endpoint():
             return FileResponse(
                 path=apk_path,
                 media_type="application/vnd.android.package-archive",
-                filename="Nandha_LeetCode_Intelligence_v4.7.0_latest.apk"
+                filename="Nandha_LeetCode_Intelligence_v4.7.2_latest.apk"
             )
             
     return RedirectResponse(

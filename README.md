@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="https://nandha-leetcode.duckdns.org"><img alt="Live Platform" src="docs/assets/badges/live_platform.svg"></a>
-  <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/releases/latest"><img alt="Version 4.7.1" src="https://img.shields.io/badge/Release-v4.7.1-blue.svg?style=flat-square"></a>
+  <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/releases/latest"><img alt="Version 4.7.2" src="https://img.shields.io/badge/Release-v4.7.2-blue.svg?style=flat-square"></a>
   <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/tree/main/releases/android"><img alt="Download Android APK" src="docs/assets/badges/android_apk.svg"></a>
   <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/CODE_OF_CONDUCT.md"><img alt="Code of Conduct" src="https://img.shields.io/badge/Code%20of%20Conduct-v2.1-4baaaa.svg?style=flat-square"></a>
   <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/CONTRIBUTING.md"><img alt="Contributing" src="https://img.shields.io/badge/PRs-Welcome-brightgreen.svg?style=flat-square"></a>
@@ -35,14 +35,20 @@
 </div>
 
 > [!IMPORTANT]
-> ### 📢 What's New in Version 4.7.1 (Platform Release — December 2026 | Build 111)
-> - **⚡ Pure ASGI Edge Gateway & N+1 SQL Elimination (`backend/main.py`, `idempotency.py`, `admin.py`, `hod_analytics_engine.py`, `leaderboard.py`)**: Replaced stacked `BaseHTTPMiddleware` layers with one Pure ASGI `UnifiedFastAPIGateway` serving pre-compressed RAM cache hits (`~1.5ms` live EC2 responses, `0.035–0.045ms` in-process warm hits), fixed unbounded `AdminAuditLog` scans (`staff-list` SQL `578ms -> 1.2ms`), eliminated N+1 queries (`leaderboard` `105q -> 6q`), added indexed lookups, and enabled non-blocking startup cache warm-up.
-> - **🔔 Live Firebase FCM Push Notifications & Android Channels (`notification_service.py`, `pushNotifications.ts`, `notifications.py`)**: Enabled production Firebase service account delivery (`leetcode-student-data`), token re-sync on launch, Android notification channels, live Contest Update & End broadcasts, absentee-name role summaries (Faculty, HOD, Principal, Admin), Friday old-vs-new delta & 100-solved surge alerts with strict RBAC isolation.
-> - **💬 Real-Time Messaging Double-Tick & Blue-Tick Read Receipts (`messaging_service.py`, `MessagingPage.tsx`)**: Added instant WebSocket `DELIVERED` (double-tick) & `READ` (blue-tick) receipt updates plus TTL-cached participant identity resolution.
-> - **📱 Signed Android Release v4.7.1 (VersionCode 111)**: Compiled with Capacitor 7 & Gradle `assembleRelease` and signed with `nandha-release-key.jks` (`minSdk 24`, `targetSdk 36`).
+> ### 📢 What's New in Version 4.7.2 (Platform Release — December 13, 2026 | Build 112)
+> - **🔐 Mobile Biometric Quick Unlock, Android Keystore & Save Password (`LoginPage.tsx`, `App.tsx`, `auth.py`, `AndroidManifest.xml`)**: Added OS Password Manager `Save Password?` prompt (`PasswordCredential` + proper form attributes + fixed `#userId` DOM autofill), secure Android Keystore credential vault (`NativeBiometric.setCredentials`), 1-tap & cold-launch Biometric / Device PIN unlock with Password fallback, browser WebAuthn Passkey login button, and DB-persisted `/auth/biometric/device-enroll` keys surviving server restarts.
+> - **📱 Universal Mobile Zero-Whitespace & WebView Scaling (`MainActivity.java`, `index.css`, `App.tsx`)**: Eliminated `~250px–300px` redundant bottom whitespace across all 25+ mobile views, enforced `overflow-x: clip` + `min-w-0` flex/grid bounds against narrow-screen right-edge strips (`320px–480px`), and enabled `setUseWideViewPort(true)` / `setLoadWithOverviewMode(true)` across Android OEM WebViews.
+> - **🛰️ Canonical Real Client/Device IP Detection (`security.py`, `auth.py`, `audit_service.py`, `admin.py`, `main.py`)**: Replaced `127.0.0.1` Nginx proxy fallbacks with `ipaddress`-validated public IP extraction across `CF-Connecting-IP`, `True-Client-IP`, `X-Forwarded-For` hops, `X-Real-IP`, `Forwarded`, and IPv4-mapped IPv6 (`::ffff:`), auto-updating active device sessions and audit logs.
+> - **📊 Daily Role Reports (Yesterday vs Today) & Non-Blocking Scheduler (`automatic_notification_engine.py`, `scheduler.py`, `routes/`)**: Added Yesterday-vs-Today solve increases, active solvers delta, milestones, and dept increase breakdowns across **Faculty (10:00 AM)**, **HOD (10:05 AM)**, **Principal (10:10 AM)**, and **Admin (10:15 AM)**, moved all heavy cron jobs onto `asyncio.to_thread` worker threads with `max_instances=1`, fixed DB session leaks, and eliminated all 12 hidden `NameError` & 5 endpoint `500`s across 273 GET + 181 POST routes.
+> - **📱 Signed Android Release v4.7.2 (VersionCode 112)**: Compiled with Capacitor 7 & Gradle `assembleRelease` and signed with `nandha-release-key.jks` (`minSdk 24`, `targetSdk 36`).
 
 <details>
-<summary><b>Previous Highlights: Version 4.7.0 (Build 110) & Version 4.6.6 (Build 106)</b></summary>
+<summary><b>Previous Highlights: Version 4.7.1 (Build 111), 4.7.0 (Build 110) & 4.6.6 (Build 106)</b></summary>
+
+#### Version 4.7.1 (Build 111)
+- **⚡ Pure ASGI Edge Gateway & N+1 SQL Elimination (`backend/main.py`, `idempotency.py`, `admin.py`, `hod_analytics_engine.py`, `leaderboard.py`)**: Replaced stacked `BaseHTTPMiddleware` layers with one Pure ASGI `UnifiedFastAPIGateway` serving pre-compressed RAM cache hits (`~1.5ms` live EC2 responses, `0.035–0.045ms` in-process warm hits), fixed unbounded `AdminAuditLog` scans (`staff-list` SQL `578ms -> 1.2ms`), eliminated N+1 queries (`leaderboard` `105q -> 6q`), added indexed lookups, and enabled non-blocking startup cache warm-up.
+- **🔔 Live Firebase FCM Push Notifications & Android Channels (`notification_service.py`, `pushNotifications.ts`, `notifications.py`)**: Enabled production Firebase service account delivery (`leetcode-student-data`), token re-sync on launch, Android notification channels, live Contest Update & End broadcasts, absentee-name role summaries (Faculty, HOD, Principal, Admin), Friday old-vs-new delta & 100-solved surge alerts with strict RBAC isolation.
+- **💬 Real-Time Messaging Double-Tick & Blue-Tick Read Receipts (`messaging_service.py`, `MessagingPage.tsx`)**: Added instant WebSocket `DELIVERED` (double-tick) & `READ` (blue-tick) receipt updates plus TTL-cached participant identity resolution.
 
 #### Version 4.7.0 (Build 110)
 - **🔍 Official Code Replay & Contest Forensics (`ContestForensicModal.tsx`, `weekly_contests.py`, `auto_code_sync_service.py`)**: Removed synthesized fallback code and synthetic submission IDs, routing unavailable submission sources directly to the student's paginated official LeetCode Contest Leaderboard & Code Replay (`?pagination=<page>&region=global_v2`) with 1-click `@username` copy.

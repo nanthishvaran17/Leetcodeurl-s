@@ -11,8 +11,8 @@
 
 [![Keep a Changelog](https://img.shields.io/badge/Changelog-Keep%20a%20Changelog%20v1.1.0-orange.svg?style=flat-square)](https://keepachangelog.com/en/1.1.0/)
 [![Semantic Versioning](https://img.shields.io/badge/SemVer-2.0.0-blue.svg?style=flat-square)](https://semver.org/spec/v2.0.0.html)
-[![Current Production Release](https://img.shields.io/badge/Release-v4.7.1-success.svg?style=flat-square)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases)
-[![Android APK](https://img.shields.io/badge/Android%20APK-v4.7.1%20Signed-green.svg?style=flat-square)](releases/android/Nandha_LeetCode_Intelligence_v4.7.1_latest.apk)
+[![Current Production Release](https://img.shields.io/badge/Release-v4.7.2-success.svg?style=flat-square)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases)
+[![Android APK](https://img.shields.io/badge/Android%20APK-v4.7.2%20Signed-green.svg?style=flat-square)](releases/android/Nandha_LeetCode_Intelligence_v4.7.2_latest.apk)
 [![Windows Setup EXE](https://img.shields.io/badge/Windows%20Setup-v4.5.2%20EXE-blueviolet.svg?style=flat-square)](releases/windows/Nandha_LeetCode_Intelligence_v4.5.2_Setup.exe)
 [![CI/CD Autopilot Pipeline](https://img.shields.io/badge/Autopilot%20CI%2FCD-Active%205--Phase-blue.svg?style=flat-square)](.github/workflows/sunday_autopilot.yml)
 
@@ -40,12 +40,19 @@ All notable institutional updates, architectural milestones, bug fixes, and secu
 
 * **Formatting Standard:** Adheres strictly to [Keep a Changelog v1.1.0](https://keepachangelog.com/en/1.1.0/).
 * **Versioning Scheme:** Governed by [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) (`MAJOR.MINOR.PATCH`).
-* **Android Release Tracking:** Every minor/patch release maps to an immutable, sequentially incremented `versionCode` (Current: `versionCode 111`).
+* **Android Release Tracking:** Every minor/patch release maps to an immutable, sequentially incremented `versionCode` (Current: `versionCode 112`).
 * **Audit Trail:** Backed by cryptographically signed Git commits and automated continuous verification pipelines.
 
 ---
 
 ## Version 4.7.x — High-Speed Pure ASGI, Live FCM Push & Forensic Replay (Current)
+
+### [4.7.2] - 2026-12-13 (Production Release — Build 112 Milestone)
+- **🔐 Mobile Biometric Quick Unlock, Android Keystore & Save Password (`LoginPage.tsx`, `App.tsx`, `auth.py`, `AndroidManifest.xml`)**: Added OS Password Manager `Save Password?` prompt (`PasswordCredential` + proper form attributes + fixed `#userId` DOM autofill), secure Android Keystore credential vault (`NativeBiometric.setCredentials`), 1-tap & cold-launch Biometric / Device PIN unlock with Password fallback, browser WebAuthn Passkey login button, and DB-persisted `/auth/biometric/device-enroll` keys surviving server restarts.
+- **📱 Universal Mobile Zero-Whitespace & WebView Scaling (`MainActivity.java`, `index.css`, `App.tsx`)**: Eliminated redundant mobile bottom whitespace (`~250px–300px`), enforced `overflow-x: clip` + flex/grid `min-w-0` bounds across `320px–480px` phones, and enabled `setUseWideViewPort(true)` / `setLoadWithOverviewMode(true)` in Android WebView.
+- **🛰️ Canonical Real Device IP Detection (`security.py`, `auth.py`, `audit_service.py`, `admin.py`, `main.py`)**: Replaced `127.0.0.1` Nginx proxy fallbacks with `ipaddress`-validated public IP extraction across sessions, audit logs, OTPs, and ASGI rate limiting.
+- **📊 Daily Role Reports (Yesterday vs Today) & Zero-500 Reliability (`automatic_notification_engine.py`, `scheduler.py`, `routes/`)**: Added Yesterday-vs-Today solve increases & dept breakdowns across Faculty, HOD, Principal & Admin, moved blocking cron jobs off the event loop, fixed DB session leaks, and eliminated all 12 hidden `NameError` + 5 endpoint `500`s.
+- **📱 Signed Android Release v4.7.2 (`versionCode 112`)**: Built via Capacitor 7 & Gradle `assembleRelease` and signed with `nandha-release-key.jks` (`minSdk 24`, `targetSdk 36`).
 
 ### [4.7.1] - 2026-12-12 (Production Release — Build 111 Milestone)
 - **⚡ Pure ASGI Edge Gateway & Full Backend API Optimization (`backend/main.py`, `backend/middleware/idempotency.py`, `backend/csrf_middleware.py`, `backend/routes/admin.py`, `backend/routes/leaderboard.py`, `backend/services/hod_analytics_engine.py`, `backend/routes/notifications.py`)**: Replaced 4 stacked `@app.middleware("http")` layers and `IdempotencyMiddleware(BaseHTTPMiddleware)` with a single Pure ASGI `UnifiedFastAPIGateway` serving pre-compressed RAM cache hits (`0.035–0.045ms` in-process warm hits, `~1.5ms` live EC2 curl), replaced full `AdminAuditLog` scans in `/api/admin/staff-list` (`578ms -> 1.2ms` SQL), eliminated N+1 lazy loads in `/api/leaderboard` (`105q -> 6q`) and `hod_analytics_engine.py`, added `idx_audit_admin_user_id`/`idx_audit_admin_user_ts` indexes in `database.py`, and added non-blocking startup cache warm-up `_warm_hot_public_caches()`.
