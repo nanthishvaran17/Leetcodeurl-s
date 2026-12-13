@@ -158,6 +158,20 @@ def apscheduler_listener(event):
         daemon=True,
     ).start()
 
+    if event.code == EVENT_JOB_ERROR and exc_str_val:
+        try:
+            from backend.services.emergency_alert_service import report_emergency_fault
+            report_emergency_fault(
+                fault_key=f"scheduler_job:{event.job_id}",
+                subsystem="SCHEDULER",
+                summary=f"Scheduled automation job '{event.job_id}' failed",
+                error_detail=exc_str_val,
+                endpoint=f"APScheduler:{event.job_id}",
+                severity="CRITICAL",
+            )
+        except Exception:
+            pass
+
 scheduler.add_listener(apscheduler_listener, EVENT_JOB_EXECUTED | EVENT_JOB_ERROR | EVENT_JOB_MISSED)
 
 
@@ -1483,6 +1497,22 @@ def start_scheduler():
         replace_existing=True,
         next_run_time=datetime.datetime.now(IST) + datetime.timedelta(seconds=45),
         max_instances=1, coalesce=True, misfire_grace_time=7200
+    )
+
+    # Fault-Only Emergency Health Watchdog: Checks DB, LeetCode GraphQL & Worker every 2 minutes
+    async def emergency_health_watchdog_job():
+        from backend.services.emergency_alert_service import run_emergency_watchdog_probe
+        await asyncio.to_thread(run_emergency_watchdog_probe)
+
+    scheduler.add_job(
+        emergency_health_watchdog_job,
+        IntervalTrigger(minutes=2),
+        id='emergency_health_watchdog_2m',
+        replace_existing=True,
+        next_run_time=datetime.datetime.now(IST) + datetime.timedelta(seconds=25),
+        max_instances=1,
+        coalesce=True,
+        misfire_grace_time=120,
     )
 
     scheduler.start()

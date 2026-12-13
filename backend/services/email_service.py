@@ -215,7 +215,10 @@ _ALLOWED_EMAIL_KEYWORDS = (
     "allocation", "assigned", "removed", "password", "verification",
     "credentials", "account", "setup", "update", "reminder",
     "contest", "attendance", "participation", "report", "test",
-    "performance", "weekly", "summary"
+    "performance", "weekly", "summary",
+    "emergency", "critical", "alert", "downtime", "outage",
+    "server", "incident", "notice", "broadcast", "maintenance",
+    "error", "recovery", "watchdog", "health"
 )
 
 

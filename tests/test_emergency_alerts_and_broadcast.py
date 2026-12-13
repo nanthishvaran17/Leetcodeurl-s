@@ -1,0 +1,156 @@
+from unittest.mock import patch
+from fastapi.testclient import TestClient
+
+from backend.database import SessionLocal
+from backend.models import User
+from backend.routes.auth import get_password_hash
+from backend.services.email_service import _is_email_allowed_by_policy
+from backend.services.emergency_alert_service import (
+    _ACTIVE_FAULTS,
+    _LAST_ALERT_SENT_AT,
+    broadcast_incident_to_all_people,
+    get_recent_incidents,
+    report_emergency_fault,
+    resolve_emergency_fault,
+)
+
+
+def test_emergency_email_policy_allows_emergency_and_notice_subjects():
+    assert _is_email_allowed_by_policy("URGENT: Server / System Emergency Alert (SERVER)") is True
+    assert _is_email_allowed_by_policy("Important Service Notice - Nandha LeetCode") is True
+
+
+def test_fault_only_deduplication_and_header_footer_template():
+    _ACTIVE_FAULTS.clear()
+    _LAST_ALERT_SENT_AT.clear()
+    captured_emails = []
+
+    def fake_send_email(recipient, subject, html_body, attachments=None, text_body=None):
+        captured_emails.append({
+            "recipient": recipient,
+            "subject": subject,
+            "html": html_body,
+            "text": text_body,
+        })
+        return True, "MOCK_OK"
+
+    with patch("backend.services.email_service.send_email", side_effect=fake_send_email), \
+         patch("backend.services.notification_service.NotificationService.emit_event", return_value={"success": True, "fcm_dispatched": 1}):
+
+        # is_test=True bypasses PYTEST_CURRENT_TEST skip for unit verification while blocking=True runs inline
+        first = report_emergency_fault(
+            fault_key="unit_test_leetcode_down",
+            subsystem="LEETCODE_API",
+            summary="LeetCode API outage simulation",
+            error_detail="HTTP 503 Service Unavailable",
+            endpoint="https://leetcode.com/graphql",
+            severity="CRITICAL",
+            is_test=False,
+            blocking=True,
+        )
+        # Outside PYTEST_CURRENT_TEST suppression test: explicitly simulate non-test by patching _is_test_environment
+        assert first["triggered"] is False  # skipped automatically during pytest unless is_test=True or env patched
+
+    with patch("backend.services.emergency_alert_service._is_test_environment", return_value=False), \
+         patch("backend.services.email_service.send_email", side_effect=fake_send_email), \
+         patch("backend.services.notification_service.NotificationService.emit_event", return_value={"success": True, "fcm_dispatched": 1}):
+
+        r1 = report_emergency_fault(
+            fault_key="unit_test_db_fault",
+            subsystem="DATABASE",
+            summary="Primary DB connection failure",
+            error_detail="FATAL connection limit reached",
+            endpoint="SQL Engine",
+            severity="CRITICAL",
+            blocking=True,
+        )
+        assert r1["triggered"] is True
+        assert len(captured_emails) >= 1
+        html = captured_emails[0]["html"]
+        # Official Header, Footer & 1-Click Send to All People CTA must be present
+        assert 'class="header"' in html
+        assert 'class="footer"' in html
+        assert "NANDHA ENGINEERING COLLEGE" in html.upper()
+        assert "LeetCode Intelligence System" in html
+        assert "All rights reserved." in html
+        assert "Send Same Notice to All People" in html
+        assert f"#/system-health?incident_id={r1['incident_id']}" in html
+
+        # Repeating same fault while still down MUST be deduplicated (zero spam)
+        count_before = len(captured_emails)
+        r2 = report_emergency_fault(
+            fault_key="unit_test_db_fault",
+            subsystem="DATABASE",
+            summary="Primary DB connection failure",
+            error_detail="FATAL connection limit reached",
+            blocking=True,
+        )
+        assert r2["triggered"] is False
+        assert r2["reason"] == "deduplicated_cooldown_active"
+        assert len(captured_emails) == count_before
+
+        # Clearing fault silently marks healthy again without sending email
+        resolve_emergency_fault("unit_test_db_fault")
+        assert len(captured_emails) == count_before
+
+
+def test_emergency_alerts_endpoints_and_broadcast_all_rbac(client: TestClient):
+    db = SessionLocal()
+    try:
+        admin = db.query(User).filter(User.role.ilike("admin")).first()
+        assert admin is not None
+        pw = "EmergencyTest@2026!"
+        admin.hashed_password = get_password_hash(pw)
+        admin.is_active = True
+        db.commit()
+        admin_user = admin.username or admin.email
+    finally:
+        db.close()
+
+    headers = {
+        "Origin": "https://nandha-leetcode.duckdns.org",
+        "X-Real-IP": "49.205.88.77",
+    }
+    login_res = client.post("/api/auth/login", json={"username": admin_user, "password": pw}, headers=headers)
+    assert login_res.status_code == 200
+    tok = login_res.json()["access_token"]
+    auth_headers = {**headers, "Authorization": f"Bearer {tok}"}
+
+    with patch("backend.services.email_service.send_email", return_value=(True, "OK")), \
+         patch("backend.services.notification_service.NotificationService.emit_event", return_value={"success": True, "fcm_dispatched": 3, "created_count": 5}):
+
+        test_res = client.post(
+            "/api/system/emergency-alerts/test",
+            json={"subsystem": "SERVER", "summary": "Test crash recovery alert"},
+            headers=auth_headers,
+        )
+        assert test_res.status_code == 200
+        inc_id = test_res.json()["incident_id"]
+        assert inc_id.startswith("INC-")
+
+        list_res = client.get("/api/system/emergency-alerts", headers=auth_headers)
+        assert list_res.status_code == 200
+        assert any(i["incident_id"] == inc_id for i in list_res.json()["incidents"])
+
+        bcast_res = client.post(
+            "/api/system/emergency-alerts/broadcast-all",
+            json={
+                "incident_id": inc_id,
+                "title": "Temporary Service Notice: Maintenance Update",
+                "message": "Portal sync will resume within 5 minutes.",
+                "audience": "ALL_PEOPLE",
+                "send_email": True,
+                "send_push": True,
+            },
+            headers=auth_headers,
+        )
+        assert bcast_res.status_code == 200
+        bdata = bcast_res.json()
+        assert bdata["success"] is True
+        assert bdata["header_and_footer_verified"] is True
+        assert bdata["email_queued_count"] >= 1
+        assert bdata["push_dispatched"] == 3
+
+        incidents = get_recent_incidents(limit=10)
+        matched = next(i for i in incidents if i["incident_id"] == inc_id)
+        assert matched["broadcast_sent"] is True

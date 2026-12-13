@@ -485,7 +485,18 @@ const MainAppContent: React.FC = () => {
         localStorage.getItem('admin_login_portal') === 'true'
       );
       if (hash && hash.startsWith('#/')) {
-        const tab = normalizeRouteAlias(hash.replace('#/', '').trim());
+        const [hashPath, hashQuery] = hash.replace('#/', '').split('?');
+        const tab = normalizeRouteAlias((hashPath || '').trim());
+        if (hashQuery) {
+          try {
+            const hParams = new URLSearchParams(hashQuery);
+            const incId = hParams.get('incident_id') || hParams.get('emergency_broadcast');
+            if (incId) {
+              sessionStorage.setItem('emergency_broadcast_incident_id', incId);
+              window.dispatchEvent(new CustomEvent('open_emergency_broadcast', { detail: { incidentId: incId } }));
+            }
+          } catch (_e) { }
+        }
         if (tab && tab !== 'main-content') {
           if (isAdminPortal && (tab === 'dashboard' || tab === 'landing')) {
             setActiveTab('dev-studio');
@@ -513,6 +524,11 @@ const MainAppContent: React.FC = () => {
             if (convId) {
               sessionStorage.setItem('target_conversation_id', convId);
               window.dispatchEvent(new CustomEvent('open_conversation', { detail: { conversationId: convId } }));
+            }
+            const incId = params.get('incident_id') || params.get('emergency_broadcast');
+            if (incId) {
+              sessionStorage.setItem('emergency_broadcast_incident_id', incId);
+              window.dispatchEvent(new CustomEvent('open_emergency_broadcast', { detail: { incidentId: incId } }));
             }
           } catch (_e) { }
         }

@@ -1137,4 +1137,100 @@ def get_evidence_audit_summary(db: Session = Depends(get_db)):
     }
 
 
+from pydantic import BaseModel as _SysBaseModel
+from typing import Optional as _Opt
+
+
+class EmergencyBroadcastAllRequest(_SysBaseModel):
+    incident_id: _Opt[str] = None
+    title: _Opt[str] = None
+    message: _Opt[str] = None
+    audience: str = "ALL_PEOPLE"  # ALL_PEOPLE or STAFF_ONLY
+    send_email: bool = True
+    send_push: bool = True
+
+
+class EmergencyTestAlertRequest(_SysBaseModel):
+    subsystem: str = "LEETCODE_API"
+    summary: _Opt[str] = "Simulated Emergency Test: Server / LeetCode Monitor Verification"
+
+
+@router.get("/emergency-alerts")
+def list_emergency_alerts_endpoint(
+    limit: int = 20,
+    current_user=Depends(require_security_access(resource_name="Emergency Alerts Console", required_roles=["admin", "super admin"])),
+):
+    """Lists detected emergency incidents and active fault-only watchdog state (Admin only)."""
+    from backend.services.emergency_alert_service import get_recent_incidents, get_watchdog_status
+
+    return {
+        "watchdog": get_watchdog_status(),
+        "incidents": get_recent_incidents(limit=max(1, min(limit, 50))),
+    }
+
+
+@router.post("/emergency-alerts/broadcast-all")
+def broadcast_emergency_notice_endpoint(
+    payload: EmergencyBroadcastAllRequest,
+    current_user=Depends(require_security_access(resource_name="Emergency Broadcast All", required_roles=["admin", "super admin"])),
+):
+    """
+    1-Click 'Send to All People': Sends the same emergency/maintenance notice (guaranteed
+    institutional Header & Footer email + mobile push/in-app) to all active users or staff.
+    """
+    from backend.services.emergency_alert_service import broadcast_incident_to_all_people
+
+    actor = (
+        getattr(current_user, "full_name", None)
+        or getattr(current_user, "username", None)
+        or getattr(current_user, "email", None)
+        or "Administrator"
+    )
+    return broadcast_incident_to_all_people(
+        title=payload.title,
+        message=payload.message,
+        incident_id=payload.incident_id,
+        audience=payload.audience,
+        send_email_flag=payload.send_email,
+        send_push_flag=payload.send_push,
+        actor=actor,
+    )
+
+
+@router.post("/emergency-alerts/test")
+def trigger_test_emergency_alert_endpoint(
+    payload: EmergencyTestAlertRequest,
+    current_user=Depends(require_security_access(resource_name="Test Emergency Alert", required_roles=["admin", "super admin"])),
+):
+    """Dispatches an explicit Admin-only test emergency alert to verify header/footer mail + push."""
+    from backend.services.emergency_alert_service import report_emergency_fault
+
+    return report_emergency_fault(
+        fault_key="admin_manual_test_alert",
+        subsystem=payload.subsystem or "LEETCODE_API",
+        summary=payload.summary or "Manual Emergency Alert Verification",
+        error_detail="Triggered manually by Admin from System Health to verify instant email Header/Footer & 1-click Broadcast link.",
+        endpoint="/api/system/emergency-alerts/test",
+        severity="CRITICAL",
+        is_test=True,
+        blocking=True,
+    )
+
+
+@router.post("/emergency-alerts/{incident_id}/resolve")
+def resolve_emergency_incident_endpoint(
+    incident_id: str,
+    current_user=Depends(require_security_access(resource_name="Resolve Emergency Alert", required_roles=["admin", "super admin"])),
+):
+    """Marks a recorded emergency incident as resolved."""
+    from backend.services.emergency_alert_service import resolve_incident_by_id
+
+    actor = getattr(current_user, "username", None) or getattr(current_user, "email", None) or "Administrator"
+    updated = resolve_incident_by_id(incident_id, actor=actor)
+    if not updated:
+        return {"success": False, "detail": "Incident not found"}
+    return {"success": True, "incident": updated}
+
+
+
 

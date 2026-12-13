@@ -1302,6 +1302,18 @@ async def _send_json_asgi(send, status: int, payload: bytes, path: str, hdrs: di
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception):
     logger.error(f"Unhandled Exception on {request.url.path}: {str(exc)}", exc_info=True)
+    try:
+        from backend.services.emergency_alert_service import report_emergency_fault
+        report_emergency_fault(
+            fault_key=f"unhandled_exception:{request.url.path}",
+            subsystem="API_SERVER",
+            summary=f"Unhandled server error on {request.method} {request.url.path}",
+            error_detail=f"{type(exc).__name__}: {str(exc)}",
+            endpoint=f"{request.method} {request.url.path}",
+            severity="CRITICAL",
+        )
+    except Exception:
+        pass
     response = JSONResponse(
         status_code=500,
         content={"detail": "An internal server error occurred. Please try again later."}
@@ -1523,14 +1535,43 @@ class UnifiedFastAPIGateway:
         # 6. Uncached route fast pass-through with zero-allocation security & CORS header injection
         async def passthrough_send(message):
             if message["type"] == "http.response.start":
+                status_val = int(message.get("status", 200) or 200)
+                if status_val >= 500:
+                    try:
+                        from backend.services.emergency_alert_service import report_emergency_fault
+                        report_emergency_fault(
+                            fault_key=f"http_500:{path}",
+                            subsystem="API_SERVER",
+                            summary=f"Server returned HTTP {status_val} on {method} {path}",
+                            error_detail=f"HTTP {status_val} internal fault on endpoint {path}",
+                            endpoint=f"{method} {path}",
+                            severity="CRITICAL",
+                        )
+                    except Exception:
+                        pass
                 message = {
                     "type": "http.response.start",
-                    "status": message.get("status", 200),
+                    "status": status_val,
                     "headers": _apply_final_asgi_headers(list(message.get("headers", ())), path, hdrs),
                 }
             await send(message)
 
-        await self.app(scope, receive, passthrough_send)
+        try:
+            await self.app(scope, receive, passthrough_send)
+        except Exception as gw_exc:
+            try:
+                from backend.services.emergency_alert_service import report_emergency_fault
+                report_emergency_fault(
+                    fault_key=f"gateway_crash:{path}",
+                    subsystem="API_SERVER",
+                    summary=f"Critical gateway crash on {method} {path}",
+                    error_detail=f"{type(gw_exc).__name__}: {str(gw_exc)}",
+                    endpoint=f"{method} {path}",
+                    severity="CRITICAL",
+                )
+            except Exception:
+                pass
+            raise
 
 
 # Register outermost edge gateway once (wraps GZip + CORSMiddleware + IdempotencyMiddleware cleanly)
