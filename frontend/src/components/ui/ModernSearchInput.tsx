@@ -315,9 +315,10 @@ export const ModernSearchInput: React.FC<ModernSearchInputProps> = ({
   };
 
   const heightClass =
-    size === 'sm' ? 'h-9 min-h-[36px]' : size === 'lg' ? 'h-12 min-h-[48px]' : 'h-11 min-h-[44px]';
+    size === 'sm' ? 'h-10 min-h-[40px]' : size === 'lg' ? 'h-12 min-h-[48px]' : 'h-11 min-h-[44px]';
 
   const hasRightAction = Boolean((inputValue && !disabled) || isLoading);
+  const hasBothRightActions = Boolean(inputValue && !disabled && isLoading);
 
   const containerPositionClass =
     mobileFullWidthDropdown === 'lg'
@@ -359,8 +360,8 @@ export const ModernSearchInput: React.FC<ModernSearchInputProps> = ({
           placeholder={animatedPlaceholder || safeFallbackPlaceholder}
           disabled={disabled}
           autoFocus={autoFocus}
-          className={`flex-1 w-full min-w-0 bg-transparent text-xs sm:text-sm font-semibold text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none py-2 text-left truncate ${
-            hasRightAction ? 'pr-9' : 'pr-3 sm:pr-3.5'
+          className={`flex-1 w-full h-full min-w-0 bg-transparent text-xs sm:text-sm font-semibold leading-normal text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 border-0 outline-none focus:outline-none focus:ring-0 py-0 text-left ${
+            hasBothRightActions ? 'pr-14' : hasRightAction ? 'pr-10' : 'pr-3 sm:pr-3.5'
           } ${inputClassName}`}
         />
 

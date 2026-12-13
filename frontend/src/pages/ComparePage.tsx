@@ -829,7 +829,7 @@ export const ComparePage: React.FC = () => {
                             value={searchA}
                             onChange={(e) => setSearchA(e.target.value)}
                             placeholder="Search Student A..."
-                            className="w-full pl-9 pr-8 py-2.5 text-xs font-semibold rounded-2xl bg-slate-100 dark:bg-navy-900 border border-slate-200 dark:border-navy-800 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-hidden focus:border-brand-500"
+                            className="w-full pl-9 pr-8 py-2.5 text-xs font-semibold rounded-2xl bg-slate-100 dark:bg-navy-900 border border-slate-200 dark:border-navy-800 text-slate-900 dark:text-white placeholder:text-slate-400 outline-none focus:outline-none focus:border-brand-500"
                           />
                           {searchA && (
                             <button
@@ -1064,7 +1064,7 @@ export const ComparePage: React.FC = () => {
                             value={searchB}
                             onChange={(e) => setSearchB(e.target.value)}
                             placeholder="Search Student B..."
-                            className="w-full pl-9 pr-8 py-2.5 text-xs font-semibold rounded-2xl bg-slate-100 dark:bg-navy-900 border border-slate-200 dark:border-navy-800 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-hidden focus:border-indigo-500"
+                            className="w-full pl-9 pr-8 py-2.5 text-xs font-semibold rounded-2xl bg-slate-100 dark:bg-navy-900 border border-slate-200 dark:border-navy-800 text-slate-900 dark:text-white placeholder:text-slate-400 outline-none focus:outline-none focus:border-indigo-500"
                           />
                           {searchB && (
                             <button

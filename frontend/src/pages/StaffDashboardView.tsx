@@ -1037,7 +1037,7 @@ NEC LeetCode Intelligence Portal`;
                           onChange={(e) => setStudentSelectSearch(e.target.value)}
                           onMouseDown={(e) => e.stopPropagation()}
                           placeholder="Search student or reg no..."
-                          className="w-full h-9 pl-9 pr-7 rounded-xl bg-white dark:bg-navy-900 border border-purple-200/90 hover:border-purple-400 dark:border-purple-800/80 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 placeholder:text-slate-400 text-left shadow-xs"
+                          className="w-full h-10 min-h-[40px] pl-9 pr-8 py-2 rounded-xl bg-white dark:bg-navy-900 border border-purple-200/90 hover:border-purple-400 dark:border-purple-800/80 text-xs font-semibold text-slate-900 dark:text-white outline-none focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 placeholder:text-slate-400 text-left shadow-xs"
                         />
                         <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 z-10 text-slate-500 dark:text-slate-400">
                           <Search className="w-3.5 h-3.5" />
@@ -1198,7 +1198,7 @@ NEC LeetCode Intelligence Portal`;
                               value={studentSelectSearch}
                               onChange={(e) => setStudentSelectSearch(e.target.value)}
                               placeholder="Search name or reg no..."
-                              className="w-full pl-9 pr-8 py-2.5 text-xs font-semibold rounded-2xl bg-slate-100 dark:bg-navy-900 border border-slate-200 dark:border-navy-800 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-hidden focus:border-indigo-500"
+                              className="w-full pl-9 pr-8 py-2.5 text-xs font-semibold rounded-2xl bg-slate-100 dark:bg-navy-900 border border-slate-200 dark:border-navy-800 text-slate-900 dark:text-white placeholder:text-slate-400 outline-none focus:outline-none focus:border-indigo-500"
                             />
                             {studentSelectSearch && (
                               <button

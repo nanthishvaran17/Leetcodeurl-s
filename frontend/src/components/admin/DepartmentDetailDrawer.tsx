@@ -1070,7 +1070,7 @@ const StaffMentorCard: React.FC<StaffMentorCardProps> = ({
                     value={menteeSearch}
                     onChange={(e) => setMenteeSearch(e.target.value)}
                     placeholder="Search name, reg no, handle..."
-                    className="w-full pl-8 pr-7 py-1.5 rounded-lg text-[11px] bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-700 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                    className="w-full pl-8 pr-8 py-2 min-h-[38px] rounded-xl text-xs bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-700 text-slate-900 dark:text-white placeholder:text-slate-400 outline-none focus:outline-none focus:ring-2 focus:ring-brand-500"
                   />
                   {menteeSearch && (
                     <button

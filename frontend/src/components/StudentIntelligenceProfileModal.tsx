@@ -1176,7 +1176,7 @@ export const StudentIntelligenceProfileModal: React.FC<StudentIntelligenceProfil
                           placeholder="Filter problem title or language..."
                           value={probSearch}
                           onChange={(e) => setProbSearch(e.target.value)}
-                          className="px-3.5 py-1.5 rounded-xl text-xs bg-slate-50 dark:bg-[#121827] border border-slate-300 dark:border-white/15 w-64 font-bold text-slate-950 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-brand-500 focus:bg-white dark:focus:bg-[#161f33] transition-colors"
+                          className="px-3.5 py-2 min-h-[38px] rounded-xl text-xs bg-slate-50 dark:bg-[#121827] border border-slate-300 dark:border-white/15 w-full sm:w-64 min-w-0 font-bold text-slate-950 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none focus:outline-none focus:border-brand-500 focus:bg-white dark:focus:bg-[#161f33] transition-colors"
                         />
                       </div>
 

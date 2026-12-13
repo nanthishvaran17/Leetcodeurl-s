@@ -558,7 +558,7 @@ const DeleteAccountPanel: React.FC<{ notify: any }> = ({ notify }) => {
               value={confirmationText}
               onChange={(e) => setConfirmationText(e.target.value)}
               placeholder="DELETE MY ACCOUNT"
-              className="w-full text-xs font-black font-mono tracking-wider px-3 py-2.5 rounded-xl bg-white dark:bg-navy-900 border-2 border-rose-300 dark:border-rose-700 text-rose-700 dark:text-rose-300 placeholder:text-slate-400 focus:outline-hidden focus:border-rose-600 transition-colors"
+              className="w-full text-xs font-black font-mono tracking-wider px-3 py-2.5 rounded-xl bg-white dark:bg-navy-900 border-2 border-rose-300 dark:border-rose-700 text-rose-700 dark:text-rose-300 placeholder:text-slate-400 outline-none focus:outline-none focus:border-rose-600 transition-colors"
             />
           </div>
 
@@ -705,7 +705,7 @@ const DeleteAccountPanel: React.FC<{ notify: any }> = ({ notify }) => {
                   onChange={(e) => setOtherNote(e.target.value)}
                   placeholder="Share any additional details or feedback..."
                   rows={2}
-                  className="w-full text-xs font-semibold px-3 py-2 rounded-xl bg-white dark:bg-navy-950 border border-purple-300 dark:border-purple-800 text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:outline-hidden focus:border-purple-500"
+                  className="w-full text-xs font-semibold px-3 py-2 rounded-xl bg-white dark:bg-navy-950 border border-purple-300 dark:border-purple-800 text-slate-800 dark:text-slate-200 placeholder:text-slate-400 outline-none focus:outline-none focus:border-purple-500"
                 />
               </div>
             )}

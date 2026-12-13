@@ -841,7 +841,7 @@ export const GlobalFilter: React.FC<GlobalFilterProps> = ({
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       placeholder={activeSearchPlaceholder}
-                      className="w-full pl-8 pr-7 py-1.5 text-xs font-semibold bg-transparent text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none"
+                      className="flex-1 w-full min-w-0 pl-8 pr-8 py-2 min-h-[38px] text-xs font-semibold leading-normal bg-transparent text-slate-900 dark:text-slate-100 placeholder:text-slate-400 border-0 outline-none focus:outline-none focus:ring-0"
                       onClick={(e) => e.stopPropagation()}
                     />
                     {searchQuery && (

@@ -377,7 +377,7 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
                   placeholder="Filter contest (e.g. 525)..."
                   value={dropdownSearch}
                   onChange={(e) => setDropdownSearch(e.target.value)}
-                  className="w-full pl-8 pr-3 py-1.5 text-xs rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-800 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-brand-500"
+                  className="w-full pl-8 pr-3 py-2 min-h-[38px] text-xs rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-800 text-slate-900 dark:text-white placeholder-slate-400 outline-none focus:outline-none focus:ring-1 focus:ring-brand-500"
                   autoFocus
                 />
               </div>
@@ -499,7 +499,7 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
                       value={dropdownSearch}
                       onChange={(e) => setDropdownSearch(e.target.value)}
                       placeholder="Search contest (e.g. 525)..."
-                      className="w-full pl-9 pr-8 py-2.5 text-xs font-semibold rounded-2xl bg-slate-100 dark:bg-navy-900 border border-slate-200 dark:border-navy-800 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-hidden focus:border-brand-500"
+                      className="w-full pl-9 pr-8 py-2.5 text-xs font-semibold rounded-2xl bg-slate-100 dark:bg-navy-900 border border-slate-200 dark:border-navy-800 text-slate-900 dark:text-white placeholder:text-slate-400 outline-none focus:outline-none focus:border-brand-500"
                     />
                     {dropdownSearch && (
                       <button

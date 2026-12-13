@@ -309,7 +309,7 @@ const IdentityTimezoneHeader: React.FC<{
                   onChange={(e) => setTimezoneSearchQuery(e.target.value)}
                   placeholder="Search city or zone (e.g. Dubai, UTC, New_York)..."
                   autoFocus
-                  className="w-full pl-8 pr-3 py-1.5 rounded-xl bg-slate-50 dark:bg-navy-900 border border-slate-200 dark:border-navy-700 text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-hidden focus:border-brand-500"
+                  className="w-full pl-9 pr-3 py-2 min-h-[38px] rounded-xl bg-slate-50 dark:bg-navy-900 border border-slate-200 dark:border-navy-700 text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 outline-none focus:outline-none focus:border-brand-500"
                 />
               </div>
             </div>

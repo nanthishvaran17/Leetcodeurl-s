@@ -882,6 +882,30 @@ select[class*="bg-transparent"]:focus,
   textarea {
     max-width: 100%;
     min-width: 0;
+    box-sizing: border-box;
+  }
+
+  /* Keep typed text unclipped inside all search/text inputs; truncate only long placeholders */
+  input[type="text"],
+  input[type="search"],
+  input[type="email"],
+  input[type="password"],
+  input[type="number"],
+  input[type="tel"],
+  input[type="url"] {
+    text-overflow: clip;
+    line-height: 1.35;
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    text-overflow: ellipsis;
+  }
+
+  /* Prevent default browser square outline box on custom-rounded inputs when focused */
+  input[class*="rounded-"]:focus,
+  input[class*="rounded-"]:focus-visible {
+    outline: none;
   }
 
   select option {

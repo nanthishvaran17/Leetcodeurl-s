@@ -300,7 +300,7 @@ export const ConversationList: React.FC<Props> = ({
             onChange={(e) => onSearchChange(e.target.value)}
             autoComplete="off"
             spellCheck={false}
-            className="w-full h-9 bg-slate-100 dark:bg-navy-950 border border-transparent dark:border-navy-800 focus:bg-white dark:focus:bg-navy-950 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 text-xs rounded-xl pl-9 pr-8 transition-all outline-none font-medium text-slate-800 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-500 shadow-xs text-left"
+            className="w-full h-10 min-h-[40px] py-2 bg-slate-100 dark:bg-navy-950 border border-transparent dark:border-navy-800 focus:bg-white dark:focus:bg-navy-950 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 text-xs rounded-xl pl-9 pr-9 transition-all outline-none font-medium text-slate-800 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-500 shadow-xs text-left"
           />
           <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 z-10 text-slate-400 group-focus-within:text-indigo-500 transition-colors">
             <Search className="w-4 h-4 stroke-[2.5]" />

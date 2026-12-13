@@ -681,7 +681,7 @@ export const BatchDeleteModal: React.FC<BatchDeleteModalProps> = ({
                       placeholder="Filter by name / roll..."
                       value={searchFilter}
                       onChange={(e) => setSearchFilter(e.target.value)}
-                      className="w-full pl-8 pr-2.5 py-1.5 text-xs bg-slate-100 dark:bg-navy-950 border border-slate-200 dark:border-navy-800 rounded-xl text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-rose-500"
+                      className="w-full pl-8 pr-3 py-2 min-h-[38px] text-xs bg-slate-100 dark:bg-navy-950 border border-slate-200 dark:border-navy-800 rounded-xl text-slate-900 dark:text-white placeholder-slate-400 outline-none focus:outline-none focus:ring-1 focus:ring-rose-500"
                     />
                   </div>
                 )}
