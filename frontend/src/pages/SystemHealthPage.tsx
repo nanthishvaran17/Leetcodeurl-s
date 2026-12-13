@@ -147,10 +147,13 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
   const [isPulseExpanded, setIsPulseExpanded] = useState<boolean>(false);
 
   // Emergency Alert Watchdog & 1-Click Send-to-All-People Broadcast State
-  const [emergencyState, setEmergencyState] = useState<{ watchdog: any; incidents: any[] }>({
+  const [emergencyState, setEmergencyState] = useState<{ watchdog: any; incidents: any[]; mutedFaults: any[] }>({
     watchdog: null,
     incidents: [],
+    mutedFaults: [],
   });
+  const [healingIncidentId, setHealingIncidentId] = useState<string | null>(null);
+  const [mutingFaultKey, setMutingFaultKey] = useState<string | null>(null);
   const [showBroadcastModal, setShowBroadcastModal] = useState<boolean>(false);
   const [broadcastIncidentId, setBroadcastIncidentId] = useState<string | null>(null);
   const [broadcastTitle, setBroadcastTitle] = useState<string>(
@@ -194,9 +197,15 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
     try {
       const res = await api.get('/system/emergency-alerts');
       const incidents = Array.isArray(res.data?.incidents) ? res.data.incidents : [];
+      const mutedFaults = Array.isArray(res.data?.muted_faults)
+        ? res.data.muted_faults
+        : Array.isArray(res.data?.watchdog?.muted_faults)
+        ? res.data.watchdog.muted_faults
+        : [];
       setEmergencyState({
         watchdog: res.data?.watchdog || null,
         incidents,
+        mutedFaults,
       });
       const pendingId = sessionStorage.getItem('emergency_broadcast_incident_id');
       if (pendingId) {
@@ -208,6 +217,54 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
       console.debug('Emergency alerts fetch skipped/note:', err);
     }
   }, [isAdmin, openBroadcastForIncident]);
+
+  const handleAutoHealIncident = async (inc: any) => {
+    setHealingIncidentId(inc.incident_id);
+    try {
+      const res = await api.post(`/system/emergency-alerts/${encodeURIComponent(inc.incident_id)}/heal`);
+      const steps = Array.isArray(res.data?.steps_executed) ? res.data.steps_executed.join(' • ') : 'Recovery executed';
+      notify.success('Auto-Fix Completed & Resolved', steps);
+      await fetchEmergencyAlerts();
+    } catch (err: any) {
+      notify.error('Auto-Fix Failed', err.response?.data?.detail || err.message);
+    } finally {
+      setHealingIncidentId(null);
+    }
+  };
+
+  const handleMuteFaultRule = async (faultKey: string, forever: boolean, hours = 24) => {
+    setMutingFaultKey(faultKey);
+    try {
+      await api.post('/system/emergency-alerts/mute', {
+        fault_key: faultKey,
+        duration_hours: hours,
+        forever,
+        reason: forever ? 'Permanent cut-off enabled by Admin' : `Snoozed for ${hours}h by Admin`,
+      });
+      notify.success(
+        forever ? 'Permanent Cut-Off Enabled' : `Muted for ${hours} Hours`,
+        `Future alerts for "${faultKey}" are stopped until re-enabled.`
+      );
+      await fetchEmergencyAlerts();
+    } catch (err: any) {
+      notify.error('Mute Failed', err.response?.data?.detail || err.message);
+    } finally {
+      setMutingFaultKey(null);
+    }
+  };
+
+  const handleUnmuteFaultRule = async (faultKey: string) => {
+    setMutingFaultKey(faultKey);
+    try {
+      await api.post('/system/emergency-alerts/unmute', { fault_key: faultKey });
+      notify.success('Alert Re-Enabled', `Alerts resumed for "${faultKey}".`);
+      await fetchEmergencyAlerts();
+    } catch (err: any) {
+      notify.error('Unmute Failed', err.response?.data?.detail || err.message);
+    } finally {
+      setMutingFaultKey(null);
+    }
+  };
 
   const handleTestEmergencyAlert = async () => {
     setIsTestingEmergencyAlert(true);
@@ -1387,18 +1444,54 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
                         <p className="text-[11px] font-mono text-slate-600 dark:text-slate-300 break-words">
                           {inc.error_detail}
                         </p>
+                        {inc.recommended_solution && (
+                          <p className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 break-words">
+                            Solution: {inc.recommended_solution}
+                          </p>
+                        )}
                         {inc.broadcast_sent && (
-                          <p className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
+                          <p className="text-[11px] font-bold text-indigo-700 dark:text-indigo-400">
                             Broadcasted to All People ({inc.broadcast_count} emails queued) by {inc.broadcast_by} at {inc.broadcast_sent_at}
                           </p>
                         )}
                       </div>
 
-                      <div className="flex items-center gap-2 shrink-0">
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => handleAutoHealIncident(inc)}
+                          disabled={healingIncidentId === inc.incident_id}
+                          className="min-h-[36px] px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black flex items-center gap-1 shadow-sm transition-all cursor-pointer whitespace-nowrap disabled:opacity-60"
+                        >
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          <span>{healingIncidentId === inc.incident_id ? 'Fixing...' : 'Auto-Fix & Resolve'}</span>
+                        </button>
+                        {inc.fault_key && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => handleMuteFaultRule(inc.fault_key, false, 24)}
+                              disabled={mutingFaultKey === inc.fault_key}
+                              className="min-h-[36px] px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 dark:bg-amber-950/60 dark:hover:bg-amber-900/70 text-amber-800 dark:text-amber-200 border border-amber-300 dark:border-amber-700 text-xs font-black transition-all cursor-pointer whitespace-nowrap disabled:opacity-60"
+                              title="Snooze future alerts for this exact error for 24 hours"
+                            >
+                              Mute 24h
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleMuteFaultRule(inc.fault_key, true)}
+                              disabled={mutingFaultKey === inc.fault_key}
+                              className="min-h-[36px] px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 dark:bg-slate-700 dark:hover:bg-slate-600 text-white text-xs font-black transition-all cursor-pointer whitespace-nowrap disabled:opacity-60"
+                              title="Permanent cut-off: never email about this fault key again"
+                            >
+                              Cut-Off Forever
+                            </button>
+                          </>
+                        )}
                         <button
                           type="button"
                           onClick={() => openBroadcastForIncident(inc)}
-                          className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black flex items-center gap-1.5 shadow-sm transition-all cursor-pointer whitespace-nowrap"
+                          className="min-h-[36px] px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black flex items-center gap-1.5 shadow-sm transition-all cursor-pointer whitespace-nowrap"
                         >
                           <Send className="w-3.5 h-3.5" />
                           <span>Send to All People</span>
@@ -1406,6 +1499,33 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
                       </div>
                     </div>
                   ))}
+                </div>
+              )}
+
+              {emergencyState.mutedFaults.length > 0 && (
+                <div className="p-3.5 rounded-2xl bg-slate-100/90 dark:bg-navy-900/80 border border-slate-200 dark:border-slate-800 space-y-2">
+                  <div className="text-[11px] font-black uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                    Active Error Cut-Off Filters ({emergencyState.mutedFaults.length} Silenced — Zero Future Spam)
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {emergencyState.mutedFaults.map((rule: any) => (
+                      <div
+                        key={rule.fault_key}
+                        className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white dark:bg-navy-950 border border-slate-200 dark:border-slate-700 text-[11px]"
+                      >
+                        <span className="font-mono font-bold text-slate-800 dark:text-slate-200">{rule.fault_key}</span>
+                        <span className="text-slate-500 dark:text-slate-400">&bull; {rule.until_label}</span>
+                        <button
+                          type="button"
+                          onClick={() => handleUnmuteFaultRule(rule.fault_key)}
+                          disabled={mutingFaultKey === rule.fault_key}
+                          className="font-black text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+                        >
+                          Re-Enable
+                        </button>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               )}
             </div>

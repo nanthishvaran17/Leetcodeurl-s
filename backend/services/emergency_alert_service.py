@@ -15,11 +15,15 @@ Strict Anti-Spam Guarantees:
 - Every Admin alert includes a 1-click "Send to All People" link & API to broadcast the same notice cleanly to all active users.
 """
 
+import base64
 import datetime
+import hashlib
+import hmac
 import html as _html
 import json
 import os
 import re
+import secrets
 import threading
 import time
 import urllib.error
@@ -40,10 +44,203 @@ _ACTIVE_FAULTS: Dict[str, Dict[str, Any]] = {}
 _LAST_ALERT_SENT_AT: Dict[str, float] = {}
 _CONSECUTIVE_FAIL_COUNTS: Dict[str, int] = {}
 _INCIDENT_MEMORY_CACHE: List[Dict[str, Any]] = []
+_MUTED_FAULTS_CACHE: Dict[str, Dict[str, Any]] = {}
+_RUNTIME_FALLBACK_HMAC_SECRET = secrets.token_hex(32)
 
 INCIDENT_HISTORY_SETTINGS_KEY = "emergency_incident_history"
+MUTED_FAULTS_SETTINGS_KEY = "emergency_muted_faults"
 DEFAULT_FAULT_COOLDOWN_SECONDS = 1800  # 30 minutes per active fault key
 MAX_STORED_INCIDENTS = 40
+EMAIL_ACTION_TTL_SECONDS = 7 * 24 * 3600
+
+
+def _get_hmac_secret() -> bytes:
+    raw = (
+        getattr(settings, "SECRET_KEY", "")
+        or getattr(settings, "OTP_HMAC_SECRET", "")
+        or os.environ.get("SECRET_KEY", "")
+        or _RUNTIME_FALLBACK_HMAC_SECRET
+    )
+    return str(raw).encode("utf-8")
+
+
+def generate_email_action_token(incident_id: str, fault_key: str, ttl_seconds: int = EMAIL_ACTION_TTL_SECONDS) -> str:
+    payload = {
+        "inc": str(incident_id),
+        "fk": str(fault_key),
+        "exp": int(time.time()) + int(ttl_seconds),
+    }
+    raw_b64 = base64.urlsafe_b64encode(json.dumps(payload, separators=(",", ":")).encode("utf-8")).decode("ascii").rstrip("=")
+    sig = hmac.new(_get_hmac_secret(), raw_b64.encode("ascii"), hashlib.sha256).hexdigest()
+    return f"{raw_b64}.{sig}"
+
+
+def verify_email_action_token(token: str) -> Optional[Dict[str, Any]]:
+    try:
+        if not token or "." not in token:
+            return None
+        raw_b64, sig = token.split(".", 1)
+        expected_sig = hmac.new(_get_hmac_secret(), raw_b64.encode("ascii"), hashlib.sha256).hexdigest()
+        if not hmac.compare_digest(sig, expected_sig):
+            return None
+        padded = raw_b64 + "=" * (-len(raw_b64) % 4)
+        payload = json.loads(base64.urlsafe_b64decode(padded.encode("ascii")).decode("utf-8"))
+        if int(payload.get("exp", 0)) < int(time.time()):
+            return None
+        return payload
+    except Exception:
+        return None
+
+
+def _load_muted_faults_map() -> Dict[str, Dict[str, Any]]:
+    merged: Dict[str, Dict[str, Any]] = {}
+    db = SessionLocal()
+    try:
+        row = db.query(AdminSettingsModel).filter(
+            AdminSettingsModel.key == MUTED_FAULTS_SETTINGS_KEY
+        ).first()
+        if row and row.value:
+            parsed = json.loads(row.value)
+            if isinstance(parsed, dict):
+                merged.update(parsed)
+    except Exception:
+        pass
+    finally:
+        try:
+            db.close()
+        except Exception:
+            pass
+    with _LOCK:
+        merged.update(_MUTED_FAULTS_CACHE)
+    return merged
+
+
+def _persist_muted_faults_map(rules: Dict[str, Dict[str, Any]]) -> None:
+    global _MUTED_FAULTS_CACHE
+    with _LOCK:
+        _MUTED_FAULTS_CACHE = dict(rules)
+    db = SessionLocal()
+    try:
+        row = db.query(AdminSettingsModel).filter(
+            AdminSettingsModel.key == MUTED_FAULTS_SETTINGS_KEY
+        ).first()
+        payload = json.dumps(rules)
+        if row:
+            row.value = payload
+        else:
+            db.add(AdminSettingsModel(key=MUTED_FAULTS_SETTINGS_KEY, value=payload))
+        commit_with_retry(db)
+    except Exception as exc:
+        try:
+            db.rollback()
+        except Exception:
+            pass
+        logger.debug(f"[EMERGENCY_ALERT] Could not persist muted faults to DB: {exc}")
+    finally:
+        try:
+            db.close()
+        except Exception:
+            pass
+
+
+def get_muted_faults() -> List[Dict[str, Any]]:
+    now_ts = time.time()
+    rules = _load_muted_faults_map()
+    active_list: List[Dict[str, Any]] = []
+    changed = False
+    for fk, rule in list(rules.items()):
+        forever = bool(rule.get("forever", False))
+        muted_until = float(rule.get("muted_until") or 0.0)
+        if not forever and muted_until and muted_until < now_ts:
+            rules.pop(fk, None)
+            changed = True
+            continue
+        active_list.append({**rule, "fault_key": fk})
+    if changed:
+        _persist_muted_faults_map(rules)
+    active_list.sort(key=lambda r: str(r.get("muted_at_ist") or ""), reverse=True)
+    return active_list
+
+
+def is_fault_muted(fault_key: str) -> bool:
+    clean_key = (fault_key or "").strip().lower()[:120]
+    if not clean_key:
+        return False
+    rules = _load_muted_faults_map()
+    rule = rules.get(clean_key)
+    if not rule:
+        return False
+    if rule.get("forever"):
+        return True
+    muted_until = float(rule.get("muted_until") or 0.0)
+    if muted_until > time.time():
+        return True
+    rules.pop(clean_key, None)
+    _persist_muted_faults_map(rules)
+    return False
+
+
+def mute_fault_key(
+    fault_key: str,
+    duration_hours: Optional[int] = None,
+    forever: bool = False,
+    reason: Optional[str] = None,
+    actor: str = "Admin",
+) -> Dict[str, Any]:
+    clean_key = (fault_key or "").strip().lower()[:120]
+    rules = _load_muted_faults_map()
+    now_ist_str = datetime.datetime.now(IST).strftime("%d %b %Y, %I:%M:%S %p IST")
+    muted_until = None if forever else (time.time() + max(1, int(duration_hours or 24)) * 3600)
+    until_label = (
+        "Permanent Cut-Off (Until Re-Enabled)"
+        if forever
+        else datetime.datetime.fromtimestamp(muted_until, tz=IST).strftime("%d %b %Y, %I:%M:%S %p IST")
+    )
+    entry = {
+        "fault_key": clean_key,
+        "forever": bool(forever),
+        "muted_until": muted_until,
+        "until_label": until_label,
+        "muted_at_ist": now_ist_str,
+        "muted_by": actor,
+        "reason": sanitize_diagnostic_text(reason or "Muted by Administrator cut-off rule", max_len=200),
+    }
+    rules[clean_key] = entry
+    _persist_muted_faults_map(rules)
+    resolve_emergency_fault(clean_key)
+    return entry
+
+
+def unmute_fault_key(fault_key: str) -> bool:
+    clean_key = (fault_key or "").strip().lower()[:120]
+    rules = _load_muted_faults_map()
+    if clean_key in rules:
+        rules.pop(clean_key, None)
+        _persist_muted_faults_map(rules)
+        return True
+    return False
+
+
+def _get_recommended_solution(subsystem: str, detail: str = "") -> str:
+    sub = (subsystem or "").upper()
+    if "LEETCODE" in sub:
+        return (
+            "Clear cached LeetCode GraphQL probe & circuit breaker; wait 30-60s if upstream rate-limited (HTTP 429) "
+            "or click 'Auto-Fix & Resolve Problem' to reset probe state immediately."
+        )
+    if "DATABASE" in sub:
+        return (
+            "Click 'Auto-Fix & Resolve Problem' to dispose stale DB pool connections and verify live SQLite/PostgreSQL connectivity. "
+            "If persistent on EC2, inspect disk space (`df -h`) and DB permissions."
+        )
+    if "SCHEDULER" in sub or "WORKER" in sub:
+        return (
+            "Click 'Auto-Fix & Resolve Problem' to release stale GlobalSyncLock entries and clear stalled worker failure counters."
+        )
+    return (
+        "Click 'Auto-Fix & Resolve Problem' to flush stale API RAM caches, recycle DB sessions, and mark resolved. "
+        "Or click 'Stop / Mute Future Alerts' to silence recurring noise from this exact error."
+    )
 
 
 def sanitize_diagnostic_text(raw: Optional[str], max_len: int = 360) -> str:
@@ -199,10 +396,13 @@ def get_recent_incidents(limit: int = 20) -> List[Dict[str, Any]]:
 def get_watchdog_status() -> Dict[str, Any]:
     with _LOCK:
         active = list(_ACTIVE_FAULTS.values())
+    muted = get_muted_faults()
     return {
         "overall_state": "DEGRADED" if active else "OPERATIONAL",
         "active_fault_count": len(active),
         "active_faults": active,
+        "muted_fault_count": len(muted),
+        "muted_faults": muted,
         "anti_spam_cooldown_seconds": DEFAULT_FAULT_COOLDOWN_SECONDS,
         "alerts_only_on_fault": True,
     }
@@ -210,13 +410,14 @@ def get_watchdog_status() -> Dict[str, Any]:
 
 def _build_admin_emergency_email_html(record: Dict[str, Any]) -> Tuple[str, str, str]:
     """
-    Builds the Admin Emergency HTML Email with guaranteed Nandha Header & Footer
-    and inline 1-click "Send to All People" CTA button.
+    Builds the Admin Emergency HTML Email with guaranteed Nandha Header & Footer,
+    recommended auto-fix solution, Stop/Mute Cut-Off button, and "Send to All People" CTA.
     Returns: (subject, html_body, action_url)
     """
     from backend.services.email_templates import generate_professional_template
 
     inc_id = record["incident_id"]
+    fault_key = str(record.get("fault_key") or "system_fault")
     subsystem = _html.escape(str(record.get("subsystem", "SYSTEM")))
     severity = _html.escape(str(record.get("severity", "CRITICAL")))
     summary = _html.escape(str(record.get("summary", "Critical platform fault detected")))
@@ -224,9 +425,13 @@ def _build_admin_emergency_email_html(record: Dict[str, Any]) -> Tuple[str, str,
     endpoint = _html.escape(str(record.get("endpoint") or "Core Runtime / Health Monitor"))
     ts_ist = _html.escape(str(record.get("timestamp_ist") or ""))
     ts_utc = _html.escape(str(record.get("timestamp_utc") or ""))
+    solution_text = _html.escape(str(record.get("recommended_solution") or _get_recommended_solution(record.get("subsystem", ""), record.get("error_detail", ""))))
 
     base_url = _get_base_site_url()
     action_url = f"{base_url}/#/system-health?incident_id={inc_id}"
+    token = generate_email_action_token(inc_id, fault_key)
+    heal_url = f"{base_url}/api/system/emergency-alerts/email-action?token={token}&intent=resolve_and_heal"
+    mute_url = f"{base_url}/api/system/emergency-alerts/email-action?token={token}&intent=mute_forever"
 
     subject = f"URGENT: Server / System Emergency Alert ({record.get('subsystem', 'SERVER')}) [{inc_id}]"
 
@@ -271,21 +476,40 @@ def _build_admin_emergency_email_html(record: Dict[str, Any]) -> Tuple[str, str,
             <td>Sanitized Diagnostic</td>
             <td style="font-family:monospace; color:#991b1b;">{detail}</td>
         </tr>
+        <tr>
+            <td>Suggested Auto-Fix</td>
+            <td style="color:#065f46; font-weight:600;">{solution_text}</td>
+        </tr>
     </table>
 
     <div class="security-notice">
-        <strong>1-Click Public Communication:</strong> Need to inform all students, faculty, and HODs about this issue?
-        Tap the button below to open this exact notice and send it to all users in one click.
+        <strong>Instant Email Controls:</strong> Tap <em>Auto-Fix &amp; Resolve</em> to run server recovery right away,
+        <em>Stop / Mute Future Alerts</em> to cut off repeat emails for this exact error permanently, or
+        <em>Send Same Notice to All People</em> to inform all users cleanly.
     </div>
     """
 
-    action_button = (
-        f'<a href="{action_url}" class="btn" target="_blank" '
-        f'style="display:inline-block; background-color:#dc2626; color:#ffffff !important; '
-        f'text-decoration:none !important; padding:14px 28px; border-radius:8px; font-weight:700; font-size:15px;">'
-        f'Send Same Notice to All People (1-Click)'
-        f'</a>'
-    )
+    action_button = f"""
+    <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="margin-top:16px;">
+        <tr>
+            <td align="center" style="padding:4px 0;">
+                <a href="{heal_url}" target="_blank" style="display:inline-block; background-color:#059669; color:#ffffff !important; text-decoration:none !important; padding:12px 22px; border-radius:8px; font-weight:700; font-size:14px; margin:4px;">
+                    Auto-Fix &amp; Resolve Problem
+                </a>
+                <a href="{mute_url}" target="_blank" style="display:inline-block; background-color:#1e293b; color:#ffffff !important; text-decoration:none !important; padding:12px 22px; border-radius:8px; font-weight:700; font-size:14px; margin:4px;">
+                    Stop / Mute Future Alerts (Cut-Off)
+                </a>
+            </td>
+        </tr>
+        <tr>
+            <td align="center" style="padding:8px 0 0 0;">
+                <a href="{action_url}" class="btn" target="_blank" style="display:inline-block; background-color:#dc2626; color:#ffffff !important; text-decoration:none !important; padding:13px 26px; border-radius:8px; font-weight:700; font-size:14px;">
+                    Send Same Notice to All People (1-Click)
+                </a>
+            </td>
+        </tr>
+    </table>
+    """
 
     html_body = generate_professional_template(
         title=f"Emergency Server & System Alert ({subsystem})",
@@ -392,6 +616,14 @@ def report_emergency_fault(
     clean_summary = sanitize_diagnostic_text(summary, max_len=180)
     clean_detail = sanitize_diagnostic_text(error_detail or summary, max_len=360)
 
+    # Admin Cut-Off / Mute Rule check — immediately suppresses muted/ignored errors forever or until expiry
+    if not is_test and is_fault_muted(clean_key):
+        return {
+            "triggered": False,
+            "reason": "muted_by_admin_rule",
+            "fault_key": clean_key,
+        }
+
     with _LOCK:
         last_ts = _LAST_ALERT_SENT_AT.get(clean_key, 0.0)
         if not is_test and (now_ts - last_ts) < max(60, cooldown_seconds):
@@ -414,6 +646,7 @@ def report_emergency_fault(
         "severity": str(severity or "CRITICAL").upper(),
         "summary": clean_summary,
         "error_detail": clean_detail,
+        "recommended_solution": _get_recommended_solution(subsystem, clean_detail),
         "endpoint": endpoint or "Core Runtime",
         "timestamp_utc": now_utc.strftime("%Y-%m-%d %H:%M:%S UTC"),
         "timestamp_ist": now_ist.strftime("%d %b %Y, %I:%M:%S %p IST"),
@@ -766,3 +999,223 @@ def run_emergency_watchdog_probe() -> Dict[str, Any]:
         pass
 
     return {"ok": len(findings) == 0, "findings": findings}
+
+
+def auto_heal_and_resolve_incident(
+    incident_id: Optional[str] = None,
+    fault_key: Optional[str] = None,
+    actor: str = "Admin",
+) -> Dict[str, Any]:
+    """
+    Executes safe automated recovery steps (cache clear, DB pool refresh, stale lock cleanup,
+    circuit-breaker counter reset) and marks the fault/incident RESOLVED.
+    """
+    steps_executed: List[str] = []
+    incidents = get_recent_incidents(limit=MAX_STORED_INCIDENTS)
+    matched = next((x for x in incidents if incident_id and x.get("incident_id") == incident_id), None)
+    eff_fault_key = (fault_key or (matched.get("fault_key") if matched else "") or "").strip().lower()
+    subsystem = (matched.get("subsystem") if matched else "SYSTEM") or "SYSTEM"
+
+    # 1. Clear stale API & probe caches
+    try:
+        from backend.cache import cache
+        cache.delete("system:health_diagnostics")
+        cache.delete("system:leetcode_reachability")
+        steps_executed.append("Cleared cached health & LeetCode reachability probe")
+    except Exception:
+        pass
+
+    # 2. Reset failure streaks & active fault state
+    if eff_fault_key:
+        resolve_emergency_fault(eff_fault_key)
+        steps_executed.append(f"Reset failure counter & cleared active fault '{eff_fault_key}'")
+
+    # 3. Dispose/recycle DB pool cleanly if DATABASE or API_SERVER
+    try:
+        from backend.database import engine
+        engine.dispose()
+        db = SessionLocal()
+        try:
+            db.execute(text("SELECT 1")).first()
+            steps_executed.append("Recycled DB connection pool & verified SELECT 1")
+        finally:
+            db.close()
+    except Exception as db_exc:
+        steps_executed.append(f"DB pool recycle note: {sanitize_diagnostic_text(str(db_exc), 120)}")
+
+    # 4. Release stale GlobalSyncLock if SCHEDULER or SYNC_WORKER
+    if "SCHEDULER" in subsystem.upper() or "WORKER" in subsystem.upper():
+        try:
+            from backend.models import GlobalSyncLock
+            db_l = SessionLocal()
+            try:
+                cutoff = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(minutes=10)
+                stale = db_l.query(GlobalSyncLock).filter(
+                    GlobalSyncLock.is_locked == True,
+                    GlobalSyncLock.locked_at < cutoff,
+                ).all()
+                for lk in stale:
+                    lk.is_locked = False
+                if stale:
+                    commit_with_retry(db_l)
+                    steps_executed.append(f"Released {len(stale)} stale scheduler sync lock(s)")
+            finally:
+                db_l.close()
+        except Exception:
+            pass
+
+    # 5. Update incident status
+    if matched:
+        matched["status"] = "RESOLVED"
+        matched["resolved_by"] = actor
+        matched["resolved_at"] = datetime.datetime.now(IST).strftime("%d %b %Y, %I:%M:%S %p IST")
+        matched["healing_steps"] = steps_executed
+        _save_incident_record(matched)
+
+    return {
+        "success": True,
+        "incident_id": incident_id,
+        "fault_key": eff_fault_key,
+        "subsystem": subsystem,
+        "steps_executed": steps_executed,
+        "incident": matched,
+    }
+
+
+def execute_email_quick_action(token: str, action: str) -> Dict[str, Any]:
+    """Validates HMAC token and runs the requested admin quick action."""
+    claims = verify_email_action_token(token)
+    if not claims:
+        return {"success": False, "detail": "Invalid or expired emergency action link."}
+
+    inc_id = claims.get("inc", "")
+    fk = claims.get("fk", "")
+    act = (action or "").strip().lower()
+
+    if act == "resolve_and_heal":
+        res = auto_heal_and_resolve_incident(incident_id=inc_id, fault_key=fk, actor="Admin (Email 1-Click)")
+        return {"success": True, "action": act, "message": "Auto-fix completed & incident marked RESOLVED.", **res}
+    if act == "mute_6h":
+        rule = mute_fault_key(fk, duration_hours=6, forever=False, reason=f"Muted via Email Action ({inc_id})", actor="Admin (Email 1-Click)")
+        return {"success": True, "action": act, "message": f"Muted '{fk}' for 6 hours. Future identical errors suppressed.", "rule": rule}
+    if act == "mute_24h":
+        rule = mute_fault_key(fk, duration_hours=24, forever=False, reason=f"Muted via Email Action ({inc_id})", actor="Admin (Email 1-Click)")
+        return {"success": True, "action": act, "message": f"Muted '{fk}' for 24 hours. Future identical errors suppressed.", "rule": rule}
+    if act == "mute_forever":
+        rule = mute_fault_key(fk, forever=True, reason=f"Cut-Off forever via Email Action ({inc_id})", actor="Admin (Email 1-Click)")
+        return {"success": True, "action": act, "message": f"Permanent cut-off enabled for '{fk}'. This error will never spam email again.", "rule": rule}
+    if act == "unmute":
+        removed = unmute_fault_key(fk)
+        return {"success": True, "action": act, "message": f"Alerts re-enabled for '{fk}'." if removed else "No active mute rule found."}
+
+    return {"success": False, "detail": f"Unsupported action '{act}'"}
+
+
+def render_email_action_console_html(token: str, default_intent: str = "resolve_and_heal") -> Tuple[int, str]:
+    """
+    Renders a branded, prefetcher-safe (no GET side-effects) Quick Control page for Email buttons
+    so Admin can solve/auto-fix, mute/cut-off future repeats forever, or open System Health in 1 click.
+    """
+    claims = verify_email_action_token(token)
+    if not claims:
+        return 400, """<!DOCTYPE html><html><body style="font-family:Arial,sans-serif;background:#0f172a;color:#f8fafc;padding:40px;text-align:center;">
+        <h2>Link Expired or Invalid</h2><p>Please log in to the Nandha LeetCode Intelligence System Health Console to manage incidents.</p>
+        </body></html>"""
+
+    inc_id = claims.get("inc", "")
+    fk = claims.get("fk", "")
+    incidents = get_recent_incidents(limit=MAX_STORED_INCIDENTS)
+    inc = next((x for x in incidents if x.get("incident_id") == inc_id), None)
+    summary = _html.escape(str((inc or {}).get("summary") or f"Incident {inc_id}"))
+    detail = _html.escape(str((inc or {}).get("error_detail") or ""))
+    solution = _html.escape(str((inc or {}).get("recommended_solution") or _get_recommended_solution("", detail)))
+    portal_url = f"{_get_base_site_url()}/#/system-health?incident_id={_html.escape(inc_id)}"
+    safe_token = _html.escape(token)
+    safe_fk = _html.escape(fk)
+    safe_inc = _html.escape(inc_id)
+    is_muted = is_fault_muted(fk)
+    intent_clean = _html.escape(default_intent or "resolve_and_heal")
+
+    return 200, f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Emergency Incident Quick Control | Nandha Engineering College</title>
+  <style>
+    body {{ margin:0; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; background:#0b1120; color:#f1f5f9; padding:24px 14px; }}
+    .card {{ max-width:580px; margin:0 auto; background:#111827; border:1px solid #1e293b; border-radius:18px; overflow:hidden; box-shadow:0 20px 45px rgba(0,0,0,0.45); }}
+    .hdr {{ background:#0f172a; padding:22px; text-align:center; border-bottom:3px solid #3b82f6; }}
+    .hdr img {{ width:64px; height:64px; border-radius:50%; margin-bottom:8px; }}
+    .hdr h1 {{ margin:0; font-size:17px; color:#fff; }}
+    .hdr p {{ margin:4px 0 0; font-size:12px; color:#38bdf8; font-weight:700; }}
+    .body {{ padding:22px; }}
+    .box {{ background:#1e293b; border-radius:12px; padding:14px; margin-bottom:16px; border-left:4px solid #ef4444; }}
+    .sol {{ background:#064e3b; border:1px solid #059669; border-radius:12px; padding:12px 14px; margin-bottom:18px; font-size:13px; color:#d1fae5; }}
+    .btn {{ display:block; width:100%; padding:13px 16px; border:0; border-radius:10px; font-weight:800; font-size:14px; cursor:pointer; margin-bottom:10px; color:#fff; text-align:center; text-decoration:none; box-sizing:border-box; }}
+    .btn-fix {{ background:#059669; }}
+    .btn-mute {{ background:#1e293b; border:1px solid #475569; }}
+    .btn-cut {{ background:#b45309; }}
+    .btn-all {{ background:#dc2626; }}
+    .status {{ padding:12px; border-radius:10px; font-size:13px; font-weight:700; margin-top:12px; display:none; }}
+    .ok {{ background:#065f46; color:#ecfdf5; display:block; }}
+    .err {{ background:#7f1d1d; color:#fee2e2; display:block; }}
+    .ftr {{ background:#0f172a; padding:14px; text-align:center; font-size:11px; color:#94a3b8; border-top:1px solid #1e293b; }}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="hdr">
+      <img src="https://files.catbox.moe/ylpqjc.png" alt="NEC Logo" />
+      <h1>NANDHA ENGINEERING COLLEGE (AUTONOMOUS)</h1>
+      <p>Emergency Incident Control &amp; Quick Cut-Off Console</p>
+    </div>
+    <div class="body">
+      <div class="box">
+        <div style="font-size:11px;color:#fca5a5;font-weight:800;">{safe_inc} &bull; Filter Key: <code>{safe_fk}</code></div>
+        <div style="font-size:15px;font-weight:800;margin-top:4px;">{summary}</div>
+        <div style="font-size:12px;font-family:monospace;color:#cbd5e1;margin-top:6px;">{detail}</div>
+      </div>
+      <div class="sol">
+        <strong>Auto-Fix Solution:</strong> {solution}
+      </div>
+      <button class="btn btn-fix" onclick="runAct('resolve_and_heal')">1. Auto-Fix &amp; Resolve Problem Now</button>
+      <button class="btn btn-cut" onclick="runAct('mute_24h')">2. Snooze / Cut-Off This Error for 24 Hours</button>
+      <button class="btn btn-mute" onclick="runAct('mute_forever')">3. Permanent Cut-Off — Never Send This Error Again</button>
+      {('<button class="btn btn-mute" onclick="runAct(\'unmute\')">Re-Enable Alerts for This Error</button>' if is_muted else '')}
+      <a class="btn btn-all" href="{portal_url}">4. Open System Health &amp; Send Notice to All People</a>
+      <div id="statusBox" class="status"></div>
+    </div>
+    <div class="ftr">Nandha Engineering College &bull; LeetCode Intelligence System &bull; Prefetcher-Safe Control</div>
+  </div>
+  <script>
+    const token = "{safe_token}";
+    const defaultIntent = "{intent_clean}";
+    async function runAct(action) {{
+      const box = document.getElementById('statusBox');
+      box.className = 'status';
+      box.style.display = 'block';
+      box.textContent = 'Executing ' + action + '...';
+      try {{
+        const res = await fetch('/api/system/emergency-alerts/email-action', {{
+          method: 'POST',
+          headers: {{ 'Content-Type': 'application/json' }},
+          body: JSON.stringify({{ token: token, action: action }})
+        }});
+        const data = await res.json();
+        if (res.ok && data.success) {{
+          box.className = 'status ok';
+          box.textContent = 'DONE: ' + (data.message || 'Action applied successfully.');
+        }} else {{
+          box.className = 'status err';
+          box.textContent = 'ERROR: ' + (data.detail || 'Could not execute action.');
+        }}
+      }} catch (e) {{
+        box.className = 'status err';
+        box.textContent = 'Network error: ' + e;
+      }}
+    }}
+  </script>
+</body>
+</html>"""
+

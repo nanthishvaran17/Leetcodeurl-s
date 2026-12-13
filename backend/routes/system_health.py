@@ -1155,18 +1155,100 @@ class EmergencyTestAlertRequest(_SysBaseModel):
     summary: _Opt[str] = "Simulated Emergency Test: Server / LeetCode Monitor Verification"
 
 
+class EmergencyMuteRequest(_SysBaseModel):
+    fault_key: str
+    duration_hours: _Opt[int] = 24
+    forever: bool = False
+    reason: _Opt[str] = None
+
+
+class EmergencyUnmuteRequest(_SysBaseModel):
+    fault_key: str
+
+
+class EmergencyEmailActionExecuteRequest(_SysBaseModel):
+    token: str
+    action: str
+
+
 @router.get("/emergency-alerts")
 def list_emergency_alerts_endpoint(
     limit: int = 20,
     current_user=Depends(require_security_access(resource_name="Emergency Alerts Console", required_roles=["admin", "super admin"])),
 ):
-    """Lists detected emergency incidents and active fault-only watchdog state (Admin only)."""
-    from backend.services.emergency_alert_service import get_recent_incidents, get_watchdog_status
+    """Lists detected emergency incidents, muted cut-off rules, and watchdog state (Admin only)."""
+    from backend.services.emergency_alert_service import get_muted_faults, get_recent_incidents, get_watchdog_status
 
     return {
         "watchdog": get_watchdog_status(),
         "incidents": get_recent_incidents(limit=max(1, min(limit, 50))),
+        "muted_faults": get_muted_faults(),
     }
+
+
+@router.get("/emergency-alerts/email-action")
+def emergency_email_action_console_endpoint(token: str, intent: str = "resolve_and_heal"):
+    """Prefetcher-safe Admin Quick Action HTML Console linked directly from Emergency Emails."""
+    from fastapi.responses import HTMLResponse
+    from backend.services.emergency_alert_service import render_email_action_console_html
+
+    status_code, html_doc = render_email_action_console_html(token=token, default_intent=intent)
+    return HTMLResponse(content=html_doc, status_code=status_code)
+
+
+@router.post("/emergency-alerts/email-action")
+def execute_emergency_email_action_endpoint(payload: EmergencyEmailActionExecuteRequest):
+    """Executes an HMAC-signed quick action (auto-fix, snooze 24h, permanent cut-off) from Email Console."""
+    from fastapi import HTTPException
+    from backend.services.emergency_alert_service import execute_email_quick_action
+
+    res = execute_email_quick_action(payload.token, payload.action)
+    if not res.get("success"):
+        raise HTTPException(status_code=400, detail=res.get("detail") or "Invalid emergency action")
+    return res
+
+
+@router.post("/emergency-alerts/mute")
+def mute_emergency_fault_endpoint(
+    payload: EmergencyMuteRequest,
+    current_user=Depends(require_security_access(resource_name="Mute Emergency Fault", required_roles=["admin", "super admin"])),
+):
+    """Silences future emergency emails for a specific fault_key (cut-off timer or forever)."""
+    from backend.services.emergency_alert_service import mute_fault_key
+
+    actor = getattr(current_user, "username", None) or getattr(current_user, "email", None) or "Administrator"
+    rule = mute_fault_key(
+        fault_key=payload.fault_key,
+        duration_hours=payload.duration_hours,
+        forever=payload.forever,
+        reason=payload.reason,
+        actor=actor,
+    )
+    return {"success": True, "rule": rule}
+
+
+@router.post("/emergency-alerts/unmute")
+def unmute_emergency_fault_endpoint(
+    payload: EmergencyUnmuteRequest,
+    current_user=Depends(require_security_access(resource_name="Unmute Emergency Fault", required_roles=["admin", "super admin"])),
+):
+    """Removes a previously muted cut-off rule so future faults alert Admin again."""
+    from backend.services.emergency_alert_service import unmute_fault_key
+
+    removed = unmute_fault_key(payload.fault_key)
+    return {"success": True, "removed": removed, "fault_key": payload.fault_key}
+
+
+@router.post("/emergency-alerts/{incident_id}/heal")
+def auto_heal_emergency_incident_endpoint(
+    incident_id: str,
+    current_user=Depends(require_security_access(resource_name="Auto-Heal Emergency Incident", required_roles=["admin", "super admin"])),
+):
+    """Runs safe server/cache/pool auto-fix recovery and marks the incident RESOLVED."""
+    from backend.services.emergency_alert_service import auto_heal_and_resolve_incident
+
+    actor = getattr(current_user, "username", None) or getattr(current_user, "email", None) or "Administrator"
+    return auto_heal_and_resolve_incident(incident_id=incident_id, actor=actor)
 
 
 @router.post("/emergency-alerts/broadcast-all")

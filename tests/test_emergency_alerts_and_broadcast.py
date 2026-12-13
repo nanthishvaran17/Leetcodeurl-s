@@ -73,6 +73,8 @@ def test_fault_only_deduplication_and_header_footer_template():
         assert "NANDHA ENGINEERING COLLEGE" in html.upper()
         assert "LeetCode Intelligence System" in html
         assert "All rights reserved." in html
+        assert "Auto-Fix &amp; Resolve Problem" in html
+        assert "Stop / Mute Future Alerts" in html
         assert "Send Same Notice to All People" in html
         assert f"#/system-health?incident_id={r1['incident_id']}" in html
 
@@ -154,3 +156,52 @@ def test_emergency_alerts_endpoints_and_broadcast_all_rbac(client: TestClient):
         incidents = get_recent_incidents(limit=10)
         matched = next(i for i in incidents if i["incident_id"] == inc_id)
         assert matched["broadcast_sent"] is True
+
+        # Auto-heal endpoint resets fault & marks resolved
+        heal_res = client.post(f"/api/system/emergency-alerts/{inc_id}/heal", headers=auth_headers)
+        assert heal_res.status_code == 200
+        assert heal_res.json()["success"] is True
+
+        # Cut-off / Mute rule stops repeated identical fault alerts forever until unmuted
+        mute_res = client.post(
+            "/api/system/emergency-alerts/mute",
+            json={"fault_key": "noisy_test_fault", "forever": True, "reason": "Stop repeat noise"},
+            headers=auth_headers,
+        )
+        assert mute_res.status_code == 200
+
+    with patch("backend.services.emergency_alert_service._is_test_environment", return_value=False):
+        suppressed = report_emergency_fault(
+            fault_key="noisy_test_fault",
+            subsystem="LEETCODE_API",
+            summary="Should stay silenced",
+            blocking=True,
+        )
+        assert suppressed["triggered"] is False
+        assert suppressed["reason"] == "muted_by_admin_rule"
+
+    # Unmute & HMAC Email Quick Action console test
+    unmute_res = client.post(
+        "/api/system/emergency-alerts/unmute",
+        json={"fault_key": "noisy_test_fault"},
+        headers=auth_headers,
+    )
+    assert unmute_res.status_code == 200 and unmute_res.json()["removed"] is True
+
+    from backend.services.emergency_alert_service import generate_email_action_token
+    tok_action = generate_email_action_token(inc_id, "hmac_test_fault")
+    # GET is prefetcher-safe (must not mutate or error)
+    get_console = client.get(f"/api/system/emergency-alerts/email-action?token={tok_action}")
+    assert get_console.status_code == 200
+    assert "Auto-Fix &amp; Resolve Problem Now" in get_console.text
+
+    # Tampered token must fail with 400
+    bad_post = client.post("/api/system/emergency-alerts/email-action", json={"token": "bad.sig", "action": "mute_forever"})
+    assert bad_post.status_code == 400
+
+    # Valid POST executes permanent cut-off
+    good_post = client.post("/api/system/emergency-alerts/email-action", json={"token": tok_action, "action": "mute_forever"})
+    assert good_post.status_code == 200 and good_post.json()["success"] is True
+
+    # Clean up unmute
+    client.post("/api/system/emergency-alerts/unmute", json={"fault_key": "hmac_test_fault"}, headers=auth_headers)
