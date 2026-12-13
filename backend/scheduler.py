@@ -294,84 +294,91 @@ async def sunday_0940_email_job():
     """
     Scheduled for Sunday 9:40 AM IST: Idempotent Email Dispatch & Role-Based Notification Summaries (Faculty, HOD, Principal).
     """
-    db = SessionLocal()
-    try:
-        auto_email = get_setting_value(db, "AUTO_DISPATCH_REPORTS", "true") in ("true", "1") or get_setting_value(db, "AUTO_EMAIL_AFTER_FINALIZE", "true") in ("true", "1")
-        if not auto_email:
-            logger.info("[SCHEDULER] Sunday 09:40 AM: Skipped (AUTO_DISPATCH_REPORTS is toggled OFF).")
-            return
-        logger.info("[SCHEDULER] Sunday 09:40 AM IST: Autopilot Phase 6 Email & Notification Dispatch...")
-        import asyncio
-        res = await asyncio.to_thread(sunday_autopilot.phase_6_email_dispatch_0940, db)
-        logger.info(f"[SCHEDULER] Sunday 09:40 AM Email Dispatch Completed: {res}")
-        
-        from backend.services.automatic_notification_engine import AutomaticNotificationEngine
-        n_res = await asyncio.to_thread(AutomaticNotificationEngine.emit_sunday_contest_role_summaries, db)
-        logger.info(f"[SCHEDULER] Sunday 09:40 AM Role Notification Summaries Dispatched: {n_res}")
-    except Exception as e:
-        logger.error(f"[SCHEDULER] Error in sunday_0940_email_job: {e}", exc_info=True)
-    finally:
-        db.close()
+    def _run():
+        db = SessionLocal()
+        try:
+            auto_email = get_setting_value(db, "AUTO_DISPATCH_REPORTS", "true") in ("true", "1") or get_setting_value(db, "AUTO_EMAIL_AFTER_FINALIZE", "true") in ("true", "1")
+            if auto_email:
+                logger.info("[SCHEDULER] Sunday 09:40 AM IST: Autopilot Phase 6 Email & Notification Dispatch...")
+                res = sunday_autopilot.phase_6_email_dispatch_0940(db)
+                logger.info(f"[SCHEDULER] Sunday 09:40 AM Email Dispatch Completed: {res}")
+            else:
+                logger.info("[SCHEDULER] Sunday 09:40 AM Email Dispatch skipped (AUTO_DISPATCH_REPORTS is toggled OFF).")
+
+            from backend.services.automatic_notification_engine import AutomaticNotificationEngine
+            n_res = AutomaticNotificationEngine.emit_sunday_contest_role_summaries(db)
+            logger.info(f"[SCHEDULER] Sunday 09:40 AM Role Notification Summaries Dispatched: {n_res}")
+        except Exception as e:
+            logger.error(f"[SCHEDULER] Error in sunday_0940_email_job: {e}", exc_info=True)
+        finally:
+            db.close()
+    await asyncio.to_thread(_run)
 
 @with_global_lock('daily_faculty_performance_job', timeout_minutes=15)
 async def daily_faculty_performance_job():
     """
     Scheduled daily at 10:00 AM IST (Asia/Kolkata):
     Calculates real-time performance metrics for all assigned active students per Faculty
-    and dispatches short, professional daily summaries.
+    and dispatches short, professional daily summaries without blocking the event loop.
     """
-    db = SessionLocal()
-    try:
-        if get_setting_value(db, "AUTO_DAILY_FACULTY_BRIEFING", "true") not in ("true", "1"):
-            logger.info("[SCHEDULER] Daily Faculty Briefing skipped (toggled OFF in Settings).")
-            return
-        today_str = datetime.datetime.now(tz=IST).strftime("%Y-%m-%d")
-        logger.info(f"[DAILY_FACULTY_INTELLIGENCE] job_started date={today_str}")
-        from backend.services.automatic_notification_engine import AutomaticNotificationEngine
-        res = AutomaticNotificationEngine.run_daily_faculty_performance_job(db)
-        logger.info(f"[DAILY_FACULTY_INTELLIGENCE] job_completed date={today_str} dispatched={res.get('dispatched', 0)} skipped={res.get('skipped', 0)}")
-    except Exception as e:
-        logger.error(f"[SCHEDULER] Error in daily_faculty_performance_job: {e}", exc_info=True)
+    def _run():
+        db = SessionLocal()
         try:
+            if get_setting_value(db, "AUTO_DAILY_FACULTY_BRIEFING", "true") not in ("true", "1"):
+                logger.info("[SCHEDULER] Daily Faculty Briefing skipped (toggled OFF in Settings).")
+                return
+            today_str = datetime.datetime.now(tz=IST).strftime("%Y-%m-%d")
+            logger.info(f"[DAILY_FACULTY_INTELLIGENCE] job_started date={today_str}")
             from backend.services.automatic_notification_engine import AutomaticNotificationEngine
-            AutomaticNotificationEngine.emit_admin_system_alert(
-                db=db,
-                alert_title="Daily Faculty Performance Job Failed",
-                alert_message="The automated 10:00 AM IST Faculty notification job encountered an unhandled exception.",
-                error_details=str(e)
-            )
-        except Exception:
-            pass
-    finally:
-        db.close()
+            res = AutomaticNotificationEngine.run_daily_faculty_performance_job(db)
+            logger.info(f"[DAILY_FACULTY_INTELLIGENCE] job_completed date={today_str} dispatched={res.get('dispatched', 0)} skipped={res.get('skipped', 0)}")
+        except Exception as e:
+            logger.error(f"[SCHEDULER] Error in daily_faculty_performance_job: {e}", exc_info=True)
+            try:
+                from backend.services.automatic_notification_engine import AutomaticNotificationEngine
+                AutomaticNotificationEngine.emit_admin_system_alert(
+                    db=db,
+                    alert_title="Daily Faculty Performance Job Failed",
+                    alert_message="The automated 10:00 AM IST Faculty notification job encountered an unhandled exception.",
+                    error_details=str(e)
+                )
+            except Exception:
+                pass
+        finally:
+            db.close()
+    await asyncio.to_thread(_run)
 
 @with_global_lock('daily_hod_performance_job', timeout_minutes=15)
 async def daily_hod_performance_job():
-    """Scheduled daily at 10:05 AM IST: Department HOD summary digest."""
+    """Scheduled daily at 10:05 AM IST: Department HOD summary digest (non-blocking worker thread)."""
     logger.info("[SCHEDULER] 10:05 AM IST: Executing Daily HOD Performance Job...")
-    db = SessionLocal()
-    try:
-        from backend.services.automatic_notification_engine import AutomaticNotificationEngine
-        res = AutomaticNotificationEngine.run_daily_hod_performance_job(db)
-        logger.info(f"[SCHEDULER] Daily HOD Performance Job complete: {res}")
-    except Exception as e:
-        logger.error(f"[SCHEDULER] Error in daily_hod_performance_job: {e}")
-    finally:
-        db.close()
+    def _run():
+        db = SessionLocal()
+        try:
+            from backend.services.automatic_notification_engine import AutomaticNotificationEngine
+            res = AutomaticNotificationEngine.run_daily_hod_performance_job(db)
+            logger.info(f"[SCHEDULER] Daily HOD Performance Job complete: {res}")
+        except Exception as e:
+            logger.error(f"[SCHEDULER] Error in daily_hod_performance_job: {e}")
+        finally:
+            db.close()
+    await asyncio.to_thread(_run)
 
 @with_global_lock('daily_principal_executive_job', timeout_minutes=15)
 async def daily_principal_executive_job():
-    """Scheduled daily at 10:10 AM IST: Principal Executive summary digest."""
+    """Scheduled daily at 10:10 AM IST: Principal Executive summary digest (non-blocking worker thread)."""
     logger.info("[SCHEDULER] 10:10 AM IST: Executing Daily Principal Executive Job...")
-    db = SessionLocal()
-    try:
-        from backend.services.automatic_notification_engine import AutomaticNotificationEngine
-        res = AutomaticNotificationEngine.run_daily_principal_executive_job(db)
-        logger.info(f"[SCHEDULER] Daily Principal Executive Job complete: {res}")
-    except Exception as e:
-        logger.error(f"[SCHEDULER] Error in daily_principal_executive_job: {e}")
-    finally:
-        db.close()
+    def _run():
+        db = SessionLocal()
+        try:
+            from backend.services.automatic_notification_engine import AutomaticNotificationEngine
+            res = AutomaticNotificationEngine.run_daily_principal_executive_job(db)
+            logger.info(f"[SCHEDULER] Daily Principal Executive Job complete: {res}")
+        except Exception as e:
+            logger.error(f"[SCHEDULER] Error in daily_principal_executive_job: {e}")
+        finally:
+            db.close()
+    await asyncio.to_thread(_run)
 
 @with_global_lock('sunday_2150_virtual_recheck_job', timeout_minutes=120)
 async def sunday_2150_virtual_recheck_job():
