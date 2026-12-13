@@ -7,7 +7,7 @@ import {
   ArrowRight, ArrowLeft, RefreshCw, HelpCircle, ShieldCheck,
   KeyRound, X, Check, Calendar, Building2, Shield,
   Cpu, Layers, CheckCircle, ChevronRight, Loader2,
-  Download, Smartphone, Monitor
+  Download, Smartphone, Monitor, Fingerprint
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
@@ -150,6 +150,15 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
+
+  // Native Mobile Biometric & Passkey States
+  const [nativeBioAvailable, setNativeBioAvailable] = useState(false);
+  const [hasSavedBiometric, setHasSavedBiometric] = useState(false);
+  const [biometricLabel, setBiometricLabel] = useState('Fingerprint / Face ID');
+  const [savedBioUser, setSavedBioUser] = useState('');
+  const [webPasskeySupported, setWebPasskeySupported] = useState(false);
+  const [biometricLoading, setBiometricLoading] = useState(false);
+  const bioAutoPromptedRef = useRef(false);
 
   // OTP Form States
   const [otpEmail, setOtpEmail] = useState('');
@@ -310,15 +319,201 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
     return `${maskedName}@${domain}`;
   };
 
-  // Load remembered username/credentials on mount for instant mobile quick login
+  const persistCredentialsForSaveAndBiometric = async (cleanUser: string, cleanPass: string, fullName?: string) => {
+    // 1. Trigger OS / Chrome / Android Password Manager "Save password?" prompt
+    try {
+      const PasswordCredentialCtor = (window as any).PasswordCredential;
+      if (rememberMe && cleanUser && cleanPass && PasswordCredentialCtor && navigator.credentials?.store) {
+        const cred = new PasswordCredentialCtor({
+          id: cleanUser,
+          password: cleanPass,
+          name: fullName || cleanUser,
+        });
+        await navigator.credentials.store(cred).catch(() => {});
+      }
+    } catch { }
+
+    // 2. Persist for local quick autofill & Android Hardware Biometric Keystore
+    if (rememberMe) {
+      try {
+        localStorage.setItem('nec_remembered_username', cleanUser);
+        localStorage.setItem('nec_remembered_password', cleanPass);
+        localStorage.setItem('nec_biometric_saved_user', cleanUser);
+      } catch { }
+
+      if (isCapacitorNative()) {
+        try {
+          const { NativeBiometric } = await import('@capgo/capacitor-native-biometric');
+          const avail = await NativeBiometric.isAvailable({ useFallback: true });
+          if (avail.isAvailable && cleanUser && cleanPass) {
+            await NativeBiometric.setCredentials({
+              server: 'org.nandhaengg.leetcodesync',
+              username: cleanUser,
+              password: cleanPass,
+            }).catch(() => {});
+            localStorage.setItem('biometric_app_lock', 'true');
+          }
+        } catch { }
+      }
+
+      // Silently enroll persistent server-side device biometric token
+      api.post('/auth/biometric/device-enroll').then(r => {
+        if (r.data?.device_key) localStorage.setItem('nec_device_biometric_key', r.data.device_key);
+      }).catch(() => { });
+    } else {
+      try {
+        localStorage.removeItem('nec_remembered_username');
+        localStorage.removeItem('nec_remembered_password');
+        localStorage.removeItem('nec_biometric_saved_user');
+        localStorage.removeItem('nec_device_biometric_key');
+        if (isCapacitorNative()) {
+          const { NativeBiometric } = await import('@capgo/capacitor-native-biometric');
+          await NativeBiometric.deleteCredentials({ server: 'org.nandhaengg.leetcodesync' }).catch(() => {});
+        }
+      } catch { }
+    }
+  };
+
+  const handleBiometricQuickSignIn = useCallback(async (isAutoLaunch = false) => {
+    setError('');
+    setSuccessMsg('');
+    setBiometricLoading(true);
+    try {
+      const { NativeBiometric } = await import('@capgo/capacitor-native-biometric');
+      await NativeBiometric.verifyIdentity({
+        reason: 'Unlock and sign in with Biometrics or Device PIN',
+        title: 'Biometric Sign In',
+        subtitle: savedBioUser ? `Continue as ${savedBioUser}` : 'Use Fingerprint, Face Unlock, or Device PIN',
+        useFallback: true,
+        maxAttempts: 5,
+      });
+
+      const deviceKey = localStorage.getItem('nec_device_biometric_key');
+      if (deviceKey) {
+        try {
+          setAuthStatusText('Signing in with Biometric Key...');
+          const bioRes = await api.post('/auth/biometric/device-login', { device_key: deviceKey }, { timeout: 30000 });
+          if (bioRes.data?.access_token) {
+            setSuccessMsg('Biometric sign-in verified!');
+            login(bioRes.data.access_token, bioRes.data.user);
+            onSuccess();
+            return;
+          }
+        } catch {
+          localStorage.removeItem('nec_device_biometric_key');
+        }
+      }
+
+      // Fallback: retrieve saved credentials from Android Hardware Keystore
+      const creds = await NativeBiometric.getCredentials({ server: 'org.nandhaengg.leetcodesync' }).catch(() => null);
+      const fallbackUser = creds?.username || localStorage.getItem('nec_remembered_username') || '';
+      const fallbackPass = creds?.password || localStorage.getItem('nec_remembered_password') || '';
+      if (fallbackUser && fallbackPass) {
+        setAuthStatusText('Signing in with saved credentials...');
+        const loginRes = await api.post('/auth/login', {
+          username: fallbackUser.trim().toLowerCase(),
+          password: fallbackPass,
+        }, { timeout: 60000 });
+
+        if (loginRes.data?.require_2fa) {
+          setTwoFactorPending(true);
+          setTwoFactorTempToken(loginRes.data.two_factor_temp_token || '');
+          setTwoFactorDigits(['', '', '', '', '', '']);
+          setSuccessMsg('Biometric verified. Enter your 6-digit authenticator code.');
+          return;
+        }
+        if (loginRes.data?.access_token) {
+          login(loginRes.data.access_token, loginRes.data.user);
+          api.post('/auth/biometric/device-enroll').then(r => {
+            if (r.data?.device_key) localStorage.setItem('nec_device_biometric_key', r.data.device_key);
+          }).catch(() => { });
+          onSuccess();
+          return;
+        }
+      }
+
+      if (!isAutoLaunch) {
+        setError('Saved biometric credentials expired. Please sign in once with password and keep "Remember me" checked.');
+      }
+    } catch (err: any) {
+      if (!isAutoLaunch) {
+        setError(err?.message || 'Biometric verification cancelled. You can enter your password below.');
+      }
+    } finally {
+      setBiometricLoading(false);
+      setAuthStatusText('');
+    }
+  }, [savedBioUser, login, onSuccess]);
+
+  const handleWebPasskeySignIn = async () => {
+    setError('');
+    setSuccessMsg('');
+    setBiometricLoading(true);
+    setAuthStatusText('Waiting for Passkey / Biometrics...');
+    try {
+      const { startAuthentication } = await import('@simplewebauthn/browser');
+      const optRes = await api.post('/auth/passkey/login-options', {
+        username: username.trim().toLowerCase() || savedBioUser || undefined,
+      });
+      const optionsJSON = optRes.data?.options || optRes.data;
+      const assertion = await startAuthentication({ optionsJSON });
+      const verRes = await api.post('/auth/passkey/login-verify', assertion);
+      if (verRes.data?.access_token) {
+        setSuccessMsg('Passkey verified! Signing in...');
+        login(verRes.data.access_token, verRes.data.user);
+        onSuccess();
+      } else {
+        setError(verRes.data?.message || 'Passkey verification failed.');
+      }
+    } catch (err: any) {
+      setError(extractCleanErrorMessage(err, 'Passkey sign-in cancelled or not registered yet.'));
+    } finally {
+      setBiometricLoading(false);
+      setAuthStatusText('');
+    }
+  };
+
+  // Load remembered username/credentials and initialize native biometric quick unlock on mount
   useEffect(() => {
     try {
-      const savedUser = localStorage.getItem('nec_remembered_username');
-      const savedPass = localStorage.getItem('nec_remembered_password');
-      if (savedUser) setUsername(savedUser);
+      const savedUser = localStorage.getItem('nec_remembered_username') || localStorage.getItem('nec_biometric_saved_user') || '';
+      const savedPass = localStorage.getItem('nec_remembered_password') || '';
+      if (savedUser) {
+        setUsername(savedUser);
+        setSavedBioUser(savedUser);
+      }
       if (savedPass) setPassword(savedPass);
-    } catch (e) { }
-  }, []);
+    } catch { }
+
+    if (isCapacitorNative()) {
+      import('@capgo/capacitor-native-biometric').then(async ({ NativeBiometric }) => {
+        try {
+          const avail = await NativeBiometric.isAvailable({ useFallback: true });
+          if (avail.isAvailable) {
+            setNativeBioAvailable(true);
+            const bType = avail.biometryType;
+            if (bType === 3 || bType === 1) setBiometricLabel('Fingerprint Unlock');
+            else if (bType === 4 || bType === 2) setBiometricLabel('Face Unlock');
+            else setBiometricLabel('Biometric / PIN Unlock');
+
+            const hasKey = Boolean(localStorage.getItem('nec_device_biometric_key'));
+            const savedCredRes = await NativeBiometric.isCredentialsSaved({ server: 'org.nandhaengg.leetcodesync' }).catch(() => ({ isSaved: false }));
+            const hasPass = Boolean(localStorage.getItem('nec_remembered_password'));
+            const ready = hasKey || savedCredRes.isSaved || hasPass;
+            setHasSavedBiometric(ready);
+            if (ready && !bioAutoPromptedRef.current && localStorage.getItem('biometric_app_lock') !== 'false') {
+              bioAutoPromptedRef.current = true;
+              setTimeout(() => { handleBiometricQuickSignIn(true); }, 350);
+            }
+          }
+        } catch { }
+      }).catch(() => { });
+    } else {
+      import('@simplewebauthn/browser').then(({ browserSupportsWebAuthn }) => {
+        setWebPasskeySupported(browserSupportsWebAuthn());
+      }).catch(() => { });
+    }
+  }, [handleBiometricQuickSignIn]);
 
 
 
@@ -329,7 +524,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
     setSuccessMsg('');
 
     // Fallback to DOM input values if browser autofilled credentials without triggering React state onChange
-    const domUser = (document.getElementById('institutionalEmail') as HTMLInputElement)?.value?.trim() || '';
+    const domUser = ((document.getElementById('userId') || document.getElementById('institutionalEmail')) as HTMLInputElement)?.value?.trim() || '';
     const domPass = (document.getElementById('password') as HTMLInputElement)?.value || '';
     const cleanUser = username.trim() || domUser;
     const cleanPass = password || domPass;
@@ -367,18 +562,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
       if (res.data?.access_token) {
         setAuthStatusText('Authenticating...');
         setSuccessMsg('Authentication verified. Directing to workspace...');
-        if (rememberMe) {
-          localStorage.setItem('nec_remembered_username', username.trim());
-          localStorage.setItem('nec_remembered_password', password.trim());
-        } else {
-          localStorage.removeItem('nec_remembered_username');
-          localStorage.removeItem('nec_remembered_password');
-        }
+        await persistCredentialsForSaveAndBiometric(cleanUser, cleanPass, res.data.user?.full_name);
         login(res.data.access_token, res.data.user);
-        // Silently enroll device biometric key for 1-tap subsequent unlock
-        api.post('/auth/biometric/device-enroll').then(r => {
-          if (r.data?.device_key) localStorage.setItem('nec_device_biometric_key', r.data.device_key);
-        }).catch(() => { });
         onSuccess();
       }
     } catch (err: any) {
@@ -536,10 +721,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
       if (res.data?.access_token) {
         setAuthStatusText('Authentication verified • Directing to workspace...');
         setSuccessMsg('2FA verified successfully!');
-        if (rememberMe) {
-          localStorage.setItem('nec_remembered_username', username.trim());
-          localStorage.setItem('nec_remembered_password', password.trim());
-        }
+        await persistCredentialsForSaveAndBiometric(username.trim(), password, res.data.user?.full_name);
         login(res.data.access_token, res.data.user);
         setTimeout(() => { onSuccess(); }, 480);
       }
@@ -1116,13 +1298,38 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
                         </div>
                       </form>
                     ) : (
-                      <form onSubmit={handlePasswordLogin} noValidate>
+                      <>
+                        {nativeBioAvailable && hasSavedBiometric && (
+                          <div className="mb-4 p-3 rounded-2xl border border-indigo-200/80 dark:border-indigo-500/30 bg-indigo-50/70 dark:bg-indigo-950/30 flex items-center justify-between gap-3">
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <div className="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+                                <Fingerprint size={19} />
+                              </div>
+                              <div className="min-w-0">
+                                <div className="text-xs font-bold text-slate-900 dark:text-white truncate">{biometricLabel}</div>
+                                <div className="text-[11px] text-slate-600 dark:text-slate-300 truncate">
+                                  {savedBioUser ? `Saved: ${savedBioUser}` : '1-tap Fingerprint / Face / PIN sign-in'}
+                                </div>
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              disabled={biometricLoading || loading}
+                              onClick={() => handleBiometricQuickSignIn(false)}
+                              className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shrink-0 transition-colors disabled:opacity-60 cursor-pointer"
+                            >
+                              {biometricLoading ? 'Verifying...' : 'Unlock'}
+                            </button>
+                          </div>
+                        )}
+                      <form name="login" method="post" action="/auth/login" onSubmit={handlePasswordLogin} noValidate>
                         <motion.div className="field" variants={shouldAnimateMobileEntrance ? mobileFormStagger : undefined}>
                           <label htmlFor="userId">Institutional Email or User ID</label>
                           <div className="input-wrap">
                             <Mail className="input-icon" size={19} aria-hidden="true" />
                             <input
                               id="userId"
+                              name="username"
                               type="text"
                               value={username}
                               onChange={(e) => setUsername(e.target.value)}
@@ -1142,6 +1349,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
                             <Lock className="input-icon" size={19} aria-hidden="true" />
                             <input
                               id="password"
+                              name="password"
                               type={showPassword ? "text" : "password"}
                               value={password}
                               onChange={(e) => setPassword(e.target.value)}
@@ -1172,7 +1380,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
                               checked={rememberMe}
                               onChange={(e) => setRememberMe(e.target.checked)}
                             />
-                            <span>Remember me</span>
+                            <span>Remember &amp; Save for Biometric</span>
                           </label>
                           <button
                             type="button"
@@ -1183,7 +1391,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
                           </button>
                         </motion.div>
 
-                        <motion.button className="submit-btn" type="submit" disabled={loading} variants={shouldAnimateMobileEntrance ? mobileFormStagger : undefined}>
+                        <motion.button className="submit-btn" type="submit" disabled={loading || biometricLoading} variants={shouldAnimateMobileEntrance ? mobileFormStagger : undefined}>
                           {loading ? (
                             <>
                               <Loader2 className="w-4 h-4 animate-spin shrink-0" size={18} />
@@ -1196,7 +1404,20 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
                             </>
                           )}
                         </motion.button>
+
+                        {webPasskeySupported && !nativeBioAvailable && (
+                          <button
+                            type="button"
+                            disabled={loading || biometricLoading}
+                            onClick={handleWebPasskeySignIn}
+                            className="mt-2.5 w-full py-2.5 px-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-800/60 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                          >
+                            <Fingerprint size={16} className="text-indigo-500" />
+                            <span>{biometricLoading ? 'Verifying Passkey...' : 'Sign In with Passkey / Biometrics'}</span>
+                          </button>
+                        )}
                       </form>
+                      </>
                     )
                   ) : (
                     /* OTP Form */

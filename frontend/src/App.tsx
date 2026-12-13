@@ -226,20 +226,28 @@ const MainAppContent: React.FC = () => {
   const [isNavigating, setIsNavigating] = useState(false);
   const [isAppLocked, setIsAppLocked] = useState(false);
   const [isBiometricError, setIsBiometricError] = useState(false);
+  const skipNextBiometricLockRef = useRef(false);
 
   useEffect(() => {
     if (isAuthenticated) {
+      if (skipNextBiometricLockRef.current) {
+        skipNextBiometricLockRef.current = false;
+        setIsAppLocked(false);
+        return;
+      }
       if (localStorage.getItem('biometric_app_lock') === 'false') return;
       import('@capacitor/core').then(({ Capacitor }) => {
         if (Capacitor.isNativePlatform()) {
           import('@capgo/capacitor-native-biometric').then(({ NativeBiometric }) => {
-            NativeBiometric.isAvailable().then(result => {
+            NativeBiometric.isAvailable({ useFallback: true }).then(result => {
               if (result.isAvailable) {
                 setIsAppLocked(true);
                 NativeBiometric.verifyIdentity({
-                  reason: 'Unlock App Session',
-                  title: 'App Locked',
-                  subtitle: 'Use Biometrics to continue'
+                  reason: 'Unlock Nandha LeetCode Intelligence',
+                  title: 'Biometric Unlock',
+                  subtitle: 'Use Fingerprint, Face ID, or Device PIN',
+                  useFallback: true,
+                  maxAttempts: 5
                 }).then(() => {
                   setIsAppLocked(false);
                   setIsBiometricError(false);
@@ -1162,8 +1170,11 @@ const MainAppContent: React.FC = () => {
                 onClick={() => {
                   import('@capgo/capacitor-native-biometric').then(({ NativeBiometric }) => {
                     NativeBiometric.verifyIdentity({
-                      reason: 'Unlock App Session',
-                      title: 'App Locked'
+                      reason: 'Unlock Nandha LeetCode Intelligence',
+                      title: 'Biometric Unlock',
+                      subtitle: 'Use Fingerprint, Face ID, or Device PIN',
+                      useFallback: true,
+                      maxAttempts: 5
                     }).then(() => {
                       setIsAppLocked(false);
                       setIsBiometricError(false);
@@ -1172,7 +1183,7 @@ const MainAppContent: React.FC = () => {
                 }}
                 className="w-full py-3 bg-brand-600 hover:bg-brand-700 text-white rounded-xl font-medium transition-colors"
               >
-                Use Biometrics
+                Use Biometrics / Device PIN
               </button>
               <button
                 onClick={() => {
@@ -1181,7 +1192,7 @@ const MainAppContent: React.FC = () => {
                 }}
                 className="w-full py-3 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-navy-800 rounded-xl font-medium transition-colors"
               >
-                Logout
+                Sign In with Password
               </button>
             </div>
           </div>
@@ -1191,6 +1202,7 @@ const MainAppContent: React.FC = () => {
           <LoginPage
             onSuccess={() => {
               // Ensure splash screen never triggers after entering login credentials
+              skipNextBiometricLockRef.current = true;
               setShowSplashScreen(false);
 
               // Role-aware redirect after login.

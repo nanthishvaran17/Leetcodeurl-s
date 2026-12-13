@@ -3480,8 +3480,9 @@ async def login_with_face(request: Request, response: Response, db: Session = De
 
 @router.post("/biometric/device-enroll")
 def enroll_device_biometric(request: Request, db: Session = Depends(get_db)):
-    """Issues a high-entropy device-bound biometric key for the current user."""
+    """Issues a high-entropy device-bound biometric key persisted in DB + cache for the current user."""
     from backend.cache import cache
+    from backend.models import AdminSettingsModel
     import secrets
 
     current_user = get_current_user_from_request(request, db)
@@ -3489,10 +3490,26 @@ def enroll_device_biometric(request: Request, db: Session = Depends(get_db)):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication required.")
 
     device_key = secrets.token_urlsafe(48)
+    key_hash = hashlib.sha256(device_key.encode("utf-8")).hexdigest()[:48]
+    db_key = f"device_biometric_{key_hash}"
+    expires_iso = (_utcnow() + datetime.timedelta(days=90)).isoformat()
+    payload_str = json.dumps({"user_id": int(current_user.id), "expires_at": expires_iso})
+
     try:
         cache.set(f"device_biometric_{device_key}", current_user.id, ttl_seconds=86400 * 90)
     except Exception:
         pass
+
+    try:
+        row = db.query(AdminSettingsModel).filter(AdminSettingsModel.key == db_key).first()
+        if row:
+            row.value = payload_str  # type: ignore
+        else:
+            db.add(AdminSettingsModel(key=db_key, value=payload_str))
+        db.commit()
+    except Exception as db_err:
+        db.rollback()
+        logger.warning(f"[BIOMETRIC] DB persist fallback note for device-enroll: {db_err}")
 
     return {
         "success": True,
@@ -3506,6 +3523,7 @@ def enroll_device_biometric(request: Request, db: Session = Depends(get_db)):
 async def device_biometric_login(request: Request, response: Response, db: Session = Depends(get_db)):
     """Exchanges a validated device biometric key (verified by NativeBiometric) for an access token."""
     from backend.cache import cache
+    from backend.models import AdminSettingsModel
 
     body = await request.json()
     device_key = (body.get("device_key") or "").strip()
@@ -3517,6 +3535,28 @@ async def device_biometric_login(request: Request, response: Response, db: Sessi
         user_id = cache.get(f"device_biometric_{device_key}")
     except Exception:
         pass
+
+    if not user_id:
+        try:
+            key_hash = hashlib.sha256(device_key.encode("utf-8")).hexdigest()[:48]
+            row = db.query(AdminSettingsModel).filter(
+                AdminSettingsModel.key == f"device_biometric_{key_hash}"
+            ).first()
+            if row and row.value:
+                parsed = json.loads(row.value)
+                exp_str = parsed.get("expires_at")
+                exp_dt = datetime.datetime.fromisoformat(exp_str) if exp_str else None
+                if exp_dt and exp_dt.tzinfo is not None:
+                    exp_dt = exp_dt.astimezone(datetime.timezone.utc).replace(tzinfo=None)
+                now_naive = _utcnow().replace(tzinfo=None) if _utcnow().tzinfo is not None else _utcnow()
+                if not exp_dt or exp_dt > now_naive:
+                    user_id = parsed.get("user_id")
+                    try:
+                        cache.set(f"device_biometric_{device_key}", user_id, ttl_seconds=86400 * 90)
+                    except Exception:
+                        pass
+        except Exception as db_err:
+            logger.warning(f"[BIOMETRIC] DB lookup note for device-login: {db_err}")
 
     if not user_id:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Biometric session expired. Please log in with password to re-enable biometric access.")
