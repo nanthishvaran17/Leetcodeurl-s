@@ -675,7 +675,7 @@ def _create_dept_year_sheet(wb, dept, year_lvl: str, students_list, db: Session)
         department=dept.name,
         year=year_display,
         session_date=get_ist_date().strftime('%d.%m.%Y'),
-        total_roster=len(students),
+        total_roster=len(students_list),
         cols=11
     )
 

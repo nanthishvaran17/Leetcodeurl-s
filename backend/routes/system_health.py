@@ -800,7 +800,7 @@ def get_comprehensive_admin_system_health(db: Session = Depends(get_db)):
             last_hb_utc = datetime.datetime.fromisoformat(hb.value.replace('Z', '+00:00'))
             if last_hb_utc.tzinfo is None:
                 last_hb_utc = last_hb_utc.replace(tzinfo=datetime.timezone.utc)
-            if (now_utc - last_hb_utc).total_seconds() < 120:
+            if (datetime.datetime.now(datetime.timezone.utc) - last_hb_utc).total_seconds() < 120:
                 scheduler_active = True
         
         try:

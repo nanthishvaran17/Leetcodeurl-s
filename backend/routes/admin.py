@@ -1293,7 +1293,7 @@ def create_staff_user(
                             admin_data=admin_data
                         )
             except Exception as _m_err:
-                _log.warning(f"Failed to notify manager {mid}: {_m_err}")
+                logger.warning(f"Failed to notify manager {mid}: {_m_err}")
             
     except Exception as _notif_err:
         pass
@@ -1886,6 +1886,7 @@ def get_all_staff_users(
     ip_map = {}
     if staff_ids:
         try:
+            from sqlalchemy import or_
             from backend.models import AdminAuditLog
             latest_ip_subq = (
                 db.query(

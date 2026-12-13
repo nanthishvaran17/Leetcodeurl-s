@@ -17,6 +17,7 @@ from backend.models import (
 from backend.security import get_current_user_optional
 from backend.services.authorization_service import apply_role_based_student_filter
 from backend.cache import cache
+from backend.logger import logger
 
 router = APIRouter(prefix="/api/analytics", tags=["Analytics & Graphs"])
 

@@ -11,12 +11,12 @@ import secrets
 from typing import Optional, List
 from fastapi import APIRouter, Depends, HTTPException, Query, BackgroundTasks
 from sqlalchemy.orm import Session, joinedload
-from sqlalchemy import func, or_, and_, case
+from sqlalchemy import func, or_, and_, case, not_
 from pydantic import BaseModel, Field
 
 from backend.database import get_db
 from backend.models import (
-    Student, Department, LeetCodeProfileStats, AdminAuditLog, WeeklyPublicResult,
+    Student, Department, Section, LeetCodeProfileStats, AdminAuditLog, WeeklyPublicResult,
     FacultyStudentAssignment, User, WeeklySession, LeetCodeTopicStats
 )
 from backend.services.faculty_assignment_service import faculty_assignment_service, MAX_STUDENTS_PER_FACULTY

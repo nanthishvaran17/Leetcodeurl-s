@@ -26,6 +26,7 @@ from backend.models import (
     LeetCodeContestRatingHistory,
     LeetCodeBadge,
     LeetCodeLanguageStats,
+    LeetCodeTopicStats,
     LeetCodeActivity,
     LeetCodeProfileStats,
     LeetCodeSubmission,

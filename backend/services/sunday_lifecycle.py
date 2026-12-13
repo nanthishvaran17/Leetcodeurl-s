@@ -16,6 +16,7 @@ import asyncio
 from datetime import timedelta
 from typing import Any, Dict, Optional
 
+from backend.config import settings
 from backend.logger import logger
 from backend.models import (
     Contest,

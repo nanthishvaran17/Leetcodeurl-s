@@ -1241,6 +1241,7 @@ def exchange_google_auth_code(payload: ExchangeGoogleAuthCodeRequest, request: R
 
     access_token = create_access_token(data={"sub": user.username, "role": user.role, "email": user.email, "user_id": user.id})
 
+    client_ip = get_real_client_ip(request)
     record_successful_login(client_ip)
     dept_scope = _get_user_dept_scope(db, user)
     return {
@@ -1450,6 +1451,7 @@ def login(login_data: UserLogin, request: Request, response: Response, db: Sessi
 
     access_token = create_access_token(data={"sub": user.username, "role": user.role, "email": user.email, "user_id": user.id})
 
+    client_ip = get_real_client_ip(request)
     record_successful_login(client_ip)
     dept_scope = _get_user_dept_scope(db, user)
     return {
