@@ -1357,12 +1357,12 @@ class UnifiedFastAPIGateway:
             or path.endswith(_STATIC_ASSET_EXTS)
             or hdrs.get("upgrade", "").lower() == "websocket"
         ):
-            forwarded = hdrs.get("x-forwarded-for") or hdrs.get("cf-connecting-ip") or hdrs.get("x-real-ip")
-            if forwarded:
-                client_ip = forwarded.split(",")[0].strip()
-            else:
-                client_tuple = scope.get("client")
-                client_ip = client_tuple[0] if client_tuple else "127.0.0.1"
+            from backend.security import extract_client_ip_from_headers
+            client_tuple = scope.get("client")
+            client_ip, _ = extract_client_ip_from_headers(
+                hdrs,
+                client_tuple[0] if client_tuple else None,
+            )
 
             now_rl = time.time()
             if now_rl - _LAST_RATE_CLEANUP > 60:

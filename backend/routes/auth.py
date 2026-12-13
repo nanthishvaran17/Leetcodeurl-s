@@ -24,6 +24,7 @@ from backend.config import settings
 from backend.models import User, Student, AdminSession
 from backend.schemas import UserLogin, TwoFactorChallengePayload, SendOtpRequest, VerifyOtpRequest, VerifyDobRequest, ResetPasswordSubmitRequest
 from backend.services.otp_service import create_otp_transaction, verify_otp_transaction
+from backend.security import get_real_client_ip_str as get_real_client_ip
 from backend.logger import logger
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
@@ -167,7 +168,7 @@ def create_server_admin_session(db: Session, user: User, request: Request, respo
     now = _utcnow()
     expires = now + datetime.timedelta(minutes=getattr(settings, "SESSION_EXPIRE_MINUTES", 60))
 
-    client_ip = request.client.host if request and request.client else "127.0.0.1"
+    client_ip = get_real_client_ip(request)
     ip_h = hashlib.sha256(client_ip.encode('utf-8')).hexdigest()[:32]
     ua_str = request.headers.get("User-Agent", "Unknown")
     ua_h = hashlib.sha256(ua_str.encode('utf-8')).hexdigest()[:32]
@@ -211,8 +212,7 @@ def _record_user_login(db: Session, user: User, request: Optional[Request] = Non
         now = _utcnow()
         setattr(user, "last_login", now)
         if request:
-            forwarded = request.headers.get("x-forwarded-for") or request.headers.get("cf-connecting-ip") or request.headers.get("x-real-ip")
-            client_ip = (forwarded.split(",")[0].strip() if forwarded else (request.client.host if request.client else "127.0.0.1"))
+            client_ip = get_real_client_ip(request)
             ua_str = request.headers.get("User-Agent", "Web Browser")
             setattr(user, "last_login_ip", client_ip)
             setattr(user, "last_login_device", ua_str[:250] if ua_str else "Web Browser")
@@ -650,15 +650,6 @@ async def test_admin_otp_delivery(db: Session = Depends(get_db)):
     }
 
 
-def get_real_client_ip(request: Request) -> str:
-    if not request:
-        return "127.0.0.1"
-    forwarded = request.headers.get("x-forwarded-for") or request.headers.get("cf-connecting-ip") or request.headers.get("x-real-ip")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
-    return request.client.host if request.client else "127.0.0.1"
-
-
 # IP-Level & Account-Level Brute Force Defense
 _IP_FAILED_ATTEMPTS: dict[str, list[float]] = {}
 _IP_LOCKOUT_UNTIL: dict[str, float] = {}
@@ -773,7 +764,7 @@ async def send_otp(req: SendOtpRequest, request: Request, db: Session = Depends(
     # =========================================================================
     # STEP 2: GENERATE CRYPTOGRAPHICALLY SECURE 6-DIGIT OTP & STORE HASH
     # =========================================================================
-    client_ip = request.client.host if request and request.client else "127.0.0.1"
+    client_ip = get_real_client_ip(request)
     try:
         plain_otp, otp_rec = create_otp_transaction(db, target_recipient, client_ip)
     except ValueError as ve:
@@ -1262,14 +1253,6 @@ def exchange_google_auth_code(payload: ExchangeGoogleAuthCodeRequest, request: R
     }
 
 
-
-def get_real_client_ip(request: Request) -> str:
-    if not request:
-        return "127.0.0.1"
-    forwarded = request.headers.get("x-forwarded-for") or request.headers.get("cf-connecting-ip") or request.headers.get("x-real-ip")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
-    return request.client.host if request.client else "127.0.0.1"
 
 def create_2fa_temp_token(user: User) -> str:
     """Generates an ephemeral, cryptographically signed 5-minute JWT challenge token for 2FA verification."""
@@ -2592,16 +2575,22 @@ def get_active_sessions(request: Request, db: Session = Depends(get_db)):
     ).order_by(AdminSession.last_used_at.desc()).all()
     
     sessions_list = []
+    live_req_ip = get_real_client_ip(request)
+    healed_any_ip = False
     for s in active_sessions:
         is_current = (s.token_hash == current_token_hash)
         
-        # Use the per-session values captured at login. Older sessions may not
-        # have these columns populated, so keep the fallback explicit.
+        # Use the per-session values captured at login; self-heal loopback/empty IP for the live current session.
         device_str = getattr(s, "device_name", None) or (
             getattr(user, "last_login_device", None) if is_current else None
         ) or "Device details unavailable"
-        ip_str = getattr(s, "ip_address", None) or (
-            getattr(user, "last_login_ip", None) if is_current else None
+        raw_sess_ip = getattr(s, "ip_address", None)
+        if is_current and live_req_ip and live_req_ip not in ("127.0.0.1", "::1", "localhost") and raw_sess_ip in (None, "", "127.0.0.1", "::1", "localhost"):
+            raw_sess_ip = live_req_ip
+            s.ip_address = live_req_ip
+            healed_any_ip = True
+        ip_str = raw_sess_ip or (
+            live_req_ip if is_current and live_req_ip else getattr(user, "last_login_ip", None)
         ) or "IP unavailable"
             
         # Format time
@@ -2626,6 +2615,11 @@ def get_active_sessions(request: Request, db: Session = Depends(get_db)):
             "current": is_current,
             "created_at": s.created_at.isoformat() + "Z" if s.created_at else None
         })
+    if healed_any_ip:
+        try:
+            db.commit()
+        except Exception:
+            db.rollback()
         
     return {"success": True, "sessions": sessions_list}
 
@@ -3646,7 +3640,7 @@ def delete_my_account(
         logger.info(
             f"[ACCOUNT_DELETION] User ID={user_id} email={user_email} name={user_name} "
             f"permanently deleted their account. Reason: {payload.reason or 'Not specified'}. "
-            f"IP: {request.client.host if request.client else 'unknown'}"
+            f"IP: {get_real_client_ip(request)}"
         )
 
         return {

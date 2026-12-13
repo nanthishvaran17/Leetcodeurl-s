@@ -1,11 +1,12 @@
 import datetime
 import hashlib
+import ipaddress
 import re
 import threading
 import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
-from typing import Optional, List, Dict, Any, Tuple, cast
+from typing import Optional, List, Dict, Any, Tuple, Mapping, cast
 from fastapi import Request, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
@@ -60,12 +61,8 @@ def _cleanup_stale_tracking():
             del BLOCKED_ATTEMPTS[k]
 
 def get_hashed_ip(request: Request) -> str:
-    """Generates an anonymized/hashed IP address for audit and tracking."""
-    client_host = request.client.host if request.client else "127.0.0.1"
-    forwarded = request.headers.get("X-Forwarded-For")
-    if forwarded:
-        client_host = forwarded.split(",")[0].strip()
-    
+    """Generates an anonymized/hashed IP address from the canonical real client IP."""
+    client_host, _ = get_real_client_ip(request)
     salt = settings.SECRET_KEY[:8]
     hashed = hashlib.sha256(f"{client_host}_{salt}".encode('utf-8')).hexdigest()[:16]
     return f"ip_{hashed}"
@@ -201,17 +198,117 @@ import threading
 _RECENT_ACCESS_LOGS: Dict[tuple, float] = {}
 _RECENT_ACCESS_LOCK = threading.Lock()
 
-def get_real_client_ip(request: Request) -> tuple[str, str]:
-    """Returns (client_ip, ip_version) observed by backend/proxy."""
-    client_host = "127.0.0.1"
-    forwarded = request.headers.get("X-Forwarded-For")
-    if forwarded:
-        client_host = forwarded.split(",")[0].strip()
-    elif request.client and request.client.host:
-        client_host = request.client.host.strip()
-    
-    ip_version = "IPv6" if ":" in client_host else "IPv4"
+def _normalize_ip_candidate(raw: Optional[str]) -> Optional[ipaddress._BaseAddress]:
+    """Parse and normalize an IP token (strips quotes, ports, brackets, ::ffff: prefix)."""
+    if not raw:
+        return None
+    s = str(raw).strip().strip('"').strip("'")
+    if not s or s.lower() in ("unknown", "null", "none", "unavailable"):
+        return None
+    if s.startswith("["):
+        end_br = s.find("]")
+        if end_br != -1:
+            s = s[1:end_br]
+    elif ":" in s and "." in s and not s.lower().startswith("::ffff:"):
+        # IPv4:port format e.g. 49.205.12.34:54321
+        host_part, port_part = s.rsplit(":", 1)
+        if port_part.isdigit():
+            s = host_part
+    try:
+        ip_obj = ipaddress.ip_address(s)
+        if isinstance(ip_obj, ipaddress.IPv6Address) and ip_obj.ipv4_mapped:
+            ip_obj = ip_obj.ipv4_mapped
+        return ip_obj
+    except ValueError:
+        return None
+
+
+def _is_public_routable(ip_obj: ipaddress._BaseAddress) -> bool:
+    return not (
+        ip_obj.is_private
+        or ip_obj.is_loopback
+        or ip_obj.is_link_local
+        or ip_obj.is_reserved
+        or ip_obj.is_multicast
+        or ip_obj.is_unspecified
+    )
+
+
+def extract_client_ip_from_headers(
+    headers: Mapping[str, str],
+    fallback_host: Optional[str] = None,
+) -> tuple[str, str]:
+    """
+    Canonical device/client IP extraction behind Nginx, Cloudflare, Vercel, or direct connections.
+    Prefers globally routable client IPs over internal/loopback proxy hops and normalizes ::ffff: IPv4.
+    Returns (client_ip, ip_version).
+    """
+    lowered = {str(k).lower(): str(v) for k, v in (headers.items() if headers else ())}
+    candidates: List[ipaddress._BaseAddress] = []
+
+    def _collect(val: Optional[str], split_commas: bool = False):
+        if not val:
+            return
+        parts = val.split(",") if split_commas else [val]
+        for part in parts:
+            parsed = _normalize_ip_candidate(part)
+            if parsed is not None:
+                candidates.append(parsed)
+
+    # 1. Edge CDN single-IP headers
+    _collect(lowered.get("cf-connecting-ip"))
+    _collect(lowered.get("true-client-ip"))
+    _collect(lowered.get("x-client-ip"))
+
+    # 2. Multi-hop X-Forwarded-For chain (leftmost public routable IP wins)
+    _collect(lowered.get("x-forwarded-for"), split_commas=True)
+
+    # 3. Direct Nginx proxy peer IP
+    _collect(lowered.get("x-real-ip"))
+
+    # 4. RFC 7239 Forwarded: for=1.2.3.4;proto=https
+    fwd_hdr = lowered.get("forwarded")
+    if fwd_hdr:
+        for seg in fwd_hdr.split(","):
+            for part in seg.split(";"):
+                part = part.strip()
+                if part.lower().startswith("for="):
+                    _collect(part[4:])
+
+    # 5. Direct socket peer
+    _collect(fallback_host)
+
+    # Prefer globally routable public IP -> non-loopback private IP -> loopback -> fallback 127.0.0.1
+    chosen: Optional[ipaddress._BaseAddress] = None
+    for ip_obj in candidates:
+        if _is_public_routable(ip_obj):
+            chosen = ip_obj
+            break
+    if chosen is None:
+        for ip_obj in candidates:
+            if not ip_obj.is_loopback and not ip_obj.is_unspecified:
+                chosen = ip_obj
+                break
+    if chosen is None and candidates:
+        chosen = candidates[0]
+
+    client_host = str(chosen) if chosen is not None else "127.0.0.1"
+    ip_version = "IPv6" if isinstance(chosen, ipaddress.IPv6Address) else "IPv4"
     return client_host, ip_version
+
+
+def get_real_client_ip(request: Optional[Request]) -> tuple[str, str]:
+    """Returns (canonical_client_ip, ip_version) observed by backend/proxy."""
+    if not request:
+        return "127.0.0.1", "IPv4"
+    fallback = request.client.host if request.client and request.client.host else None
+    return extract_client_ip_from_headers(request.headers, fallback)
+
+
+def get_real_client_ip_str(request: Optional[Request]) -> str:
+    """Convenience helper returning only the canonical client IP string."""
+    ip_addr, _ = get_real_client_ip(request)
+    return ip_addr
 
 def parse_user_agent_details(user_agent_str: Optional[str]) -> dict:
     """Parses raw User-Agent header into browser, browser_version, operating_system, device_type, category."""

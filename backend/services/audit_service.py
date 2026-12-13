@@ -63,6 +63,9 @@ def log_admin_action(
         meta.setdefault("user_agent", user_agent)
     meta.setdefault("timestamp_utc", datetime.datetime.now(datetime.timezone.utc).isoformat())
 
+    norm_ip = ip_address.strip() if isinstance(ip_address, str) and ip_address.strip() else None
+    norm_ver = ("IPv6" if norm_ip and ":" in norm_ip else "IPv4") if norm_ip else "IPv4"
+
     audit_entry = AdminAuditLog(
         audit_id=audit_id,
         admin_user_id=admin_id,
@@ -74,7 +77,9 @@ def log_admin_action(
         target_type=target_type,
         target_id=target_id,
         description=description,
-        ip_address=ip_address,
+        ip_address=norm_ip,
+        client_ip=norm_ip,
+        ip_version=norm_ver,
         user_agent=user_agent,
         status=status,
         metadata_json=meta,

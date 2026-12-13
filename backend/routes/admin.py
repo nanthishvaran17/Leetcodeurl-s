@@ -9,7 +9,7 @@ from backend.database import get_db
 from backend.models import AdminAuditLog, EmailDelivery, EmailAttachment, ReportRecipient, User
 from backend.routes.auth import get_current_user, get_current_user_from_request, assert_not_protected_super_admin, is_protected_super_admin
 from backend.services.audit_service import log_admin_action
-from backend.security import require_security_access
+from backend.security import require_security_access, get_real_client_ip_str
 from backend.logger import logger
 
 router = APIRouter(prefix="/api/admin", tags=["Admin Operations & Audit"])
@@ -508,7 +508,7 @@ def log_user_activity(
     """
     try:
         user = get_admin_user_or_default(request, db)
-        ip_addr = request.client.host if request.client else "127.0.0.1"
+        ip_addr = get_real_client_ip_str(request)
         user_agent = request.headers.get("user-agent", "Browser")
 
         meta = dict(req.metadata) if req.metadata else {}
