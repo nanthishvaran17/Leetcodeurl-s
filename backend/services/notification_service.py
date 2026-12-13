@@ -80,7 +80,7 @@ EVENT_CATEGORY_MAP = {
     "DOCUMENT_UPLOADED": "reports", "STUDY_MATERIAL_UPLOADED": "reports",
     "FILE_UPLOADED": "reports", "FILE_UPDATED": "reports", "REPORT_GENERATED": "reports",
     "REPORT_PUBLISHED": "reports", "REPORT_UPDATED": "reports", "REPORT_AVAILABLE": "reports",
-    "DAILY_FACULTY_SUMMARY": "reports", "DAILY_HOD_SUMMARY": "reports", "DAILY_PRINCIPAL_SUMMARY": "reports",
+    "DAILY_FACULTY_SUMMARY": "reports", "DAILY_HOD_SUMMARY": "reports", "DAILY_PRINCIPAL_SUMMARY": "reports", "DAILY_ADMIN_SUMMARY": "reports",
     
     "ACHIEVEMENT_CREATED": "contests", "ACHIEVEMENT_APPROVED": "contests",
     "ACHIEVEMENT_PUBLISHED": "contests", "CERTIFICATE_AVAILABLE": "contests",

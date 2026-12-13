@@ -380,6 +380,22 @@ async def daily_principal_executive_job():
             db.close()
     await asyncio.to_thread(_run)
 
+@with_global_lock('daily_admin_executive_job', timeout_minutes=15)
+async def daily_admin_executive_job():
+    """Scheduled daily at 10:15 AM IST: Admin / Super Admin / Management Yesterday-vs-Today Student Report."""
+    logger.info("[SCHEDULER] 10:15 AM IST: Executing Daily Admin Executive Job...")
+    def _run():
+        db = SessionLocal()
+        try:
+            from backend.services.automatic_notification_engine import AutomaticNotificationEngine
+            res = AutomaticNotificationEngine.run_daily_admin_executive_job(db)
+            logger.info(f"[SCHEDULER] Daily Admin Executive Job complete: {res}")
+        except Exception as e:
+            logger.error(f"[SCHEDULER] Error in daily_admin_executive_job: {e}")
+        finally:
+            db.close()
+    await asyncio.to_thread(_run)
+
 @with_global_lock('sunday_2150_virtual_recheck_job', timeout_minutes=120)
 async def sunday_2150_virtual_recheck_job():
     """
@@ -1323,6 +1339,15 @@ def start_scheduler():
         daily_principal_executive_job,
         CronTrigger(hour=10, minute=10, timezone=IST),
         id='daily_principal_executive_1010',
+        replace_existing=True,
+        max_instances=1, coalesce=True, misfire_grace_time=3600
+    )
+
+    # Job: Daily 10:15 AM IST Admin & Management Student Progress Digest (Yesterday vs Today)
+    scheduler.add_job(
+        daily_admin_executive_job,
+        CronTrigger(hour=10, minute=15, timezone=IST),
+        id='daily_admin_executive_1015',
         replace_existing=True,
         max_instances=1, coalesce=True, misfire_grace_time=3600
     )

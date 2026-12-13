@@ -30,7 +30,7 @@ from sqlalchemy import func, or_, and_
 
 from backend.time_utils import ensure_utc
 from backend.models import (
-    User, Student, Department, FacultyStudentAssignment,
+    User, Student, Department, FacultyStudentAssignment, HODDepartmentAllocation,
     LeetCodeProfileStats, WeeklySession, WeeklyPublicResult,
     ContestParticipationRecord, NotificationRecord, StudentStatSnapshot
 )
@@ -49,16 +49,152 @@ def _today_ist_str() -> str:
 class AutomaticNotificationEngine:
 
     @staticmethod
+    def _compute_daily_cohort_metrics(db: Session, students: List[Student]) -> Dict[str, Any]:
+        """
+        Shared daily Yesterday-vs-Today analytics helper across Faculty, HOD, Principal, and Admin.
+        Computes real 0-24h vs 24-48h solved increases, active solvers, cumulative totals, milestones, and follow-ups.
+        """
+        student_ids = [s.id for s in students]
+        now_utc = datetime.datetime.now(datetime.timezone.utc)
+        cutoff_24h = now_utc - datetime.timedelta(hours=24)
+        cutoff_48h = now_utc - datetime.timedelta(hours=48)
+        cutoff_3d = now_utc - datetime.timedelta(days=3)
+        cutoff_4d = now_utc - datetime.timedelta(days=4)
+
+        active_today = db.query(LeetCodeProfileStats).filter(
+            LeetCodeProfileStats.student_id.in_(student_ids),
+            LeetCodeProfileStats.last_updated >= cutoff_24h
+        ).count()
+        active_yesterday = db.query(LeetCodeProfileStats).filter(
+            LeetCodeProfileStats.student_id.in_(student_ids),
+            LeetCodeProfileStats.last_updated >= cutoff_48h,
+            LeetCodeProfileStats.last_updated < cutoff_24h
+        ).count()
+        diff_active = active_today - active_yesterday
+
+        attention_today = db.query(LeetCodeProfileStats).filter(
+            LeetCodeProfileStats.student_id.in_(student_ids),
+            or_(
+                LeetCodeProfileStats.last_updated < cutoff_3d,
+                LeetCodeProfileStats.total_solved == 0,
+                LeetCodeProfileStats.last_updated.is_(None)
+            )
+        ).count()
+        attention_yesterday = db.query(LeetCodeProfileStats).filter(
+            LeetCodeProfileStats.student_id.in_(student_ids),
+            or_(
+                LeetCodeProfileStats.last_updated < cutoff_4d,
+                LeetCodeProfileStats.total_solved == 0,
+                LeetCodeProfileStats.last_updated.is_(None)
+            )
+        ).count()
+        diff_attention = attention_today - attention_yesterday
+
+        # Per-student net delta today (0-24h) and yesterday (24-48h)
+        today_rows = (
+            db.query(
+                StudentStatSnapshot.student_id,
+                func.coalesce(func.sum(StudentStatSnapshot.delta_total), 0),
+            )
+            .filter(
+                StudentStatSnapshot.student_id.in_(student_ids),
+                StudentStatSnapshot.captured_at >= cutoff_24h,
+            )
+            .group_by(StudentStatSnapshot.student_id)
+            .all()
+        )
+        today_delta_map = {int(sid): max(0, int(d or 0)) for sid, d in today_rows}
+
+        yest_rows = (
+            db.query(
+                StudentStatSnapshot.student_id,
+                func.coalesce(func.sum(StudentStatSnapshot.delta_total), 0),
+            )
+            .filter(
+                StudentStatSnapshot.student_id.in_(student_ids),
+                StudentStatSnapshot.captured_at >= cutoff_48h,
+                StudentStatSnapshot.captured_at < cutoff_24h,
+            )
+            .group_by(StudentStatSnapshot.student_id)
+            .all()
+        )
+        yest_delta_map = {int(sid): max(0, int(d or 0)) for sid, d in yest_rows}
+
+        new_problems = sum(today_delta_map.values())
+        problems_yesterday = sum(yest_delta_map.values())
+        diff_problems = new_problems - problems_yesterday
+
+        solvers_today = sum(1 for v in today_delta_map.values() if v > 0)
+        solvers_yesterday = sum(1 for v in yest_delta_map.values() if v > 0)
+        diff_solvers = solvers_today - solvers_yesterday
+
+        total_solved_now = sum(int((s.stats.total_solved or 0)) for s in students if s.stats)
+        total_solved_yesterday = max(0, total_solved_now - new_problems)
+
+        attention_students = db.query(Student).outerjoin(
+            LeetCodeProfileStats, Student.id == LeetCodeProfileStats.student_id
+        ).filter(
+            Student.id.in_(student_ids),
+            or_(
+                LeetCodeProfileStats.id.is_(None),
+                LeetCodeProfileStats.last_updated < cutoff_3d,
+                LeetCodeProfileStats.total_solved == 0,
+                LeetCodeProfileStats.last_updated.is_(None),
+            )
+        ).order_by(Student.reg_no.asc()).all()
+
+        new_milestones = 0
+        improver_pairs = []
+        for s in students:
+            cur_total = int((s.stats.total_solved or 0)) if s.stats else 0
+            delta_24h = today_delta_map.get(s.id, 0)
+            if delta_24h > 0:
+                improver_pairs.append((delta_24h, s.name, s.reg_no))
+            if s.stats and cur_total > 0:
+                lu_utc = ensure_utc(s.stats.last_updated)
+                prev_total = max(0, cur_total - delta_24h)
+                for m in MILESTONE_THRESHOLDS:
+                    if cur_total >= m and ((delta_24h > 0 and prev_total < m) or (delta_24h == 0 and lu_utc and lu_utc >= cutoff_24h)):
+                        new_milestones += 1
+                        break
+
+        improver_pairs.sort(key=lambda x: (-x[0], x[2] or ""))
+        top_improvers_str = ", ".join(f"{name} (+{d})" for d, name, _ in improver_pairs[:3]) if improver_pairs else "None today"
+
+        return {
+            "active_today": active_today,
+            "active_yesterday": active_yesterday,
+            "diff_active": diff_active,
+            "solvers_today": solvers_today,
+            "solvers_yesterday": solvers_yesterday,
+            "diff_solvers": diff_solvers,
+            "attention_today": attention_today,
+            "attention_yesterday": attention_yesterday,
+            "diff_attention": diff_attention,
+            "new_problems": new_problems,
+            "problems_yesterday": problems_yesterday,
+            "diff_problems": diff_problems,
+            "total_solved_now": total_solved_now,
+            "total_solved_yesterday": total_solved_yesterday,
+            "new_milestones": new_milestones,
+            "top_improvers_str": top_improvers_str,
+            "attention_students": attention_students,
+            "today_delta_map": today_delta_map,
+        }
+
+    @staticmethod
+    def _fmt_diff(val: int) -> str:
+        return f"+{val}" if val > 0 else str(val)
+
+    @staticmethod
     def run_daily_faculty_performance_job(db: Session) -> Dict[str, Any]:
         """
         Runs automatically every day at 10:00 AM Asia/Kolkata IST.
-        Dynamically calculates current student performance for each Faculty user
-        and emits a short, professional, action-oriented digest.
+        Dynamically calculates Yesterday vs Today student performance for each Faculty user.
         """
         today_str = _today_ist_str()
         logger.info(f"[AUTO_NOTIF] Starting Daily 10:00 AM IST Faculty Performance Analysis for {today_str}...")
 
-        # 1. Fetch all active Faculty users
         faculty_users = db.query(User).filter(
             or_(User.is_active == True, User.is_active.is_(None)),
             or_(
@@ -73,10 +209,10 @@ class AutomaticNotificationEngine:
         logger.info(f"[DAILY_FACULTY_INTELLIGENCE] faculty_count={len(faculty_users)}")
         dispatched_count = 0
         skipped_count = 0
+        fmt_diff = AutomaticNotificationEngine._fmt_diff
 
         for faculty in faculty_users:
             try:
-                # 2. Dynamically find assigned active students strictly (no fallback)
                 assigned_students = db.query(Student).join(
                     FacultyStudentAssignment, Student.id == FacultyStudentAssignment.student_id
                 ).filter(
@@ -100,112 +236,28 @@ class AutomaticNotificationEngine:
                     skipped_count += 1
                     continue
 
-                student_ids = [s.id for s in assigned_students]
-
-                # 3. Calculate dynamic performance metrics from actual LeetCode DB data
-                # 3. Calculate dynamic performance metrics & Yesterday vs Today differences from actual LeetCode DB data
-                now_utc = datetime.datetime.now(datetime.timezone.utc)
-                cutoff_24h = now_utc - datetime.timedelta(hours=24)
-                cutoff_48h = now_utc - datetime.timedelta(hours=48)
-                cutoff_3d = now_utc - datetime.timedelta(days=3)
-                cutoff_4d = now_utc - datetime.timedelta(days=4)
-
-                # Today active (0-24h ago)
-                active_today = db.query(LeetCodeProfileStats).filter(
-                    LeetCodeProfileStats.student_id.in_(student_ids),
-                    LeetCodeProfileStats.last_updated >= cutoff_24h
-                ).count()
-
-                # Yesterday active (24-48h ago)
-                active_yesterday = db.query(LeetCodeProfileStats).filter(
-                    LeetCodeProfileStats.student_id.in_(student_ids),
-                    LeetCodeProfileStats.last_updated >= cutoff_48h,
-                    LeetCodeProfileStats.last_updated < cutoff_24h
-                ).count()
-                diff_active = active_today - active_yesterday
-
-                # Attention required (today vs yesterday)
-                attention_today = db.query(LeetCodeProfileStats).filter(
-                    LeetCodeProfileStats.student_id.in_(student_ids),
-                    or_(
-                        LeetCodeProfileStats.last_updated < cutoff_3d,
-                        LeetCodeProfileStats.total_solved == 0,
-                        LeetCodeProfileStats.last_updated.is_(None)
-                    )
-                ).count()
-
-                attention_yesterday = db.query(LeetCodeProfileStats).filter(
-                    LeetCodeProfileStats.student_id.in_(student_ids),
-                    or_(
-                        LeetCodeProfileStats.last_updated < cutoff_4d,
-                        LeetCodeProfileStats.total_solved == 0,
-                        LeetCodeProfileStats.last_updated.is_(None)
-                    )
-                ).count()
-                diff_attention = attention_today - attention_yesterday
-
-                # Net problems solved today (0-24h) vs yesterday (24-48h) via StudentStatSnapshot deltas
-                new_problems = db.query(
-                    func.coalesce(func.sum(StudentStatSnapshot.delta_total), 0)
-                ).filter(
-                    StudentStatSnapshot.student_id.in_(student_ids),
-                    StudentStatSnapshot.captured_at >= cutoff_24h
-                ).scalar() or 0
-
-                problems_yesterday = db.query(
-                    func.coalesce(func.sum(StudentStatSnapshot.delta_total), 0)
-                ).filter(
-                    StudentStatSnapshot.student_id.in_(student_ids),
-                    StudentStatSnapshot.captured_at >= cutoff_48h,
-                    StudentStatSnapshot.captured_at < cutoff_24h
-                ).scalar() or 0
-                diff_problems = new_problems - problems_yesterday
-
-                # Allocated mentees needing attention (0-solved or 3+ days inactive)
-                attention_students = db.query(Student).outerjoin(
-                    LeetCodeProfileStats, Student.id == LeetCodeProfileStats.student_id
-                ).filter(
-                    Student.id.in_(student_ids),
-                    or_(
-                        LeetCodeProfileStats.id.is_(None),
-                        LeetCodeProfileStats.last_updated < cutoff_3d,
-                        LeetCodeProfileStats.total_solved == 0,
-                        LeetCodeProfileStats.last_updated.is_(None),
-                    )
-                ).order_by(Student.reg_no.asc()).all()
-                att_names_str = AutomaticNotificationEngine._format_absentee_roster(attention_students, limit=8)
-
-                new_milestones = 0
-                for s in assigned_students:
-                    if s.stats and s.stats.total_solved:
-                        lu_utc = ensure_utc(s.stats.last_updated)
-                        for m in MILESTONE_THRESHOLDS:
-                            if s.stats.total_solved >= m and lu_utc and lu_utc >= cutoff_24h:
-                                new_milestones += 1
-                                break
-
-                def fmt_diff(val: int) -> str:
-                    return f"+{val}" if val > 0 else str(val)
+                m = AutomaticNotificationEngine._compute_daily_cohort_metrics(db, assigned_students)
+                att_names_str = AutomaticNotificationEngine._format_absentee_roster(m["attention_students"], limit=8)
 
                 logger.info(f"[DAILY_FACULTY_INTELLIGENCE] intelligence_calculated faculty_id={faculty.id}")
 
-                # 4. Format detailed RBAC faculty message scoped strictly to allocated mentees
                 title = "Daily Allocated Mentees Status (10:00 AM)"
                 body = (
                     f"Dear {faculty.full_name or faculty.username or 'Faculty'},\n\n"
-                    f"Allocated Mentees Daily Progress (10:00 AM IST):\n\n"
+                    f"Allocated Mentees Daily Progress — Yesterday vs Today (10:00 AM IST):\n\n"
                     f"• Allocated Mentees: {total_assigned}\n"
-                    f"• Active Today: {active_today} (Yesterday: {active_yesterday} | {fmt_diff(diff_active)})\n"
-                    f"• Net Solved Today: +{new_problems} (Yesterday: +{problems_yesterday} | {fmt_diff(diff_problems)})\n"
-                    f"• Inactive / Absent (3d+): {attention_today} (Yesterday: {attention_yesterday} | {fmt_diff(diff_attention)})\n"
-                    f"• New Milestones: {new_milestones}\n\n"
-                    f"Students Requiring Follow-up ({len(attention_students)}):\n"
+                    f"• Roster Solved (Yest -> Today): {m['total_solved_yesterday']:,} -> {m['total_solved_now']:,} (+{m['new_problems']} net increase)\n"
+                    f"• Net Solved Today: +{m['new_problems']} (Yesterday: +{m['problems_yesterday']} | {fmt_diff(m['diff_problems'])})\n"
+                    f"• Active Solvers (Solved >0): {m['solvers_today']} (Yesterday: {m['solvers_yesterday']} | {fmt_diff(m['diff_solvers'])})\n"
+                    f"• Synced Active (24h): {m['active_today']} (Yesterday: {m['active_yesterday']} | {fmt_diff(m['diff_active'])})\n"
+                    f"• Inactive / Absent (3d+): {m['attention_today']} (Yesterday: {m['attention_yesterday']} | {fmt_diff(m['diff_attention'])})\n"
+                    f"• Top Improvers: {m['top_improvers_str']} | Milestones: {m['new_milestones']}\n\n"
+                    f"Students Requiring Follow-up ({len(m['attention_students'])}):\n"
                     f"{att_names_str}\n\n"
                     f"Tap to review your allocated mentee roster."
                 )
 
                 idempotency_key = f"faculty_daily_intelligence:{faculty.id}:{today_str}"
-
                 res = NotificationService.emit_event(
                     event_type="DAILY_FACULTY_SUMMARY",
                     title=title,
@@ -217,16 +269,15 @@ class AutomaticNotificationEngine:
                     event_id=idempotency_key
                 )
 
-                # Send Telegram / WhatsApp Bot Notification if available
                 try:
                     from backend.services.bot_notification_service import BotNotificationService
                     bot_msg = (
-                        f" Daily Allocation Status (10:00 AM IST)\n"
+                        f"Daily Allocation Status (10:00 AM IST)\n"
                         f"Faculty: {faculty.username}\n"
                         f"Allocated Mentees: {total_assigned}\n"
-                        f"Active Today: {active_today} vs Yesterday: {active_yesterday} ({fmt_diff(diff_active)})\n"
-                        f"Solved Today: {new_problems} vs Yesterday: {problems_yesterday} ({fmt_diff(diff_problems)})\n"
-                        f"Attention Needed: {attention_today} vs Yesterday: {attention_yesterday} ({fmt_diff(diff_attention)})"
+                        f"Solved Today: +{m['new_problems']} vs Yesterday: +{m['problems_yesterday']} ({fmt_diff(m['diff_problems'])})\n"
+                        f"Roster Total: {m['total_solved_yesterday']:,} -> {m['total_solved_now']:,}\n"
+                        f"Solvers Today: {m['solvers_today']} vs Yesterday: {m['solvers_yesterday']} ({fmt_diff(m['diff_solvers'])})"
                     )
                     BotNotificationService.send_telegram_message(f"tg_fac_{faculty.id}", bot_msg)
                     if getattr(faculty, "phone_number", None) and getattr(faculty, "whatsapp_verified", False):
@@ -249,59 +300,63 @@ class AutomaticNotificationEngine:
     def run_daily_hod_performance_job(db: Session) -> Dict[str, Any]:
         """
         Runs daily at 10:05 AM Asia/Kolkata IST for HOD users.
-        Dynamically calculates department-level metrics.
+        Calculates Yesterday vs Today department solve increases, active solvers, milestones, and follow-ups.
         """
         today_str = _today_ist_str()
         hod_users = db.query(User).filter(
             User.is_active == True,
-            func.lower(User.role) == "hod"
+            or_(
+                func.lower(User.role) == "hod",
+                func.lower(User.role).like("%head of department%"),
+            )
         ).all()
 
         dispatched = 0
+        fmt_diff = AutomaticNotificationEngine._fmt_diff
         for hod in hod_users:
             try:
-                dept_id = hod.department_id
-                if not dept_id:
+                alloc_dept_ids = [
+                    r[0] for r in db.query(HODDepartmentAllocation.department_id)
+                    .filter(HODDepartmentAllocation.user_id == hod.id)
+                    .all()
+                ]
+                dept_ids = sorted(set(([hod.department_id] if hod.department_id else []) + alloc_dept_ids))
+                if not dept_ids:
                     continue
 
-                dept = db.query(Department).filter_by(id=dept_id).first()
-                dept_name = dept.name if dept else "Department"
+                depts = db.query(Department).filter(Department.id.in_(dept_ids)).all()
+                dept_name = ", ".join(d.code or d.name for d in depts) if depts else "Department"
 
-                # Total active students in department
-                dept_students = db.query(Student).filter_by(department_id=dept_id, is_active=True).all()
+                dept_students = (
+                    db.query(Student)
+                    .filter(Student.department_id.in_(dept_ids), Student.is_active == True)
+                    .order_by(Student.reg_no.asc())
+                    .all()
+                )
                 total_students = len(dept_students)
                 if total_students == 0:
                     continue
 
-                dept_student_ids = [s.id for s in dept_students]
+                m = AutomaticNotificationEngine._compute_daily_cohort_metrics(db, dept_students)
+                active_pct = round((m["active_today"] / total_students) * 100, 1)
+                att_names_str = AutomaticNotificationEngine._format_absentee_roster(m["attention_students"], limit=10)
 
-                # Active count (last 24h)
-                cutoff_24h = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=24)
-                active_count = db.query(LeetCodeProfileStats).filter(
-                    LeetCodeProfileStats.student_id.in_(dept_student_ids),
-                    LeetCodeProfileStats.last_updated >= cutoff_24h
-                ).count()
-
-                active_pct = round((active_count / total_students) * 100, 1)
-
-                # Inactive / attention count
-                cutoff_3d = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=3)
-                attention_count = db.query(LeetCodeProfileStats).filter(
-                    LeetCodeProfileStats.student_id.in_(dept_student_ids),
-                    or_(LeetCodeProfileStats.last_updated < cutoff_3d, LeetCodeProfileStats.total_solved == 0)
-                ).count()
-
-                title = f"Daily Department Performance Digest — {dept_name}"
+                title = f"Daily Dept Report (Yest vs Today) — {dept_name}"
                 body = (
-                    f"Department LeetCode Overview ({dept_name})\n\n"
-                    f"Total Department Students: {total_students}\n"
-                    f"Active Today: {active_count} ({active_pct}%)\n"
-                    f"Students Requiring Attention: {attention_count}\n\n"
-                    f"View department command center."
+                    f"Department LeetCode Progress — Yesterday vs Today ({dept_name}):\n\n"
+                    f"• Total Dept Students: {total_students}\n"
+                    f"• Cumulative Solved (Yest -> Today): {m['total_solved_yesterday']:,} -> {m['total_solved_now']:,} (+{m['new_problems']} net increase)\n"
+                    f"• Net Solved Today: +{m['new_problems']} (Yesterday: +{m['problems_yesterday']} | {fmt_diff(m['diff_problems'])})\n"
+                    f"• Active Solvers (Solved >0): {m['solvers_today']} (Yesterday: {m['solvers_yesterday']} | {fmt_diff(m['diff_solvers'])})\n"
+                    f"• Synced Active (24h): {m['active_today']} ({active_pct}%) | Yesterday: {m['active_yesterday']} ({fmt_diff(m['diff_active'])})\n"
+                    f"• Inactive (3d+): {m['attention_today']} (Yesterday: {m['attention_yesterday']} | {fmt_diff(m['diff_attention'])})\n"
+                    f"• Top Improvers: {m['top_improvers_str']} | Milestones: {m['new_milestones']}\n\n"
+                    f"Dept Follow-up Needed ({len(m['attention_students'])}):\n"
+                    f"{att_names_str}\n\n"
+                    f"Tap to view department command center."
                 )
 
                 idempotency_key = f"daily_hod_summary_{hod.id}_{today_str}"
-
                 res = NotificationService.emit_event(
                     event_type="DAILY_HOD_SUMMARY",
                     title=title,
@@ -321,10 +376,47 @@ class AutomaticNotificationEngine:
         return {"success": True, "dispatched": dispatched, "date": today_str}
 
     @staticmethod
+    def _build_college_executive_digest(db: Session) -> Optional[Dict[str, Any]]:
+        """Builds shared college-wide Yesterday vs Today executive summary with per-department increases."""
+        all_students = db.query(Student).filter(Student.is_active == True).all()
+        total_students = len(all_students)
+        if total_students == 0:
+            return None
+
+        m = AutomaticNotificationEngine._compute_daily_cohort_metrics(db, all_students)
+        active_pct = round((m["active_today"] / total_students) * 100, 1)
+
+        dept_map = {d.id: (d.code or d.name) for d in db.query(Department).all()}
+        dept_increases: Dict[str, int] = {}
+        today_delta_map = m["today_delta_map"]
+        for s in all_students:
+            d_label = dept_map.get(s.department_id, "Other")
+            dept_increases[d_label] = dept_increases.get(d_label, 0) + today_delta_map.get(s.id, 0)
+
+        sorted_depts = sorted(dept_increases.items(), key=lambda kv: (-kv[1], kv[0]))
+        dept_breakdown = ", ".join(f"{k}: +{v}" for k, v in sorted_depts if v > 0) or "No net solve increases in last 24h"
+        fmt_diff = AutomaticNotificationEngine._fmt_diff
+
+        body = (
+            f"College-Wide Daily LeetCode Report — Yesterday vs Today:\n\n"
+            f"• Enrolled Active Students: {total_students}\n"
+            f"• Cumulative Solved (Yest -> Today): {m['total_solved_yesterday']:,} -> {m['total_solved_now']:,} (+{m['new_problems']} net increase)\n"
+            f"• Net Solved Today: +{m['new_problems']} (Yesterday: +{m['problems_yesterday']} | {fmt_diff(m['diff_problems'])})\n"
+            f"• Active Solvers (Solved >0): {m['solvers_today']} (Yesterday: {m['solvers_yesterday']} | {fmt_diff(m['diff_solvers'])})\n"
+            f"• College Synced Active (24h): {m['active_today']} ({active_pct}%) | Yesterday: {m['active_yesterday']} ({fmt_diff(m['diff_active'])})\n"
+            f"• Inactive (3d+): {m['attention_today']} (Yesterday: {m['attention_yesterday']} | {fmt_diff(m['diff_attention'])})\n"
+            f"• Milestones Crossed Today: {m['new_milestones']}\n"
+            f"• Dept Net Increases Today: {dept_breakdown}\n"
+            f"• Top Improvers: {m['top_improvers_str']}\n\n"
+            f"Tap to open college executive dashboard."
+        )
+        return {"metrics": m, "body": body}
+
+    @staticmethod
     def run_daily_principal_executive_job(db: Session) -> Dict[str, Any]:
         """
         Runs daily at 10:10 AM Asia/Kolkata IST for Principal users.
-        Dynamically calculates executive college-wide statistics.
+        Dynamically calculates Yesterday vs Today college-wide statistics and department increases.
         """
         today_str = _today_ist_str()
         principal_users = db.query(User).filter(
@@ -332,34 +424,20 @@ class AutomaticNotificationEngine:
             func.lower(User.role) == "principal"
         ).all()
 
+        digest = AutomaticNotificationEngine._build_college_executive_digest(db)
+        if not digest:
+            return {"dispatched": 0, "date": today_str}
+
         dispatched = 0
         for principal in principal_users:
             try:
-                total_students = db.query(Student).filter_by(is_active=True).count()
-                if total_students == 0:
-                    continue
-
-                cutoff_24h = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=24)
-                active_count = db.query(LeetCodeProfileStats).filter(
-                    LeetCodeProfileStats.last_updated >= cutoff_24h
-                ).count()
-
-                active_pct = round((active_count / total_students) * 100, 1)
-
-                title = "Daily Executive LeetCode Performance Summary"
-                body = (
-                    f"College Executive LeetCode Digest\n\n"
-                    f"Total Enrolled Active Students: {total_students}\n"
-                    f"College Active Today: {active_count} ({active_pct}%)\n\n"
-                    f"View college dashboard."
-                )
-
+                title = "Daily Executive Report (Yest vs Today)"
                 idempotency_key = f"daily_principal_summary_{principal.id}_{today_str}"
 
                 res = NotificationService.emit_event(
                     event_type="DAILY_PRINCIPAL_SUMMARY",
                     title=title,
-                    body=body,
+                    body=digest["body"],
                     priority="normal",
                     recipient_scope="USER",
                     recipient_target=str(principal.email) if principal.email else f"STAFF_{principal.id}",
@@ -371,6 +449,49 @@ class AutomaticNotificationEngine:
 
             except Exception as p_err:
                 logger.error(f"[AUTO_NOTIF] Error processing Principal {principal.email}: {p_err}")
+
+        return {"dispatched": dispatched, "date": today_str}
+
+    @staticmethod
+    def run_daily_admin_executive_job(db: Session) -> Dict[str, Any]:
+        """
+        Runs daily at 10:15 AM Asia/Kolkata IST for Admin, Super Admin, and Management users.
+        Delivers Yesterday vs Today institution-wide solved increases and department breakdown.
+        """
+        today_str = _today_ist_str()
+        admin_users = db.query(User).filter(
+            User.is_active == True,
+            or_(
+                func.lower(User.role) == "admin",
+                func.lower(User.role) == "super_admin",
+                func.lower(User.role) == "super admin",
+                func.lower(User.role) == "management",
+            )
+        ).all()
+
+        digest = AutomaticNotificationEngine._build_college_executive_digest(db)
+        if not digest:
+            return {"dispatched": 0, "date": today_str}
+
+        dispatched = 0
+        for adm in admin_users:
+            try:
+                title = "Daily Admin Student Progress (Yest vs Today)"
+                idempotency_key = f"daily_admin_summary_{adm.id}_{today_str}"
+                res = NotificationService.emit_event(
+                    event_type="DAILY_ADMIN_SUMMARY",
+                    title=title,
+                    body=digest["body"],
+                    priority="normal",
+                    recipient_scope="USER",
+                    recipient_target=str(adm.email) if adm.email else f"STAFF_{adm.id}",
+                    route="/dashboard",
+                    event_id=idempotency_key,
+                )
+                if res.get("success"):
+                    dispatched += 1
+            except Exception as a_err:
+                logger.error(f"[AUTO_NOTIF] Error processing Admin {adm.email}: {a_err}")
 
         return {"dispatched": dispatched, "date": today_str}
 

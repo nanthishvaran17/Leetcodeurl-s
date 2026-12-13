@@ -241,11 +241,27 @@ def test_daily_faculty_performance_job_uses_real_delta_and_absent_names(notif_db
 
 
 def test_all_remaining_notification_engines_and_admin_alerts(notif_db):
-    # Daily HOD & Principal summaries
+    # Daily HOD, Principal & Admin Yesterday-vs-Today summaries
     hod_res = AutomaticNotificationEngine.run_daily_hod_performance_job(notif_db)
     prin_res = AutomaticNotificationEngine.run_daily_principal_executive_job(notif_db)
+    adm_res = AutomaticNotificationEngine.run_daily_admin_executive_job(notif_db)
     assert hod_res["dispatched"] == 2
     assert prin_res["dispatched"] == 1
+    assert adm_res["dispatched"] == 1
+
+    hod1_daily = notif_db.query(NotificationRecord).filter_by(
+        recipient_user_id="hod1@nandha.edu.in", event_type="DAILY_HOD_SUMMARY"
+    ).first()
+    assert hod1_daily is not None
+    assert "Net Solved Today: +12" in hod1_daily.body
+    assert "Cumulative Solved (Yest -> Today): 248 -> 260 (+12 net increase)" in hod1_daily.body
+
+    adm1_daily = notif_db.query(NotificationRecord).filter_by(
+        recipient_user_id="admin1@nandha.edu.in", event_type="DAILY_ADMIN_SUMMARY"
+    ).first()
+    assert adm1_daily is not None
+    assert "Net Solved Today: +12" in adm1_daily.body
+    assert "Dept Net Increases Today: CSE(CS): +12" in adm1_daily.body
 
     # Fetch surge (>=50 jump), Growth, Rating, Milestone, Inactivity
     fetch_res = AutomaticNotificationEngine.check_and_emit_fetch_surge_alert(
