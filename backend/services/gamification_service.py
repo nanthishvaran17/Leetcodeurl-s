@@ -108,10 +108,10 @@ class GamificationService:
     def evaluate_student_badges(cls, student: Student) -> List[Dict[str, Any]]:
         """Evaluates earned and locked badges for a given student."""
         stats = student.stats
-        total = stats.total_solved if stats else 0
-        hard = stats.hard_solved if stats else 0
-        streak = stats.max_streak if stats else 0
-        rating = stats.contest_rating if stats else 0.0
+        total = (stats.total_solved or 0) if stats else 0
+        hard = (stats.hard_solved or 0) if stats else 0
+        streak = (stats.max_streak or 0) if stats else 0
+        rating = float(stats.contest_rating or 0.0) if stats else 0.0
 
         evaluated = []
         for b in BADGE_DEFINITIONS:

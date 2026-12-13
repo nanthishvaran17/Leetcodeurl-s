@@ -19,6 +19,7 @@ import threading
 from typing import List, Dict, Any, Optional
 from sqlalchemy.orm import Session
 
+from backend.database import SessionLocal
 from backend.models import Student, LeetCodeProfileStats, WeeklyPublicResult
 from backend.logger import logger
 

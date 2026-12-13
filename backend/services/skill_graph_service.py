@@ -61,9 +61,9 @@ class SkillGraphService:
             return {"error": "Student not found"}
 
         stats = student.stats
-        total_solved = stats.total_solved if stats else 0
-        medium_solved = stats.medium_solved if stats else 0
-        hard_solved = stats.hard_solved if stats else 0
+        total_solved = (stats.total_solved or 0) if stats else 0
+        medium_solved = (stats.medium_solved or 0) if stats else 0
+        hard_solved = (stats.hard_solved or 0) if stats else 0
 
         # Deterministic micro-skill calculations based on student performance
         arr_mastery = min(95.0, max(20.0, (total_solved / 150.0) * 85.0))

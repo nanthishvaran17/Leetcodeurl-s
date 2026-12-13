@@ -1108,28 +1108,32 @@ def start_scheduler():
         submission_sweep_job,
         CronTrigger(day_of_week='sun', hour=9, minute=35, timezone=tz),
         id='sweep_sunday_0935',
-        replace_existing=True
+        replace_existing=True,
+        max_instances=1, coalesce=True, misfire_grace_time=1800
     )
     # Sweep 2: Sunday 2:00 PM
     scheduler.add_job(
         submission_sweep_job,
         CronTrigger(day_of_week='sun', hour=14, minute=0, timezone=tz),
         id='sweep_sunday_1400',
-        replace_existing=True
+        replace_existing=True,
+        max_instances=1, coalesce=True, misfire_grace_time=1800
     )
     # Sweep 3: Sunday 8:00 PM
     scheduler.add_job(
         submission_sweep_job,
         CronTrigger(day_of_week='sun', hour=20, minute=0, timezone=tz),
         id='sweep_sunday_2000',
-        replace_existing=True
+        replace_existing=True,
+        max_instances=1, coalesce=True, misfire_grace_time=1800
     )
     # Sweep 4: Monday 9:00 AM
     scheduler.add_job(
         submission_sweep_job,
         CronTrigger(day_of_week='mon', hour=9, minute=0, timezone=tz),
         id='sweep_monday_0900',
-        replace_existing=True
+        replace_existing=True,
+        max_instances=1, coalesce=True, misfire_grace_time=1800
     )
     # ------------------------------------
 
@@ -1147,7 +1151,8 @@ def start_scheduler():
         sunday_0935_report_job,
         CronTrigger(day_of_week='sun', hour=9, minute=35, timezone=tz),
         id='sunday_0935_report',
-        replace_existing=True
+        replace_existing=True,
+        max_instances=1, coalesce=True, misfire_grace_time=1800
     )
 
     # 5.a Live Dashboard Start Job
@@ -1155,7 +1160,8 @@ def start_scheduler():
         live_dashboard_start_job,
         CronTrigger(day_of_week='sun', hour=8, minute=0, timezone=tz),
         id='live_dashboard_start',
-        replace_existing=True
+        replace_existing=True,
+        max_instances=1, coalesce=True, misfire_grace_time=1800
     )
 
     # 5.b Live Dashboard Stop Job
@@ -1163,7 +1169,8 @@ def start_scheduler():
         live_dashboard_stop_job,
         CronTrigger(day_of_week='sun', hour=9, minute=30, timezone=tz),
         id='live_dashboard_stop',
-        replace_existing=True
+        replace_existing=True,
+        max_instances=1, coalesce=True, misfire_grace_time=1800
     )
 
     # 5.c Daily Midnight Live Sync (Ensures 100% Accurate Growth Deltas for Today/7d/30d)
@@ -1171,7 +1178,8 @@ def start_scheduler():
         daily_auto_refresh_job,
         CronTrigger(hour=23, minute=50, timezone=tz),
         id='daily_midnight_sync',
-        replace_existing=True
+        replace_existing=True,
+        max_instances=1, coalesce=True, misfire_grace_time=1800
     )
 
     # 6. Sunday 09:40 AM IST — Automated Idempotent Email Dispatch
@@ -1179,7 +1187,8 @@ def start_scheduler():
         sunday_0940_email_job,
         CronTrigger(day_of_week='sun', hour=9, minute=40, timezone=tz),
         id='sunday_0940_email',
-        replace_existing=True
+        replace_existing=True,
+        max_instances=1, coalesce=True, misfire_grace_time=1800
     )
 
     # 7a. Sunday 09:50 PM (21:50) IST — Pre-Final 9:50 PM Full Verification Sweep (Live + Virtual)

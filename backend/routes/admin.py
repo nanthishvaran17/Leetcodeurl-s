@@ -1673,9 +1673,9 @@ def get_staff_audit_log(
     from backend.models import AdminAuditLog
     # Fetch where this user is the target, OR actions taken by this user.
     # For now, just actions taken BY this user or where they were the target.
-    # We will search AdminAuditLog where user_id == staff_id OR (target_type == 'User' and target_id == staff_id)
+    # Search AdminAuditLog where admin_user_id == staff_id OR (target_type == 'User' and target_id == str(staff_id))
     logs = db.query(AdminAuditLog).filter(
-        (AdminAuditLog.user_id == staff_id) | 
+        (AdminAuditLog.admin_user_id == staff_id) | 
         ((AdminAuditLog.target_type == 'User') & (AdminAuditLog.target_id == str(staff_id)))
     ).order_by(AdminAuditLog.created_at.desc()).limit(15).all()
     

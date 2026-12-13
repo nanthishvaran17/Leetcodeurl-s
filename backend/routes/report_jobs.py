@@ -28,8 +28,8 @@ def generate_report_background_task(job_id: str, payload: dict, institution_id: 
             job.started_at = datetime.datetime.now(datetime.timezone.utc)  # type: ignore
             db.commit()
             
-        report_type = payload.get("report_type")
-        format_ext = payload.get("format")
+        report_type = payload.get("report_type") or "UNKNOWN"
+        format_ext = payload.get("format") or "xlsx"
         filters = payload.get("filters", {})
         
         from backend.models import User

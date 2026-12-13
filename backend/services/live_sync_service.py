@@ -1428,96 +1428,106 @@ def get_system_freshness(db: Session) -> Dict[str, Any]:
     global _LAST_FRESHNESS_CACHE, _LAST_FRESHNESS_CACHE_TIME
 
     current_db = db
-    for attempt in range(2):
-        try:
-            students = get_active_students(current_db)
-            total_count = len(students)
-
-            verified_count = 0
-            partial_count = 0
-            stale_count = 0
-            latest_sync: Optional[datetime.datetime] = None
-
-            now = datetime.datetime.now(datetime.timezone.utc)
-            freshness_seconds = settings.SYNC_FRESHNESS_HOURS * 3600
-
-            def _to_utc(dt: Optional[datetime.datetime]) -> Optional[datetime.datetime]:
-                """Normalise any datetime to UTC-aware; return None if input is None."""
-                if dt is None:
-                    return None
-                if dt.tzinfo is None:
-                    return dt.replace(tzinfo=datetime.timezone.utc)
-                return dt.astimezone(datetime.timezone.utc)
-
-            for s in students:
-                st = s.stats
-                if st and st.sync_status in ("success", "verified") and st.total_solved is not None:
-                    verified_count += 1
-                    sync_ts = _to_utc(st.last_successful_sync)
-                    if sync_ts and (latest_sync is None or sync_ts > latest_sync):
-                        latest_sync = sync_ts
-                    if sync_ts and (now - sync_ts).total_seconds() > freshness_seconds:
-                        stale_count += 1
-                elif st and st.total_solved is not None:
-                    partial_count += 1
-                else:
-                    stale_count += 1
-
-            needs_attention = partial_count + stale_count
-            running_job = current_db.query(SyncJob).filter(SyncJob.status == "RUNNING").first()
-
-            data_freshness = "FRESH" if (latest_sync and (now - latest_sync).total_seconds() <= freshness_seconds) else "STALE"
-
-            res = {
-                "total_students": total_count,
-                "verified_count": verified_count,
-                "partial_count": partial_count,
-                "stale_count": stale_count,
-                "needs_attention_count": needs_attention,
-                "data_freshness_status": data_freshness,
-                "freshness_hours_threshold": settings.SYNC_FRESHNESS_HOURS,
-                "last_successful_sync": latest_sync.isoformat() if latest_sync else None,
-                "is_sync_running": running_job is not None,
-                "running_job_id": running_job.job_id if running_job else None,
-                "freshness_badge": f" {verified_count}/{total_count} Verified | {needs_attention} Need Attention"
-            }
-            _LAST_FRESHNESS_CACHE = res
-            _LAST_FRESHNESS_CACHE_TIME = time.time()
-            return res
-        except Exception as exc:
+    owns_current_db = False
+    try:
+        for attempt in range(2):
             try:
-                current_db.rollback()
+                students = get_active_students(current_db)
+                total_count = len(students)
+
+                verified_count = 0
+                partial_count = 0
+                stale_count = 0
+                latest_sync: Optional[datetime.datetime] = None
+
+                now = datetime.datetime.now(datetime.timezone.utc)
+                freshness_seconds = settings.SYNC_FRESHNESS_HOURS * 3600
+
+                def _to_utc(dt: Optional[datetime.datetime]) -> Optional[datetime.datetime]:
+                    """Normalise any datetime to UTC-aware; return None if input is None."""
+                    if dt is None:
+                        return None
+                    if dt.tzinfo is None:
+                        return dt.replace(tzinfo=datetime.timezone.utc)
+                    return dt.astimezone(datetime.timezone.utc)
+
+                for s in students:
+                    st = s.stats
+                    if st and st.sync_status in ("success", "verified") and st.total_solved is not None:
+                        verified_count += 1
+                        sync_ts = _to_utc(st.last_successful_sync)
+                        if sync_ts and (latest_sync is None or sync_ts > latest_sync):
+                            latest_sync = sync_ts
+                        if sync_ts and (now - sync_ts).total_seconds() > freshness_seconds:
+                            stale_count += 1
+                    elif st and st.total_solved is not None:
+                        partial_count += 1
+                    else:
+                        stale_count += 1
+
+                needs_attention = partial_count + stale_count
+                running_job = current_db.query(SyncJob).filter(SyncJob.status == "RUNNING").first()
+
+                data_freshness = "FRESH" if (latest_sync and (now - latest_sync).total_seconds() <= freshness_seconds) else "STALE"
+
+                res = {
+                    "total_students": total_count,
+                    "verified_count": verified_count,
+                    "partial_count": partial_count,
+                    "stale_count": stale_count,
+                    "needs_attention_count": needs_attention,
+                    "data_freshness_status": data_freshness,
+                    "freshness_hours_threshold": settings.SYNC_FRESHNESS_HOURS,
+                    "last_successful_sync": latest_sync.isoformat() if latest_sync else None,
+                    "is_sync_running": running_job is not None,
+                    "running_job_id": running_job.job_id if running_job else None,
+                    "freshness_badge": f" {verified_count}/{total_count} Verified | {needs_attention} Need Attention"
+                }
+                _LAST_FRESHNESS_CACHE = res
+                _LAST_FRESHNESS_CACHE_TIME = time.time()
+                return res
+            except Exception as exc:
+                try:
+                    current_db.rollback()
+                except Exception:
+                    pass
+                exc_str = str(exc).lower()
+                if attempt == 0 and any(k in exc_str or k in type(exc).__name__.lower() for k in ("operationalerror", "connection", "closed", "timeout")):
+                    if owns_current_db:
+                        try:
+                            current_db.close()  # close broken retry session cleanly
+                        except Exception:
+                            pass
+                    try:
+                        from backend.database import SessionLocal
+                        current_db = SessionLocal()
+                        owns_current_db = True
+                        continue
+                    except Exception:
+                        pass
+
+                logger.warning(f"[FRESHNESS] Database connection error in get_system_freshness: {exc}")
+                if _LAST_FRESHNESS_CACHE:
+                    return _LAST_FRESHNESS_CACHE
+                return {
+                    "total_students": 0,
+                    "verified_count": 0,
+                    "partial_count": 0,
+                    "stale_count": 0,
+                    "needs_attention_count": 0,
+                    "data_freshness_status": "STALE",
+                    "freshness_hours_threshold": settings.SYNC_FRESHNESS_HOURS,
+                    "last_successful_sync": None,
+                    "is_sync_running": False,
+                    "running_job_id": None,
+                    "freshness_badge": " Reconnecting DB"
+                }
+    finally:
+        if owns_current_db and current_db is not None:
+            try:
+                current_db.close()
             except Exception:
                 pass
-            exc_str = str(exc).lower()
-            if attempt == 0 and any(k in exc_str or k in type(exc).__name__.lower() for k in ("operationalerror", "connection", "closed", "timeout")):
-                try:
-                    current_db.close()  # close broken session cleanly
-                except Exception:
-                    pass
-                try:
-                    from backend.database import SessionLocal
-                    current_db = SessionLocal()
-                    continue
-                except Exception:
-                    pass
-            
-            logger.warning(f"[FRESHNESS] Database connection error in get_system_freshness: {exc}")
-            if _LAST_FRESHNESS_CACHE:
-                return _LAST_FRESHNESS_CACHE
-            return {
-                "total_students": 0,
-                "verified_count": 0,
-                "partial_count": 0,
-                "stale_count": 0,
-                "needs_attention_count": 0,
-                "data_freshness_status": "STALE",
-                "freshness_hours_threshold": settings.SYNC_FRESHNESS_HOURS,
-                "last_successful_sync": None,
-                "is_sync_running": False,
-                "running_job_id": None,
-                "freshness_badge": " Reconnecting DB"
-            }
 
     if _LAST_FRESHNESS_CACHE:
         return _LAST_FRESHNESS_CACHE

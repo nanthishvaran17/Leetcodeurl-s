@@ -1349,149 +1349,150 @@ def get_normalized_contest_data(
         db = SessionLocal()
         close_on_exit = True
 
-    final_dept = dept or department or "ALL"
-    final_year = year or academic_year or "ALL"
-    final_attendance = attendance or attendance_status or "ALL"
+    try:
+        final_dept = dept or department or "ALL"
+        final_year = year or academic_year or "ALL"
+        final_attendance = attendance or attendance_status or "ALL"
 
-    from backend.services.canonical_contest_engine import build_canonical_contest_dataset
-    canonical_data = build_canonical_contest_dataset(
-        session_id=session_id,
-        db=db,
-        dept=final_dept,
-        year=final_year,
-        attendance=final_attendance,
-        current_user=current_user
-    )
+        from backend.services.canonical_contest_engine import build_canonical_contest_dataset
+        canonical_data = build_canonical_contest_dataset(
+            session_id=session_id,
+            db=db,
+            dept=final_dept,
+            year=final_year,
+            attendance=final_attendance,
+            current_user=current_user
+        )
 
-    metrics = canonical_data["metrics"]
-    rows = canonical_data["rows"]
-    
-    c_num = None
-    contest_name = canonical_data.get("contestName", "")
-    if contest_name:
-        m = re.search(r'\d+', contest_name)
-        if m:
-            c_num = int(m.group(0))
+        metrics = canonical_data["metrics"]
+        rows = canonical_data["rows"]
+        
+        c_num = None
+        contest_name = canonical_data.get("contestName", "")
+        if contest_name:
+            m = re.search(r'\d+', contest_name)
+            if m:
+                c_num = int(m.group(0))
 
-    matrix_rows = []
-    for r in rows:
-        status_val = r["status"]
-        is_att = status_val in ("PUBLIC", "VIRTUAL")
-        matrix_rows.append({
-            "s_no": r["s_no"],
-            "student_id": r["student_id"],
-            "reg_no": r["reg_no"],
-            "name": r["name"],
-            "dept": r["dept"],
-            "year": r["year"],
-            "username": r["username"],
-            "profile_url": r["profile_url"],
-            "profile_rank": r["profile_rank"] if r["profile_rank"] is not None else "—",
-            "profile_total_solved": r["profile_total_solved"],
-            "participation_status": status_val,
-            "status": status_val,
-            "q1": r["q1"] if is_att and r["q1"] is not None else "—",
-            "q2": r["q2"] if is_att and r["q2"] is not None else "—",
-            "q3": r["q3"] if is_att and r["q3"] is not None else "—",
-            "q4": r["q4"] if is_att and r["q4"] is not None else "—",
-            "finish_time": r.get("finish_time"),
-            "q1_observed_seconds": r.get("q1_observed_seconds"),
-            "q2_observed_seconds": r.get("q2_observed_seconds"),
-            "q3_observed_seconds": r.get("q3_observed_seconds"),
-            "q4_observed_seconds": r.get("q4_observed_seconds"),
-            "q_timing": r.get("q_timing"),
-            "total_solved": r["total_solved"] if is_att and r["total_solved"] is not None else "—",
-            "total_contest_solved": r["total_solved"] if is_att and r["total_solved"] is not None else "—",
-            "score": r["score"] if is_att and r["score"] is not None else 0,
-            "rank": r["rank"] if is_att and r["rank"] is not None else "—",
-            "contest_rank": r.get("contest_rank") if is_att and r.get("contest_rank") is not None else "—",
-            "rating": round(float(r["rating"]), 1) if (r.get("rating") and r["rating"] not in ("—", "None", None, 0, "0")) else "Unrated",
-            "contest_rating": round(float(r["contest_rating"]), 1) if (r.get("contest_rating") and r["contest_rating"] not in ("—", "None", None, 0, "0")) else "Unrated",
-            "contest_global_rank": f"#{int(r['contest_global_rank']):,}" if (r.get("contest_global_rank") and str(r["contest_global_rank"]).isdigit() and int(r["contest_global_rank"]) > 0) else "Unrated",
-            "global_rank": f"#{int(r['global_rank']):,}" if (r.get("global_rank") and str(r["global_rank"]).isdigit() and int(r["global_rank"]) > 0) else "Unrated",
-            "source_status": "AUTHENTIC_VERIFIED" if is_att or status_val == "NOT_ATTENDED" else "UNVERIFIED",
-            "fetch_status": r.get("data_source", "LeetCode GraphQL"),
-            "error_reason": r.get("error_reason")
-        })
+        matrix_rows = []
+        for r in rows:
+            status_val = r["status"]
+            is_att = status_val in ("PUBLIC", "VIRTUAL")
+            matrix_rows.append({
+                "s_no": r["s_no"],
+                "student_id": r["student_id"],
+                "reg_no": r["reg_no"],
+                "name": r["name"],
+                "dept": r["dept"],
+                "year": r["year"],
+                "username": r["username"],
+                "profile_url": r["profile_url"],
+                "profile_rank": r["profile_rank"] if r["profile_rank"] is not None else "—",
+                "profile_total_solved": r["profile_total_solved"],
+                "participation_status": status_val,
+                "status": status_val,
+                "q1": r["q1"] if is_att and r["q1"] is not None else "—",
+                "q2": r["q2"] if is_att and r["q2"] is not None else "—",
+                "q3": r["q3"] if is_att and r["q3"] is not None else "—",
+                "q4": r["q4"] if is_att and r["q4"] is not None else "—",
+                "finish_time": r.get("finish_time"),
+                "q1_observed_seconds": r.get("q1_observed_seconds"),
+                "q2_observed_seconds": r.get("q2_observed_seconds"),
+                "q3_observed_seconds": r.get("q3_observed_seconds"),
+                "q4_observed_seconds": r.get("q4_observed_seconds"),
+                "q_timing": r.get("q_timing"),
+                "total_solved": r["total_solved"] if is_att and r["total_solved"] is not None else "—",
+                "total_contest_solved": r["total_solved"] if is_att and r["total_solved"] is not None else "—",
+                "score": r["score"] if is_att and r["score"] is not None else 0,
+                "rank": r["rank"] if is_att and r["rank"] is not None else "—",
+                "contest_rank": r.get("contest_rank") if is_att and r.get("contest_rank") is not None else "—",
+                "rating": round(float(r["rating"]), 1) if (r.get("rating") and r["rating"] not in ("—", "None", None, 0, "0")) else "Unrated",
+                "contest_rating": round(float(r["contest_rating"]), 1) if (r.get("contest_rating") and r["contest_rating"] not in ("—", "None", None, 0, "0")) else "Unrated",
+                "contest_global_rank": f"#{int(r['contest_global_rank']):,}" if (r.get("contest_global_rank") and str(r["contest_global_rank"]).isdigit() and int(r["contest_global_rank"]) > 0) else "Unrated",
+                "global_rank": f"#{int(r['global_rank']):,}" if (r.get("global_rank") and str(r["global_rank"]).isdigit() and int(r["global_rank"]) > 0) else "Unrated",
+                "source_status": "AUTHENTIC_VERIFIED" if is_att or status_val == "NOT_ATTENDED" else "UNVERIFIED",
+                "fetch_status": r.get("data_source", "LeetCode GraphQL"),
+                "error_reason": r.get("error_reason")
+            })
 
-    resp = {
-        "session_id": session_id,
-        "sessionId": session_id,
-        "contest_id": canonical_data["contestId"],
-        "contestId": canonical_data["contestId"],
-        "contest_number": c_num,
-        "contestNumber": c_num,
-        "contest_name": canonical_data["contestName"],
-        "contestName": canonical_data["contestName"],
-        "session_date": canonical_data["sessionDate"],
-        "sessionDate": canonical_data["sessionDate"],
-        "status": canonical_data.get("status", "FINALIZED"),
-        "sync_status": "Verified",
-        "last_synced": canonical_data.get("generatedAtIST"),
-        "questionDataSource": "AVAILABLE",
-        "cacheKey": f"weekly_matrix:session_{session_id}",
-        "reconciliation": "PASSED" if canonical_data["reconciliation"]["passed"] else "FAILED",
-        "metrics": {
-            "totalStudents": metrics["totalStudents"],
-            "verifiedEligibleRoster": metrics["totalStudents"],
-            "deptYearTotal": len(rows),
-            "officialAttended": metrics["officialAttended"],
-            "officialParticipants": metrics["officialAttended"],
-            "publicAttended": metrics["officialAttended"],
-            "notAttended": metrics["notAttended"],
-            "notParticipated": metrics["notAttended"],
-            "publicNotAttended": metrics["notAttended"],
-            "virtualAttended": metrics["virtualAttended"],
-            "virtualParticipants": metrics["virtualAttended"],
-            "virtualDataStatus": "AVAILABLE" if metrics["virtualAttended"] > 0 else "NOT_AVAILABLE",
-            "unknown": metrics["errors"],
-            "usernameNotFound": canonical_data["statusCounts"].get("USERNAME_NOT_FOUND", 0),
-            "unlinkedProfiles": canonical_data["statusCounts"].get("USERNAME_NOT_FOUND", 0),
-            "invalidUsername": canonical_data["statusCounts"].get("USERNAME_NOT_FOUND", 0),
-            "fetchFailed": canonical_data["statusCounts"].get("FETCH_ERROR", 0),
-            "dataErrors": metrics["errors"],
-            "failedVerification": metrics["errors"],
-            "publicParticipationRate": metrics["participationPercentage"],
-            "participationRate": f"{metrics['participationPercentage']:.2f}%",
-            "q4Count": metrics.get("q4Count", 0),
-            "q3Count": metrics.get("q3Count", 0),
-            "q2Count": metrics.get("q2Count", 0),
-            "q1Count": metrics.get("q1Count", 0),
-            "4 Q Solved": metrics.get("q4Count", 0),
-            "3 Q Solved": metrics.get("q3Count", 0),
-            "2 Q Solved": metrics.get("q2Count", 0),
-            "1 Q Solved": metrics.get("q1Count", 0),
-            "virtual4Solved": metrics.get("virtual4Solved", 0),
-            "virtual3Solved": metrics.get("virtual3Solved", 0),
-            "virtual2Solved": metrics.get("virtual2Solved", 0),
-            "virtual1Solved": metrics.get("virtual1Solved", 0),
-            "rankBelow20000": metrics.get("rankBelow20000", 0),
-            "ranking_below_20000": metrics.get("ranking_below_20000", 0),
-            "rankBelow5000": metrics.get("rankBelow5000", 0),
-            "contest_rank_below_5000": metrics.get("contest_rank_below_5000", 0),
-        },
-        "session": {
+        return {
             "session_id": session_id,
-            "id": session_id,
+            "sessionId": session_id,
+            "contest_id": canonical_data["contestId"],
+            "contestId": canonical_data["contestId"],
+            "contest_number": c_num,
+            "contestNumber": c_num,
             "contest_name": canonical_data["contestName"],
+            "contestName": canonical_data["contestName"],
             "session_date": canonical_data["sessionDate"],
-            "status": canonical_data.get("status", "FINALIZED")
-        },
-        "rows": matrix_rows,
-        "items": matrix_rows,
-        "departmentStats": canonical_data["departmentStats"],
-        "yearStats": canonical_data["yearStats"],
-        "scopedDepartmentStats": canonical_data.get("scopedDepartmentStats") or canonical_data["departmentStats"],
-        "scopedYearStats": canonical_data.get("scopedYearStats") or canonical_data["yearStats"],
-        "statusCounts": canonical_data["statusCounts"],
-        "dataQualityIssues": canonical_data["dataQualityIssues"]
-    }
-    if close_on_exit and db is not None:
-        try:
-            db.close()
-        except Exception:
-            pass
-    return resp
+            "sessionDate": canonical_data["sessionDate"],
+            "status": canonical_data.get("status", "FINALIZED"),
+            "sync_status": "Verified",
+            "last_synced": canonical_data.get("generatedAtIST"),
+            "questionDataSource": "AVAILABLE",
+            "cacheKey": f"weekly_matrix:session_{session_id}",
+            "reconciliation": "PASSED" if canonical_data["reconciliation"]["passed"] else "FAILED",
+            "metrics": {
+                "totalStudents": metrics["totalStudents"],
+                "verifiedEligibleRoster": metrics["totalStudents"],
+                "deptYearTotal": len(rows),
+                "officialAttended": metrics["officialAttended"],
+                "officialParticipants": metrics["officialAttended"],
+                "publicAttended": metrics["officialAttended"],
+                "notAttended": metrics["notAttended"],
+                "notParticipated": metrics["notAttended"],
+                "publicNotAttended": metrics["notAttended"],
+                "virtualAttended": metrics["virtualAttended"],
+                "virtualParticipants": metrics["virtualAttended"],
+                "virtualDataStatus": "AVAILABLE" if metrics["virtualAttended"] > 0 else "NOT_AVAILABLE",
+                "unknown": metrics["errors"],
+                "usernameNotFound": canonical_data["statusCounts"].get("USERNAME_NOT_FOUND", 0),
+                "unlinkedProfiles": canonical_data["statusCounts"].get("USERNAME_NOT_FOUND", 0),
+                "invalidUsername": canonical_data["statusCounts"].get("USERNAME_NOT_FOUND", 0),
+                "fetchFailed": canonical_data["statusCounts"].get("FETCH_ERROR", 0),
+                "dataErrors": metrics["errors"],
+                "failedVerification": metrics["errors"],
+                "publicParticipationRate": metrics["participationPercentage"],
+                "participationRate": f"{metrics['participationPercentage']:.2f}%",
+                "q4Count": metrics.get("q4Count", 0),
+                "q3Count": metrics.get("q3Count", 0),
+                "q2Count": metrics.get("q2Count", 0),
+                "q1Count": metrics.get("q1Count", 0),
+                "4 Q Solved": metrics.get("q4Count", 0),
+                "3 Q Solved": metrics.get("q3Count", 0),
+                "2 Q Solved": metrics.get("q2Count", 0),
+                "1 Q Solved": metrics.get("q1Count", 0),
+                "virtual4Solved": metrics.get("virtual4Solved", 0),
+                "virtual3Solved": metrics.get("virtual3Solved", 0),
+                "virtual2Solved": metrics.get("virtual2Solved", 0),
+                "virtual1Solved": metrics.get("virtual1Solved", 0),
+                "rankBelow20000": metrics.get("rankBelow20000", 0),
+                "ranking_below_20000": metrics.get("ranking_below_20000", 0),
+                "rankBelow5000": metrics.get("rankBelow5000", 0),
+                "contest_rank_below_5000": metrics.get("contest_rank_below_5000", 0),
+            },
+            "session": {
+                "session_id": session_id,
+                "id": session_id,
+                "contest_name": canonical_data["contestName"],
+                "session_date": canonical_data["sessionDate"],
+                "status": canonical_data.get("status", "FINALIZED")
+            },
+            "rows": matrix_rows,
+            "items": matrix_rows,
+            "departmentStats": canonical_data["departmentStats"],
+            "yearStats": canonical_data["yearStats"],
+            "scopedDepartmentStats": canonical_data.get("scopedDepartmentStats") or canonical_data["departmentStats"],
+            "scopedYearStats": canonical_data.get("scopedYearStats") or canonical_data["yearStats"],
+            "statusCounts": canonical_data["statusCounts"],
+            "dataQualityIssues": canonical_data["dataQualityIssues"]
+        }
+    finally:
+        if close_on_exit and db is not None:
+            try:
+                db.close()
+            except Exception:
+                pass
 
 def _parse_positive_rank_int(val: Any) -> Optional[int]:
     """Parse a positive integer rank from raw numeric or '#1,234' string values."""
