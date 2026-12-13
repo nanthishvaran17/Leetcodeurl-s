@@ -1380,11 +1380,15 @@ def login(login_data: UserLogin, request: Request, response: Response, db: Sessi
                     is_active=True
                 )
                 db.add(user)
-            else:
-                setattr(user, "hashed_password", get_password_hash(clean_password))
-                setattr(user, "is_active", True)
-            db.commit()
-            db.refresh(user)
+            setattr(user, "hashed_password", get_password_hash(clean_password))
+            setattr(user, "is_active", True)
+            try:
+                from backend.database import commit_with_retry
+                commit_with_retry(db)
+                db.refresh(user)
+            except Exception as _adm_commit_err:
+                db.rollback()
+                logger.warning(f"[ADMIN_AUTH_SYNC_NOTE] Non-fatal admin record update note: {_adm_commit_err}")
         else:
             record_failed_login_attempt(client_ip, clean_username)
             logger.warning(f"[LOGIN_FAILURE] Invalid credentials for username: {clean_username}")
@@ -1406,7 +1410,10 @@ def login(login_data: UserLogin, request: Request, response: Response, db: Sessi
 
     # 2FA Enterprise Protection Gate completely disabled
     # Direct login without authenticator challenge
-    _record_user_login(db, user, request, commit=False)
+    try:
+        _record_user_login(db, user, request, commit=False)
+    except Exception:
+        pass
 
     # Create Server Session & Set HttpOnly Cookie (Graceful fallback)
     session_id = None
@@ -1414,7 +1421,10 @@ def login(login_data: UserLogin, request: Request, response: Response, db: Sessi
     try:
         refresh_token_value, session_id = create_server_admin_session(db, user, request, response)
     except Exception as e:
-        db.rollback()
+        try:
+            db.rollback()
+        except Exception:
+            pass
         logger.error(f"[SESSION_CREATION_FAILED] Could not create server session: {e}")
 
     logger.info(f"[ADMIN_LOGIN_SUCCESS] Administrator {user.username} logged in successfully.")
@@ -1423,7 +1433,7 @@ def login(login_data: UserLogin, request: Request, response: Response, db: Sessi
         from backend.services.audit_service import log_admin_action
         metadata = {"session_id": session_id} if session_id else {}
         event_id = f"evt_login_{session_id}" if session_id else None
-        
+
         log_admin_action(
             db, action="ADMIN_LOGIN", action_type="SECURITY",
             description=f"Admin {user.username} ({user.email}) logged in successfully with role {user.role}",
@@ -1432,6 +1442,10 @@ def login(login_data: UserLogin, request: Request, response: Response, db: Sessi
             ip_address=client_ip, user_agent=request.headers.get("User-Agent")
         )
     except Exception as e:
+        try:
+            db.rollback()
+        except Exception:
+            pass
         logger.warning(f"[AUDIT_LOG_SKIP] Could not write audit log: {e}")
 
     access_token = create_access_token(data={"sub": user.username, "role": user.role, "email": user.email, "user_id": user.id})

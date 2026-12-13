@@ -232,8 +232,7 @@ async def _deferred_startup_tasks():
                                 logger.info("[STARTUP RECOVERY] Contest window passed. Triggering async background finalization...")
 
                                 async def _run_bg_finalization():
-                                    with _SL() as _task_db:
-                                        await sunday_autopilot.phase_4_finalization_0930(_task_db)
+                                    await sunday_autopilot.phase_4_finalization_0930()
 
                                 asyncio.create_task(_run_bg_finalization())
 

@@ -246,7 +246,7 @@ class SundayLifecycle:
     async def collect_and_classify_participants(self, contest: Any) -> Dict[str, Any]:
         """
         Fetches evidence for all students and executes evidence-based classification.
-        Stores results into contest_participation with upsert guarantees.
+        Stores results into contest_participation with zero long-held SQLite write locks.
         """
         contest_id = contest.id if hasattr(contest, "id") else int(contest)
         db = self.db_session_factory()
@@ -256,101 +256,128 @@ class SundayLifecycle:
                 raise ValueError(f"Contest with ID {contest_id} not found in database.")
             contest_slug = contest_record.contest_slug
 
-            students = db.query(Student).filter(Student.is_active == True).all()
-            accounts_map = {acc.student_id: acc for acc in db.query(LeetCodeAccount).all()}
-            usernames = {acc.leetcode_username for acc in accounts_map.values() if acc.leetcode_username}
+            student_rows = db.query(Student.id).filter(Student.is_active == True).all()
+            total_students = len(student_rows)
+            accounts_map = {
+                acc.student_id: acc.leetcode_username
+                for acc in db.query(LeetCodeAccount.student_id, LeetCodeAccount.leetcode_username).all()
+                if acc.leetcode_username
+            }
+        finally:
+            db.close()
 
-            # 3-tier fetch
-            fetched_results = await self.fetcher.fetch_all_participants(contest_slug, usernames)
+        usernames = set(accounts_map.values())
+        fetched_results = await self.fetcher.fetch_all_participants(contest_slug, usernames)
 
+        # Bounded concurrent classification with NO open DB transaction
+        sem = asyncio.Semaphore(8)
+
+        async def _classify_one(sid: int, lc_uname: str):
+            async with sem:
+                uname = lc_uname.strip().lower()
+                evidence_data = fetched_results.get(uname)
+                classification = await self.classifier.classify(
+                    username=lc_uname,
+                    contest_slug=contest_slug,
+                    contest_evidence=evidence_data if (evidence_data and evidence_data.source != "user_contest_history") else None,
+                    history_evidence=None,
+                    virtual_evidence=evidence_data if (evidence_data and evidence_data.is_virtual) else None,
+                )
+                return (sid, lc_uname, classification)
+
+        classify_tasks = [
+            _classify_one(sid, accounts_map[sid])
+            for (sid,) in student_rows
+            if sid in accounts_map
+        ]
+        classified_items = await asyncio.gather(*classify_tasks, return_exceptions=True)
+
+        # Short chunked DB writes so login/FCM/API calls never hit database-locked errors
+        def _persist_classifications() -> Dict[str, Any]:
+            from backend.database import commit_with_retry
+            db_w = self.db_session_factory()
             classified_count = 0
             actual_count = 0
             virtual_count = 0
             not_verified_count = 0
             now = now_utc()
+            try:
+                existing_map = {
+                    rec.student_id: rec
+                    for rec in db_w.query(ContestParticipationRecord).filter_by(contest_id=contest_id).all()
+                }
+                pending_writes = 0
+                for entry in classified_items:
+                    if isinstance(entry, Exception) or not entry:
+                        continue
+                    sid, lc_uname, classification = entry
+                    if classification.participation_type == "LIVE":
+                        actual_count += 1
+                    elif classification.participation_type == "VIRTUAL":
+                        virtual_count += 1
+                    else:
+                        not_verified_count += 1
 
-            for student in students:
-                acc = accounts_map.get(student.id)
-                if not acc or not acc.leetcode_username:
-                    continue
+                    part_record = existing_map.get(sid)
+                    if not part_record:
+                        part_record = ContestParticipationRecord(
+                            contest_id=contest_id,
+                            student_id=sid,
+                            leetcode_username=lc_uname,
+                            participation_status=classification.participation_type,
+                            verification_status="VERIFIED",
+                            rank=classification.rank,
+                            score=classification.score,
+                            solved_count=classification.solved_count,
+                            finish_time=classification.finish_time,
+                            questions=classification.questions,
+                            evidence_source=classification.classification_reason,
+                            evidence_metadata=classification.evidence_summary,
+                            confidence=classification.confidence,
+                            first_fetched_at=now,
+                            last_fetched_at=now,
+                            verified_at=now if classification.confidence in ["VERY_HIGH", "HIGH", "MODERATE"] else None,
+                        )
+                        db_w.add(part_record)
+                    else:
+                        part_record.participation_status = classification.participation_type
+                        part_record.rank = classification.rank
+                        part_record.score = classification.score
+                        part_record.solved_count = classification.solved_count
+                        part_record.finish_time = classification.finish_time
+                        part_record.questions = classification.questions
+                        part_record.evidence_source = classification.classification_reason
+                        part_record.evidence_metadata = classification.evidence_summary
+                        part_record.confidence = classification.confidence
+                        part_record.last_fetched_at = now
+                        if classification.confidence in ["VERY_HIGH", "HIGH", "MODERATE"] and not part_record.verified_at:
+                            part_record.verified_at = now
 
-                uname = acc.leetcode_username.strip().lower()
-                evidence_data = fetched_results.get(uname)
+                    classified_count += 1
+                    pending_writes += 1
+                    if pending_writes >= 50:
+                        commit_with_retry(db_w)
+                        pending_writes = 0
 
-                # Classify through strict evidence flow
-                classification: ClassificationResult = await self.classifier.classify(
-                    username=acc.leetcode_username,
-                    contest_slug=contest_slug,
-                    contest_evidence=evidence_data if (evidence_data and evidence_data.source != "user_contest_history") else None,
-                    history_evidence=None,  # Checked internally if needed
-                    virtual_evidence=evidence_data if (evidence_data and evidence_data.is_virtual) else None,
-                )
+                if pending_writes > 0:
+                    commit_with_retry(db_w)
 
-                if classification.participation_type == "LIVE":
-                    actual_count += 1
-                elif classification.participation_type == "VIRTUAL":
-                    virtual_count += 1
-                else:
-                    not_verified_count += 1
+                return {
+                    "all_resolved": (classified_count == total_students),
+                    "total_students": total_students,
+                    "classified_count": classified_count,
+                    "actual": actual_count,
+                    "virtual": virtual_count,
+                    "not_verified": not_verified_count,
+                }
+            except Exception as e:
+                db_w.rollback()
+                logger.error(f"[LIFECYCLE] Error persisting classifications: {e}")
+                raise
+            finally:
+                db_w.close()
 
-                # Upsert into contest_participation
-                part_record = db.query(ContestParticipationRecord).filter_by(
-                    contest_id=contest_id, student_id=student.id
-                ).first()
-
-                if not part_record:
-                    part_record = ContestParticipationRecord(
-                        contest_id=contest_id,
-                        student_id=student.id,
-                        leetcode_username=acc.leetcode_username,
-                        participation_status=classification.participation_type,
-                        verification_status="VERIFIED",
-                        rank=classification.rank,
-                        score=classification.score,
-                        solved_count=classification.solved_count,
-                        finish_time=classification.finish_time,
-                        questions=classification.questions,
-                        evidence_source=classification.classification_reason,
-                        evidence_metadata=classification.evidence_summary,
-                        confidence=classification.confidence,
-                        first_fetched_at=now,
-                        last_fetched_at=now,
-                        verified_at=now if classification.confidence in ["VERY_HIGH", "HIGH", "MODERATE"] else None,
-                    )
-                    db.add(part_record)
-                else:
-                    # Update fields (Preserving 09:58 snapshot if already frozen)
-                    part_record.participation_status = classification.participation_type
-                    part_record.rank = classification.rank
-                    part_record.score = classification.score
-                    part_record.solved_count = classification.solved_count
-                    part_record.finish_time = classification.finish_time
-                    part_record.questions = classification.questions
-                    part_record.evidence_source = classification.classification_reason
-                    part_record.evidence_metadata = classification.evidence_summary
-                    part_record.confidence = classification.confidence
-                    part_record.last_fetched_at = now
-                    if classification.confidence in ["VERY_HIGH", "HIGH", "MODERATE"] and not part_record.verified_at:
-                        part_record.verified_at = now
-
-                classified_count += 1
-
-            db.commit()
-
-            return {
-                "all_resolved": (classified_count == len(students)),
-                "total_students": len(students),
-                "classified_count": classified_count,
-                "actual": actual_count,
-                "virtual": virtual_count,
-                "not_verified": not_verified_count,
-            }
-        except Exception as e:
-            db.rollback()
-            logger.error(f"[LIFECYCLE] Error collecting participants: {e}")
-            raise
-        finally:
-            db.close()
+        return await asyncio.to_thread(_persist_classifications)
 
     async def freeze_snapshot(self, contest: Any):
         """
@@ -414,14 +441,21 @@ class SundayLifecycle:
             recipient_list = [e.strip() for e in to_emails_str.split(",") if e.strip()]
 
             try:
-                send_weekly_report_email(
-                    db=db,
-                    recipient_emails=recipient_list,
-                    subject=f"NANDHA ENGINEERING COLLEGE — LeetCode Weekly Performance Report ({title})",
-                    body_html=report_result["email_html"],
-                    excel_bytes=report_result["excel_bytes"],
-                    trigger_type="AUTOMATED"
-                )
+                def _dispatch_email_sync():
+                    db_m = self.db_session_factory()
+                    try:
+                        send_weekly_report_email(
+                            db=db_m,
+                            recipient_emails=recipient_list,
+                            subject=f"NANDHA ENGINEERING COLLEGE — LeetCode Weekly Performance Report ({title})",
+                            body_html=report_result["email_html"],
+                            excel_bytes=report_result["excel_bytes"],
+                            trigger_type="AUTOMATED"
+                        )
+                    finally:
+                        db_m.close()
+
+                await asyncio.to_thread(_dispatch_email_sync)
                 logger.info(f"[LIFECYCLE] Dispatched Sunday report email to {len(recipient_list)} recipients.")
             except Exception as mail_err:
                 logger.warning(f"[LIFECYCLE] Note on email dispatch: {mail_err}")

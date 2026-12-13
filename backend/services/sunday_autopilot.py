@@ -1277,7 +1277,18 @@ class SundayAutopilotCoordinator:
             db, session_id = db_or_session_id, None
         else:
             session_id = db_or_session_id
-        return weekly_contest_autopilot.phase_2_start_live_monitoring(session_id, db)
+        if db is None:
+            res = await asyncio.to_thread(weekly_contest_autopilot.phase_2_start_live_monitoring, session_id, None)
+        else:
+            res = weekly_contest_autopilot.phase_2_start_live_monitoring(session_id, db)
+        if res and res.get("success") and res.get("session_id"):
+            try:
+                from backend.services.weekly_session_manager import sunday_live_engine
+                if not sunday_live_engine.is_running and not sunday_live_engine.is_paused:
+                    asyncio.create_task(sunday_live_engine.run_live_sync_cycle(res["session_id"], SessionLocal))
+            except Exception as _spawn_err:
+                logger.warning(f"[AUTOPILOT] Note on spawning live engine: {_spawn_err}")
+        return res
 
     @classmethod
     async def phase_3_live_monitoring_cycle(cls, db_or_session_id: Any = None, db: Optional[Session] = None) -> Dict[str, Any]:
@@ -1285,7 +1296,10 @@ class SundayAutopilotCoordinator:
             db, session_id = db_or_session_id, None
         else:
             session_id = db_or_session_id
-        res = weekly_contest_autopilot.phase_3_live_monitoring_cycle(session_id, db)
+        if db is None:
+            res = await asyncio.to_thread(weekly_contest_autopilot.phase_3_live_monitoring_cycle, session_id, None)
+        else:
+            res = weekly_contest_autopilot.phase_3_live_monitoring_cycle(session_id, db)
         try:
             from backend.websocket_manager import connection_manager
             await connection_manager.broadcast({
@@ -1308,6 +1322,8 @@ class SundayAutopilotCoordinator:
             db, session_id = db_or_session_id, None
         else:
             session_id = db_or_session_id
+        if db is None:
+            return await asyncio.to_thread(weekly_contest_autopilot.phase_4_finalization_and_reconciliation, session_id, None)
         return weekly_contest_autopilot.phase_4_finalization_and_reconciliation(session_id, db)
 
     @classmethod

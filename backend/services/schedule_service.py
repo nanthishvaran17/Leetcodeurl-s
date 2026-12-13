@@ -127,7 +127,7 @@ def register_apscheduler_job(config: ScheduledReportConfig) -> Optional[str]:
 
 
 async def scheduled_report_runner_wrapper(schedule_id: int):
-    """Wrapper invoked by APScheduler cron engine at trigger time."""
+    """Wrapper invoked by APScheduler cron engine at trigger time without blocking the main event loop."""
     logger.info(f"[REPORT_JOB_STARTED] Invoking automated report runner for schedule_id={schedule_id}")
     db = SessionLocal()
     try:
@@ -332,13 +332,20 @@ async def execute_scheduled_report_pipeline(
         # 4. State: REPORT_GENERATED & ATTACHMENT_READY (Dynamic Excel Filename)
         hist.status = "REPORT_GENERATED"
         
-        # Generate Master institutional Excel from unified pipeline
+        # Generate Master institutional Excel in a worker thread to keep the event loop non-blocking
+        import asyncio
         from backend.routes.reports import _get_dataset_for_id
         from backend.exporters.excel_exporter import export_excel_from_dataset
-        
+
         report_id_str = f"Session_{session.id}" if session else "official"
-        dataset, filename_base = _get_dataset_for_id(report_id_str, db, dept="ALL", year="ALL", attendance="ALL")
-        excel_bytes = export_excel_from_dataset(dataset)
+
+        def _build_excel_sync():
+            with SessionLocal() as _rpt_db:
+                dataset, filename_base = _get_dataset_for_id(report_id_str, _rpt_db, dept="ALL", year="ALL", attendance="ALL")
+                excel_bytes_out = export_excel_from_dataset(dataset)
+                return excel_bytes_out, filename_base
+
+        excel_bytes, filename_base = await asyncio.to_thread(_build_excel_sync)
         excel_filename = f"{filename_base}.xlsx"
 
         hist.excel_generated = True
@@ -408,17 +415,23 @@ async def execute_scheduled_report_pipeline(
         email_error = None
 
         if recipients:
-            for r in recipients:
-                success, err = send_email(
-                    recipient=r,
-                    subject=subject,
-                    html_body=body_html,
-                    attachments=[(excel_filename, excel_bytes)]
-                )
-                if success:
-                    send_success = True
-                else:
-                    email_error = err
+            def _send_emails_sync():
+                ok = False
+                last_err = None
+                for r in recipients:
+                    success, err = send_email(
+                        recipient=r,
+                        subject=subject,
+                        html_body=body_html,
+                        attachments=[(excel_filename, excel_bytes)]
+                    )
+                    if success:
+                        ok = True
+                    else:
+                        last_err = err
+                return ok, last_err
+
+            send_success, email_error = await asyncio.to_thread(_send_emails_sync)
         else:
             # Sandbox / local simulation if SMTP is not fully configured
             send_success = True

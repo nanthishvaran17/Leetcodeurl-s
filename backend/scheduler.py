@@ -46,65 +46,76 @@ tz = IST
 
 from backend.services.live_sync_service import _acquire_global_lock, _release_global_lock
 import functools
+import threading
+
+_IN_PROCESS_ACTIVE_JOBS: set = set()
+_IN_PROCESS_JOBS_LOCK = threading.Lock()
+
 
 def with_global_lock(job_name: str, timeout_minutes: int = 15):
     def decorator(func):
         @functools.wraps(func)
         async def wrapper(*args, **kwargs):
-            db = SessionLocal()
+            with _IN_PROCESS_JOBS_LOCK:
+                if job_name in _IN_PROCESS_ACTIVE_JOBS:
+                    logger.warning(f'[SCHEDULER] Job {job_name} skipped (already active in this worker).')
+                    return
+                _IN_PROCESS_ACTIVE_JOBS.add(job_name)
+
             try:
-                if not _acquire_global_lock(db, job_name, timeout_minutes=timeout_minutes):
+                def _acq():
+                    db = SessionLocal()
+                    try:
+                        return _acquire_global_lock(db, job_name, timeout_minutes=timeout_minutes)
+                    finally:
+                        db.close()
+
+                acquired = await asyncio.to_thread(_acq)
+                if not acquired:
                     logger.warning(f'[SCHEDULER] Job {job_name} skipped. GlobalSyncLock acquired by another worker.')
                     return
                 logger.info(f'[SCHEDULER] Acquired GlobalSyncLock for {job_name}')
-            finally:
-                db.close()
-            
-            try:
-                if asyncio.iscoroutinefunction(func):  # type: ignore
-                    return await func(*args, **kwargs)
-                else:
-                    return func(*args, **kwargs)
-            finally:
-                db2 = SessionLocal()
+
                 try:
-                    _release_global_lock(db2, job_name)
-                    logger.info(f'[SCHEDULER] Released GlobalSyncLock for {job_name}')
+                    if asyncio.iscoroutinefunction(func):  # type: ignore
+                        return await func(*args, **kwargs)
+                    else:
+                        return await asyncio.to_thread(func, *args, **kwargs)
                 finally:
-                    db2.close()
+                    def _rel():
+                        db2 = SessionLocal()
+                        try:
+                            _release_global_lock(db2, job_name)
+                            logger.info(f'[SCHEDULER] Released GlobalSyncLock for {job_name}')
+                        finally:
+                            db2.close()
+
+                    await asyncio.to_thread(_rel)
+            finally:
+                with _IN_PROCESS_JOBS_LOCK:
+                    _IN_PROCESS_ACTIVE_JOBS.discard(job_name)
         return wrapper
     return decorator
 
 scheduler = AsyncIOScheduler(timezone=IST)
 
-def apscheduler_listener(event):
-    for attempt in range(5):
+def _record_apscheduler_event_worker(job_id: str, event_type_str: str, sched_run_time, status: str, exc_str_val, next_run):
+    from backend.database import commit_with_retry
+    for attempt in range(4):
         db = SessionLocal()
         try:
-            if event.code == EVENT_JOB_EXECUTED:
-                status = 'COMPLETED'
-            elif event.code == EVENT_JOB_ERROR:
-                status = 'ERROR'
-            elif event.code == EVENT_JOB_MISSED:
-                status = 'MISSED'
-            else:
-                status = 'UNKNOWN'
-            
-            job = scheduler.get_job(event.job_id)
-            next_run = job.next_run_time if job else None
-
             record = ScheduledJobExecution(
-                job_id=event.job_id,
-                job_type=str(type(event)),
-                scheduled_at=event.scheduled_run_time if hasattr(event, 'scheduled_run_time') else None,
+                job_id=job_id,
+                job_type=event_type_str,
+                scheduled_at=sched_run_time,
                 completed_at=datetime.datetime.now(datetime.timezone.utc),
                 status=status,
-                error_message=str(event.exception) if hasattr(event, 'exception') and event.exception else None,
-                last_error=str(event.exception) if hasattr(event, 'exception') and event.exception else None,
+                error_message=exc_str_val,
+                last_error=exc_str_val,
                 next_run=next_run
             )
             db.add(record)
-            db.commit()
+            commit_with_retry(db)
             break
         except Exception as e:
             try:
@@ -112,8 +123,8 @@ def apscheduler_listener(event):
             except Exception:
                 pass
             exc_str = str(e).lower()
-            if attempt < 4 and any(kw in exc_str for kw in ('ssl', 'operationalerror', 'connection', 'closed', 'locked', 'busy')):
-                import time; time.sleep(0.4 * (attempt + 1))
+            if attempt < 3 and any(kw in exc_str for kw in ('ssl', 'operationalerror', 'connection', 'closed', 'locked', 'busy')):
+                import time; time.sleep(0.25 * (attempt + 1))
                 continue
             logger.warning(f'[SCHEDULER LISTENER RECOVERED] Handled transient connection notice: {e}')
             break
@@ -122,6 +133,29 @@ def apscheduler_listener(event):
                 db.close()
             except Exception:
                 pass
+
+
+def apscheduler_listener(event):
+    if event.code == EVENT_JOB_EXECUTED:
+        status = 'COMPLETED'
+    elif event.code == EVENT_JOB_ERROR:
+        status = 'ERROR'
+    elif event.code == EVENT_JOB_MISSED:
+        status = 'MISSED'
+    else:
+        status = 'UNKNOWN'
+
+    job = scheduler.get_job(event.job_id)
+    next_run = job.next_run_time if job else None
+    sched_run_time = event.scheduled_run_time if hasattr(event, 'scheduled_run_time') else None
+    exc_str_val = str(event.exception) if hasattr(event, 'exception') and event.exception else None
+
+    # Offload off asyncio event loop so DB retries NEVER stall HTTP requests
+    threading.Thread(
+        target=_record_apscheduler_event_worker,
+        args=(event.job_id, str(type(event)), sched_run_time, status, exc_str_val, next_run),
+        daemon=True,
+    ).start()
 
 scheduler.add_listener(apscheduler_listener, EVENT_JOB_EXECUTED | EVENT_JOB_ERROR | EVENT_JOB_MISSED)
 
@@ -619,6 +653,7 @@ async def contest_discovery_job():
     except Exception as e:
         logger.debug(f"[SCHEDULER] Contest discovery check error: {e}")
 
+@with_global_lock('hourly_verification_job', timeout_minutes=30)
 async def hourly_verification_job():
     try:
         from backend.services.sunday_lifecycle import SundayLifecycle
@@ -630,144 +665,232 @@ async def hourly_verification_job():
 
 async def daily_rating_update_job():
     logger.info("[SCHEDULER] 02:00 AM IST: Running daily rating updater...")
-    db = SessionLocal()
-    try:
-        start_full_sync_job(db, triggered_by="scheduler_rating_updater")
-    except Exception as e:
-        logger.error(f"[SCHEDULER] Daily rating update error: {e}")
-    finally:
-        db.close()
+    def _run():
+        db = SessionLocal()
+        try:
+            start_full_sync_job(db, triggered_by="scheduler_rating_updater")
+        except Exception as e:
+            logger.error(f"[SCHEDULER] Daily rating update error: {e}")
+        finally:
+            db.close()
+    await asyncio.to_thread(_run)
 
 @with_global_lock('notification_outbox_worker', timeout_minutes=5)
 async def notification_outbox_worker_job():
-    """Drain pending notification deliveries and retry transient provider failures."""
-    db = SessionLocal()
-    try:
-        from backend.services.notification_outbox_worker import NotificationOutboxWorker
-        result = NotificationOutboxWorker.process_outbox_queue(db, limit=50)
-        if result.get("processed") or result.get("failed"):
-            logger.info(
-                "[NOTIFICATION_OUTBOX] processed=%s success=%s failed=%s",
-                result.get("processed", 0),
-                result.get("success", 0),
-                result.get("failed", 0),
-            )
-    except Exception as e:
-        logger.error(f"[SCHEDULER] Notification outbox worker error: {e}", exc_info=True)
-    finally:
-        db.close()
+    """Drain pending notification deliveries and retry transient provider failures without blocking event loop."""
+    def _run():
+        db = SessionLocal()
+        try:
+            from backend.services.notification_outbox_worker import NotificationOutboxWorker
+            result = NotificationOutboxWorker.process_outbox_queue(db, limit=50)
+            if result.get("processed") or result.get("failed"):
+                logger.info(
+                    "[NOTIFICATION_OUTBOX] processed=%s success=%s failed=%s",
+                    result.get("processed", 0),
+                    result.get("success", 0),
+                    result.get("failed", 0),
+                )
+        except Exception as e:
+            logger.error(f"[SCHEDULER] Notification outbox worker error: {e}", exc_info=True)
+        finally:
+            db.close()
+    await asyncio.to_thread(_run)
 
+@with_global_lock('tracker_dual_sync_morning', timeout_minutes=30)
 async def tracker_dual_sync_morning():
-    """Sunday 10:00 AM IST: Post-official contest mass scrape & GREEN/YELLOW/RED classification."""
+    """Sunday 10:00 AM IST: Concurrent contest scrape with zero long-held DB write locks."""
     logger.info("[TRACKER] Dual-Sync Job 1: Sunday 10:00 AM IST — Official Contest Batch Scrape starting...")
     try:
-        db = SessionLocal()
-        from backend.leetcode_tracker import execute_dual_sync_job
-        # Call the tracker's batch sync logic directly
-        result = await execute_dual_sync_job.__wrapped__(job_type="morning", db=db) if hasattr(execute_dual_sync_job, "__wrapped__") else None
-        if result is None:
-            # Import the core function directly
-            from backend.leetcode_tracker import (
-                fetch_leetcode_contest_and_submissions,
-                classify_student_contest_performance
-            )
-            from backend.models import Student, WeeklySession, WeeklyPublicResult
-            students = db.query(Student).filter(
-                (Student.is_active == True) | (Student.is_active.is_(None))  # type: ignore
-            ).all()  # type: ignore
-            active_session = db.query(WeeklySession).order_by(WeeklySession.id.desc()).first()
-            official_cnt, virtual_cnt, absent_cnt = 0, 0, 0
-            for s in students:
-                if not s.username:
-                    absent_cnt += 1
-                    continue
-                try:
-                    gql = await fetch_leetcode_contest_and_submissions(s.username)  # type: ignore
-                    res = classify_student_contest_performance(gql, active_session.contest_name if active_session else "Weekly Contest 515")  # type: ignore
-                    if active_session:
-                        rec = db.query(WeeklyPublicResult).filter(
-                            WeeklyPublicResult.session_id == active_session.id,
-                            WeeklyPublicResult.student_id == s.id
-                        ).first()
-                        if not rec:
-                            rec = WeeklyPublicResult(
-                                session_id=active_session.id,
-                                student_id=s.id,
-                                reg_no=s.reg_no,
-                                name=s.name,
-                                dept=s.department.name if s.department else "CSE-CS",
-                                year=s.year_level or "III Year"
-                            )
-                            db.add(rec)
-                        rec.participation_status = res["attendance_status"]
-                        rec.total_contest_solved = res["solved_count"]  # type: ignore
-                        rec.q1, rec.q2, rec.q3, rec.q4 = res["q1"], res["q2"], res["q3"], res["q4"]  # type: ignore
-                    if res["badge_type"] == "GREEN": official_cnt += 1  # type: ignore
-                    elif res["badge_type"] == "YELLOW": virtual_cnt += 1
-                    else: absent_cnt += 1
-                except Exception as se:
-                    logger.warning(f"[TRACKER] Student {s.reg_no} sync error: {se}")
-                    absent_cnt += 1
-            if active_session:
-                active_session.official_participants = official_cnt  # type: ignore
-                active_session.virtual_participants = virtual_cnt  # type: ignore
-                active_session.not_participated = absent_cnt  # type: ignore
-            db.commit()
-            logger.info(f"[TRACKER] Dual-Sync Morning complete: Official={official_cnt}, Virtual={virtual_cnt}, Absent={absent_cnt}")
-    except Exception as e:
-        logger.error(f"[TRACKER] Dual-Sync Morning Job error: {e}")
-    finally:
-        try:
-            db.close()  # type: ignore
-        except Exception:
-            pass
-
-async def tracker_dual_sync_evening():
-    """Sunday 10:00 PM IST: End-of-day virtual contest delta scan & immutable snapshot finalization."""
-    logger.info("[TRACKER] Dual-Sync Job 2: Sunday 10:00 PM IST — Virtual Consolidation starting...")
-    try:
-        db = SessionLocal()
         from backend.leetcode_tracker import (
             fetch_leetcode_contest_and_submissions,
             classify_student_contest_performance,
         )
         from backend.models import Student, WeeklySession, WeeklyPublicResult
-        students = db.query(Student).filter(  # type: ignore
-            (Student.is_active == True) | (Student.is_active.is_(None))  # type: ignore
-        ).all()
-        active_session = db.query(WeeklySession).order_by(WeeklySession.id.desc()).first()
-        virtual_updated = 0
-        for s in students:
-            if not s.username:
-                continue
+        from backend.database import commit_with_retry
+
+        def _snapshot():
+            db = SessionLocal()
             try:
-                gql = await fetch_leetcode_contest_and_submissions(s.username)  # type: ignore
-                res = classify_student_contest_performance(gql, active_session.contest_name if active_session else "Weekly Contest 515")  # type: ignore
-                # Only update records that switched to VIRTUAL during post-9:30 window
-                if active_session and res["badge_type"] == "YELLOW":
-                    rec = db.query(WeeklyPublicResult).filter(
-                        WeeklyPublicResult.session_id == active_session.id,
-                        WeeklyPublicResult.student_id == s.id
-                    ).first()  # type: ignore
-                    if rec and rec.participation_status != "OFFICIAL_ATTENDED":  # type: ignore
-                        rec.participation_status = "VIRTUAL_ATTENDED"  # type: ignore
+                rows = []
+                for s in db.query(Student).filter(
+                    (Student.is_active == True) | (Student.is_active.is_(None))
+                ).all():
+                    rows.append((
+                        s.id,
+                        s.username,
+                        s.reg_no,
+                        s.name,
+                        s.department.name if s.department else "CSE-CS",
+                        s.year_level or "III Year",
+                    ))
+                sess = db.query(WeeklySession).order_by(WeeklySession.id.desc()).first()
+                return rows, (sess.id if sess else None), (sess.contest_name if sess else "Weekly Contest 515")
+            finally:
+                db.close()
+
+        student_snapshots, session_id, contest_name = await asyncio.to_thread(_snapshot)
+
+        sem = asyncio.Semaphore(6)
+        absent_without_user = sum(1 for row in student_snapshots if not row[1])
+
+        async def _fetch_one(row):
+            sid, uname, reg_no, name, dept_name, year_level = row
+            if not uname:
+                return None
+            async with sem:
+                try:
+                    gql = await fetch_leetcode_contest_and_submissions(uname)
+                    res = classify_student_contest_performance(gql, contest_name)
+                    return (sid, reg_no, name, dept_name, year_level, res)
+                except Exception as se:
+                    logger.warning(f"[TRACKER] Student {reg_no} sync error: {se}")
+                    return (sid, reg_no, name, dept_name, year_level, None)
+
+        fetched_items = await asyncio.gather(*[_fetch_one(r) for r in student_snapshots], return_exceptions=True)
+
+        def _persist():
+            db = SessionLocal()
+            official_cnt, virtual_cnt, absent_cnt = 0, 0, absent_without_user
+            try:
+                existing_map = (
+                    {
+                        rec.student_id: rec
+                        for rec in db.query(WeeklyPublicResult).filter(WeeklyPublicResult.session_id == session_id).all()
+                    }
+                    if session_id else {}
+                )
+                pending = 0
+                for item in fetched_items:
+                    if isinstance(item, Exception) or not item:
+                        continue
+                    sid, reg_no, name, dept_name, year_level, res = item
+                    if not res:
+                        absent_cnt += 1
+                        continue
+                    if session_id:
+                        rec = existing_map.get(sid)
+                        if not rec:
+                            rec = WeeklyPublicResult(
+                                session_id=session_id,
+                                student_id=sid,
+                                reg_no=reg_no,
+                                name=name,
+                                dept=dept_name,
+                                year=year_level,
+                            )
+                            db.add(rec)
+                            existing_map[sid] = rec
+                        rec.participation_status = res["attendance_status"]
                         rec.total_contest_solved = res["solved_count"]
                         rec.q1, rec.q2, rec.q3, rec.q4 = res["q1"], res["q2"], res["q3"], res["q4"]
-                        virtual_updated += 1
-            except Exception as se:
-                logger.warning(f"[TRACKER] Evening delta student {s.reg_no} error: {se}")
-        if active_session:  # type: ignore
-            active_session.status = "FINALIZED"  # type: ignore
-            active_session.virtual_participants = (active_session.virtual_participants or 0) + virtual_updated  # type: ignore
-        db.commit()
-        logger.info(f"[TRACKER] Dual-Sync Evening complete: Virtual delta updates={virtual_updated}")
+                        pending += 1
+                    if res["badge_type"] == "GREEN":
+                        official_cnt += 1
+                    elif res["badge_type"] == "YELLOW":
+                        virtual_cnt += 1
+                    else:
+                        absent_cnt += 1
+                    if pending >= 25:
+                        commit_with_retry(db)
+                        pending = 0
+                if session_id:
+                    sess_obj = db.query(WeeklySession).filter(WeeklySession.id == session_id).first()
+                    if sess_obj:
+                        sess_obj.official_participants = official_cnt
+                        sess_obj.virtual_participants = virtual_cnt
+                        sess_obj.not_participated = absent_cnt
+                commit_with_retry(db)
+                logger.info(f"[TRACKER] Dual-Sync Morning complete: Official={official_cnt}, Virtual={virtual_cnt}, Absent={absent_cnt}")
+            finally:
+                db.close()
+
+        await asyncio.to_thread(_persist)
+    except Exception as e:
+        logger.error(f"[TRACKER] Dual-Sync Morning Job error: {e}")
+
+@with_global_lock('tracker_dual_sync_evening', timeout_minutes=30)
+async def tracker_dual_sync_evening():
+    """Sunday 10:00 PM IST: Concurrent virtual contest delta scan with short chunked commits."""
+    logger.info("[TRACKER] Dual-Sync Job 2: Sunday 10:00 PM IST — Virtual Consolidation starting...")
+    try:
+        from backend.leetcode_tracker import (
+            fetch_leetcode_contest_and_submissions,
+            classify_student_contest_performance,
+        )
+        from backend.models import Student, WeeklySession, WeeklyPublicResult
+        from backend.database import commit_with_retry
+
+        def _snapshot():
+            db = SessionLocal()
+            try:
+                rows = [
+                    (s.id, s.username, s.reg_no)
+                    for s in db.query(Student.id, Student.username, Student.reg_no).filter(
+                        (Student.is_active == True) | (Student.is_active.is_(None))
+                    ).all()
+                    if s.username
+                ]
+                sess = db.query(WeeklySession).order_by(WeeklySession.id.desc()).first()
+                return rows, (sess.id if sess else None), (sess.contest_name if sess else "Weekly Contest 515")
+            finally:
+                db.close()
+
+        student_snapshots, session_id, contest_name = await asyncio.to_thread(_snapshot)
+
+        sem = asyncio.Semaphore(6)
+
+        async def _fetch_one(sid: int, uname: str, reg_no: str):
+            async with sem:
+                try:
+                    gql = await fetch_leetcode_contest_and_submissions(uname)
+                    res = classify_student_contest_performance(gql, contest_name)
+                    return (sid, reg_no, res)
+                except Exception as se:
+                    logger.warning(f"[TRACKER] Evening delta student {reg_no} error: {se}")
+                    return None
+
+        fetched_items = await asyncio.gather(*[_fetch_one(sid, u, rn) for sid, u, rn in student_snapshots], return_exceptions=True)
+
+        def _persist():
+            db = SessionLocal()
+            virtual_updated = 0
+            try:
+                existing_map = (
+                    {
+                        rec.student_id: rec
+                        for rec in db.query(WeeklyPublicResult).filter(WeeklyPublicResult.session_id == session_id).all()
+                    }
+                    if session_id else {}
+                )
+                pending = 0
+                for item in fetched_items:
+                    if isinstance(item, Exception) or not item:
+                        continue
+                    sid, _reg_no, res = item
+                    if session_id and res["badge_type"] == "YELLOW":
+                        rec = existing_map.get(sid)
+                        if rec and rec.participation_status != "OFFICIAL_ATTENDED":
+                            rec.participation_status = "VIRTUAL_ATTENDED"
+                            rec.total_contest_solved = res["solved_count"]
+                            rec.q1, rec.q2, rec.q3, rec.q4 = res["q1"], res["q2"], res["q3"], res["q4"]
+                            virtual_updated += 1
+                            pending += 1
+                    if pending >= 25:
+                        commit_with_retry(db)
+                        pending = 0
+                if session_id:
+                    sess_obj = db.query(WeeklySession).filter(WeeklySession.id == session_id).first()
+                    if sess_obj:
+                        sess_obj.status = "FINALIZED"
+                        sess_obj.virtual_participants = (sess_obj.virtual_participants or 0) + virtual_updated
+                commit_with_retry(db)
+                logger.info(f"[TRACKER] Dual-Sync Evening complete: Virtual delta updates={virtual_updated}")
+            finally:
+                db.close()
+
+        await asyncio.to_thread(_persist)
     except Exception as e:
         logger.error(f"[TRACKER] Dual-Sync Evening Job error: {e}")
-    finally:
-        try:
-            db.close()  # type: ignore
-        except Exception:
-            pass
 
 from backend.services.submission_poller import run_submission_sweep
 
@@ -818,101 +941,88 @@ async def friday_0500_official_rating_sync_job():
 
 @with_global_lock('friday_weekly_window_polling_job', timeout_minutes=30)
 async def friday_weekly_window_polling_job():
-    """
-    Friday Reporting Window (18:00 to 23:30 IST, every 30 mins):
-    Monitors official LeetCode contest result publication.
-    - If status is already FINAL with valid cached reports: cleanly skips.
-    - If status is WAITING_FOR_OFFICIAL_RESULT: logs and retries next window.
-    - Once FINALIZED: automatically syncs, creates snapshot, builds intelligence dataset,  # type: ignore
-      generates Excel & PDF, cross-validates, and sets status to FINAL.
-    """
+    """Friday Reporting Window (every 30 mins): offloaded off the event loop."""
     logger.info("[SCHEDULER] Friday Window Polling Tick: Checking contest finalization...")
     if not FRIDAY_PIPELINE_AVAILABLE:
         logger.error("[SCHEDULER] friday_weekly_pipeline not available.")
         return
-    db = SessionLocal()
-    try:
-        result = run_friday_weekly_pipeline(db=db, force=False)  # type: ignore
-        report_status = result.get("report_status", "UNKNOWN")
-        period = result.get("period_id", "UNKNOWN")
-        logger.info(f"[SCHEDULER] Friday Window Polling Tick: status={report_status}, period={period}")
-    except Exception as e:
-        logger.error(f"[SCHEDULER] Friday Window Polling Tick error: {e}", exc_info=True)
-    finally:
-        db.close()
+    def _run():
+        db = SessionLocal()
+        try:
+            result = run_friday_weekly_pipeline(db=db, force=False)  # type: ignore
+            report_status = result.get("report_status", "UNKNOWN")
+            period = result.get("period_id", "UNKNOWN")
+            logger.info(f"[SCHEDULER] Friday Window Polling Tick: status={report_status}, period={period}")
+        except Exception as e:
+            logger.error(f"[SCHEDULER] Friday Window Polling Tick error: {e}", exc_info=True)
+        finally:
+            db.close()
+    await asyncio.to_thread(_run)
 
 
 @with_global_lock('friday_weekly_report_job', timeout_minutes=60)
 async def friday_weekly_report_job():
-    """
-    Scheduled for every Friday at 23:30 IST.
-    Runs the full 12-stage Friday Weekly LeetCode Intelligence Pipeline:
-      DISCOVER -> GATE -> SYNC -> SNAPSHOT -> INTEL -> EXCEL -> PDF -> QA -> CACHE -> STATUS -> AUDIT -> NOTIFY  # type: ignore
-    No hardcoded contest numbers. Idempotent.
-    """
+    """Scheduled for every Friday: offloaded off the event loop."""
     logger.info("[SCHEDULER] Friday 23:30 IST: Friday Weekly Intelligence Pipeline STARTING...")
     if not FRIDAY_PIPELINE_AVAILABLE:
         logger.error("[SCHEDULER] friday_weekly_pipeline not available. Check import errors.")
         return
-    db = SessionLocal()
-    try:
-        result = run_friday_weekly_pipeline(db=db, force=False)  # type: ignore
-        success = result.get("success", False)
-        period = result.get("period_id", "UNKNOWN")
-        contest = result.get("contest_label", "UNKNOWN")
-        if success:
-            logger.info(
-                f"[SCHEDULER] Friday Pipeline COMPLETE: period={period}, contest={contest}, "
-                f"excel={result.get('stages', {}).get('qa', {}).get('excel', {}).get('ok')}, "
-                f"pdf={result.get('stages', {}).get('qa', {}).get('pdf', {}).get('ok')}"
-            )
-        else:
-            logger.error(
-                f"[SCHEDULER] Friday Pipeline FAILED: period={period}, error={result.get('error', 'Unknown')}"
-            )
-    except Exception as e:
-        logger.error(f"[SCHEDULER] friday_weekly_report_job unhandled error: {e}", exc_info=True)
-    finally:
-        db.close()
+    def _run():
+        db = SessionLocal()
+        try:
+            result = run_friday_weekly_pipeline(db=db, force=False)  # type: ignore
+            success = result.get("success", False)
+            period = result.get("period_id", "UNKNOWN")
+            contest = result.get("contest_label", "UNKNOWN")
+            if success:
+                logger.info(
+                    f"[SCHEDULER] Friday Pipeline COMPLETE: period={period}, contest={contest}, "
+                    f"excel={result.get('stages', {}).get('qa', {}).get('excel', {}).get('ok')}, "
+                    f"pdf={result.get('stages', {}).get('qa', {}).get('pdf', {}).get('ok')}"
+                )
+            else:
+                logger.error(
+                    f"[SCHEDULER] Friday Pipeline FAILED: period={period}, error={result.get('error', 'Unknown')}"
+                )
+        except Exception as e:
+            logger.error(f"[SCHEDULER] friday_weekly_report_job unhandled error: {e}", exc_info=True)
+        finally:
+            db.close()
+    await asyncio.to_thread(_run)
 
 
 @with_global_lock('friday_weekly_retry_job', timeout_minutes=60)
 async def friday_weekly_retry_job():
-    """
-    Scheduled for every Saturday at 02:00 IST.
-    Safety retry of the Friday pipeline in case the 23:30 run failed or was interrupted.
-    Idempotent: re-uses same period_id, overwrites existing STALE cache entries.
-    """
+    """Scheduled for every Saturday at 02:00 IST: offloaded off the event loop."""
     logger.info("[SCHEDULER] Saturday 02:00 IST: Friday Pipeline Safety Retry STARTING...")
     if not FRIDAY_PIPELINE_AVAILABLE:
         logger.warning("[SCHEDULER] friday_weekly_pipeline unavailable — retry skipped.")
         return
-    db = SessionLocal()
-    try:
-        from backend.models import ReportCache
-        import datetime
-        today = datetime.date.today()
-        # Check if a READY WEEKLY_INTELLIGENCE cache already exists for today's data_version
-        data_version = today.isoformat()
-        existing_ready = db.query(ReportCache).filter(
-            ReportCache.report_type == "WEEKLY_INTELLIGENCE",
-            ReportCache.status == "READY",
-            ReportCache.data_version == data_version,
-        ).first()  # type: ignore
-        if existing_ready:
-            logger.info(
-                f"[SCHEDULER] Saturday retry: READY report already exists for data_version={data_version}, "
-                f"cache_id={existing_ready.id}. Skipping re-generation."
-            )
-            return
-        # No READY report for today — run the pipeline
-        logger.info(f"[SCHEDULER] Saturday retry: No READY report for {data_version}. Running pipeline...")
-        result = run_friday_weekly_pipeline(db=db)  # type: ignore
-        logger.info(f"[SCHEDULER] Saturday retry result: success={result.get('success')}, period={result.get('period_id')}")
-    except Exception as e:
-        logger.error(f"[SCHEDULER] friday_weekly_retry_job error: {e}", exc_info=True)
-    finally:
-        db.close()
+    def _run():
+        db = SessionLocal()
+        try:
+            from backend.models import ReportCache
+            today = datetime.date.today()
+            data_version = today.isoformat()
+            existing_ready = db.query(ReportCache).filter(
+                ReportCache.report_type == "WEEKLY_INTELLIGENCE",
+                ReportCache.status == "READY",
+                ReportCache.data_version == data_version,
+            ).first()  # type: ignore
+            if existing_ready:
+                logger.info(
+                    f"[SCHEDULER] Saturday retry: READY report already exists for data_version={data_version}, "
+                    f"cache_id={existing_ready.id}. Skipping re-generation."
+                )
+                return
+            logger.info(f"[SCHEDULER] Saturday retry: No READY report for {data_version}. Running pipeline...")
+            result = run_friday_weekly_pipeline(db=db)  # type: ignore
+            logger.info(f"[SCHEDULER] Saturday retry result: success={result.get('success')}, period={result.get('period_id')}")
+        except Exception as e:
+            logger.error(f"[SCHEDULER] friday_weekly_retry_job error: {e}", exc_info=True)
+        finally:
+            db.close()
+    await asyncio.to_thread(_run)
 
 
 _scheduler_lockfile = None
@@ -1128,7 +1238,8 @@ def start_scheduler():
         sunday_1000_report_job,
         CronTrigger(day_of_week='sun', hour=10, minute=0, timezone=IST),
         id='sunday_report',
-        replace_existing=True
+        replace_existing=True,
+        max_instances=1, coalesce=True, misfire_grace_time=1800
     )
 
     # Job: Contest Discovery (Every 5 minutes)
@@ -1204,7 +1315,8 @@ def start_scheduler():
         tracker_dual_sync_morning,
         CronTrigger(day_of_week='sun', hour=10, minute=0, second=0, timezone=IST),
         id='tracker_dual_sync_morning',
-        replace_existing=True
+        replace_existing=True,
+        max_instances=1, coalesce=True, misfire_grace_time=1800
     )
 
     # DUAL-SYNC TRACKER JOB 2: Sunday 10:00 PM IST — Virtual Contest Consolidation 
@@ -1212,7 +1324,8 @@ def start_scheduler():
         tracker_dual_sync_evening,
         CronTrigger(day_of_week='sun', hour=22, minute=0, second=0, timezone=IST),
         id='tracker_dual_sync_evening',
-        replace_existing=True
+        replace_existing=True,
+        max_instances=1, coalesce=True, misfire_grace_time=1800
     )
 
     # ── FRIDAY WEEKLY INTELLIGENCE PIPELINE ─────────────────────────────────────

@@ -165,6 +165,7 @@ def set_sqlite_pragma(dbapi_connection, connection_record):
             cursor.execute("PRAGMA mmap_size=536870912") # 512MB Memory-mapped I/O for instant queries
             cursor.execute("PRAGMA temp_store=MEMORY")
             cursor.execute("PRAGMA threads=4")           # Multi-threaded query execution
+            cursor.execute("PRAGMA wal_autocheckpoint=1000")
             cursor.execute("PRAGMA optimize")           # Optimize SQLite statistics and query plans
             cursor.execute("PRAGMA foreign_keys=ON")
             cursor.close()
@@ -283,6 +284,23 @@ def get_db_session():
             db.close()
         except Exception:
             pass
+
+
+def commit_with_retry(db, max_retries: int = 5, base_delay: float = 0.08) -> None:
+    """Commits a SQLAlchemy session with short jittered backoff on transient SQLite lock/PG errors."""
+    import time
+    import random
+    for attempt in range(max_retries):
+        try:
+            db.commit()
+            return
+        except Exception as exc:
+            msg = str(exc).lower()
+            is_transient = any(k in msg for k in ("locked", "busy", "deadlock", "timeout", "connection"))
+            if is_transient and attempt < max_retries - 1:
+                time.sleep(base_delay * (2 ** attempt) + random.uniform(0.01, 0.05))
+                continue
+            raise
 
 
 def execute_with_db_retry(func, max_retries=3, retry_delay=0.3):

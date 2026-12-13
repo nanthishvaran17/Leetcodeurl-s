@@ -38,12 +38,11 @@ async def fetch_submissions_for_user(
     problem_slugs: List[str],
     client: httpx.AsyncClient, 
     sem: asyncio.Semaphore,
-    db: Session
+    db: Session = None,  # kept optional for backward signature compatibility; HTTP phase does ZERO DB writes
 ):
     async with sem:
-        # Target ~1-2 req/sec across instances via semaphore / delay
-        await asyncio.sleep(0.5) 
-        
+        await asyncio.sleep(0.25)
+
         headers = _make_headers(username)
         payload = {
             "query": _RECENT_SUB_QUERY, 
@@ -56,65 +55,23 @@ async def fetch_submissions_for_user(
             if resp.status_code == 200:
                 body = resp.json()
                 subs = body.get("data", {}).get("recentAcSubmissionList") or []
-                
-                if subs:
-                    fetched_at = int(datetime.datetime.now(datetime.timezone.utc).timestamp())
-                    for sub in subs:
-                        title_slug = sub.get("titleSlug")
-                        submitted_at = int(sub.get("timestamp", 0))
-                        
-                        if not title_slug or not submitted_at:
-                            continue
-                            
-                        # Register title_slug dynamically and match contest submissions
-                        if problem_slugs and title_slug not in problem_slugs:
-                            try:
-                                from backend.services.live_contest_poller import live_contest_poller
-                                live_contest_poller.register_discovered_question(title_slug)
-                            except Exception:
-                                pass
-                            
-                        # Idempotent insert based on new UNIQUE constraint
-                        # (student_id, contest_id, title_slug, submitted_at)
-                        existing = db.query(SubmissionLog).filter(
-                            and_(
-                                SubmissionLog.student_id == student_id,
-                                SubmissionLog.contest_id == contest_id,
-                                SubmissionLog.title_slug == title_slug,
-                                SubmissionLog.submitted_at == submitted_at
-                            )
-                        ).first()
-                        
-                        if not existing:
-                            new_log = SubmissionLog(
-                                student_id=student_id,
-                                contest_id=contest_id,
-                                title_slug=title_slug,
-                                submitted_at=submitted_at,
-                                fetched_at=fetched_at
-                            )
-                            db.add(new_log)
-                            # Never overwrite an old timestamp with a newer one
-
-                    db.commit()
+                return (student_id, subs)
         except Exception as e:
-            logger.error(f"[POLLER] Error fetching submissions for {username}: {e}")
-            db.rollback()
+            logger.debug(f"[POLLER] Error fetching submissions for {username}: {e}")
+        return (student_id, [])
 
 async def run_submission_sweep():
     logger.info("[POLLER] Starting submission sweep for all active students.")
-    db = SessionLocal()
+    db_read = SessionLocal()
     try:
         from backend.models import WeeklySession
-        active_session = db.query(WeeklySession).order_by(WeeklySession.id.desc()).first()
+        active_session = db_read.query(WeeklySession).order_by(WeeklySession.id.desc()).first()
         if not active_session:
             logger.warning("[POLLER] No active session found. Aborting sweep.")
             return
 
         contest_id = active_session.contest_name.lower().replace(" ", "-") if active_session.contest_name else "weekly-contest-unknown"
         
-        # Hardcode fallback for problem_slugs if live_contest_poller not initialized 
-        # In a fully refined system, these are fetched explicitly in phase 1.
         problem_slugs = []
         try:
             from backend.services.live_contest_poller import live_contest_poller
@@ -125,27 +82,82 @@ async def run_submission_sweep():
         if not problem_slugs:
             logger.warning(f"[POLLER] No problem slugs known for {contest_id}. Continuing with empty strict filter, nothing will match.")
 
-        # Get all active students with a leetcode username
-        students = db.query(Student).filter(
+        # Snapshot student IDs & usernames and close DB BEFORE network I/O
+        student_rows = db_read.query(Student.id, Student.username).filter(
             Student.is_active == True,
             Student.username != None,
             Student.username != ""
         ).all()
-        
-        # Concurrency control
-        sem = asyncio.Semaphore(5)
-        limits = httpx.Limits(max_keepalive_connections=5, max_connections=10)
-        
-        async with httpx.AsyncClient(limits=limits, timeout=15.0) as client:
-            tasks = []
-            for s in students:
-                tasks.append(
-                    fetch_submissions_for_user(s.id, s.username, contest_id, problem_slugs, client, sem, db)
-                )
-            
-            await asyncio.gather(*tasks)
-            
     finally:
-        db.close()
-    
+        db_read.close()
+
+    if not student_rows:
+        return
+
+    # Bounded concurrent HTTP phase (zero DB lock held!)
+    sem = asyncio.Semaphore(8)
+    limits = httpx.Limits(max_keepalive_connections=8, max_connections=16)
+    async with httpx.AsyncClient(limits=limits, timeout=15.0) as client:
+        tasks = [
+            fetch_submissions_for_user(sid, uname, contest_id, problem_slugs, client, sem)
+            for sid, uname in student_rows
+        ]
+        results = await asyncio.gather(*tasks, return_exceptions=True)
+
+    # Short chunked DB persistence phase (releases SQLite lock every 50 inserts)
+    def _persist_submissions():
+        from backend.database import commit_with_retry
+        fetched_at = int(datetime.datetime.now(datetime.timezone.utc).timestamp())
+        db = SessionLocal()
+        try:
+            existing_rows = db.query(
+                SubmissionLog.student_id,
+                SubmissionLog.title_slug,
+                SubmissionLog.submitted_at,
+            ).filter(SubmissionLog.contest_id == contest_id).all()
+            existing_set = {(r[0], r[1], r[2]) for r in existing_rows}
+
+            batch_count = 0
+            for item in results:
+                if isinstance(item, Exception) or not item:
+                    continue
+                sid, subs = item
+                for sub in subs:
+                    title_slug = sub.get("titleSlug")
+                    try:
+                        submitted_at = int(sub.get("timestamp", 0))
+                    except (TypeError, ValueError):
+                        continue
+                    if not title_slug or not submitted_at:
+                        continue
+                    if problem_slugs and title_slug not in problem_slugs:
+                        try:
+                            from backend.services.live_contest_poller import live_contest_poller
+                            live_contest_poller.register_discovered_question(title_slug)
+                        except Exception:
+                            pass
+                    key = (sid, title_slug, submitted_at)
+                    if key in existing_set:
+                        continue
+                    existing_set.add(key)
+                    db.add(SubmissionLog(
+                        student_id=sid,
+                        contest_id=contest_id,
+                        title_slug=title_slug,
+                        submitted_at=submitted_at,
+                        fetched_at=fetched_at,
+                    ))
+                    batch_count += 1
+                    if batch_count >= 50:
+                        commit_with_retry(db)
+                        batch_count = 0
+            if batch_count > 0:
+                commit_with_retry(db)
+        except Exception as e:
+            logger.error(f"[POLLER] Persistence error: {e}")
+            db.rollback()
+        finally:
+            db.close()
+
+    await asyncio.to_thread(_persist_submissions)
     logger.info("[POLLER] Submission sweep completed.")
