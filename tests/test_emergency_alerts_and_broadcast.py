@@ -205,3 +205,45 @@ def test_emergency_alerts_endpoints_and_broadcast_all_rbac(client: TestClient):
 
     # Clean up unmute
     client.post("/api/system/emergency-alerts/unmute", json={"fault_key": "hmac_test_fault"}, headers=auth_headers)
+
+
+def test_deterministic_patch_generation_and_atomic_apply_rollback(tmp_path):
+    """Verifies traceback extraction -> AST-verified patch generation -> apply + py_compile + rollback."""
+    from pathlib import Path
+    from backend.services.auto_remediation_engine import REPO_ROOT, analyze_and_prepare_fix, apply_verified_code_patch, rollback_patch_backup
+
+    # Create a temporary test module strictly inside backend/services for end-to-end safety testing, then delete it in finally
+    sandbox_mod = REPO_ROOT / "backend" / "services" / "_tmp_patch_verify_sample.py"
+    sandbox_mod.write_text("def broken_fn(data: dict):\n    return data['missing_col']\n", encoding="utf-8")
+    try:
+        fake_tb = (
+            'Traceback (most recent call last):\n'
+            f'  File "{sandbox_mod}", line 2, in broken_fn\n'
+            "    return data['missing_col']\n"
+            "KeyError: 'missing_col'\n"
+        )
+        diag = analyze_and_prepare_fix(
+            subsystem="API_SERVER",
+            summary="Unhandled KeyError in broken_fn",
+            error_detail="KeyError: 'missing_col'",
+            traceback_text=fake_tb,
+            auto_heal_runtime=False,
+        )
+        assert diag["error_category"] == "CODE_NULL_OR_KEY_ERROR"
+        patch = diag["proposed_patch"]
+        assert patch is not None
+        assert patch["syntax_verified"] is True
+        assert ".get('missing_col')" in patch["replace_block"]
+
+        applied = apply_verified_code_patch(patch, actor="Pytest")
+        assert applied["success"] is True
+        assert ".get('missing_col')" in sandbox_mod.read_text(encoding="utf-8")
+
+        rolled = rollback_patch_backup(patch["file_rel"], applied["backup_file"])
+        assert rolled["success"] is True
+        assert "data['missing_col']" in sandbox_mod.read_text(encoding="utf-8")
+    finally:
+        # Remove temporary sample module and backup files cleanly
+        for p in sandbox_mod.parent.glob("_tmp_patch_verify_sample.py*"):
+            p.unlink(missing_ok=True)
+

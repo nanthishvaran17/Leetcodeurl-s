@@ -161,6 +161,7 @@ def apscheduler_listener(event):
     if event.code == EVENT_JOB_ERROR and exc_str_val:
         try:
             from backend.services.emergency_alert_service import report_emergency_fault
+            tb_text = getattr(event, "traceback", None) or ""
             report_emergency_fault(
                 fault_key=f"scheduler_job:{event.job_id}",
                 subsystem="SCHEDULER",
@@ -168,6 +169,7 @@ def apscheduler_listener(event):
                 error_detail=exc_str_val,
                 endpoint=f"APScheduler:{event.job_id}",
                 severity="CRITICAL",
+                traceback_text=str(tb_text) if tb_text else None,
             )
         except Exception:
             pass

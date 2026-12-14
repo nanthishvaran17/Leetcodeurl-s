@@ -147,13 +147,15 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
   const [isPulseExpanded, setIsPulseExpanded] = useState<boolean>(false);
 
   // Emergency Alert Watchdog & 1-Click Send-to-All-People Broadcast State
-  const [emergencyState, setEmergencyState] = useState<{ watchdog: any; incidents: any[]; mutedFaults: any[] }>({
+  const [emergencyState, setEmergencyState] = useState<{ watchdog: any; incidents: any[]; mutedFaults: any[]; autoApplyPatches: boolean }>({
     watchdog: null,
     incidents: [],
     mutedFaults: [],
+    autoApplyPatches: false,
   });
   const [healingIncidentId, setHealingIncidentId] = useState<string | null>(null);
   const [mutingFaultKey, setMutingFaultKey] = useState<string | null>(null);
+  const [patchingIncidentId, setPatchingIncidentId] = useState<string | null>(null);
   const [showBroadcastModal, setShowBroadcastModal] = useState<boolean>(false);
   const [broadcastIncidentId, setBroadcastIncidentId] = useState<string | null>(null);
   const [broadcastTitle, setBroadcastTitle] = useState<string>(
@@ -206,6 +208,7 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
         watchdog: res.data?.watchdog || null,
         incidents,
         mutedFaults,
+        autoApplyPatches: Boolean(res.data?.auto_apply_patches_enabled),
       });
       const pendingId = sessionStorage.getItem('emergency_broadcast_incident_id');
       if (pendingId) {
@@ -263,6 +266,56 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
       notify.error('Unmute Failed', err.response?.data?.detail || err.message);
     } finally {
       setMutingFaultKey(null);
+    }
+  };
+
+  const handleToggleAutoApplyPatches = async () => {
+    const nextVal = !emergencyState.autoApplyPatches;
+    try {
+      await api.post('/system/emergency-alerts/auto-apply-setting', { enabled: nextVal });
+      setEmergencyState(prev => ({ ...prev, autoApplyPatches: nextVal }));
+      notify.success(
+        nextVal ? 'Autonomous Patching Enabled' : 'Manual 1-Click Patch Review Enabled',
+        nextVal
+          ? 'AST-verified code fixes will apply automatically (with .bak backup & py_compile guard).'
+          : 'Proposed fixes will wait for your 1-click approval inside Email or System Health.'
+      );
+    } catch (err: any) {
+      notify.error('Setting Failed', err.response?.data?.detail || err.message);
+    }
+  };
+
+  const handleApplyIncidentPatch = async (inc: any) => {
+    setPatchingIncidentId(inc.incident_id);
+    try {
+      const res = await api.post(`/system/emergency-alerts/${encodeURIComponent(inc.incident_id)}/apply-patch`);
+      if (res.data?.success) {
+        notify.success('Verified Code Fix Applied', `${res.data.file_rel} updated safely (backup: ${res.data.backup_file}).`);
+        await fetchEmergencyAlerts();
+      } else {
+        notify.error('Patch Failed', res.data?.detail || 'Could not apply patch cleanly.');
+      }
+    } catch (err: any) {
+      notify.error('Patch Failed', err.response?.data?.detail || err.message);
+    } finally {
+      setPatchingIncidentId(null);
+    }
+  };
+
+  const handleRollbackIncidentPatch = async (inc: any) => {
+    setPatchingIncidentId(inc.incident_id);
+    try {
+      const res = await api.post(`/system/emergency-alerts/${encodeURIComponent(inc.incident_id)}/rollback-patch`);
+      if (res.data?.success) {
+        notify.success('Rolled Back Cleanly', `${res.data.file_rel} restored from ${res.data.restored_from}.`);
+        await fetchEmergencyAlerts();
+      } else {
+        notify.error('Rollback Failed', res.data?.detail || 'Rollback failed.');
+      }
+    } catch (err: any) {
+      notify.error('Rollback Failed', err.response?.data?.detail || err.message);
+    } finally {
+      setPatchingIncidentId(null);
     }
   };
 
@@ -1392,6 +1445,19 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
                 <div className="flex flex-wrap items-center gap-2 shrink-0">
                   <button
                     type="button"
+                    onClick={handleToggleAutoApplyPatches}
+                    className={`min-h-[40px] px-3 py-2 rounded-xl border text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap ${
+                      emergencyState.autoApplyPatches
+                        ? 'bg-emerald-600 text-white border-emerald-500 shadow-sm'
+                        : 'bg-slate-100 hover:bg-slate-200 dark:bg-navy-900 dark:hover:bg-navy-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                    }`}
+                    title="When ON, AST-verified code fixes apply automatically with .bak backup & py_compile check"
+                  >
+                    <Cpu className="w-3.5 h-3.5" />
+                    <span>Auto-Fix Code: {emergencyState.autoApplyPatches ? 'ON' : 'OFF'}</span>
+                  </button>
+                  <button
+                    type="button"
                     onClick={handleTestEmergencyAlert}
                     disabled={isTestingEmergencyAlert}
                     className="min-h-[40px] px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 dark:hover:bg-amber-900/60 border border-amber-200 dark:border-amber-700 text-amber-800 dark:text-amber-200 text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-60 whitespace-nowrap"
@@ -1444,10 +1510,25 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
                         <p className="text-[11px] font-mono text-slate-600 dark:text-slate-300 break-words">
                           {inc.error_detail}
                         </p>
+                        {inc.traceback_location?.file_rel && (
+                          <p className="text-[11px] font-mono text-amber-700 dark:text-amber-300 break-words">
+                            Location: {inc.traceback_location.file_rel}:{inc.traceback_location.line_no} ({inc.traceback_location.function_name})
+                          </p>
+                        )}
                         {inc.recommended_solution && (
                           <p className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 break-words">
                             Solution: {inc.recommended_solution}
                           </p>
+                        )}
+                        {Array.isArray(inc.runtime_healing_steps) && inc.runtime_healing_steps.length > 0 && (
+                          <p className="text-[11px] font-semibold text-teal-700 dark:text-teal-300 break-words">
+                            Auto-Healed: {inc.runtime_healing_steps.join(' • ')}
+                          </p>
+                        )}
+                        {inc.proposed_patch?.unified_diff && (
+                          <pre className="mt-1.5 p-2.5 rounded-xl bg-slate-900 text-emerald-300 text-[10px] font-mono overflow-x-auto max-w-full border border-emerald-500/30 whitespace-pre-wrap">
+                            {inc.proposed_patch.unified_diff}
+                          </pre>
                         )}
                         {inc.broadcast_sent && (
                           <p className="text-[11px] font-bold text-indigo-700 dark:text-indigo-400">
@@ -1466,6 +1547,28 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
                           <CheckCircle2 className="w-3.5 h-3.5" />
                           <span>{healingIncidentId === inc.incident_id ? 'Fixing...' : 'Auto-Fix & Resolve'}</span>
                         </button>
+                        {inc.proposed_patch?.unified_diff && !inc.proposed_patch?.applied && (
+                          <button
+                            type="button"
+                            onClick={() => handleApplyIncidentPatch(inc)}
+                            disabled={patchingIncidentId === inc.incident_id}
+                            className="min-h-[36px] px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-black flex items-center gap-1 shadow-sm transition-all cursor-pointer whitespace-nowrap disabled:opacity-60"
+                          >
+                            <Code className="w-3.5 h-3.5" />
+                            <span>{patchingIncidentId === inc.incident_id ? 'Applying...' : 'Apply Code Fix'}</span>
+                          </button>
+                        )}
+                        {inc.proposed_patch?.applied && inc.proposed_patch?.backup_file && (
+                          <button
+                            type="button"
+                            onClick={() => handleRollbackIncidentPatch(inc)}
+                            disabled={patchingIncidentId === inc.incident_id}
+                            className="min-h-[36px] px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-black flex items-center gap-1 shadow-sm transition-all cursor-pointer whitespace-nowrap disabled:opacity-60"
+                          >
+                            <RotateCcw className="w-3.5 h-3.5" />
+                            <span>Rollback Fix</span>
+                          </button>
+                        )}
                         {inc.fault_key && (
                           <>
                             <button

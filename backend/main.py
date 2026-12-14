@@ -1303,6 +1303,7 @@ async def _send_json_asgi(send, status: int, payload: bytes, path: str, hdrs: di
 async def global_exception_handler(request: Request, exc: Exception):
     logger.error(f"Unhandled Exception on {request.url.path}: {str(exc)}", exc_info=True)
     try:
+        import traceback
         from backend.services.emergency_alert_service import report_emergency_fault
         report_emergency_fault(
             fault_key=f"unhandled_exception:{request.url.path}",
@@ -1311,6 +1312,7 @@ async def global_exception_handler(request: Request, exc: Exception):
             error_detail=f"{type(exc).__name__}: {str(exc)}",
             endpoint=f"{request.method} {request.url.path}",
             severity="CRITICAL",
+            traceback_text=traceback.format_exc(),
         )
     except Exception:
         pass
@@ -1560,6 +1562,7 @@ class UnifiedFastAPIGateway:
             await self.app(scope, receive, passthrough_send)
         except Exception as gw_exc:
             try:
+                import traceback
                 from backend.services.emergency_alert_service import report_emergency_fault
                 report_emergency_fault(
                     fault_key=f"gateway_crash:{path}",
@@ -1568,6 +1571,7 @@ class UnifiedFastAPIGateway:
                     error_detail=f"{type(gw_exc).__name__}: {str(gw_exc)}",
                     endpoint=f"{method} {path}",
                     severity="CRITICAL",
+                    traceback_text=traceback.format_exc(),
                 )
             except Exception:
                 pass

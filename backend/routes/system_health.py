@@ -1178,12 +1178,54 @@ def list_emergency_alerts_endpoint(
 ):
     """Lists detected emergency incidents, muted cut-off rules, and watchdog state (Admin only)."""
     from backend.services.emergency_alert_service import get_muted_faults, get_recent_incidents, get_watchdog_status
+    from backend.services.auto_remediation_engine import is_auto_apply_patches_enabled
 
     return {
         "watchdog": get_watchdog_status(),
         "incidents": get_recent_incidents(limit=max(1, min(limit, 50))),
         "muted_faults": get_muted_faults(),
+        "auto_apply_patches_enabled": is_auto_apply_patches_enabled(),
     }
+
+
+class EmergencyAutoApplyToggleRequest(_SysBaseModel):
+    enabled: bool
+
+
+@router.post("/emergency-alerts/auto-apply-setting")
+def set_emergency_auto_apply_setting_endpoint(
+    payload: EmergencyAutoApplyToggleRequest,
+    current_user=Depends(require_security_access(resource_name="Autonomous Patch Setting", required_roles=["admin", "super admin"])),
+):
+    """Enables or disables automatic AST-verified patch application when an error hits."""
+    from backend.services.auto_remediation_engine import set_auto_apply_patches_enabled
+
+    state = set_auto_apply_patches_enabled(payload.enabled)
+    return {"success": True, "auto_apply_patches_enabled": state}
+
+
+@router.post("/emergency-alerts/{incident_id}/apply-patch")
+def apply_emergency_incident_patch_endpoint(
+    incident_id: str,
+    current_user=Depends(require_security_access(resource_name="Apply Verified Incident Patch", required_roles=["admin", "super admin"])),
+):
+    """Atomically applies AST-verified code patch with backup & py_compile check."""
+    from backend.services.emergency_alert_service import apply_incident_code_patch
+
+    actor = getattr(current_user, "username", None) or getattr(current_user, "email", None) or "Administrator"
+    return apply_incident_code_patch(incident_id=incident_id, actor=actor)
+
+
+@router.post("/emergency-alerts/{incident_id}/rollback-patch")
+def rollback_emergency_incident_patch_endpoint(
+    incident_id: str,
+    current_user=Depends(require_security_access(resource_name="Rollback Incident Patch", required_roles=["admin", "super admin"])),
+):
+    """Restores target Python module from timestamped backup created during patch application."""
+    from backend.services.emergency_alert_service import rollback_incident_code_patch
+
+    actor = getattr(current_user, "username", None) or getattr(current_user, "email", None) or "Administrator"
+    return rollback_incident_code_patch(incident_id=incident_id, actor=actor)
 
 
 @router.get("/emergency-alerts/email-action")

@@ -426,12 +426,55 @@ def _build_admin_emergency_email_html(record: Dict[str, Any]) -> Tuple[str, str,
     ts_ist = _html.escape(str(record.get("timestamp_ist") or ""))
     ts_utc = _html.escape(str(record.get("timestamp_utc") or ""))
     solution_text = _html.escape(str(record.get("recommended_solution") or _get_recommended_solution(record.get("subsystem", ""), record.get("error_detail", ""))))
+    cat_label = _html.escape(str(record.get("error_category_label") or subsystem))
+    tb_loc = record.get("traceback_location") or {}
+    loc_html = (
+        f"<code>{_html.escape(str(tb_loc.get('file_rel')))}:{tb_loc.get('line_no')}</code> in <code>{_html.escape(str(tb_loc.get('function_name')))}</code>"
+        if tb_loc.get("file_rel")
+        else _html.escape(str(endpoint))
+    )
+    heal_steps = record.get("runtime_healing_steps") or []
+    heal_steps_html = (
+        "<ul style='margin:6px 0 0 18px;padding:0;color:#065f46;font-size:12px;'>"
+        + "".join(f"<li>{_html.escape(str(s))}</li>" for s in heal_steps)
+        + "</ul>"
+        if heal_steps
+        else "<span style='color:#475569;font-size:12px;'>Manual or 1-Click Fix Available</span>"
+    )
+    patch = record.get("proposed_patch") or {}
+    patch_diff_html = ""
+    apply_patch_btn_html = ""
+    if patch.get("unified_diff"):
+        patch_status_note = (
+            "ALREADY AUTO-APPLIED &amp; VERIFIED (Backup Saved)"
+            if patch.get("applied")
+            else "AST-VERIFIED CODE FIX READY (Click Button Below to Auto-Apply)"
+        )
+        patch_diff_html = f"""
+        <div style="margin:16px 0; border:1px solid #059669; border-radius:8px; overflow:hidden; background:#0f172a;">
+            <div style="background:#065f46; color:#ecfdf5; padding:8px 12px; font-size:12px; font-weight:800;">
+                Targeted Code Fix ({_html.escape(str(patch.get('generator') or 'verified'))}) &bull; {patch_status_note}
+            </div>
+            <div style="padding:8px 12px; font-size:12px; color:#a7f3d0;">
+                Root Cause: {_html.escape(str(patch.get('root_cause') or ''))}
+            </div>
+            <pre style="margin:0; padding:10px 12px; font-family:monospace; font-size:11px; line-height:1.45; color:#f8fafc; overflow-x:auto; white-space:pre-wrap; word-break:break-word;">{_html.escape(str(patch.get('unified_diff')))}</pre>
+        </div>
+        """
 
     base_url = _get_base_site_url()
     action_url = f"{base_url}/#/system-health?incident_id={inc_id}"
     token = generate_email_action_token(inc_id, fault_key)
     heal_url = f"{base_url}/api/system/emergency-alerts/email-action?token={token}&intent=resolve_and_heal"
     mute_url = f"{base_url}/api/system/emergency-alerts/email-action?token={token}&intent=mute_forever"
+    patch_url = f"{base_url}/api/system/emergency-alerts/email-action?token={token}&intent=apply_patch"
+    if patch.get("unified_diff") and not patch.get("applied"):
+        apply_patch_btn_html = (
+            f'<a href="{patch_url}" target="_blank" style="display:inline-block; background-color:#2563eb; color:#ffffff !important; '
+            f'text-decoration:none !important; padding:12px 22px; border-radius:8px; font-weight:700; font-size:14px; margin:4px;">'
+            f'Apply Verified Code Fix Automatically'
+            f'</a>'
+        )
 
     subject = f"URGENT: Server / System Emergency Alert ({record.get('subsystem', 'SERVER')}) [{inc_id}]"
 
@@ -465,8 +508,12 @@ def _build_admin_emergency_email_html(record: Dict[str, Any]) -> Tuple[str, str,
             <td style="color:#dc2626; font-weight:800;">{severity}</td>
         </tr>
         <tr>
-            <td>Endpoint / Component</td>
-            <td style="font-family:monospace;">{endpoint}</td>
+            <td>Fault Category</td>
+            <td><strong>{cat_label}</strong></td>
+        </tr>
+        <tr>
+            <td>Exact Location</td>
+            <td>{loc_html}</td>
         </tr>
         <tr>
             <td>Detected Time (IST)</td>
@@ -480,11 +527,18 @@ def _build_admin_emergency_email_html(record: Dict[str, Any]) -> Tuple[str, str,
             <td>Suggested Auto-Fix</td>
             <td style="color:#065f46; font-weight:600;">{solution_text}</td>
         </tr>
+        <tr>
+            <td>Auto-Healed Steps Run</td>
+            <td>{heal_steps_html}</td>
+        </tr>
     </table>
+
+    {patch_diff_html}
 
     <div class="security-notice">
         <strong>Instant Email Controls:</strong> Tap <em>Auto-Fix &amp; Resolve</em> to run server recovery right away,
-        <em>Stop / Mute Future Alerts</em> to cut off repeat emails for this exact error permanently, or
+        <em>Apply Verified Code Fix</em> to apply syntax-checked fixes automatically,
+        <em>Stop / Mute Future Alerts</em> to cut off repeat emails forever, or
         <em>Send Same Notice to All People</em> to inform all users cleanly.
     </div>
     """
@@ -496,6 +550,7 @@ def _build_admin_emergency_email_html(record: Dict[str, Any]) -> Tuple[str, str,
                 <a href="{heal_url}" target="_blank" style="display:inline-block; background-color:#059669; color:#ffffff !important; text-decoration:none !important; padding:12px 22px; border-radius:8px; font-weight:700; font-size:14px; margin:4px;">
                     Auto-Fix &amp; Resolve Problem
                 </a>
+                {apply_patch_btn_html}
                 <a href="{mute_url}" target="_blank" style="display:inline-block; background-color:#1e293b; color:#ffffff !important; text-decoration:none !important; padding:12px 22px; border-radius:8px; font-weight:700; font-size:14px; margin:4px;">
                     Stop / Mute Future Alerts (Cut-Off)
                 </a>
@@ -602,6 +657,7 @@ def report_emergency_fault(
     cooldown_seconds: int = DEFAULT_FAULT_COOLDOWN_SECONDS,
     is_test: bool = False,
     blocking: bool = False,
+    traceback_text: Optional[str] = None,
 ) -> Dict[str, Any]:
     """
     Edge-triggered instant fault reporter.
@@ -639,6 +695,15 @@ def report_emergency_fault(
     now_ist = now_utc.astimezone(IST)
     inc_id = f"INC-{now_ist.strftime('%Y%m%d-%H%M%S')}-{uuid.uuid4().hex[:6].upper()}"
 
+    from backend.services.auto_remediation_engine import analyze_and_prepare_fix
+    remediation = analyze_and_prepare_fix(
+        subsystem=str(subsystem or "SYSTEM").upper(),
+        summary=clean_summary,
+        error_detail=clean_detail,
+        traceback_text=traceback_text,
+        auto_heal_runtime=True,
+    )
+
     record: Dict[str, Any] = {
         "incident_id": inc_id,
         "fault_key": clean_key,
@@ -646,11 +711,17 @@ def report_emergency_fault(
         "severity": str(severity or "CRITICAL").upper(),
         "summary": clean_summary,
         "error_detail": clean_detail,
-        "recommended_solution": _get_recommended_solution(subsystem, clean_detail),
+        "error_category": remediation.get("error_category"),
+        "error_category_label": remediation.get("error_category_label"),
+        "recommended_solution": remediation.get("recommended_solution") or _get_recommended_solution(subsystem, clean_detail),
+        "traceback_location": remediation.get("traceback_location"),
+        "runtime_healing_steps": remediation.get("runtime_healing_steps") or [],
+        "proposed_patch": remediation.get("proposed_patch"),
+        "auto_patch_applied": remediation.get("auto_patch_applied", False),
         "endpoint": endpoint or "Core Runtime",
         "timestamp_utc": now_utc.strftime("%Y-%m-%d %H:%M:%S UTC"),
         "timestamp_ist": now_ist.strftime("%d %b %Y, %I:%M:%S %p IST"),
-        "status": "TEST" if is_test else "ACTIVE",
+        "status": "AUTO-FIXED" if remediation.get("auto_patch_applied") else ("TEST" if is_test else "ACTIVE"),
         "is_test": bool(is_test),
         "broadcast_sent": False,
         "broadcast_sent_at": None,
@@ -1015,56 +1086,16 @@ def auto_heal_and_resolve_incident(
     matched = next((x for x in incidents if incident_id and x.get("incident_id") == incident_id), None)
     eff_fault_key = (fault_key or (matched.get("fault_key") if matched else "") or "").strip().lower()
     subsystem = (matched.get("subsystem") if matched else "SYSTEM") or "SYSTEM"
+    cat = (matched.get("error_category") if matched else "") or ""
 
-    # 1. Clear stale API & probe caches
-    try:
-        from backend.cache import cache
-        cache.delete("system:health_diagnostics")
-        cache.delete("system:leetcode_reachability")
-        steps_executed.append("Cleared cached health & LeetCode reachability probe")
-    except Exception:
-        pass
+    from backend.services.auto_remediation_engine import execute_runtime_remediation
+    steps_executed = execute_runtime_remediation(cat, subsystem=subsystem)
 
-    # 2. Reset failure streaks & active fault state
     if eff_fault_key:
         resolve_emergency_fault(eff_fault_key)
         steps_executed.append(f"Reset failure counter & cleared active fault '{eff_fault_key}'")
 
-    # 3. Dispose/recycle DB pool cleanly if DATABASE or API_SERVER
-    try:
-        from backend.database import engine
-        engine.dispose()
-        db = SessionLocal()
-        try:
-            db.execute(text("SELECT 1")).first()
-            steps_executed.append("Recycled DB connection pool & verified SELECT 1")
-        finally:
-            db.close()
-    except Exception as db_exc:
-        steps_executed.append(f"DB pool recycle note: {sanitize_diagnostic_text(str(db_exc), 120)}")
-
-    # 4. Release stale GlobalSyncLock if SCHEDULER or SYNC_WORKER
-    if "SCHEDULER" in subsystem.upper() or "WORKER" in subsystem.upper():
-        try:
-            from backend.models import GlobalSyncLock
-            db_l = SessionLocal()
-            try:
-                cutoff = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(minutes=10)
-                stale = db_l.query(GlobalSyncLock).filter(
-                    GlobalSyncLock.is_locked == True,
-                    GlobalSyncLock.locked_at < cutoff,
-                ).all()
-                for lk in stale:
-                    lk.is_locked = False
-                if stale:
-                    commit_with_retry(db_l)
-                    steps_executed.append(f"Released {len(stale)} stale scheduler sync lock(s)")
-            finally:
-                db_l.close()
-        except Exception:
-            pass
-
-    # 5. Update incident status
+    # Update incident status
     if matched:
         matched["status"] = "RESOLVED"
         matched["resolved_by"] = actor
@@ -1082,6 +1113,61 @@ def auto_heal_and_resolve_incident(
     }
 
 
+def apply_incident_code_patch(incident_id: str, actor: str = "Admin") -> Dict[str, Any]:
+    """Applies an incident's AST-verified proposed_patch atomically with backup & py_compile check."""
+    from backend.services.auto_remediation_engine import apply_verified_code_patch
+
+    incidents = get_recent_incidents(limit=MAX_STORED_INCIDENTS)
+    matched = next((x for x in incidents if x.get("incident_id") == incident_id), None)
+    if not matched:
+        return {"success": False, "detail": "Incident not found"}
+    patch = matched.get("proposed_patch")
+    if not patch or not patch.get("unified_diff"):
+        return {"success": False, "detail": "No verified code patch was generated for this incident."}
+    if patch.get("applied"):
+        return {"success": True, "already_applied": True, "file_rel": patch.get("file_rel"), "backup_file": patch.get("backup_file"), "incident": matched}
+
+    res = apply_verified_code_patch(patch, actor=actor)
+    if not res.get("success"):
+        return res
+
+    patch["applied"] = True
+    patch["backup_file"] = res.get("backup_file")
+    matched["proposed_patch"] = patch
+    matched["auto_patch_applied"] = True
+    matched["status"] = "AUTO-FIXED"
+    matched["resolved_by"] = actor
+    matched["resolved_at"] = res.get("applied_at_ist")
+    resolve_emergency_fault(matched.get("fault_key", ""))
+    _save_incident_record(matched)
+    return {**res, "incident": matched}
+
+
+def rollback_incident_code_patch(incident_id: str, actor: str = "Admin") -> Dict[str, Any]:
+    """Rolls back a previously applied incident code patch from its timestamped .bak file."""
+    from backend.services.auto_remediation_engine import rollback_patch_backup
+
+    incidents = get_recent_incidents(limit=MAX_STORED_INCIDENTS)
+    matched = next((x for x in incidents if x.get("incident_id") == incident_id), None)
+    if not matched:
+        return {"success": False, "detail": "Incident not found"}
+    patch = matched.get("proposed_patch") or {}
+    if not patch.get("applied") or not patch.get("backup_file"):
+        return {"success": False, "detail": "No applied backup found for this incident."}
+
+    res = rollback_patch_backup(str(patch.get("file_rel") or ""), str(patch.get("backup_file") or ""))
+    if not res.get("success"):
+        return res
+
+    patch["applied"] = False
+    patch["rolled_back_by"] = actor
+    matched["proposed_patch"] = patch
+    matched["auto_patch_applied"] = False
+    matched["status"] = "ACTIVE"
+    _save_incident_record(matched)
+    return {**res, "incident": matched}
+
+
 def execute_email_quick_action(token: str, action: str) -> Dict[str, Any]:
     """Validates HMAC token and runs the requested admin quick action."""
     claims = verify_email_action_token(token)
@@ -1095,6 +1181,11 @@ def execute_email_quick_action(token: str, action: str) -> Dict[str, Any]:
     if act == "resolve_and_heal":
         res = auto_heal_and_resolve_incident(incident_id=inc_id, fault_key=fk, actor="Admin (Email 1-Click)")
         return {"success": True, "action": act, "message": "Auto-fix completed & incident marked RESOLVED.", **res}
+    if act == "apply_patch":
+        res = apply_incident_code_patch(incident_id=inc_id, actor="Admin (Email 1-Click)")
+        if not res.get("success"):
+            return res
+        return {"success": True, "action": act, "message": f"Verified code fix applied cleanly to {res.get('file_rel')} (backup: {res.get('backup_file')}).", **res}
     if act == "mute_6h":
         rule = mute_fault_key(fk, duration_hours=6, forever=False, reason=f"Muted via Email Action ({inc_id})", actor="Admin (Email 1-Click)")
         return {"success": True, "action": act, "message": f"Muted '{fk}' for 6 hours. Future identical errors suppressed.", "rule": rule}
@@ -1180,6 +1271,7 @@ def render_email_action_console_html(token: str, default_intent: str = "resolve_
         <strong>Auto-Fix Solution:</strong> {solution}
       </div>
       <button class="btn btn-fix" onclick="runAct('resolve_and_heal')">1. Auto-Fix &amp; Resolve Problem Now</button>
+      {('<button class="btn" style="background:#2563eb;" onclick="runAct(\'apply_patch\')">Auto-Apply Verified Code Fix (' + _html.escape(str(((inc or {}).get('proposed_patch') or {}).get('file_rel') or '')) + ')</button>') if ((inc or {}).get('proposed_patch') or {}).get('unified_diff') and not ((inc or {}).get('proposed_patch') or {}).get('applied') else ''}
       <button class="btn btn-cut" onclick="runAct('mute_24h')">2. Snooze / Cut-Off This Error for 24 Hours</button>
       <button class="btn btn-mute" onclick="runAct('mute_forever')">3. Permanent Cut-Off — Never Send This Error Again</button>
       {('<button class="btn btn-mute" onclick="runAct(\'unmute\')">Re-Enable Alerts for This Error</button>' if is_muted else '')}
