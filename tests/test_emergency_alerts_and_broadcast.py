@@ -446,3 +446,65 @@ def test_broadcast_audience_preview_and_filtered_dispatch_endpoint(client: TestC
         assert bdata["header_and_footer_verified"] is True
 
 
+def test_email_fix_link_survives_server_restart_and_resolves_cleanly(client: TestClient):
+    """
+    Ensures email Auto-Fix links use the DB-persisted HMAC key so they stay 100% valid
+    across EC2 server restarts / SECRET_KEY rotations and heal the system normally.
+    """
+    import urllib.parse
+    import backend.services.emergency_alert_service as eas
+    from backend.config import settings
+
+    eas._ACTIVE_FAULTS.clear()
+    with patch("backend.services.emergency_alert_service._is_test_environment", return_value=False), \
+         patch("backend.services.email_service.send_email", return_value=(True, "OK")), \
+         patch("backend.services.notification_service.NotificationService.emit_event", return_value={"success": True, "fcm_dispatched": 1}):
+        rep = report_emergency_fault(
+            fault_key="restart_survival_fault",
+            subsystem="LEETCODE_API",
+            summary="Simulated upstream timeout before restart",
+            error_detail="HTTP 503 transient failure",
+            blocking=True,
+        )
+    inc_id = rep["incident_id"]
+    token = eas.generate_email_action_token(inc_id, "restart_survival_fault")
+
+    # Simulate an EC2 server restart / deploy wiping RAM cache & regenerating ephemeral SECRET_KEY
+    old_secret = settings.SECRET_KEY
+    old_fallback = eas._RUNTIME_FALLBACK_HMAC_SECRET
+    try:
+        eas._PERSISTENT_HMAC_SECRET_CACHE = None
+        settings.SECRET_KEY = "rotated_ephemeral_secret_after_ec2_restart_" + inc_id
+        eas._RUNTIME_FALLBACK_HMAC_SECRET = "rotated_runtime_fallback_" + inc_id
+
+        # 1) Token still opens the Quick Action Console cleanly (GET HTTP 200)
+        encoded_tok = urllib.parse.quote(f" {token} ", safe="")
+        get_res = client.get(f"/api/system/emergency-alerts/email-action?token={encoded_tok}&intent=resolve_and_heal")
+        assert get_res.status_code == 200
+        assert "Auto-Fix &amp; Resolve Problem Now" in get_res.text
+
+        # 2) Clicking Fix executes runtime recovery & verifies system returns NORMAL
+        post_res = client.post(
+            "/api/system/emergency-alerts/email-action",
+            json={"token": token, "action": "resolve_and_heal"},
+        )
+        assert post_res.status_code == 200
+        pdata = post_res.json()
+        assert pdata["success"] is True
+        assert pdata["post_heal_health"]["db_ok"] is True
+        assert pdata["post_heal_health"]["system_normal"] is True
+
+        # 3) Missing token renders friendly branded fallback console instead of JSON 422
+        missing_res = client.get("/api/system/emergency-alerts/email-action")
+        assert missing_res.status_code == 400
+        assert "Open System Health Console" in missing_res.text
+
+        # 4) Comma-separated FRONTEND_ORIGIN resolves cleanly to a single HTTPS URL
+        with patch.dict("os.environ", {"FRONTEND_ORIGIN": "http://localhost:5173, https://nandha-leetcode.duckdns.org/"}, clear=False):
+            assert eas._get_base_site_url() == "https://nandha-leetcode.duckdns.org"
+    finally:
+        settings.SECRET_KEY = old_secret
+        eas._RUNTIME_FALLBACK_HMAC_SECRET = old_fallback
+        eas._ACTIVE_FAULTS.clear()
+
+

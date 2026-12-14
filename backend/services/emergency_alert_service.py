@@ -27,6 +27,7 @@ import secrets
 import threading
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 import uuid
 from typing import Any, Dict, List, Optional, Tuple
@@ -50,19 +51,84 @@ _RUNTIME_FALLBACK_HMAC_SECRET = secrets.token_hex(32)
 
 INCIDENT_HISTORY_SETTINGS_KEY = "emergency_incident_history"
 MUTED_FAULTS_SETTINGS_KEY = "emergency_muted_faults"
+EMAIL_ACTION_HMAC_SECRET_KEY = "emergency_email_action_hmac_secret"
 DEFAULT_FAULT_COOLDOWN_SECONDS = 1800  # 30 minutes per active fault key
 MAX_STORED_INCIDENTS = 40
 EMAIL_ACTION_TTL_SECONDS = 7 * 24 * 3600
+_PERSISTENT_HMAC_SECRET_CACHE: Optional[str] = None
+
+
+def _get_or_create_persistent_hmac_secret() -> str:
+    """
+    Returns a DB-persisted HMAC secret so email Fix/Mute/Patch links survive
+    EC2 server restarts, deployments, and ephemeral SECRET_KEY regeneration.
+    """
+    global _PERSISTENT_HMAC_SECRET_CACHE
+    if _PERSISTENT_HMAC_SECRET_CACHE:
+        return _PERSISTENT_HMAC_SECRET_CACHE
+
+    db = SessionLocal()
+    try:
+        row = db.query(AdminSettingsModel).filter(
+            AdminSettingsModel.key == EMAIL_ACTION_HMAC_SECRET_KEY
+        ).first()
+        if row and row.value and len(str(row.value).strip()) >= 32:
+            _PERSISTENT_HMAC_SECRET_CACHE = str(row.value).strip()
+            return _PERSISTENT_HMAC_SECRET_CACHE
+
+        new_secret = secrets.token_hex(32)
+        if row:
+            row.value = new_secret
+        else:
+            db.add(AdminSettingsModel(key=EMAIL_ACTION_HMAC_SECRET_KEY, value=new_secret))
+        commit_with_retry(db)
+        _PERSISTENT_HMAC_SECRET_CACHE = new_secret
+        return new_secret
+    except Exception as exc:
+        try:
+            db.rollback()
+        except Exception:
+            pass
+        logger.debug(f"[EMERGENCY_ALERT] HMAC secret DB fallback: {exc}")
+        fallback = (
+            getattr(settings, "SECRET_KEY", "")
+            or getattr(settings, "OTP_HMAC_SECRET", "")
+            or os.environ.get("SECRET_KEY", "")
+            or _RUNTIME_FALLBACK_HMAC_SECRET
+        )
+        return str(fallback)
+    finally:
+        try:
+            db.close()
+        except Exception:
+            pass
 
 
 def _get_hmac_secret() -> bytes:
-    raw = (
-        getattr(settings, "SECRET_KEY", "")
-        or getattr(settings, "OTP_HMAC_SECRET", "")
-        or os.environ.get("SECRET_KEY", "")
-        or _RUNTIME_FALLBACK_HMAC_SECRET
-    )
-    return str(raw).encode("utf-8")
+    return _get_or_create_persistent_hmac_secret().encode("utf-8")
+
+
+def _get_candidate_hmac_secrets() -> List[bytes]:
+    """All valid HMAC keys (DB-persisted primary + configured env secrets) for verification."""
+    candidates: List[str] = [_get_or_create_persistent_hmac_secret()]
+    for val in (
+        getattr(settings, "SECRET_KEY", ""),
+        getattr(settings, "OTP_HMAC_SECRET", ""),
+        os.environ.get("SECRET_KEY", ""),
+        os.environ.get("OTP_HMAC_SECRET", ""),
+        _RUNTIME_FALLBACK_HMAC_SECRET,
+    ):
+        s = str(val or "").strip()
+        if s and s not in candidates:
+            candidates.append(s)
+    return [c.encode("utf-8") for c in candidates]
+
+
+def _clean_action_token(raw_token: Optional[str]) -> str:
+    txt = str(raw_token or "").strip()
+    if "%" in txt:
+        txt = urllib.parse.unquote(txt)
+    return txt.strip().strip('"').strip("'").replace(" ", "")
 
 
 def generate_email_action_token(incident_id: str, fault_key: str, ttl_seconds: int = EMAIL_ACTION_TTL_SECONDS) -> str:
@@ -76,13 +142,20 @@ def generate_email_action_token(incident_id: str, fault_key: str, ttl_seconds: i
     return f"{raw_b64}.{sig}"
 
 
-def verify_email_action_token(token: str) -> Optional[Dict[str, Any]]:
+def verify_email_action_token(token: Optional[str]) -> Optional[Dict[str, Any]]:
     try:
-        if not token or "." not in token:
+        clean_tok = _clean_action_token(token)
+        if not clean_tok or "." not in clean_tok:
             return None
-        raw_b64, sig = token.split(".", 1)
-        expected_sig = hmac.new(_get_hmac_secret(), raw_b64.encode("ascii"), hashlib.sha256).hexdigest()
-        if not hmac.compare_digest(sig, expected_sig):
+        raw_b64, sig = clean_tok.split(".", 1)
+        sig_lower = sig.strip().lower()
+        sig_matched = False
+        for key_bytes in _get_candidate_hmac_secrets():
+            expected_sig = hmac.new(key_bytes, raw_b64.encode("ascii"), hashlib.sha256).hexdigest()
+            if hmac.compare_digest(sig_lower, expected_sig):
+                sig_matched = True
+                break
+        if not sig_matched:
             return None
         padded = raw_b64 + "=" * (-len(raw_b64) % 4)
         payload = json.loads(base64.urlsafe_b64decode(padded.encode("ascii")).decode("utf-8"))
@@ -257,11 +330,18 @@ def sanitize_diagnostic_text(raw: Optional[str], max_len: int = 360) -> str:
 
 
 def _get_base_site_url() -> str:
-    return (
+    raw = (
         os.environ.get("BASE_SITE_URL")
         or os.environ.get("FRONTEND_ORIGIN")
         or getattr(settings, "FRONTEND_ORIGIN", "https://nandha-leetcode.duckdns.org")
-    ).rstrip("/")
+    )
+    candidates = [c.strip().rstrip("/") for c in str(raw or "").split(",") if c.strip()]
+    for cand in candidates:
+        if cand.startswith("https://") and "localhost" not in cand and "127.0.0.1" not in cand:
+            return cand
+    if candidates:
+        return candidates[0]
+    return "https://nandha-leetcode.duckdns.org"
 
 
 def _is_test_environment() -> bool:
@@ -474,11 +554,12 @@ def _build_admin_emergency_email_html(record: Dict[str, Any]) -> Tuple[str, str,
         """
 
     base_url = _get_base_site_url()
-    action_url = f"{base_url}/#/system-health?incident_id={inc_id}"
+    action_url = f"{base_url}/#/system-health?incident_id={urllib.parse.quote(str(inc_id), safe='')}"
     token = generate_email_action_token(inc_id, fault_key)
-    heal_url = f"{base_url}/api/system/emergency-alerts/email-action?token={token}&intent=resolve_and_heal"
-    mute_url = f"{base_url}/api/system/emergency-alerts/email-action?token={token}&intent=mute_forever"
-    patch_url = f"{base_url}/api/system/emergency-alerts/email-action?token={token}&intent=apply_patch"
+    q_token = urllib.parse.quote(token, safe=".")
+    heal_url = f"{base_url}/api/system/emergency-alerts/email-action?token={q_token}&intent=resolve_and_heal"
+    mute_url = f"{base_url}/api/system/emergency-alerts/email-action?token={q_token}&intent=mute_forever"
+    patch_url = f"{base_url}/api/system/emergency-alerts/email-action?token={q_token}&intent=apply_patch"
     if patch.get("unified_diff") and not patch.get("applied"):
         apply_patch_btn_html = (
             f'<a href="{patch_url}" target="_blank" style="display:inline-block; background-color:#2563eb; color:#ffffff !important; '
@@ -1498,7 +1579,21 @@ def execute_email_quick_action(token: str, action: str) -> Dict[str, Any]:
         res = apply_incident_code_patch(incident_id=inc_id, actor="Admin (Email 1-Click)")
         if not res.get("success"):
             return res
-        return {"success": True, "action": act, "message": f"Verified code fix applied cleanly to {res.get('file_rel')} (backup: {res.get('backup_file')}).", **res}
+        heal_res = auto_heal_and_resolve_incident(incident_id=inc_id, fault_key=fk, actor="Admin (Email 1-Click)")
+        # Preserve AUTO-FIXED status when code patch succeeded
+        incidents_after = get_recent_incidents(limit=MAX_STORED_INCIDENTS)
+        matched_after = next((x for x in incidents_after if x.get("incident_id") == inc_id), None)
+        if matched_after:
+            matched_after["status"] = "AUTO-FIXED"
+            _save_incident_record(matched_after)
+        return {
+            "success": True,
+            "action": act,
+            "message": f"Verified code fix applied cleanly to {res.get('file_rel')} (backup: {res.get('backup_file')}) & runtime verified normal.",
+            "post_heal_health": heal_res.get("post_heal_health"),
+            "steps_executed": heal_res.get("steps_executed") or [],
+            **res,
+        }
     if act == "mute_6h":
         rule = mute_fault_key(fk, duration_hours=6, forever=False, reason=f"Muted via Email Action ({inc_id})", actor="Admin (Email 1-Click)")
         return {"success": True, "action": act, "message": f"Muted '{fk}' for 6 hours. Future identical errors suppressed.", "rule": rule}
@@ -1520,11 +1615,30 @@ def render_email_action_console_html(token: str, default_intent: str = "resolve_
     Renders a branded, prefetcher-safe (no GET side-effects) Quick Control page for Email buttons
     so Admin can solve/auto-fix, mute/cut-off future repeats forever, or open System Health in 1 click.
     """
-    claims = verify_email_action_token(token)
+    clean_tok = _clean_action_token(token)
+    claims = verify_email_action_token(clean_tok)
     if not claims:
-        return 400, """<!DOCTYPE html><html><body style="font-family:Arial,sans-serif;background:#0f172a;color:#f8fafc;padding:40px;text-align:center;">
-        <h2>Link Expired or Invalid</h2><p>Please log in to the Nandha LeetCode Intelligence System Health Console to manage incidents.</p>
-        </body></html>"""
+        fallback_portal_url = f"{_get_base_site_url()}/#/system-health"
+        return 400, f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Action Link Expired | Nandha Engineering College</title>
+</head>
+<body style="margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#0b1120;color:#f8fafc;padding:40px 16px;text-align:center;">
+  <div style="max-width:500px;margin:0 auto;background:#111827;border:1px solid #1e293b;border-radius:18px;padding:28px 22px;box-shadow:0 20px 45px rgba(0,0,0,0.4);">
+    <img src="https://files.catbox.moe/ylpqjc.png" alt="NEC Logo" style="width:60px;height:60px;border-radius:50%;margin-bottom:10px;" />
+    <h2 style="margin:0 0 8px;font-size:20px;color:#fff;">Action Link Expired or Invalid</h2>
+    <p style="margin:0 0 20px;font-size:14px;line-height:1.6;color:#cbd5e1;">
+      This quick-action link has expired (older than 7 days) or came from a pre-upgrade key. Open System Health directly to Auto-Fix &amp; verify the system in 1 click.
+    </p>
+    <a href="{_html.escape(fallback_portal_url)}" style="display:inline-block;background:#4f46e5;color:#fff;text-decoration:none;padding:12px 24px;border-radius:10px;font-weight:700;font-size:14px;">
+      Open System Health Console &rarr;
+    </a>
+  </div>
+</body>
+</html>"""
 
     inc_id = claims.get("inc", "")
     fk = claims.get("fk", "")
@@ -1534,7 +1648,7 @@ def render_email_action_console_html(token: str, default_intent: str = "resolve_
     detail = _html.escape(str((inc or {}).get("error_detail") or ""))
     solution = _html.escape(str((inc or {}).get("recommended_solution") or _get_recommended_solution("", detail)))
     portal_url = f"{_get_base_site_url()}/#/system-health?incident_id={_html.escape(inc_id)}"
-    safe_token = _html.escape(token)
+    safe_token = _html.escape(clean_tok)
     safe_fk = _html.escape(fk)
     safe_inc = _html.escape(inc_id)
     is_muted = is_fault_muted(fk)

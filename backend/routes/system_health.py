@@ -1239,7 +1239,7 @@ def rollback_emergency_incident_patch_endpoint(
 
 
 @router.get("/emergency-alerts/email-action")
-def emergency_email_action_console_endpoint(token: str, intent: str = "resolve_and_heal"):
+def emergency_email_action_console_endpoint(token: str = "", intent: str = "resolve_and_heal"):
     """Prefetcher-safe Admin Quick Action HTML Console linked directly from Emergency Emails."""
     from fastapi.responses import HTMLResponse
     from backend.services.emergency_alert_service import render_email_action_console_html
