@@ -13,7 +13,7 @@ interface AnimatedNumberProps {
 
 export const AnimatedNumber: React.FC<AnimatedNumberProps> = ({
   value,
-  duration = 550,
+  duration = 220,
   decimals = 0,
   prefix = '',
   suffix = '',

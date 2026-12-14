@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { ExternalLink, CheckCircle2, User, Trash2, ShieldCheck, Clock, AlertCircle, Loader, Award, RotateCcw } from 'lucide-react';
 import { StudentData } from './LeaderboardTable';
 import { useStudentEntity } from '../stores/studentLiveStore';
@@ -198,10 +197,13 @@ const StudentFlipCardComponent: React.FC<StudentFlipCardProps> = ({ student: ini
       onTouchMove={handleTouchMove}
       onClick={handleCardClick}
     >
-      <motion.div
-        animate={{ rotateY: isFlipped ? 180 : 0 }}
-        transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-        style={{ transformStyle: 'preserve-3d' }}
+      <div
+        style={{
+          transform: isFlipped ? 'rotateY(180deg)' : 'rotateY(0deg)',
+          transformStyle: 'preserve-3d',
+          transition: 'transform 0.32s cubic-bezier(0.16, 1, 0.3, 1)',
+          willChange: 'transform',
+        }}
         className="relative w-full h-full min-h-[310px] sm:min-h-[350px] flex flex-col"
       >
         {/* FRONT SIDE — Holographic Glass Student Card */}
@@ -460,7 +462,7 @@ const StudentFlipCardComponent: React.FC<StudentFlipCardProps> = ({ student: ini
           </div>
 
         </div>
-      </motion.div>
+      </div>
     </div>
   );
 };

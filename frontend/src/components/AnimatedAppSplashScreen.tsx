@@ -11,7 +11,7 @@ interface AnimatedAppSplashScreenProps {
  */
 export const AnimatedAppSplashScreen: React.FC<AnimatedAppSplashScreenProps> = ({
   onComplete,
-  minDurationMs = 1500
+  minDurationMs = 620
 }) => {
   const [statusText, setStatusText] = useState('Connecting to Campus Roster...');
   const [progress, setProgress] = useState(0);
@@ -30,13 +30,13 @@ export const AnimatedAppSplashScreen: React.FC<AnimatedAppSplashScreenProps> = (
 
     setTimeout(() => {
       onCompleteRef.current?.();
-    }, 380);
+    }, 180);
   }, []);
 
   useEffect(() => {
     let rafId = 0;
     const startTime = performance.now();
-    const fillDurationMs = 1150;
+    const fillDurationMs = 520;
 
     const tick = (now: number) => {
       const elapsed = now - startTime;
@@ -54,22 +54,22 @@ export const AnimatedAppSplashScreen: React.FC<AnimatedAppSplashScreenProps> = (
 
     const t1 = setTimeout(() => {
       setStatusText('Syncing Contest Forensics...');
-    }, 420);
+    }, 220);
 
     const t2 = setTimeout(() => {
       setStatusText('Workspace Ready');
       setProgress(100);
-    }, 1050);
+    }, 520);
 
-    // Ensure the logo completes its full rotation plus a brief settled rest at 100%
+    // Ensure the logo completes its smooth rotation plus a crisp rest at 100%
     const tExit = setTimeout(() => {
       triggerExit();
-    }, Math.max(minDurationMs, 1500));
+    }, Math.max(minDurationMs, 640));
 
     // Hard fallback: never allow splash screen to trap user touches
     const hardSafety = setTimeout(() => {
       triggerExit();
-    }, 2500);
+    }, 1200);
 
     return () => {
       cancelAnimationFrame(rafId);
@@ -82,7 +82,7 @@ export const AnimatedAppSplashScreen: React.FC<AnimatedAppSplashScreenProps> = (
 
   return (
     <div
-      className={`fixed inset-0 z-[100099] flex flex-col items-center justify-center bg-gradient-to-b from-[#FFFFFF] via-[#F8FAFC] to-[#F1F5F9] text-slate-900 select-none overflow-hidden transition-all duration-[380ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+      className={`fixed inset-0 z-[100099] flex flex-col items-center justify-center bg-gradient-to-b from-[#FFFFFF] via-[#F8FAFC] to-[#F1F5F9] text-slate-900 select-none overflow-hidden transition-all duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
         isExiting ? 'opacity-0 scale-105 pointer-events-none' : 'opacity-100 scale-100 touch-none'
       }`}
     >
@@ -109,10 +109,16 @@ export const AnimatedAppSplashScreen: React.FC<AnimatedAppSplashScreenProps> = (
         }
       `}</style>
 
-      {/* Subtle Ambient Light Gradients (Clean Pastel Atmosphere) */}
+      {/* Subtle Ambient Light Gradients (Pure radial gradients, zero costly blur shader passes) */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute -top-36 left-1/2 -translate-x-1/2 w-[600px] h-[340px] bg-gradient-to-b from-sky-400/15 via-blue-500/08 to-transparent rounded-full blur-[90px]" />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[340px] h-[340px] bg-gradient-to-tr from-amber-400/10 via-indigo-400/08 to-transparent rounded-full blur-[80px]" />
+        <div
+          className="absolute -top-36 left-1/2 -translate-x-1/2 w-[600px] h-[340px] rounded-full"
+          style={{ background: 'radial-gradient(circle, rgba(56,189,248,0.16) 0%, rgba(59,130,246,0.06) 45%, transparent 72%)' }}
+        />
+        <div
+          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[360px] h-[360px] rounded-full"
+          style={{ background: 'radial-gradient(circle, rgba(251,191,36,0.12) 0%, rgba(129,140,248,0.08) 50%, transparent 72%)' }}
+        />
         <div
           className="absolute inset-0 opacity-[0.045] pointer-events-none"
           style={{
@@ -126,33 +132,24 @@ export const AnimatedAppSplashScreen: React.FC<AnimatedAppSplashScreenProps> = (
       <div className="relative z-10 flex flex-col items-center justify-center px-4 sm:px-6 text-center w-full max-w-lg">
         {/* Floating Insignia Tile */}
         <div
-          style={{ animation: 'necSplashTileIn 0.55s cubic-bezier(0.16, 1, 0.3, 1) backwards' }}
+          style={{ animation: 'necSplashTileIn 0.36s cubic-bezier(0.16, 1, 0.3, 1) backwards' }}
           className="relative mb-6 flex items-center justify-center"
         >
-          {/* Outer Golden/Cyan Aura Halo */}
+          {/* Outer Golden/Cyan Aura Halo (Pure radial gradient, zero filter blur) */}
           <div
-            style={{ animation: 'necSplashHaloSpin 14s linear infinite' }}
-            className="absolute -inset-5 rounded-full bg-gradient-to-tr from-sky-400/30 via-amber-300/35 to-indigo-400/25 blur-xl opacity-80 pointer-events-none"
+            className="absolute -inset-6 rounded-full pointer-events-none"
+            style={{ background: 'radial-gradient(circle, rgba(56,189,248,0.22) 0%, rgba(251,191,36,0.16) 45%, transparent 72%)' }}
           />
 
           {/* White Ceramic Jewel Card */}
-          <div className="relative w-28 h-28 sm:w-32 sm:h-32 rounded-[30px] bg-white border border-slate-200/90 p-3 shadow-[0_20px_45px_rgba(0,43,73,0.12),0_4px_12px_rgba(0,0,0,0.04)] flex items-center justify-center overflow-hidden">
-            {/* 45-degree Specular Light Reflection Sweep */}
-            <div
-              className="absolute inset-0 pointer-events-none opacity-30"
-              style={{
-                background: 'linear-gradient(105deg, transparent 35%, rgba(255,255,255,0.9) 50%, transparent 65%)',
-                animation: 'sheenSweep 3s ease-in-out infinite'
-              }}
-            />
-
+          <div className="relative w-28 h-28 sm:w-32 sm:h-32 rounded-[30px] bg-white border border-slate-200/90 p-3 shadow-[0_16px_36px_rgba(0,43,73,0.12)] flex items-center justify-center overflow-hidden">
             <img
               src="/round_logo.png"
               alt="Nandha 25th Silver Jubilee Emblem"
               width={112}
               height={112}
-              style={{ animation: 'necSplashLogoRotate 1.35s cubic-bezier(0.22, 1, 0.36, 1) forwards' }}
-              className="w-full h-full object-contain relative z-10 drop-shadow-[0_4px_10px_rgba(0,43,73,0.15)] rounded-full"
+              style={{ animation: 'necSplashLogoRotate 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards', willChange: 'transform' }}
+              className="w-full h-full object-contain relative z-10 rounded-full"
               onError={(e: any) => {
                 e.currentTarget.onerror = null;
                 e.currentTarget.src = '/nec_25_years_logo.png';

@@ -168,35 +168,15 @@ export function warmupPriorityRoutes(userRole?: string): void {
   const isExecOrHod = ['admin', 'super admin', 'super_admin', 'administrator', 'principal', 'management', 'director', 'hod', 'department hod', 'department_hod'].includes(roleLower);
   const isStaffOrFaculty = ['faculty', 'staff', 'mentor', 'advisor', 'tutor'].some(r => roleLower.includes(r));
 
-  // Warm up core & operational routes cleanly during idle so sidebar navigation is instant
+  // Gently warm only top role-relevant route JS chunks after post-login frame settles;
+  // data payloads are prefetched on hover/touch intent via prefetchRouteData to avoid clogging mobile HTTP pools.
   const coreRoutes = [
     'dashboard',
     'students',
     'weekly-contest',
-    'departments',
+    ...(isStaffOrFaculty ? ['staff-dashboard', 'faculty-action-center'] : []),
+    ...(isExecOrHod ? ['hod-command-center', 'departments'] : []),
     'account-settings',
-    ...(isStaffOrFaculty ? ['staff-dashboard'] : []),
-    'hod-command-center',
-    'faculty-action-center',
-    'quality',
-    'data-issues',
-    'compare',
-    'growth',
-    'reports',
-    'hr-candidate-finder',
-    'messages',
-    'system-health',
-    'settings',
-    'public'
-  ];
-  const priorityDataRoutes = [
-    'students',
-    'weekly-contest',
-    'departments',
-    'quality',
-    'data-issues',
-    ...(isStaffOrFaculty ? ['staff-dashboard'] : []),
-    ...(isExecOrHod ? ['hod-command-center'] : []),
   ];
 
   const runWarmup = () => {
@@ -205,21 +185,16 @@ export function warmupPriorityRoutes(userRole?: string): void {
       if (index < coreRoutes.length) {
         prefetchRoute(coreRoutes[index]);
       } else {
-        const apiIdx = index - coreRoutes.length;
-        if (apiIdx < priorityDataRoutes.length) {
-          prefetchRouteData(priorityDataRoutes[apiIdx]);
-        } else {
-          clearInterval(interval);
-          return;
-        }
+        clearInterval(interval);
+        return;
       }
       index++;
-    }, 200); // Staggered 200ms interval to warm JS chunks + API data gently in background
+    }, 350);
   };
 
   if ('requestIdleCallback' in window) {
-    (window as any).requestIdleCallback(() => setTimeout(runWarmup, 1200), { timeout: 3500 });
+    (window as any).requestIdleCallback(() => setTimeout(runWarmup, 2200), { timeout: 4500 });
   } else {
-    setTimeout(runWarmup, 1500);
+    setTimeout(runWarmup, 2500);
   }
 }

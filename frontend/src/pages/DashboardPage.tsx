@@ -83,8 +83,9 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
   const isPrincipal = useMemo(() => ['principal', 'director', 'management', 'admin', 'administrator', 'super admin', 'super_admin'].includes(roleClean), [roleClean]);
 
   useEffect(() => {
+    if (!isPrincipal) return;
     getCommandCenterDepartments().then(setCommandCenterDepts).catch(() => {});
-  }, []);
+  }, [isPrincipal]);
 
   useEffect(() => {
     const handlePull = () => {

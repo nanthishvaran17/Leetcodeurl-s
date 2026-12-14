@@ -212,9 +212,18 @@ const MainAppContent: React.FC = () => {
     if (typeof window === 'undefined') return false;
     const p = window.location.pathname;
     if (p.startsWith('/admin') || p.startsWith('/verify')) return false;
+    try {
+      const isNative = Boolean((window as any).Capacitor?.isNativePlatform?.() || window.location.protocol === 'capacitor:' || window.location.protocol === 'app:');
+      if (!isNative && sessionStorage.getItem('nec_splash_seen') === '1') {
+        return false;
+      }
+    } catch { }
     return true;
   });
   const handleSplashComplete = useCallback(() => {
+    try {
+      sessionStorage.setItem('nec_splash_seen', '1');
+    } catch { }
     setShowSplashScreen(false);
   }, []);
   const [activeTab, setActiveTab] = useState(() => {
@@ -268,7 +277,7 @@ const MainAppContent: React.FC = () => {
 
   useEffect(() => {
     setIsNavigating(true);
-    const timer = setTimeout(() => setIsNavigating(false), 260);
+    const timer = setTimeout(() => setIsNavigating(false), 120);
     return () => clearTimeout(timer);
   }, [activeTab]);
   const [selectedStudent, setSelectedStudent] = useState<StudentData | null>(null);
@@ -966,7 +975,11 @@ const MainAppContent: React.FC = () => {
 
   const handleTabChange = useCallback((tab: string) => {
     const pageDesc = TAB_DESCRIPTIONS.current[tab] || `Visited ${tab.toUpperCase()} page`;
-    logActivity('PAGE_NAVIGATE', pageDesc, { page: tab, role: user?.role });
+    const roleSnap = user?.role;
+    // Defer non-critical activity telemetry off the navigation frame so UI switches instantaneously
+    setTimeout(() => {
+      logActivity('PAGE_NAVIGATE', pageDesc, { page: tab, role: roleSnap });
+    }, 150);
     if (tab === 'alert-center') {
       setShowAlertCenterModal(true);
       return;

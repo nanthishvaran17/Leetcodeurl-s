@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { CollegeLogo } from '../components/CollegeLogo';
 import { Shield, ArrowRight, Users, Layers, Activity, Star, LayoutGrid, List, RefreshCw, CheckCircle2, Clock, AlertCircle, ChevronDown, ChevronUp, Building2, GraduationCap, RotateCcw, Filter, Search, X, ArrowUpDown, SortAsc, SortDesc, Award, SlidersHorizontal } from 'lucide-react';
 import PremiumDepartmentSelect from '../components/ui/PremiumDepartmentSelect';
@@ -138,7 +137,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
   // Faculty flush guard removed — backend enforces the correct student boundary per role.
   // Previously flushed state when students.length > 30 which incorrectly blocked mentors with > 30 assigned students.
-  const [displayCount, setDisplayCount] = useState<number>(32);
+  const [displayCount, setDisplayCount] = useState<number>(() =>
+    typeof window !== 'undefined' && window.innerWidth < 640 ? 16 : 32
+  );
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [refreshingId, setRefreshingId] = useState<number | null>(null);
   const [syncProgress, setSyncProgress] = useState<{
@@ -1016,10 +1017,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
     <div className="space-y-4 sm:space-y-6 pt-0 pb-6">
 
       {/* Hero Section — 2026 Bento Glass Architecture */}
-      <motion.div
-        initial={{ opacity: 0, y: 16 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+      <div
         className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-[#111622] text-white p-4 sm:p-8 md:p-10 border border-white/[0.08] shadow-sm"
       >
         <div className="relative z-10 max-w-4xl space-y-4 sm:space-y-6">
@@ -1056,36 +1054,31 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             ))}
           </div>
 
-          <motion.div
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.4, duration: 0.5 }}
+          <div
             className="grid grid-cols-2 sm:flex sm:flex-row items-center gap-2 sm:gap-3.5 pt-1.5 sm:pt-2 w-full max-w-xl"
           >
-            <motion.button
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.97 }}
+            <button
+              type="button"
               onClick={onViewDashboard}
-              className="h-10 sm:h-11 px-3 sm:px-5 rounded-xl sm:rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 font-black text-[11.5px] sm:text-sm shadow-md shadow-emerald-500/20 flex items-center justify-center space-x-1 sm:space-x-2 transition-all cursor-pointer active:scale-95 touch-manipulation"
+              className="h-10 sm:h-11 px-3 sm:px-5 rounded-xl sm:rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 font-black text-[11.5px] sm:text-sm shadow-md shadow-emerald-500/20 flex items-center justify-center space-x-1 sm:space-x-2 transition-all cursor-pointer active:scale-95 hover:scale-[1.02] touch-manipulation"
               title="Open Executive Analytics Dashboard"
             >
               <span className="truncate">
                 <span className="hidden sm:inline">View </span>Dashboard
               </span>
               <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-950 stroke-[3] shrink-0" />
-            </motion.button>
+            </button>
 
             {(() => {
               const processedCount = displayProcessed;
               const totalProgress = displayTotal;
 
               return (
-                <motion.button
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.97 }}
+                <button
+                  type="button"
                   onClick={handleRefreshAll}
                   disabled={refreshing || syncProgress?.is_running}
-                  className="h-10 sm:h-11 px-3 sm:px-4 rounded-xl sm:rounded-2xl bg-white/[0.08] hover:bg-white/[0.14] active:bg-white/[0.2] text-white border border-white/15 font-bold text-[11.5px] sm:text-sm backdrop-blur-md shadow-xs flex items-center justify-center space-x-1.5 transition-all cursor-pointer touch-manipulation disabled:opacity-60"
+                  className="h-10 sm:h-11 px-3 sm:px-4 rounded-xl sm:rounded-2xl bg-white/[0.08] hover:bg-white/[0.14] active:bg-white/[0.2] active:scale-[0.97] hover:scale-[1.02] text-white border border-white/15 font-bold text-[11.5px] sm:text-sm backdrop-blur-md shadow-xs flex items-center justify-center space-x-1.5 transition-all cursor-pointer touch-manipulation disabled:opacity-60"
                   title="Perform live synchronization for active student roster"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${refreshing || syncProgress?.is_running ? 'animate-spin text-cyan-300' : 'text-slate-300'}`} />
@@ -1094,7 +1087,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                       ? `Syncing ${processedCount}/${totalProgress ?? '...'}`
                       : <><span>Live Sync</span><span className="hidden sm:inline"> Data</span></>}
                   </span>
-                </motion.button>
+                </button>
               );
             })()}
             {(() => {
@@ -1122,19 +1115,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 </div>
               );
             })()}
-          </motion.div>
+          </div>
         </div>
-      </motion.div>
+      </div>
 
       {/* Next Sunday Session Countdown Timer */}
-      <motion.div
-        initial={{ opacity: 0, y: 15 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.2, duration: 0.45 }}
-        className="mt-3 sm:mt-6 mb-4 sm:mb-6"
-      >
+      <div className="mt-3 sm:mt-6 mb-4 sm:mb-6">
         <CountdownTimer targetSeconds={summaryData?.next_session_countdown_seconds ?? 0} isLive={summaryData?.is_session_live} />
-      </motion.div>
+      </div>
 
       {/* Stat Cards Grid — 2026 Bento Grid Architecture */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4 lg:gap-5">
@@ -1173,11 +1161,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           return (
             <>
               {/* Card 1: Total Enrolled */}
-              <motion.div
-                whileHover={{ y: -3, scale: 1.01 }}
-                transition={{ type: "spring", stiffness: 400, damping: 25 }}
+              <div
                 onClick={() => setStatusFilter('all')}
-                className={`glass-panel-elevated bento-card p-4 sm:p-6 rounded-2xl sm:rounded-3xl space-y-3 cursor-pointer relative group transition-all ${statusFilter === 'all' ? 'ring-2 ring-brand-500/30' : 'hover:border-brand-500/30'}`}
+                className={`glass-panel-elevated bento-card p-4 sm:p-6 rounded-2xl sm:rounded-3xl space-y-3 cursor-pointer relative group transition-all hover:-translate-y-0.5 ${statusFilter === 'all' ? 'ring-2 ring-brand-500/30' : 'hover:border-brand-500/30'}`}
                 title="Click to view all enrolled students"
               >
                 <div className="flex items-center justify-between">
@@ -1199,13 +1185,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     )}
                   </p>
                 </div>
-              </motion.div>
+              </div>
 
               {/* Card 2: Verified Profiles */}
-              <motion.div
-                whileHover={{ y: -3, scale: 1.01 }}
-                transition={{ type: "spring", stiffness: 400, damping: 25 }}
-                className={`glass-panel-elevated bento-card p-4 sm:p-6 rounded-2xl sm:rounded-3xl space-y-3 relative group transition-all ${statusFilter === 'verified' || statusFilter === 'unverified' ? 'ring-2 ring-emerald-500/50' : ''}`}
+              <div
+                className={`glass-panel-elevated bento-card p-4 sm:p-6 rounded-2xl sm:rounded-3xl space-y-3 relative group transition-all hover:-translate-y-0.5 ${statusFilter === 'verified' || statusFilter === 'unverified' ? 'ring-2 ring-emerald-500/50' : ''}`}
               >
                 <div
                   className="cursor-pointer space-y-3"
@@ -1290,13 +1274,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     )}
                   </div>
                 )}
-              </motion.div>
+              </div>
 
               {/* Card 3: Problems Solved */}
-              <motion.div
-                whileHover={{ y: -3, scale: 1.01 }}
-                transition={{ type: "spring", stiffness: 400, damping: 25 }}
-                className="glass-panel-elevated bento-card p-4 sm:p-6 rounded-2xl sm:rounded-3xl space-y-3 cursor-default relative group"
+              <div
+                className="glass-panel-elevated bento-card p-4 sm:p-6 rounded-2xl sm:rounded-3xl space-y-3 cursor-default relative group transition-transform hover:-translate-y-0.5"
               >
                 <div className="flex items-center justify-between">
                   <div className="p-2.5 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 group-hover:scale-110 transition-transform">
@@ -1317,13 +1299,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <p className="text-[10.5px] font-semibold text-indigo-600 dark:text-indigo-400 bg-indigo-50/80 dark:bg-indigo-950/40 px-2 py-0.5 rounded-md border border-indigo-200/60 dark:border-indigo-800/40 w-fit">
                   from {activeSolvers.toLocaleString()} active solvers
                 </p>
-              </motion.div>
+              </div>
 
               {/* Card 4: Top Ranker */}
-              <motion.div
-                whileHover={{ y: -3, scale: 1.01 }}
-                transition={{ type: "spring", stiffness: 400, damping: 25 }}
-                className="glass-panel-elevated bento-card p-4 sm:p-6 rounded-2xl sm:rounded-3xl space-y-3 cursor-default relative group border-amber-500/30 dark:border-amber-500/20"
+              <div
+                className="glass-panel-elevated bento-card p-4 sm:p-6 rounded-2xl sm:rounded-3xl space-y-3 cursor-default relative group border-amber-500/30 dark:border-amber-500/20 transition-transform hover:-translate-y-0.5"
               >
                 <div className="flex items-center justify-between">
                   <div className="p-2.5 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 group-hover:scale-110 transition-transform">
@@ -1341,7 +1321,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     {isFacultyRole ? 'Top Mentee (#1)' : (selectedDept !== 'all' ? 'Top Dept Ranker (#1)' : 'College Ranker (#1)')}
                   </p>
                 </div>
-              </motion.div>
+              </div>
             </>
           );
         })()}
@@ -1657,15 +1637,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         </div>
 
         {/* Premium Live Sync Progress Bar (Collapsible on demand) */}
-        <AnimatePresence>
-          {syncProgress && (syncProgress.is_running || showSyncDetails) && (
-            <motion.div
-              initial={{ opacity: 0, height: 0, scale: 0.98 }}
-              animate={{ opacity: 1, height: 'auto', scale: 1 }}
-              exit={{ opacity: 0, height: 0, scale: 0.98 }}
-              transition={{ duration: 0.25, ease: 'easeInOut' }}
-              className="p-4 sm:p-5 rounded-2xl sm:rounded-3xl bg-white dark:bg-navy-950 border border-slate-200 dark:border-slate-800 shadow-md sm:shadow-lg space-y-3.5 overflow-hidden relative"
-            >
+        {syncProgress && (syncProgress.is_running || showSyncDetails) && (
+          <div
+            className="p-4 sm:p-5 rounded-2xl sm:rounded-3xl bg-white dark:bg-navy-950 border border-slate-200 dark:border-slate-800 shadow-md sm:shadow-lg space-y-3.5 overflow-hidden relative"
+          >
               <div className="flex justify-between items-start gap-2 relative z-10">
                 <div className="space-y-1 min-w-0 pr-2">
                   <span className="text-xs font-black uppercase tracking-wider text-brand-600 dark:text-brand-400 flex items-center space-x-2">
@@ -1741,9 +1716,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   </span>
                 </div>
               </div>
-            </motion.div>
+            </div>
           )}
-        </AnimatePresence>
 
         {sortedList.length === 0 ? (
           <div className="text-center py-16 px-6 bg-white dark:bg-navy-950 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
@@ -1770,35 +1744,16 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </div>
         ) : viewMode === 'cards' ? (
           <div className="space-y-6 pb-28 md:pb-14">
-            <motion.div
-              initial="hidden"
-              animate="show"
-              variants={{
-                hidden: { opacity: 0 },
-                show: {
-                  opacity: 1,
-                  transition: { staggerChildren: 0.025 }
-                }
-              }}
-              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-4 gap-3.5 sm:gap-4.5 lg:gap-5 xl:gap-6"
-            >
-              <AnimatePresence mode="popLayout">
-                {sortedList.slice(0, displayCount).map((st, idx) => (
-                  <motion.div
-                    key={st.id}
-                    variants={{
-                      hidden: { opacity: 0, y: 16, scale: 0.98 },
-                      show: { opacity: 1, y: 0, scale: 1, transition: { duration: 0.35, ease: "easeOut" } }
-                    }}
-                  >
-                    <StudentFlipCard
-                      student={st}
-                      onSelectStudent={onSelectStudent}
-                    />
-                  </motion.div>
-                ))}
-              </AnimatePresence>
-            </motion.div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-4 gap-3.5 sm:gap-4.5 lg:gap-5 xl:gap-6">
+              {sortedList.slice(0, displayCount).map((st) => (
+                <div key={st.id}>
+                  <StudentFlipCard
+                    student={st}
+                    onSelectStudent={onSelectStudent}
+                  />
+                </div>
+              ))}
+            </div>
 
             {displayCount < sortedList.length ? (
               <div className="flex flex-col items-center justify-center pt-4 space-y-2">
@@ -1806,22 +1761,20 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   Showing <span className="font-black text-brand-600 dark:text-brand-400">{Math.min(displayCount, sortedList.length)}</span> of <span className="font-black text-slate-900 dark:text-white">{sortedList.length}</span> Students
                 </p>
                 <div className="flex flex-col sm:flex-row items-center gap-2.5 sm:space-x-3 w-full sm:w-auto px-4 sm:px-0">
-                  <motion.button
-                    whileHover={{ scale: 1.05 }}
-                    whileTap={{ scale: 0.95 }}
+                  <button
+                    type="button"
                     onClick={() => setDisplayCount(prev => prev + 32)}
-                    className="w-full sm:w-auto min-h-[44px] flex items-center justify-center px-6 py-3 rounded-2xl bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-700 hover:to-indigo-700 text-white font-black text-xs shadow-xl shadow-brand-600/30 transition-all cursor-pointer touch-manipulation"
+                    className="w-full sm:w-auto min-h-[44px] flex items-center justify-center px-6 py-3 rounded-2xl bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-700 hover:to-indigo-700 text-white font-black text-xs shadow-xl shadow-brand-600/30 transition-all cursor-pointer active:scale-95 hover:scale-[1.03] touch-manipulation"
                   >
                     <span>Load More Students (+32)</span>
-                  </motion.button>
-                  <motion.button
-                    whileHover={{ scale: 1.04 }}
-                    whileTap={{ scale: 0.96 }}
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => setDisplayCount(sortedList.length)}
-                    className="w-full sm:w-auto min-h-[44px] flex items-center justify-center px-5 py-3 rounded-2xl glass-card hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-xs border border-slate-200 dark:border-slate-700 transition-all cursor-pointer touch-manipulation"
+                    className="w-full sm:w-auto min-h-[44px] flex items-center justify-center px-5 py-3 rounded-2xl glass-card hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-xs border border-slate-200 dark:border-slate-700 transition-all cursor-pointer active:scale-95 touch-manipulation"
                   >
                     Show All {sortedList.length} Students
-                  </motion.button>
+                  </button>
                 </div>
               </div>
             ) : sortedList.length > 32 ? (
@@ -1829,15 +1782,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <p className="text-xs text-slate-600 dark:text-slate-400 font-extrabold text-center px-2 break-words">
                   Showing all <span className="font-black text-brand-600 dark:text-brand-400">{sortedList.length}</span> students
                 </p>
-                <motion.button
-                  whileHover={{ scale: 1.04 }}
-                  whileTap={{ scale: 0.96 }}
+                <button
+                  type="button"
                   onClick={() => setDisplayCount(32)}
-                  className="px-5 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs border border-slate-200 dark:border-slate-700 transition-all cursor-pointer inline-flex items-center space-x-2 shadow-sm"
+                  className="px-5 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs border border-slate-200 dark:border-slate-700 transition-all cursor-pointer active:scale-95 inline-flex items-center space-x-2 shadow-sm"
                 >
                   <ChevronDown className="w-4 h-4 rotate-180" />
                   <span>Collapse to Top 32</span>
-                </motion.button>
+                </button>
               </div>
             ) : null}
           </div>

@@ -88,14 +88,25 @@ export const getCachedData = (key: string, url?: string, allowStaleIfOffline: bo
 export const setCachedData = (key: string, data: any) => {
   const entry = { timestamp: Date.now(), data };
   responseCache.set(key, entry);
-  try {
-    // Persist small-to-large JSON in sessionStorage for instant sub-millisecond tab & reload restores
-    const serialized = JSON.stringify(entry);
-    if (serialized.length < 1_200_000) {
-      sessionStorage.setItem(`swr_${key}`, serialized);
-    }
-  } catch (_e) {}
+  // Skip duplicating massive roster arrays already managed by rosterCache, and defer sessionStorage write off the UI frame
+  if (typeof window === 'undefined' || key.includes('/students/leaderboard-fast')) return;
+  const persist = () => {
+    try {
+      const serialized = JSON.stringify(entry);
+      if (serialized.length < 160_000) {
+        sessionStorage.setItem(`swr_${key}`, serialized);
+      }
+    } catch (_e) {}
+  };
+  if ('requestIdleCallback' in window) {
+    (window as any).requestIdleCallback(persist, { timeout: 1500 });
+  } else {
+    setTimeout(persist, 16);
+  }
 };
+
+let _lastRawUserStr: string | null = null;
+let _cachedUserScope = 'public';
 
 export const clearApiCache = () => {
   responseCache.clear();
@@ -154,15 +165,19 @@ export const invalidateApiCache = (urlOrPattern?: string) => {
 
 export const getRequestKey = (url: string, config?: any): string => {
   const params = config?.params ? JSON.stringify(config.params) : '';
-  let userScope = 'public';
   try {
     const userStr = localStorage.getItem('user');
-    if (userStr) {
-      const user = JSON.parse(userStr);
-      userScope = `${user.id || 'N/A'}:${user.role || 'N/A'}:${user.department_id || 'N/A'}`;
+    if (userStr !== _lastRawUserStr) {
+      _lastRawUserStr = userStr;
+      if (userStr) {
+        const user = JSON.parse(userStr);
+        _cachedUserScope = `${user.id || 'N/A'}:${user.role || 'N/A'}:${user.department_id || 'N/A'}`;
+      } else {
+        _cachedUserScope = 'public';
+      }
     }
   } catch (e) {}
-  return `get:${userScope}:${url}:${params}`;
+  return `get:${_cachedUserScope}:${url}:${params}`;
 };
 
 let firebaseModulePromise: Promise<any> | null = null;
