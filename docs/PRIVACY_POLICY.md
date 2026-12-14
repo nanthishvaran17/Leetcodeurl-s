@@ -1,7 +1,7 @@
 # Privacy Policy for Nandha LeetCode Intelligence
 
 **Effective Date:** November 17, 2026  
-**Last Updated:** November 17, 2026  
+**Last Updated:** December 14, 2026  
 
 **Application Name:** Nandha LeetCode Intelligence  
 **Developer/Institution:** Nandha Engineering College (Autonomous), Erode, Tamil Nadu, India  
@@ -61,7 +61,7 @@ We do **not** use advertising SDKs, tracking pixels, or third-party behavioral a
 
 ## 5. Data Security & Storage
 - All network communication between the mobile application and the backend API is strictly encrypted via Transport Layer Security (TLS 1.3 / HTTPS). Cleartext HTTP is disabled.
-- Sensitive authentication tokens (JWT) are securely stored on the device using sandboxed app storage.
+- **Sensitive authentication tokens (JWT)** and optional biometric quick-unlock credentials are securely stored on the device using sandboxed app storage and hardware-backed **Android Keystore** (`NativeBiometric`), never accessible to third-party apps.
 - Passwords are never stored in plaintext and are hashed using bcrypt with adaptive salt rounds.
 - Database access is protected by PostgreSQL role authentication, SSL connections, and server-side authorization checks on all administrative endpoints.
 

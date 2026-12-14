@@ -1,7 +1,7 @@
 # Android Release Archive
 
 Latest Release: **v4.7.2 (VersionCode 112)**  
-**Authoritative Live Sync:** December 13, 2026 (Fully Synchronized & Production Signed)  
+**Authoritative Live Sync:** December 14, 2026 (Fully Synchronized & Production Signed)  
 
 ### Production Build Outputs:
 - **Play Store Bundle (AAB):** `Nandha-LeetCode-PlayStore-Release.aab`
@@ -12,6 +12,8 @@ Latest Release: **v4.7.2 (VersionCode 112)**
   - [nandha-leetcode.apk](./nandha-leetcode.apk)
 
 ### Changelog v4.7.2 (Latest Production — Build 112 Milestone)
+- **⚡ 95–99 Cold-Load Speed & Pure GPU `0% → 100%` Launch Splash (`AnimatedAppSplashScreen.tsx`, `LoginPage.tsx`, `login.css`)**: Eliminated heavy JS bundles from cold startup and powered the rotating-logo launch splash & staggered login transitions with pure GPU CSS + `requestAnimationFrame`.
+- **🔒 Strict RBAC Mentee Scoping & Mobile-Native Broadcast Controls (`sync.py`, `SyncStatusModal.tsx`, `EmailDeliveryTab.tsx`)**: Scoped Live Sync Engine telemetry & sync triggers strictly to allocated mentees (Staff) or authorized departments (HOD), added mobile-native staff-only emergency broadcast sheets, and polished the Staff Mentoring Safe Delivery Desk banner.
 - **🔐 Mobile Biometric Unlock, Keystore & Save Password (`LoginPage.tsx`, `App.tsx`, `auth.py`, `AndroidManifest.xml`)**: Added OS Password Manager `Save Password?` prompt, Android Keystore credential saving (`NativeBiometric.setCredentials`), 1-tap & cold-launch Biometric / Device PIN unlock with Password fallback, and DB-persisted biometric keys across server restarts.
 - **📱 Mobile Zero Extra Whitespace & Multi-Device Fit (`MainActivity.java`, `index.css`, `App.tsx`)**: Eliminated redundant mobile bottom whitespace and horizontal edge strips across `320px–480px` phones, plus enabled WebView `setUseWideViewPort` & `setLoadWithOverviewMode`.
 - **🛰️ Real Device IP Accuracy & Daily Yesterday-vs-Today Reports**: Accurate public device IP resolution behind Nginx/proxies plus Yesterday-vs-Today solve increases across Faculty, HOD, Principal, and Admin daily digests.

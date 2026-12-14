@@ -61,10 +61,10 @@ graph TD
     end
 
     subgraph Layer_3 ["⚡ Layer 3: Application & API Hardening"]
-        FASTAPI["FastAPI 0.115+ with Pydantic v2 Type Invariants"]
+        FASTAPI["FastAPI Pure ASGI Gateway with Pydantic v2"]
         CSRF["Strict Origin & Referer Anti-CSRF Guard"]
         IDEM["Mutation Idempotency Cache"]
-        SEC_MIDDLE["Security Access & Universal Share Token Validator"]
+        SEC_MIDDLE["RBAC Mentee Scoping, Real Device IP & HMAC Alert Tokens"]
     end
 
     subgraph Layer_4 ["🔬 Layer 4: Forensic Audit & Persistence"]
@@ -87,14 +87,14 @@ We actively maintain and provide regular security patches for production release
 
 | Ecosystem Component | Supported Branch / Build | Current Production Version | Security Patch SLA | Status |
 | :--- | :--- | :--- | :--- | :---: |
-| **Web Application** | `main` | **v4.5.5** | Immediate (< 12h for Critical) | 🟢 **Active Support** |
-| **Android Native App (.APK)** | `releases/android` | **v4.5.5 (VersionCode 96)** | Same-Day Signed Re-release | 🟢 **Active Support** |
+| **Web Application** | `main` | **v4.7.2** | Immediate (< 12h for Critical) | 🟢 **Active Support** |
+| **Android Native App (.APK)** | `releases/android` | **v4.7.2 (VersionCode 112)** | Same-Day Signed Re-release | 🟢 **Active Support** |
 | **Desktop Client (.EXE)** | `releases/windows` | **v4.5.2** | Next Maintenance Window | 🟢 **Active Support** |
-| **FastAPI Core Engine** | `backend/` | **v4.5.5** | Continuous Live Hotfix | 🟢 **Active Support** |
-| **Historical Releases** | Tags `< v4.4.0` | Legacy Builds | End-of-Life | 🔴 **Unsupported** |
+| **FastAPI Core Engine** | `backend/` | **v4.7.2** | Continuous Live Hotfix | 🟢 **Active Support** |
+| **Historical Releases** | Tags `< v4.6.0` | Legacy Builds | End-of-Life | 🔴 **Unsupported** |
 
 > [!IMPORTANT]
-> Institutional staff, department coordinators, placement officers, and student devices must keep their Android mobile application updated to **v4.5.5 or newer** to receive active cryptographic protection, authenticated multi-department report sharing, and passkey biometric enrollment.
+> Institutional staff, department coordinators, placement officers, and student devices must keep their Android mobile application updated to **v4.7.2 (VersionCode 112) or newer** to receive active cryptographic protection, Android Keystore biometric unlock, live FCM push sync, and strict mentee-scoped governance.
 
 ---
 
@@ -178,4 +178,4 @@ Researchers who submit valid, actionable, and previously unknown vulnerabilities
 
 > [!NOTE]
 > *Nandha Engineering College (Autonomous) reserves the right to amend this Security Policy at any time. All updates are committed directly to this repository.*  
-> **Last Verified & Audited:** November 2026 • Platform Version 4.5.5
+> **Last Verified & Audited:** December 2026 • Platform Version 4.7.2 (Build 112)
