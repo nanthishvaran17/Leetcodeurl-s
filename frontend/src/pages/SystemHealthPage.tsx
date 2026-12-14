@@ -1803,7 +1803,7 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
                         )}
                         {inc.broadcast_sent && (
                           <p className="text-[11px] font-bold text-indigo-700 dark:text-indigo-400">
-                            Broadcasted to All People ({inc.broadcast_count} emails queued) by {inc.broadcast_by} at {inc.broadcast_sent_at}
+                            Broadcasted ({inc.broadcast_count} staff emails queued) by {inc.broadcast_by} at {inc.broadcast_sent_at}
                           </p>
                         )}
                       </div>
@@ -1868,7 +1868,7 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
                           className="min-h-[36px] px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black flex items-center gap-1.5 shadow-sm transition-all cursor-pointer whitespace-nowrap"
                         >
                           <Send className="w-3.5 h-3.5" />
-                          <span>Send to All People</span>
+                          <span>Broadcast Notice</span>
                         </button>
                       </div>
                     </div>

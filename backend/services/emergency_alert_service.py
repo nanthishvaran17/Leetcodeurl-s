@@ -631,7 +631,7 @@ def _build_admin_emergency_email_html(record: Dict[str, Any]) -> Tuple[str, str,
         <strong>Instant Email Controls:</strong> Tap <em>Auto-Fix &amp; Resolve</em> to run server recovery right away,
         <em>Apply Verified Code Fix</em> to apply syntax-checked fixes automatically,
         <em>Stop / Mute Future Alerts</em> to cut off repeat emails forever, or
-        <em>Send Same Notice to All People</em> to inform all users cleanly.
+        <em>Broadcast Notice to Staff</em> to inform coordinators cleanly.
     </div>
     """
 
@@ -650,8 +650,8 @@ def _build_admin_emergency_email_html(record: Dict[str, Any]) -> Tuple[str, str,
         </tr>
         <tr>
             <td align="center" style="padding:8px 0 0 0;">
-                <a href="{action_url}" class="btn" target="_blank" style="display:inline-block; background-color:#dc2626; color:#ffffff !important; text-decoration:none !important; padding:13px 26px; border-radius:8px; font-weight:700; font-size:14px;">
-                    Send Same Notice to All People (1-Click)
+                <a href="{action_url}" class="btn" target="_blank" style="display:inline-block; background-color:#4f46e5; color:#ffffff !important; text-decoration:none !important; padding:13px 26px; border-radius:8px; font-weight:700; font-size:14px;">
+                    Broadcast Notice to Staff
                 </a>
             </td>
         </tr>
@@ -683,10 +683,10 @@ def _dispatch_admin_alert_async(record: Dict[str, Any]) -> None:
             f"Endpoint: {record.get('endpoint') or 'Core Runtime'}\n"
             f"Time (IST): {record['timestamp_ist']}\n"
             f"Diagnostic: {record['error_detail']}\n\n"
-            f"Send Notice to All People: {_get_base_site_url()}/#/system-health?incident_id={record['incident_id']}"
+            f"Broadcast Notice to Staff: {_get_base_site_url()}/#/system-health?incident_id={record['incident_id']}"
         )
 
-        # 1. Direct HTML email with guaranteed institutional Header & Footer
+        # 1. Direct HTML email
         emailed_to: List[str] = []
         for em in admin_emails:
             try:
@@ -712,7 +712,7 @@ def _dispatch_admin_alert_async(record: Dict[str, Any]) -> None:
                     title=f"Emergency Alert: {record['subsystem']}",
                     body=(
                         f"{record['summary']} | {record['error_detail'][:160]} "
-                        f"Tap to review, Auto-Fix, Cut-Off, or Send to All People."
+                        f"Tap to review, Auto-Fix, Cut-Off, or Broadcast to Staff."
                     ),
                     recipient_scope="INDIVIDUAL",
                     recipient_target=target_uid,
@@ -1666,7 +1666,7 @@ def render_email_action_console_html(token: str, default_intent: str = "resolve_
       <button class="btn btn-cut" onclick="runAct('mute_24h')">2. Snooze / Cut-Off This Error for 24 Hours</button>
       <button class="btn btn-mute" onclick="runAct('mute_forever')">3. Permanent Cut-Off — Never Send This Error Again</button>
       {('<button class="btn btn-mute" onclick="runAct(\'unmute\')">Re-Enable Alerts for This Error</button>' if is_muted else '')}
-      <a class="btn btn-all" href="{portal_url}">4. Open System Health &amp; Send Notice to All People</a>
+      <a class="btn btn-all" style="background:#4f46e5;" href="{portal_url}">4. Open System Health &amp; Broadcast to Staff</a>
       <div id="statusBox" class="status"></div>
       <div id="healthCard" style="display:none;margin-top:12px;padding:12px 14px;border-radius:10px;background:#0f172a;border:1px solid #10b981;font-size:12px;line-height:1.5;"></div>
     </div>

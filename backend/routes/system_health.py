@@ -1370,14 +1370,14 @@ def trigger_test_emergency_alert_endpoint(
     payload: EmergencyTestAlertRequest,
     current_user=Depends(require_security_access(resource_name="Test Emergency Alert", required_roles=["admin", "super admin"])),
 ):
-    """Dispatches an explicit Admin-only test emergency alert to verify header/footer mail + push."""
+    """Dispatches an explicit Admin-only test emergency alert to verify email + push."""
     from backend.services.emergency_alert_service import report_emergency_fault
 
     return report_emergency_fault(
         fault_key="admin_manual_test_alert",
         subsystem=payload.subsystem or "LEETCODE_API",
-        summary=payload.summary or "Manual Emergency Alert Verification",
-        error_detail="Triggered manually by Admin from System Health to verify instant email Header/Footer & 1-click Broadcast link.",
+        summary=payload.summary or "Emergency Admin Alert Test — Instant Email & Push Verification",
+        error_detail="Triggered manually by Admin from System Health to verify instant email delivery, 1-click Auto-Fix, and Staff Broadcast controls.",
         endpoint="/api/system/emergency-alerts/test",
         severity="CRITICAL",
         is_test=True,

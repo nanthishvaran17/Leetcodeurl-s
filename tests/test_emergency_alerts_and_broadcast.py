@@ -75,7 +75,9 @@ def test_fault_only_deduplication_and_header_footer_template():
         assert "All rights reserved." in html
         assert "Auto-Fix &amp; Resolve Problem" in html
         assert "Stop / Mute Future Alerts" in html
-        assert "Send Same Notice to All People" in html
+        assert "Broadcast Notice to Staff" in html
+        assert "Header/Footer" not in html
+        assert "Send Same Notice to All People" not in html
         assert f"#/system-health?incident_id={r1['incident_id']}" in html
 
         # Repeating same fault while still down MUST be deduplicated (zero spam)
