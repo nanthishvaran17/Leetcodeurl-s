@@ -267,8 +267,19 @@ def _is_test_environment() -> bool:
     return bool(os.environ.get("PYTEST_CURRENT_TEST"))
 
 
+def _is_synthetic_test_email(email_str: str) -> bool:
+    em = (email_str or "").strip().lower()
+    if not em or "@" not in em:
+        return True
+    if em.endswith(("@example.com", "@test.com", "@college.edu", "@nandha.edu.in", ".local")):
+        return True
+    local = em.split("@", 1)[0]
+    synthetic_prefixes = ("hardening_", "fcm_test_", "hub_admin", "notif_admin", "report_admin", "admin_edit_tester", "iso_admin", "test_")
+    return local.startswith(synthetic_prefixes)
+
+
 def _resolve_admin_emails_and_ids() -> Tuple[List[str], List[str]]:
-    """Resolves deduplicated Admin/Super Admin emails & user identifiers."""
+    """Resolves deduplicated real Admin/Super Admin emails & user identifiers (excludes test accounts)."""
     emails: List[str] = []
     seen = set()
 
@@ -276,7 +287,7 @@ def _resolve_admin_emails_and_ids() -> Tuple[List[str], List[str]]:
         if not val or "@" not in str(val):
             return
         em = str(val).strip().lower()
-        if not em or em in seen or em.endswith(("@example.com", "@test.com", ".local")):
+        if not em or em in seen or _is_synthetic_test_email(em):
             return
         seen.add(em)
         emails.append(em)
@@ -291,11 +302,10 @@ def _resolve_admin_emails_and_ids() -> Tuple[List[str], List[str]]:
         for u in admins:
             role_low = (u.role or "").strip().lower()
             if role_low in ("admin", "administrator", "super admin", "super_admin"):
-                _add_email(u.email)
-                if u.email and u.email.strip().lower() not in user_targets:
-                    user_targets.append(u.email.strip().lower())
-                if u.username and u.username not in user_targets:
-                    user_targets.append(u.username)
+                if u.email and not _is_synthetic_test_email(u.email):
+                    _add_email(u.email)
+                    if u.email.strip().lower() not in user_targets:
+                        user_targets.append(u.email.strip().lower())
     except Exception as exc:
         logger.debug(f"[EMERGENCY_ALERT] Admin query fallback: {exc}")
     finally:
@@ -611,31 +621,33 @@ def _dispatch_admin_alert_async(record: Dict[str, Any]) -> None:
             except Exception as e_mail:
                 logger.warning(f"[EMERGENCY_ALERT] Email error for {em}: {e_mail}")
 
-        # 2. Immediate In-App + WebSocket + FCM Push to Admin mobile devices
-        try:
-            NotificationService.emit_event(
-                event_type="SECURITY_ALERT",
-                title=f"Emergency Alert: {record['subsystem']}",
-                body=(
-                    f"{record['summary']} | {record['error_detail'][:160]} "
-                    f"Tap to review & Send to All People."
-                ),
-                recipient_scope="INDIVIDUAL",
-                recipient_target=",".join(admin_targets) if admin_targets else "nanthishvaran17@gmail.com",
-                entity_type="emergency_incident",
-                entity_id=record["incident_id"],
-                route=f"/system-health?incident_id={record['incident_id']}",
-                priority="critical",
-                event_id=f"emg_{record['incident_id']}",
-                metadata={
-                    "incident_id": record["incident_id"],
-                    "subsystem": record["subsystem"],
-                    "severity": record["severity"],
-                },
-                send_email_notification=False,
-            )
-        except Exception as push_exc:
-            logger.warning(f"[EMERGENCY_ALERT] Push dispatch failed: {push_exc}")
+        # 2. Immediate In-App + WebSocket + FCM Push to each real Admin user individually
+        push_targets = admin_targets or ["nanthishvaran17@gmail.com"]
+        for idx, target_uid in enumerate(push_targets):
+            try:
+                NotificationService.emit_event(
+                    event_type="SECURITY_ALERT",
+                    title=f"Emergency Alert: {record['subsystem']}",
+                    body=(
+                        f"{record['summary']} | {record['error_detail'][:160]} "
+                        f"Tap to review, Auto-Fix, Cut-Off, or Send to All People."
+                    ),
+                    recipient_scope="INDIVIDUAL",
+                    recipient_target=target_uid,
+                    entity_type="emergency_incident",
+                    entity_id=record["incident_id"],
+                    route=f"/system-health?incident_id={record['incident_id']}",
+                    priority="critical",
+                    event_id=f"emg_{record['incident_id']}_{idx}",
+                    metadata={
+                        "incident_id": record["incident_id"],
+                        "subsystem": record["subsystem"],
+                        "severity": record["severity"],
+                    },
+                    send_email_notification=False,
+                )
+            except Exception as push_exc:
+                logger.warning(f"[EMERGENCY_ALERT] Push dispatch failed for {target_uid}: {push_exc}")
 
         record["admin_emailed_to"] = emailed_to
         _save_incident_record(record)
