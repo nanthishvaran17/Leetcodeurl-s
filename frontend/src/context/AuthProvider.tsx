@@ -428,14 +428,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           sessionStorage.getItem('nec_mobile_google_redirect') ||
           (typeof window !== 'undefined' && (window.location.search.includes('state=') || window.location.search.includes('code=')))
         );
+        const isDeepLinkActive = typeof window !== 'undefined' && window.location.href.includes('oauth-callback');
+        const storedToken = localStorage.getItem('token');
+        const storedUser = localStorage.getItem('user');
 
-        const { getOrInitAuth } = await import('../services/firebase');
+        // Fast-path unauthenticated cold loads: avoid downloading/parsing ~207KB Firebase SDK until Google sign-in or active session
+        if (!isMobileRedirect && !isDeepLinkActive && (!storedToken || storedToken.trim() === '') && !storedUser) {
+          if (isMounted) setAuthState('AUTH_UNAUTHENTICATED');
+          return;
+        }
 
         if (isMobileRedirect) {
           console.log('[MOBILE AUTH] Returning from mobile Google redirect flow');
           setAuthState('AUTH_REDIRECT_PROCESSING');
           sessionStorage.removeItem('nec_mobile_google_redirect');
 
+          const { getOrInitAuth } = await import('../services/firebase');
           const authInstance = getOrInitAuth();
           const fbUser = await resolveAuthenticatedFirebaseUser(authInstance);
 
@@ -454,6 +462,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const initFirebaseListener = async () => {
           if (!isMounted) return;
           try {
+            const { getOrInitAuth } = await import('../services/firebase');
             const authInstance = getOrInitAuth();
             const { onAuthStateChanged } = await import('firebase/auth');
 

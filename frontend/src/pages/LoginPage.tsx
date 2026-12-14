@@ -283,9 +283,21 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
         // Keep previous value if fetch fails
       }
     };
-    fetchStats();
+    let idleHandle: any = null;
+    let fallbackTimer: any = null;
+    if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
+      idleHandle = (window as any).requestIdleCallback(() => { fetchStats(); }, { timeout: 1800 });
+    } else {
+      fallbackTimer = setTimeout(() => { fetchStats(); }, 900);
+    }
     const interval = setInterval(fetchStats, 5 * 60 * 1000);
-    return () => { clearInterval(interval); };
+    return () => {
+      if (idleHandle !== null && typeof window !== 'undefined' && 'cancelIdleCallback' in window) {
+        (window as any).cancelIdleCallback(idleHandle);
+      }
+      if (fallbackTimer !== null) clearTimeout(fallbackTimer);
+      clearInterval(interval);
+    };
   }, []);
 
 
@@ -924,7 +936,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
             className="mobile-lcp-hero hide-on-desktop"
             loading="eager"
             fetchPriority="high"
-            decoding="async"
+            decoding="sync"
             width={640}
             height={360}
           />
@@ -945,7 +957,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
                   className="mobile-jubilee-img"
                   loading="eager"
                   fetchPriority="high"
-                  decoding="async"
+                  decoding="sync"
                   width={70}
                   height={70}
                   onError={(e) => {
@@ -975,7 +987,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
             className="panel-left-bg-img"
             loading="eager"
             fetchPriority="high"
-            decoding="async"
+            decoding="sync"
             width={854}
             height={480}
           />
