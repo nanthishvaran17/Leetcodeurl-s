@@ -1,12 +1,12 @@
 import React, { memo, useState } from 'react';
 import { useStudentEntity } from '../stores/studentLiveStore';
-import { Clock, AlertCircle, Award, TrendingUp, RefreshCw, Trash2, Edit3, Eye, ChevronDown, ChevronUp, Check, Trophy } from 'lucide-react';
+import { Clock, AlertCircle, Award, TrendingUp, RefreshCw, Trash2, Edit3, Eye, ChevronDown, ChevronUp, Check } from 'lucide-react';
 import { formatStudentYearBadge, formatDepartmentCode, deriveDepartmentFromRegNo } from '../utils/filterUtils';
 import { triggerHaptic } from '../utils/haptics';
 
 function getRankBadge(rank?: number) {
   if (!rank || rank <= 0) return <span className="inline-flex items-center justify-center h-5 px-2 rounded-full text-[9.5px] font-bold bg-slate-100 dark:bg-navy-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-navy-700 shrink-0">Unranked</span>;
-  if (rank === 1) return <span className="inline-flex items-center justify-center gap-1 h-5 px-2 rounded-full text-[10px] font-black bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-500 text-white shadow-sm shadow-amber-500/30 border border-amber-300/60 shrink-0"><Trophy className="w-2.5 h-2.5 stroke-[2.5]" />#1</span>;
+  if (rank === 1) return <span className="inline-flex items-center justify-center h-5 px-2.5 rounded-full text-[10px] font-black bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-500 text-white shadow-sm shadow-amber-500/30 border border-amber-300/60 shrink-0">#1</span>;
   if (rank === 2) return <span className="inline-flex items-center justify-center h-5 px-2 rounded-full text-[10px] font-black bg-gradient-to-r from-slate-500 via-slate-400 to-slate-600 text-white shadow-sm shadow-slate-500/20 border border-slate-300/60 shrink-0">#2</span>;
   if (rank === 3) return <span className="inline-flex items-center justify-center h-5 px-2 rounded-full text-[10px] font-black bg-gradient-to-r from-amber-700 via-orange-600 to-orange-500 text-white shadow-sm shadow-amber-700/20 border border-amber-600/60 shrink-0">#3</span>;
   if (rank <= 10) return <span className="inline-flex items-center justify-center h-5 px-2 rounded-full text-[10px] font-extrabold bg-brand-50 dark:bg-brand-950/60 text-brand-700 dark:text-brand-300 border border-brand-200/80 dark:border-brand-700/60 shrink-0">#{rank}</span>;
@@ -179,7 +179,7 @@ export function getProfileRankDisplay(st: any): string {
 }
 
 export const LEADERBOARD_TABLE_GRID_STYLE: React.CSSProperties = {
-  gridTemplateColumns: '44px 80px 130px minmax(180px, 1.8fr) minmax(115px, 1.1fr) minmax(140px, 1.3fr) minmax(76px, 0.8fr) minmax(110px, 1.1fr) minmax(76px, 0.8fr) minmax(126px, 1.1fr) minmax(110px, 1.1fr)',
+  gridTemplateColumns: '44px 80px 130px minmax(180px, 1.8fr) minmax(115px, 1.1fr) minmax(145px, 1.3fr) minmax(78px, 0.8fr) minmax(110px, 1.1fr) minmax(80px, 0.8fr) minmax(132px, 1.15fr) minmax(110px, 1.1fr)',
   alignItems: 'center',
 };
 

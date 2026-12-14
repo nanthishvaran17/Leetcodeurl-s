@@ -7,7 +7,7 @@ import { studentLiveStore } from '../stores/studentLiveStore';
 import { FastStudentRow, LEADERBOARD_TABLE_GRID_STYLE, getRankBadgeInfo } from './FastStudentRow';
 import { useFilteredStudents, useFilters } from '../context/FilterContext';
 
-import { ExternalLink, RefreshCw, Wifi, Trash2, AlertCircle, Eye, Edit3, ShieldAlert, X, Clock, Award, CheckCircle2, TrendingUp, BookOpen, Star, Activity, Trophy, Hash, User, GraduationCap, Code2, Flame, Sliders } from 'lucide-react';
+import { ExternalLink, RefreshCw, Wifi, Trash2, AlertCircle, Eye, Edit3, ShieldAlert, X, Clock, Award, CheckCircle2, TrendingUp, BookOpen, Activity } from 'lucide-react';
 import { useLiveLeaderboard } from '../hooks/useLiveLeaderboard';
 import api from '../services/api';
 import { StudentEditOverlay } from './StudentEditOverlay';
@@ -660,63 +660,53 @@ const LeaderboardTableComponent: React.FC<LeaderboardTableProps> = ({
           </div>
 
           {/* 2. Rank */}
-          <div className="px-3 text-left flex items-center gap-2 text-slate-800 dark:text-slate-100">
-            <Trophy className="w-4 h-4 text-amber-500 shrink-0" />
-            <span className="truncate">Rank</span>
+          <div className="px-3 text-left flex items-center text-slate-800 dark:text-slate-100">
+            <span className="whitespace-nowrap">Rank</span>
           </div>
 
           {/* 3. Register No */}
-          <div className="px-3 text-left flex items-center gap-2 text-slate-800 dark:text-slate-100">
-            <Hash className="w-4 h-4 text-indigo-500 shrink-0" />
-            <span className="truncate">Register No</span>
+          <div className="px-3 text-left flex items-center text-slate-800 dark:text-slate-100">
+            <span className="whitespace-nowrap">Register No</span>
           </div>
 
           {/* 4. Student */}
-          <div className="px-3 flex items-center gap-2 text-left min-w-0 text-slate-800 dark:text-slate-100">
-            <User className="w-4 h-4 text-brand-600 dark:text-brand-400 shrink-0" />
-            <span className="truncate">Student</span>
+          <div className="px-3 flex items-center text-left min-w-0 text-slate-800 dark:text-slate-100">
+            <span className="whitespace-nowrap">Student</span>
           </div>
 
           {/* 5. Dept / Year */}
-          <div className="px-3 text-left min-w-0 flex items-center gap-2 text-slate-800 dark:text-slate-100">
-            <GraduationCap className="w-4 h-4 text-purple-500 shrink-0" />
-            <span className="truncate">Dept / Year</span>
+          <div className="px-3 text-left min-w-0 flex items-center text-slate-800 dark:text-slate-100">
+            <span className="whitespace-nowrap">Dept / Year</span>
           </div>
 
           {/* 6. LeetCode Handle */}
-          <div className="px-3 text-left min-w-0 flex items-center gap-2 text-slate-800 dark:text-slate-100">
-            <Code2 className="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0" />
-            <span className="truncate">LeetCode Handle</span>
+          <div className="px-3 text-left min-w-0 flex items-center text-slate-800 dark:text-slate-100">
+            <span className="whitespace-nowrap">LeetCode Handle</span>
           </div>
 
           {/* 7. Solved */}
-          <div className="px-3 text-center flex items-center justify-center gap-2 text-emerald-700 dark:text-emerald-400 font-black">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
-            <span className="truncate">Solved</span>
+          <div className="px-3 text-center flex items-center justify-center text-emerald-700 dark:text-emerald-400 font-black">
+            <span className="whitespace-nowrap">Solved</span>
           </div>
 
           {/* 8. Contest */}
-          <div className="px-3 text-center flex items-center justify-center gap-2 text-rose-700 dark:text-rose-400 font-black">
-            <Flame className="w-4 h-4 text-rose-500 shrink-0" />
-            <span className="truncate">Contest</span>
+          <div className="px-3 text-center flex items-center justify-center text-rose-700 dark:text-rose-400 font-black">
+            <span className="whitespace-nowrap">Contest</span>
           </div>
 
           {/* 9. Rating */}
-          <div className="px-3 text-center flex items-center justify-center gap-2 text-amber-700 dark:text-amber-400 font-black">
-            <Star className="w-4 h-4 text-amber-500 fill-amber-500/20 shrink-0" />
-            <span className="truncate">Rating</span>
+          <div className="px-3 text-center flex items-center justify-center text-amber-700 dark:text-amber-400 font-black">
+            <span className="whitespace-nowrap">Rating</span>
           </div>
 
           {/* 10. Contest Rank */}
-          <div className="px-3 text-center flex items-center justify-center gap-2 text-indigo-700 dark:text-indigo-400 font-black">
-            <Award className="w-4 h-4 text-indigo-500 shrink-0" />
-            <span className="truncate">Contest Rank</span>
+          <div className="px-3 text-center flex items-center justify-center text-indigo-700 dark:text-indigo-400 font-black">
+            <span className="whitespace-nowrap">Contest Rank</span>
           </div>
 
           {/* 11. Actions */}
-          <div className="px-3 text-center flex items-center justify-center gap-2 text-slate-700 dark:text-slate-300 font-black">
-            <Sliders className="w-4 h-4 text-slate-500 shrink-0" />
-            <span className="truncate">Actions</span>
+          <div className="px-3 text-center flex items-center justify-center text-slate-700 dark:text-slate-300 font-black">
+            <span className="whitespace-nowrap">Actions</span>
           </div>
         </div>
 
