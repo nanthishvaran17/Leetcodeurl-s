@@ -620,17 +620,8 @@ export const HRCandidateFinderPage: React.FC = () => {
     results: false,
   });
 
-  const [desktopAccordions, setDesktopAccordions] = useState<Record<string, boolean>>({
-    academic: true,
-    identity: false,
-    coding: false,
-    contest: false,
-    results: false,
-  });
-
-  const toggleDesktopAccordion = (section: string) => {
-    setDesktopAccordions(prev => ({ ...prev, [section]: !prev[section] }));
-  };
+  const [desktopActiveTab, setDesktopActiveTab] = useState<'academic' | 'identity' | 'coding' | 'contest' | 'results'>('academic');
+  const [desktopShowAllGrid, setDesktopShowAllGrid] = useState<boolean>(false);
 
   const showSectionFilter = useMemo(() => {
     const dept = (filters.department || "").toUpperCase().trim();
@@ -2126,24 +2117,24 @@ export const HRCandidateFinderPage: React.FC = () => {
     <div ref={pageContainerRef} className="space-y-6 pb-32 sm:pb-12 text-slate-900 dark:text-slate-100">
 
       {/* HEADER */}
-      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-[#111622] text-white p-4 sm:p-6 md:p-8 shadow-sm border border-white/[0.08]">
+      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-[#111622] text-white p-4 sm:p-6 md:py-4 md:px-6 shadow-sm border border-white/[0.08]">
         <div className="relative z-10 flex items-center justify-between flex-wrap gap-3 sm:gap-4">
-          <div className="space-y-1.5 sm:space-y-2.5 max-w-2xl">
+          <div className="space-y-1.5 sm:space-y-2 md:space-y-1 max-w-2xl">
             <div className="inline-flex items-center space-x-2 px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full bg-white/[0.06] border border-white/10 text-slate-300 text-[11px] sm:text-xs font-bold">
               <Filter className="w-3.5 h-3.5 text-slate-400" />
               <span>PLACEMENT & HIRING PORTAL</span>
             </div>
-            <h1 className="text-xl sm:text-3xl md:text-4xl font-black tracking-tight text-white">
+            <h1 className="text-xl sm:text-3xl md:text-2xl font-black tracking-tight text-white">
               Placement & <span className="text-slate-300 font-bold">Hiring Portal</span>
             </h1>
-            <p className="text-[11px] sm:text-xs md:text-sm text-slate-300 font-bold tracking-wide">
+            <p className="text-[11px] sm:text-xs md:text-xs text-slate-300 font-bold tracking-wide">
               Define recruitment criteria & precision filter top technical talent tailored to institutional benchmarks.
             </p>
           </div>
           <div className="flex items-center space-x-2 sm:space-x-3 w-full sm:w-auto justify-end">
             <button
               onClick={handleReset}
-              className="flex items-center space-x-1.5 sm:space-x-2 px-3.5 py-2 sm:px-5 sm:py-2.5 bg-slate-800/90 hover:bg-rose-950/60 text-slate-200 hover:text-rose-200 rounded-xl sm:rounded-2xl text-xs font-bold shadow-md border border-slate-700/80 hover:border-rose-500/40 transition-all cursor-pointer"
+              className="flex items-center space-x-1.5 sm:space-x-2 px-3.5 py-2 sm:px-5 sm:py-2.5 md:px-4 md:py-2 bg-slate-800/90 hover:bg-rose-950/60 text-slate-200 hover:text-rose-200 rounded-xl sm:rounded-2xl text-xs font-bold shadow-md border border-slate-700/80 hover:border-rose-500/40 transition-all cursor-pointer"
             >
               <RefreshCw className="w-3.5 h-3.5 text-rose-400" />
               <span>Reset Filters</span>
@@ -2428,53 +2419,50 @@ export const HRCandidateFinderPage: React.FC = () => {
         document.body
       )}
 
-      {/* DESKTOP CANDIDATE REQUIREMENTS FILTER WORKSPACE (Hidden on mobile) */}
-      <div className="hidden md:block bg-white dark:bg-navy-900 rounded-3xl border border-slate-200/90 dark:border-navy-700/80 shadow-xl shadow-slate-200/50 dark:shadow-none p-6 md:p-8 space-y-6 relative overflow-hidden backdrop-blur-md">
+      {/* DESKTOP COMPACT FILTER WORKSPACE (Hidden on mobile — Mobile layout untouched) */}
+      <div className="hidden md:block bg-white dark:bg-navy-900 rounded-2xl border border-slate-200/90 dark:border-navy-700/80 shadow-lg shadow-slate-200/40 dark:shadow-none p-4 lg:p-5 space-y-3.5 relative overflow-hidden">
 
-        {/* TOP ACCENT DECORATIVE LINE */}
-        <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-blue-600 via-purple-600 via-emerald-500 to-indigo-600" />
+        {/* TOP ACCENT LINE */}
+        <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-600 via-indigo-500 to-cyan-500" />
 
-        {/* WORKSPACE TOOLBAR */}
-        <div className="flex items-center justify-between flex-wrap gap-3 pb-3 border-b border-slate-100 dark:border-navy-800">
+        {/* COMPACT WORKSPACE TOOLBAR */}
+        <div className="flex items-center justify-between flex-wrap gap-2.5 pb-2.5 border-b border-slate-100 dark:border-navy-800">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-blue-50 dark:bg-blue-950/80 text-blue-600 dark:text-blue-400 flex items-center justify-center font-bold border border-blue-200/60 dark:border-blue-800/60">
-              <Filter className="w-4 h-4" />
+            <div className="w-7 h-7 rounded-lg bg-blue-50 dark:bg-blue-950/80 text-blue-600 dark:text-blue-400 flex items-center justify-center border border-blue-200/60 dark:border-blue-800/60">
+              <Filter className="w-3.5 h-3.5" />
             </div>
-            <div>
-              <h2 className="text-xs font-black text-slate-800 dark:text-slate-100 uppercase tracking-wider flex items-center gap-2">
-                <span>Candidate Requirements Filter Workspace</span>
-                {activeChips.length > 0 && (
-                  <span className="px-2 py-0.5 rounded-full bg-blue-600 text-white font-black text-[10px]">
-                    {activeChips.length} Applied
-                  </span>
-                )}
+            <div className="flex items-center gap-2 flex-wrap">
+              <h2 className="text-xs font-black text-slate-800 dark:text-slate-100 uppercase tracking-wider">
+                Candidate Filter Workspace
               </h2>
-              <p className="text-[11px] font-bold text-slate-400">Click any section header to expand or collapse filter criteria</p>
+              {activeChips.length > 0 && (
+                <span className="px-2 py-0.5 rounded-full bg-blue-600 text-white font-black text-[10px]">
+                  {activeChips.length} Applied
+                </span>
+              )}
+              <span className="text-[11px] font-semibold text-slate-400 hidden xl:inline">
+                &bull; Switch category tabs or view full grid
+              </span>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => {
-                const allOpen = Object.values(desktopAccordions).every(Boolean);
-                setDesktopAccordions({
-                  academic: !allOpen,
-                  identity: !allOpen,
-                  coding: !allOpen,
-                  contest: !allOpen,
-                  results: !allOpen,
-                });
-              }}
-              className="px-3.5 py-1.5 rounded-xl bg-slate-100 dark:bg-navy-800 hover:bg-slate-200 dark:hover:bg-navy-700 text-slate-700 dark:text-slate-300 font-bold text-xs transition-colors cursor-pointer flex items-center gap-1.5 border border-slate-200 dark:border-navy-700"
+              onClick={() => setDesktopShowAllGrid((v) => !v)}
+              className={`px-3 py-1.5 rounded-xl font-bold text-xs transition-all cursor-pointer flex items-center gap-1.5 border ${
+                desktopShowAllGrid
+                  ? 'bg-indigo-50 dark:bg-indigo-950/60 border-indigo-400 text-indigo-700 dark:text-indigo-300'
+                  : 'bg-slate-100 dark:bg-navy-800 hover:bg-slate-200 dark:hover:bg-navy-700 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-navy-700'
+              }`}
             >
-              <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${Object.values(desktopAccordions).every(Boolean) ? 'rotate-180' : ''}`} />
-              <span>{Object.values(desktopAccordions).every(Boolean) ? "Collapse All" : "Expand All"}</span>
+              <SlidersHorizontal className="w-3.5 h-3.5" />
+              <span>{desktopShowAllGrid ? "Compact Tabs" : "Show All Grid"}</span>
             </button>
             <button
               type="button"
               onClick={handleReset}
-              className="px-3.5 py-1.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-rose-700 dark:text-rose-300 font-bold text-xs transition-colors cursor-pointer flex items-center gap-1.5 border border-rose-200 dark:border-rose-800/60"
+              className="px-3 py-1.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-rose-700 dark:text-rose-300 font-bold text-xs transition-colors cursor-pointer flex items-center gap-1.5 border border-rose-200 dark:border-rose-800/60"
             >
               <RefreshCw className="w-3.5 h-3.5 text-rose-500" />
               <span>Reset All</span>
@@ -2482,210 +2470,160 @@ export const HRCandidateFinderPage: React.FC = () => {
           </div>
         </div>
 
-        {/* SECTION 1: ACADEMIC FILTERS */}
-        <div className={`rounded-2xl border transition-all duration-200 overflow-hidden ${desktopAccordions.academic
-          ? "bg-slate-50/90 dark:bg-[#171E2E] border-blue-400/60 dark:border-blue-500/40 shadow-sm"
-          : "bg-white dark:bg-[#111622] border-slate-200/90 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.16] shadow-2xs"
-          }`}>
-          <button
-            type="button"
-            onClick={() => toggleDesktopAccordion('academic')}
-            className="w-full p-4 flex items-center justify-between text-left cursor-pointer hover:bg-slate-100/60 dark:hover:bg-white/[0.03] transition-colors"
-          >
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-8 h-8 rounded-xl bg-blue-50 dark:bg-blue-500/15 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
-                <Users className="w-4 h-4" />
-              </div>
-              <div className="flex items-center gap-2 flex-wrap min-w-0">
-                <span className="text-xs font-black text-slate-800 dark:text-slate-100 uppercase tracking-wider">Academic Criteria</span>
-                {accordionSections[0].activeCount > 0 && (
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-600 text-white">
-                    {accordionSections[0].activeCount} Active
-                  </span>
-                )}
-                {!desktopAccordions.academic && (
-                  <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 truncate hidden xl:inline-block ml-2">
-                    (Dept: {filters.department} • Degree: {filters.degree} • Batch: {filters.batch})
-                  </span>
-                )}
-              </div>
+        {/* COMPACT HORIZONTAL TAB MODE (Default: Ultra-Short Ergonomic Height) */}
+        {!desktopShowAllGrid ? (
+          <div className="space-y-3">
+            {/* 5 Horizontal Category Tabs in ONE Compact Row */}
+            <div className="grid grid-cols-5 gap-2">
+              {[
+                {
+                  id: 'academic' as const,
+                  label: 'Academic Criteria',
+                  shortSummary: `${filters.department} • ${filters.batch === 'all' ? 'All Batch' : filters.batch}`,
+                  count: accordionSections[0].activeCount,
+                  icon: <Users className="w-3.5 h-3.5" />,
+                  accent: 'blue',
+                },
+                {
+                  id: 'identity' as const,
+                  label: 'Student Identity',
+                  shortSummary: filters.name_search || filters.reg_no_search || filters.username_search || 'Name, Reg, Handle',
+                  count: accordionSections[1].activeCount,
+                  icon: <Search className="w-3.5 h-3.5" />,
+                  accent: 'purple',
+                },
+                {
+                  id: 'coding' as const,
+                  label: 'Coding Metrics',
+                  shortSummary: `${filters.primary_language === 'all' ? 'All Lang' : filters.primary_language} • ${filters.total_solved.active ? `Solved ≥${filters.total_solved.val1}` : 'All Solved'}`,
+                  count: accordionSections[2].activeCount,
+                  icon: <Code2 className="w-3.5 h-3.5" />,
+                  accent: 'emerald',
+                },
+                {
+                  id: 'contest' as const,
+                  label: 'Contest Stats',
+                  shortSummary: filters.contest_rating.active ? `Rating ≥${filters.contest_rating.val1}` : 'Rating, Rank, Top %',
+                  count: accordionSections[3].activeCount,
+                  icon: <Award className="w-3.5 h-3.5" />,
+                  accent: 'amber',
+                },
+                {
+                  id: 'results' as const,
+                  label: 'Results & Sort',
+                  shortSummary: `Top ${filters.top_n} • ${sortField}`,
+                  count: accordionSections[4].activeCount,
+                  icon: <BarChart2 className="w-3.5 h-3.5" />,
+                  accent: 'cyan',
+                },
+              ].map((tab) => {
+                const active = desktopActiveTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setDesktopActiveTab(tab.id)}
+                    className={`px-3 py-2 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between gap-1 min-w-0 ${
+                      active
+                        ? 'bg-indigo-50/90 dark:bg-indigo-950/50 border-indigo-500 ring-1 ring-indigo-500/30 shadow-xs'
+                        : 'bg-slate-50/70 dark:bg-[#111622] border-slate-200/90 dark:border-white/[0.08] hover:border-indigo-300 dark:hover:border-indigo-500/40'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-1.5 min-w-0">
+                      <span className={`flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider truncate ${
+                        active ? 'text-indigo-700 dark:text-indigo-300' : 'text-slate-700 dark:text-slate-200'
+                      }`}>
+                        <span className="shrink-0">{tab.icon}</span>
+                        <span className="truncate">{tab.label}</span>
+                      </span>
+                      {tab.count > 0 && (
+                        <span className="px-1.5 py-0.5 rounded-full text-[9px] font-black bg-indigo-600 text-white shrink-0 leading-none">
+                          {tab.count}
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 truncate">
+                      {tab.shortSummary}
+                    </div>
+                  </button>
+                );
+              })}
             </div>
-            <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform duration-300 ${desktopAccordions.academic ? "rotate-180 text-blue-500 font-bold" : ""}`} />
-          </button>
-          {desktopAccordions.academic && (
-            <div className="px-5 pb-5 pt-1 border-t border-slate-200/70 dark:border-white/[0.06] animate-fadeIn">
+
+            {/* Active Filter Section Body */}
+            <div className="p-3.5 rounded-2xl bg-slate-50/80 dark:bg-[#141B29] border border-slate-200/80 dark:border-white/[0.07]">
+              {desktopActiveTab === 'academic' && renderAcademicSection()}
+              {desktopActiveTab === 'identity' && renderIdentitySection()}
+              {desktopActiveTab === 'coding' && renderCodingSection()}
+              {desktopActiveTab === 'contest' && renderContestSection()}
+              {desktopActiveTab === 'results' && renderResultsSection()}
+            </div>
+          </div>
+        ) : (
+          /* COMPACT 2-COLUMN BENTO GRID WHEN EXPANDED */
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-3">
+            <div className="p-3.5 rounded-2xl bg-slate-50/80 dark:bg-[#141B29] border border-slate-200/80 dark:border-white/[0.07] space-y-2">
+              <div className="text-[11px] font-black uppercase tracking-wider text-blue-600 dark:text-blue-400 flex items-center gap-1.5">
+                <Users className="w-3.5 h-3.5" /> Academic Criteria
+              </div>
               {renderAcademicSection()}
             </div>
-          )}
-        </div>
-
-        {/* SECTION 2: STUDENT IDENTITY */}
-        <div className={`rounded-2xl border transition-all duration-200 overflow-hidden ${desktopAccordions.identity
-          ? "bg-slate-50/90 dark:bg-[#171E2E] border-purple-400/60 dark:border-purple-500/40 shadow-sm"
-          : "bg-white dark:bg-[#111622] border-slate-200/90 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.16] shadow-2xs"
-          }`}>
-          <button
-            type="button"
-            onClick={() => toggleDesktopAccordion('identity')}
-            className="w-full p-4 flex items-center justify-between text-left cursor-pointer hover:bg-slate-100/60 dark:hover:bg-white/[0.03] transition-colors"
-          >
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-8 h-8 rounded-xl bg-purple-50 dark:bg-purple-500/15 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
-                <Search className="w-4 h-4" />
+            <div className="p-3.5 rounded-2xl bg-slate-50/80 dark:bg-[#141B29] border border-slate-200/80 dark:border-white/[0.07] space-y-2">
+              <div className="text-[11px] font-black uppercase tracking-wider text-purple-600 dark:text-purple-400 flex items-center gap-1.5">
+                <Search className="w-3.5 h-3.5" /> Student Identity
               </div>
-              <div className="flex items-center gap-2 flex-wrap min-w-0">
-                <span className="text-xs font-black text-slate-800 dark:text-slate-100 uppercase tracking-wider">Student Identity</span>
-                {accordionSections[1].activeCount > 0 && (
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-600 text-white">
-                    {accordionSections[1].activeCount} Active
-                  </span>
-                )}
-                {!desktopAccordions.identity && (filters.name_search || filters.reg_no_search || filters.username_search) && (
-                  <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 truncate hidden xl:inline-block ml-2">
-                    (Search: {filters.name_search || filters.reg_no_search || filters.username_search})
-                  </span>
-                )}
-              </div>
-            </div>
-            <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform duration-300 ${desktopAccordions.identity ? "rotate-180 text-purple-500 font-bold" : ""}`} />
-          </button>
-          {desktopAccordions.identity && (
-            <div className="px-5 pb-5 pt-1 border-t border-slate-200/70 dark:border-white/[0.06] animate-fadeIn">
               {renderIdentitySection()}
             </div>
-          )}
-        </div>
-
-        {/* SECTION 3: CODING PERFORMANCE */}
-        <div className={`rounded-2xl border transition-all duration-200 overflow-hidden ${desktopAccordions.coding
-          ? "bg-slate-50/90 dark:bg-[#171E2E] border-emerald-400/60 dark:border-emerald-500/40 shadow-sm"
-          : "bg-white dark:bg-[#111622] border-slate-200/90 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.16] shadow-2xs"
-          }`}>
-          <button
-            type="button"
-            onClick={() => toggleDesktopAccordion('coding')}
-            className="w-full p-4 flex items-center justify-between text-left cursor-pointer hover:bg-slate-100/60 dark:hover:bg-white/[0.03] transition-colors"
-          >
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-                <Code2 className="w-4 h-4" />
+            <div className="xl:col-span-2 p-3.5 rounded-2xl bg-slate-50/80 dark:bg-[#141B29] border border-slate-200/80 dark:border-white/[0.07] space-y-2">
+              <div className="text-[11px] font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
+                <Code2 className="w-3.5 h-3.5" /> Coding Performance
               </div>
-              <div className="flex items-center gap-2 flex-wrap min-w-0">
-                <span className="text-xs font-black text-slate-800 dark:text-slate-100 uppercase tracking-wider">Coding Performance</span>
-                {accordionSections[2].activeCount > 0 && (
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-600 text-white">
-                    {accordionSections[2].activeCount} Active
-                  </span>
-                )}
-                {!desktopAccordions.coding && (
-                  <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 truncate hidden xl:inline-block ml-2">
-                    (Lang: {filters.primary_language} • Solved: {filters.total_solved.active ? `≥${filters.total_solved.val1}` : 'All'})
-                  </span>
-                )}
-              </div>
-            </div>
-            <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform duration-300 ${desktopAccordions.coding ? "rotate-180 text-emerald-500 font-bold" : ""}`} />
-          </button>
-          {desktopAccordions.coding && (
-            <div className="px-5 pb-5 pt-1 border-t border-slate-200/70 dark:border-white/[0.06] animate-fadeIn">
               {renderCodingSection()}
             </div>
-          )}
-        </div>
-
-        {/* SECTION 4: CONTEST PERFORMANCE */}
-        <div className={`rounded-2xl border transition-all duration-200 overflow-hidden ${desktopAccordions.contest
-          ? "bg-slate-50/90 dark:bg-[#171E2E] border-amber-400/60 dark:border-amber-500/40 shadow-sm"
-          : "bg-white dark:bg-[#111622] border-slate-200/90 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.16] shadow-2xs"
-          }`}>
-          <button
-            type="button"
-            onClick={() => toggleDesktopAccordion('contest')}
-            className="w-full p-4 flex items-center justify-between text-left cursor-pointer hover:bg-slate-100/60 dark:hover:bg-white/[0.03] transition-colors"
-          >
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-8 h-8 rounded-xl bg-amber-50 dark:bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-                <Award className="w-4 h-4" />
+            <div className="p-3.5 rounded-2xl bg-slate-50/80 dark:bg-[#141B29] border border-slate-200/80 dark:border-white/[0.07] space-y-2">
+              <div className="text-[11px] font-black uppercase tracking-wider text-amber-600 dark:text-amber-400 flex items-center gap-1.5">
+                <Award className="w-3.5 h-3.5" /> Contest Performance
               </div>
-              <div className="flex items-center gap-2 flex-wrap min-w-0">
-                <span className="text-xs font-black text-slate-800 dark:text-slate-100 uppercase tracking-wider">Contest Performance</span>
-                {accordionSections[3].activeCount > 0 && (
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-600 text-white">
-                    {accordionSections[3].activeCount} Active
-                  </span>
-                )}
-              </div>
-            </div>
-            <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform duration-300 ${desktopAccordions.contest ? "rotate-180 text-amber-500 font-bold" : ""}`} />
-          </button>
-          {desktopAccordions.contest && (
-            <div className="px-5 pb-5 pt-1 border-t border-slate-200/70 dark:border-white/[0.06] animate-fadeIn">
               {renderContestSection()}
             </div>
-          )}
-        </div>
-
-        {/* SECTION 5: RESULTS OPTIONS */}
-        <div className={`rounded-2xl border transition-all duration-200 overflow-hidden ${desktopAccordions.results
-          ? "bg-slate-50/90 dark:bg-[#171E2E] border-cyan-400/60 dark:border-cyan-500/40 shadow-sm"
-          : "bg-white dark:bg-[#111622] border-slate-200/90 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.16] shadow-2xs"
-          }`}>
-          <button
-            type="button"
-            onClick={() => toggleDesktopAccordion('results')}
-            className="w-full p-4 flex items-center justify-between text-left cursor-pointer hover:bg-slate-100/60 dark:hover:bg-white/[0.03] transition-colors"
-          >
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-8 h-8 rounded-xl bg-cyan-50 dark:bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 flex items-center justify-center shrink-0">
-                <BarChart2 className="w-4 h-4" />
+            <div className="p-3.5 rounded-2xl bg-slate-50/80 dark:bg-[#141B29] border border-slate-200/80 dark:border-white/[0.07] space-y-2">
+              <div className="text-[11px] font-black uppercase tracking-wider text-cyan-600 dark:text-cyan-400 flex items-center gap-1.5">
+                <BarChart2 className="w-3.5 h-3.5" /> Results &amp; Sorting Options
               </div>
-              <div className="flex items-center gap-2 flex-wrap min-w-0">
-                <span className="text-xs font-black text-slate-800 dark:text-slate-100 uppercase tracking-wider">Results & Sorting Options</span>
-                {accordionSections[4].activeCount > 0 && (
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-600 text-white">
-                    {accordionSections[4].activeCount} Active
-                  </span>
-                )}
-              </div>
-            </div>
-            <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform duration-300 ${desktopAccordions.results ? "rotate-180 text-cyan-500 font-bold" : ""}`} />
-          </button>
-          {desktopAccordions.results && (
-            <div className="px-5 pb-5 pt-1 border-t border-slate-200/70 dark:border-white/[0.06] animate-fadeIn">
               {renderResultsSection()}
             </div>
-          )}
-        </div>
+          </div>
+        )}
 
-        {/* PRIMARY ACTION AREA */}
-        <div className="pt-4 border-t border-slate-200/80 dark:border-navy-800 flex items-center justify-between gap-4 flex-wrap">
-          <div className="flex items-center gap-3">
+        {/* COMPACT PRIMARY ACTION BAR */}
+        <div className="pt-2.5 border-t border-slate-200/80 dark:border-navy-800 flex items-center justify-between gap-3 flex-wrap">
+          <div className="flex items-center gap-2.5">
             <button
               onClick={handleFind}
               disabled={loading}
-              className="flex items-center gap-2.5 px-8 py-3 rounded-2xl bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 hover:from-blue-500 hover:to-indigo-600 active:scale-95 text-white font-extrabold text-sm shadow-lg shadow-blue-600/30 disabled:opacity-60 transition-all hover:scale-[1.01] cursor-pointer"
+              className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 hover:from-blue-500 hover:to-indigo-600 active:scale-95 text-white font-extrabold text-xs shadow-md shadow-blue-600/25 disabled:opacity-60 transition-all cursor-pointer"
             >
-              {loading ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
+              {loading ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Search className="w-3.5 h-3.5" />}
               <span>{loading ? "Searching Candidates..." : "Find Candidates"}</span>
             </button>
             <button
               onClick={handleReset}
-              className="px-5 py-3 rounded-2xl border border-slate-200 dark:border-navy-700 hover:border-rose-300 dark:hover:border-rose-900/60 hover:bg-rose-50/50 dark:hover:bg-rose-950/20 text-slate-600 dark:text-slate-300 hover:text-rose-600 transition-all font-bold text-xs flex items-center gap-2 cursor-pointer"
+              className="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-navy-700 hover:border-rose-300 dark:hover:border-rose-900/60 hover:bg-rose-50/50 dark:hover:bg-rose-950/20 text-slate-600 dark:text-slate-300 hover:text-rose-600 transition-all font-bold text-xs flex items-center gap-1.5 cursor-pointer"
             >
               <RefreshCw className="w-3.5 h-3.5 text-rose-500" />
               <span>Reset All</span>
             </button>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5">
             {activeChips.length > 0 && (
-              <span className="px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 text-xs font-black">
+              <span className="px-2.5 py-1 rounded-full bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 text-[11px] font-black">
                 {activeChips.length} Criteria Active
               </span>
             )}
             {searched && (
-              <div className="text-xs font-bold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-navy-950 px-3.5 py-1.5 rounded-xl border border-slate-200/80 dark:border-navy-800">
-                Filtered Matches: <span className="text-blue-600 dark:text-blue-400 font-black text-sm">{filteredCandidates.length}</span> candidates
+              <div className="text-xs font-bold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-navy-950 px-3 py-1 rounded-xl border border-slate-200/80 dark:border-navy-800">
+                Filtered Matches: <span className="text-blue-600 dark:text-blue-400 font-black">{filteredCandidates.length}</span> candidates
               </div>
             )}
           </div>
