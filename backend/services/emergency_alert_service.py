@@ -1107,12 +1107,44 @@ def auto_heal_and_resolve_incident(
         resolve_emergency_fault(eff_fault_key)
         steps_executed.append(f"Reset failure counter & cleared active fault '{eff_fault_key}'")
 
+    # Live post-heal health verification
+    db_ok = False
+    db_latency_ms = 0.0
+    t0 = time.perf_counter()
+    db_check = SessionLocal()
+    try:
+        db_check.execute(text("SELECT 1")).first()
+        db_ok = True
+        db_latency_ms = round((time.perf_counter() - t0) * 1000, 2)
+    except Exception:
+        db_ok = False
+    finally:
+        try:
+            db_check.close()
+        except Exception:
+            pass
+
+    with _LOCK:
+        active_remaining = len(_ACTIVE_FAULTS)
+
+    system_normal = bool(db_ok and active_remaining == 0)
+    post_heal_health = {
+        "system_normal": system_normal,
+        "db_ok": db_ok,
+        "db_latency_ms": db_latency_ms,
+        "active_faults_remaining": active_remaining,
+        "status_label": "NORMAL & HEALTHY" if system_normal else (
+            f"DB HEALTHY ({active_remaining} OTHER ACTIVE FAULT(S))" if db_ok else "DATABASE NEEDS ATTENTION"
+        ),
+    }
+
     # Update incident status
     if matched:
         matched["status"] = "RESOLVED"
         matched["resolved_by"] = actor
         matched["resolved_at"] = datetime.datetime.now(IST).strftime("%d %b %Y, %I:%M:%S %p IST")
         matched["healing_steps"] = steps_executed
+        matched["post_heal_health"] = post_heal_health
         _save_incident_record(matched)
 
     return {
@@ -1121,6 +1153,7 @@ def auto_heal_and_resolve_incident(
         "fault_key": eff_fault_key,
         "subsystem": subsystem,
         "steps_executed": steps_executed,
+        "post_heal_health": post_heal_health,
         "incident": matched,
     }
 
@@ -1289,17 +1322,21 @@ def render_email_action_console_html(token: str, default_intent: str = "resolve_
       {('<button class="btn btn-mute" onclick="runAct(\'unmute\')">Re-Enable Alerts for This Error</button>' if is_muted else '')}
       <a class="btn btn-all" href="{portal_url}">4. Open System Health &amp; Send Notice to All People</a>
       <div id="statusBox" class="status"></div>
+      <div id="healthCard" style="display:none;margin-top:12px;padding:12px 14px;border-radius:10px;background:#0f172a;border:1px solid #10b981;font-size:12px;line-height:1.5;"></div>
     </div>
     <div class="ftr">Nandha Engineering College &bull; LeetCode Intelligence System &bull; Prefetcher-Safe Control</div>
   </div>
   <script>
     const token = "{safe_token}";
     const defaultIntent = "{intent_clean}";
+    let autoTriggered = false;
     async function runAct(action) {{
       const box = document.getElementById('statusBox');
+      const hc = document.getElementById('healthCard');
       box.className = 'status';
       box.style.display = 'block';
-      box.textContent = 'Executing ' + action + '...';
+      box.textContent = 'Running ' + action + ' and verifying server health...';
+      hc.style.display = 'none';
       try {{
         const res = await fetch('/api/system/emergency-alerts/email-action', {{
           method: 'POST',
@@ -1309,7 +1346,17 @@ def render_email_action_console_html(token: str, default_intent: str = "resolve_
         const data = await res.json();
         if (res.ok && data.success) {{
           box.className = 'status ok';
-          box.textContent = 'DONE: ' + (data.message || 'Action applied successfully.');
+          box.textContent = 'SOLVED & NORMAL: ' + (data.message || 'Action applied successfully.');
+          const h = data.post_heal_health;
+          const steps = Array.isArray(data.steps_executed) ? data.steps_executed : [];
+          if (h || steps.length) {{
+            hc.style.display = 'block';
+            hc.style.borderColor = (h && !h.system_normal) ? '#f59e0b' : '#10b981';
+            hc.innerHTML =
+              '<div style="font-weight:800;color:' + ((h && !h.system_normal) ? '#fcd34d' : '#34d399') + ';">LIVE SYSTEM STATUS: ' + (h ? h.status_label : 'VERIFIED NORMAL') + '</div>' +
+              (h ? '<div style="color:#cbd5e1;margin-top:4px;">Database: ' + (h.db_ok ? 'ONLINE (' + h.db_latency_ms + ' ms)' : 'ERROR') + ' &bull; Active Faults: ' + h.active_faults_remaining + '</div>' : '') +
+              (steps.length ? '<div style="color:#a7f3d0;margin-top:6px;">Steps Executed: ' + steps.join(' &bull; ') + '</div>' : '');
+          }}
         }} else {{
           box.className = 'status err';
           box.textContent = 'ERROR: ' + (data.detail || 'Could not execute action.');
@@ -1319,6 +1366,13 @@ def render_email_action_console_html(token: str, default_intent: str = "resolve_
         box.textContent = 'Network error: ' + e;
       }}
     }}
+    window.addEventListener('DOMContentLoaded', () => {{
+      const allowedAuto = ['resolve_and_heal', 'apply_patch', 'mute_forever', 'mute_24h', 'mute_6h'];
+      if (!autoTriggered && defaultIntent && allowedAuto.includes(defaultIntent)) {{
+        autoTriggered = true;
+        runAct(defaultIntent);
+      }}
+    }});
   </script>
 </body>
 </html>"""

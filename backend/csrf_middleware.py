@@ -57,6 +57,8 @@ def check_csrf_violation(method: str, path: str, headers: Mapping[str, str]) -> 
     """
     if method not in ("POST", "PUT", "PATCH", "DELETE") or not path.startswith("/api/"):
         return None
+    if path == "/api/system/emergency-alerts/email-action":
+        return None
     if "pytest" in sys.modules or os.environ.get("PYTEST_CURRENT_TEST"):
         return None
 

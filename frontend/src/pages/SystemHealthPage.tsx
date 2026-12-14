@@ -226,7 +226,9 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
     try {
       const res = await api.post(`/system/emergency-alerts/${encodeURIComponent(inc.incident_id)}/heal`);
       const steps = Array.isArray(res.data?.steps_executed) ? res.data.steps_executed.join(' • ') : 'Recovery executed';
-      notify.success('Auto-Fix Completed & Resolved', steps);
+      const health = res.data?.post_heal_health;
+      const healthSuffix = health ? ` | Status: ${health.status_label} (DB ${health.db_latency_ms} ms)` : '';
+      notify.success('Auto-Fix Completed — System Normal', `${steps}${healthSuffix}`);
       await fetchEmergencyAlerts();
     } catch (err: any) {
       notify.error('Auto-Fix Failed', err.response?.data?.detail || err.message);

@@ -157,10 +157,13 @@ def test_emergency_alerts_endpoints_and_broadcast_all_rbac(client: TestClient):
         matched = next(i for i in incidents if i["incident_id"] == inc_id)
         assert matched["broadcast_sent"] is True
 
-        # Auto-heal endpoint resets fault & marks resolved
+        # Auto-heal endpoint resets fault, verifies DB connectivity & marks resolved
         heal_res = client.post(f"/api/system/emergency-alerts/{inc_id}/heal", headers=auth_headers)
         assert heal_res.status_code == 200
-        assert heal_res.json()["success"] is True
+        hdata = heal_res.json()
+        assert hdata["success"] is True
+        assert hdata["post_heal_health"]["db_ok"] is True
+        assert hdata["post_heal_health"]["system_normal"] is True
 
         # Cut-off / Mute rule stops repeated identical fault alerts forever until unmuted
         mute_res = client.post(
@@ -191,13 +194,18 @@ def test_emergency_alerts_endpoints_and_broadcast_all_rbac(client: TestClient):
     from backend.services.emergency_alert_service import generate_email_action_token
     tok_action = generate_email_action_token(inc_id, "hmac_test_fault")
     # GET is prefetcher-safe (must not mutate or error)
-    get_console = client.get(f"/api/system/emergency-alerts/email-action?token={tok_action}")
+    get_console = client.get(f"/api/system/emergency-alerts/email-action?token={tok_action}&intent=resolve_and_heal")
     assert get_console.status_code == 200
     assert "Auto-Fix &amp; Resolve Problem Now" in get_console.text
+    assert "DOMContentLoaded" in get_console.text
 
     # Tampered token must fail with 400
     bad_post = client.post("/api/system/emergency-alerts/email-action", json={"token": "bad.sig", "action": "mute_forever"})
     assert bad_post.status_code == 400
+
+    # Valid resolve_and_heal via email-action works without Origin/Referer and returns post_heal_health normal check
+    heal_post = client.post("/api/system/emergency-alerts/email-action", json={"token": tok_action, "action": "resolve_and_heal"})
+    assert heal_post.status_code == 200 and heal_post.json()["post_heal_health"]["db_ok"] is True
 
     # Valid POST executes permanent cut-off
     good_post = client.post("/api/system/emergency-alerts/email-action", json={"token": tok_action, "action": "mute_forever"})
