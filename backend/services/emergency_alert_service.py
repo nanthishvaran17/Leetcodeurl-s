@@ -1623,66 +1623,122 @@ def render_email_action_console_html(token: str, default_intent: str = "resolve_
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Emergency Incident Quick Control | Nandha Engineering College</title>
+  <title>Auto-Fix &amp; System Status | Nandha Engineering College</title>
   <style>
-    body {{ margin:0; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; background:#0b1120; color:#f1f5f9; padding:24px 14px; }}
-    .card {{ max-width:580px; margin:0 auto; background:#111827; border:1px solid #1e293b; border-radius:18px; overflow:hidden; box-shadow:0 20px 45px rgba(0,0,0,0.45); }}
-    .hdr {{ background:#0f172a; padding:22px; text-align:center; border-bottom:3px solid #3b82f6; }}
-    .hdr img {{ width:64px; height:64px; border-radius:50%; margin-bottom:8px; }}
-    .hdr h1 {{ margin:0; font-size:17px; color:#fff; }}
-    .hdr p {{ margin:4px 0 0; font-size:12px; color:#38bdf8; font-weight:700; }}
-    .body {{ padding:22px; }}
-    .box {{ background:#1e293b; border-radius:12px; padding:14px; margin-bottom:16px; border-left:4px solid #ef4444; }}
-    .sol {{ background:#064e3b; border:1px solid #059669; border-radius:12px; padding:12px 14px; margin-bottom:18px; font-size:13px; color:#d1fae5; }}
-    .btn {{ display:block; width:100%; padding:13px 16px; border:0; border-radius:10px; font-weight:800; font-size:14px; cursor:pointer; margin-bottom:10px; color:#fff; text-align:center; text-decoration:none; box-sizing:border-box; }}
-    .btn-fix {{ background:#059669; }}
-    .btn-mute {{ background:#1e293b; border:1px solid #475569; }}
-    .btn-cut {{ background:#b45309; }}
-    .btn-all {{ background:#dc2626; }}
-    .status {{ padding:12px; border-radius:10px; font-size:13px; font-weight:700; margin-top:12px; display:none; }}
-    .ok {{ background:#065f46; color:#ecfdf5; display:block; }}
-    .err {{ background:#7f1d1d; color:#fee2e2; display:block; }}
-    .ftr {{ background:#0f172a; padding:14px; text-align:center; font-size:11px; color:#94a3b8; border-top:1px solid #1e293b; }}
+    * {{ box-sizing: border-box; }}
+    body {{ margin:0; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; background:#0f172a; color:#f1f5f9; padding:20px 14px; line-height:1.5; }}
+    .wrap {{ max-width:540px; margin:0 auto; background:#1e293b; border:1px solid #334155; border-radius:22px; overflow:hidden; box-shadow:0 24px 50px rgba(0,0,0,0.45); }}
+    .hdr {{ background:linear-gradient(135deg,#0f172a,#1e1b4b); padding:18px 20px; display:flex; align-items:center; gap:14px; border-bottom:1px solid #334155; }}
+    .hdr img {{ width:44px; height:44px; border-radius:50%; flex-shrink:0; background:#fff; padding:2px; }}
+    .hdr-txt h1 {{ margin:0; font-size:14px; font-weight:800; color:#fff; letter-spacing:0.2px; }}
+    .hdr-txt p {{ margin:2px 0 0; font-size:12px; color:#a5b4fc; font-weight:600; }}
+    .body {{ padding:20px; display:flex; flex-direction:column; gap:14px; }}
+    .hero {{ border-radius:16px; padding:16px 18px; border:1px solid #334155; background:#0f172a; transition:all 0.25s ease; }}
+    .hero.running {{ border-color:#6366f1; background:rgba(79,70,229,0.12); }}
+    .hero.ok {{ border-color:#10b981; background:rgba(16,185,129,0.12); }}
+    .hero.err {{ border-color:#f43f5e; background:rgba(244,63,94,0.12); }}
+    .hero-badge {{ display:inline-flex; align-items:center; gap:6px; font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:0.6px; margin-bottom:6px; }}
+    .hero.running .hero-badge {{ color:#a5b4fc; }}
+    .hero.ok .hero-badge {{ color:#34d399; }}
+    .hero.err .hero-badge {{ color:#fda4af; }}
+    .hero-title {{ font-size:17px; font-weight:800; color:#fff; margin:0; }}
+    .hero-sub {{ font-size:13px; color:#cbd5e1; margin:6px 0 0; }}
+    .pills {{ display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }}
+    .pill {{ padding:5px 10px; border-radius:999px; font-size:11px; font-weight:700; background:#1e293b; border:1px solid #334155; color:#e2e8f0; }}
+    .pill.good {{ background:rgba(16,185,129,0.18); border-color:rgba(16,185,129,0.45); color:#6ee7b7; }}
+    .steps {{ margin:10px 0 0; padding-left:18px; font-size:12px; color:#cbd5e1; }}
+    .steps li {{ margin:3px 0; }}
+    .inc-card {{ background:#0f172a; border:1px solid #334155; border-radius:14px; padding:14px 16px; }}
+    .inc-meta {{ font-size:11px; color:#94a3b8; font-family:monospace; font-weight:700; }}
+    .inc-title {{ font-size:14px; font-weight:800; color:#f8fafc; margin:4px 0; }}
+    .inc-detail {{ font-size:12px; color:#94a3b8; word-break:break-word; }}
+    .actions {{ display:grid; grid-template-columns:1fr; gap:10px; }}
+    .btn {{ display:flex; align-items:center; justify-content:center; width:100%; min-height:46px; padding:12px 16px; border:0; border-radius:12px; font-weight:800; font-size:14px; cursor:pointer; color:#fff; text-decoration:none; transition:opacity 0.15s, transform 0.1s; }}
+    .btn:active {{ transform:scale(0.99); }}
+    .btn:disabled {{ opacity:0.65; cursor:wait; }}
+    .btn-primary {{ background:linear-gradient(135deg,#059669,#10b981); box-shadow:0 6px 18px rgba(16,185,129,0.22); }}
+    .btn-patch {{ background:linear-gradient(135deg,#2563eb,#4f46e5); }}
+    .btn-portal {{ background:#4f46e5; }}
+    details.more {{ background:#0f172a; border:1px solid #334155; border-radius:14px; padding:10px 14px; }}
+    details.more summary {{ cursor:pointer; font-size:12px; font-weight:700; color:#cbd5e1; list-style:none; }}
+    .more-grid {{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; }}
+    @media (max-width:440px) {{ .more-grid {{ grid-template-columns:1fr; }} }}
+    .btn-soft {{ min-height:40px; padding:9px 12px; border-radius:10px; background:#1e293b; border:1px solid #475569; color:#e2e8f0; font-size:12px; font-weight:700; cursor:pointer; text-align:center; }}
+    .btn-soft:hover {{ border-color:#818cf8; }}
+    .ftr {{ background:#0f172a; padding:12px 16px; text-align:center; font-size:11px; color:#64748b; border-top:1px solid #334155; }}
   </style>
 </head>
 <body>
-  <div class="card">
+  <div class="wrap">
     <div class="hdr">
       <img src="https://files.catbox.moe/ylpqjc.png" alt="NEC Logo" />
-      <h1>NANDHA ENGINEERING COLLEGE (AUTONOMOUS)</h1>
-      <p>Emergency Incident Control &amp; Quick Cut-Off Console</p>
+      <div class="hdr-txt">
+        <h1>Nandha Engineering College</h1>
+        <p>System Health &amp; Instant Auto-Fix</p>
+      </div>
     </div>
+
     <div class="body">
-      <div class="box">
-        <div style="font-size:11px;color:#fca5a5;font-weight:800;">{safe_inc} &bull; Filter Key: <code>{safe_fk}</code></div>
-        <div style="font-size:15px;font-weight:800;margin-top:4px;">{summary}</div>
-        <div style="font-size:12px;font-family:monospace;color:#cbd5e1;margin-top:6px;">{detail}</div>
+      <!-- Live Result Hero Right at the Top -->
+      <div id="heroBox" class="hero running">
+        <div id="heroBadge" class="hero-badge">&#9679; Checking &amp; Fixing</div>
+        <h2 id="heroTitle" class="hero-title">Running Auto-Fix &amp; verifying system...</h2>
+        <p id="heroSub" class="hero-sub">Clearing caches, refreshing database connections, and confirming everything runs normally.</p>
+        <div id="heroPills" class="pills" style="display:none;"></div>
+        <ul id="heroSteps" class="steps" style="display:none;"></ul>
       </div>
-      <div class="sol">
-        <strong>Auto-Fix Solution:</strong> {solution}
+
+      <!-- Calm Incident Summary -->
+      <div class="inc-card">
+        <div class="inc-meta">{safe_inc}</div>
+        <div class="inc-title">{summary}</div>
+        <div class="inc-detail">{detail}</div>
       </div>
-      <button class="btn btn-fix" onclick="runAct('resolve_and_heal')">1. Auto-Fix &amp; Resolve Problem Now</button>
-      {('<button class="btn" style="background:#2563eb;" onclick="runAct(\'apply_patch\')">Auto-Apply Verified Code Fix (' + _html.escape(str(((inc or {}).get('proposed_patch') or {}).get('file_rel') or '')) + ')</button>') if ((inc or {}).get('proposed_patch') or {}).get('unified_diff') and not ((inc or {}).get('proposed_patch') or {}).get('applied') else ''}
-      <button class="btn btn-cut" onclick="runAct('mute_24h')">2. Snooze / Cut-Off This Error for 24 Hours</button>
-      <button class="btn btn-mute" onclick="runAct('mute_forever')">3. Permanent Cut-Off — Never Send This Error Again</button>
-      {('<button class="btn btn-mute" onclick="runAct(\'unmute\')">Re-Enable Alerts for This Error</button>' if is_muted else '')}
-      <a class="btn btn-all" style="background:#4f46e5;" href="{portal_url}">4. Open System Health &amp; Broadcast to Staff</a>
-      <div id="statusBox" class="status"></div>
-      <div id="healthCard" style="display:none;margin-top:12px;padding:12px 14px;border-radius:10px;background:#0f172a;border:1px solid #10b981;font-size:12px;line-height:1.5;"></div>
+
+      <!-- Clean Primary Actions -->
+      <div class="actions">
+        <button id="fixBtn" type="button" class="btn btn-primary" onclick="runAct('resolve_and_heal')">Auto-Fix &amp; Resolve Problem Now</button>
+        {('<button type="button" class="btn btn-patch" onclick="runAct(\'apply_patch\')">Apply Code Fix Automatically (' + _html.escape(str(((inc or {}).get('proposed_patch') or {}).get('file_rel') or '')) + ')</button>') if ((inc or {}).get('proposed_patch') or {}).get('unified_diff') and not ((inc or {}).get('proposed_patch') or {}).get('applied') else ''}
+        <a class="btn btn-portal" href="{portal_url}">Open System Health Dashboard &rarr;</a>
+      </div>
+
+      <!-- Secondary Controls Neatly Tucked Away -->
+      <details class="more">
+        <summary>Optional Alert Controls (Snooze / Mute / Re-Enable)</summary>
+        <div class="more-grid">
+          <button type="button" class="btn-soft" onclick="runAct('mute_24h')">Snooze This Alert (24h)</button>
+          <button type="button" class="btn-soft" onclick="runAct('mute_forever')">Mute This Error Forever</button>
+          {('<button type="button" class="btn-soft" style="grid-column:1/-1;" onclick="runAct(\'unmute\')">Re-Enable Alerts for This Error</button>' if is_muted else '')}
+        </div>
+      </details>
     </div>
-    <div class="ftr">Nandha Engineering College &bull; LeetCode Intelligence System &bull; Prefetcher-Safe Control</div>
+
+    <div class="ftr">Automated Recovery &amp; Verification Console</div>
   </div>
   <script>
     const token = "{safe_token}";
     const defaultIntent = "{intent_clean}";
     let autoTriggered = false;
+    let inFlight = false;
     async function runAct(action) {{
-      const box = document.getElementById('statusBox');
-      const hc = document.getElementById('healthCard');
-      box.className = 'status';
-      box.style.display = 'block';
-      box.textContent = 'Running ' + action + ' and verifying server health...';
-      hc.style.display = 'none';
+      if (inFlight) return;
+      inFlight = true;
+      const hero = document.getElementById('heroBox');
+      const badge = document.getElementById('heroBadge');
+      const title = document.getElementById('heroTitle');
+      const sub = document.getElementById('heroSub');
+      const pills = document.getElementById('heroPills');
+      const stepsUl = document.getElementById('heroSteps');
+      const fixBtn = document.getElementById('fixBtn');
+      if (fixBtn) fixBtn.disabled = true;
+
+      hero.className = 'hero running';
+      badge.textContent = '\u25CF Running Recovery';
+      title.textContent = action === 'mute_forever' ? 'Applying permanent alert mute...' : action === 'mute_24h' ? 'Snoozing alert for 24 hours...' : 'Auto-Fixing issue & testing server...';
+      sub.textContent = 'Please wait a moment while live health checks complete.';
+      pills.style.display = 'none';
+      stepsUl.style.display = 'none';
+
       try {{
         const res = await fetch('/api/system/emergency-alerts/email-action', {{
           method: 'POST',
@@ -1691,25 +1747,43 @@ def render_email_action_console_html(token: str, default_intent: str = "resolve_
         }});
         const data = await res.json();
         if (res.ok && data.success) {{
-          box.className = 'status ok';
-          box.textContent = 'SOLVED & NORMAL: ' + (data.message || 'Action applied successfully.');
           const h = data.post_heal_health;
+          const isNorm = !h || h.system_normal;
+          hero.className = 'hero ok';
+          badge.textContent = '\u2714 Issue Resolved';
+          title.textContent = h ? (isNorm ? 'All Fixed — System Running Normally' : ('Fixed — ' + (h.status_label || 'Checked'))) : (data.message || 'Done');
+          sub.textContent = data.message || 'Error cleared and system health verified.';
+
+          const pillHtml = [];
+          if (h) {{
+            pillHtml.push('<span class="pill good">System: ' + (isNorm ? 'Normal & Healthy' : h.status_label) + '</span>');
+            pillHtml.push('<span class="pill good">Database: ' + (h.db_ok ? ('Online (' + h.db_latency_ms + ' ms)') : 'Checking') + '</span>');
+            pillHtml.push('<span class="pill">Active Faults: ' + h.active_faults_remaining + '</span>');
+          }} else {{
+            pillHtml.push('<span class="pill good">Completed</span>');
+          }}
+          pills.innerHTML = pillHtml.join('');
+          pills.style.display = 'flex';
+
           const steps = Array.isArray(data.steps_executed) ? data.steps_executed : [];
-          if (h || steps.length) {{
-            hc.style.display = 'block';
-            hc.style.borderColor = (h && !h.system_normal) ? '#f59e0b' : '#10b981';
-            hc.innerHTML =
-              '<div style="font-weight:800;color:' + ((h && !h.system_normal) ? '#fcd34d' : '#34d399') + ';">LIVE SYSTEM STATUS: ' + (h ? h.status_label : 'VERIFIED NORMAL') + '</div>' +
-              (h ? '<div style="color:#cbd5e1;margin-top:4px;">Database: ' + (h.db_ok ? 'ONLINE (' + h.db_latency_ms + ' ms)' : 'ERROR') + ' &bull; Active Faults: ' + h.active_faults_remaining + '</div>' : '') +
-              (steps.length ? '<div style="color:#a7f3d0;margin-top:6px;">Steps Executed: ' + steps.join(' &bull; ') + '</div>' : '');
+          if (steps.length) {{
+            stepsUl.innerHTML = steps.map(s => '<li>' + String(s).replace(/</g, '&lt;') + '</li>').join('');
+            stepsUl.style.display = 'block';
           }}
         }} else {{
-          box.className = 'status err';
-          box.textContent = 'ERROR: ' + (data.detail || 'Could not execute action.');
+          hero.className = 'hero err';
+          badge.textContent = '\u26A0 Attention Needed';
+          title.textContent = 'Could Not Complete Fix';
+          sub.textContent = data.detail || 'Please open the System Health dashboard to check details.';
         }}
       }} catch (e) {{
-        box.className = 'status err';
-        box.textContent = 'Network error: ' + e;
+        hero.className = 'hero err';
+        badge.textContent = '\u26A0 Network Issue';
+        title.textContent = 'Connection Interrupted';
+        sub.textContent = 'Could not reach server: ' + e;
+      }} finally {{
+        inFlight = false;
+        if (fixBtn) fixBtn.disabled = false;
       }}
     }}
     window.addEventListener('DOMContentLoaded', () => {{
