@@ -20,7 +20,7 @@ import { StudentProfileSkeleton } from './components/StudentProfileSkeleton';
 import { isAdminOtpVerified } from './utils/adminOtpAuth';
 import { triggerHaptic } from './utils/haptics';
 import { warmupPriorityRoutes, prefetchRoute } from './utils/pagePrefetch';
-const AnimatedAppSplashScreen = safeLazy(() => import('./components/AnimatedAppSplashScreen').then(m => ({ default: m.AnimatedAppSplashScreen })));
+import { AnimatedAppSplashScreen } from './components/AnimatedAppSplashScreen';
 const Navbar = safeLazy(() => import('./components/Navbar').then(m => ({ default: m.Navbar })));
 const Sidebar = safeLazy(() => import('./components/Sidebar').then(m => ({ default: m.Sidebar })));
 const MobileBottomNav = safeLazy(() => import('./components/MobileBottomNav').then(m => ({ default: m.MobileBottomNav })));
@@ -212,10 +212,7 @@ const MainAppContent: React.FC = () => {
     if (typeof window === 'undefined') return false;
     const p = window.location.pathname;
     if (p.startsWith('/admin') || p.startsWith('/verify')) return false;
-    // Show blocking animated splash only inside Capacitor APK or installed standalone PWA;
-    // web browsers paint LoginPage/dashboard immediately for sub-second Speed Index and LCP.
-    const isStandalonePwa = typeof window.matchMedia === 'function' && window.matchMedia('(display-mode: standalone)').matches;
-    return Capacitor.isNativePlatform() || isStandalonePwa;
+    return true;
   });
   const handleSplashComplete = useCallback(() => {
     setShowSplashScreen(false);
@@ -1178,9 +1175,7 @@ const MainAppContent: React.FC = () => {
     <>
       {/* Signature Persistent Launch Splash Screen (Single Instance at App Root) */}
       {showSplashScreen && (
-        <Suspense fallback={null}>
-          <AnimatedAppSplashScreen onComplete={handleSplashComplete} />
-        </Suspense>
+        <AnimatedAppSplashScreen onComplete={handleSplashComplete} />
       )}
 
       {isAppLocked ? (
