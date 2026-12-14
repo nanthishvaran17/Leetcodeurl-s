@@ -6,6 +6,7 @@ from typing import Dict, Any, Optional
 from fastapi import APIRouter, Depends, HTTPException, Response, Query, Request, BackgroundTasks
 from sqlalchemy.orm import Session, joinedload
 from openpyxl.utils import get_column_letter
+from backend.constants import format_roman_year_label
 from backend.database import get_db
 
 logger = logging.getLogger(__name__)
@@ -3268,8 +3269,8 @@ def get_post_930_solvers(
             "register_number": s.reg_no,
             "reg_no": s.reg_no,
             "department": s.department.code if s.department else "CSE",
-            "year": s.year_level,
-            "year_level": s.year_level,
+            "year": format_roman_year_label(s.year_level, s.reg_no),
+            "year_level": format_roman_year_label(s.year_level, s.reg_no),
             "section": s.section.name if s.section else "A",
             "username": s.username,
             "official_locked_solved": f"{official_contest_solved}/4",
@@ -3781,7 +3782,7 @@ def get_contest_participants(
             "contestModeAvailable": True,
             "regNo": st.reg_no,
             "dept": st.department.name if st.department else "CSE",
-            "year": st.year_level or "III"
+            "year": format_roman_year_label(st.year_level, st.reg_no)
         }
 
         if mode == "LIVE":

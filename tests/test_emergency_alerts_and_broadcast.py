@@ -507,3 +507,15 @@ def test_email_fix_link_survives_server_restart_and_resolves_cleanly(client: Tes
         eas._ACTIVE_FAULTS.clear()
 
 
+def test_format_roman_year_label_normalizes_bare_digits():
+    from backend.constants import format_roman_year_label
+
+    assert format_roman_year_label("3", "732224CC009") == "III Year"
+    assert format_roman_year_label("3", None) == "III Year"
+    assert format_roman_year_label("III", "732224CC007") == "III Year"
+    assert format_roman_year_label("III Year", "732224CC007") == "III Year"
+    assert format_roman_year_label("2", "732225CC001") == "II Year"
+    assert format_roman_year_label("4", "732223CC001") == "IV Year"
+    assert format_roman_year_label("1", "732226CC001") == "I Year"
+
+

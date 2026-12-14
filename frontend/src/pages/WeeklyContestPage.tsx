@@ -10,7 +10,7 @@ import { StatusNotificationModal, NotificationState } from '../components/Status
 const LiveStudentMonitor = React.lazy(() => import('../components/LiveStudentMonitor').then(m => ({ default: m.LiveStudentMonitor })));
 const Post930SolversView = React.lazy(() => import('./Post930SolversView').then(m => ({ default: m.Post930SolversView })));
 const PreviousWeekContestPanel = React.lazy(() => import('../components/PreviousWeekContestPanel').then(m => ({ default: m.PreviousWeekContestPanel })));
-import { normalizeYear } from '../utils/filterUtils';
+import { normalizeYear, formatRomanYearLabel } from '../utils/filterUtils';
 import { studentLiveStore, useStudentListIds } from '../stores/studentLiveStore';
 import { getCachedSummary } from '../utils/rosterCache';
 import { StudentEditOverlay } from '../components/StudentEditOverlay';
@@ -483,8 +483,8 @@ const ContestMatrixRow = memo(({ r, actualIdx, isSelected, onEdit, onDelete, onS
           {typeof r.dept === 'object' ? (r.dept?.code || r.dept?.name || '—') : (r.dept || '—')}
         </span>
       </td>
-      <td className="px-3 py-3 text-center text-xs font-mono font-bold text-slate-600 dark:text-slate-400">
-        {typeof r.year === 'object' ? (r.year?.year || r.year?.name || '—') : (r.year || '—')}
+      <td className="px-3 py-3 text-center text-xs font-mono font-bold text-slate-600 dark:text-slate-400 whitespace-nowrap">
+        {formatRomanYearLabel(r.year || r.year_level, r.reg_no || r.register_number)}
       </td>
       <td className="px-3 py-3 text-center">
         <div className="flex flex-col items-center justify-center gap-0.5">
@@ -2089,7 +2089,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
       if (found) dId = found.id;
     }
     setEditDeptId(dId);
-    setEditYearLevel(r.year || 'III');
+    setEditYearLevel(normalizeYear(r.year || r.year_level, r.reg_no) || 'III');
     setEditUsername(r.username || '');
     setEditLeetCodeUrl(r.leetcode_url || (r.username ? `https://leetcode.com/u/${r.username}/` : ''));
     setEditEmail(r.email || '');
@@ -2497,6 +2497,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
       } else if (r.year && typeof r.year === 'object') {
         yearStr = r.year.year || r.year.name || '—';
       }
+      yearStr = formatRomanYearLabel(yearStr === '—' ? '' : yearStr, r.reg_no || r.register_number);
 
       return {
         ...r,

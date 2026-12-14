@@ -160,4 +160,34 @@ def get_academic_year_filter_clause(student_model: Any, year_input: Optional[str
         return func.upper(student_model.year_level).ilike(f"%{clean}%")
 
 
+def format_roman_year_label(raw_year: Optional[str], reg_no: Optional[str] = None) -> str:
+    """
+    Normalizes any bare digit ('3') or abbreviation ('III', '3rd Year') into
+    consistent Roman numeral format ('I Year', 'II Year', 'III Year', 'IV Year').
+    """
+    reg_up = str(reg_no or "").strip().upper()
+    if reg_up:
+        if any(k in reg_up for k in ("732223", "23CC", "23CI", "23CS", "23IT")) or reg_up.startswith("23"):
+            return "IV Year"
+        if any(k in reg_up for k in ("732224", "24CC", "24CI", "24CIR", "24CS", "24IT")) or reg_up.startswith("24"):
+            return "III Year"
+        if any(k in reg_up for k in ("732225", "73225", "25CC", "25CI", "25CS", "25IT")) or reg_up.startswith("25"):
+            return "II Year"
+        if any(k in reg_up for k in ("732226", "26CC", "26CI", "26CS", "26IT")) or reg_up.startswith("26"):
+            return "I Year"
+
+    raw = str(raw_year or "").strip().upper()
+    if not raw:
+        return "III Year"
+    if any(k in raw for k in ("IV", "4", "FINAL", "FOURTH")):
+        return "IV Year"
+    if any(k in raw for k in ("III", "3", "THIRD")):
+        return "III Year"
+    if any(k in raw for k in ("II", "2", "SECOND")):
+        return "II Year"
+    if any(k in raw for k in ("I", "1", "FIRST")):
+        return "I Year"
+    return str(raw_year).strip()
+
+
 

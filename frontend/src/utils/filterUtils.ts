@@ -891,3 +891,18 @@ export const normalizeYear = (val: string | null | undefined, regNo?: string | n
   }
   return '';
 };
+
+/**
+ * Formats any raw academic year ('3', 'III', 'III Year', etc.) or regNo batch prefix
+ * into consistent Roman numeral table display ('I Year' | 'II Year' | 'III Year' | 'IV Year').
+ */
+export function formatRomanYearLabel(val: any, regNo?: string | null): string {
+  const rawText =
+    typeof val === 'object' && val !== null
+      ? String(val.year || val.name || '').trim()
+      : String(val ?? '').trim();
+  const roman = normalizeYear(rawText, regNo);
+  if (roman) return `${roman} Year`;
+  const cleaned = rawText.replace(/\b(?:year|yr)\b/gi, '').trim();
+  return cleaned ? `${cleaned} Year` : '—';
+}
