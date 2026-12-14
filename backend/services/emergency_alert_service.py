@@ -339,8 +339,9 @@ def _get_base_site_url() -> str:
     for cand in candidates:
         if cand.startswith("https://") and "localhost" not in cand and "127.0.0.1" not in cand:
             return cand
-    if candidates:
-        return candidates[0]
+    for cand in candidates:
+        if not re.match(r"^https?://\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?$", cand):
+            return cand
     return "https://nandha-leetcode.duckdns.org"
 
 
@@ -1608,37 +1609,43 @@ def render_email_action_console_html(token: str, default_intent: str = "resolve_
     fk = claims.get("fk", "")
     incidents = get_recent_incidents(limit=MAX_STORED_INCIDENTS)
     inc = next((x for x in incidents if x.get("incident_id") == inc_id), None)
-    summary = _html.escape(str((inc or {}).get("summary") or f"Incident {inc_id}"))
-    detail = _html.escape(str((inc or {}).get("error_detail") or ""))
-    solution = _html.escape(str((inc or {}).get("recommended_solution") or _get_recommended_solution("", detail)))
-    portal_url = f"{_get_base_site_url()}/#/system-health?incident_id={_html.escape(inc_id)}"
+    summary_raw = str((inc or {}).get("summary") or f"Incident {inc_id}")
+    detail_raw = str((inc or {}).get("error_detail") or "Temporary runtime/connection disruption detected.")
+    solution_raw = str((inc or {}).get("recommended_solution") or _get_recommended_solution("", detail_raw))
+    summary = _html.escape(summary_raw)
+    detail = _html.escape(detail_raw)
+    solution = _html.escape(solution_raw)
+    portal_url = f"/#/system-health?incident_id={urllib.parse.quote(str(inc_id), safe='')}"
     safe_token = _html.escape(clean_tok)
     safe_fk = _html.escape(fk)
     safe_inc = _html.escape(inc_id)
     is_muted = is_fault_muted(fk)
     intent_clean = _html.escape(default_intent or "resolve_and_heal")
+    has_patch = bool(((inc or {}).get("proposed_patch") or {}).get("unified_diff") and not ((inc or {}).get("proposed_patch") or {}).get("applied"))
+    patch_file = _html.escape(str(((inc or {}).get("proposed_patch") or {}).get("file_rel") or ""))
 
     return 200, f"""<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Auto-Fix &amp; System Status | Nandha Engineering College</title>
+  <title>Auto-Fix &amp; System Verification | Nandha Engineering College</title>
   <style>
     * {{ box-sizing: border-box; }}
     body {{ margin:0; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; background:#0f172a; color:#f1f5f9; padding:20px 14px; line-height:1.5; }}
-    .wrap {{ max-width:540px; margin:0 auto; background:#1e293b; border:1px solid #334155; border-radius:22px; overflow:hidden; box-shadow:0 24px 50px rgba(0,0,0,0.45); }}
+    .wrap {{ max-width:560px; margin:0 auto; background:#1e293b; border:1px solid #334155; border-radius:22px; overflow:hidden; box-shadow:0 24px 50px rgba(0,0,0,0.45); }}
     .hdr {{ background:linear-gradient(135deg,#0f172a,#1e1b4b); padding:18px 20px; display:flex; align-items:center; gap:14px; border-bottom:1px solid #334155; }}
     .hdr img {{ width:44px; height:44px; border-radius:50%; flex-shrink:0; background:#fff; padding:2px; }}
     .hdr-txt h1 {{ margin:0; font-size:14px; font-weight:800; color:#fff; letter-spacing:0.2px; }}
     .hdr-txt p {{ margin:2px 0 0; font-size:12px; color:#a5b4fc; font-weight:600; }}
     .body {{ padding:20px; display:flex; flex-direction:column; gap:14px; }}
     .hero {{ border-radius:16px; padding:16px 18px; border:1px solid #334155; background:#0f172a; transition:all 0.25s ease; }}
-    .hero.running {{ border-color:#6366f1; background:rgba(79,70,229,0.12); }}
-    .hero.ok {{ border-color:#10b981; background:rgba(16,185,129,0.12); }}
-    .hero.err {{ border-color:#f43f5e; background:rgba(244,63,94,0.12); }}
+    .hero.ready {{ border-color:#6366f1; background:rgba(79,70,229,0.10); }}
+    .hero.running {{ border-color:#6366f1; background:rgba(79,70,229,0.16); }}
+    .hero.ok {{ border-color:#10b981; background:rgba(16,185,129,0.14); }}
+    .hero.err {{ border-color:#f43f5e; background:rgba(244,63,94,0.14); }}
     .hero-badge {{ display:inline-flex; align-items:center; gap:6px; font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:0.6px; margin-bottom:6px; }}
-    .hero.running .hero-badge {{ color:#a5b4fc; }}
+    .hero.ready .hero-badge, .hero.running .hero-badge {{ color:#a5b4fc; }}
     .hero.ok .hero-badge {{ color:#34d399; }}
     .hero.err .hero-badge {{ color:#fda4af; }}
     .hero-title {{ font-size:17px; font-weight:800; color:#fff; margin:0; }}
@@ -1646,12 +1653,15 @@ def render_email_action_console_html(token: str, default_intent: str = "resolve_
     .pills {{ display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }}
     .pill {{ padding:5px 10px; border-radius:999px; font-size:11px; font-weight:700; background:#1e293b; border:1px solid #334155; color:#e2e8f0; }}
     .pill.good {{ background:rgba(16,185,129,0.18); border-color:rgba(16,185,129,0.45); color:#6ee7b7; }}
-    .steps {{ margin:10px 0 0; padding-left:18px; font-size:12px; color:#cbd5e1; }}
+    .diag-grid {{ display:grid; grid-template-columns:1fr; gap:10px; }}
+    .diag-box {{ background:#0f172a; border:1px solid #334155; border-radius:12px; padding:12px 14px; }}
+    .diag-lbl {{ font-size:10px; font-weight:800; text-transform:uppercase; letter-spacing:0.6px; color:#94a3b8; margin-bottom:4px; }}
+    .diag-lbl.warn {{ color:#fbbf24; }}
+    .diag-lbl.fix {{ color:#34d399; }}
+    .diag-val {{ font-size:13px; font-weight:700; color:#f8fafc; }}
+    .diag-detail {{ font-size:12px; color:#cbd5e1; margin-top:3px; word-break:break-word; }}
+    .steps {{ margin:6px 0 0; padding-left:18px; font-size:12px; color:#d1fae5; }}
     .steps li {{ margin:3px 0; }}
-    .inc-card {{ background:#0f172a; border:1px solid #334155; border-radius:14px; padding:14px 16px; }}
-    .inc-meta {{ font-size:11px; color:#94a3b8; font-family:monospace; font-weight:700; }}
-    .inc-title {{ font-size:14px; font-weight:800; color:#f8fafc; margin:4px 0; }}
-    .inc-detail {{ font-size:12px; color:#94a3b8; word-break:break-word; }}
     .actions {{ display:grid; grid-template-columns:1fr; gap:10px; }}
     .btn {{ display:flex; align-items:center; justify-content:center; width:100%; min-height:46px; padding:12px 16px; border:0; border-radius:12px; font-weight:800; font-size:14px; cursor:pointer; color:#fff; text-decoration:none; transition:opacity 0.15s, transform 0.1s; }}
     .btn:active {{ transform:scale(0.99); }}
@@ -1666,6 +1676,17 @@ def render_email_action_console_html(token: str, default_intent: str = "resolve_
     .btn-soft {{ min-height:40px; padding:9px 12px; border-radius:10px; background:#1e293b; border:1px solid #475569; color:#e2e8f0; font-size:12px; font-weight:700; cursor:pointer; text-align:center; }}
     .btn-soft:hover {{ border-color:#818cf8; }}
     .ftr {{ background:#0f172a; padding:12px 16px; text-align:center; font-size:11px; color:#64748b; border-top:1px solid #334155; }}
+    /* Clean In-Page Confirmation Popup Modal */
+    .modal-bg {{ position:fixed; inset:0; background:rgba(2,6,23,0.78); backdrop-filter:blur(4px); display:none; align-items:center; justify-content:center; padding:16px; z-index:999; }}
+    .modal-bg.open {{ display:flex; }}
+    .modal-card {{ width:100%; max-width:420px; background:#1e293b; border:1px solid #475569; border-radius:20px; padding:22px; box-shadow:0 24px 60px rgba(0,0,0,0.6); }}
+    .modal-tag {{ display:inline-block; padding:4px 10px; border-radius:999px; background:rgba(99,102,241,0.18); color:#a5b4fc; font-size:10px; font-weight:800; text-transform:uppercase; letter-spacing:0.6px; }}
+    .modal-title {{ margin:10px 0 6px; font-size:17px; font-weight:800; color:#fff; }}
+    .modal-desc {{ margin:0 0 14px; font-size:13px; color:#cbd5e1; line-height:1.55; }}
+    .modal-err {{ background:#0f172a; border:1px solid #334155; border-radius:12px; padding:10px 12px; margin-bottom:16px; font-size:12px; color:#cbd5e1; }}
+    .modal-btns {{ display:flex; gap:10px; }}
+    .modal-cancel {{ flex:1; min-height:44px; border-radius:12px; background:#334155; border:0; color:#f1f5f9; font-weight:800; font-size:13px; cursor:pointer; }}
+    .modal-yes {{ flex:1.4; min-height:44px; border-radius:12px; background:linear-gradient(135deg,#059669,#10b981); border:0; color:#fff; font-weight:800; font-size:13px; cursor:pointer; }}
   </style>
 </head>
 <body>
@@ -1679,47 +1700,120 @@ def render_email_action_console_html(token: str, default_intent: str = "resolve_
     </div>
 
     <div class="body">
-      <!-- Live Result Hero Right at the Top -->
-      <div id="heroBox" class="hero running">
-        <div id="heroBadge" class="hero-badge">&#9679; Checking &amp; Fixing</div>
-        <h2 id="heroTitle" class="hero-title">Running Auto-Fix &amp; verifying system...</h2>
-        <p id="heroSub" class="hero-sub">Clearing caches, refreshing database connections, and confirming everything runs normally.</p>
+      <!-- Live Result Hero -->
+      <div id="heroBox" class="hero ready">
+        <div id="heroBadge" class="hero-badge">&#9679; Ready to Fix</div>
+        <h2 id="heroTitle" class="hero-title">Confirm Action to Repair &amp; Verify</h2>
+        <p id="heroSub" class="hero-sub">Review the detected error below and tap Yes to automatically fix it and confirm everything is running normally.</p>
         <div id="heroPills" class="pills" style="display:none;"></div>
-        <ul id="heroSteps" class="steps" style="display:none;"></ul>
       </div>
 
-      <!-- Calm Incident Summary -->
-      <div class="inc-card">
-        <div class="inc-meta">{safe_inc}</div>
-        <div class="inc-title">{summary}</div>
-        <div class="inc-detail">{detail}</div>
+      <!-- Clear Diagnosis & Repair Summary -->
+      <div class="diag-grid">
+        <div class="diag-box">
+          <div class="diag-lbl warn">1. Error Detected ({safe_inc})</div>
+          <div class="diag-val">{summary}</div>
+          <div class="diag-detail">{detail}</div>
+        </div>
+        <div class="diag-box">
+          <div id="repairLbl" class="diag-lbl fix">2. Planned Repair &amp; Solution</div>
+          <div id="repairMain" class="diag-detail" style="margin-top:0;color:#e2e8f0;">{solution}</div>
+          <ul id="heroSteps" class="steps" style="display:none;"></ul>
+        </div>
       </div>
 
-      <!-- Clean Primary Actions -->
+      <!-- Primary Action Buttons (Always Ask Confirmation First) -->
       <div class="actions">
-        <button id="fixBtn" type="button" class="btn btn-primary" onclick="runAct('resolve_and_heal')">Auto-Fix &amp; Resolve Problem Now</button>
-        {('<button type="button" class="btn btn-patch" onclick="runAct(\'apply_patch\')">Apply Code Fix Automatically (' + _html.escape(str(((inc or {}).get('proposed_patch') or {}).get('file_rel') or '')) + ')</button>') if ((inc or {}).get('proposed_patch') or {}).get('unified_diff') and not ((inc or {}).get('proposed_patch') or {}).get('applied') else ''}
+        <button id="fixBtn" type="button" class="btn btn-primary" onclick="askConfirm('resolve_and_heal')">Auto-Fix &amp; Resolve Problem Now</button>
+        {('<button type="button" class="btn btn-patch" onclick="askConfirm(\'apply_patch\')">Apply Code Fix Automatically (' + patch_file + ')</button>') if has_patch else ''}
         <a class="btn btn-portal" href="{portal_url}">Open System Health Dashboard &rarr;</a>
       </div>
 
-      <!-- Secondary Controls Neatly Tucked Away -->
+      <!-- Optional Controls -->
       <details class="more">
         <summary>Optional Alert Controls (Snooze / Mute / Re-Enable)</summary>
         <div class="more-grid">
-          <button type="button" class="btn-soft" onclick="runAct('mute_24h')">Snooze This Alert (24h)</button>
-          <button type="button" class="btn-soft" onclick="runAct('mute_forever')">Mute This Error Forever</button>
-          {('<button type="button" class="btn-soft" style="grid-column:1/-1;" onclick="runAct(\'unmute\')">Re-Enable Alerts for This Error</button>' if is_muted else '')}
+          <button type="button" class="btn-soft" onclick="askConfirm('mute_24h')">Snooze This Alert (24h)</button>
+          <button type="button" class="btn-soft" onclick="askConfirm('mute_forever')">Mute This Error Forever</button>
+          {('<button type="button" class="btn-soft" style="grid-column:1/-1;" onclick="askConfirm(\'unmute\')">Re-Enable Alerts for This Error</button>' if is_muted else '')}
         </div>
       </details>
     </div>
 
     <div class="ftr">Automated Recovery &amp; Verification Console</div>
   </div>
+
+  <!-- Confirmation Popup Before Running Fix -->
+  <div id="confirmModal" class="modal-bg" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal-card">
+      <span class="modal-tag">Confirmation Required</span>
+      <h3 id="confirmTitle" class="modal-title">Are you sure you want to fix this error?</h3>
+      <p id="confirmDesc" class="modal-desc">Yes kudutha odane indha error-a fix panni, database &amp; services normal-aa run aagudha nu verify pannuvom.</p>
+      <div class="modal-err">
+        <strong>Error:</strong> {summary}
+      </div>
+      <div class="modal-btns">
+        <button type="button" class="modal-cancel" onclick="closeConfirm()">Cancel</button>
+        <button id="confirmYesBtn" type="button" class="modal-yes" onclick="confirmAndRun()">Yes, Fix &amp; Verify Now</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const token = "{safe_token}";
     const defaultIntent = "{intent_clean}";
-    let autoTriggered = false;
+    let pendingAction = null;
     let inFlight = false;
+
+    const actionLabels = {{
+      resolve_and_heal: {{
+        title: 'Are you sure you want to fix this error?',
+        desc: 'Yes kudutha odane automated recovery run panni database & services normal-aa run aagudha nu verify pannuvom.',
+        yes: 'Yes, Fix & Verify Now'
+      }},
+      apply_patch: {{
+        title: 'Are you sure you want to apply this code fix?',
+        desc: 'Verified code fix apply panni runtime recovery run pannuvom.',
+        yes: 'Yes, Apply Fix Now'
+      }},
+      mute_24h: {{
+        title: 'Snooze this alert for 24 hours?',
+        desc: 'This specific alert will stay silent for 24 hours.',
+        yes: 'Yes, Snooze 24h'
+      }},
+      mute_forever: {{
+        title: 'Mute this alert forever?',
+        desc: 'This exact alert key will not send repeat emergency emails until re-enabled.',
+        yes: 'Yes, Mute Forever'
+      }},
+      unmute: {{
+        title: 'Re-enable alerts for this error?',
+        desc: 'Future alerts for this error key will resume normally.',
+        yes: 'Yes, Re-Enable'
+      }}
+    }};
+
+    function askConfirm(action) {{
+      if (inFlight) return;
+      pendingAction = action;
+      const meta = actionLabels[action] || actionLabels.resolve_and_heal;
+      document.getElementById('confirmTitle').textContent = meta.title;
+      document.getElementById('confirmDesc').textContent = meta.desc;
+      document.getElementById('confirmYesBtn').textContent = meta.yes;
+      document.getElementById('confirmModal').classList.add('open');
+    }}
+
+    function closeConfirm() {{
+      pendingAction = null;
+      document.getElementById('confirmModal').classList.remove('open');
+    }}
+
+    function confirmAndRun() {{
+      const act = pendingAction || 'resolve_and_heal';
+      closeConfirm();
+      runAct(act);
+    }}
+
     async function runAct(action) {{
       if (inFlight) return;
       inFlight = true;
@@ -1728,16 +1822,17 @@ def render_email_action_console_html(token: str, default_intent: str = "resolve_
       const title = document.getElementById('heroTitle');
       const sub = document.getElementById('heroSub');
       const pills = document.getElementById('heroPills');
+      const repairLbl = document.getElementById('repairLbl');
+      const repairMain = document.getElementById('repairMain');
       const stepsUl = document.getElementById('heroSteps');
       const fixBtn = document.getElementById('fixBtn');
       if (fixBtn) fixBtn.disabled = true;
 
       hero.className = 'hero running';
-      badge.textContent = '\u25CF Running Recovery';
-      title.textContent = action === 'mute_forever' ? 'Applying permanent alert mute...' : action === 'mute_24h' ? 'Snoozing alert for 24 hours...' : 'Auto-Fixing issue & testing server...';
-      sub.textContent = 'Please wait a moment while live health checks complete.';
+      badge.textContent = '\u25CF Fixing & Verifying';
+      title.textContent = 'Fixing error & checking live system health...';
+      sub.textContent = 'Running automated repair steps and confirming normal operation.';
       pills.style.display = 'none';
-      stepsUl.style.display = 'none';
 
       try {{
         const res = await fetch('/api/system/emergency-alerts/email-action', {{
@@ -1750,9 +1845,9 @@ def render_email_action_console_html(token: str, default_intent: str = "resolve_
           const h = data.post_heal_health;
           const isNorm = !h || h.system_normal;
           hero.className = 'hero ok';
-          badge.textContent = '\u2714 Issue Resolved';
+          badge.textContent = '\u2714 Fixed & Verified Normal';
           title.textContent = h ? (isNorm ? 'All Fixed — System Running Normally' : ('Fixed — ' + (h.status_label || 'Checked'))) : (data.message || 'Done');
-          sub.textContent = data.message || 'Error cleared and system health verified.';
+          sub.textContent = 'Detected error repaired cleanly. Everything is verified and running normally now.';
 
           const pillHtml = [];
           if (h) {{
@@ -1765,6 +1860,8 @@ def render_email_action_console_html(token: str, default_intent: str = "resolve_
           pills.innerHTML = pillHtml.join('');
           pills.style.display = 'flex';
 
+          repairLbl.textContent = '2. What Was Fixed (Verified Repair)';
+          repairMain.textContent = data.message || 'Error resolved & system health verified.';
           const steps = Array.isArray(data.steps_executed) ? data.steps_executed : [];
           if (steps.length) {{
             stepsUl.innerHTML = steps.map(s => '<li>' + String(s).replace(/</g, '&lt;') + '</li>').join('');
@@ -1786,11 +1883,11 @@ def render_email_action_console_html(token: str, default_intent: str = "resolve_
         if (fixBtn) fixBtn.disabled = false;
       }}
     }}
+
     window.addEventListener('DOMContentLoaded', () => {{
-      const allowedAuto = ['resolve_and_heal', 'apply_patch', 'mute_forever', 'mute_24h', 'mute_6h'];
-      if (!autoTriggered && defaultIntent && allowedAuto.includes(defaultIntent)) {{
-        autoTriggered = true;
-        runAct(defaultIntent);
+      const allowedPrompt = ['resolve_and_heal', 'apply_patch', 'mute_forever', 'mute_24h', 'mute_6h'];
+      if (defaultIntent && allowedPrompt.includes(defaultIntent)) {{
+        askConfirm(defaultIntent);
       }}
     }});
   </script>

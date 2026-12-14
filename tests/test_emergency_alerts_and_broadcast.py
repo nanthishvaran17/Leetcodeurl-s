@@ -471,11 +471,14 @@ def test_email_fix_link_survives_server_restart_and_resolves_cleanly(client: Tes
         settings.SECRET_KEY = "rotated_ephemeral_secret_after_ec2_restart_" + inc_id
         eas._RUNTIME_FALLBACK_HMAC_SECRET = "rotated_runtime_fallback_" + inc_id
 
-        # 1) Token still opens the Quick Action Console cleanly (GET HTTP 200)
+        # 1) Token still opens the Quick Action Console cleanly (GET HTTP 200) with confirmation modal & diagnosis breakdown
         encoded_tok = urllib.parse.quote(f" {token} ", safe="")
         get_res = client.get(f"/api/system/emergency-alerts/email-action?token={encoded_tok}&intent=resolve_and_heal")
         assert get_res.status_code == 200
         assert "Auto-Fix &amp; Resolve Problem Now" in get_res.text
+        assert "confirmModal" in get_res.text
+        assert "1. Error Detected" in get_res.text
+        assert "/#/system-health?incident_id=" in get_res.text
 
         # 2) Clicking Fix executes runtime recovery & verifies system returns NORMAL
         post_res = client.post(
@@ -493,8 +496,10 @@ def test_email_fix_link_survives_server_restart_and_resolves_cleanly(client: Tes
         assert missing_res.status_code == 400
         assert "Open System Health Console" in missing_res.text
 
-        # 4) Comma-separated FRONTEND_ORIGIN resolves cleanly to a single HTTPS URL
+        # 4) Comma-separated FRONTEND_ORIGIN and bare EC2 IPv4 resolve cleanly to HTTPS domain
         with patch.dict("os.environ", {"FRONTEND_ORIGIN": "http://localhost:5173, https://nandha-leetcode.duckdns.org/"}, clear=False):
+            assert eas._get_base_site_url() == "https://nandha-leetcode.duckdns.org"
+        with patch.dict("os.environ", {"BASE_SITE_URL": "http://13.53.231.6"}, clear=False):
             assert eas._get_base_site_url() == "https://nandha-leetcode.duckdns.org"
     finally:
         settings.SECRET_KEY = old_secret
