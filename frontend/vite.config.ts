@@ -9,8 +9,8 @@ function asyncStylesheetPlugin() {
   return {
     name: 'async-main-stylesheet',
     enforce: 'post' as const,
-    transformIndexHtml(html: string) {
-      return html.replace(
+    transformIndexHtml(html: string, ctx: { bundle?: Record<string, any> }) {
+      let out = html.replace(
         /<link\s+[^>]*rel=["']stylesheet["'][^>]*href=["']([^"']*assets\/[^"']+\.css)["'][^>]*>/gi,
         (match, href) => {
           const corsAttr = /\bcrossorigin\b/i.test(match) ? ' crossorigin' : '';
@@ -21,6 +21,22 @@ function asyncStylesheetPlugin() {
           );
         }
       );
+
+      // Warm LoginPage JS & CSS in parallel with main entry (eliminates Hop 3 waterfall on /)
+      if (ctx?.bundle) {
+        const extraTags: string[] = [];
+        for (const fileName of Object.keys(ctx.bundle)) {
+          if (/^assets\/LoginPage-[^/]+\.js$/.test(fileName)) {
+            extraTags.push(`<link rel="modulepreload" crossorigin href="/${fileName}" />`);
+          } else if (/^assets\/LoginPage-[^/]+\.css$/.test(fileName)) {
+            extraTags.push(`<link rel="preload" as="style" crossorigin href="/${fileName}" />`);
+          }
+        }
+        if (extraTags.length > 0) {
+          out = out.replace('</head>', `  ${extraTags.join('')}\n</head>`);
+        }
+      }
+      return out;
     },
   };
 }
@@ -121,11 +137,13 @@ export default defineConfig({
           (dep) =>
             !dep.includes('vendor-exceljs') &&
             !dep.includes('vendor-charts') &&
+            !dep.includes('vendor-firebase') &&
             !dep.includes('vendor-firebase-firestore') &&
             !dep.includes('vendor-markdown') &&
             !dep.includes('vendor-emoji-picker') &&
             !dep.includes('vendor-authn') &&
             !dep.includes('canonical-roster-data') &&
+            !dep.includes('app-firebase-services') &&
             !dep.includes('app-components-reports') &&
             !dep.includes('app-components-settings') &&
             !dep.includes('app-components-ai')
@@ -158,17 +176,8 @@ export default defineConfig({
           if (id.includes('node_modules/firebase/')) {
             return 'vendor-firebase';
           }
-          if (id.includes('node_modules/axios')) {
-            return 'vendor-network';
-          }
-          if (id.includes('node_modules/@tanstack/react-query')) {
-            return 'vendor-query';
-          }
-          if (id.includes('node_modules/clsx') || id.includes('node_modules/tailwind-merge')) {
-            return 'app-state';
-          }
-          if (id.includes('node_modules/@capacitor')) {
-            return 'vendor-capacitor';
+          if (id.includes('node_modules/axios') || id.includes('node_modules/@tanstack/react-query') || id.includes('node_modules/@capacitor')) {
+            return 'vendor-core';
           }
           if (id.includes('node_modules/exceljs')) {
             return 'vendor-exceljs';
@@ -202,7 +211,13 @@ export default defineConfig({
           ) {
             return 'app-state';
           }
-          // Context providers and shared custom hooks (bundled together to avoid circular chunking)
+          if (id.includes('node_modules/clsx') || id.includes('node_modules/tailwind-merge')) {
+            return 'app-state';
+          }
+          // Isolate Firebase wrapper modules so unauthenticated initial load never pulls 196KB vendor-firebase
+          if (id.includes('/src/services/firebase') || id.includes('/src/services/googleAuth')) {
+            return 'app-firebase-services';
+          }
           if (id.includes('/src/context/') || id.includes('/src/hooks/')) {
             return 'app-state';
           }

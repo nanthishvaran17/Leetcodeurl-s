@@ -196,11 +196,11 @@ self.addEventListener('notificationclick', function (event) {
 });
 
 // PWA Service Worker Core Lifecycle & Caching
-const CACHE_NAME = 'nec-leetcode-pwa-v3-ultrafast';
+const CACHE_NAME = 'nec-leetcode-pwa-v4-ultrafast';
 const STATIC_ASSETS = [
   '/',
   '/site.webmanifest',
-  '/round_logo.png',
+  '/nec_25_logo.webp',
   '/favicon.png',
   '/favicon-32x32.png',
 ];

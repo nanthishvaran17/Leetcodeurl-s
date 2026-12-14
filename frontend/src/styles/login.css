@@ -858,11 +858,10 @@
 }
 
 @media (min-width: 900px) {
-  .panel-left {
-    animation: desktopFadeIn 0.35s ease-out both;
-  }
+  .panel-left,
   .panel-right {
-    animation: desktopPanelSlide 0.35s ease-out both;
+    opacity: 1;
+    animation: none;
   }
 }
 

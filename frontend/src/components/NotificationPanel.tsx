@@ -5,7 +5,6 @@ import { resolveNotificationDestination } from '../utils/notificationNavigation'
 import { Bell, Check, Archive, ArchiveRestore, Trash2, CheckCircle2, AlertTriangle, AlertCircle, Calendar, FileText, Download, Eye, X, Settings, ChevronRight, ArrowLeft, Send, Smartphone, Loader2, RefreshCw, TrendingUp, Users, Award, Activity, Volume2, Play, Search, ChevronDown, ChevronUp } from 'lucide-react';
 import { useGlobalNotifications, normalizeCategory, type Notification } from '../context/GlobalNotificationContext';
 import { useAuth } from '../context/AuthContext';
-import { requestPushPermissionAndGetToken } from '../services/firebasePush';
 import { Capacitor } from '@capacitor/core';
 import { PushNotifications } from '@capacitor/push-notifications';
 import { downloadManager } from '../services/download/downloadManager';
@@ -507,6 +506,7 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({ isOpen, on
         }
 
         console.log('[Push] Service Worker / FCM Token registration starting...');
+        const { requestPushPermissionAndGetToken } = await import('../services/firebasePush');
         const fcmToken = await requestPushPermissionAndGetToken();
 
         if (fcmToken) {
@@ -553,6 +553,7 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({ isOpen, on
 
     try {
       if (!Capacitor.isNativePlatform() && typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
+        const { requestPushPermissionAndGetToken } = await import('../services/firebasePush');
         const fcmToken = await requestPushPermissionAndGetToken();
         if (fcmToken) {
           await registerFCMDeviceToken(fcmToken, 'web');

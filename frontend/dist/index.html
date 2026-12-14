@@ -54,6 +54,9 @@
         }
         var savedAccent = localStorage.getItem('nec_accent_color') || 'indigo';
         document.documentElement.setAttribute('data-accent', savedAccent);
+        if (localStorage.getItem('token')) {
+          document.documentElement.classList.add('has-auth');
+        }
       } catch (e) {}
     })();
   </script>
@@ -157,6 +160,24 @@
     html.dark #root,.dark #root{background-color:transparent !important}
     .mobile-pre-branding{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px 16px 8px;text-align:center}
     @media (min-width:900px){.mobile-pre-branding{display:none !important}}
+    .desktop-pre-shell{display:none}
+    @media (min-width:900px){.desktop-pre-shell{display:flex;width:100%;min-height:100vh;flex:1 1 auto}}
+    html.has-auth .pre-auth-shell{display:none !important}
+    .desktop-pre-left{width:50%;flex:0 0 50%;position:relative;background:#0B1B33;color:#FFF;padding:clamp(24px,3.5vh,48px) clamp(36px,5vw,68px);display:flex;flex-direction:column;justify-content:center;overflow:hidden}
+    .desktop-pre-bg{position:absolute;inset:0;width:100%;height:100%;-o-object-fit:cover;object-fit:cover;opacity:0.24;pointer-events:none}
+    .desktop-pre-left-inner{position:relative;z-index:2;max-width:520px;font-family:Inter,system-ui,sans-serif}
+    .desktop-pre-kicker{font-size:11px;font-weight:700;letter-spacing:0.12em;color:#38BDF8;text-transform:uppercase;margin:0 0 14px}
+    .desktop-pre-h1{font-size:clamp(32px,3.4vw,48px);font-weight:800;line-height:1.1;margin:0 0 14px;color:#FFFFFF;letter-spacing:-0.025em}
+    .desktop-pre-desc{font-size:15px;line-height:1.55;color:#CBD5E1;margin:0}
+    .desktop-pre-right{width:50%;flex:0 0 50%;background:#FFFFFF;display:flex;align-items:center;justify-content:center;padding:32px;font-family:Inter,system-ui,sans-serif}
+    html.dark .desktop-pre-right,.dark .desktop-pre-right{background:#0F1B2E}
+    .desktop-pre-card{width:100%;max-width:400px}
+    .desktop-pre-h2{font-size:24px;font-weight:700;color:#0F172A;margin:0 0 6px}
+    html.dark .desktop-pre-h2,.dark .desktop-pre-h2{color:#F8FAFC}
+    .desktop-pre-sub{font-size:13px;color:#64748B;margin:0 0 24px}
+    html.dark .desktop-pre-sub,.dark .desktop-pre-sub{color:#94A3B8}
+    .desktop-pre-bar{height:44px;border-radius:10px;background:#F1F5F9;margin-bottom:12px}
+    html.dark .desktop-pre-bar,.dark .desktop-pre-bar{background:#1E293B}
     .mobile-pre-logo{width:70px;height:70px;border-radius:50%;-o-object-fit:cover;object-fit:cover;margin-bottom:8px}
     .mobile-pre-eyebrow{font-family:Inter,system-ui,sans-serif;font-size:10px;font-weight:800;color:#005A82;letter-spacing:0.08em}
     .dark .mobile-pre-eyebrow,html.dark .mobile-pre-eyebrow{color:#38BDF8 !important}
@@ -165,22 +186,41 @@
     .mobile-pre-sub{font-family:Inter,system-ui,sans-serif;font-size:12px;color:#475569;margin:0}
     .dark .mobile-pre-sub,html.dark .mobile-pre-sub{color:#94A3B8 !important}
   </style>
-  <script type="module" crossorigin src="/assets/index-CGT-93__.js"></script>
-  <link rel="modulepreload" crossorigin href="/assets/vendor-capacitor-BZ588q4v.js">
+  <script type="module" crossorigin src="/assets/index-CvEcRu0n.js"></script>
   <link rel="modulepreload" crossorigin href="/assets/vendor-react-TDl6vYKr.js">
-  <link rel="modulepreload" crossorigin href="/assets/vendor-query-DS1GJtm6.js">
-  <link rel="modulepreload" crossorigin href="/assets/vendor-firebase-DGs4TZrW.js">
-  <link rel="modulepreload" crossorigin href="/assets/vendor-network-Djv5XBeH.js">
-  <link rel="modulepreload" crossorigin href="/assets/app-core-services-CTZPGZ20.js">
+  <link rel="modulepreload" crossorigin href="/assets/vendor-core-eiiouDxp.js">
+  <link rel="modulepreload" crossorigin href="/assets/app-core-services-dP0lxIG9.js">
   <link rel="modulepreload" crossorigin href="/assets/vendor-framer-B-xWkYKA.js">
-  <link rel="modulepreload" crossorigin href="/assets/vendor-icons-5ySTm7f5.js">
-  <link rel="modulepreload" crossorigin href="/assets/app-state-KP-6mHLr.js">
+  <link rel="modulepreload" crossorigin href="/assets/vendor-icons-Zfh6OfSu.js">
+  <link rel="modulepreload" crossorigin href="/assets/app-state-DB4delPx.js">
   <link rel="preload" as="style" crossorigin href="/assets/index-CbU0mpVA.css" /><link rel="stylesheet" crossorigin href="/assets/index-CbU0mpVA.css" media="print" onload="this.media='all'" data-main-css /><noscript><link rel="stylesheet" crossorigin href="/assets/index-CbU0mpVA.css" /></noscript>
+  <link rel="preload" as="style" crossorigin href="/assets/LoginPage-DEQttmat.css" /><link rel="modulepreload" crossorigin href="/assets/LoginPage-jatCPiJx.js" />
 </head>
 
 <body class="bg-[#F8FAFC] text-slate-900 dark:bg-[#060813] dark:text-slate-100 antialiased font-sans w-full">
   <div id="root" class="w-full min-h-screen">
-    <div style="min-height:100vh; display:flex; flex-direction:column; align-items:center;" class="bg-slate-50 dark:bg-[#060813]">
+    <div style="min-height:100vh; display:flex; flex-direction:column; align-items:center;" class="bg-slate-50 dark:bg-[#060813] pre-auth-shell">
+      <div class="desktop-pre-shell">
+        <div class="desktop-pre-left">
+          <picture>
+            <source media="(max-width: 899px)" srcset="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=">
+            <img src="/nandha_aerial_bg.webp" alt="Nandha Campus Aerial View" class="desktop-pre-bg" width="854" height="480" fetchpriority="high" decoding="async">
+          </picture>
+          <div class="desktop-pre-left-inner">
+            <p class="desktop-pre-kicker">LIVE CONTEST SYNC · REAL-TIME TELEMETRY</p>
+            <h1 class="desktop-pre-h1">Every submission,<br>verified and on record.</h1>
+            <p class="desktop-pre-desc">Real-time LeetCode contest telemetry, automated roster verification, and institutional benchmark analytics across all academic cohorts.</p>
+          </div>
+        </div>
+        <div class="desktop-pre-right">
+          <div class="desktop-pre-card">
+            <h2 class="desktop-pre-h2">Sign in to your workspace</h2>
+            <p class="desktop-pre-sub">Use your institutional credentials to authenticate.</p>
+            <div class="desktop-pre-bar"></div>
+            <div class="desktop-pre-bar"></div>
+          </div>
+        </div>
+      </div>
       <div class="mobile-pre-branding">
         <picture>
           <source media="(min-width: 900px)" srcset="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=">
@@ -203,7 +243,7 @@
             .catch(function(err) {
               console.warn('[PWA] ServiceWorker registration failed:', err);
             });
-        }, 3000);
+        }, 4500);
       });
     }
   </script>
