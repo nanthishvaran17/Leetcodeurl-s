@@ -4,8 +4,6 @@ import { createPortal } from 'react-dom';
 import { App as CapacitorApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { ChevronDown } from 'lucide-react';
-import { Navbar } from './components/Navbar';
-import { Sidebar } from './components/Sidebar';
 import type { StudentData } from './components/LeaderboardTable';
 import api, { logActivity, clearApiCache } from './services/api';
 import { useQueryClient } from '@tanstack/react-query';
@@ -19,15 +17,17 @@ import { useKeyboardContext } from './context/KeyboardContext';
 import { useGlobalKeyboardShortcuts } from './hooks/useGlobalKeyboardShortcuts';
 import { useScrollLock, forceUnlockScroll } from './hooks/useScrollLock';
 import { StudentProfileSkeleton } from './components/StudentProfileSkeleton';
-import { MobileBottomNav } from './components/MobileBottomNav';
-import { BackToTopButton } from './components/BackToTopButton';
 import { isAdminOtpVerified } from './utils/adminOtpAuth';
-import { PullToRefresh } from './components/PullToRefresh';
-import { SwipeHandle } from './components/SwipeHandle';
 import { triggerHaptic } from './utils/haptics';
-import { OfflineIndicatorBanner } from './components/OfflineIndicatorBanner';
 import { warmupPriorityRoutes, prefetchRoute } from './utils/pagePrefetch';
 const AnimatedAppSplashScreen = safeLazy(() => import('./components/AnimatedAppSplashScreen').then(m => ({ default: m.AnimatedAppSplashScreen })));
+const Navbar = safeLazy(() => import('./components/Navbar').then(m => ({ default: m.Navbar })));
+const Sidebar = safeLazy(() => import('./components/Sidebar').then(m => ({ default: m.Sidebar })));
+const MobileBottomNav = safeLazy(() => import('./components/MobileBottomNav').then(m => ({ default: m.MobileBottomNav })));
+const BackToTopButton = safeLazy(() => import('./components/BackToTopButton').then(m => ({ default: m.BackToTopButton })));
+const PullToRefresh = safeLazy(() => import('./components/PullToRefresh').then(m => ({ default: m.PullToRefresh })));
+const SwipeHandle = safeLazy(() => import('./components/SwipeHandle').then(m => ({ default: m.SwipeHandle })));
+const OfflineIndicatorBanner = safeLazy(() => import('./components/OfflineIndicatorBanner').then(m => ({ default: m.OfflineIndicatorBanner })));
 import { useEscapeKey } from './hooks/useEscapeKey';
 import { ExitAppConfirmModal, ExitBackHintToast } from './components/ExitAppConfirmModal';
 
@@ -159,8 +159,9 @@ const PageSkeleton = () => (
 const MainAppContent: React.FC = () => {
   const { user, isAuthenticated, login } = useAuth();
 
-  // Initialize System & Download Notification listeners early on app boot
+  // Initialize System & Download Notification listeners on native boot or once authenticated on web
   useEffect(() => {
+    if (!Capacitor.isNativePlatform() && !isAuthenticated) return;
     import('./services/systemNotification').then(({ initSystemNotificationListeners }) => {
       initSystemNotificationListeners();
     }).catch(err => console.warn('[SystemNotification] Init note:', err));
@@ -168,14 +169,16 @@ const MainAppContent: React.FC = () => {
     import('./services/download/downloadNotification').then(({ downloadNotification }) => {
       downloadNotification.initNotificationListeners();
     }).catch(err => console.warn('[DownloadNotification] Init note:', err));
-  }, []);
+  }, [isAuthenticated]);
 
   // Initialize Native Mobile & Web Push Notifications
   useEffect(() => {
-    // 1. Setup listeners early on native mobile boot
-    import('./services/pushNotifications').then(({ listenForForegroundMessages }) => {
-      listenForForegroundMessages();
-    }).catch(err => console.warn('[PUSH] Listener init note:', err));
+    // 1. Setup listeners early on native mobile boot, or on web only once authenticated (avoids loading 62KB Firebase Messaging on cold /)
+    if (Capacitor.isNativePlatform() || isAuthenticated) {
+      import('./services/pushNotifications').then(({ listenForForegroundMessages }) => {
+        listenForForegroundMessages();
+      }).catch(err => console.warn('[PUSH] Listener init note:', err));
+    }
 
     // 2. Register & bind push token once authenticated (prevents overwriting device token with anonymous_device)
     if (isAuthenticated && user) {
@@ -1270,6 +1273,7 @@ const MainAppContent: React.FC = () => {
           </Suspense>
         </ErrorBoundary>
       ) : (
+        <Suspense fallback={<PageSkeleton />}>
         <div className={`overflow-x-clip max-w-full min-w-0 box-border bg-[#F8FAFC] dark:bg-transparent text-slate-900 dark:text-slate-100 flex flex-col font-sans transition-colors duration-200 w-full relative ${activeTab === 'messages' ? 'h-[100dvh] max-h-[100dvh] overflow-hidden' : 'min-h-[100dvh]'
           }`}>
           {/* Top Page Transition Progress Loader */}
@@ -1707,6 +1711,7 @@ const MainAppContent: React.FC = () => {
           )}
 
         </div>
+        </Suspense>
       )}
     </>
   );

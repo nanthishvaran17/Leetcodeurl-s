@@ -207,18 +207,32 @@ api.interceptors.request.use(async (config) => {
   }
 
   try {
-    // Skip token attachment for auth endpoints to prevent Firebase from hanging
-    const isAuthRoute = config.url && (config.url.includes('/auth/login') || config.url.includes('/auth/refresh'));
+    // Skip token attachment for auth/public endpoints or unauthenticated cold loads to prevent unnecessary Firebase SDK downloads
+    const urlPath = config.url || '';
+    const isAuthOrPublicRoute =
+      urlPath.includes('/auth/login') ||
+      urlPath.includes('/auth/refresh') ||
+      urlPath.includes('/auth/send-otp') ||
+      urlPath.includes('/auth/verify-otp') ||
+      urlPath.includes('/auth/forgot-password') ||
+      urlPath.includes('/auth/biometric') ||
+      urlPath.includes('/auth/passkey') ||
+      urlPath.includes('/public/') ||
+      urlPath.startsWith('/health') ||
+      urlPath.startsWith('/system-health') ||
+      urlPath.startsWith('/departments');
     
-    if (!isAuthRoute) {
+    if (!isAuthOrPublicRoute) {
       let jwtToken = null;
+      let hasUserSession = false;
       try {
         jwtToken = localStorage.getItem('token');
+        hasUserSession = Boolean(localStorage.getItem('user'));
       } catch (e) {}
       
       if (jwtToken && !config.headers.Authorization) {
         config.headers.Authorization = `Bearer ${jwtToken}`;
-      } else if (!jwtToken && !config.headers.Authorization) {
+      } else if (!jwtToken && hasUserSession && !config.headers.Authorization) {
         const fbMod = await getFirebaseModule();
         if (fbMod) {
           const auth = fbMod.getAuthInstance?.() || fbMod.getOrInitAuth?.();

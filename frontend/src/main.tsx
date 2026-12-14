@@ -5,7 +5,7 @@ import { ErrorBoundary } from './ErrorBoundary'
 import { ThemeProvider } from './context/ThemeContext'
 import { AuthProvider } from './context/AuthContext'
 import { NotificationProvider } from './context/NotificationContext'
-import { NotificationCenter } from './components/NotificationCenter'
+const NotificationCenter = React.lazy(() => import('./components/NotificationCenter').then(m => ({ default: m.NotificationCenter })))
 import { GlobalDataProvider } from './context/GlobalDataContext'
 import { FilterProvider } from './context/FilterContext'
 import { GlobalNotificationProvider } from './context/GlobalNotificationContext'
@@ -93,7 +93,9 @@ waitForMainStylesheet().then(() => {
                         <KeyboardShortcutsProvider>
                           <ErrorBoundary>
                             <App />
-                            <NotificationCenter />
+                            <React.Suspense fallback={null}>
+                              <NotificationCenter />
+                            </React.Suspense>
                           </ErrorBoundary>
                         </KeyboardShortcutsProvider>
                       </GlobalNotificationProvider>
