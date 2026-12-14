@@ -1,19 +1,22 @@
 # Android Release Archive
 
-Latest Release: **v4.7.2 (VersionCode 112)**  
+Latest Release: **v4.7.3 (VersionCode 113)**  
 **Authoritative Live Sync:** December 14, 2026 (Fully Synchronized & Production Signed)  
 
 ### Production Build Outputs:
 - **Play Store Bundle (AAB):** `Nandha-LeetCode-PlayStore-Release.aab`
 - **Signed Release APK:** `Nandha-LeetCode-Intelligence-release.apk`
-- **Direct Repository APKs:**
-  - [Nandha_LeetCode_Intelligence_v4.7.2_latest.apk](./Nandha_LeetCode_Intelligence_v4.7.2_latest.apk)
-  - [Nandha-LeetCode-Tracker-Latest.apk](./Nandha-LeetCode-Tracker-Latest.apk)
-  - [nandha-leetcode.apk](./nandha-leetcode.apk)
+- **Direct Download Links:**
+  - [Nandha_LeetCode_Intelligence_v4.7.3_latest.apk (GitHub Release)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/download/v4.7.3/Nandha_LeetCode_Intelligence_v4.7.3_latest.apk)
+  - [Nandha-LeetCode-Tracker-Latest.apk (Git Repo)](./Nandha-LeetCode-Tracker-Latest.apk)
+  - [nandha-leetcode.apk (Git Repo)](./nandha-leetcode.apk)
 
-### Changelog v4.7.2 (Latest Production — Build 112 Milestone)
+### Changelog v4.7.3 (Latest Production — Build 113 Milestone)
 - **⚡ 95–99 Cold-Load Speed & Pure GPU `0% → 100%` Launch Splash (`AnimatedAppSplashScreen.tsx`, `LoginPage.tsx`, `login.css`)**: Eliminated heavy JS bundles from cold startup and powered the rotating-logo launch splash & staggered login transitions with pure GPU CSS + `requestAnimationFrame`.
 - **🔒 Strict RBAC Mentee Scoping & Mobile-Native Broadcast Controls (`sync.py`, `SyncStatusModal.tsx`, `EmailDeliveryTab.tsx`)**: Scoped Live Sync Engine telemetry & sync triggers strictly to allocated mentees (Staff) or authorized departments (HOD), added mobile-native staff-only emergency broadcast sheets, and polished the Staff Mentoring Safe Delivery Desk banner.
+- **📱 Production APK v4.7.3 (Build 113)**: Compiled via Gradle release build (`assembleRelease`) and signed with `nandha-release-key.jks`, synchronized across `/nandha-leetcode.apk` and `/api/download/apk`.
+
+### Changelog v4.7.2 (Build 112 Milestone)
 - **🔐 Mobile Biometric Unlock, Keystore & Save Password (`LoginPage.tsx`, `App.tsx`, `auth.py`, `AndroidManifest.xml`)**: Added OS Password Manager `Save Password?` prompt, Android Keystore credential saving (`NativeBiometric.setCredentials`), 1-tap & cold-launch Biometric / Device PIN unlock with Password fallback, and DB-persisted biometric keys across server restarts.
 - **📱 Mobile Zero Extra Whitespace & Multi-Device Fit (`MainActivity.java`, `index.css`, `App.tsx`)**: Eliminated redundant mobile bottom whitespace and horizontal edge strips across `320px–480px` phones, plus enabled WebView `setUseWideViewPort` & `setLoadWithOverviewMode`.
 - **🛰️ Real Device IP Accuracy & Daily Yesterday-vs-Today Reports**: Accurate public device IP resolution behind Nginx/proxies plus Yesterday-vs-Today solve increases across Faculty, HOD, Principal, and Admin daily digests.

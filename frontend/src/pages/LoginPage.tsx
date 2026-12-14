@@ -261,7 +261,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
           password: cleanPass,
           name: fullName || cleanUser,
         });
-        await navigator.credentials.store(cred).catch(() => {});
+        await navigator.credentials.store(cred).catch(() => { });
       }
     } catch { }
 
@@ -282,7 +282,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
               server: 'org.nandhaengg.leetcodesync',
               username: cleanUser,
               password: cleanPass,
-            }).catch(() => {});
+            }).catch(() => { });
             localStorage.setItem('biometric_app_lock', 'true');
           }
         } catch { }
@@ -300,7 +300,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
         localStorage.removeItem('nec_device_biometric_key');
         if (isCapacitorNative()) {
           const { NativeBiometric } = await import('@capgo/capacitor-native-biometric');
-          await NativeBiometric.deleteCredentials({ server: 'org.nandhaengg.leetcodesync' }).catch(() => {});
+          await NativeBiometric.deleteCredentials({ server: 'org.nandhaengg.leetcodesync' }).catch(() => { });
         }
       } catch { }
     }
@@ -905,72 +905,72 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
             DESKTOP LEFT HERO PANEL
             ======================================================== */}
         {isDesktopViewport && (
-        <div className="panel-left hide-on-mobile">
-          <img
-            src="/nandha_aerial_bg.webp"
-            alt="Nandha Campus Aerial View"
-            className="panel-left-bg-img"
-            loading="eager"
-            fetchPriority="high"
-            decoding="async"
-            width={854}
-            height={480}
-          />
-          <div className="grid-texture"></div>
-          <svg className="seal" viewBox="0 0 200 200" aria-hidden="true">
-            <circle cx="100" cy="100" r="95" fill="none" stroke="#eae7de" strokeWidth="1" />
-            <circle cx="100" cy="100" r="80" fill="none" stroke="#eae7de" strokeWidth="1" />
-            <circle cx="100" cy="100" r="80" fill="none" stroke="#eae7de" strokeWidth="0.5" strokeDasharray="2 4" />
-            <text x="100" y="30" fill="#eae7de" fontSize="9" fontFamily="Inter, sans-serif" textAnchor="middle">VERIFIED · AUDITED · TRACKED</text>
-            <text x="100" y="178" fill="#eae7de" fontSize="9" fontFamily="Inter, sans-serif" textAnchor="middle">NANDHA ENGINEERING COLLEGE</text>
-          </svg>
+          <div className="panel-left hide-on-mobile">
+            <img
+              src="/nandha_aerial_bg.webp"
+              alt="Nandha Campus Aerial View"
+              className="panel-left-bg-img"
+              loading="eager"
+              fetchPriority="high"
+              decoding="async"
+              width={854}
+              height={480}
+            />
+            <div className="grid-texture"></div>
+            <svg className="seal" viewBox="0 0 200 200" aria-hidden="true">
+              <circle cx="100" cy="100" r="95" fill="none" stroke="#eae7de" strokeWidth="1" />
+              <circle cx="100" cy="100" r="80" fill="none" stroke="#eae7de" strokeWidth="1" />
+              <circle cx="100" cy="100" r="80" fill="none" stroke="#eae7de" strokeWidth="0.5" strokeDasharray="2 4" />
+              <text x="100" y="30" fill="#eae7de" fontSize="9" fontFamily="Inter, sans-serif" textAnchor="middle">VERIFIED · AUDITED · TRACKED</text>
+              <text x="100" y="178" fill="#eae7de" fontSize="9" fontFamily="Inter, sans-serif" textAnchor="middle">NANDHA ENGINEERING COLLEGE</text>
+            </svg>
 
-          <div className="left-panel-content">
-            <div className="brand-row">
-              <div>
-                <CollegeLogo className="brand-mark" size={48} />
+            <div className="left-panel-content">
+              <div className="brand-row">
+                <div>
+                  <CollegeLogo className="brand-mark" size={48} />
+                </div>
+                <div className="brand-text">
+                  <p className="eyebrow">INSTITUTIONAL PORTAL</p>
+                  <p className="name">Nandha Intelligence</p>
+                  <p className="sub">Nandha Engineering College (Autonomous) · Erode</p>
+                </div>
               </div>
-              <div className="brand-text">
-                <p className="eyebrow">INSTITUTIONAL PORTAL</p>
-                <p className="name">Nandha Intelligence</p>
-                <p className="sub">Nandha Engineering College (Autonomous) · Erode</p>
-              </div>
-            </div>
 
-            <div className="headline">
-              <span className="kicker">
-                <span className="kicker-dot" aria-hidden="true" />
-                LIVE CONTEST SYNC · REAL-TIME TELEMETRY
-              </span>
-              <h1>
-                <span className="block">Every submission,</span>
-                <span className="block">verified and on record.</span>
-              </h1>
-              <p>
-                Real-time LeetCode contest telemetry, automated roster verification, and institutional benchmark analytics across all academic cohorts.
-              </p>
-            </div>
-
-            <div className="audit-log">
-              <div className="audit-row audit-row--blue">
-                <span className="label">Engineers tracked<span className="desc">Live rating & contest sync</span></span>
-                <span className="value value--blue" style={{ minWidth: '3.2ch', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
-                  {liveStats ? liveStats.totalStudents.toLocaleString('en-IN') : '...'}
+              <div className="headline">
+                <span className="kicker">
+                  <span className="kicker-dot" aria-hidden="true" />
+                  LIVE CONTEST SYNC · REAL-TIME TELEMETRY
                 </span>
+                <h1>
+                  <span className="block">Every submission,</span>
+                  <span className="block">verified and on record.</span>
+                </h1>
+                <p>
+                  Real-time LeetCode contest telemetry, automated roster verification, and institutional benchmark analytics across all academic cohorts.
+                </p>
               </div>
-              <div className="audit-row audit-row--green">
-                <span className="label">Sunday Contest Engine<span className="desc">Official 08:00 AM IST verification</span></span>
-                <span className="value value--green">ACTIVE</span>
-              </div>
-              <div className="audit-row audit-row--amber">
-                <span className="label">Institutional Roster<span className="desc">
-                  {liveStats ? `${liveStats.verifiedStudents.toLocaleString('en-IN')} verified profiles` : '100% Verified Profiles'}
-                </span></span>
-                <span className="value value--amber">{liveStats ? liveStats.integrityStatus : 'PASS'}</span>
+
+              <div className="audit-log">
+                <div className="audit-row audit-row--blue">
+                  <span className="label">Engineers tracked<span className="desc">Live rating & contest sync</span></span>
+                  <span className="value value--blue" style={{ minWidth: '3.2ch', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
+                    {liveStats ? liveStats.totalStudents.toLocaleString('en-IN') : '...'}
+                  </span>
+                </div>
+                <div className="audit-row audit-row--green">
+                  <span className="label">Sunday Contest Engine<span className="desc">Official 08:00 AM IST verification</span></span>
+                  <span className="value value--green">ACTIVE</span>
+                </div>
+                <div className="audit-row audit-row--amber">
+                  <span className="label">Institutional Roster<span className="desc">
+                    {liveStats ? `${liveStats.verifiedStudents.toLocaleString('en-IN')} verified profiles` : '100% Verified Profiles'}
+                  </span></span>
+                  <span className="value value--amber">{liveStats ? liveStats.integrityStatus : 'PASS'}</span>
+                </div>
               </div>
             </div>
           </div>
-        </div>
         )}
 
         {/* ========================================================
@@ -1012,190 +1012,190 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
               </p>
             </div>
 
-              {(error || authError) && (
-                <div
-                  key="error"
-                  className="error-banner select-text"
-                  role="alert"
-                  onClick={(e) => e.stopPropagation()}
+            {(error || authError) && (
+              <div
+                key="error"
+                className="error-banner select-text"
+                role="alert"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <AlertCircle size={18} className="shrink-0 text-rose-600 dark:text-rose-400 mt-0.5" />
+                <div className="flex-1 min-w-0 space-y-1.5 text-left">
+                  <p className="text-xs font-bold leading-normal text-rose-900 dark:text-rose-100">{error || authError}</p>
+                  {((error || authError || '').toLowerCase().includes('cannot reach server') ||
+                    (error || authError || '').toLowerCase().includes('network error') ||
+                    (error || authError || '').toLowerCase().includes('timed out') ||
+                    (error || authError || '').toLowerCase().includes('retry')) && (
+                      <button
+                        type="button"
+                        disabled={loading}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handlePasswordLogin(e);
+                        }}
+                        className="inline-flex items-center space-x-1.5 text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 active:bg-rose-800 dark:bg-rose-600 dark:hover:bg-rose-500 px-3 py-1.5 rounded-lg shadow-sm transition-all cursor-pointer select-none active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed mt-1 touch-manipulation"
+                      >
+                        <RefreshCw className={`w-3.5 h-3.5 text-white ${loading ? 'animate-spin' : ''}`} />
+                        <span className="text-white font-semibold">{loading ? 'Retrying sign-in...' : 'Tap to retry sign-in now'}</span>
+                      </button>
+                    )}
+                </div>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setError('');
+                    clearAuthError();
+                  }}
+                  className="banner-close-btn p-1.5 ml-2 hover:bg-rose-500/20 rounded-lg transition-colors"
+                  aria-label="Dismiss error"
                 >
-                  <AlertCircle size={18} className="shrink-0 text-rose-600 dark:text-rose-400 mt-0.5" />
-                  <div className="flex-1 min-w-0 space-y-1.5 text-left">
-                    <p className="text-xs font-bold leading-normal text-rose-900 dark:text-rose-100">{error || authError}</p>
-                    {((error || authError || '').toLowerCase().includes('cannot reach server') ||
-                      (error || authError || '').toLowerCase().includes('network error') ||
-                      (error || authError || '').toLowerCase().includes('timed out') ||
-                      (error || authError || '').toLowerCase().includes('retry')) && (
+                  <X size={16} />
+                </button>
+              </div>
+            )}
+
+            {successMsg && (
+              <div
+                key="success"
+                className="success-banner"
+                role="status"
+              >
+                <CheckCircle2 size={18} className="shrink-0" />
+                <span className="flex-1 min-w-0">{successMsg}</span>
+                <button
+                  type="button"
+                  onClick={() => setSuccessMsg('')}
+                  className="banner-close-btn"
+                  aria-label="Dismiss success message"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+            )}
+
+            {/* VIEW: Main Login */}
+            {currentView === 'login' && (
+              <div
+                key="login"
+                className="view-wrapper"
+              >
+                {/* Segmented Control Tabs */}
+                <div className="tabs" role="tablist" aria-label="Login authentication method">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={authMode === 'password'}
+                    className={authMode === 'password' ? 'active' : ''}
+                    onClick={() => { setAuthMode('password'); setError(''); clearAuthError(); }}
+                  >
+                    Password
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={authMode === 'otp'}
+                    className={authMode === 'otp' ? 'active' : ''}
+                    onClick={() => { setAuthMode('otp'); setError(''); clearAuthError(); }}
+                  >
+                    Secure OTP
+                  </button>
+                </div>
+
+                {/* Password Form or 2FA Challenge */}
+                {authMode === 'password' ? (
+                  twoFactorPending ? (
+                    <form onSubmit={(e) => { e.preventDefault(); handleTwoFactorChallengeSubmit(); }} noValidate>
+                      <div className="text-center pb-3">
+                        <div className="w-12 h-12 rounded-2xl bg-brand-500/10 border border-brand-500/20 text-brand-600 dark:text-brand-400 flex items-center justify-center mx-auto mb-2.5">
+                          <ShieldCheck size={26} />
+                        </div>
+                        <h3 className="text-sm font-black text-slate-800 dark:text-slate-100">2FA Security Challenge</h3>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                          Enter the 6-digit verification code from Google Authenticator or Microsoft Authenticator.
+                        </p>
+                      </div>
+
+                      <div className="field">
+                        <div className="otp-boxes-row">
+                          {twoFactorDigits.map((digit, index) => (
+                            <input
+                              key={index}
+                              ref={twoFactorDigitRefs[index]}
+                              type="text"
+                              inputMode="numeric"
+                              autoComplete="one-time-code"
+                              pattern="\d{1}"
+                              maxLength={1}
+                              className="otp-box"
+                              value={digit}
+                              onChange={(e) => handleTwoFactorDigitChange(index, e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Backspace' && !digit && index > 0) {
+                                  twoFactorDigitRefs[index - 1].current?.focus();
+                                }
+                              }}
+                              disabled={loading}
+                              required
+                            />
+                          ))}
+                        </div>
+                      </div>
+
+                      <button className="submit-btn" type="submit" disabled={loading}>
+                        {loading ? (
+                          <>
+                            <Loader2 className="w-4 h-4 animate-spin shrink-0" size={18} />
+                            <span>{authStatusText || 'Verifying 2FA...'}</span>
+                          </>
+                        ) : (
+                          <>
+                            <span>Verify &amp; Sign In</span>
+                            <ArrowRight size={18} strokeWidth={2.5} className="btn-arrow" />
+                          </>
+                        )}
+                      </button>
+
+                      <div className="text-center pt-2">
                         <button
                           type="button"
-                          disabled={loading}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handlePasswordLogin(e);
+                          onClick={() => {
+                            setTwoFactorPending(false);
+                            setTwoFactorDigits(['', '', '', '', '', '']);
+                            setError('');
+                            setSuccessMsg('');
                           }}
-                          className="inline-flex items-center space-x-1.5 text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 active:bg-rose-800 dark:bg-rose-600 dark:hover:bg-rose-500 px-3 py-1.5 rounded-lg shadow-sm transition-all cursor-pointer select-none active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed mt-1 touch-manipulation"
+                          className="text-xs font-bold text-slate-500 hover:text-brand-500 transition-colors cursor-pointer"
                         >
-                          <RefreshCw className={`w-3.5 h-3.5 text-white ${loading ? 'animate-spin' : ''}`} />
-                          <span className="text-white font-semibold">{loading ? 'Retrying sign-in...' : 'Tap to retry sign-in now'}</span>
+                          ← Back to Password Login
                         </button>
-                      )}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setError('');
-                      clearAuthError();
-                    }}
-                    className="banner-close-btn p-1.5 ml-2 hover:bg-rose-500/20 rounded-lg transition-colors"
-                    aria-label="Dismiss error"
-                  >
-                    <X size={16} />
-                  </button>
-                </div>
-              )}
-
-              {successMsg && (
-                <div
-                  key="success"
-                  className="success-banner"
-                  role="status"
-                >
-                  <CheckCircle2 size={18} className="shrink-0" />
-                  <span className="flex-1 min-w-0">{successMsg}</span>
-                  <button
-                    type="button"
-                    onClick={() => setSuccessMsg('')}
-                    className="banner-close-btn"
-                    aria-label="Dismiss success message"
-                  >
-                    <X size={16} />
-                  </button>
-                </div>
-              )}
-
-              {/* VIEW: Main Login */}
-              {currentView === 'login' && (
-                <div
-                  key="login"
-                  className="view-wrapper"
-                >
-                  {/* Segmented Control Tabs */}
-                  <div className="tabs" role="tablist" aria-label="Login authentication method">
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={authMode === 'password'}
-                      className={authMode === 'password' ? 'active' : ''}
-                      onClick={() => { setAuthMode('password'); setError(''); clearAuthError(); }}
-                    >
-                      Password
-                    </button>
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={authMode === 'otp'}
-                      className={authMode === 'otp' ? 'active' : ''}
-                      onClick={() => { setAuthMode('otp'); setError(''); clearAuthError(); }}
-                    >
-                      Secure OTP
-                    </button>
-                  </div>
-
-                  {/* Password Form or 2FA Challenge */}
-                  {authMode === 'password' ? (
-                    twoFactorPending ? (
-                      <form onSubmit={(e) => { e.preventDefault(); handleTwoFactorChallengeSubmit(); }} noValidate>
-                        <div className="text-center pb-3">
-                          <div className="w-12 h-12 rounded-2xl bg-brand-500/10 border border-brand-500/20 text-brand-600 dark:text-brand-400 flex items-center justify-center mx-auto mb-2.5">
-                            <ShieldCheck size={26} />
-                          </div>
-                          <h3 className="text-sm font-black text-slate-800 dark:text-slate-100">2FA Security Challenge</h3>
-                          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                            Enter the 6-digit verification code from Google Authenticator or Microsoft Authenticator.
-                          </p>
-                        </div>
-
-                        <div className="field">
-                          <div className="otp-boxes-row">
-                            {twoFactorDigits.map((digit, index) => (
-                              <input
-                                key={index}
-                                ref={twoFactorDigitRefs[index]}
-                                type="text"
-                                inputMode="numeric"
-                                autoComplete="one-time-code"
-                                pattern="\d{1}"
-                                maxLength={1}
-                                className="otp-box"
-                                value={digit}
-                                onChange={(e) => handleTwoFactorDigitChange(index, e.target.value)}
-                                onKeyDown={(e) => {
-                                  if (e.key === 'Backspace' && !digit && index > 0) {
-                                    twoFactorDigitRefs[index - 1].current?.focus();
-                                  }
-                                }}
-                                disabled={loading}
-                                required
-                              />
-                            ))}
-                          </div>
-                        </div>
-
-                        <button className="submit-btn" type="submit" disabled={loading}>
-                          {loading ? (
-                            <>
-                              <Loader2 className="w-4 h-4 animate-spin shrink-0" size={18} />
-                              <span>{authStatusText || 'Verifying 2FA...'}</span>
-                            </>
-                          ) : (
-                            <>
-                              <span>Verify &amp; Sign In</span>
-                              <ArrowRight size={18} strokeWidth={2.5} className="btn-arrow" />
-                            </>
-                          )}
-                        </button>
-
-                        <div className="text-center pt-2">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setTwoFactorPending(false);
-                              setTwoFactorDigits(['', '', '', '', '', '']);
-                              setError('');
-                              setSuccessMsg('');
-                            }}
-                            className="text-xs font-bold text-slate-500 hover:text-brand-500 transition-colors cursor-pointer"
-                          >
-                            ← Back to Password Login
-                          </button>
-                        </div>
-                      </form>
-                    ) : (
-                      <>
-                        {nativeBioAvailable && hasSavedBiometric && (
-                          <div className="mb-4 p-3 rounded-2xl border border-indigo-200/80 dark:border-indigo-500/30 bg-indigo-50/70 dark:bg-indigo-950/30 flex items-center justify-between gap-3">
-                            <div className="flex items-center gap-2.5 min-w-0">
-                              <div className="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm">
-                                <Fingerprint size={19} />
-                              </div>
-                              <div className="min-w-0">
-                                <div className="text-xs font-bold text-slate-900 dark:text-white truncate">{biometricLabel}</div>
-                                <div className="text-[11px] text-slate-600 dark:text-slate-300 truncate">
-                                  {savedBioUser ? `Saved: ${savedBioUser}` : '1-tap Fingerprint / Face / PIN sign-in'}
-                                </div>
+                      </div>
+                    </form>
+                  ) : (
+                    <>
+                      {nativeBioAvailable && hasSavedBiometric && (
+                        <div className="mb-4 p-3 rounded-2xl border border-indigo-200/80 dark:border-indigo-500/30 bg-indigo-50/70 dark:bg-indigo-950/30 flex items-center justify-between gap-3">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <div className="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+                              <Fingerprint size={19} />
+                            </div>
+                            <div className="min-w-0">
+                              <div className="text-xs font-bold text-slate-900 dark:text-white truncate">{biometricLabel}</div>
+                              <div className="text-[11px] text-slate-600 dark:text-slate-300 truncate">
+                                {savedBioUser ? `Saved: ${savedBioUser}` : '1-tap Fingerprint / Face / PIN sign-in'}
                               </div>
                             </div>
-                            <button
-                              type="button"
-                              disabled={biometricLoading || loading}
-                              onClick={() => handleBiometricQuickSignIn(false)}
-                              className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shrink-0 transition-colors disabled:opacity-60 cursor-pointer"
-                            >
-                              {biometricLoading ? 'Verifying...' : 'Unlock'}
-                            </button>
                           </div>
-                        )}
+                          <button
+                            type="button"
+                            disabled={biometricLoading || loading}
+                            onClick={() => handleBiometricQuickSignIn(false)}
+                            className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shrink-0 transition-colors disabled:opacity-60 cursor-pointer"
+                          >
+                            {biometricLoading ? 'Verifying...' : 'Unlock'}
+                          </button>
+                        </div>
+                      )}
                       <form name="login" method="post" action="/auth/login" onSubmit={handlePasswordLogin} noValidate>
                         <div className="field">
                           <label htmlFor="userId">Institutional Email or User ID</label>
@@ -1291,441 +1291,441 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
                           </button>
                         )}
                       </form>
-                      </>
-                    )
-                  ) : (
-                    /* OTP Form */
-                    <form onSubmit={otpStep === 'email' ? handleSendOtp : handleVerifyOtp} noValidate>
-                      <div className="field">
-                        <label htmlFor="otpEmail">Institutional Email</label>
-                        <div className="input-wrap">
-                          <Mail className="input-icon" size={19} aria-hidden="true" />
-                          <input
-                            id="otpEmail"
-                            type="email"
-                            value={otpEmail}
-                            onChange={(e) => setOtpEmail(e.target.value)}
-                            placeholder="faculty@nandhaengg.org"
-                            autoComplete="email"
-                            autoCapitalize="none"
-                            spellCheck={false}
-                            required
-                            disabled={loading || otpStep === 'verify'}
-                          />
-                        </div>
-                      </div>
-
-                      {otpStep === 'verify' && (
-                        <div className="field">
-                          <label>6-Digit Secure OTP</label>
-                          <div className="otp-boxes-row">
-                            {otpDigits.map((digit, index) => (
-                              <input
-                                key={index}
-                                ref={digitRefs[index]}
-                                type="text"
-                                inputMode="numeric"
-                                autoComplete="one-time-code"
-                                pattern="\d{1}"
-                                maxLength={1}
-                                className="otp-box"
-                                value={digit}
-                                onChange={(e) => handleDigitChange(index, e.target.value)}
-                                onKeyDown={(e) => {
-                                  if (e.key === 'Backspace' && !digit && index > 0) {
-                                    digitRefs[index - 1].current?.focus();
-                                  }
-                                }}
-                                disabled={loading}
-                                required
-                              />
-                            ))}
-                          </div>
-                          <div className="otp-actions-row">
-                            <button
-                              type="button"
-                              onClick={() => { setOtpStep('email'); setOtpDigits(['', '', '', '', '', '']); setError(''); }}
-                              className="forgot"
-                            >
-                              Change Email
-                            </button>
-                            <button
-                              type="button"
-                              onClick={handleSendOtp}
-                              disabled={loading || resendCooldown > 0}
-                              className="forgot"
-                            >
-                              {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : 'Resend Code'}
-                            </button>
-                          </div>
-                          <div className="text-center pt-2">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setSupportModalCategory('otp');
-                                setIsSupportModalOpen(true);
-                              }}
-                              className="text-[11px] font-bold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer inline-flex items-center gap-1.5"
-                            >
-                              <Mail size={12} />
-                              <span>Facing OTP delivery issues? Contact Support Desk</span>
-                            </button>
-                          </div>
-                        </div>
-                      )}
-
-                      <button
-                        className="submit-btn"
-                        type="submit"
-                        disabled={loading || (otpStep === 'verify' && otpDigits.join('').length !== 6)}
-                      >
-                        <span>{loading ? 'Processing...' : (otpStep === 'email' ? 'Send OTP Code' : 'Verify & Sign In')}</span>
-                        {!loading && <ArrowRight size={18} strokeWidth={2.5} className="btn-arrow" />}
-                      </button>
-                    </form>
-
-                  )}
-
-
-
-                  {/* Single Institutional Help Row */}
-                  <div className="help-card-row">
-                    <button
-                      type="button"
-                      className="help-trigger-btn"
-                      onClick={() => { setCurrentView('help'); setError(''); }}
-                    >
-                      <div className="help-icon-box">
-                        <HelpCircle size={18} />
-                      </div>
-                      <div className="help-text-box">
-                        <span className="help-title">Need help accessing your account?</span>
-                        <span className="help-subtitle">Contact your institution administrator.</span>
-                      </div>
-                      <ChevronRight size={16} className="help-chevron" />
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {/* VIEW: Forgot Password Flow */}
-              {currentView === 'forgot_password' && (
-                <div
-                  key="forgot"
-                  className="view-wrapper"
-                >
-                  {/* Step Indicator */}
-                  <div className="steps-indicator">
-                    {(['dob', 'reset_password', 'success'] as const).map((step, i) => {
-                      const stepIdx = ['dob', 'reset_password', 'success'].indexOf(forgotStep as any);
-                      const done = i < stepIdx;
-                      const active = step === forgotStep;
-                      return (
-                        <div key={step} className="step-item">
-                          <div className={`step-dot ${done ? 'done' : ''} ${active ? 'active' : ''}`}>
-                            {done ? '✓' : i + 1}
-                          </div>
-                          {i < 2 && <div className={`step-line ${done ? 'done' : ''}`} />}
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  {/* STEP 1: Staff Identity Verification */}
-                  {forgotStep === 'dob' && (
-                    <form onSubmit={handleForgotVerifyDob} noValidate>
-                      <p className="step-desc">
-                        Enter your <strong>Staff ID or Institutional Email</strong> and <strong>Date of Birth</strong> to verify your credentials and set a new password.
-                      </p>
-                      <div className="field">
-                        <label htmlFor="forgotIdentifier">Staff ID or Institutional Email</label>
-                        <div className="input-wrap">
-                          <User className="input-icon" size={19} />
-                          <input
-                            id="forgotIdentifier"
-                            type="text"
-                            value={forgotIdentifier}
-                            onChange={(e) => setForgotIdentifier(e.target.value)}
-                            placeholder="Username or official email..."
-                            required
-                            disabled={loading}
-                            autoFocus
-                          />
-                        </div>
-                      </div>
-                      <div className="field">
-                        <label htmlFor="forgotDob">Date of Birth (DD/MM/YYYY)</label>
-                        <div className="input-wrap">
-                          <Calendar className="input-icon" size={19} />
-                          <input
-                            id="forgotDob"
-                            type="text"
-                            value={forgotDob}
-                            onChange={(e) => {
-                              let val = e.target.value.replace(/\D/g, '');
-                              if (val.length >= 3 && val.length <= 4) val = val.slice(0, 2) + '/' + val.slice(2);
-                              else if (val.length >= 5) val = val.slice(0, 2) + '/' + val.slice(2, 4) + '/' + val.slice(4, 8);
-                              setForgotDob(val);
-                            }}
-                            placeholder="DD/MM/YYYY"
-                            maxLength={10}
-                            required
-                            disabled={loading}
-                          />
-                        </div>
-                      </div>
-                      <div className="row-between" style={{ marginTop: '-8px', marginBottom: '16px' }}>
-                        <button
-                          type="button"
-                          onClick={() => { setCurrentView('login'); setAuthMode('password'); setError(''); setSuccessMsg(''); }}
-                          className="forgot"
-                        >
-                          <span className="inline-flex items-center gap-1.5">
-                            <ArrowLeft size={15} strokeWidth={2.4} className="shrink-0" />
-                            <span>Back to Sign In</span>
-                          </span>
-                        </button>
-                      </div>
-                      <button className="submit-btn" type="submit" disabled={loading}>
-                        <span>{loading ? 'Verifying...' : 'Verify & Continue'}</span>
-                        {!loading && <ArrowRight size={18} strokeWidth={2.5} className="btn-arrow" />}
-                      </button>
-                    </form>
-                  )}
-
-                  {/* STEP 2 (Optional Fallback): Enter OTP */}
-                  {forgotStep === 'verify_otp' && (
-                    <form onSubmit={handleForgotVerifyOtp} noValidate>
-                      <div className="text-center" style={{ textAlign: 'center', marginBottom: '16px' }}>
-                        <p className="step-desc">
-                          Enter the 6-digit reset code to verify your identity.
-                        </p>
-                      </div>
-                      <div className="field">
-                        <label htmlFor="resetCode">6-Digit Reset Code</label>
+                    </>
+                  )
+                ) : (
+                  /* OTP Form */
+                  <form onSubmit={otpStep === 'email' ? handleSendOtp : handleVerifyOtp} noValidate>
+                    <div className="field">
+                      <label htmlFor="otpEmail">Institutional Email</label>
+                      <div className="input-wrap">
+                        <Mail className="input-icon" size={19} aria-hidden="true" />
                         <input
-                          id="resetCode"
+                          id="otpEmail"
+                          type="email"
+                          value={otpEmail}
+                          onChange={(e) => setOtpEmail(e.target.value)}
+                          placeholder="faculty@nandhaengg.org"
+                          autoComplete="email"
+                          autoCapitalize="none"
+                          spellCheck={false}
+                          required
+                          disabled={loading || otpStep === 'verify'}
+                        />
+                      </div>
+                    </div>
+
+                    {otpStep === 'verify' && (
+                      <div className="field">
+                        <label>6-Digit Secure OTP</label>
+                        <div className="otp-boxes-row">
+                          {otpDigits.map((digit, index) => (
+                            <input
+                              key={index}
+                              ref={digitRefs[index]}
+                              type="text"
+                              inputMode="numeric"
+                              autoComplete="one-time-code"
+                              pattern="\d{1}"
+                              maxLength={1}
+                              className="otp-box"
+                              value={digit}
+                              onChange={(e) => handleDigitChange(index, e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Backspace' && !digit && index > 0) {
+                                  digitRefs[index - 1].current?.focus();
+                                }
+                              }}
+                              disabled={loading}
+                              required
+                            />
+                          ))}
+                        </div>
+                        <div className="otp-actions-row">
+                          <button
+                            type="button"
+                            onClick={() => { setOtpStep('email'); setOtpDigits(['', '', '', '', '', '']); setError(''); }}
+                            className="forgot"
+                          >
+                            Change Email
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleSendOtp}
+                            disabled={loading || resendCooldown > 0}
+                            className="forgot"
+                          >
+                            {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : 'Resend Code'}
+                          </button>
+                        </div>
+                        <div className="text-center pt-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSupportModalCategory('otp');
+                              setIsSupportModalOpen(true);
+                            }}
+                            className="text-[11px] font-bold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer inline-flex items-center gap-1.5"
+                          >
+                            <Mail size={12} />
+                            <span>Facing OTP delivery issues? Contact Support Desk</span>
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    <button
+                      className="submit-btn"
+                      type="submit"
+                      disabled={loading || (otpStep === 'verify' && otpDigits.join('').length !== 6)}
+                    >
+                      <span>{loading ? 'Processing...' : (otpStep === 'email' ? 'Send OTP Code' : 'Verify & Sign In')}</span>
+                      {!loading && <ArrowRight size={18} strokeWidth={2.5} className="btn-arrow" />}
+                    </button>
+                  </form>
+
+                )}
+
+
+
+                {/* Single Institutional Help Row */}
+                <div className="help-card-row">
+                  <button
+                    type="button"
+                    className="help-trigger-btn"
+                    onClick={() => { setCurrentView('help'); setError(''); }}
+                  >
+                    <div className="help-icon-box">
+                      <HelpCircle size={18} />
+                    </div>
+                    <div className="help-text-box">
+                      <span className="help-title">Need help accessing your account?</span>
+                      <span className="help-subtitle">Contact your institution administrator.</span>
+                    </div>
+                    <ChevronRight size={16} className="help-chevron" />
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* VIEW: Forgot Password Flow */}
+            {currentView === 'forgot_password' && (
+              <div
+                key="forgot"
+                className="view-wrapper"
+              >
+                {/* Step Indicator */}
+                <div className="steps-indicator">
+                  {(['dob', 'reset_password', 'success'] as const).map((step, i) => {
+                    const stepIdx = ['dob', 'reset_password', 'success'].indexOf(forgotStep as any);
+                    const done = i < stepIdx;
+                    const active = step === forgotStep;
+                    return (
+                      <div key={step} className="step-item">
+                        <div className={`step-dot ${done ? 'done' : ''} ${active ? 'active' : ''}`}>
+                          {done ? '✓' : i + 1}
+                        </div>
+                        {i < 2 && <div className={`step-line ${done ? 'done' : ''}`} />}
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* STEP 1: Staff Identity Verification */}
+                {forgotStep === 'dob' && (
+                  <form onSubmit={handleForgotVerifyDob} noValidate>
+                    <p className="step-desc">
+                      Enter your <strong>Staff ID or Institutional Email</strong> and <strong>Date of Birth</strong> to verify your credentials and set a new password.
+                    </p>
+                    <div className="field">
+                      <label htmlFor="forgotIdentifier">Staff ID or Institutional Email</label>
+                      <div className="input-wrap">
+                        <User className="input-icon" size={19} />
+                        <input
+                          id="forgotIdentifier"
                           type="text"
-                          inputMode="numeric"
-                          pattern="\d{6}"
-                          maxLength={6}
-                          value={forgotResetToken}
-                          onChange={(e) => setForgotResetToken(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                          placeholder="000000"
-                          className="otp-single-input"
+                          value={forgotIdentifier}
+                          onChange={(e) => setForgotIdentifier(e.target.value)}
+                          placeholder="Username or official email..."
                           required
                           disabled={loading}
                           autoFocus
                         />
                       </div>
-                      <div className="row-between" style={{ marginTop: '-8px', marginBottom: '16px' }}>
-                        <button
-                          type="button"
-                          onClick={() => { setForgotStep('dob'); setForgotResetToken(''); setError(''); setSuccessMsg(''); }}
-                          className="forgot"
-                        >
-                          <span className="inline-flex items-center gap-1.5">
-                            <ArrowLeft size={15} strokeWidth={2.4} className="shrink-0" />
-                            <span>Change Details</span>
-                          </span>
-                        </button>
-                      </div>
-                      <button className="submit-btn" type="submit" disabled={loading || forgotResetToken.length !== 6}>
-                        <span>{loading ? 'Verifying...' : 'Verify Code'}</span>
-                        {!loading && <ArrowRight size={18} strokeWidth={2.5} className="btn-arrow" />}
-                      </button>
-                    </form>
-                  )}
-
-                  {/* STEP 3: Set New Password */}
-                  {forgotStep === 'reset_password' && (
-                    <form onSubmit={handleForgotResetPassword} noValidate>
-                      <p className="step-desc">
-                        Code verified. Choose a new secure password for your workspace account.
-                      </p>
-                      <div className="field">
-                        <label htmlFor="newPass">New Password</label>
-                        <div className="input-wrap">
-                          <Lock className="input-icon" size={19} />
-                          <input
-                            id="newPass"
-                            type={showPassword ? 'text' : 'password'}
-                            value={newPassword}
-                            onChange={(e) => setNewPassword(e.target.value)}
-                            placeholder="Minimum 8 characters"
-                            required
-                            disabled={loading}
-                            autoFocus
-                          />
-                          <button
-                            type="button"
-                            className="toggle-visibility cursor-pointer z-10"
-                            onMouseDown={(e) => e.preventDefault()}
-                            onClick={(e) => {
-                              e.preventDefault();
-                              setShowPassword(prev => !prev);
-                            }}
-                            aria-label={showPassword ? "Hide password" : "Show password"}
-                          >
-                            {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
-                          </button>
-                        </div>
-                      </div>
-                      <div className="field">
-                        <label htmlFor="confPass">Confirm New Password</label>
-                        <div className="input-wrap">
-                          <Lock className="input-icon" size={19} />
-                          <input
-                            id="confPass"
-                            type={showPassword ? 'text' : 'password'}
-                            value={confirmPassword}
-                            onChange={(e) => setConfirmPassword(e.target.value)}
-                            placeholder="Repeat password"
-                            required
-                            disabled={loading}
-                          />
-                        </div>
-                      </div>
-                      <div className="row-between" style={{ marginTop: '-8px', marginBottom: '16px' }}>
-                        <button
-                          type="button"
-                          onClick={() => handleNavigateBack()}
-                          className="forgot cursor-pointer"
-                        >
-                          <span className="inline-flex items-center gap-1.5">
-                            <ArrowLeft size={15} strokeWidth={2.4} className="shrink-0" />
-                            <span>Change Details</span>
-                          </span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setCurrentView('login');
-                            setAuthMode('password');
-                            setForgotStep('dob');
-                            setForgotIdentifier('');
-                            setForgotDob('');
-                            setNewPassword('');
-                            setConfirmPassword('');
-                            setError('');
-                            setSuccessMsg('');
+                    </div>
+                    <div className="field">
+                      <label htmlFor="forgotDob">Date of Birth (DD/MM/YYYY)</label>
+                      <div className="input-wrap">
+                        <Calendar className="input-icon" size={19} />
+                        <input
+                          id="forgotDob"
+                          type="text"
+                          value={forgotDob}
+                          onChange={(e) => {
+                            let val = e.target.value.replace(/\D/g, '');
+                            if (val.length >= 3 && val.length <= 4) val = val.slice(0, 2) + '/' + val.slice(2);
+                            else if (val.length >= 5) val = val.slice(0, 2) + '/' + val.slice(2, 4) + '/' + val.slice(4, 8);
+                            setForgotDob(val);
                           }}
-                          className="forgot cursor-pointer"
-                        >
-                          Cancel & Sign In
-                        </button>
+                          placeholder="DD/MM/YYYY"
+                          maxLength={10}
+                          required
+                          disabled={loading}
+                        />
                       </div>
-                      <button
-                        className="submit-btn"
-                        type="submit"
-                        disabled={loading || newPassword !== confirmPassword || newPassword.trim().length < 8}
-                      >
-                        <span>{loading ? 'Updating...' : 'Save Password & Sign In'}</span>
-                        {!loading && <ArrowRight size={18} strokeWidth={2.5} className="btn-arrow" />}
-                      </button>
-                    </form>
-                  )}
-
-                  {/* STEP 4: Success */}
-                  {forgotStep === 'success' && (
-                    <div className="forgot-success-box">
-                      <div className="success-icon-circle">
-                        <Check size={32} strokeWidth={3} />
-                      </div>
-                      <h3>Password Updated Successfully</h3>
-                      <p>
-                        Your credentials have been updated. You can now sign in with your new password.
-                      </p>
+                    </div>
+                    <div className="row-between" style={{ marginTop: '-8px', marginBottom: '16px' }}>
                       <button
                         type="button"
-                        className="submit-btn"
+                        onClick={() => { setCurrentView('login'); setAuthMode('password'); setError(''); setSuccessMsg(''); }}
+                        className="forgot"
+                      >
+                        <span className="inline-flex items-center gap-1.5">
+                          <ArrowLeft size={15} strokeWidth={2.4} className="shrink-0" />
+                          <span>Back to Sign In</span>
+                        </span>
+                      </button>
+                    </div>
+                    <button className="submit-btn" type="submit" disabled={loading}>
+                      <span>{loading ? 'Verifying...' : 'Verify & Continue'}</span>
+                      {!loading && <ArrowRight size={18} strokeWidth={2.5} className="btn-arrow" />}
+                    </button>
+                  </form>
+                )}
+
+                {/* STEP 2 (Optional Fallback): Enter OTP */}
+                {forgotStep === 'verify_otp' && (
+                  <form onSubmit={handleForgotVerifyOtp} noValidate>
+                    <div className="text-center" style={{ textAlign: 'center', marginBottom: '16px' }}>
+                      <p className="step-desc">
+                        Enter the 6-digit reset code to verify your identity.
+                      </p>
+                    </div>
+                    <div className="field">
+                      <label htmlFor="resetCode">6-Digit Reset Code</label>
+                      <input
+                        id="resetCode"
+                        type="text"
+                        inputMode="numeric"
+                        pattern="\d{6}"
+                        maxLength={6}
+                        value={forgotResetToken}
+                        onChange={(e) => setForgotResetToken(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                        placeholder="000000"
+                        className="otp-single-input"
+                        required
+                        disabled={loading}
+                        autoFocus
+                      />
+                    </div>
+                    <div className="row-between" style={{ marginTop: '-8px', marginBottom: '16px' }}>
+                      <button
+                        type="button"
+                        onClick={() => { setForgotStep('dob'); setForgotResetToken(''); setError(''); setSuccessMsg(''); }}
+                        className="forgot"
+                      >
+                        <span className="inline-flex items-center gap-1.5">
+                          <ArrowLeft size={15} strokeWidth={2.4} className="shrink-0" />
+                          <span>Change Details</span>
+                        </span>
+                      </button>
+                    </div>
+                    <button className="submit-btn" type="submit" disabled={loading || forgotResetToken.length !== 6}>
+                      <span>{loading ? 'Verifying...' : 'Verify Code'}</span>
+                      {!loading && <ArrowRight size={18} strokeWidth={2.5} className="btn-arrow" />}
+                    </button>
+                  </form>
+                )}
+
+                {/* STEP 3: Set New Password */}
+                {forgotStep === 'reset_password' && (
+                  <form onSubmit={handleForgotResetPassword} noValidate>
+                    <p className="step-desc">
+                      Code verified. Choose a new secure password for your workspace account.
+                    </p>
+                    <div className="field">
+                      <label htmlFor="newPass">New Password</label>
+                      <div className="input-wrap">
+                        <Lock className="input-icon" size={19} />
+                        <input
+                          id="newPass"
+                          type={showPassword ? 'text' : 'password'}
+                          value={newPassword}
+                          onChange={(e) => setNewPassword(e.target.value)}
+                          placeholder="Minimum 8 characters"
+                          required
+                          disabled={loading}
+                          autoFocus
+                        />
+                        <button
+                          type="button"
+                          className="toggle-visibility cursor-pointer z-10"
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            setShowPassword(prev => !prev);
+                          }}
+                          aria-label={showPassword ? "Hide password" : "Show password"}
+                        >
+                          {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
+                        </button>
+                      </div>
+                    </div>
+                    <div className="field">
+                      <label htmlFor="confPass">Confirm New Password</label>
+                      <div className="input-wrap">
+                        <Lock className="input-icon" size={19} />
+                        <input
+                          id="confPass"
+                          type={showPassword ? 'text' : 'password'}
+                          value={confirmPassword}
+                          onChange={(e) => setConfirmPassword(e.target.value)}
+                          placeholder="Repeat password"
+                          required
+                          disabled={loading}
+                        />
+                      </div>
+                    </div>
+                    <div className="row-between" style={{ marginTop: '-8px', marginBottom: '16px' }}>
+                      <button
+                        type="button"
+                        onClick={() => handleNavigateBack()}
+                        className="forgot cursor-pointer"
+                      >
+                        <span className="inline-flex items-center gap-1.5">
+                          <ArrowLeft size={15} strokeWidth={2.4} className="shrink-0" />
+                          <span>Change Details</span>
+                        </span>
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => {
                           setCurrentView('login');
                           setAuthMode('password');
-                          if (forgotIdentifier) {
-                            setUsername(forgotIdentifier.trim());
-                          }
-                          setPassword('');
-                          setError('');
-                          setSuccessMsg('Password updated! Please sign in with your new password.');
+                          setForgotStep('dob');
                           setForgotIdentifier('');
                           setForgotDob('');
-                          setForgotResetToken('');
-                          setForgotStep('dob');
                           setNewPassword('');
                           setConfirmPassword('');
+                          setError('');
+                          setSuccessMsg('');
                         }}
+                        className="forgot cursor-pointer"
                       >
-                        <span>Sign In Now</span>
-                        <ArrowRight size={18} strokeWidth={2.5} className="btn-arrow" />
+                        Cancel & Sign In
                       </button>
                     </div>
-                  )}
-                </div>
-              )}
+                    <button
+                      className="submit-btn"
+                      type="submit"
+                      disabled={loading || newPassword !== confirmPassword || newPassword.trim().length < 8}
+                    >
+                      <span>{loading ? 'Updating...' : 'Save Password & Sign In'}</span>
+                      {!loading && <ArrowRight size={18} strokeWidth={2.5} className="btn-arrow" />}
+                    </button>
+                  </form>
+                )}
 
-              {/* VIEW: Help Desk */}
-              {currentView === 'help' && (
-                <div
-                  key="help"
-                  className="view-wrapper"
-                >
-                  <div className="help-list">
-                    <div className="help-list-item">
-                      <div className="help-list-title">Faculty & Staff Login Inquiries</div>
-                      <div className="help-list-desc">Use your institutional faculty ID or staff username to sign in. In case of handle changes, contact your department HOD or system admin.</div>
+                {/* STEP 4: Success */}
+                {forgotStep === 'success' && (
+                  <div className="forgot-success-box">
+                    <div className="success-icon-circle">
+                      <Check size={32} strokeWidth={3} />
                     </div>
-                    <div className="help-list-item">
-                      <div className="help-list-title">OTP Delivery & Account Recovery</div>
-                      <div className="help-list-desc">OTP codes are sent to your registered institutional email. If not received, verify your spam folder, use password reset, or contact support desk.</div>
-                    </div>
-                    <div
-                      className="help-list-item highlight cursor-pointer group hover:border-blue-400 dark:hover:border-blue-400 transition-all active:scale-[0.99] select-none text-left p-3.5 sm:p-4 rounded-xl border border-blue-200/80 dark:border-blue-800/60"
+                    <h3>Password Updated Successfully</h3>
+                    <p>
+                      Your credentials have been updated. You can now sign in with your new password.
+                    </p>
+                    <button
+                      type="button"
+                      className="submit-btn"
                       onClick={() => {
-                        setSupportModalCategory('otp');
-                        setIsSupportModalOpen(true);
-                      }}
-                      role="button"
-                      tabIndex={0}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          setSupportModalCategory('otp');
-                          setIsSupportModalOpen(true);
+                        setCurrentView('login');
+                        setAuthMode('password');
+                        if (forgotIdentifier) {
+                          setUsername(forgotIdentifier.trim());
                         }
+                        setPassword('');
+                        setError('');
+                        setSuccessMsg('Password updated! Please sign in with your new password.');
+                        setForgotIdentifier('');
+                        setForgotDob('');
+                        setForgotResetToken('');
+                        setForgotStep('dob');
+                        setNewPassword('');
+                        setConfirmPassword('');
                       }}
                     >
-                      {/* Top Header Row: Title & Action Pill */}
-                      <div className="flex items-center justify-between gap-2 mb-1.5">
-                        <span className="font-bold text-[13px] sm:text-[14px] text-blue-950 dark:text-blue-100 tracking-tight leading-snug">
-                          Institution Support Desk
-                        </span>
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-blue-200/90 dark:bg-blue-800/80 text-blue-900 dark:text-blue-100 text-[10px] font-black uppercase tracking-wider shrink-0 whitespace-nowrap shadow-2xs group-hover:bg-blue-300/90 dark:group-hover:bg-blue-700/90 transition-colors">
-                          <span>Tap to compose</span>
-                          <ChevronRight size={12} className="text-blue-700 dark:text-blue-200 group-hover:translate-x-0.5 transition-transform shrink-0" />
-                        </span>
-                      </div>
+                      <span>Sign In Now</span>
+                      <ArrowRight size={18} strokeWidth={2.5} className="btn-arrow" />
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
 
-                      <div className="text-xs text-blue-950/85 dark:text-blue-100/90 leading-relaxed font-medium">
-                        Email: <strong className="font-bold text-blue-900 dark:text-blue-200">nanthishvaran17@gmail.com</strong>
-                        <span className="text-blue-900/70 dark:text-blue-300/70"> · Nandha Engineering College (Autonomous)</span>
-                      </div>
+            {/* VIEW: Help Desk */}
+            {currentView === 'help' && (
+              <div
+                key="help"
+                className="view-wrapper"
+              >
+                <div className="help-list">
+                  <div className="help-list-item">
+                    <div className="help-list-title">Faculty & Staff Login Inquiries</div>
+                    <div className="help-list-desc">Use your institutional faculty ID or staff username to sign in. In case of handle changes, contact your department HOD or system admin.</div>
+                  </div>
+                  <div className="help-list-item">
+                    <div className="help-list-title">OTP Delivery & Account Recovery</div>
+                    <div className="help-list-desc">OTP codes are sent to your registered institutional email. If not received, verify your spam folder, use password reset, or contact support desk.</div>
+                  </div>
+                  <div
+                    className="help-list-item highlight cursor-pointer group hover:border-blue-400 dark:hover:border-blue-400 transition-all active:scale-[0.99] select-none text-left p-3.5 sm:p-4 rounded-xl border border-blue-200/80 dark:border-blue-800/60"
+                    onClick={() => {
+                      setSupportModalCategory('otp');
+                      setIsSupportModalOpen(true);
+                    }}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setSupportModalCategory('otp');
+                        setIsSupportModalOpen(true);
+                      }
+                    }}
+                  >
+                    {/* Top Header Row: Title & Action Pill */}
+                    <div className="flex items-center justify-between gap-2 mb-1.5">
+                      <span className="font-bold text-[13px] sm:text-[14px] text-blue-950 dark:text-blue-100 tracking-tight leading-snug">
+                        Institution Support Desk
+                      </span>
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-blue-200/90 dark:bg-blue-800/80 text-blue-900 dark:text-blue-100 text-[10px] font-black uppercase tracking-wider shrink-0 whitespace-nowrap shadow-2xs group-hover:bg-blue-300/90 dark:group-hover:bg-blue-700/90 transition-colors">
+                        <span>Tap to compose</span>
+                        <ChevronRight size={12} className="text-blue-700 dark:text-blue-200 group-hover:translate-x-0.5 transition-transform shrink-0" />
+                      </span>
+                    </div>
 
-                      <div className="text-[11px] font-semibold text-blue-700 dark:text-blue-300 mt-2 flex items-center gap-1.5">
-                        <Mail size={13} className="shrink-0 text-blue-600 dark:text-blue-400" />
-                        <span>Click to open editable email draft for OTP or login issues</span>
-                      </div>
+                    <div className="text-xs text-blue-950/85 dark:text-blue-100/90 leading-relaxed font-medium">
+                      Email: <strong className="font-bold text-blue-900 dark:text-blue-200">nanthishvaran17@gmail.com</strong>
+                      <span className="text-blue-900/70 dark:text-blue-300/70"> · Nandha Engineering College (Autonomous)</span>
+                    </div>
+
+                    <div className="text-[11px] font-semibold text-blue-700 dark:text-blue-300 mt-2 flex items-center gap-1.5">
+                      <Mail size={13} className="shrink-0 text-blue-600 dark:text-blue-400" />
+                      <span>Click to open editable email draft for OTP or login issues</span>
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    className="submit-btn secondary-btn"
-                    onClick={() => setCurrentView('login')}
-                  >
-                    <span>Return to Sign In</span>
-                  </button>
                 </div>
-              )}
+                <button
+                  type="button"
+                  className="submit-btn secondary-btn"
+                  onClick={() => setCurrentView('login')}
+                >
+                  <span>Return to Sign In</span>
+                </button>
+              </div>
+            )}
 
             {/* Direct App Downloads (Android APK & Windows EXE) */}
             {!isCapacitorNative && (
@@ -1734,6 +1734,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
                 <a
                   href="/nandha-leetcode.apk"
                   download="Nandha_LeetCode_Intelligence_v4.6.6_latest.apk"
+                  download="Nandha_LeetCode_Intelligence_v4.7.3_latest.apk"
                   className="p-2.5 rounded-2xl bg-gradient-to-r from-indigo-500/10 via-purple-500/10 to-pink-500/10 hover:from-indigo-500/20 hover:to-purple-500/20 border border-indigo-500/25 flex items-center justify-between text-left transition-all active:scale-[0.98] group cursor-pointer shadow-xs"
                   title="Download Nandha LeetCode Android App (APK)"
                 >
@@ -1745,6 +1746,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
                       <div className="flex items-center gap-1">
                         <span className="text-[11.5px] font-black text-slate-900 dark:text-white truncate">Android (.APK)</span>
                         <span className="text-[8.5px] font-black px-1 py-0.1 rounded bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30">v4.6.6</span>
+                        <span className="text-[8.5px] font-black px-1 py-0.1 rounded bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30">v4.7.3</span>
                       </div>
                       <p className="text-[10px] text-slate-500 dark:text-slate-400 font-medium truncate">Direct APK • 15 MB</p>
                     </div>
@@ -1758,6 +1760,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
                 <a
                   href="https://github.com/nanthishvaran17/Leetcodeurl-s/releases/download/v4.6.5/Nandha_LeetCode_Intelligence_v4.6.5_Setup.exe"
                   download="Nandha_LeetCode_Intelligence_v4.6.5_Setup.exe"
+                  href="https://github.com/nanthishvaran17/Leetcodeurl-s/releases/download/v4.7.3/Nandha_LeetCode_Intelligence_v4.7.3_Setup.exe"
+                  download="Nandha_LeetCode_Intelligence_v4.7.3_Setup.exe"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="p-2.5 rounded-2xl bg-gradient-to-r from-blue-500/10 via-cyan-500/10 to-emerald-500/10 hover:from-blue-500/20 hover:to-cyan-500/20 border border-blue-500/25 flex items-center justify-between text-left transition-all active:scale-[0.98] group cursor-pointer shadow-xs"
@@ -1771,6 +1775,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
                       <div className="flex items-center gap-1">
                         <span className="text-[11.5px] font-black text-slate-900 dark:text-white truncate">Windows (.EXE)</span>
                         <span className="text-[8.5px] font-black px-1 py-0.1 rounded bg-blue-500/20 text-blue-700 dark:text-blue-300 border border-blue-500/30">Desktop</span>
+                        <span className="text-[8.5px] font-black px-1 py-0.1 rounded bg-blue-500/20 text-blue-700 dark:text-blue-300 border border-blue-500/30">v4.7.3</span>
                       </div>
                       <p className="text-[10px] text-slate-500 dark:text-slate-400 font-medium truncate">Windows Setup • 64-bit</p>
                     </div>

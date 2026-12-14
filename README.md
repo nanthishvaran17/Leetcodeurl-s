@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="https://nandha-leetcode.duckdns.org"><img alt="Live Platform" src="docs/assets/badges/live_platform.svg"></a>
-  <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/releases/latest"><img alt="Version 4.7.2" src="https://img.shields.io/badge/Release-v4.7.2-blue.svg?style=flat-square"></a>
+  <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/releases/latest"><img alt="Version 4.7.3" src="https://img.shields.io/badge/Release-v4.7.3-blue.svg?style=flat-square"></a>
   <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/tree/main/releases/android"><img alt="Download Android APK" src="docs/assets/badges/android_apk.svg"></a>
   <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/CODE_OF_CONDUCT.md"><img alt="Code of Conduct" src="https://img.shields.io/badge/Code%20of%20Conduct-v2.1-4baaaa.svg?style=flat-square"></a>
   <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/CONTRIBUTING.md"><img alt="Contributing" src="https://img.shields.io/badge/PRs-Welcome-brightgreen.svg?style=flat-square"></a>
@@ -35,19 +35,23 @@
 </div>
 
 > [!IMPORTANT]
-> ### 📢 What's New in Version 4.7.2 (Platform Release — December 14, 2026 | Build 112)
+> ### 📢 What's New in Version 4.7.3 (Platform Release — December 14, 2026 | Build 113)
 > - **⚡ 95–99 GTmetrix & Lighthouse Cold-Load Performance + Pure GPU Splash/Login Animations (`App.tsx`, `LoginPage.tsx`, `AnimatedAppSplashScreen.tsx`, `login.css`, `vite.config.ts`)**: Gated Firebase & Framer Motion out of unauthenticated `/` cold loads, isolated settings/shared UI chunks, removed render-blocking CSS requests, restored the `0% → 100%` rotating-logo splash via pure GPU CSS + `rAF`, and restored staggered login transitions with `0ms` TBT.
 > - **🔒 Strict RBAC Mentee Scoping Across Live Sync, Contest Telemetry & Safe Delivery Desk (`sync.py`, `SyncStatusModal.tsx`, `LandingPage.tsx`, `EmailDeliveryTab.tsx`, `weekly_contests.py`)**: Scoped Live Synchronization Engine status, freshness telemetry, failed student lists, sync triggers, and contest notifications strictly to allocated mentees (Staff Mentors) or authorized departments (HODs), fixed single-line desktop email formatting on the Staff Mentoring Safe Delivery Desk banner, and normalized Roman year labels (`III Year`).
 > - **🚨 Emergency System Fault Alerting & 1-Click Auto-Fix Console (`system_health.py`, `emergency_alert_service.py`)**: Added DB-persisted HMAC fix/snooze/mute tokens surviving server restarts, pre-repair confirmation modal, top-first resolution summary, fault-only email triggers, and mobile-native staff-only broadcast controls (active departments only, zero students).
-> - **🔐 Mobile Biometric Quick Unlock, Android Keystore & Save Password (`LoginPage.tsx`, `App.tsx`, `auth.py`, `AndroidManifest.xml`)**: Added OS Password Manager `Save Password?` prompt (`PasswordCredential` + proper form attributes + fixed `#userId` DOM autofill), secure Android Keystore credential vault (`NativeBiometric.setCredentials`), 1-tap & cold-launch Biometric / Device PIN unlock with Password fallback, browser WebAuthn Passkey login button, and DB-persisted `/auth/biometric/device-enroll` keys surviving server restarts.
-> - **📱 Universal Mobile Zero-Whitespace & WebView Scaling (`MainActivity.java`, `index.css`, `App.tsx`)**: Eliminated `~250px–300px` redundant bottom whitespace across all 25+ mobile views, enforced `overflow-x: clip` + `min-w-0` flex/grid bounds against narrow-screen right-edge strips (`320px–480px`), and enabled `setUseWideViewPort(true)` / `setLoadWithOverviewMode(true)` across Android OEM WebViews.
-> - **🛰️ Canonical Real Client/Device IP Detection (`security.py`, `auth.py`, `audit_service.py`, `admin.py`, `main.py`)**: Replaced `127.0.0.1` Nginx proxy fallbacks with `ipaddress`-validated public IP extraction across `CF-Connecting-IP`, `True-Client-IP`, `X-Forwarded-For` hops, `X-Real-IP`, `Forwarded`, and IPv4-mapped IPv6 (`::ffff:`), auto-updating active device sessions and audit logs.
-> - **📊 Daily Role Reports (Yesterday vs Today) & Non-Blocking Scheduler (`automatic_notification_engine.py`, `scheduler.py`, `routes/`)**: Added Yesterday-vs-Today solve increases, active solvers delta, milestones, and dept increase breakdowns across **Faculty (10:00 AM)**, **HOD (10:05 AM)**, **Principal (10:10 AM)**, and **Admin (10:15 AM)**, moved all heavy cron jobs onto `asyncio.to_thread` worker threads with `max_instances=1`, fixed DB session leaks, and eliminated all 12 hidden `NameError` & 5 endpoint `500`s across 273 GET + 181 POST routes.
-> - **🔎 Unclipped Search Boxes & Focus Ring Polish (`ModernSearchInput.tsx`, `index.css`, across 15+ views)**: Removed `truncate` clipping & vertical squeeze inside search boxes so typed text scrolls cleanly at 16px mobile sizing, dynamic right padding prevents spinner/clear-button overlap, and replaced invalid Tailwind v3 `focus:outline-hidden` classes with `focus:outline-none` to eliminate square focus boxes on rounded inputs.
-> - **📱 Signed Android Release v4.7.2 (VersionCode 112)**: Compiled with Capacitor 7 & Gradle `assembleRelease` and signed with `nandha-release-key.jks` (`minSdk 24`, `targetSdk 36`).
+> - **📱💻 Fresh Signed Android APK & Windows Desktop Installer (`v4.7.3`, Build 113)**: Compiled signed Android Release APK (`minSdk 24`, `targetSdk 36`) and Windows 64-bit NSIS Desktop Installer (`Electron 44`), synchronized login/prompt download endpoints (`/api/download/apk`, `/api/download/exe`, `/nandha-leetcode.apk`), and published directly to GitHub Releases.
 
 <details>
-<summary><b>Previous Highlights: Version 4.7.1 (Build 111), 4.7.0 (Build 110) & 4.6.6 (Build 106)</b></summary>
+<summary><b>Previous Highlights: Version 4.7.2 (Build 112), 4.7.1 (Build 111), 4.7.0 (Build 110) & 4.6.6 (Build 106)</b></summary>
+
+#### Version 4.7.2 (Build 112)
+
+- **🔐 Mobile Biometric Quick Unlock, Android Keystore & Save Password (`LoginPage.tsx`, `App.tsx`, `auth.py`, `AndroidManifest.xml`)**: Added OS Password Manager `Save Password?` prompt (`PasswordCredential` + proper form attributes + fixed `#userId` DOM autofill), secure Android Keystore credential vault (`NativeBiometric.setCredentials`), 1-tap & cold-launch Biometric / Device PIN unlock with Password fallback, browser WebAuthn Passkey login button, and DB-persisted `/auth/biometric/device-enroll` keys surviving server restarts.
+- **📱 Universal Mobile Zero-Whitespace & WebView Scaling (`MainActivity.java`, `index.css`, `App.tsx`)**: Eliminated `~250px–300px` redundant bottom whitespace across all 25+ mobile views, enforced `overflow-x: clip` + `min-w-0` flex/grid bounds against narrow-screen right-edge strips (`320px–480px`), and enabled `setUseWideViewPort(true)` / `setLoadWithOverviewMode(true)` across Android OEM WebViews.
+- **🛰️ Canonical Real Client/Device IP Detection (`security.py`, `auth.py`, `audit_service.py`, `admin.py`, `main.py`)**: Replaced `127.0.0.1` Nginx proxy fallbacks with `ipaddress`-validated public IP extraction across `CF-Connecting-IP`, `True-Client-IP`, `X-Forwarded-For` hops, `X-Real-IP`, `Forwarded`, and IPv4-mapped IPv6 (`::ffff:`), auto-updating active device sessions and audit logs.
+- **📊 Daily Role Reports (Yesterday vs Today) & Non-Blocking Scheduler (`automatic_notification_engine.py`, `scheduler.py`, `routes/`)**: Added Yesterday-vs-Today solve increases, active solvers delta, milestones, and dept increase breakdowns across **Faculty (10:00 AM)**, **HOD (10:05 AM)**, **Principal (10:10 AM)**, and **Admin (10:15 AM)**, moved all heavy cron jobs onto `asyncio.to_thread` worker threads with `max_instances=1`, fixed DB session leaks, and eliminated all 12 hidden `NameError` & 5 endpoint `500`s across 273 GET + 181 POST routes.
+- **🔎 Unclipped Search Boxes & Focus Ring Polish (`ModernSearchInput.tsx`, `index.css`, across 15+ views)**: Removed `truncate` clipping & vertical squeeze inside search boxes so typed text scrolls cleanly at 16px mobile sizing, dynamic right padding prevents spinner/clear-button overlap, and replaced invalid Tailwind v3 `focus:outline-hidden` classes with `focus:outline-none` to eliminate square focus boxes on rounded inputs.
+- **📱 Signed Android Release v4.7.2 (VersionCode 112)**: Compiled with Capacitor 7 & Gradle `assembleRelease` and signed with `nandha-release-key.jks` (`minSdk 24`, `targetSdk 36`).
 
 #### Version 4.7.1 (Build 111)
 - **⚡ Pure ASGI Edge Gateway & N+1 SQL Elimination (`backend/main.py`, `idempotency.py`, `admin.py`, `hod_analytics_engine.py`, `leaderboard.py`)**: Replaced stacked `BaseHTTPMiddleware` layers with one Pure ASGI `UnifiedFastAPIGateway` serving pre-compressed RAM cache hits (`~1.5ms` live EC2 responses, `0.035–0.045ms` in-process warm hits), fixed unbounded `AdminAuditLog` scans (`staff-list` SQL `578ms -> 1.2ms`), eliminated N+1 queries (`leaderboard` `105q -> 6q`), added indexed lookups, and enabled non-blocking startup cache warm-up.
@@ -261,7 +265,7 @@ flowchart TD
 
     subgraph Presentation ["Presentation & Client Delivery"]
         WEB["React 18 / Tailwind Web PWA"]
-        APK["Capacitor 7 Native Android App (v4.7.2)"]
+        APK["Capacitor 7 Native Android App (v4.7.3)"]
         KIOSK["4K Smart TV Kiosk Mode"]
         EXCEL["15-Sheet OpenPyXL Institutional Workbook"]
         WA["Meta WhatsApp Notification Dispatch"]
@@ -402,7 +406,7 @@ npm run build
 # Build signed Android Release APK (Capacitor 7)
 npm run build:apk
 ```
-The compiled signed APK is automatically placed in [releases/android/Nandha_LeetCode_Intelligence_v4.7.2_latest.apk](releases/android/Nandha_LeetCode_Intelligence_v4.7.2_latest.apk).
+The compiled signed APK is automatically placed in [releases/android/Nandha_LeetCode_Intelligence_v4.7.3_latest.apk](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/latest) (plus [nandha-leetcode.apk](releases/android/nandha-leetcode.apk) and [Nandha-LeetCode-Tracker-Latest.apk](releases/android/Nandha-LeetCode-Tracker-Latest.apk) in `releases/android/`).
 
 ---
 
@@ -482,7 +486,7 @@ Leetcodeurl-s/
 | **Contributing** | Multi-Platform Development Guide & PR Rules | [CONTRIBUTING.md](https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/CONTRIBUTING.md) |
 | **Security Policy** | Zero-Trust SLAs, Disclosure & Hall of Fame | [SECURITY.md](https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/SECURITY.md) |
 | **Help & Support** | Help Desk, Mentorship & Contact Channels | [SUPPORT.md](https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/SUPPORT.md) |
-| **Changelog** | Production Release Notes (v4.7.2) | [CHANGELOG.md](https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/CHANGELOG.md) |
+| **Changelog** | Production Release Notes (v4.7.3) | [CHANGELOG.md](https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/CHANGELOG.md) |
 | **Citation** | Academic & Institutional Citation Metadata | [CITATION.cff](https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/CITATION.cff) |
 | **License** | Open-Source Permissive License | [MIT License](https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/LICENSE) |
 
@@ -511,8 +515,8 @@ Yes! The platform is licensed under the permissive **MIT License**. It features 
 <details>
 <summary><b>4. Where can I download the latest Android Mobile App (.APK) and Windows Desktop (.EXE)?</b></summary>
 
-* **Android Native App (v4.7.2, VersionCode 112):** [Releases Archive](https://github.com/nanthishvaran17/Leetcodeurl-s/tree/main/releases/android)
-* **Windows Desktop App (v4.5.2):** [Windows Setup Archive](https://github.com/nanthishvaran17/Leetcodeurl-s/tree/main/releases/windows)
+* **Android Native App (v4.7.3, VersionCode 113):** [Direct Repo APK](releases/android/nandha-leetcode.apk) • [GitHub Releases](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/latest)
+* **Windows Desktop App (v4.7.3 Setup EXE):** [Direct EXE Installer (GitHub Releases)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/download/v4.7.3/Nandha_LeetCode_Intelligence_v4.7.3_Setup.exe) • [Windows Release Notes](https://github.com/nanthishvaran17/Leetcodeurl-s/tree/main/releases/windows)
 * **Live Cloud Web Interface:** [https://nandha-leetcode.duckdns.org](https://nandha-leetcode.duckdns.org)
 </details>
 

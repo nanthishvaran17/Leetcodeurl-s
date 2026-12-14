@@ -9,7 +9,7 @@
 **Nandha Engineering College (Autonomous), Erode, Tamil Nadu, India**  
 *Accredited by NAAC with 'A+' Grade • Approved by AICTE • Autonomous Institution Affiliated to Anna University*
 
-[![Code of Conduct: Contributor Covenant 2.1](https://img.shields.io/badge/Code%20of%20Conduct-Contributor%20Covenant%202.1-4baaaa.svg?style=flat-square)](https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/CODE_OF_CONDUCT.md)
+[![Code of Conduct: Contributor Covenant 2.1](https://img.shields.io/badge/Code%20of%20Conduct-Contributor%20Covenant%202.1-4baaaa.svg?style=flat-square)](CODE_OF_CONDUCT.md)
 [![Academic Integrity](https://img.shields.io/badge/Academic%20Integrity-Zero%20Tolerance-blue.svg?style=flat-square)](#-pillar-i-algorithmic--contest-integrity)
 [![Forensic Standards](https://img.shields.io/badge/Telemetry%20Audit-Level%204%20Forensics-success.svg?style=flat-square)](#-stakeholder-conduct-matrix)
 [![DPDP Act Aligned](https://img.shields.io/badge/Privacy-DPDP%20Act%202023-purple.svg?style=flat-square)](#-pillar-iii-security-privacy--responsible-research)

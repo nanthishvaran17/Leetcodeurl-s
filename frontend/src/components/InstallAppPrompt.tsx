@@ -111,7 +111,7 @@ export const InstallAppPrompt: React.FC = () => {
     setDownloadStarted(true);
     const link = document.createElement('a');
     link.href = '/nandha-leetcode.apk';
-    link.download = 'Nandha_LeetCode_Intelligence_v4.6.6_latest.apk';
+    link.download = 'Nandha_LeetCode_Intelligence_v4.7.3_latest.apk';
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);

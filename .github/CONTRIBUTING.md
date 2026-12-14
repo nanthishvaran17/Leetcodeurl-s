@@ -8,9 +8,9 @@
 **Nandha Engineering College (Autonomous), Erode, Tamil Nadu, India**  
 *Accredited by NAAC with 'A+' Grade • Approved by AICTE • Autonomous Institution Affiliated to Anna University*
 
-[![Version](https://img.shields.io/badge/Production-v4.5.5-blue.svg?style=flat-square)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/latest)
-[![Android APK](https://img.shields.io/badge/Android%20APK-v4.5.5%20(VC%2096)-3DDC84.svg?style=flat-square)](https://github.com/nanthishvaran17/Leetcodeurl-s/tree/main/releases/android)
-[![Windows EXE](https://img.shields.io/badge/Windows%20EXE-v4.5.2-0078D6.svg?style=flat-square)](https://github.com/nanthishvaran17/Leetcodeurl-s/tree/main/releases/windows)
+[![Version](https://img.shields.io/badge/Production-v4.7.3-blue.svg?style=flat-square)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/latest)
+[![Android APK](https://img.shields.io/badge/Android%20APK-v4.7.3%20(VC%20113)-3DDC84.svg?style=flat-square)](https://github.com/nanthishvaran17/Leetcodeurl-s/tree/main/releases/android)
+[![Windows EXE](https://img.shields.io/badge/Windows%20EXE-v4.7.3-0078D6.svg?style=flat-square)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/latest)
 [![Code Style: Black](https://img.shields.io/badge/Code%20Style-Black-000000.svg?style=flat-square)](https://github.com/psf/black)
 [![TypeScript: Strict](https://img.shields.io/badge/TypeScript-Strict%20Mode-3178C6.svg?style=flat-square)](https://www.typescriptlang.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg?style=flat-square)](https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/LICENSE)
@@ -67,10 +67,11 @@ Leetcodeurl-s/
 │   │   ├── context/               # Global state providers (Auth, Notifications, SWR)
 │   │   └── services/              # API clients, offline cache & Web Workers
 │   ├── android/                   # Capacitor 7 Native Android Application project
-│   └── electron/                  # Electron 34 Desktop Application runtime
+│   └── electron/                  # Electron 44 Desktop Application runtime
+├── tests/                         # Integration, RBAC, FCM, biometric & emergency alert pytest suites
 ├── releases/
-│   ├── android/                   # Production signed release APKs (v4.5.5)
-│   └── windows/                   # Production Windows Desktop installers (v4.5.2)
+│   ├── android/                   # Production signed release APKs (v4.7.3)
+│   └── windows/                   # Production Windows Desktop installers (v4.7.3)
 └── .github/workflows/             # Autonomous CI/CD and Sunday contest pipelines
 ```
 
@@ -196,7 +197,7 @@ Before submitting any code for review, you **must run the full pre-flight verifi
 
 ```bash
 # 1. Run Python unit & integration tests
-python -m pytest backend/tests/ -v
+python -m pytest backend/tests/ tests/ -v
 
 # 2. Run TypeScript strict compiler verification
 npm --prefix frontend run tsc
@@ -251,7 +252,7 @@ Every meaningful contribution is recognized! Contributors are acknowledged in:
 <div align="center">
 
 **Lead Platform Architect & Maintainer:**  
-**Nanthish S** ([@nanthishvaran17](https://github.com/nanthishvaran17))  
+**Mr. S. Nanthish** ([@nanthishvaran17](https://github.com/nanthishvaran17))  
 Department of Computer Science & Engineering  
 **Nandha Engineering College (Autonomous), Erode, Tamil Nadu, India**
 

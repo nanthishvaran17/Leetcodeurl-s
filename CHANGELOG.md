@@ -11,9 +11,9 @@
 
 [![Keep a Changelog](https://img.shields.io/badge/Changelog-Keep%20a%20Changelog%20v1.1.0-orange.svg?style=flat-square)](https://keepachangelog.com/en/1.1.0/)
 [![Semantic Versioning](https://img.shields.io/badge/SemVer-2.0.0-blue.svg?style=flat-square)](https://semver.org/spec/v2.0.0.html)
-[![Current Production Release](https://img.shields.io/badge/Release-v4.7.2-success.svg?style=flat-square)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases)
-[![Android APK](https://img.shields.io/badge/Android%20APK-v4.7.2%20Signed-green.svg?style=flat-square)](releases/android/Nandha_LeetCode_Intelligence_v4.7.2_latest.apk)
-[![Windows Setup EXE](https://img.shields.io/badge/Windows%20Setup-v4.5.2%20EXE-blueviolet.svg?style=flat-square)](releases/windows/Nandha_LeetCode_Intelligence_v4.5.2_Setup.exe)
+[![Current Production Release](https://img.shields.io/badge/Release-v4.7.3-success.svg?style=flat-square)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases)
+[![Android APK](https://img.shields.io/badge/Android%20APK-v4.7.3%20Signed-green.svg?style=flat-square)](releases/android/nandha-leetcode.apk)
+[![Windows Setup EXE](https://img.shields.io/badge/Windows%20Setup-v4.7.3%20EXE-blueviolet.svg?style=flat-square)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/download/v4.7.3/Nandha_LeetCode_Intelligence_v4.7.3_Setup.exe)
 [![CI/CD Autopilot Pipeline](https://img.shields.io/badge/Autopilot%20CI%2FCD-Active%205--Phase-blue.svg?style=flat-square)](.github/workflows/sunday_autopilot.yml)
 
 ---
@@ -40,17 +40,20 @@ All notable institutional updates, architectural milestones, bug fixes, and secu
 
 * **Formatting Standard:** Adheres strictly to [Keep a Changelog v1.1.0](https://keepachangelog.com/en/1.1.0/).
 * **Versioning Scheme:** Governed by [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) (`MAJOR.MINOR.PATCH`).
-* **Android Release Tracking:** Every minor/patch release maps to an immutable, sequentially incremented `versionCode` (Current: `versionCode 112`).
+* **Android Release Tracking:** Every minor/patch release maps to an immutable, sequentially incremented `versionCode` (Current: `versionCode 113`).
 * **Audit Trail:** Backed by cryptographically signed Git commits and automated continuous verification pipelines.
 
 ---
 
 ## Version 4.7.x — High-Speed Pure ASGI, Live FCM Push & Forensic Replay (Current)
 
-### [4.7.2] - 2026-12-14 (Production Release — Build 112 Milestone)
+### [4.7.3] - 2026-12-14 (Production Release — Build 113 Milestone)
 - **⚡ Cold-Load Web Performance (`95–99` GTmetrix/Lighthouse) & Pure GPU Splash/Login Animations (`App.tsx`, `LoginPage.tsx`, `AnimatedAppSplashScreen.tsx`, `login.css`, `vite.config.ts`, `main.tsx`)**: Eliminated Firebase SDK & Framer Motion from cold unauthenticated `/` loads, removed render-blocking CSS requests, added instant desktop pre-paint shell, and restored the `0% → 100%` rotating-logo splash and staggered login transitions using pure GPU CSS + `requestAnimationFrame` (`0ms` TBT, `0` layout shifts).
 - **🔒 Strict RBAC Mentee Scoping Across Live Sync, Contest Reports & Safe Delivery Desk (`sync.py`, `SyncStatusModal.tsx`, `LandingPage.tsx`, `EmailDeliveryTab.tsx`, `weekly_contests.py`)**: Scoped Live Synchronization Engine status, freshness telemetry, failed student lists, sync triggers, and contest notifications strictly to allocated mentees (`student_mentees`) for Staff Mentors and authorized departments for HODs; fixed single-line desktop email display in the Staff Mentoring Safe Delivery Desk banner and normalized Roman year formatting (`III Year`).
 - **🚨 Emergency System Fault Alerting & 1-Click Auto-Fix Console (`system_health.py`, `emergency_alert_service.py`)**: Added DB-persisted HMAC repair/snooze/mute tokens surviving server restarts, pre-fix confirmation prompt, top-first resolution report, fault-only email triggers, and mobile-native staff-only broadcast filters (zero students, active departments only).
+- **📱💻 Signed Android APK (`v4.7.3`, `versionCode 113`) & Windows Desktop Installer (`v4.7.3`, Electron 44)**: Rebuilt and verified both native packages with all latest fixes, synchronized login/prompt download buttons and backend `/api/download/apk` + `/api/download/exe` semver resolvers, and published directly to GitHub Releases.
+
+### [4.7.2] - 2026-12-13 (Production Release — Build 112 Milestone)
 - **🔐 Mobile Biometric Quick Unlock, Android Keystore & Save Password (`LoginPage.tsx`, `App.tsx`, `auth.py`, `AndroidManifest.xml`)**: Added OS Password Manager `Save Password?` prompt (`PasswordCredential` + proper form attributes + fixed `#userId` DOM autofill), secure Android Keystore credential vault (`NativeBiometric.setCredentials`), 1-tap & cold-launch Biometric / Device PIN unlock with Password fallback, browser WebAuthn Passkey login button, and DB-persisted `/auth/biometric/device-enroll` keys surviving server restarts.
 - **📱 Universal Mobile Zero-Whitespace & WebView Scaling (`MainActivity.java`, `index.css`, `App.tsx`)**: Eliminated redundant mobile bottom whitespace (`~250px–300px`), enforced `overflow-x: clip` + flex/grid `min-w-0` bounds across `320px–480px` phones, and enabled `setUseWideViewPort(true)` / `setLoadWithOverviewMode(true)` in Android WebView.
 - **🛰️ Canonical Real Device IP Detection (`security.py`, `auth.py`, `audit_service.py`, `admin.py`, `main.py`)**: Replaced `127.0.0.1` Nginx proxy fallbacks with `ipaddress`-validated public IP extraction across sessions, audit logs, OTPs, and ASGI rate limiting.

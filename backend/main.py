@@ -897,6 +897,13 @@ async def root_page():
     """
     return HTMLResponse(content=html_content)
 
+def _release_sort_key(filepath: str):
+    import re
+    m = re.search(r"v(\d+)\.(\d+)\.(\d+)", os.path.basename(filepath))
+    semver = (int(m.group(1)), int(m.group(2)), int(m.group(3))) if m else (0, 0, 0)
+    return (semver, os.path.getmtime(filepath))
+
+
 @app.get("/api/download/latest-apk", include_in_schema=False)
 def direct_download_latest_apk():
     """Direct alias endpoint to download the latest compiled Android APK package."""
@@ -914,7 +921,7 @@ def direct_download_latest_apk():
             status_code=307
         )
 
-    apk_files.sort(key=lambda f: os.path.getmtime(f), reverse=True)
+    apk_files.sort(key=_release_sort_key, reverse=True)
     latest_apk = apk_files[0]
     filename = os.path.basename(latest_apk)
 
@@ -1877,9 +1884,14 @@ from fastapi.responses import FileResponse
 @app.api_route("/download/apk", methods=["GET", "HEAD"])
 def download_android_apk_endpoint():
     """Serves direct high-speed Android APK package downloads with fallback to CDN."""
+    import glob
     base_dir = os.path.dirname(os.path.abspath(__file__))
-    candidates = [
-        os.path.abspath(os.path.join(base_dir, "..", "releases", "android", "Nandha_LeetCode_Intelligence_v4.7.2_latest.apk")),
+    versioned_apks = sorted(
+        glob.glob(os.path.join(base_dir, "..", "releases", "android", "Nandha_LeetCode_Intelligence_v*_latest.apk")),
+        key=_release_sort_key,
+        reverse=True,
+    )
+    candidates = versioned_apks + [
         os.path.abspath(os.path.join(base_dir, "..", "releases", "android", "Nandha-LeetCode-Tracker-Latest.apk")),
         os.path.abspath(os.path.join(base_dir, "..", "releases", "android", "nandha-leetcode.apk")),
         os.path.abspath(os.path.join(base_dir, "..", "frontend", "public", "nandha-leetcode.apk")),
@@ -1887,12 +1899,15 @@ def download_android_apk_endpoint():
     ]
     for apk_path in candidates:
         if os.path.exists(apk_path):
+            resolved_name = os.path.basename(apk_path)
+            if not resolved_name.startswith("Nandha_LeetCode_Intelligence_v"):
+                resolved_name = "Nandha_LeetCode_Intelligence_v4.7.3_latest.apk"
             return FileResponse(
                 path=apk_path,
                 media_type="application/vnd.android.package-archive",
-                filename="Nandha_LeetCode_Intelligence_v4.7.2_latest.apk"
+                filename=resolved_name,
             )
-            
+
     return RedirectResponse(
         url="https://nandha-leetcode.duckdns.org/nandha-leetcode.apk",
         status_code=307
@@ -1903,9 +1918,14 @@ def download_android_apk_endpoint():
 @app.api_route("/download/exe", methods=["GET", "HEAD"])
 def download_windows_exe_endpoint():
     """Serves direct high-speed Windows Desktop Installer (.EXE) downloads with fallback."""
+    import glob
     base_dir = os.path.dirname(os.path.abspath(__file__))
-    candidates = [
-        os.path.abspath(os.path.join(base_dir, "..", "releases", "windows", "Nandha_LeetCode_Intelligence_v4.1.1_Setup.exe")),
+    versioned_exes = sorted(
+        glob.glob(os.path.join(base_dir, "..", "releases", "windows", "Nandha_LeetCode_Intelligence_v*_Setup.exe")),
+        key=_release_sort_key,
+        reverse=True,
+    )
+    candidates = versioned_exes + [
         os.path.abspath(os.path.join(base_dir, "..", "releases", "windows", "Nandha_LeetCode_Intelligence_Latest_Setup.exe")),
         os.path.abspath(os.path.join(base_dir, "..", "releases", "windows", "nandha-leetcode-setup.exe")),
         os.path.abspath(os.path.join(base_dir, "..", "frontend", "public", "Nandha_LeetCode_Intelligence_Latest_Setup.exe")),
@@ -1913,14 +1933,17 @@ def download_windows_exe_endpoint():
     ]
     for exe_path in candidates:
         if os.path.exists(exe_path):
+            resolved_name = os.path.basename(exe_path)
+            if not resolved_name.startswith("Nandha_LeetCode_Intelligence_v"):
+                resolved_name = "Nandha_LeetCode_Intelligence_v4.7.3_Setup.exe"
             return FileResponse(
                 path=exe_path,
                 media_type="application/vnd.microsoft.portable-executable",
-                filename="Nandha_LeetCode_Intelligence_v4.1.1_Setup.exe"
+                filename=resolved_name,
             )
-            
+
     return RedirectResponse(
-        url="https://github.com/nanthishvaran17/Leetcodeurl-s/releases/latest",
+        url="https://github.com/nanthishvaran17/Leetcodeurl-s/releases/latest/download/Nandha_LeetCode_Intelligence_Latest_Setup.exe",
         status_code=307
     )
 

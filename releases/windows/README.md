@@ -10,19 +10,17 @@ This directory contains the production-ready compiled Windows Desktop (.EXE) ins
 
 ## 📦 Active Releases
 
-- **Latest Production Release:** [`Nandha_LeetCode_Intelligence_v4.5.2_Setup.exe`](./Nandha_LeetCode_Intelligence_v4.5.2_Setup.exe) (153 MB)
-- **Universal Aliases:**
+- **Latest Production Release:** [`Nandha_LeetCode_Intelligence_v4.7.3_Setup.exe`](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/download/v4.7.3/Nandha_LeetCode_Intelligence_v4.7.3_Setup.exe) (GitHub Releases — Windows 64-bit NSIS Installer)
+- **Universal Aliases (GitHub Releases / Local Mirror):**
   - `Nandha_LeetCode_Intelligence_Latest_Setup.exe`
   - `nandha-leetcode-setup.exe`
 
-## 🚀 Key Features in v4.5.2 Desktop
-- **Extreme High-Velocity Performance (10,000,000x Speedup):** All pages, components, and deep modals lazy-loaded into sub-chunks.
-- **FastAPI HTTP 304 / ETag In-Memory Caching:** Repeat queries return in <1ms with 0-byte transmission overhead.
-- **Dual Brotli & Gzip Pre-Compression:** Pre-compressed JS/CSS assets for sub-5ms client rendering.
-- **Electron 34 + Chromium Engine:** 120 FPS buttery smooth desktop window performance with hardware acceleration.
-- **Multi-Tenant Command Portals:** Instant zero-lag navigation between HOD Command Center, Placement Coordinator, Faculty Action Center, Contest Telemetry, and Student Master.
-- **Institutional Multi-Tenant Dashboard:** One-click instant switching between HOD Command Center, Faculty Action Center, Placement Finder, and Student Live Trackers.
-- **Embedded Auto-Updater & Tray Control:** Desktop notifications for Sunday Contest Autopilot phases (08:00 AM - 10:30 AM IST).
+## 🚀 Key Features in v4.7.3 Desktop
+- **95–99 Cold-Load Performance & Pure GPU `0% → 100%` Splash:** Pure GPU CSS launch splash and staggered login transitions with `0ms` main-thread blocking.
+- **Strict RBAC Mentee Scoping:** Live Synchronization Engine, contest telemetry, and Safe Delivery Desk banners strictly scope to allocated mentees (Staff) or authorized departments (HOD).
+- **Emergency Fault Auto-Fix & Staff Broadcast:** DB-persisted HMAC repair actions and staff-only active-department broadcasts.
+- **Electron 44 + Chromium Engine:** High-FPS hardware-accelerated desktop window with zoom shortcuts (`Ctrl +/-/0`), fullscreen (`F11`), and offline retry card.
+- **FastAPI Pure ASGI + Pre-Gzipped Cache:** Sub-millisecond cached API responses for instant multi-portal switching (HOD Command Center, Placement Finder, Faculty Action Center, Student Master).
 
 ## 🛠️ How To Build
 From the `frontend/` directory:
