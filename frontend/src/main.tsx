@@ -4,8 +4,18 @@ import { App } from './App'
 import { ErrorBoundary } from './ErrorBoundary'
 import { ThemeProvider } from './context/ThemeContext'
 import { AuthProvider } from './context/AuthContext'
-import { NotificationProvider } from './context/NotificationContext'
-const NotificationCenter = React.lazy(() => import('./components/NotificationCenter').then(m => ({ default: m.NotificationCenter })))
+import { NotificationProvider, useNotification } from './context/NotificationContext'
+const LazyNotificationCenter = React.lazy(() => import('./components/NotificationCenter').then(m => ({ default: m.NotificationCenter })))
+
+const ConditionalNotificationCenter: React.FC = () => {
+  const { toasts } = useNotification()
+  if (!toasts || toasts.length === 0) return null
+  return (
+    <React.Suspense fallback={null}>
+      <LazyNotificationCenter />
+    </React.Suspense>
+  )
+}
 import { GlobalDataProvider } from './context/GlobalDataContext'
 import { FilterProvider } from './context/FilterContext'
 import { GlobalNotificationProvider } from './context/GlobalNotificationContext'
@@ -93,9 +103,7 @@ waitForMainStylesheet().then(() => {
                         <KeyboardShortcutsProvider>
                           <ErrorBoundary>
                             <App />
-                            <React.Suspense fallback={null}>
-                              <NotificationCenter />
-                            </React.Suspense>
+                            <ConditionalNotificationCenter />
                           </ErrorBoundary>
                         </KeyboardShortcutsProvider>
                       </GlobalNotificationProvider>

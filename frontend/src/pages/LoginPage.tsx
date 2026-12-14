@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { motion, AnimatePresence, Variants, useReducedMotion } from 'framer-motion';
 import '../styles/login.css';
 import '../styles/login-updates.css';
 import {
@@ -12,9 +11,12 @@ import {
 import { useAuth } from '../context/AuthContext';
 
 import { CollegeLogo } from '../components/CollegeLogo';
-import { SupportContactModal } from '../components/SupportContactModal';
 import api from '../services/api';
 import { isCapacitorNative } from '../config/apiConfig';
+
+const SupportContactModal = React.lazy(() =>
+  import('../components/SupportContactModal').then(m => ({ default: m.SupportContactModal }))
+);
 
 interface LoginPageProps {
   onSuccess: () => void;
@@ -41,29 +43,12 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [onClose]);
 
-  const pageVariants: Variants = {
-    initial: { opacity: 0, y: 8 },
-    animate: {
-      opacity: 1,
-      y: 0,
-      transition: {
-        duration: 0.25,
-        ease: 'easeOut',
-        staggerChildren: 0.08,
-        delayChildren: 0.3
-      }
-    },
-    exit: { opacity: 0, y: -8, transition: { duration: 0.15, ease: 'easeIn' } }
-  };
-
-  // Mobile Animation States & Responsive Hero Gate (matched to login.css @media 900px)
-  const [isMobile, setIsMobile] = useState(false);
+  // Responsive Hero Gate (matched to login.css @media 900px)
   const [isDesktopViewport, setIsDesktopViewport] = useState<boolean>(() =>
     typeof window === 'undefined' ? true : window.innerWidth >= 900
   );
   useEffect(() => {
     const checkViewport = () => {
-      setIsMobile(window.innerWidth < 768);
       setIsDesktopViewport(window.innerWidth >= 900);
     };
     checkViewport();
@@ -95,56 +80,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
     });
     return () => { active = false; };
   }, []);
-
-  const prefersReducedMotion = useReducedMotion();
-  const shouldAnimateMobileEntrance = isMobile && (authState === 'UNAUTHENTICATED' || authState === 'AUTH_UNAUTHENTICATED');
-
-  // Mobile Entrance Variants — Lightweight for 0ms TBT
-  const mobileContainerVariants: Variants = {
-    hidden: {},
-    visible: {
-      transition: {
-        staggerChildren: 0.05,
-        delayChildren: 0.05
-      }
-    }
-  };
-
-  const mobileLogoVariants: Variants = {
-    hidden: { opacity: 0, y: -15 },
-    visible: {
-      opacity: 1,
-      y: 0,
-      transition: { duration: 0.2, ease: 'easeOut' }
-    }
-  };
-
-  const mobileTextVariants: Variants = {
-    hidden: { opacity: 0, y: 8 },
-    visible: {
-      opacity: 1,
-      y: 0,
-      transition: { duration: 0.2, ease: 'easeOut' }
-    }
-  };
-
-  const mobileCardVariants: Variants = {
-    hidden: { opacity: 0, y: 12 },
-    visible: {
-      opacity: 1,
-      y: 0,
-      transition: { duration: 0.2, ease: 'easeOut' }
-    }
-  };
-
-  const mobileFormStagger: Variants = {
-    initial: { opacity: 0, y: 6 },
-    animate: {
-      opacity: 1,
-      y: 0,
-      transition: { duration: 0.15, ease: 'easeOut' }
-    }
-  };
 
   // Auth Mode: 'password' | 'otp'
   const [authMode, setAuthMode] = useState<'password' | 'otp'>('password');
@@ -990,29 +925,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
             <text x="100" y="178" fill="#eae7de" fontSize="9" fontFamily="Inter, sans-serif" textAnchor="middle">NANDHA ENGINEERING COLLEGE</text>
           </svg>
 
-          <motion.div
-            className="left-panel-content"
-            initial={false}
-            animate="visible"
-            variants={{
-              hidden: { opacity: 1 },
-              visible: {
-                opacity: 1,
-                transition: {
-                  staggerChildren: 0.12,
-                  delayChildren: 0
-                }
-              }
-            }}
-          >
-            <motion.div
-              className="brand-row"
-              variants={{
-                hidden: { opacity: 0, y: -18 },
-                visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: [0.16, 1, 0.3, 1] } }
-              }}
-              whileHover={{ y: -2, transition: { duration: 0.2 } }}
-            >
+          <div className="left-panel-content">
+            <div className="brand-row">
               <div>
                 <CollegeLogo className="brand-mark" size={48} />
               </div>
@@ -1021,46 +935,23 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
                 <p className="name">Nandha Intelligence</p>
                 <p className="sub">Nandha Engineering College (Autonomous) · Erode</p>
               </div>
-            </motion.div>
-
-            <div className="headline">
-              <motion.span
-                className="kicker"
-                variants={{
-                  hidden: { opacity: 0, scale: 0.92, y: 10 },
-                  visible: { opacity: 1, scale: 1, y: 0, transition: { duration: 0.45, ease: [0.16, 1, 0.3, 1] } }
-                }}
-              >
-                <span className="kicker-dot" aria-hidden="true" />
-                LIVE CONTEST SYNC · REAL-TIME TELEMETRY
-              </motion.span>
-              <motion.h1
-                variants={{
-                  hidden: { opacity: 0, y: 18 },
-                  visible: { opacity: 1, y: 0, transition: { duration: 0.55, ease: [0.16, 1, 0.3, 1] } }
-                }}
-              >
-                <span className="block">Every submission,</span>
-                <span className="block">verified and on record.</span>
-              </motion.h1>
-              <motion.p
-                variants={{
-                  hidden: { opacity: 0, y: 12 },
-                  visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: [0.16, 1, 0.3, 1] } }
-                }}
-              >
-                Real-time LeetCode contest telemetry, automated roster verification, and institutional benchmark analytics across all academic cohorts.
-              </motion.p>
             </div>
 
-            <motion.div
-              className="audit-log"
-              variants={{
-                hidden: { opacity: 0, y: 22 },
-                visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: [0.16, 1, 0.3, 1] } }
-              }}
-              whileHover={{ y: -2, transition: { duration: 0.2 } }}
-            >
+            <div className="headline">
+              <span className="kicker">
+                <span className="kicker-dot" aria-hidden="true" />
+                LIVE CONTEST SYNC · REAL-TIME TELEMETRY
+              </span>
+              <h1>
+                <span className="block">Every submission,</span>
+                <span className="block">verified and on record.</span>
+              </h1>
+              <p>
+                Real-time LeetCode contest telemetry, automated roster verification, and institutional benchmark analytics across all academic cohorts.
+              </p>
+            </div>
+
+            <div className="audit-log">
               <div className="audit-row audit-row--blue">
                 <span className="label">Engineers tracked<span className="desc">Live rating & contest sync</span></span>
                 <span className="value value--blue" style={{ minWidth: '3.2ch', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
@@ -1077,20 +968,15 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
                 </span></span>
                 <span className="value value--amber">{liveStats ? liveStats.integrityStatus : 'PASS'}</span>
               </div>
-            </motion.div>
-          </motion.div>
+            </div>
+          </div>
         </div>
         )}
 
         {/* ========================================================
             RIGHT LOGIN PANEL (Frosted Glass Card Surface)
             ======================================================== */}
-        <motion.div
-          className={`panel-right ${isShaking ? 'shake-anim' : ''}`}
-          variants={shouldAnimateMobileEntrance ? mobileCardVariants : undefined}
-          initial={shouldAnimateMobileEntrance ? "hidden" : undefined}
-          animate={shouldAnimateMobileEntrance ? "visible" : undefined}
-        >
+        <div className={`panel-right ${isShaking ? 'shake-anim' : ''}`}>
           <div className="login-content-wrapper">
             <div className="form-head">
               <div className="form-head-title-row">
@@ -1126,13 +1012,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
               </p>
             </div>
 
-            <AnimatePresence mode="wait">
               {(error || authError) && (
-                <motion.div
+                <div
                   key="error"
-                  initial={{ opacity: 0, y: -8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
                   className="error-banner select-text"
                   role="alert"
                   onClick={(e) => e.stopPropagation()}
@@ -1170,15 +1052,12 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
                   >
                     <X size={16} />
                   </button>
-                </motion.div>
+                </div>
               )}
 
               {successMsg && (
-                <motion.div
+                <div
                   key="success"
-                  initial={{ opacity: 0, y: -8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
                   className="success-banner"
                   role="status"
                 >
@@ -1192,23 +1071,17 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
                   >
                     <X size={16} />
                   </button>
-                </motion.div>
+                </div>
               )}
-            </AnimatePresence>
 
-            <AnimatePresence mode="wait">
               {/* VIEW: Main Login */}
               {currentView === 'login' && (
-                <motion.div
+                <div
                   key="login"
-                  variants={pageVariants}
-                  initial="initial"
-                  animate="animate"
-                  exit="exit"
                   className="view-wrapper"
                 >
                   {/* Segmented Control Tabs */}
-                  <motion.div className="tabs" role="tablist" aria-label="Login authentication method" variants={shouldAnimateMobileEntrance ? mobileFormStagger : undefined}>
+                  <div className="tabs" role="tablist" aria-label="Login authentication method">
                     <button
                       type="button"
                       role="tab"
@@ -1227,7 +1100,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
                     >
                       Secure OTP
                     </button>
-                  </motion.div>
+                  </div>
 
                   {/* Password Form or 2FA Challenge */}
                   {authMode === 'password' ? (
@@ -1269,7 +1142,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
                           </div>
                         </div>
 
-                        <motion.button className="submit-btn" type="submit" disabled={loading}>
+                        <button className="submit-btn" type="submit" disabled={loading}>
                           {loading ? (
                             <>
                               <Loader2 className="w-4 h-4 animate-spin shrink-0" size={18} />
@@ -1281,7 +1154,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
                               <ArrowRight size={18} strokeWidth={2.5} className="btn-arrow" />
                             </>
                           )}
-                        </motion.button>
+                        </button>
 
                         <div className="text-center pt-2">
                           <button
@@ -1324,7 +1197,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
                           </div>
                         )}
                       <form name="login" method="post" action="/auth/login" onSubmit={handlePasswordLogin} noValidate>
-                        <motion.div className="field" variants={shouldAnimateMobileEntrance ? mobileFormStagger : undefined}>
+                        <div className="field">
                           <label htmlFor="userId">Institutional Email or User ID</label>
                           <div className="input-wrap">
                             <Mail className="input-icon" size={19} aria-hidden="true" />
@@ -1342,9 +1215,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
                               disabled={loading}
                             />
                           </div>
-                        </motion.div>
+                        </div>
 
-                        <motion.div className="field" variants={shouldAnimateMobileEntrance ? mobileFormStagger : undefined}>
+                        <div className="field">
                           <label htmlFor="password">Password</label>
                           <div className="input-wrap">
                             <Lock className="input-icon" size={19} aria-hidden="true" />
@@ -1372,9 +1245,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
                               {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
                             </button>
                           </div>
-                        </motion.div>
+                        </div>
 
-                        <motion.div className="row-between" variants={shouldAnimateMobileEntrance ? mobileFormStagger : undefined}>
+                        <div className="row-between">
                           <label className="remember">
                             <input
                               type="checkbox"
@@ -1390,9 +1263,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
                           >
                             Forgot password?
                           </button>
-                        </motion.div>
+                        </div>
 
-                        <motion.button className="submit-btn" type="submit" disabled={loading || biometricLoading} variants={shouldAnimateMobileEntrance ? mobileFormStagger : undefined}>
+                        <button className="submit-btn" type="submit" disabled={loading || biometricLoading}>
                           {loading ? (
                             <>
                               <Loader2 className="w-4 h-4 animate-spin shrink-0" size={18} />
@@ -1404,7 +1277,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
                               <ArrowRight size={18} strokeWidth={2.5} className="btn-arrow" />
                             </>
                           )}
-                        </motion.button>
+                        </button>
 
                         {webPasskeySupported && !nativeBioAvailable && (
                           <button
@@ -1532,17 +1405,13 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
                       <ChevronRight size={16} className="help-chevron" />
                     </button>
                   </div>
-                </motion.div>
+                </div>
               )}
 
               {/* VIEW: Forgot Password Flow */}
               {currentView === 'forgot_password' && (
-                <motion.div
+                <div
                   key="forgot"
-                  variants={pageVariants}
-                  initial="initial"
-                  animate="animate"
-                  exit="exit"
                   className="view-wrapper"
                 >
                   {/* Step Indicator */}
@@ -1792,17 +1661,13 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
                       </button>
                     </div>
                   )}
-                </motion.div>
+                </div>
               )}
 
               {/* VIEW: Help Desk */}
               {currentView === 'help' && (
-                <motion.div
+                <div
                   key="help"
-                  variants={pageVariants}
-                  initial="initial"
-                  animate="animate"
-                  exit="exit"
                   className="view-wrapper"
                 >
                   <div className="help-list">
@@ -1859,9 +1724,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
                   >
                     <span>Return to Sign In</span>
                   </button>
-                </motion.div>
+                </div>
               )}
-            </AnimatePresence>
 
             {/* Direct App Downloads (Android APK & Windows EXE) */}
             {!isCapacitorNative && (
@@ -1935,7 +1799,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
             </footer>
 
           </div>
-        </motion.div>
+        </div>
       </main>
 
       {/* Minimal Unified Footer - Mobile */}
@@ -1949,13 +1813,17 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
       </footer>
 
       {/* Institutional Support Contact Modal */}
-      <SupportContactModal
-        isOpen={isSupportModalOpen}
-        onClose={() => setIsSupportModalOpen(false)}
-        initialCategory={supportModalCategory}
-        userIdentifier={otpEmail || username || forgotIdentifier}
-        supportEmail="nanthishvaran17@gmail.com"
-      />
+      {isSupportModalOpen && (
+        <React.Suspense fallback={null}>
+          <SupportContactModal
+            isOpen={isSupportModalOpen}
+            onClose={() => setIsSupportModalOpen(false)}
+            initialCategory={supportModalCategory}
+            userIdentifier={otpEmail || username || forgotIdentifier}
+            supportEmail="nanthishvaran17@gmail.com"
+          />
+        </React.Suspense>
+      )}
 
 
 

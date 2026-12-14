@@ -201,15 +201,17 @@ export default defineConfig({
           if (id.includes('/src/components/AIAssistantWidget')) {
             return 'app-components-ai';
           }
-          // Shared modal/drawer primitives kept in app-state so lazy settings chunk isn't pulled into entry
+          // Shared modal/drawer primitives isolated from app-state so Framer Motion stays out of unauthenticated /
+          if (id.includes('/src/components/CollegeLogo')) {
+            return 'app-state';
+          }
           if (
             id.includes('/src/components/SwipeHandle') ||
             id.includes('/src/components/GlobalModalBackdrop') ||
-            id.includes('/src/components/CollegeLogo') ||
             id.includes('/src/components/HelpSupportHub') ||
             id.includes('/src/components/NotificationSoundSelect')
           ) {
-            return 'app-state';
+            return 'app-ui-shared';
           }
           if (id.includes('node_modules/clsx') || id.includes('node_modules/tailwind-merge')) {
             return 'app-state';
