@@ -1138,16 +1138,26 @@ def get_evidence_audit_summary(db: Session = Depends(get_db)):
 
 
 from pydantic import BaseModel as _SysBaseModel
-from typing import Optional as _Opt
+from typing import List as _List, Optional as _Opt
 
 
 class EmergencyBroadcastAllRequest(_SysBaseModel):
     incident_id: _Opt[str] = None
     title: _Opt[str] = None
     message: _Opt[str] = None
-    audience: str = "ALL_PEOPLE"  # ALL_PEOPLE or STAFF_ONLY
+    audience: str = "ALL_PEOPLE"  # ALL_PEOPLE, STUDENTS_ONLY, STAFF_ALL, STAFF_ONLY, SELECTED_ROLES
+    selected_roles: _Opt[_List[str]] = None
+    department: str = "ALL"
+    year_level: str = "ALL"
     send_email: bool = True
     send_push: bool = True
+
+
+class EmergencyAudiencePreviewRequest(_SysBaseModel):
+    audience: str = "ALL_PEOPLE"
+    selected_roles: _Opt[_List[str]] = None
+    department: str = "ALL"
+    year_level: str = "ALL"
 
 
 class EmergencyTestAlertRequest(_SysBaseModel):
@@ -1293,14 +1303,45 @@ def auto_heal_emergency_incident_endpoint(
     return auto_heal_and_resolve_incident(incident_id=incident_id, actor=actor)
 
 
+@router.post("/emergency-alerts/audience-preview")
+def preview_emergency_broadcast_audience_endpoint(
+    payload: EmergencyAudiencePreviewRequest,
+    current_user=Depends(require_security_access(resource_name="Emergency Broadcast Preview", required_roles=["admin", "super admin"])),
+):
+    """Returns live student/staff counts, role breakdown, and available departments for the broadcast filter."""
+    from backend.services.emergency_alert_service import resolve_broadcast_audience
+
+    res = resolve_broadcast_audience(
+        audience=payload.audience,
+        selected_roles=payload.selected_roles,
+        department=payload.department,
+        year_level=payload.year_level,
+    )
+    return {
+        "audience": res["audience"],
+        "selected_roles": res["selected_roles"],
+        "department": res["department"],
+        "year_level": res["year_level"],
+        "audience_label": res["audience_label"],
+        "student_count": res["student_count"],
+        "staff_count": res["staff_count"],
+        "total_people": res["total_people"],
+        "total_emails": res["total_emails"],
+        "role_counts": res["role_counts"],
+        "role_email_counts": res["role_email_counts"],
+        "departments": res["departments"],
+    }
+
+
 @router.post("/emergency-alerts/broadcast-all")
 def broadcast_emergency_notice_endpoint(
     payload: EmergencyBroadcastAllRequest,
     current_user=Depends(require_security_access(resource_name="Emergency Broadcast All", required_roles=["admin", "super admin"])),
 ):
     """
-    1-Click 'Send to All People': Sends the same emergency/maintenance notice (guaranteed
-    institutional Header & Footer email + mobile push/in-app) to all active users or staff.
+    1-Click Institutional Notice Broadcaster: Sends the same notice (guaranteed official
+    Header & Footer email + mobile push/in-app) to All People, Students Only, Staff Only,
+    or custom role selections across Student/PLC/STC/HOD/Faculty/Principal/Management/Admin.
     """
     from backend.services.emergency_alert_service import broadcast_incident_to_all_people
 
@@ -1315,6 +1356,9 @@ def broadcast_emergency_notice_endpoint(
         message=payload.message,
         incident_id=payload.incident_id,
         audience=payload.audience,
+        selected_roles=payload.selected_roles,
+        department=payload.department,
+        year_level=payload.year_level,
         send_email_flag=payload.send_email,
         send_push_flag=payload.send_push,
         actor=actor,

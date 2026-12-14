@@ -159,16 +159,52 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
   const [showBroadcastModal, setShowBroadcastModal] = useState<boolean>(false);
   const [broadcastIncidentId, setBroadcastIncidentId] = useState<string | null>(null);
   const [broadcastTitle, setBroadcastTitle] = useState<string>(
-    'Important Service Notice — Nandha LeetCode Intelligence'
+    'Platform Update — Nandha LeetCode Intelligence'
   );
   const [broadcastMessage, setBroadcastMessage] = useState<string>(
-    'We detected a temporary service interruption impacting LeetCode sync or portal response. Our technical team is actively resolving it and normal service will resume shortly.'
+    'We detected a brief service hiccup affecting LeetCode sync or portal speed. Our team is actively looking into it and full access will continue smoothly shortly.'
   );
-  const [broadcastAudience, setBroadcastAudience] = useState<'ALL_PEOPLE' | 'STAFF_ONLY'>('ALL_PEOPLE');
+  const [broadcastAudience, setBroadcastAudience] = useState<
+    'ALL_PEOPLE' | 'STUDENTS_ONLY' | 'STAFF_ALL' | 'SELECTED_ROLES'
+  >('ALL_PEOPLE');
+  const [broadcastSelectedRoles, setBroadcastSelectedRoles] = useState<string[]>([
+    'STUDENT',
+    'PLC',
+    'STC',
+    'HOD',
+    'FACULTY',
+    'PRINCIPAL',
+    'MANAGEMENT',
+    'ADMIN',
+  ]);
+  const [broadcastDept, setBroadcastDept] = useState<string>('ALL');
+  const [broadcastYear, setBroadcastYear] = useState<string>('ALL');
+  const [audiencePreview, setAudiencePreview] = useState<{
+    loading: boolean;
+    student_count: number;
+    staff_count: number;
+    total_people: number;
+    total_emails: number;
+    audience_label: string;
+    role_counts: Record<string, number>;
+    departments: Array<{ id: string; code: string; name: string }>;
+  }>({
+    loading: false,
+    student_count: 0,
+    staff_count: 0,
+    total_people: 0,
+    total_emails: 0,
+    audience_label: 'All Students & Institutional Staff',
+    role_counts: {},
+    departments: [],
+  });
   const [broadcastSendEmail, setBroadcastSendEmail] = useState<boolean>(true);
   const [broadcastSendPush, setBroadcastSendPush] = useState<boolean>(true);
   const [isBroadcastingAll, setIsBroadcastingAll] = useState<boolean>(false);
   const [isTestingEmergencyAlert, setIsTestingEmergencyAlert] = useState<boolean>(false);
+
+  const ALL_BROADCAST_ROLES = ['STUDENT', 'PLC', 'STC', 'HOD', 'FACULTY', 'PRINCIPAL', 'MANAGEMENT', 'ADMIN'];
+  const STAFF_ONLY_ROLES = ['PLC', 'STC', 'HOD', 'FACULTY', 'PRINCIPAL', 'MANAGEMENT', 'ADMIN'];
 
   const openBroadcastForIncident = useCallback((incident?: any) => {
     if (incident) {
@@ -179,20 +215,75 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
       );
       setBroadcastMessage(
         incident.suggested_public_message ||
-          `${incident.summary || 'A temporary system disruption occurred.'} Our technical team is actively working on restoration.`
+          `${incident.summary || 'A temporary system interruption occurred.'} Everything is being handled by our team and normal operations will resume shortly.`
       );
     } else {
       setBroadcastIncidentId(null);
-      setBroadcastTitle('Important Service Notice — Nandha LeetCode Intelligence');
+      setBroadcastTitle('Platform Update — Nandha LeetCode Intelligence');
       setBroadcastMessage(
-        'Our technical team is performing a quick service check on the LeetCode Intelligence portal. Normal operations will resume shortly.'
+        'Our technical team is completing a brief platform check. All student tracking and contest schedules remain safely on track.'
       );
     }
     setBroadcastAudience('ALL_PEOPLE');
+    setBroadcastSelectedRoles(ALL_BROADCAST_ROLES);
+    setBroadcastDept('ALL');
+    setBroadcastYear('ALL');
     setBroadcastSendEmail(true);
     setBroadcastSendPush(true);
     setShowBroadcastModal(true);
   }, []);
+
+  useEffect(() => {
+    if (!showBroadcastModal || !isAdmin) return;
+    let cancelled = false;
+    setAudiencePreview((prev) => ({ ...prev, loading: true }));
+    const timer = window.setTimeout(async () => {
+      try {
+        const res = await api.post('/system/emergency-alerts/audience-preview', {
+          audience: broadcastAudience,
+          selected_roles: broadcastAudience === 'SELECTED_ROLES' ? broadcastSelectedRoles : null,
+          department: broadcastDept,
+          year_level: broadcastYear,
+        });
+        if (!cancelled && res.data) {
+          setAudiencePreview({
+            loading: false,
+            student_count: Number(res.data.student_count ?? 0),
+            staff_count: Number(res.data.staff_count ?? 0),
+            total_people: Number(res.data.total_people ?? 0),
+            total_emails: Number(res.data.total_emails ?? 0),
+            audience_label: String(res.data.audience_label || ''),
+            role_counts: res.data.role_counts || {},
+            departments: Array.isArray(res.data.departments) ? res.data.departments : [],
+          });
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setAudiencePreview((prev) => ({ ...prev, loading: false }));
+        }
+      }
+    }, 180);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [showBroadcastModal, isAdmin, broadcastAudience, broadcastSelectedRoles, broadcastDept, broadcastYear]);
+
+  const handleBroadcastAudienceModeChange = (mode: 'ALL_PEOPLE' | 'STUDENTS_ONLY' | 'STAFF_ALL' | 'SELECTED_ROLES') => {
+    setBroadcastAudience(mode);
+    if (mode === 'ALL_PEOPLE') setBroadcastSelectedRoles(ALL_BROADCAST_ROLES);
+    else if (mode === 'STUDENTS_ONLY') setBroadcastSelectedRoles(['STUDENT']);
+    else if (mode === 'STAFF_ALL') setBroadcastSelectedRoles(STAFF_ONLY_ROLES);
+  };
+
+  const handleToggleBroadcastRole = (roleKey: string) => {
+    setBroadcastAudience('SELECTED_ROLES');
+    setBroadcastSelectedRoles((prev) => {
+      const exists = prev.includes(roleKey);
+      const next = exists ? prev.filter((r) => r !== roleKey) : [...prev, roleKey];
+      return next.length > 0 ? next : [roleKey];
+    });
+  };
 
   const fetchEmergencyAlerts = useCallback(async () => {
     if (!isAdmin) return;
@@ -346,6 +437,10 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
       notify.error('Required Fields', 'Please enter both Subject/Title and Notice Message.');
       return;
     }
+    if (broadcastAudience === 'SELECTED_ROLES' && broadcastSelectedRoles.length === 0) {
+      notify.error('Select Recipients', 'Please select at least one role group.');
+      return;
+    }
     setIsBroadcastingAll(true);
     try {
       const res = await api.post('/system/emergency-alerts/broadcast-all', {
@@ -353,12 +448,15 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
         title: broadcastTitle.trim(),
         message: broadcastMessage.trim(),
         audience: broadcastAudience,
+        selected_roles: broadcastAudience === 'SELECTED_ROLES' ? broadcastSelectedRoles : null,
+        department: broadcastDept,
+        year_level: broadcastYear,
         send_email: broadcastSendEmail,
         send_push: broadcastSendPush,
       });
       notify.success(
-        'Sent to All People',
-        `Broadcast dispatched: ${res.data?.email_queued_count ?? 0} emails (Header & Footer ensured) queued + ${res.data?.push_dispatched ?? 0} push notifications sent.`
+        'Institutional Notice Dispatched',
+        `Targeted "${res.data?.audience_label || broadcastAudience}": ${res.data?.email_queued_count ?? 0} official emails queued + ${res.data?.push_dispatched ?? 0} mobile push alerts sent.`
       );
       setShowBroadcastModal(false);
       await fetchEmergencyAlerts();
@@ -1154,17 +1252,17 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
           </div>
         )}
 
-        {/* EMERGENCY BROADCAST ("SEND TO ALL PEOPLE") MODAL */}
+        {/* INSTITUTIONAL NOTICE BROADCASTER MODAL */}
       {showBroadcastModal && createPortal(
         <div className="modal-overlay-responsive animate-modal-backdrop p-3 sm:p-4">
-          <div className="modal-container-responsive max-w-xl w-full bg-white dark:bg-navy-950 border border-rose-200 dark:border-rose-800/60 rounded-3xl shadow-2xl overflow-hidden animate-modal-content">
-            <div className="px-5 py-4 bg-gradient-to-r from-slate-900 via-slate-800 to-rose-950 text-white flex items-center justify-between border-b border-rose-500/30">
+          <div className="modal-container-responsive max-w-2xl w-full bg-white dark:bg-navy-950 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-2xl overflow-hidden animate-modal-content max-h-[92vh] flex flex-col">
+            <div className="px-5 py-4 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white flex items-center justify-between border-b border-indigo-500/25 shrink-0">
               <div className="min-w-0">
-                <span className="text-[10px] font-black uppercase tracking-wider text-rose-300 block">
-                  Nandha Institutional Notice &bull; Header &amp; Footer Verified
+                <span className="text-[10px] font-black uppercase tracking-wider text-indigo-300 block">
+                  Nandha Institutional Broadcaster &bull; Official Header &amp; Footer
                 </span>
                 <h3 className="text-sm sm:text-base font-black text-white truncate">
-                  Send Same Notice to All People
+                  Send Notice to Selected Audience &amp; Roles
                 </h3>
               </div>
               <button
@@ -1176,12 +1274,209 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
               </button>
             </div>
 
-            <form onSubmit={handleConfirmBroadcastAll} className="p-5 space-y-4">
+            <form onSubmit={handleConfirmBroadcastAll} className="p-5 space-y-4 overflow-y-auto">
               {broadcastIncidentId && (
-                <div className="px-3 py-2 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-[11px] font-mono font-bold text-rose-700 dark:text-rose-300">
-                  Linked Incident: {broadcastIncidentId}
+                <div className="px-3.5 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800/70 text-[11px] font-mono font-bold text-indigo-700 dark:text-indigo-300 flex items-center justify-between gap-2">
+                  <span>Linked Incident: {broadcastIncidentId}</span>
+                  <span className="text-[10px] uppercase font-sans tracking-wider text-indigo-500 dark:text-indigo-400">Verified Tracking</span>
                 </div>
               )}
+
+              {/* Quick Human-Written Draft Templates */}
+              <div className="space-y-1.5">
+                <span className="block text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  Quick Natural Templates
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {[
+                    {
+                      label: 'System Restored',
+                      title: 'All Systems Operational — Nandha LeetCode Tracker',
+                      msg: 'Good news! Everything on the Nandha LeetCode Intelligence portal is back online and syncing smoothly. Students and staff can continue using all dashboards without any issues.',
+                    },
+                    {
+                      label: 'Sunday Contest Notice',
+                      title: 'Sunday LeetCode Contest Window Reminder',
+                      msg: 'Reminder: Our upcoming Weekly LeetCode Contest evaluation window runs Sunday 8:00 AM to 9:30 AM IST. Please verify your LeetCode handle on the portal ahead of time.',
+                    },
+                    {
+                      label: 'Brief Maintenance',
+                      title: 'Scheduled Quick Maintenance Update',
+                      msg: 'We are applying a brief 5-minute performance upgrade to keep your dashboards snappy. Live contest scores and student records remain completely safe.',
+                    },
+                  ].map((tpl) => (
+                    <button
+                      key={tpl.label}
+                      type="button"
+                      onClick={() => {
+                        setBroadcastTitle(tpl.title);
+                        setBroadcastMessage(tpl.msg);
+                      }}
+                      className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 dark:bg-navy-900 dark:hover:bg-indigo-950/60 border border-slate-200 dark:border-slate-700 hover:border-indigo-300 dark:hover:border-indigo-700 text-[11px] font-bold text-slate-700 dark:text-slate-200 transition-all cursor-pointer"
+                    >
+                      {tpl.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Audience Scope Mode Selector */}
+              <div className="space-y-2">
+                <label className="block text-[11px] font-black uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                  1. Choose Recipient Group
+                </label>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {[
+                    { id: 'ALL_PEOPLE' as const, label: 'All People', desc: 'Students + Staff' },
+                    { id: 'STUDENTS_ONLY' as const, label: 'Students Only', desc: 'Active Students' },
+                    { id: 'STAFF_ALL' as const, label: 'All Staff', desc: 'PLC, STC, HOD, Admin' },
+                    { id: 'SELECTED_ROLES' as const, label: 'Pick Roles', desc: 'Custom Role Mix' },
+                  ].map((mode) => {
+                    const active = broadcastAudience === mode.id;
+                    return (
+                      <button
+                        key={mode.id}
+                        type="button"
+                        onClick={() => handleBroadcastAudienceModeChange(mode.id)}
+                        className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                          active
+                            ? 'bg-indigo-50 dark:bg-indigo-950/50 border-indigo-500 ring-1 ring-indigo-500/40'
+                            : 'bg-slate-50/80 dark:bg-navy-900/70 border-slate-200 dark:border-slate-800 hover:border-indigo-300 dark:hover:border-indigo-700'
+                        }`}
+                      >
+                        <div className={`text-xs font-black ${active ? 'text-indigo-700 dark:text-indigo-300' : 'text-slate-800 dark:text-slate-100'}`}>
+                          {mode.label}
+                        </div>
+                        <div className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 truncate">
+                          {mode.desc}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Multi-Select Institutional Role Chips */}
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-black uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                    2. Institutional Role Filters
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setBroadcastAudience('SELECTED_ROLES');
+                      setBroadcastSelectedRoles(['PLC', 'STC', 'HOD', 'ADMIN']);
+                    }}
+                    className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+                  >
+                    Quick: PLC + STC + HOD + Admin
+                  </button>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {[
+                    { key: 'STUDENT', label: 'Students' },
+                    { key: 'PLC', label: 'PLC' },
+                    { key: 'STC', label: 'STC' },
+                    { key: 'HOD', label: 'HOD' },
+                    { key: 'FACULTY', label: 'Faculty / Staff' },
+                    { key: 'PRINCIPAL', label: 'Principal' },
+                    { key: 'MANAGEMENT', label: 'Management' },
+                    { key: 'ADMIN', label: 'Admin' },
+                  ].map((r) => {
+                    const isChecked = broadcastSelectedRoles.includes(r.key);
+                    const countVal = audiencePreview.role_counts?.[r.key];
+                    return (
+                      <button
+                        key={r.key}
+                        type="button"
+                        onClick={() => handleToggleBroadcastRole(r.key)}
+                        className={`px-3 py-1.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+                          isChecked
+                            ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+                            : 'bg-slate-50 dark:bg-navy-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-indigo-400'
+                        }`}
+                      >
+                        <span>{r.label}</span>
+                        {typeof countVal === 'number' && isChecked && (
+                          <span className="px-1.5 py-0.2 rounded-md bg-white/20 text-[10px] font-mono">
+                            {countVal}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Department & Year Filters */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="block text-[11px] font-black uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                    Department Filter
+                  </label>
+                  <select
+                    value={broadcastDept}
+                    onChange={(e) => setBroadcastDept(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-navy-900 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-900 dark:text-white outline-none focus:border-indigo-500"
+                  >
+                    <option value="ALL">All Departments</option>
+                    {audiencePreview.departments.map((d) => (
+                      <option key={d.id || d.code} value={d.code}>
+                        {d.code}{d.name && d.name !== d.code ? ` — ${d.name}` : ''}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="block text-[11px] font-black uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                    Student Academic Year
+                  </label>
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    {[
+                      { id: 'ALL', label: 'All' },
+                      { id: '1', label: 'I Yr' },
+                      { id: '2', label: 'II Yr' },
+                      { id: '3', label: 'III Yr' },
+                      { id: '4', label: 'IV Yr' },
+                    ].map((yr) => {
+                      const yrActive = broadcastYear === yr.id;
+                      const studentsEnabled = broadcastSelectedRoles.includes('STUDENT');
+                      return (
+                        <button
+                          key={yr.id}
+                          type="button"
+                          disabled={!studentsEnabled}
+                          onClick={() => setBroadcastYear(yr.id)}
+                          className={`px-2.5 py-2 rounded-xl border text-xs font-bold transition-all cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
+                            yrActive
+                              ? 'bg-indigo-600 text-white border-indigo-600'
+                              : 'bg-slate-50 dark:bg-navy-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-indigo-400'
+                          }`}
+                        >
+                          {yr.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              {/* Live Verified Recipient Summary Banner */}
+              <div className="px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-navy-900/90 border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Users className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
+                  <div className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">
+                    {audiencePreview.loading
+                      ? 'Counting verified recipients...'
+                      : `${audiencePreview.total_people} Verified People (${audiencePreview.student_count} Students • ${audiencePreview.staff_count} Staff)`}
+                  </div>
+                </div>
+                <span className="px-2 py-0.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-[10px] font-black text-emerald-700 dark:text-emerald-300">
+                  {audiencePreview.total_emails} Valid Emails (Test accounts excluded)
+                </span>
+              </div>
 
               <div className="space-y-1">
                 <label className="block text-[11px] font-black uppercase tracking-wider text-slate-700 dark:text-slate-300">
@@ -1191,62 +1486,46 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
                   type="text"
                   value={broadcastTitle}
                   onChange={(e) => setBroadcastTitle(e.target.value)}
-                  className="w-full px-3.5 py-2.5 min-h-[42px] rounded-xl bg-slate-50 dark:bg-navy-900 border border-slate-200 dark:border-navy-700 text-xs sm:text-sm font-bold text-slate-900 dark:text-white outline-none focus:outline-none focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20"
+                  className="w-full px-3.5 py-2.5 min-h-[42px] rounded-xl bg-slate-50 dark:bg-navy-900 border border-slate-200 dark:border-navy-700 text-xs sm:text-sm font-bold text-slate-900 dark:text-white outline-none focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
                   required
                 />
               </div>
 
               <div className="space-y-1">
                 <label className="block text-[11px] font-black uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                  Notice Message (Sent inside Official NEC Header &amp; Footer Template)
+                  Notice Message (Official NEC Header &amp; Footer Template)
                 </label>
                 <textarea
                   rows={4}
                   value={broadcastMessage}
                   onChange={(e) => setBroadcastMessage(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-navy-900 border border-slate-200 dark:border-navy-700 text-xs sm:text-sm font-medium text-slate-900 dark:text-white outline-none focus:outline-none focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20 resize-y"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-navy-900 border border-slate-200 dark:border-navy-700 text-xs sm:text-sm font-medium text-slate-900 dark:text-white outline-none focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 resize-y"
                   required
                 />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <label className="block text-[11px] font-black uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                    Target Audience
-                  </label>
-                  <select
-                    value={broadcastAudience}
-                    onChange={(e) => setBroadcastAudience(e.target.value as 'ALL_PEOPLE' | 'STAFF_ONLY')}
-                    className="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-navy-900 border border-slate-200 dark:border-navy-700 text-xs font-bold text-slate-900 dark:text-white outline-none focus:outline-none focus:border-rose-500"
-                  >
-                    <option value="ALL_PEOPLE">All People (All Students + Faculty + HODs + Admin)</option>
-                    <option value="STAFF_ONLY">Staff Only (Faculty + HOD + Principal + Admin)</option>
-                  </select>
-                </div>
-
-                <div className="flex flex-col justify-end gap-2 pb-1">
-                  <label className="flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-slate-200 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={broadcastSendEmail}
-                      onChange={(e) => setBroadcastSendEmail(e.target.checked)}
-                      className="rounded text-rose-600 focus:ring-rose-500"
-                    />
-                    <span>Send Official Header &amp; Footer Email</span>
-                  </label>
-                  <label className="flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-slate-200 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={broadcastSendPush}
-                      onChange={(e) => setBroadcastSendPush(e.target.checked)}
-                      className="rounded text-rose-600 focus:ring-rose-500"
-                    />
-                    <span>Send Mobile FCM Push + In-App Alert</span>
-                  </label>
-                </div>
+              <div className="flex flex-wrap items-center gap-4 pt-1">
+                <label className="flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-slate-200 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={broadcastSendEmail}
+                    onChange={(e) => setBroadcastSendEmail(e.target.checked)}
+                    className="rounded text-indigo-600 focus:ring-indigo-500"
+                  />
+                  <span>Official Header &amp; Footer Email</span>
+                </label>
+                <label className="flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-slate-200 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={broadcastSendPush}
+                    onChange={(e) => setBroadcastSendPush(e.target.checked)}
+                    className="rounded text-indigo-600 focus:ring-indigo-500"
+                  />
+                  <span>Mobile FCM Push + In-App Alert</span>
+                </label>
               </div>
 
-              <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100 dark:border-navy-800">
+              <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100 dark:border-navy-800">
                 <button
                   type="button"
                   onClick={() => setShowBroadcastModal(false)}
@@ -1257,10 +1536,14 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
                 <button
                   type="submit"
                   disabled={isBroadcastingAll || (!broadcastSendEmail && !broadcastSendPush)}
-                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 text-white text-xs font-black flex items-center gap-2 shadow-md shadow-rose-500/25 cursor-pointer disabled:opacity-60"
+                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 text-white text-xs font-black flex items-center gap-2 shadow-md shadow-indigo-500/25 cursor-pointer disabled:opacity-60"
                 >
                   <Send className="w-3.5 h-3.5" />
-                  <span>{isBroadcastingAll ? 'Broadcasting...' : 'Confirm & Send to All People'}</span>
+                  <span>
+                    {isBroadcastingAll
+                      ? 'Sending Notice...'
+                      : `Confirm & Send (${audiencePreview.total_people || 'Selected'})`}
+                  </span>
                 </button>
               </div>
             </form>
@@ -1416,15 +1699,15 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
             </div>
           </div>
 
-          {/* Emergency Fault Monitor & 1-Click Send to All People Broadcast Center (Admin Only) */}
+          {/* Emergency Fault Monitor & Institutional Notice Broadcaster (Admin Only) */}
           {isAdmin && (
-            <div className="p-4 sm:p-6 rounded-3xl bg-white dark:bg-navy-950 border border-rose-200/80 dark:border-rose-500/25 shadow-sm space-y-4">
+            <div className="p-4 sm:p-6 rounded-3xl bg-white dark:bg-navy-950 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-4">
                 <div className="space-y-1">
                   <div className="flex items-center flex-wrap gap-2">
                     <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border ${
                       emergencyState.watchdog?.overall_state === 'DEGRADED'
-                        ? 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-700'
+                        ? 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-700'
                         : 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-700'
                     }`}>
                       <Bell className="w-3 h-3" />
@@ -1437,10 +1720,10 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
                     </span>
                   </div>
                   <h4 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
-                    Emergency Incident Alerts &amp; 1-Click &ldquo;Send to All People&rdquo; Console
+                    Incident Monitor &amp; Targeted Institutional Notice Broadcaster
                   </h4>
                   <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed max-w-3xl">
-                    Sends an instant emergency email to Admin strictly only when a crash, server outage, DB fault, cron error, or LeetCode API outage occurs. Click <strong>Send to All People</strong> below any incident to broadcast the notice with official Header &amp; Footer email + app push.
+                    Alerts Admin only when a real server, database, or LeetCode API disruption occurs. Use <strong>Broadcast Notice</strong> to filter &amp; reach Students, PLC, STC, HOD, Faculty, Principal, Management, or Admin with official Header &amp; Footer emails + app push.
                   </p>
                 </div>
 
@@ -1470,10 +1753,10 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
                   <button
                     type="button"
                     onClick={() => openBroadcastForIncident()}
-                    className="min-h-[40px] px-4 py-2 rounded-xl bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 text-white text-xs font-black flex items-center gap-1.5 shadow-md shadow-rose-500/20 transition-all cursor-pointer whitespace-nowrap"
+                    className="min-h-[40px] px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 text-white text-xs font-black flex items-center gap-1.5 shadow-md shadow-indigo-500/20 transition-all cursor-pointer whitespace-nowrap"
                   >
                     <Send className="w-3.5 h-3.5" />
-                    <span>Send to All People</span>
+                    <span>Broadcast Notice</span>
                   </button>
                 </div>
               </div>
@@ -3396,121 +3679,6 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
             </div>
           </div>
         </div>
-      )}
-
-      {/* EMERGENCY BROADCAST ("SEND TO ALL PEOPLE") MODAL */}
-      {showBroadcastModal && createPortal(
-        <div className="modal-overlay-responsive animate-modal-backdrop p-3 sm:p-4">
-          <div className="modal-container-responsive max-w-xl w-full bg-white dark:bg-navy-950 border border-rose-200 dark:border-rose-800/60 rounded-3xl shadow-2xl overflow-hidden animate-modal-content">
-            <div className="px-5 py-4 bg-gradient-to-r from-slate-900 via-slate-800 to-rose-950 text-white flex items-center justify-between border-b border-rose-500/30">
-              <div className="min-w-0">
-                <span className="text-[10px] font-black uppercase tracking-wider text-rose-300 block">
-                  Nandha Institutional Notice &bull; Header &amp; Footer Verified
-                </span>
-                <h3 className="text-sm sm:text-base font-black text-white truncate">
-                  Send Same Notice to All People
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowBroadcastModal(false)}
-                className="p-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <form onSubmit={handleConfirmBroadcastAll} className="p-5 space-y-4">
-              {broadcastIncidentId && (
-                <div className="px-3 py-2 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-[11px] font-mono font-bold text-rose-700 dark:text-rose-300">
-                  Linked Incident: {broadcastIncidentId}
-                </div>
-              )}
-
-              <div className="space-y-1">
-                <label className="block text-[11px] font-black uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                  Email Subject &amp; Push Title
-                </label>
-                <input
-                  type="text"
-                  value={broadcastTitle}
-                  onChange={(e) => setBroadcastTitle(e.target.value)}
-                  className="w-full px-3.5 py-2.5 min-h-[42px] rounded-xl bg-slate-50 dark:bg-navy-900 border border-slate-200 dark:border-navy-700 text-xs sm:text-sm font-bold text-slate-900 dark:text-white outline-none focus:outline-none focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20"
-                  required
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="block text-[11px] font-black uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                  Notice Message (Sent inside Official NEC Header &amp; Footer Template)
-                </label>
-                <textarea
-                  rows={4}
-                  value={broadcastMessage}
-                  onChange={(e) => setBroadcastMessage(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-navy-900 border border-slate-200 dark:border-navy-700 text-xs sm:text-sm font-medium text-slate-900 dark:text-white outline-none focus:outline-none focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20 resize-y"
-                  required
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <label className="block text-[11px] font-black uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                    Target Audience
-                  </label>
-                  <select
-                    value={broadcastAudience}
-                    onChange={(e) => setBroadcastAudience(e.target.value as 'ALL_PEOPLE' | 'STAFF_ONLY')}
-                    className="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-navy-900 border border-slate-200 dark:border-navy-700 text-xs font-bold text-slate-900 dark:text-white outline-none focus:outline-none focus:border-rose-500"
-                  >
-                    <option value="ALL_PEOPLE">All People (All Students + Faculty + HODs + Admin)</option>
-                    <option value="STAFF_ONLY">Staff Only (Faculty + HOD + Principal + Admin)</option>
-                  </select>
-                </div>
-
-                <div className="flex flex-col justify-end gap-2 pb-1">
-                  <label className="flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-slate-200 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={broadcastSendEmail}
-                      onChange={(e) => setBroadcastSendEmail(e.target.checked)}
-                      className="rounded text-rose-600 focus:ring-rose-500"
-                    />
-                    <span>Send Official Header &amp; Footer Email</span>
-                  </label>
-                  <label className="flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-slate-200 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={broadcastSendPush}
-                      onChange={(e) => setBroadcastSendPush(e.target.checked)}
-                      className="rounded text-rose-600 focus:ring-rose-500"
-                    />
-                    <span>Send Mobile FCM Push + In-App Alert</span>
-                  </label>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100 dark:border-navy-800">
-                <button
-                  type="button"
-                  onClick={() => setShowBroadcastModal(false)}
-                  className="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-navy-800 text-slate-700 dark:text-slate-200 text-xs font-black cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={isBroadcastingAll || (!broadcastSendEmail && !broadcastSendPush)}
-                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 text-white text-xs font-black flex items-center gap-2 shadow-md shadow-rose-500/25 cursor-pointer disabled:opacity-60"
-                >
-                  <Send className="w-3.5 h-3.5" />
-                  <span>{isBroadcastingAll ? 'Broadcasting...' : 'Confirm & Send to All People'}</span>
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>,
-        document.body
       )}
 
       <ExportStatus

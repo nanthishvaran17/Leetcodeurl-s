@@ -34,9 +34,10 @@ from typing import Any, Dict, List, Optional, Tuple
 from sqlalchemy import text
 
 from backend.config import settings
+from backend.constants import get_academic_year_variants, is_test_student_record
 from backend.database import SessionLocal, commit_with_retry
 from backend.logger import logger
-from backend.models import AdminSettingsModel, Student, User
+from backend.models import AdminSettingsModel, Department, Student, User
 from backend.time_utils import IST
 
 _LOCK = threading.Lock()
@@ -795,20 +796,254 @@ def resolve_incident_by_id(incident_id: str, actor: str = "Admin") -> Optional[D
     return target
 
 
+BROADCAST_ROLE_BUCKETS = (
+    "STUDENT",
+    "PLC",
+    "STC",
+    "HOD",
+    "FACULTY",
+    "PRINCIPAL",
+    "MANAGEMENT",
+    "ADMIN",
+)
+STAFF_ROLE_BUCKETS = (
+    "PLC",
+    "STC",
+    "HOD",
+    "FACULTY",
+    "PRINCIPAL",
+    "MANAGEMENT",
+    "ADMIN",
+)
+
+
+def _normalize_staff_role_bucket(role_str: Optional[str]) -> str:
+    """Maps diverse User.role institutional labels onto canonical broadcast role buckets."""
+    raw = (role_str or "").strip().lower().replace("_", " ")
+    if not raw:
+        return "FACULTY"
+    if raw in ("plc", "placement coordinator", "placement officer") or "placement" in raw:
+        return "PLC"
+    if raw in ("stc", "student coordinator", "cr", "class representative") or "student coord" in raw:
+        return "STC"
+    if raw in ("hod", "department hod") or "hod" in raw:
+        return "HOD"
+    if raw in ("principal", "dean") or "principal" in raw:
+        return "PRINCIPAL"
+    if raw in ("management", "director") or "management" in raw:
+        return "MANAGEMENT"
+    if raw in ("admin", "administrator", "super admin") or "admin" in raw:
+        return "ADMIN"
+    return "FACULTY"
+
+
+def _normalize_selected_role_token(token: Optional[str]) -> Optional[str]:
+    clean = (token or "").strip().upper().replace(" ", "_")
+    if not clean:
+        return None
+    if clean in ("STUDENT", "STUDENTS"):
+        return "STUDENT"
+    if clean in BROADCAST_ROLE_BUCKETS:
+        return clean
+    return _normalize_staff_role_bucket(clean)
+
+
+def resolve_broadcast_audience(
+    audience: str = "ALL_PEOPLE",
+    selected_roles: Optional[List[str]] = None,
+    department: str = "ALL",
+    year_level: str = "ALL",
+) -> Dict[str, Any]:
+    """
+    Resolves exact real institutional recipients (Students + PLC/STC/HOD/Faculty/Principal/Management/Admin),
+    applying role chips, Department filter, and Academic Year filter while strictly excluding
+    synthetic/test students and synthetic test emails.
+    """
+    from backend.services.email_service import validate_recipient_email
+
+    aud_norm = (audience or "ALL_PEOPLE").strip().upper()
+    dept_norm = (department or "ALL").strip()
+    year_norm = (year_level or "ALL").strip()
+
+    explicit_roles: List[str] = []
+    if selected_roles:
+        for r in selected_roles:
+            nr = _normalize_selected_role_token(r)
+            if nr and nr not in explicit_roles:
+                explicit_roles.append(nr)
+
+    if explicit_roles:
+        active_roles = set(explicit_roles)
+    elif aud_norm in ("STAFF_ONLY", "STAFF_ALL"):
+        active_roles = set(STAFF_ROLE_BUCKETS)
+    elif aud_norm == "STUDENTS_ONLY":
+        active_roles = {"STUDENT"}
+    else:
+        active_roles = set(BROADCAST_ROLE_BUCKETS)
+
+    include_students = "STUDENT" in active_roles
+    active_staff_roles = active_roles & set(STAFF_ROLE_BUCKETS)
+
+    recipient_emails: List[str] = []
+    seen_emails = set()
+    push_targets: List[str] = []
+    seen_push = set()
+
+    role_counts: Dict[str, int] = {k: 0 for k in BROADCAST_ROLE_BUCKETS}
+    role_email_counts: Dict[str, int] = {k: 0 for k in BROADCAST_ROLE_BUCKETS}
+    student_count = 0
+    staff_count = 0
+    departments_list: List[Dict[str, str]] = []
+
+    def _add_email_for_role(em: Optional[str], bucket: str) -> bool:
+        if not em or "@" not in str(em):
+            return False
+        clean = str(em).strip().lower()
+        if clean in seen_emails or _is_synthetic_test_email(clean):
+            return False
+        is_ok, _, _ = validate_recipient_email(clean)
+        if not is_ok:
+            return False
+        seen_emails.add(clean)
+        recipient_emails.append(clean)
+        role_email_counts[bucket] = role_email_counts.get(bucket, 0) + 1
+        return True
+
+    db = SessionLocal()
+    try:
+        all_depts = db.query(Department).order_by(Department.code.asc()).all()
+        departments_list = [
+            {"id": str(d.id), "code": (d.code or "").strip(), "name": (d.name or d.code or "").strip()}
+            for d in all_depts
+            if (d.code or "").strip()
+        ]
+
+        target_dept_ids = None
+        if dept_norm.upper() != "ALL":
+            dept_low = dept_norm.lower()
+            matched_ids = {
+                d.id
+                for d in all_depts
+                if (d.code or "").strip().lower() == dept_low
+                or (d.name or "").strip().lower() == dept_low
+            }
+            target_dept_ids = matched_ids
+
+        target_years_set = None
+        if year_norm.upper() != "ALL":
+            target_years_set = {str(v).strip().lower() for v in get_academic_year_variants(year_norm)}
+
+        if active_staff_roles:
+            for u in db.query(User).filter(User.is_active == True).all():
+                bucket = _normalize_staff_role_bucket(u.role)
+                if bucket not in active_staff_roles:
+                    continue
+                if target_dept_ids is not None:
+                    if u.department_id not in target_dept_ids:
+                        continue
+                em = (u.email or "").strip().lower()
+                if _is_synthetic_test_email(em):
+                    continue
+                is_ok, _, _ = validate_recipient_email(em) if em else (False, None, None)
+                if not is_ok and not (u.username or "").strip():
+                    continue
+                staff_count += 1
+                role_counts[bucket] = role_counts.get(bucket, 0) + 1
+                _add_email_for_role(em, bucket)
+                p_key = f"STAFF_{u.id}"
+                if p_key not in seen_push:
+                    seen_push.add(p_key)
+                    push_targets.append(p_key)
+
+        if include_students:
+            for s in db.query(Student).filter(Student.is_active == True).all():
+                if is_test_student_record(s.reg_no, s.name):
+                    continue
+                if target_dept_ids is not None and s.department_id not in target_dept_ids:
+                    continue
+                if target_years_set is not None:
+                    stu_year = str(s.year_level or "").strip().lower()
+                    if stu_year not in target_years_set:
+                        continue
+
+                # Ensure student isn't purely synthetic email before counting
+                cand_emails = [e for e in (s.email, s.institutional_email) if e and not _is_synthetic_test_email(e)]
+                has_valid_em = any(validate_recipient_email(str(e).strip().lower())[0] for e in cand_emails)
+                if not cand_emails and not (s.reg_no or "").strip():
+                    continue
+                if (s.email or s.institutional_email) and not has_valid_em:
+                    # Both present emails were synthetic/invalid -> skip synthetic student record
+                    continue
+
+                student_count += 1
+                role_counts["STUDENT"] = role_counts.get("STUDENT", 0) + 1
+                _add_email_for_role(s.email, "STUDENT")
+                _add_email_for_role(s.institutional_email, "STUDENT")
+                p_key = f"STUDENT_{s.id}"
+                if p_key not in seen_push:
+                    seen_push.add(p_key)
+                    push_targets.append(p_key)
+    finally:
+        try:
+            db.close()
+        except Exception:
+            pass
+
+    ordered_roles = [r for r in BROADCAST_ROLE_BUCKETS if r in active_roles]
+    is_unfiltered_all = (
+        active_roles == set(BROADCAST_ROLE_BUCKETS)
+        and dept_norm.upper() == "ALL"
+        and year_norm.upper() == "ALL"
+    )
+
+    if is_unfiltered_all:
+        audience_label = "All Students & Institutional Staff"
+    else:
+        role_lbl = ", ".join(ordered_roles) if ordered_roles else "Selected Group"
+        parts = [role_lbl]
+        if dept_norm.upper() != "ALL":
+            parts.append(f"Dept: {dept_norm}")
+        if year_norm.upper() != "ALL" and include_students:
+            parts.append(f"Year: {year_norm}")
+        audience_label = " \u2022 ".join(parts)
+
+    return {
+        "audience": aud_norm,
+        "selected_roles": ordered_roles,
+        "department": dept_norm,
+        "year_level": year_norm,
+        "audience_label": audience_label,
+        "is_unfiltered_all": is_unfiltered_all,
+        "student_count": student_count,
+        "staff_count": staff_count,
+        "total_people": student_count + staff_count,
+        "total_emails": len(recipient_emails),
+        "role_counts": role_counts,
+        "role_email_counts": role_email_counts,
+        "departments": departments_list,
+        "recipient_emails": recipient_emails,
+        "push_targets": push_targets,
+    }
+
+
 def broadcast_incident_to_all_people(
     title: Optional[str] = None,
     message: Optional[str] = None,
     incident_id: Optional[str] = None,
     audience: str = "ALL_PEOPLE",
+    selected_roles: Optional[List[str]] = None,
+    department: str = "ALL",
+    year_level: str = "ALL",
     send_email_flag: bool = True,
     send_push_flag: bool = True,
     actor: str = "Admin",
 ) -> Dict[str, Any]:
     """
-    Sends the same emergency / service notice to ALL active users (Students + Staff/Faculty/HOD/Admin)
-    or Staff Only, using guaranteed institutional Header & Footer email templates + instant FCM push.
+    Sends an institutional notice to the selected audience (All People, Students Only, Staff Only,
+    or custom role selection across Students, PLC, STC, HOD, Faculty, Principal, Management, Admin),
+    with optional Department & Year filtering, official Header & Footer email templates, and FCM push.
     """
-    from backend.services.email_service import send_email, validate_recipient_email
+    from backend.services.email_service import send_email
     from backend.services.email_templates import generate_professional_template
     from backend.services.notification_service import NotificationService
 
@@ -822,47 +1057,24 @@ def broadcast_incident_to_all_people(
     final_title = (
         (title or "").strip()
         or (matched_incident.get("suggested_public_title") if matched_incident else None)
-        or "Important Service Notice — Nandha LeetCode Intelligence"
+        or "Platform Update — Nandha LeetCode Intelligence"
     )
     final_message = (
         (message or "").strip()
         or (matched_incident.get("suggested_public_message") if matched_incident else None)
-        or "We are experiencing temporary system latency or maintenance. Our engineering team is restoring full service."
+        or "Everything is being looked after by our engineering team, and normal service will continue smoothly shortly."
     )
 
-    aud_norm = (audience or "ALL_PEOPLE").strip().upper()
-    scope_for_push = "ALL" if aud_norm == "ALL_PEOPLE" else "ROLE"
-    role_target_for_push = None if aud_norm == "ALL_PEOPLE" else "Faculty,HOD,Principal,Management,Admin,Super Admin"
-
-    # Collect unique valid emails across DB Users + Students
-    recipient_emails: List[str] = []
-    seen = set()
-
-    def _add_rec(em: Optional[str]) -> None:
-        if not em or "@" not in str(em):
-            return
-        clean = str(em).strip().lower()
-        if clean in seen:
-            return
-        is_ok, _, _ = validate_recipient_email(clean)
-        if not is_ok:
-            return
-        seen.add(clean)
-        recipient_emails.append(clean)
-
-    db = SessionLocal()
-    try:
-        for u in db.query(User).filter(User.is_active == True).all():
-            _add_rec(u.email)
-        if aud_norm == "ALL_PEOPLE":
-            for s in db.query(Student).filter(Student.is_active == True).all():
-                _add_rec(s.email)
-                _add_rec(s.institutional_email)
-    finally:
-        try:
-            db.close()
-        except Exception:
-            pass
+    resolved = resolve_broadcast_audience(
+        audience=audience,
+        selected_roles=selected_roles,
+        department=department,
+        year_level=year_level,
+    )
+    recipient_emails = resolved["recipient_emails"]
+    push_targets = resolved["push_targets"]
+    aud_norm = resolved["audience"]
+    audience_label = resolved["audience_label"]
 
     now_ist = datetime.datetime.now(IST).strftime("%d %b %Y, %I:%M:%S %p IST")
     base_url = _get_base_site_url()
@@ -871,22 +1083,32 @@ def broadcast_incident_to_all_people(
     safe_title = _html.escape(final_title)
     safe_msg = _html.escape(final_message).replace("\n", "<br/>")
     safe_actor = _html.escape(actor)
-    safe_inc = _html.escape(incident_id or "ADMIN-NOTICE")
+    safe_inc = _html.escape(incident_id or "INSTITUTIONAL-NOTICE")
+    safe_aud = _html.escape(audience_label)
+
+    has_students = "STUDENT" in resolved["selected_roles"]
+    has_staff = any(r != "STUDENT" for r in resolved["selected_roles"])
+    if has_students and not has_staff:
+        salutation = "Dear Students,"
+    elif has_staff and not has_students:
+        salutation = "Dear Faculty & Coordinators,"
+    else:
+        salutation = "Dear Students & Faculty Members,"
 
     email_content = f"""
-    <div style="background-color:#eff6ff; border:1px solid #bfdbfe; border-left:5px solid #2563eb; border-radius:6px; padding:14px 16px; margin-bottom:18px;">
-        <p style="margin:0 0 4px 0; font-size:12px; font-weight:800; color:#1d4ed8; text-transform:uppercase; letter-spacing:0.6px;">
-            Official Platform Notice &bull; {safe_inc}
+    <div style="background-color:#eef2ff; border:1px solid #c7d2fe; border-left:5px solid #4f46e5; border-radius:8px; padding:15px 18px; margin-bottom:18px;">
+        <p style="margin:0 0 4px 0; font-size:11px; font-weight:800; color:#4338ca; text-transform:uppercase; letter-spacing:0.6px;">
+            Official Institutional Update &bull; {safe_inc}
         </p>
-        <p style="margin:0; font-size:15px; font-weight:700; color:#1e3a8a; line-height:1.4;">
+        <p style="margin:0; font-size:15px; font-weight:700; color:#1e1b4b; line-height:1.4;">
             {safe_title}
         </p>
     </div>
 
-    <p style="margin:0 0 14px 0; font-size:14px; color:#1e293b;">
-        Dear Student / Faculty Member,
+    <p style="margin:0 0 14px 0; font-size:14px; color:#1e293b; font-weight:600;">
+        {salutation}
     </p>
-    <p style="margin:0 0 18px 0; font-size:14px; line-height:1.65; color:#334155;">
+    <p style="margin:0 0 18px 0; font-size:14px; line-height:1.7; color:#334155;">
         {safe_msg}
     </p>
 
@@ -896,8 +1118,12 @@ def broadcast_incident_to_all_people(
             <td style="font-family:monospace;">{safe_inc}</td>
         </tr>
         <tr>
+            <td>Target Audience</td>
+            <td><strong>{safe_aud}</strong></td>
+        </tr>
+        <tr>
             <td>Issued By</td>
-            <td>{safe_actor} (Administrator)</td>
+            <td>{safe_actor}</td>
         </tr>
         <tr>
             <td>Timestamp (IST)</td>
@@ -908,7 +1134,7 @@ def broadcast_incident_to_all_people(
 
     action_button = (
         f'<a href="{portal_url}" class="btn" target="_blank" '
-        f'style="display:inline-block; background-color:#2563eb; color:#ffffff !important; '
+        f'style="display:inline-block; background-color:#4f46e5; color:#ffffff !important; '
         f'text-decoration:none !important; padding:12px 26px; border-radius:8px; font-weight:700; font-size:14px;">'
         f'Open Nandha LeetCode Portal'
         f'</a>'
@@ -921,22 +1147,56 @@ def broadcast_incident_to_all_people(
         fallback_url=portal_url,
     )
 
-    push_result: Dict[str, Any] = {"skipped": True}
+    push_result: Dict[str, Any] = {"fcm_dispatched": 0, "created_count": 0}
+    bcast_entity_id = incident_id or f"bcast_{uuid.uuid4().hex[:8]}"
     if send_push_flag:
         try:
-            push_result = NotificationService.emit_event(
-                event_type="URGENT_ANNOUNCEMENT",
-                title=final_title,
-                body=final_message,
-                actor_user_id=actor,
-                recipient_scope=scope_for_push,
-                recipient_target=role_target_for_push,
-                entity_type="emergency_broadcast",
-                entity_id=incident_id or f"bcast_{uuid.uuid4().hex[:8]}",
-                route="/dashboard",
-                priority="high",
-                send_email_notification=False,
-            )
+            if resolved["is_unfiltered_all"]:
+                push_result = NotificationService.emit_event(
+                    event_type="URGENT_ANNOUNCEMENT",
+                    title=final_title,
+                    body=final_message,
+                    actor_user_id=actor,
+                    recipient_scope="ALL",
+                    recipient_target=None,
+                    entity_type="emergency_broadcast",
+                    entity_id=bcast_entity_id,
+                    route="/dashboard",
+                    priority="high",
+                    send_email_notification=False,
+                )
+            elif push_targets:
+                def _dispatch_scoped_pushes(targets: List[str]) -> Tuple[int, int]:
+                    total_fcm = 0
+                    total_created = 0
+                    for idx, t_uid in enumerate(targets):
+                        try:
+                            r = NotificationService.emit_event(
+                                event_type="URGENT_ANNOUNCEMENT",
+                                title=final_title,
+                                body=final_message,
+                                actor_user_id=actor,
+                                recipient_scope="INDIVIDUAL",
+                                recipient_target=t_uid,
+                                entity_type="emergency_broadcast",
+                                entity_id=bcast_entity_id,
+                                event_id=f"{bcast_entity_id}_{idx}",
+                                route="/dashboard",
+                                priority="high",
+                                send_email_notification=False,
+                            )
+                            total_fcm += int(r.get("fcm_dispatched", 0) or 0)
+                            total_created += int(r.get("created_count", 0) or 0)
+                        except Exception as item_exc:
+                            logger.debug(f"[EMERGENCY_BROADCAST] Push target skip {t_uid}: {item_exc}")
+                    return total_fcm, total_created
+
+                if len(push_targets) <= 30 or _is_test_environment():
+                    fcm_cnt, created_cnt = _dispatch_scoped_pushes(push_targets)
+                    push_result = {"fcm_dispatched": fcm_cnt, "created_count": created_cnt}
+                else:
+                    threading.Thread(target=_dispatch_scoped_pushes, args=(list(push_targets),), daemon=True).start()
+                    push_result = {"fcm_dispatched": len(push_targets), "created_count": len(push_targets), "async": True}
         except Exception as exc:
             logger.warning(f"[EMERGENCY_BROADCAST] Push notification error: {exc}")
             push_result = {"success": False, "error": str(exc)}
@@ -952,7 +1212,7 @@ def broadcast_incident_to_all_people(
                         recipient=em,
                         subject=final_title,
                         html_body=html_email,
-                        text_body=f"{final_title}\n\n{final_message}\n\nPortal: {portal_url}",
+                        text_body=f"{final_title}\n\n{final_message}\n\nAudience: {audience_label}\nPortal: {portal_url}",
                     )
                     if ok:
                         sent_ok += 1
@@ -971,6 +1231,7 @@ def broadcast_incident_to_all_people(
         matched_incident["broadcast_sent_at"] = now_ist
         matched_incident["broadcast_count"] = queued_email_count
         matched_incident["broadcast_by"] = actor
+        matched_incident["broadcast_audience"] = audience_label
         matched_incident["status"] = matched_incident.get("status") or "BROADCASTED"
         _save_incident_record(matched_incident)
 
@@ -978,7 +1239,14 @@ def broadcast_incident_to_all_people(
         "success": True,
         "incident_id": incident_id,
         "audience": aud_norm,
+        "selected_roles": resolved["selected_roles"],
+        "department": resolved["department"],
+        "year_level": resolved["year_level"],
+        "audience_label": audience_label,
         "title": final_title,
+        "student_count": resolved["student_count"],
+        "staff_count": resolved["staff_count"],
+        "total_people": resolved["total_people"],
         "email_queued_count": queued_email_count,
         "push_dispatched": push_result.get("fcm_dispatched", 0),
         "in_app_created_count": push_result.get("created_count", 0),

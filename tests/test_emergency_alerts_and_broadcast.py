@@ -255,3 +255,194 @@ def test_deterministic_patch_generation_and_atomic_apply_rollback(tmp_path):
         for p in sandbox_mod.parent.glob("_tmp_patch_verify_sample.py*"):
             p.unlink(missing_ok=True)
 
+
+def test_broadcast_role_dept_year_filtering_and_synthetic_exclusion():
+    """Verifies granular PLC/STC/HOD/Faculty/Student filtering, Dept+Year filter, and synthetic exclusion."""
+    from backend.models import Department, Student
+    from backend.services.emergency_alert_service import _normalize_staff_role_bucket, resolve_broadcast_audience
+
+    assert _normalize_staff_role_bucket("Placement Coordinator") == "PLC"
+    assert _normalize_staff_role_bucket("Student Coordinator") == "STC"
+    assert _normalize_staff_role_bucket("Department HOD") == "HOD"
+    assert _normalize_staff_role_bucket("Faculty Mentor") == "FACULTY"
+    assert _normalize_staff_role_bucket("Principal") == "PRINCIPAL"
+    assert _normalize_staff_role_bucket("Management") == "MANAGEMENT"
+    assert _normalize_staff_role_bucket("Super Admin") == "ADMIN"
+
+    db = SessionLocal()
+    created_users = []
+    created_students = []
+    created_dept = None
+    try:
+        dept = db.query(Department).filter(Department.code == "TSTDEPT").first()
+        if not dept:
+            dept = Department(name="Test Broadcast Dept", code="TSTDEPT", is_active=True)
+            db.add(dept)
+            db.flush()
+            created_dept = dept
+
+        pw_hash = get_password_hash("FilterUnit@2026!")
+        u_plc = User(
+            username="plc_unit_bcast",
+            email="plc_unit_bcast@nandhaengg.org",
+            full_name="PLC Unit Lead",
+            role="Placement Coordinator",
+            hashed_password=pw_hash,
+            department_id=dept.id,
+            is_active=True,
+        )
+        u_stc = User(
+            username="stc_unit_bcast",
+            email="stc_unit_bcast@nandhaengg.org",
+            full_name="STC Unit Coord",
+            role="Student Coordinator",
+            hashed_password=pw_hash,
+            department_id=dept.id,
+            is_active=True,
+        )
+        u_synth = User(
+            username="test_synth_user_bcast",
+            email="test_synth_user_bcast@example.com",
+            full_name="Synthetic User",
+            role="HOD",
+            hashed_password=pw_hash,
+            department_id=dept.id,
+            is_active=True,
+        )
+        db.add_all([u_plc, u_stc, u_synth])
+        db.flush()
+        created_users = [u_plc.id, u_stc.id, u_synth.id]
+
+        s_yr2 = Student(
+            reg_no="732224TST002",
+            name="Aarav Kumar",
+            department_id=dept.id,
+            year_level="II",
+            email="aarav.tst002@nandhaengg.org",
+            is_active=True,
+        )
+        s_yr3 = Student(
+            reg_no="732223TST003",
+            name="Diya Nair",
+            department_id=dept.id,
+            year_level="III",
+            email="diya.tst003@nandhaengg.org",
+            is_active=True,
+        )
+        s_synth = Student(
+            reg_no="9999TEST888",
+            name="Test Synthetic Student",
+            department_id=dept.id,
+            year_level="II",
+            email="synthetic_dummy@example.com",
+            is_active=True,
+        )
+        db.add_all([s_yr2, s_yr3, s_synth])
+        db.commit()
+
+        # 1) Filter strictly PLC + STC in TSTDEPT
+        res_staff = resolve_broadcast_audience(
+            audience="SELECTED_ROLES",
+            selected_roles=["PLC", "STC"],
+            department="TSTDEPT",
+            year_level="ALL",
+        )
+        assert "plc_unit_bcast@nandhaengg.org" in res_staff["recipient_emails"]
+        assert "stc_unit_bcast@nandhaengg.org" in res_staff["recipient_emails"]
+        assert "test_synth_user_bcast@example.com" not in res_staff["recipient_emails"]
+        assert res_staff["student_count"] == 0
+        assert res_staff["role_counts"]["PLC"] == 1
+        assert res_staff["role_counts"]["STC"] == 1
+
+        # 2) Filter strictly Students in TSTDEPT + Year 2 (II)
+        res_stu = resolve_broadcast_audience(
+            audience="STUDENTS_ONLY",
+            department="TSTDEPT",
+            year_level="2",
+        )
+        assert res_stu["student_count"] == 1
+        assert res_stu["staff_count"] == 0
+        assert "aarav.tst002@nandhaengg.org" in res_stu["recipient_emails"]
+        assert "diya.tst003@nandhaengg.org" not in res_stu["recipient_emails"]
+        assert "synthetic_dummy@example.com" not in res_stu["recipient_emails"]
+    finally:
+        for stu_reg in ("732224TST002", "732223TST003", "9999TEST888"):
+            obj = db.query(Student).filter(Student.reg_no == stu_reg).first()
+            if obj:
+                db.delete(obj)
+        for uid in created_users:
+            uobj = db.query(User).filter(User.id == uid).first()
+            if uobj:
+                db.delete(uobj)
+        if created_dept:
+            dobj = db.query(Department).filter(Department.id == created_dept.id).first()
+            if dobj:
+                db.delete(dobj)
+        db.commit()
+        db.close()
+
+
+def test_broadcast_audience_preview_and_filtered_dispatch_endpoint(client: TestClient):
+    """Verifies POST /api/system/emergency-alerts/audience-preview and filtered broadcast-all API."""
+    db = SessionLocal()
+    try:
+        admin = db.query(User).filter(User.role.ilike("admin")).first()
+        assert admin is not None
+        pw = "EmergencyPreview@2026!"
+        admin.hashed_password = get_password_hash(pw)
+        admin.is_active = True
+        db.commit()
+        admin_user = admin.username or admin.email
+    finally:
+        db.close()
+
+    headers = {
+        "Origin": "https://nandha-leetcode.duckdns.org",
+        "X-Real-IP": "49.205.88.77",
+    }
+    login_res = client.post("/api/auth/login", json={"username": admin_user, "password": pw}, headers=headers)
+    assert login_res.status_code == 200
+    auth_headers = {**headers, "Authorization": f"Bearer {login_res.json()['access_token']}"}
+
+    prev_res = client.post(
+        "/api/system/emergency-alerts/audience-preview",
+        json={
+            "audience": "SELECTED_ROLES",
+            "selected_roles": ["PLC", "STC", "HOD", "ADMIN"],
+            "department": "ALL",
+            "year_level": "ALL",
+        },
+        headers=auth_headers,
+    )
+    assert prev_res.status_code == 200
+    pdata = prev_res.json()
+    assert pdata["selected_roles"] == ["PLC", "STC", "HOD", "ADMIN"]
+    assert pdata["student_count"] == 0
+    assert pdata["staff_count"] >= 1
+    assert isinstance(pdata["departments"], list)
+    assert "ADMIN" in pdata["role_counts"]
+
+    with patch("backend.services.email_service.send_email", return_value=(True, "OK")), \
+         patch("backend.services.notification_service.NotificationService.emit_event", return_value={"success": True, "fcm_dispatched": 1, "created_count": 1}):
+        bcast_res = client.post(
+            "/api/system/emergency-alerts/broadcast-all",
+            json={
+                "title": "HOD & Coordinator Coordination Update",
+                "message": "Kindly verify student handle updates ahead of Sunday contest.",
+                "audience": "SELECTED_ROLES",
+                "selected_roles": ["ADMIN"],
+                "department": "ALL",
+                "year_level": "ALL",
+                "send_email": True,
+                "send_push": True,
+            },
+            headers=auth_headers,
+        )
+        assert bcast_res.status_code == 200
+        bdata = bcast_res.json()
+        assert bdata["success"] is True
+        assert bdata["selected_roles"] == ["ADMIN"]
+        assert bdata["student_count"] == 0
+        assert bdata["header_and_footer_verified"] is True
+
+
