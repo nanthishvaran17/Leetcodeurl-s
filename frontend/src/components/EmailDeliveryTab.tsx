@@ -949,7 +949,7 @@ export const EmailDeliveryTab: React.FC<{ defaultSection?: 'manual' | 'automated
             <div className="p-3 rounded-2xl bg-slate-800/80 dark:bg-navy-800/80 text-emerald-400 border border-slate-700 dark:border-navy-700 shadow-inner shrink-0">
               <ShieldCheck className="w-5 h-5 sm:w-6 sm:h-6" />
             </div>
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 flex-wrap mb-1.5">
                 <h4 className="text-sm sm:text-base font-black tracking-tight text-white drop-shadow-sm">
                   Staff Mentoring Safe Delivery Desk
@@ -959,13 +959,13 @@ export const EmailDeliveryTab: React.FC<{ defaultSection?: 'manual' | 'automated
                   {userDeptLabel} • Self-Scoped
                 </span>
               </div>
-              <p className="text-xs sm:text-sm text-slate-300 dark:text-slate-400 font-medium leading-relaxed max-w-3xl">
+              <p className="text-xs sm:text-sm text-slate-300 dark:text-slate-400 font-medium leading-relaxed">
                 Reports are filtered strictly to your{' '}
-                <strong className="text-emerald-300 font-bold bg-emerald-950/50 px-1.5 py-0.5 rounded">
+                <strong className="inline-block whitespace-nowrap text-emerald-300 font-bold bg-emerald-950/50 px-1.5 py-0.5 rounded">
                   {assignedStudentCount !== null ? assignedStudentCount : '...'} assigned students
                 </strong>{' '}
                 and delivered only to your verified staff email:{' '}
-                <strong className="text-white font-mono font-bold tracking-tight bg-slate-800/80 px-1.5 py-0.5 rounded border border-slate-700/50 break-all">
+                <strong className="inline-block max-w-full align-bottom truncate sm:overflow-visible sm:whitespace-nowrap text-white font-mono font-bold tracking-tight bg-slate-800/80 px-2 py-0.5 rounded border border-slate-700/50">
                   {user?.email || 'Not configured in profile'}
                 </strong>
               </p>
