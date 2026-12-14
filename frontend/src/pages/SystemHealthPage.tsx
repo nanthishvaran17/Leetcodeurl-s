@@ -164,24 +164,12 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
   const [broadcastMessage, setBroadcastMessage] = useState<string>(
     'We detected a brief service hiccup affecting LeetCode sync or portal speed. Our team is actively looking into it and full access will continue smoothly shortly.'
   );
-  const [broadcastAudience, setBroadcastAudience] = useState<
-    'ALL_PEOPLE' | 'STUDENTS_ONLY' | 'STAFF_ALL' | 'SELECTED_ROLES'
-  >('ALL_PEOPLE');
-  const [broadcastSelectedRoles, setBroadcastSelectedRoles] = useState<string[]>([
-    'STUDENT',
-    'PLC',
-    'STC',
-    'HOD',
-    'FACULTY',
-    'PRINCIPAL',
-    'MANAGEMENT',
-    'ADMIN',
-  ]);
+  const [broadcastAudience, setBroadcastAudience] = useState<'STAFF_ALL' | 'SELECTED_ROLES'>('STAFF_ALL');
+  const STAFF_ONLY_ROLES = ['PLC', 'STC', 'HOD', 'FACULTY', 'PRINCIPAL', 'MANAGEMENT', 'ADMIN'];
+  const [broadcastSelectedRoles, setBroadcastSelectedRoles] = useState<string[]>(STAFF_ONLY_ROLES);
   const [broadcastDept, setBroadcastDept] = useState<string>('ALL');
-  const [broadcastYear, setBroadcastYear] = useState<string>('ALL');
   const [audiencePreview, setAudiencePreview] = useState<{
     loading: boolean;
-    student_count: number;
     staff_count: number;
     total_people: number;
     total_emails: number;
@@ -190,11 +178,10 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
     departments: Array<{ id: string; code: string; name: string }>;
   }>({
     loading: false,
-    student_count: 0,
     staff_count: 0,
     total_people: 0,
     total_emails: 0,
-    audience_label: 'All Students & Institutional Staff',
+    audience_label: 'All Staff & Leadership',
     role_counts: {},
     departments: [],
   });
@@ -202,9 +189,6 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
   const [broadcastSendPush, setBroadcastSendPush] = useState<boolean>(true);
   const [isBroadcastingAll, setIsBroadcastingAll] = useState<boolean>(false);
   const [isTestingEmergencyAlert, setIsTestingEmergencyAlert] = useState<boolean>(false);
-
-  const ALL_BROADCAST_ROLES = ['STUDENT', 'PLC', 'STC', 'HOD', 'FACULTY', 'PRINCIPAL', 'MANAGEMENT', 'ADMIN'];
-  const STAFF_ONLY_ROLES = ['PLC', 'STC', 'HOD', 'FACULTY', 'PRINCIPAL', 'MANAGEMENT', 'ADMIN'];
 
   const openBroadcastForIncident = useCallback((incident?: any) => {
     if (incident) {
@@ -221,13 +205,12 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
       setBroadcastIncidentId(null);
       setBroadcastTitle('Platform Update');
       setBroadcastMessage(
-        'Our technical team is completing a brief platform check. All student tracking and contest schedules remain safely on track.'
+        'Our technical team is completing a brief platform check. All tracking and contest schedules remain safely on track.'
       );
     }
-    setBroadcastAudience('ALL_PEOPLE');
-    setBroadcastSelectedRoles(ALL_BROADCAST_ROLES);
+    setBroadcastAudience('STAFF_ALL');
+    setBroadcastSelectedRoles(STAFF_ONLY_ROLES);
     setBroadcastDept('ALL');
-    setBroadcastYear('ALL');
     setBroadcastSendEmail(true);
     setBroadcastSendPush(true);
     setShowBroadcastModal(true);
@@ -243,12 +226,11 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
           audience: broadcastAudience,
           selected_roles: broadcastAudience === 'SELECTED_ROLES' ? broadcastSelectedRoles : null,
           department: broadcastDept,
-          year_level: broadcastYear,
+          year_level: 'ALL',
         });
         if (!cancelled && res.data) {
           setAudiencePreview({
             loading: false,
-            student_count: Number(res.data.student_count ?? 0),
             staff_count: Number(res.data.staff_count ?? 0),
             total_people: Number(res.data.total_people ?? 0),
             total_emails: Number(res.data.total_emails ?? 0),
@@ -267,13 +249,11 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [showBroadcastModal, isAdmin, broadcastAudience, broadcastSelectedRoles, broadcastDept, broadcastYear]);
+  }, [showBroadcastModal, isAdmin, broadcastAudience, broadcastSelectedRoles, broadcastDept]);
 
-  const handleBroadcastAudienceModeChange = (mode: 'ALL_PEOPLE' | 'STUDENTS_ONLY' | 'STAFF_ALL' | 'SELECTED_ROLES') => {
+  const handleBroadcastAudienceModeChange = (mode: 'STAFF_ALL' | 'SELECTED_ROLES') => {
     setBroadcastAudience(mode);
-    if (mode === 'ALL_PEOPLE') setBroadcastSelectedRoles(ALL_BROADCAST_ROLES);
-    else if (mode === 'STUDENTS_ONLY') setBroadcastSelectedRoles(['STUDENT']);
-    else if (mode === 'STAFF_ALL') setBroadcastSelectedRoles(STAFF_ONLY_ROLES);
+    if (mode === 'STAFF_ALL') setBroadcastSelectedRoles(STAFF_ONLY_ROLES);
   };
 
   const handleToggleBroadcastRole = (roleKey: string) => {
@@ -450,7 +430,7 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
         audience: broadcastAudience,
         selected_roles: broadcastAudience === 'SELECTED_ROLES' ? broadcastSelectedRoles : null,
         department: broadcastDept,
-        year_level: broadcastYear,
+        year_level: 'ALL',
         send_email: broadcastSendEmail,
         send_push: broadcastSendPush,
       });
@@ -1262,10 +1242,10 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
               <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-300 block">
-                    Targeted Campus Broadcast
+                    Staff &amp; Leadership Broadcast (Students Excluded)
                   </span>
                   <h3 className="text-base font-black text-white truncate">
-                    Send Announcement
+                    Send Staff Notice
                   </h3>
                 </div>
                 <button
@@ -1326,17 +1306,15 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
                   </div>
                 </div>
 
-                {/* Audience Scope Mode Selector */}
+                {/* Audience Scope Mode Selector (Staff & Leadership Only) */}
                 <div className="space-y-2">
                   <label className="block text-[11px] font-black uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                    Audience
+                    Staff Audience
                   </label>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  <div className="grid grid-cols-2 gap-2.5">
                     {[
-                      { id: 'ALL_PEOPLE' as const, label: 'All People', desc: 'Everyone' },
-                      { id: 'STUDENTS_ONLY' as const, label: 'Students', desc: 'Students only' },
-                      { id: 'STAFF_ALL' as const, label: 'All Staff', desc: 'Staff & Admin' },
-                      { id: 'SELECTED_ROLES' as const, label: 'Pick Roles', desc: 'Custom mix' },
+                      { id: 'STAFF_ALL' as const, label: 'All Staff', desc: 'PLC, STC, HOD, Principal, Mgmt' },
+                      { id: 'SELECTED_ROLES' as const, label: 'Pick Staff Roles', desc: 'Select exact staff groups' },
                     ].map((mode) => {
                       const active = broadcastAudience === mode.id;
                       return (
@@ -1362,26 +1340,25 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
                   </div>
                 </div>
 
-                {/* Multi-Select Role Chips */}
+                {/* Multi-Select Staff Role Chips (No Students) */}
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[11px] font-black uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                      Roles
+                      Staff Roles
                     </span>
                     <button
                       type="button"
                       onClick={() => {
                         setBroadcastAudience('SELECTED_ROLES');
-                        setBroadcastSelectedRoles(['PLC', 'STC', 'HOD', 'ADMIN']);
+                        setBroadcastSelectedRoles(['PLC', 'STC', 'HOD', 'PRINCIPAL', 'MANAGEMENT']);
                       }}
                       className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
                     >
-                      PLC + STC + HOD + Admin
+                      PLC + STC + HOD + Principal + Mgmt
                     </button>
                   </div>
                   <div className="flex flex-wrap gap-1.5">
                     {[
-                      { key: 'STUDENT', label: 'Students' },
                       { key: 'PLC', label: 'PLC' },
                       { key: 'STC', label: 'STC' },
                       { key: 'HOD', label: 'HOD' },
@@ -1415,90 +1392,55 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
                   </div>
                 </div>
 
-                {/* Mobile-Native Department Pills + Academic Year Pills */}
-                <div className="space-y-3">
-                  <div className="space-y-1.5">
-                    <label className="block text-[11px] font-black uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                      Department
-                    </label>
-                    <div className="flex flex-wrap gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => setBroadcastDept('ALL')}
-                        className={`min-h-[38px] px-3.5 py-1.5 rounded-full border text-xs font-bold transition-all active:scale-95 cursor-pointer ${
-                          broadcastDept === 'ALL'
-                            ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
-                            : 'bg-slate-50 dark:bg-navy-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-indigo-400'
-                        }`}
-                      >
-                        All Depts
-                      </button>
-                      {audiencePreview.departments.map((d) => {
-                        const deptActive = broadcastDept === d.code;
-                        return (
-                          <button
-                            key={d.id || d.code}
-                            type="button"
-                            onClick={() => setBroadcastDept(d.code)}
-                            className={`min-h-[38px] px-3.5 py-1.5 rounded-full border text-xs font-bold transition-all active:scale-95 cursor-pointer ${
-                              deptActive
-                                ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
-                                : 'bg-slate-50 dark:bg-navy-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-indigo-400'
-                            }`}
-                          >
-                            {d.code}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label className="block text-[11px] font-black uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                      Student Year
-                    </label>
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      {[
-                        { id: 'ALL', label: 'All Years' },
-                        { id: '1', label: 'I Year' },
-                        { id: '2', label: 'II Year' },
-                        { id: '3', label: 'III Year' },
-                        { id: '4', label: 'IV Year' },
-                      ].map((yr) => {
-                        const yrActive = broadcastYear === yr.id;
-                        const studentsEnabled = broadcastSelectedRoles.includes('STUDENT');
-                        return (
-                          <button
-                            key={yr.id}
-                            type="button"
-                            disabled={!studentsEnabled}
-                            onClick={() => setBroadcastYear(yr.id)}
-                            className={`min-h-[38px] px-3.5 py-1.5 rounded-full border text-xs font-bold transition-all active:scale-95 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
-                              yrActive
-                                ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
-                                : 'bg-slate-50 dark:bg-navy-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-indigo-400'
-                            }`}
-                          >
-                            {yr.label}
-                          </button>
-                        );
-                      })}
-                    </div>
+                {/* Mobile-Native Active Department Pills Only */}
+                <div className="space-y-1.5">
+                  <label className="block text-[11px] font-black uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                    Active Departments
+                  </label>
+                  <div className="flex flex-wrap gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setBroadcastDept('ALL')}
+                      className={`min-h-[38px] px-3.5 py-1.5 rounded-full border text-xs font-bold transition-all active:scale-95 cursor-pointer ${
+                        broadcastDept === 'ALL'
+                          ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+                          : 'bg-slate-50 dark:bg-navy-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-indigo-400'
+                      }`}
+                    >
+                      All Active Depts
+                    </button>
+                    {audiencePreview.departments.map((d) => {
+                      const deptActive = broadcastDept === d.code;
+                      return (
+                        <button
+                          key={d.id || d.code}
+                          type="button"
+                          onClick={() => setBroadcastDept(d.code)}
+                          className={`min-h-[38px] px-3.5 py-1.5 rounded-full border text-xs font-bold transition-all active:scale-95 cursor-pointer ${
+                            deptActive
+                              ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+                              : 'bg-slate-50 dark:bg-navy-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-indigo-400'
+                          }`}
+                        >
+                          {d.code}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
 
-                {/* Live Verified Recipient Summary Banner */}
+                {/* Live Verified Staff Recipient Summary Banner */}
                 <div className="px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-navy-900/90 border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
                     <Users className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
                     <div className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">
                       {audiencePreview.loading
-                        ? 'Counting recipients...'
-                        : `${audiencePreview.total_people} People (${audiencePreview.student_count} Students • ${audiencePreview.staff_count} Staff)`}
+                        ? 'Counting staff recipients...'
+                        : `${audiencePreview.staff_count} Staff Members (Students excluded)`}
                     </div>
                   </div>
                   <span className="px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-[10px] font-black text-emerald-700 dark:text-emerald-300">
-                    {audiencePreview.total_emails} Emails
+                    {audiencePreview.total_emails} Staff Emails
                   </span>
                 </div>
 
@@ -1767,7 +1709,7 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
                     Incident Monitor &amp; Targeted Notice Broadcaster
                   </h4>
                   <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed max-w-3xl">
-                    Alerts Admin only when a real server, database, or LeetCode API disruption occurs. Use <strong>Broadcast Notice</strong> to filter &amp; reach Students, PLC, STC, HOD, Faculty, Principal, Management, or Admin via Email and App Push.
+                    Alerts Admin only when a real server, database, or LeetCode API disruption occurs. Use <strong>Broadcast Notice</strong> to filter &amp; reach PLC, STC, HOD, Faculty, Principal, Management, or Admin (staff only) via Email and App Push.
                   </p>
                 </div>
 

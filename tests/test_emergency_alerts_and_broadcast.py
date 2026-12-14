@@ -271,15 +271,21 @@ def test_broadcast_role_dept_year_filtering_and_synthetic_exclusion():
 
     db = SessionLocal()
     created_users = []
-    created_students = []
-    created_dept = None
+    created_depts = []
     try:
         dept = db.query(Department).filter(Department.code == "TSTDEPT").first()
         if not dept:
             dept = Department(name="Test Broadcast Dept", code="TSTDEPT", is_active=True)
             db.add(dept)
             db.flush()
-            created_dept = dept
+            created_depts.append(dept.id)
+
+        inactive_dept = db.query(Department).filter(Department.code == "INACTDEPT").first()
+        if not inactive_dept:
+            inactive_dept = Department(name="Inactive Hidden Dept", code="INACTDEPT", is_active=False)
+            db.add(inactive_dept)
+            db.flush()
+            created_depts.append(inactive_dept.id)
 
         pw_hash = get_password_hash("FilterUnit@2026!")
         u_plc = User(
@@ -321,52 +327,38 @@ def test_broadcast_role_dept_year_filtering_and_synthetic_exclusion():
             email="aarav.tst002@nandhaengg.org",
             is_active=True,
         )
-        s_yr3 = Student(
-            reg_no="732223TST003",
-            name="Diya Nair",
-            department_id=dept.id,
-            year_level="III",
-            email="diya.tst003@nandhaengg.org",
-            is_active=True,
-        )
-        s_synth = Student(
-            reg_no="9999TEST888",
-            name="Test Synthetic Student",
-            department_id=dept.id,
-            year_level="II",
-            email="synthetic_dummy@example.com",
-            is_active=True,
-        )
-        db.add_all([s_yr2, s_yr3, s_synth])
+        db.add(s_yr2)
         db.commit()
 
-        # 1) Filter strictly PLC + STC in TSTDEPT
+        # 1) Filter strictly PLC + STC in active TSTDEPT; inactive INACTDEPT must NEVER show
         res_staff = resolve_broadcast_audience(
             audience="SELECTED_ROLES",
             selected_roles=["PLC", "STC"],
             department="TSTDEPT",
-            year_level="ALL",
         )
         assert "plc_unit_bcast@nandhaengg.org" in res_staff["recipient_emails"]
         assert "stc_unit_bcast@nandhaengg.org" in res_staff["recipient_emails"]
         assert "test_synth_user_bcast@example.com" not in res_staff["recipient_emails"]
+        assert "aarav.tst002@nandhaengg.org" not in res_staff["recipient_emails"]
         assert res_staff["student_count"] == 0
         assert res_staff["role_counts"]["PLC"] == 1
         assert res_staff["role_counts"]["STC"] == 1
+        dept_codes = [d["code"] for d in res_staff["departments"]]
+        assert "TSTDEPT" in dept_codes
+        assert "INACTDEPT" not in dept_codes
 
-        # 2) Filter strictly Students in TSTDEPT + Year 2 (II)
-        res_stu = resolve_broadcast_audience(
-            audience="STUDENTS_ONLY",
-            department="TSTDEPT",
-            year_level="2",
-        )
-        assert res_stu["student_count"] == 1
-        assert res_stu["staff_count"] == 0
-        assert "aarav.tst002@nandhaengg.org" in res_stu["recipient_emails"]
-        assert "diya.tst003@nandhaengg.org" not in res_stu["recipient_emails"]
-        assert "synthetic_dummy@example.com" not in res_stu["recipient_emails"]
+        # 2) Students MUST NEVER be emailed even if ALL_PEOPLE, STUDENTS_ONLY, or selected_roles=["STUDENT"]
+        res_all = resolve_broadcast_audience(audience="ALL_PEOPLE", department="TSTDEPT")
+        assert res_all["student_count"] == 0
+        assert "aarav.tst002@nandhaengg.org" not in res_all["recipient_emails"]
+        assert "plc_unit_bcast@nandhaengg.org" in res_all["recipient_emails"]
+
+        res_stu_only = resolve_broadcast_audience(audience="STUDENTS_ONLY", department="TSTDEPT")
+        assert res_stu_only["student_count"] == 0
+        assert res_stu_only["staff_count"] == 0
+        assert res_stu_only["recipient_emails"] == []
     finally:
-        for stu_reg in ("732224TST002", "732223TST003", "9999TEST888"):
+        for stu_reg in ("732224TST002",):
             obj = db.query(Student).filter(Student.reg_no == stu_reg).first()
             if obj:
                 db.delete(obj)
@@ -374,8 +366,8 @@ def test_broadcast_role_dept_year_filtering_and_synthetic_exclusion():
             uobj = db.query(User).filter(User.id == uid).first()
             if uobj:
                 db.delete(uobj)
-        if created_dept:
-            dobj = db.query(Department).filter(Department.id == created_dept.id).first()
+        for did in created_depts:
+            dobj = db.query(Department).filter(Department.id == did).first()
             if dobj:
                 db.delete(dobj)
         db.commit()

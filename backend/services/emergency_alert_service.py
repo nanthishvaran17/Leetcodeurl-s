@@ -920,58 +920,59 @@ def _normalize_staff_role_bucket(role_str: Optional[str]) -> str:
 
 def _normalize_selected_role_token(token: Optional[str]) -> Optional[str]:
     clean = (token or "").strip().upper().replace(" ", "_")
-    if not clean:
+    if not clean or clean in ("STUDENT", "STUDENTS"):
+        # Students are never included in administrative/staff broadcasts
         return None
-    if clean in ("STUDENT", "STUDENTS"):
-        return "STUDENT"
-    if clean in BROADCAST_ROLE_BUCKETS:
+    if clean in STAFF_ROLE_BUCKETS:
         return clean
     return _normalize_staff_role_bucket(clean)
 
 
 def resolve_broadcast_audience(
-    audience: str = "ALL_PEOPLE",
+    audience: str = "STAFF_ALL",
     selected_roles: Optional[List[str]] = None,
     department: str = "ALL",
     year_level: str = "ALL",
 ) -> Dict[str, Any]:
     """
-    Resolves exact real institutional recipients (Students + PLC/STC/HOD/Faculty/Principal/Management/Admin),
-    applying role chips, Department filter, and Academic Year filter while strictly excluding
-    synthetic/test students and synthetic test emails.
+    Resolves exact real institutional Staff/Leadership recipients
+    (PLC, STC, HOD, Faculty, Principal, Management, Admin), strictly filtered by
+    active departments (`Department.is_active == True`) and excluding all synthetic
+    test emails. Students are NEVER included or messaged.
     """
     from backend.services.email_service import validate_recipient_email
 
-    aud_norm = (audience or "ALL_PEOPLE").strip().upper()
+    aud_norm = (audience or "STAFF_ALL").strip().upper()
     dept_norm = (department or "ALL").strip()
-    year_norm = (year_level or "ALL").strip()
 
     explicit_roles: List[str] = []
+    students_explicitly_requested = False
     if selected_roles:
         for r in selected_roles:
+            raw_tok = str(r or "").strip().upper()
+            if raw_tok in ("STUDENT", "STUDENTS"):
+                students_explicitly_requested = True
+                continue
             nr = _normalize_selected_role_token(r)
             if nr and nr not in explicit_roles:
                 explicit_roles.append(nr)
 
-    if explicit_roles:
-        active_roles = set(explicit_roles)
-    elif aud_norm in ("STAFF_ONLY", "STAFF_ALL"):
-        active_roles = set(STAFF_ROLE_BUCKETS)
-    elif aud_norm == "STUDENTS_ONLY":
-        active_roles = {"STUDENT"}
+    if aud_norm == "STUDENTS_ONLY" or (selected_roles is not None and len(selected_roles) > 0 and not explicit_roles and students_explicitly_requested):
+        # Strictly deny student-only requests: zero recipients returned
+        active_staff_roles = set()
+    elif explicit_roles:
+        active_staff_roles = set(explicit_roles) & set(STAFF_ROLE_BUCKETS)
     else:
-        active_roles = set(BROADCAST_ROLE_BUCKETS)
-
-    include_students = "STUDENT" in active_roles
-    active_staff_roles = active_roles & set(STAFF_ROLE_BUCKETS)
+        # STAFF_ALL, STAFF_ONLY, ALL_PEOPLE -> strictly Staff & Leadership only (zero students)
+        active_staff_roles = set(STAFF_ROLE_BUCKETS)
 
     recipient_emails: List[str] = []
     seen_emails = set()
     push_targets: List[str] = []
     seen_push = set()
 
-    role_counts: Dict[str, int] = {k: 0 for k in BROADCAST_ROLE_BUCKETS}
-    role_email_counts: Dict[str, int] = {k: 0 for k in BROADCAST_ROLE_BUCKETS}
+    role_counts: Dict[str, int] = {k: 0 for k in STAFF_ROLE_BUCKETS}
+    role_email_counts: Dict[str, int] = {k: 0 for k in STAFF_ROLE_BUCKETS}
     student_count = 0
     staff_count = 0
     departments_list: List[Dict[str, str]] = []
@@ -992,7 +993,12 @@ def resolve_broadcast_audience(
 
     db = SessionLocal()
     try:
-        all_depts = db.query(Department).order_by(Department.code.asc()).all()
+        all_depts = (
+            db.query(Department)
+            .filter(Department.is_active == True)
+            .order_by(Department.code.asc())
+            .all()
+        )
         departments_list = [
             {"id": str(d.id), "code": (d.code or "").strip(), "name": (d.name or d.code or "").strip()}
             for d in all_depts
@@ -1002,17 +1008,12 @@ def resolve_broadcast_audience(
         target_dept_ids = None
         if dept_norm.upper() != "ALL":
             dept_low = dept_norm.lower()
-            matched_ids = {
+            target_dept_ids = {
                 d.id
                 for d in all_depts
                 if (d.code or "").strip().lower() == dept_low
                 or (d.name or "").strip().lower() == dept_low
             }
-            target_dept_ids = matched_ids
-
-        target_years_set = None
-        if year_norm.upper() != "ALL":
-            target_years_set = {str(v).strip().lower() for v in get_academic_year_variants(year_norm)}
 
         if active_staff_roles:
             for u in db.query(User).filter(User.is_active == True).all():
@@ -1035,69 +1036,39 @@ def resolve_broadcast_audience(
                 if p_key not in seen_push:
                     seen_push.add(p_key)
                     push_targets.append(p_key)
-
-        if include_students:
-            for s in db.query(Student).filter(Student.is_active == True).all():
-                if is_test_student_record(s.reg_no, s.name):
-                    continue
-                if target_dept_ids is not None and s.department_id not in target_dept_ids:
-                    continue
-                if target_years_set is not None:
-                    stu_year = str(s.year_level or "").strip().lower()
-                    if stu_year not in target_years_set:
-                        continue
-
-                # Ensure student isn't purely synthetic email before counting
-                cand_emails = [e for e in (s.email, s.institutional_email) if e and not _is_synthetic_test_email(e)]
-                has_valid_em = any(validate_recipient_email(str(e).strip().lower())[0] for e in cand_emails)
-                if not cand_emails and not (s.reg_no or "").strip():
-                    continue
-                if (s.email or s.institutional_email) and not has_valid_em:
-                    # Both present emails were synthetic/invalid -> skip synthetic student record
-                    continue
-
-                student_count += 1
-                role_counts["STUDENT"] = role_counts.get("STUDENT", 0) + 1
-                _add_email_for_role(s.email, "STUDENT")
-                _add_email_for_role(s.institutional_email, "STUDENT")
-                p_key = f"STUDENT_{s.id}"
-                if p_key not in seen_push:
-                    seen_push.add(p_key)
-                    push_targets.append(p_key)
     finally:
         try:
             db.close()
         except Exception:
             pass
 
-    ordered_roles = [r for r in BROADCAST_ROLE_BUCKETS if r in active_roles]
-    is_unfiltered_all = (
-        active_roles == set(BROADCAST_ROLE_BUCKETS)
+    ordered_roles = [r for r in STAFF_ROLE_BUCKETS if r in active_staff_roles]
+    is_unfiltered_staff_all = (
+        active_staff_roles == set(STAFF_ROLE_BUCKETS)
         and dept_norm.upper() == "ALL"
-        and year_norm.upper() == "ALL"
     )
 
-    if is_unfiltered_all:
-        audience_label = "All Students & Institutional Staff"
+    if is_unfiltered_staff_all:
+        audience_label = "All Staff & Leadership (PLC, STC, HOD, Faculty, Principal, Management, Admin)"
+    elif not ordered_roles:
+        audience_label = "No Staff Roles Selected (Students Excluded)"
     else:
-        role_lbl = ", ".join(ordered_roles) if ordered_roles else "Selected Group"
+        role_lbl = ", ".join(ordered_roles)
         parts = [role_lbl]
         if dept_norm.upper() != "ALL":
             parts.append(f"Dept: {dept_norm}")
-        if year_norm.upper() != "ALL" and include_students:
-            parts.append(f"Year: {year_norm}")
         audience_label = " \u2022 ".join(parts)
 
     return {
         "audience": aud_norm,
         "selected_roles": ordered_roles,
         "department": dept_norm,
-        "year_level": year_norm,
+        "year_level": "ALL",
         "audience_label": audience_label,
-        "is_unfiltered_all": is_unfiltered_all,
-        "student_count": student_count,
+        "is_unfiltered_all": is_unfiltered_staff_all,
+        "student_count": 0,
         "staff_count": staff_count,
-        "total_people": student_count + staff_count,
+        "total_people": staff_count,
         "total_emails": len(recipient_emails),
         "role_counts": role_counts,
         "role_email_counts": role_email_counts,
@@ -1167,14 +1138,7 @@ def broadcast_incident_to_all_people(
     safe_inc = _html.escape(incident_id or "INSTITUTIONAL-NOTICE")
     safe_aud = _html.escape(audience_label)
 
-    has_students = "STUDENT" in resolved["selected_roles"]
-    has_staff = any(r != "STUDENT" for r in resolved["selected_roles"])
-    if has_students and not has_staff:
-        salutation = "Dear Students,"
-    elif has_staff and not has_students:
-        salutation = "Dear Faculty & Coordinators,"
-    else:
-        salutation = "Dear Students & Faculty Members,"
+    salutation = "Dear Faculty, Coordinators & Leadership,"
 
     email_content = f"""
     <div style="background-color:#eef2ff; border:1px solid #c7d2fe; border-left:5px solid #4f46e5; border-radius:8px; padding:15px 18px; margin-bottom:18px;">
@@ -1238,8 +1202,8 @@ def broadcast_incident_to_all_people(
                     title=final_title,
                     body=final_message,
                     actor_user_id=actor,
-                    recipient_scope="ALL",
-                    recipient_target=None,
+                    recipient_scope="ROLE",
+                    recipient_target="STAFF_AND_LEADERSHIP",
                     entity_type="emergency_broadcast",
                     entity_id=bcast_entity_id,
                     route="/dashboard",
