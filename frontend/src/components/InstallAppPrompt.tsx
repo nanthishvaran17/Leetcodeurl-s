@@ -152,7 +152,7 @@ export const InstallAppPrompt: React.FC = () => {
                 Nandha LeetCode Mobile
               </h4>
               <span className="px-2 py-0.5 text-[9.5px] font-black rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
-                v4.6.6 APK
+                v4.7.3 APK
               </span>
             </div>
             <p className="text-xs text-slate-300 leading-relaxed font-medium">
@@ -169,7 +169,7 @@ export const InstallAppPrompt: React.FC = () => {
             <ShieldCheck className="w-3.5 h-3.5" /> Verified Safe
           </span>
           <span className="flex items-center gap-1 text-indigo-300">
-            <Zap className="w-3.5 h-3.5" /> 17 MB • Instant Install
+            <Zap className="w-3.5 h-3.5" /> 15 MB • Instant Install
           </span>
         </div>
 
@@ -200,7 +200,7 @@ export const InstallAppPrompt: React.FC = () => {
               ) : (
                 <>
                   <Download className="w-4 h-4" />
-                  <span>Download APK (17MB)</span>
+                  <span>Download APK (15MB)</span>
                 </>
               )}
             </button>
