@@ -108,12 +108,76 @@ def test_role_recipient_resolution_all_staff_vs_strict_staff(notif_db):
 
 
 def test_contest_end_broadcast_reaches_admin_hod_principal_and_faculty(notif_db):
+    # Simulate stale session.not_participated = 0 (like Weekly Contest 532 screenshot bug)
+    sess = notif_db.query(WeeklySession).filter_by(id=50).first()
+    sess.not_participated = 0
+    notif_db.commit()
+
     res = AutomaticNotificationEngine.emit_contest_finalized_sync_broadcast(notif_db, session_id=50)
     assert res["success"] is True
 
     records = notif_db.query(NotificationRecord).filter_by(event_type="CONTEST_RESULTS_SYNCED").all()
-    recipients = {r.recipient_user_id for r in records}
-    assert {"fac1@nandha.edu.in", "hod1@nandha.edu.in", "admin1@nandha.edu.in", "prin1@nandha.edu.in"}.issubset(recipients)
+    by_user = {r.recipient_user_id: r for r in records}
+    assert {"fac1@nandha.edu.in", "fac2@nandha.edu.in", "hod1@nandha.edu.in", "admin1@nandha.edu.in", "prin1@nandha.edu.in"}.issubset(by_user.keys())
+
+    # Strict RBAC: fac1 has ONLY 2 allocated mentees (ARUN KUMAR, DIVYA SHREE), never college-wide 3 or IT student KARTHIK IT
+    fac1_rec = by_user["fac1@nandha.edu.in"]
+    assert "Total Allocated Mentees: 2" in fac1_rec.body
+    assert "Attended: 1 (Official Live: 1 | Virtual: 0)" in fac1_rec.body
+    assert "Absent / Not Attended: 1" in fac1_rec.body
+    assert "DIVYA SHREE" in fac1_rec.body
+    assert "KARTHIK IT" not in fac1_rec.body
+
+    # Strict RBAC: fac2 has ONLY 1 allocated mentee (KARTHIK IT)
+    fac2_rec = by_user["fac2@nandha.edu.in"]
+    assert "Total Allocated Mentees: 1" in fac2_rec.body
+    assert "DIVYA SHREE" not in fac2_rec.body
+
+    # Strict RBAC: HOD CSE(CS) sees Dept 1 (2 students), not IT
+    hod1_rec = by_user["hod1@nandha.edu.in"]
+    assert "Total CSE(CS) Students: 2" in hod1_rec.body
+    assert "KARTHIK IT" not in hod1_rec.body
+
+    # Admin sees real college-wide absentees (2) even though session.not_participated was stale 0
+    admin_rec = by_user["admin1@nandha.edu.in"]
+    assert "Total Students Tracked: 3" in admin_rec.body
+    assert "Absent / Not Attended: 2" in admin_rec.body
+
+
+def test_faculty_mentor_role_variant_and_inactive_assignment_isolation(notif_db):
+    mentor_u = User(
+        id=20,
+        username="mentor20",
+        email="mentor20@nandha.edu.in",
+        hashed_password="x",
+        full_name="Mr. Mentor Twenty",
+        role="Faculty Mentor",
+        department_id=1,
+        is_active=True,
+    )
+    notif_db.add(mentor_u)
+    notif_db.flush()
+
+    # Re-assign student 101 actively to mentor20 and keep 102 inactive for mentor20
+    notif_db.query(FacultyStudentAssignment).filter_by(student_id=101).delete()
+    notif_db.add(FacultyStudentAssignment(faculty_id=20, student_id=101, is_active=True))
+    notif_db.commit()
+
+    # Inactive assignment for another student 103 should NOT leak into mentor20's notifications
+    notif_db.query(FacultyStudentAssignment).filter_by(student_id=103).update({"faculty_id": 20, "is_active": False})
+    notif_db.commit()
+
+    res = AutomaticNotificationEngine.emit_contest_finalized_sync_broadcast(notif_db, session_id=50)
+    assert res["success"] is True
+
+    mentor_rec = notif_db.query(NotificationRecord).filter_by(
+        recipient_user_id="mentor20@nandha.edu.in",
+        event_type="CONTEST_RESULTS_SYNCED",
+    ).first()
+    assert mentor_rec is not None
+    assert "Total Allocated Mentees: 1" in mentor_rec.body
+    assert "Attended: 1" in mentor_rec.body
+    assert "KARTHIK IT" not in mentor_rec.body
 
 
 def test_sunday_role_summaries_include_absentee_names_for_all_roles(notif_db):

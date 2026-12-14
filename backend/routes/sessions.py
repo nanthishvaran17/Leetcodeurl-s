@@ -142,7 +142,10 @@ def _get_dashboard_summary_impl(db: Session, current_user):
         snaps_agg = db.query(
             func.sum(WeeklySessionSnapshot.problems_added),
             func.count(WeeklySessionSnapshot.id)
-        ).filter(WeeklySessionSnapshot.session_id == current_session.id).first()
+        ).filter(
+            WeeklySessionSnapshot.session_id == current_session.id,
+            WeeklySessionSnapshot.student_id.in_(base_student_query),
+        ).first()
         
         if snaps_agg and snaps_agg[1] and snaps_agg[1] > 0:
             avg_progress = round((snaps_agg[0] or 0) / snaps_agg[1], 1)
@@ -181,6 +184,22 @@ def _get_dashboard_summary_impl(db: Session, current_user):
     total = running_job.total_records if running_job else total_students
     percentage = round((processed / max(total, 1)) * 100, 2) if is_running else 0.0  # type: ignore
 
+    current_session_payload = None
+    if current_session:
+        current_session_payload = WeeklySessionOut.model_validate(current_session).model_dump()
+        if current_user and not is_user_global_admin(current_user):
+            from backend.models import WeeklyPublicResult
+            scoped_res = db.query(WeeklyPublicResult).filter(
+                WeeklyPublicResult.session_id == current_session.id,
+                WeeklyPublicResult.student_id.in_(base_student_query),
+            ).all()
+            off_cnt = sum(1 for r in scoped_res if (r.participation_status or "").upper() in ("OFFICIAL_ATTENDED", "PUBLIC_ATTENDED", "PUBLIC", "ATTENDED", "LIVE"))
+            virt_cnt = sum(1 for r in scoped_res if (r.participation_status or "").upper() in ("VIRTUAL", "VIRTUAL_ATTENDED"))
+            current_session_payload["total_students"] = total_students
+            current_session_payload["official_participants"] = off_cnt
+            current_session_payload["virtual_participants"] = virt_cnt
+            current_session_payload["not_participated"] = max(0, total_students - off_cnt - virt_cnt)
+
     resp = {
         "scope": {
             "total_students": total_students,
@@ -208,7 +227,7 @@ def _get_dashboard_summary_impl(db: Session, current_user):
             "top_college_ranker": top_college_ranker
         },
         "session": {
-            "current_session": WeeklySessionOut.model_validate(current_session) if current_session else None,
+            "current_session": current_session_payload,
             "is_session_live": is_session_live,
             "session_phase": session_phase,
             "next_session_countdown_seconds": max(countdown_sec, 0)

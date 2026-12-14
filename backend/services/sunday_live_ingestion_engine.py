@@ -72,7 +72,12 @@ class SundayLiveIngestionEngine:
         return session
 
     @classmethod
-    def recalculate_live_summary_metrics(cls, db: Session, session_id: int) -> Dict[str, int]:
+    def recalculate_live_summary_metrics(
+        cls,
+        db: Session,
+        session_id: int,
+        authorized_ids: Optional[List[int]] = None,
+    ) -> Dict[str, int]:
         """
         Calculates authoritative live summary counts from DB adhering to axioms:
         - Solved 0 != Not Attended
@@ -80,12 +85,30 @@ class SundayLiveIngestionEngine:
         - No Handle != Not Attended
         Invariant: PUBLIC + VIRTUAL + NOT_PARTICIPATED + NOT_VERIFIED + MISSING = TOTAL
         """
-        active_total = db.query(Student).filter((Student.is_active == True) | (Student.is_active.is_(None))).count()
+        if authorized_ids is not None:
+            if not authorized_ids:
+                return {
+                    "PUBLIC": 0,
+                    "VIRTUAL": 0,
+                    "NOT_PARTICIPATED": 0,
+                    "NOT_VERIFIED": 0,
+                    "MISSING_LEETCODE_USERNAME": 0,
+                    "TOTAL_STUDENTS": 0,
+                }
+            active_total = db.query(Student).filter(
+                Student.id.in_(authorized_ids),
+                (Student.is_active == True) | (Student.is_active.is_(None)),
+            ).count()
+        else:
+            active_total = db.query(Student).filter((Student.is_active == True) | (Student.is_active.is_(None))).count()
 
-        records = db.query(PreviousWeekParticipationRecord).filter(
+        rec_q = db.query(PreviousWeekParticipationRecord).filter(
             PreviousWeekParticipationRecord.session_id == session_id,
             PreviousWeekParticipationRecord.is_active_version == True
-        ).all()
+        )
+        if authorized_ids is not None:
+            rec_q = rec_q.filter(PreviousWeekParticipationRecord.student_id.in_(authorized_ids))
+        records = rec_q.all()
 
         if records:
             public_cnt = sum(1 for r in records if r.participation_type == "PUBLIC")
@@ -96,9 +119,12 @@ class SundayLiveIngestionEngine:
             total_cnt = max(len(records), active_total)
         else:
             # Fallback to live session tracking table: WeeklyPublicResult
-            pub_results = db.query(WeeklyPublicResult).filter(WeeklyPublicResult.session_id == session_id).all()
+            pub_q = db.query(WeeklyPublicResult).filter(WeeklyPublicResult.session_id == session_id)
+            if authorized_ids is not None:
+                pub_q = pub_q.filter(WeeklyPublicResult.student_id.in_(authorized_ids))
+            pub_results = pub_q.all()
             if pub_results:
-                public_cnt = sum(1 for r in pub_results if r.participation_status in ("PUBLIC", "PUBLIC_ATTENDED", "ATTENDED"))
+                public_cnt = sum(1 for r in pub_results if r.participation_status in ("PUBLIC", "PUBLIC_ATTENDED", "ATTENDED", "OFFICIAL_ATTENDED"))
                 virtual_cnt = sum(1 for r in pub_results if r.participation_status in ("VIRTUAL", "VIRTUAL_ATTENDED"))
                 not_part_cnt = sum(1 for r in pub_results if r.participation_status in ("NOT_ATTENDED", "PUBLIC_NOT_ATTENDED"))
                 not_ver_cnt = sum(1 for r in pub_results if r.participation_status in ("NOT_VERIFIED", "DATA_ERROR", "FAILED_VERIFICATION", "PENDING", "UNKNOWN"))
@@ -109,10 +135,13 @@ class SundayLiveIngestionEngine:
                 virtual_cnt = 0
                 not_part_cnt = 0
                 not_ver_cnt = 0
-                missing_cnt = db.query(Student).filter(
+                miss_q = db.query(Student).filter(
                     Student.is_active == True,
                     (Student.primary_leetcode_id == None) | (Student.primary_leetcode_id == "")
-                ).count()
+                )
+                if authorized_ids is not None:
+                    miss_q = miss_q.filter(Student.id.in_(authorized_ids))
+                missing_cnt = miss_q.count()
                 total_cnt = active_total
 
         return {

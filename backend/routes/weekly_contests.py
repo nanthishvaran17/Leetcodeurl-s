@@ -3649,19 +3649,43 @@ def get_contest_participants(
     if not session:
         raise HTTPException(status_code=404, detail="Contest session not found.")
 
-    # Fetch active students
-    students = db.query(Student).filter(Student.is_active == True).all()
+    # Fetch active students (strictly RBAC-scoped when current_user is authenticated)
+    from backend.services.authorization_service import get_authorized_student_ids
+    authorized_ids = get_authorized_student_ids(db, current_user) if current_user else None
+    st_q = db.query(Student).filter(Student.is_active == True)
+    if authorized_ids is not None:
+        if not authorized_ids:
+            students = []
+        else:
+            students = st_q.filter(Student.id.in_(authorized_ids)).all()
+    else:
+        students = st_q.all()
 
+    student_ids_list = [s.id for s in students]
     # Fetch results for this session
-    public_results = db.query(WeeklyPublicResult).filter(WeeklyPublicResult.session_id == session.id).all()
+    if authorized_ids is not None and not student_ids_list:
+        public_results = []
+    elif authorized_ids is not None:
+        public_results = db.query(WeeklyPublicResult).filter(
+            WeeklyPublicResult.session_id == session.id,
+            WeeklyPublicResult.student_id.in_(student_ids_list),
+        ).all()
+    else:
+        public_results = db.query(WeeklyPublicResult).filter(WeeklyPublicResult.session_id == session.id).all()
     public_map = {r.student_id: r for r in public_results}
 
     # Fetch previous week records if available
     from backend.models import PreviousWeekParticipationRecord
-    pw_records = db.query(PreviousWeekParticipationRecord).filter(
-        PreviousWeekParticipationRecord.session_id == session.id,
-        PreviousWeekParticipationRecord.is_active_version == True
-    ).all()
+    if authorized_ids is not None and not student_ids_list:
+        pw_records = []
+    else:
+        pw_q = db.query(PreviousWeekParticipationRecord).filter(
+            PreviousWeekParticipationRecord.session_id == session.id,
+            PreviousWeekParticipationRecord.is_active_version == True
+        )
+        if authorized_ids is not None:
+            pw_q = pw_q.filter(PreviousWeekParticipationRecord.student_id.in_(student_ids_list))
+        pw_records = pw_q.all()
     pw_map = {p.student_id: p for p in pw_records}
 
     live_list = []
@@ -3908,12 +3932,14 @@ async def simulate_live_solve_step(
 @router.get("/live/summary")
 def get_live_contest_summary(
     session_id: Optional[int] = None,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: Optional[User] = Depends(get_current_user_optional),
 ):
     """
-    Returns live summary metrics and session metadata calculated strictly from database.
+    Returns live summary metrics and session metadata calculated strictly from database (RBAC-scoped).
     """
     from backend.services.sunday_live_ingestion_engine import SundayLiveIngestionEngine
+    from backend.services.authorization_service import get_authorized_student_ids
     if session_id:
         session = db.query(WeeklySession).filter(WeeklySession.id == session_id).first()
     else:
@@ -3922,7 +3948,10 @@ def get_live_contest_summary(
     if not session:
         raise HTTPException(status_code=404, detail="Live contest session not found.")
 
-    metrics = SundayLiveIngestionEngine.recalculate_live_summary_metrics(db, int(session.id))  # type: ignore
+    authorized_ids = get_authorized_student_ids(db, current_user) if current_user else None
+    metrics = SundayLiveIngestionEngine.recalculate_live_summary_metrics(
+        db, int(session.id), authorized_ids=authorized_ids  # type: ignore
+    )
     return {
         "session_id": session.id,
         "contest_id": session.contest_id,
@@ -3982,7 +4011,12 @@ def send_contest_student_reminders(
     if not requested_regs:
         raise HTTPException(status_code=400, detail="No student registration numbers provided.")
 
-    students = db.query(Student).filter(Student.reg_no.in_(requested_regs)).all()
+    from backend.services.authorization_service import get_authorized_student_ids
+    authorized_ids = get_authorized_student_ids(db, current_user)
+    st_q = db.query(Student).filter(Student.reg_no.in_(requested_regs))
+    if authorized_ids is not None:
+        st_q = st_q.filter(Student.id.in_(authorized_ids)) if authorized_ids else st_q.filter(Student.id == -1)
+    students = st_q.all()
     students_by_reg = {s.reg_no.strip().upper(): s for s in students}
 
     dispatched = []

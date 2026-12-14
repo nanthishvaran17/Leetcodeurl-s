@@ -35,6 +35,12 @@ from backend.models import (
     ContestParticipationRecord, NotificationRecord, StudentStatSnapshot
 )
 from backend.services.notification_service import NotificationService
+from backend.services.authorization_service import (
+    _STAFF_ROLES,
+    get_hod_authorized_department_ids,
+    is_hod_only_role,
+)
+from backend.constants import get_test_student_exclusion_clauses, is_production_department
 from backend.time_utils import IST
 from backend.logger import logger
 
@@ -187,6 +193,105 @@ class AutomaticNotificationEngine:
         return f"+{val}" if val > 0 else str(val)
 
     @staticmethod
+    def _is_faculty_staff_role(role: Optional[str]) -> bool:
+        r = (role or "").strip().lower()
+        if not r or r == "student" or is_hod_only_role(r):
+            return False
+        if r == "principal" or "admin" in r or r in ("management", "director", "executive"):
+            return False
+        if r in _STAFF_ROLES:
+            return True
+        return any(tok in r for tok in ("faculty", "staff", "mentor", "professor", "instructor", "tutor", "proctor", "advisor", "coordinator", "stc", "plc"))
+
+    @staticmethod
+    def _classify_users_for_rbac_notifications(db: Session) -> Dict[str, List[User]]:
+        """Partition active staff users into mutually exclusive RBAC buckets: faculty, hod, leadership."""
+        users = db.query(User).filter(or_(User.is_active == True, User.is_active.is_(None))).all()
+        faculty_users: List[User] = []
+        hod_users: List[User] = []
+        leadership_users: List[User] = []
+        for u in users:
+            r = (getattr(u, "role", None) or "").strip().lower()
+            if not r or r == "student" or r in ("viewer", "deleted_staff"):
+                continue
+            if "admin" in r or r in ("principal", "management", "director", "executive"):
+                leadership_users.append(u)
+            elif is_hod_only_role(r):
+                hod_users.append(u)
+            elif AutomaticNotificationEngine._is_faculty_staff_role(r):
+                faculty_users.append(u)
+        return {
+            "faculty": faculty_users,
+            "hod": hod_users,
+            "leadership": leadership_users,
+        }
+
+    @staticmethod
+    def _get_active_allocated_mentees(db: Session, faculty_id: int) -> List[Student]:
+        """Return active students currently allocated to this faculty member via active FacultyStudentAssignment."""
+        return (
+            db.query(Student)
+            .join(FacultyStudentAssignment, Student.id == FacultyStudentAssignment.student_id)
+            .filter(
+                FacultyStudentAssignment.faculty_id == faculty_id,
+                or_(FacultyStudentAssignment.is_active == True, FacultyStudentAssignment.is_active.is_(None)),
+                or_(Student.is_active == True, Student.is_active.is_(None)),
+                *get_test_student_exclusion_clauses(Student),
+            )
+            .order_by(Student.reg_no.asc())
+            .all()
+        )
+
+    @staticmethod
+    def _get_active_mentors_for_student(db: Session, student_id: int) -> List[User]:
+        """Return active faculty users currently assigned to mentor this student."""
+        assignments = (
+            db.query(FacultyStudentAssignment)
+            .filter(
+                FacultyStudentAssignment.student_id == student_id,
+                or_(FacultyStudentAssignment.is_active == True, FacultyStudentAssignment.is_active.is_(None)),
+            )
+            .all()
+        )
+        fac_ids = sorted({int(a.faculty_id) for a in assignments if a.faculty_id})
+        if not fac_ids:
+            return []
+        return db.query(User).filter(User.id.in_(fac_ids), User.is_active == True).all()
+
+    @staticmethod
+    def _get_hod_authorized_students(db: Session, hod: User) -> tuple[List[int], List[Student]]:
+        """Resolve all authorized department IDs (including HODDepartmentAllocation) and active students."""
+        dept_ids = get_hod_authorized_department_ids(db, hod)
+        if not dept_ids:
+            return [], []
+        students = (
+            db.query(Student)
+            .filter(
+                Student.department_id.in_(dept_ids),
+                or_(Student.is_active == True, Student.is_active.is_(None)),
+                *get_test_student_exclusion_clauses(Student),
+            )
+            .order_by(Student.reg_no.asc())
+            .all()
+        )
+        return dept_ids, students
+
+    @staticmethod
+    def _get_production_active_students(db: Session) -> List[Student]:
+        """Return all active production-department students (excluding synthetic test records)."""
+        prod_depts = [
+            d.id for d in db.query(Department).all()
+            if is_production_department(str(d.code or ""), str(d.name or ""))
+        ]
+        q = db.query(Student).filter(
+            or_(Student.is_active == True, Student.is_active.is_(None)),
+            *get_test_student_exclusion_clauses(Student),
+        )
+        if prod_depts:
+            q = q.filter(or_(Student.department_id.in_(prod_depts), Student.department_id.is_(None)))
+        return q.order_by(Student.reg_no.asc()).all()
+
+    @staticmethod
     def run_daily_faculty_performance_job(db: Session) -> Dict[str, Any]:
         """
         Runs automatically every day at 10:00 AM Asia/Kolkata IST.
@@ -195,16 +300,9 @@ class AutomaticNotificationEngine:
         today_str = _today_ist_str()
         logger.info(f"[AUTO_NOTIF] Starting Daily 10:00 AM IST Faculty Performance Analysis for {today_str}...")
 
-        faculty_users = db.query(User).filter(
-            or_(User.is_active == True, User.is_active.is_(None)),
-            or_(
-                User.role.ilike("%faculty%"),
-                User.role.ilike("%staff%"),
-                User.role.ilike("%instructor%"),
-                User.role.ilike("%mentor%"),
-                User.role.ilike("%hod%")
-            )
-        ).all()
+        buckets = AutomaticNotificationEngine._classify_users_for_rbac_notifications(db)
+        # Include HODs only if they directly have allocated mentees in FacultyStudentAssignment
+        faculty_users = buckets["faculty"] + buckets["hod"]
 
         logger.info(f"[DAILY_FACULTY_INTELLIGENCE] faculty_count={len(faculty_users)}")
         dispatched_count = 0
@@ -213,13 +311,7 @@ class AutomaticNotificationEngine:
 
         for faculty in faculty_users:
             try:
-                assigned_students = db.query(Student).join(
-                    FacultyStudentAssignment, Student.id == FacultyStudentAssignment.student_id
-                ).filter(
-                    FacultyStudentAssignment.faculty_id == faculty.id,
-                    or_(FacultyStudentAssignment.is_active == True, FacultyStudentAssignment.is_active.is_(None)),
-                    or_(Student.is_active == True, Student.is_active.is_(None))
-                ).all()
+                assigned_students = AutomaticNotificationEngine._get_active_allocated_mentees(db, int(faculty.id))
 
                 total_assigned = len(assigned_students)
                 loaded_students = [s for s in assigned_students if s.username]
@@ -515,37 +607,44 @@ class AutomaticNotificationEngine:
 
     @staticmethod
     def _classify_contest_students(students: List[Student], results: List[WeeklyPublicResult]) -> Dict[str, Any]:
-        """Partition active students into participated vs absent cohorts from contest results."""
-        attended_statuses = {"OFFICIAL_ATTENDED", "VIRTUAL_ATTENDED", "PUBLIC", "ATTENDED"}
-        participated_ids = set()
-        official_cnt = 0
-        virtual_cnt = 0
-        completed_cnt = 0
-        partial_cnt = 0
+        """Partition active students into participated vs absent cohorts from contest results (deduped by student_id)."""
+        official_statuses = {"OFFICIAL_ATTENDED", "PUBLIC_ATTENDED", "PUBLIC", "ATTENDED", "LIVE"}
+        virtual_statuses = {"VIRTUAL_ATTENDED", "VIRTUAL"}
+        attended_statuses = official_statuses | virtual_statuses
+        student_id_set = {s.id for s in students}
+
+        official_ids = set()
+        virtual_ids = set()
+        completed_ids = set()
+        partial_ids = set()
 
         for r in results:
+            if r.student_id not in student_id_set:
+                continue
             status = (r.participation_status or "").upper()
             solved = r.total_contest_solved or 0
             if status in attended_statuses or solved > 0:
-                participated_ids.add(r.student_id)
-                if status == "VIRTUAL_ATTENDED":
-                    virtual_cnt += 1
+                if status in virtual_statuses and r.student_id not in official_ids:
+                    virtual_ids.add(r.student_id)
                 else:
-                    official_cnt += 1
+                    virtual_ids.discard(r.student_id)
+                    official_ids.add(r.student_id)
                 if solved >= 4:
-                    completed_cnt += 1
-                elif solved >= 1:
-                    partial_cnt += 1
+                    completed_ids.add(r.student_id)
+                    partial_ids.discard(r.student_id)
+                elif solved >= 1 and r.student_id not in completed_ids:
+                    partial_ids.add(r.student_id)
 
+        participated_ids = official_ids | virtual_ids
         participated_students = [s for s in students if s.id in participated_ids]
         absent_students = [s for s in students if s.id not in participated_ids]
         return {
             "participated_students": participated_students,
             "absent_students": absent_students,
-            "official_count": official_cnt,
-            "virtual_count": virtual_cnt,
-            "completed_count": completed_cnt,
-            "partial_count": partial_cnt,
+            "official_count": len(official_ids),
+            "virtual_count": len(virtual_ids),
+            "completed_count": len(completed_ids),
+            "partial_count": len(partial_ids),
         }
 
     @staticmethod
@@ -569,38 +668,20 @@ class AutomaticNotificationEngine:
         sess_id = session.id
         contest_name = session.contest_name or "Weekly Contest"
         dept_code_map = {d.id: (d.code or d.name) for d in db.query(Department).all()}
+        buckets = AutomaticNotificationEngine._classify_users_for_rbac_notifications(db)
+        all_session_results = db.query(WeeklyPublicResult).filter(WeeklyPublicResult.session_id == sess_id).all()
+        results_by_student: Dict[int, WeeklyPublicResult] = {r.student_id: r for r in all_session_results}
 
-        # 1. FACULTY CONTEST SUMMARIES
-        faculty_users = db.query(User).filter(
-            User.is_active == True,
-            or_(
-                func.lower(User.role) == "faculty",
-                func.lower(User.role) == "staff",
-                func.lower(User.role) == "instructor",
-                func.lower(User.role) == "mentor"
-            )
-        ).all()
-
+        # 1. FACULTY CONTEST SUMMARIES (strictly active allocated mentees)
         fac_dispatched = 0
-        for faculty in faculty_users:
+        for faculty in buckets["faculty"]:
             try:
-                assigned_students = db.query(Student).join(
-                    FacultyStudentAssignment, Student.id == FacultyStudentAssignment.student_id
-                ).filter(
-                    FacultyStudentAssignment.faculty_id == faculty.id,
-                    Student.is_active == True
-                ).all()
-
+                assigned_students = AutomaticNotificationEngine._get_active_allocated_mentees(db, int(faculty.id))
                 assigned_count = len(assigned_students)
                 if assigned_count == 0:
                     continue
 
-                student_ids = [s.id for s in assigned_students]
-                results = db.query(WeeklyPublicResult).filter(
-                    WeeklyPublicResult.session_id == sess_id,
-                    WeeklyPublicResult.student_id.in_(student_ids)
-                ).all()
-
+                results = [results_by_student[s.id] for s in assigned_students if s.id in results_by_student]
                 stats = AutomaticNotificationEngine._classify_contest_students(assigned_students, results)
                 participated_students = stats["participated_students"]
                 absent_students = stats["absent_students"]
@@ -648,34 +729,16 @@ class AutomaticNotificationEngine:
                 logger.error(f"[AUTO_NOTIF] Error in Sunday contest summary for Faculty {faculty.email}: {f_err}")
 
         # 2. HOD CONTEST SUMMARIES (includes Department Absentee Student Names)
-        hod_users = db.query(User).filter(
-            User.is_active == True,
-            or_(
-                func.lower(User.role) == "hod",
-                func.lower(User.role).like("%head of department%"),
-            )
-        ).all()
-
         hod_dispatched = 0
-        for hod in hod_users:
+        for hod in buckets["hod"]:
             try:
-                dept_id = hod.department_id
-                if not dept_id:
-                    continue
-
-                dept = db.query(Department).filter_by(id=dept_id).first()
-                dept_name = dept.name if dept else "Department"
-
-                dept_students = db.query(Student).filter_by(department_id=dept_id, is_active=True).order_by(Student.reg_no.asc()).all()
+                dept_ids, dept_students = AutomaticNotificationEngine._get_hod_authorized_students(db, hod)
                 total_dept = len(dept_students)
                 if total_dept == 0:
                     continue
 
-                dept_student_ids = [s.id for s in dept_students]
-                results = db.query(WeeklyPublicResult).filter(
-                    WeeklyPublicResult.session_id == sess_id,
-                    WeeklyPublicResult.student_id.in_(dept_student_ids)
-                ).all()
+                dept_name = ", ".join(dept_code_map.get(did, "Department") for did in dept_ids) or "Department"
+                results = [results_by_student[s.id] for s in dept_students if s.id in results_by_student]
 
                 stats = AutomaticNotificationEngine._classify_contest_students(dept_students, results)
                 participated_count = len(stats["participated_students"])
@@ -715,22 +778,15 @@ class AutomaticNotificationEngine:
                 logger.error(f"[AUTO_NOTIF] Error in Sunday contest summary for HOD {hod.email}: {h_err}")
 
         # 3. PRINCIPAL & ADMIN CONTEST EXECUTIVE SUMMARIES (includes College Absentees + Names)
-        leadership_users = db.query(User).filter(
-            User.is_active == True,
-            or_(
-                func.lower(User.role) == "principal",
-                func.lower(User.role).like("%admin%"),
-            )
-        ).all()
+        leadership_users = buckets["leadership"]
 
         prin_dispatched = 0
         admin_dispatched = 0
         if leadership_users:
-            all_active_students = db.query(Student).filter_by(is_active=True).order_by(Student.reg_no.asc()).all()
+            all_active_students = AutomaticNotificationEngine._get_production_active_students(db)
             total_college = len(all_active_students)
             if total_college > 0:
-                all_college_results = db.query(WeeklyPublicResult).filter(WeeklyPublicResult.session_id == sess_id).all()
-                college_stats = AutomaticNotificationEngine._classify_contest_students(all_active_students, all_college_results)
+                college_stats = AutomaticNotificationEngine._classify_contest_students(all_active_students, all_session_results)
                 total_part = len(college_stats["participated_students"])
                 absent_students = college_stats["absent_students"]
                 absent_count = len(absent_students)
@@ -834,26 +890,12 @@ class AutomaticNotificationEngine:
             return live_solvers, not_yet
 
         dispatched = {"faculty": 0, "hod": 0, "leadership": 0, "student_broadcast": False}
+        buckets = AutomaticNotificationEngine._classify_users_for_rbac_notifications(db)
 
         # 1. Allocated Faculty / Staff / Mentors (strictly their allocated mentees)
-        faculty_users = db.query(User).filter(
-            User.is_active == True,
-            or_(
-                func.lower(User.role) == "faculty",
-                func.lower(User.role) == "staff",
-                func.lower(User.role) == "instructor",
-                func.lower(User.role) == "mentor",
-            ),
-        ).all()
-        for faculty in faculty_users:
+        for faculty in buckets["faculty"]:
             try:
-                mentees = db.query(Student).join(
-                    FacultyStudentAssignment, Student.id == FacultyStudentAssignment.student_id
-                ).filter(
-                    FacultyStudentAssignment.faculty_id == faculty.id,
-                    or_(FacultyStudentAssignment.is_active == True, FacultyStudentAssignment.is_active.is_(None)),
-                    Student.is_active == True,
-                ).order_by(Student.reg_no.asc()).all()
+                mentees = AutomaticNotificationEngine._get_active_allocated_mentees(db, int(faculty.id))
                 if not mentees:
                     continue
                 solved_list, not_att_list = _partition_live(mentees)
@@ -883,21 +925,13 @@ class AutomaticNotificationEngine:
             except Exception as err:
                 logger.warning(f"[AUTO_NOTIF] RBAC live contest faculty note: {err}")
 
-        # 2. Department HODs (strictly their department)
-        hod_users = db.query(User).filter(
-            User.is_active == True,
-            or_(func.lower(User.role) == "hod", func.lower(User.role).like("%head of department%")),
-        ).all()
-        for hod in hod_users:
+        # 2. Department HODs (strictly their authorized department(s))
+        for hod in buckets["hod"]:
             try:
-                if not hod.department_id:
-                    continue
-                dept_students = db.query(Student).filter_by(
-                    department_id=hod.department_id, is_active=True
-                ).order_by(Student.reg_no.asc()).all()
+                dept_ids, dept_students = AutomaticNotificationEngine._get_hod_authorized_students(db, hod)
                 if not dept_students:
                     continue
-                dept_lbl = dept_code_map.get(hod.department_id, "Department")
+                dept_lbl = ", ".join(dept_code_map.get(did, "Department") for did in dept_ids) or "Department"
                 solved_list, not_att_list = _partition_live(dept_students)
                 not_att_names = AutomaticNotificationEngine._format_absentee_roster(not_att_list, limit=12)
                 h_name = hod.full_name or hod.username or "HOD"
@@ -925,12 +959,9 @@ class AutomaticNotificationEngine:
                 logger.warning(f"[AUTO_NOTIF] RBAC live contest HOD note: {err}")
 
         # 3. Admin & Principal (college-wide live summary + dept pending counts)
-        leaders = db.query(User).filter(
-            User.is_active == True,
-            or_(func.lower(User.role) == "principal", func.lower(User.role).like("%admin%")),
-        ).all()
+        leaders = buckets["leadership"]
         if leaders:
-            all_students = db.query(Student).filter_by(is_active=True).order_by(Student.reg_no.asc()).all()
+            all_students = AutomaticNotificationEngine._get_production_active_students(db)
             solved_all, not_att_all = _partition_live(all_students)
             dept_pending: Dict[str, int] = {}
             for ns in not_att_all:
@@ -1015,26 +1046,12 @@ class AutomaticNotificationEngine:
             return "\n".join(lines)
 
         dispatched = {"faculty": 0, "hod": 0, "leadership": 0}
+        buckets = AutomaticNotificationEngine._classify_users_for_rbac_notifications(db)
 
         # 1. Allocated Faculty / Staff / Mentors
-        faculty_users = db.query(User).filter(
-            User.is_active == True,
-            or_(
-                func.lower(User.role) == "faculty",
-                func.lower(User.role) == "staff",
-                func.lower(User.role) == "instructor",
-                func.lower(User.role) == "mentor",
-            ),
-        ).all()
-        for faculty in faculty_users:
+        for faculty in buckets["faculty"]:
             try:
-                mentees = db.query(Student).join(
-                    FacultyStudentAssignment, Student.id == FacultyStudentAssignment.student_id
-                ).filter(
-                    FacultyStudentAssignment.faculty_id == faculty.id,
-                    or_(FacultyStudentAssignment.is_active == True, FacultyStudentAssignment.is_active.is_(None)),
-                    Student.is_active == True,
-                ).all()
+                mentees = AutomaticNotificationEngine._get_active_allocated_mentees(db, int(faculty.id))
                 m_rows = [rows_by_id[m.id] for m in mentees if m.id in rows_by_id]
                 if not m_rows:
                     continue
@@ -1071,18 +1088,13 @@ class AutomaticNotificationEngine:
                 logger.warning(f"[AUTO_NOTIF] Friday Old/New faculty note: {err}")
 
         # 2. Department HODs
-        hod_users = db.query(User).filter(
-            User.is_active == True,
-            or_(func.lower(User.role) == "hod", func.lower(User.role).like("%head of department%")),
-        ).all()
-        for hod in hod_users:
+        for hod in buckets["hod"]:
             try:
-                if not hod.department_id:
+                dept_ids, dept_students = AutomaticNotificationEngine._get_hod_authorized_students(db, hod)
+                if not dept_students:
                     continue
-                dept_lbl = dept_code_map.get(hod.department_id, "Department")
-                dept_student_ids = {
-                    s.id for s in db.query(Student.id).filter_by(department_id=hod.department_id, is_active=True).all()
-                }
+                dept_lbl = ", ".join(dept_code_map.get(did, "Department") for did in dept_ids) or "Department"
+                dept_student_ids = {s.id for s in dept_students}
                 d_rows = [rows_by_id[sid] for sid in dept_student_ids if sid in rows_by_id]
                 if not d_rows:
                     continue
@@ -1117,10 +1129,7 @@ class AutomaticNotificationEngine:
                 logger.warning(f"[AUTO_NOTIF] Friday Old/New HOD note: {err}")
 
         # 3. Admin & Principal (College-wide Old vs New Comparison)
-        leaders = db.query(User).filter(
-            User.is_active == True,
-            or_(func.lower(User.role) == "principal", func.lower(User.role).like("%admin%")),
-        ).all()
+        leaders = buckets["leadership"]
         if leaders and student_rows:
             total_new = summary.get("total_solved") or sum((r.get("current_solved") or 0) for r in student_rows)
             weekly_new = summary.get("weekly_new_solved") or sum((r.get("weekly_delta") or 0) for r in student_rows)
@@ -1425,15 +1434,9 @@ class AutomaticNotificationEngine:
 
         dept_name = student.department.name if student.department else (student.dept or "N/A")
 
-        assignments = db.query(FacultyStudentAssignment).filter_by(student_id=student_id).all()
         fac_targets = set()
-        for a in assignments:
-            if a.faculty_id:
-                u = db.query(User).filter_by(id=a.faculty_id).first()
-                if u and u.email:
-                    fac_targets.add(str(u.email))
-                else:
-                    fac_targets.add(f"STAFF_{a.faculty_id}")
+        for u in AutomaticNotificationEngine._get_active_mentors_for_student(db, student_id):
+            fac_targets.add(str(u.email) if u.email else f"STAFF_{u.id}")
 
         title = f"High Problem Surge Alert: {student.name} (+{delta} Solved)"
         body = (
@@ -1518,35 +1521,33 @@ class AutomaticNotificationEngine:
             f"classified as {attendance_status} for {sess_title}."
         )
 
-        assignments = db.query(FacultyStudentAssignment).filter_by(student_id=student_id).all()
-        for a in assignments:
-            if a.faculty_id:
-                u = db.query(User).filter_by(id=a.faculty_id).first()
-                target_user = str(u.email) if (u and u.email) else f"STAFF_{a.faculty_id}"
-                res = NotificationService.emit_event(
-                    event_type="CONTEST_ATTENDANCE_UPDATE",
-                    title=title,
-                    body=body,
-                    priority="normal",
-                    recipient_scope="USER",
-                    recipient_target=target_user,
-                    entity_type="student",
-                    entity_id=str(student_id),
-                    route=f"/weekly-contest",
-                    event_id=f"{idempotency_key}_{target_user}",
-                    send_email_notification=False
-                )
-                if res.get("created_count", 0) > 0 or res.get("success", False):
-                    # Filter out duplicate no-op emissions
-                    if res.get("created_count", 0) > 0:
-                        results.append(res)
+        for u in AutomaticNotificationEngine._get_active_mentors_for_student(db, student_id):
+            target_user = str(u.email) if u.email else f"STAFF_{u.id}"
+            res = NotificationService.emit_event(
+                event_type="CONTEST_ATTENDANCE_UPDATE",
+                title=title,
+                body=body,
+                priority="normal",
+                recipient_scope="USER",
+                recipient_target=target_user,
+                entity_type="student",
+                entity_id=str(student_id),
+                route="/weekly-contest",
+                event_id=f"{idempotency_key}_{target_user}",
+                send_email_notification=False
+            )
+            if res.get("created_count", 0) > 0:
+                results.append(res)
         return results
 
     @staticmethod
     def emit_contest_finalized_sync_broadcast(db: Session, session_id: Optional[int] = None) -> Dict[str, Any]:
         """
         Emitted when weekly contest results are officially published and synchronized.
-        Informs Staff & Mentors that leaderboards, ranks, streaks, and attendance records are up-to-date in Web & App.
+        Strictly RBAC-scoped per recipient:
+        - Faculty / Staff / Mentors: receives ONLY their allocated mentees' count, attended, and absent breakdown.
+        - HOD: receives ONLY their authorized department(s)' count, attended, and absent breakdown.
+        - Principal & Admin: receives live institutional count, attended, and real absent breakdown.
         """
         if session_id:
             session = db.query(WeeklySession).filter_by(id=session_id).first()
@@ -1558,37 +1559,171 @@ class AutomaticNotificationEngine:
 
         sess_id = session.id
         contest_name = session.contest_name or f"Weekly Contest {sess_id}"
-        total_students = session.total_students or 0
-        official_part = session.official_participants or 0
-        virtual_part = session.virtual_participants or 0
-        not_part = session.not_participated or 0
-        total_attended = official_part + virtual_part
+        dept_code_map = {d.id: (d.code or d.name) for d in db.query(Department).all()}
+        buckets = AutomaticNotificationEngine._classify_users_for_rbac_notifications(db)
+        all_results = db.query(WeeklyPublicResult).filter(WeeklyPublicResult.session_id == sess_id).all()
+        results_by_student: Dict[int, WeeklyPublicResult] = {r.student_id: r for r in all_results}
 
-        title = f"Contest Results Published & Web/App Synced — {contest_name}"
-        body = (
-            f"Dear Sir/Ma'am,\n\n"
-            f"Official results and attendance datasets for {contest_name} have been finalized and published!\n\n"
-            f"Contest Summary:\n"
-            f"• Total Students Tracked: {total_students}\n"
-            f"• Attended: {total_attended} (Official Live: {official_part} | Virtual: {virtual_part})\n"
-            f"• Absent / Not Attended: {not_part}\n\n"
-            f"Data Synchronization Status:\n"
-            f"• Web Portal & Mobile App: Leaderboards, streaks, ratings, and attendance records are fully synchronized!\n"
-            f"• Student Profiles: Individual contest statistics and badges updated.\n\n"
-            f"Tap to view the updated leaderboards and download the finalized contest report."
-        )
+        fac_dispatched = 0
+        hod_dispatched = 0
+        leadership_dispatched = 0
+        created_total = 0
 
-        idempotency_key = f"contest_results_synced_broadcast_{sess_id}"
-        return NotificationService.emit_event(
-            event_type="CONTEST_RESULTS_SYNCED",
-            title=title,
-            body=body,
-            priority="high",
-            recipient_scope="ROLE",
-            recipient_target="ALL_STAFF",
-            route="/weekly-contest",
-            event_id=idempotency_key
-        )
+        # 1. Allocated Faculty / Staff / Mentors (strictly their allocated mentees — e.g. 21, never 563)
+        for faculty in buckets["faculty"]:
+            try:
+                mentees = AutomaticNotificationEngine._get_active_allocated_mentees(db, int(faculty.id))
+                total_mentees = len(mentees)
+                if total_mentees == 0:
+                    continue
+
+                mentee_results = [results_by_student[s.id] for s in mentees if s.id in results_by_student]
+                stats = AutomaticNotificationEngine._classify_contest_students(mentees, mentee_results)
+                attended_cnt = len(stats["participated_students"])
+                absent_students = stats["absent_students"]
+                absent_cnt = len(absent_students)
+                official_cnt = stats["official_count"]
+                virtual_cnt = stats["virtual_count"]
+                abs_list_str = AutomaticNotificationEngine._format_absentee_roster(absent_students, limit=8)
+
+                fac_name = faculty.full_name or faculty.username or "Faculty"
+                title = f"Mentees Contest Published ({attended_cnt}/{total_mentees}) — {contest_name}"
+                body = (
+                    f"Dear {fac_name},\n\n"
+                    f"Official results and attendance datasets for {contest_name} have been finalized and published for your allocated mentees!\n\n"
+                    f"Allocated Mentees Contest Summary:\n"
+                    f"• Total Allocated Mentees: {total_mentees}\n"
+                    f"• Attended: {attended_cnt} (Official Live: {official_cnt} | Virtual: {virtual_cnt})\n"
+                    f"• Absent / Not Attended: {absent_cnt}\n\n"
+                    f"Absent / Not Attended ({absent_cnt}):\n"
+                    f"{abs_list_str}\n\n"
+                    f"Data Synchronization Status:\n"
+                    f"• Web Portal & Mobile App: Leaderboards, streaks, ratings, and attendance records for your mentees are fully synchronized!\n"
+                    f"• Student Profiles: Individual contest statistics and badges updated.\n\n"
+                    f"Tap to view your allocated mentees' contest leaderboard and report."
+                )
+
+                res = NotificationService.emit_event(
+                    event_type="CONTEST_RESULTS_SYNCED",
+                    title=title,
+                    body=body,
+                    priority="high",
+                    recipient_scope="USER",
+                    recipient_target=str(faculty.email) if faculty.email else f"STAFF_{faculty.id}",
+                    route="/weekly-contest",
+                    event_id=f"contest_results_synced_fac_{faculty.id}_{sess_id}",
+                )
+                if res.get("success"):
+                    fac_dispatched += 1
+                    created_total += int(res.get("created_count", 0) or 0)
+            except Exception as err:
+                logger.warning(f"[AUTO_NOTIF] Contest sync broadcast faculty note ({faculty.email}): {err}")
+
+        # 2. Department HODs (strictly their authorized department(s))
+        for hod in buckets["hod"]:
+            try:
+                dept_ids, dept_students = AutomaticNotificationEngine._get_hod_authorized_students(db, hod)
+                total_dept = len(dept_students)
+                if total_dept == 0:
+                    continue
+
+                dept_lbl = ", ".join(dept_code_map.get(did, "Department") for did in dept_ids) or "Department"
+                dept_results = [results_by_student[s.id] for s in dept_students if s.id in results_by_student]
+                stats = AutomaticNotificationEngine._classify_contest_students(dept_students, dept_results)
+                attended_cnt = len(stats["participated_students"])
+                absent_students = stats["absent_students"]
+                absent_cnt = len(absent_students)
+                official_cnt = stats["official_count"]
+                virtual_cnt = stats["virtual_count"]
+                abs_list_str = AutomaticNotificationEngine._format_absentee_roster(absent_students, limit=12)
+
+                hod_name = hod.full_name or hod.username or "HOD"
+                title = f"Dept Contest Published ({dept_lbl}: {attended_cnt}/{total_dept}) — {contest_name}"
+                body = (
+                    f"Dear {hod_name} (HOD - {dept_lbl}),\n\n"
+                    f"Official results and attendance datasets for {contest_name} ({dept_lbl}) have been finalized and published!\n\n"
+                    f"Department Contest Summary:\n"
+                    f"• Total {dept_lbl} Students: {total_dept}\n"
+                    f"• Attended: {attended_cnt} (Official Live: {official_cnt} | Virtual: {virtual_cnt})\n"
+                    f"• Absent / Not Attended: {absent_cnt}\n\n"
+                    f"Absent / Not Attended ({absent_cnt}):\n"
+                    f"{abs_list_str}\n\n"
+                    f"Data Synchronization Status:\n"
+                    f"• Web Portal & Mobile App: Leaderboards, streaks, ratings, and department attendance records are fully synchronized!\n\n"
+                    f"Tap to view department contest standings and export."
+                )
+
+                res = NotificationService.emit_event(
+                    event_type="CONTEST_RESULTS_SYNCED",
+                    title=title,
+                    body=body,
+                    priority="high",
+                    recipient_scope="USER",
+                    recipient_target=str(hod.email) if hod.email else f"STAFF_{hod.id}",
+                    route="/department-dashboard",
+                    event_id=f"contest_results_synced_hod_{hod.id}_{sess_id}",
+                )
+                if res.get("success"):
+                    hod_dispatched += 1
+                    created_total += int(res.get("created_count", 0) or 0)
+            except Exception as err:
+                logger.warning(f"[AUTO_NOTIF] Contest sync broadcast HOD note ({hod.email}): {err}")
+
+        # 3. Admin & Principal (college-wide live totals + real absent count)
+        leaders = buckets["leadership"]
+        if leaders:
+            all_active_students = AutomaticNotificationEngine._get_production_active_students(db)
+            if not all_active_students:
+                all_active_students = db.query(Student).filter(Student.is_active == True).order_by(Student.reg_no.asc()).all()
+            total_students = len(all_active_students) or (session.total_students or 0)
+            college_stats = AutomaticNotificationEngine._classify_contest_students(all_active_students, all_results)
+            total_attended = len(college_stats["participated_students"])
+            absent_students = college_stats["absent_students"]
+            official_part = college_stats["official_count"]
+            virtual_part = college_stats["virtual_count"]
+            not_part = len(absent_students) if all_active_students else max(0, total_students - total_attended)
+
+            for leader in leaders:
+                try:
+                    l_name = leader.full_name or leader.username or "Admin"
+                    title = f"Contest Results Published & Web/App Synced — {contest_name}"
+                    body = (
+                        f"Dear {l_name},\n\n"
+                        f"Official results and attendance datasets for {contest_name} have been finalized and published!\n\n"
+                        f"Contest Summary:\n"
+                        f"• Total Students Tracked: {total_students}\n"
+                        f"• Attended: {total_attended} (Official Live: {official_part} | Virtual: {virtual_part})\n"
+                        f"• Absent / Not Attended: {not_part}\n\n"
+                        f"Data Synchronization Status:\n"
+                        f"• Web Portal & Mobile App: Leaderboards, streaks, ratings, and attendance records are fully synchronized!\n"
+                        f"• Student Profiles: Individual contest statistics and badges updated.\n\n"
+                        f"Tap to view the updated leaderboards and download the finalized contest report."
+                    )
+                    res = NotificationService.emit_event(
+                        event_type="CONTEST_RESULTS_SYNCED",
+                        title=title,
+                        body=body,
+                        priority="high",
+                        recipient_scope="USER",
+                        recipient_target=str(leader.email) if leader.email else f"STAFF_{leader.id}",
+                        route="/weekly-contest",
+                        event_id=f"contest_results_synced_lead_{leader.id}_{sess_id}",
+                    )
+                    if res.get("success"):
+                        leadership_dispatched += 1
+                        created_total += int(res.get("created_count", 0) or 0)
+                except Exception as err:
+                    logger.warning(f"[AUTO_NOTIF] Contest sync broadcast leadership note ({leader.email}): {err}")
+
+        return {
+            "success": True,
+            "event_type": "CONTEST_RESULTS_SYNCED",
+            "session_id": sess_id,
+            "created_count": created_total,
+            "faculty_dispatched": fac_dispatched,
+            "hod_dispatched": hod_dispatched,
+            "leadership_dispatched": leadership_dispatched,
+        }
 
     @staticmethod
     def emit_admin_system_alert(db: Session, alert_title: str, alert_message: str, error_details: Optional[str] = None) -> Dict[str, Any]:
@@ -1682,24 +1817,21 @@ class AutomaticNotificationEngine:
 
         idempotency_key = f"student_growth_{student_id}_{old_total}_{new_total}"
 
-        assignments = db.query(FacultyStudentAssignment).filter_by(student_id=student_id).all()
-        for a in assignments:
-            if a.faculty_id:
-                u = db.query(User).filter_by(id=a.faculty_id).first()
-                target_user = str(u.email) if (u and u.email) else f"STAFF_{a.faculty_id}"
-                res_fac = NotificationService.emit_event(
-                    event_type="STUDENT_GROWTH_ALERT",
-                    title=title,
-                    body=body,
-                    priority="normal",
-                    recipient_scope="USER",
-                    recipient_target=target_user,
-                    entity_type="student",
-                    entity_id=str(student_id),
-                    route=f"/student/{student_id}",
-                    event_id=f"{idempotency_key}_{target_user}"
-                )
-                results.append(res_fac)
+        for u in AutomaticNotificationEngine._get_active_mentors_for_student(db, student_id):
+            target_user = str(u.email) if u.email else f"STAFF_{u.id}"
+            res_fac = NotificationService.emit_event(
+                event_type="STUDENT_GROWTH_ALERT",
+                title=title,
+                body=body,
+                priority="normal",
+                recipient_scope="USER",
+                recipient_target=target_user,
+                entity_type="student",
+                entity_id=str(student_id),
+                route=f"/student/{student_id}",
+                event_id=f"{idempotency_key}_{target_user}"
+            )
+            results.append(res_fac)
 
         return results
 
@@ -1732,7 +1864,7 @@ class AutomaticNotificationEngine:
             last_upd = ensure_utc(cast(Any, stats.last_updated))
             if last_upd and last_upd < cutoff:
                 idempotency_key = f"inactivity_review_{student.id}_{today_str}"
-                assignments = db.query(FacultyStudentAssignment).filter_by(student_id=student.id).all()
+                mentors = AutomaticNotificationEngine._get_active_mentors_for_student(db, int(student.id))
 
                 title = f"Student Activity Review: {student.name}"
                 body = (
@@ -1742,24 +1874,22 @@ class AutomaticNotificationEngine:
                     f"Please review the student's progress and mentor them."
                 )
 
-                for a in assignments:
-                    if a.faculty_id:
-                        u = db.query(User).filter_by(id=a.faculty_id).first()
-                        target_user = str(u.email) if (u and u.email) else f"STAFF_{a.faculty_id}"
-                        res = NotificationService.emit_event(
-                            event_type="STUDENT_INACTIVITY_REVIEW",
-                            title=title,
-                            body=body,
-                            priority="normal",
-                            recipient_scope="USER",
-                            recipient_target=target_user,
-                            entity_type="student",
-                            entity_id=str(student.id),
-                            route=f"/student/{student.id}",
-                            event_id=f"{idempotency_key}_{target_user}"
-                        )
-                        if res.get("success"):
-                            dispatched_count += 1
+                for u in mentors:
+                    target_user = str(u.email) if u.email else f"STAFF_{u.id}"
+                    res = NotificationService.emit_event(
+                        event_type="STUDENT_INACTIVITY_REVIEW",
+                        title=title,
+                        body=body,
+                        priority="normal",
+                        recipient_scope="USER",
+                        recipient_target=target_user,
+                        entity_type="student",
+                        entity_id=str(student.id),
+                        route=f"/student/{student.id}",
+                        event_id=f"{idempotency_key}_{target_user}"
+                    )
+                    if res.get("success"):
+                        dispatched_count += 1
 
         return {"dispatched": dispatched_count, "inactivity_days": inactivity_days}
 
@@ -1797,24 +1927,21 @@ class AutomaticNotificationEngine:
 
         idempotency_key = f"rating_improvement_{student_id}_{int(old_rating)}_{int(new_rating)}"
 
-        assignments = db.query(FacultyStudentAssignment).filter_by(student_id=student_id).all()
-        for a in assignments:
-            if a.faculty_id:
-                u = db.query(User).filter_by(id=a.faculty_id).first()
-                target_user = str(u.email) if (u and u.email) else f"STAFF_{a.faculty_id}"
-                res = NotificationService.emit_event(
-                    event_type="CONTEST_RATING_IMPROVED",
-                    title=title,
-                    body=body,
-                    priority="high",
-                    recipient_scope="USER",
-                    recipient_target=target_user,
-                    entity_type="student",
-                    entity_id=str(student_id),
-                    route=f"/student/{student_id}",
-                    event_id=f"{idempotency_key}_{target_user}"
-                )
-                results.append(res)
+        for u in AutomaticNotificationEngine._get_active_mentors_for_student(db, student_id):
+            target_user = str(u.email) if u.email else f"STAFF_{u.id}"
+            res = NotificationService.emit_event(
+                event_type="CONTEST_RATING_IMPROVED",
+                title=title,
+                body=body,
+                priority="high",
+                recipient_scope="USER",
+                recipient_target=target_user,
+                entity_type="student",
+                entity_id=str(student_id),
+                route=f"/student/{student_id}",
+                event_id=f"{idempotency_key}_{target_user}"
+            )
+            results.append(res)
 
         return results
 
@@ -2013,7 +2140,7 @@ class AutomaticNotificationEngine:
         body = (
             f"Duplicate or conflicting student-to-LeetCode-account mappings detected:\n\n"
             f"• Student Identity / People ID: {people_id}\n"
-            f"• Conflicting Usernames: {', '.join(duplicate_usernames)}\n\n"
+            f"• Conflicting Usernames: {', '.join(str(u) for u in (duplicate_usernames or []))}\n\n"
             f"No automatic merge was performed. Please resolve mapping in administrative console."
         )
 
@@ -2075,21 +2202,18 @@ class AutomaticNotificationEngine:
         )
 
         idempotency_key = f"large_growth_review_{student_id}_{prev_solved}_{curr_solved}"
-        assignments = db.query(FacultyStudentAssignment).filter_by(student_id=student_id).all()
-        for a in assignments:
-            if a.faculty_id:
-                u = db.query(User).filter_by(id=a.faculty_id).first()
-                target_user = str(u.email) if (u and u.email) else f"STAFF_{a.faculty_id}"
-                NotificationService.emit_event(
-                    event_type="LARGE_GROWTH_REVIEW",
-                    title=title,
-                    body=body,
-                    priority="high",
-                    recipient_scope="USER",
-                    recipient_target=target_user,
-                    route=f"/student/{student_id}",
-                    event_id=f"{idempotency_key}_{target_user}"
-                )
+        for u in AutomaticNotificationEngine._get_active_mentors_for_student(db, student_id):
+            target_user = str(u.email) if u.email else f"STAFF_{u.id}"
+            NotificationService.emit_event(
+                event_type="LARGE_GROWTH_REVIEW",
+                title=title,
+                body=body,
+                priority="high",
+                recipient_scope="USER",
+                recipient_target=target_user,
+                route=f"/student/{student_id}",
+                event_id=f"{idempotency_key}_{target_user}"
+            )
         return NotificationService.emit_event(
             event_type="LARGE_GROWTH_REVIEW",
             title=title,

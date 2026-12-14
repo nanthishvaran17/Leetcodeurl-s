@@ -1020,19 +1020,22 @@ def simulate_single_day_surge_endpoint(
 
     idempotency_key = f"manual_sim_single_day_{student_id}_{int(now_ist.timestamp())}"
 
-    # Emit to staff role
-    res_staff = NotificationService.emit_event(
-        event_type="STUDENT_DAILY_SURGE_MILESTONE",
-        title=staff_title,
-        body=staff_body,
-        priority="high",
-        recipient_scope="ROLE",
-        recipient_target="STAFF",
-        entity_type="student",
-        entity_id=str(student_id),
-        route=f"/student/{student_id}",
-        event_id=f"{idempotency_key}_staff"
-    )
+    # Emit only to active assigned mentor(s) of this student (strict RBAC, never broadcast to all staff)
+    res_staff = {"success": True, "created_count": 0}
+    for mentor in AutomaticNotificationEngine._get_active_mentors_for_student(db, student_id):
+        m_target = str(mentor.email) if mentor.email else f"STAFF_{mentor.id}"
+        res_staff = NotificationService.emit_event(
+            event_type="STUDENT_DAILY_SURGE_MILESTONE",
+            title=staff_title,
+            body=staff_body,
+            priority="high",
+            recipient_scope="USER",
+            recipient_target=m_target,
+            entity_type="student",
+            entity_id=str(student_id),
+            route=f"/student/{student_id}",
+            event_id=f"{idempotency_key}_mentor_{mentor.id}"
+        )
 
     # Emit to current logged-in user so they instantly see it
     current_uid = get_primary_user_id(current_user)
@@ -1114,18 +1117,22 @@ def simulate_fetch_surge_endpoint(
 
     idempotency_key = f"manual_sim_fetch_surge_{student_id}_{int(now_ist.timestamp())}"
 
-    res_staff = NotificationService.emit_event(
-        event_type="STUDENT_FETCH_SURGE_DELTA",
-        title=title,
-        body=body,
-        priority="high",
-        recipient_scope="ROLE",
-        recipient_target="STAFF",
-        entity_type="student",
-        entity_id=str(student_id),
-        route=f"/student/{student_id}",
-        event_id=f"{idempotency_key}_staff"
-    )
+    from backend.services.automatic_notification_engine import AutomaticNotificationEngine
+    res_staff = {"success": True, "created_count": 0}
+    for mentor in AutomaticNotificationEngine._get_active_mentors_for_student(db, student_id):
+        m_target = str(mentor.email) if mentor.email else f"STAFF_{mentor.id}"
+        res_staff = NotificationService.emit_event(
+            event_type="STUDENT_FETCH_SURGE_DELTA",
+            title=title,
+            body=body,
+            priority="high",
+            recipient_scope="USER",
+            recipient_target=m_target,
+            entity_type="student",
+            entity_id=str(student_id),
+            route=f"/student/{student_id}",
+            event_id=f"{idempotency_key}_mentor_{mentor.id}"
+        )
 
     current_uid = get_primary_user_id(current_user)
     res_user = NotificationService.emit_event(
@@ -1166,20 +1173,41 @@ def simulate_contest_sync_broadcast_endpoint(
     from backend.services.automatic_notification_engine import AutomaticNotificationEngine
     res = AutomaticNotificationEngine.emit_contest_finalized_sync_broadcast(db, req.session_id)
     
-    # Also emit directly to current user
+    # Also emit an RBAC-scoped test copy directly to current user
+    from backend.services.authorization_service import get_authorized_student_ids
     session = db.query(WeeklySession).filter_by(id=req.session_id).first() if req.session_id else db.query(WeeklySession).order_by(WeeklySession.id.desc()).first()
     contest_name = (session.contest_name if session else None) or req.contest_name or "Weekly Contest"
     current_uid = get_primary_user_id(current_user)
+    scoped_ids = get_authorized_student_ids(db, current_user)
+    if scoped_ids is not None:
+        scoped_students = db.query(Student).filter(Student.id.in_(scoped_ids), Student.is_active == True).all() if scoped_ids else []
+    else:
+        scoped_students = AutomaticNotificationEngine._get_production_active_students(db)
+    scoped_results = (
+        db.query(WeeklyPublicResult).filter(
+            WeeklyPublicResult.session_id == session.id,
+            WeeklyPublicResult.student_id.in_([s.id for s in scoped_students]),
+        ).all()
+        if session and scoped_students
+        else []
+    )
+    stats = AutomaticNotificationEngine._classify_contest_students(scoped_students, scoped_results)
+    scoped_total = len(scoped_students)
+    scoped_att = len(stats["participated_students"])
+    scoped_abs = len(stats["absent_students"])
 
     now_ts = int(datetime.datetime.now(datetime.timezone.utc).timestamp())
     NotificationService.emit_event(
         event_type="CONTEST_RESULTS_SYNCED",
-        title=f"Contest Results Published & Web/App Synced — {contest_name}",
+        title=f"Contest Results Published ({scoped_att}/{scoped_total}) — {contest_name}",
         body=(
-            f"Dear Faculty & Staff,\n\n"
-            f"Official results and attendance datasets for {contest_name} have been finalized and published!\n\n"
-            f"• All leaderboards, ratings, streaks, and attendance records are fully synchronized!\n"
-            f"• Web Portal & Mobile App: Data is live and up-to-date.\n\n"
+            f"Dear Sir/Ma'am,\n\n"
+            f"Official results and attendance datasets for {contest_name} have been finalized and published for your authorized scope!\n\n"
+            f"Contest Summary:\n"
+            f"• Total Students Tracked: {scoped_total}\n"
+            f"• Attended: {scoped_att} (Official Live: {stats['official_count']} | Virtual: {stats['virtual_count']})\n"
+            f"• Absent / Not Attended: {scoped_abs}\n\n"
+            f"• Web Portal & Mobile App: Leaderboards, ratings, streaks, and attendance records are fully synchronized!\n\n"
             f"Tap to view the updated leaderboards and download the finalized contest report."
         ),
         priority="high",

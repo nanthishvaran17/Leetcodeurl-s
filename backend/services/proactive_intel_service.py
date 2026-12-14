@@ -227,8 +227,13 @@ class ProactiveIntelService:
         # Card 1: Assigned student overview 
         assigned_student_ids: List[int] = []
         try:
-            assignments = db.query(FacultyStudentAssignment).filter(
-                FacultyStudentAssignment.faculty_id == faculty_id
+            from sqlalchemy import or_
+            assignments = db.query(FacultyStudentAssignment).join(
+                Student, Student.id == FacultyStudentAssignment.student_id
+            ).filter(
+                FacultyStudentAssignment.faculty_id == faculty_id,
+                or_(FacultyStudentAssignment.is_active == True, FacultyStudentAssignment.is_active.is_(None)),
+                or_(Student.is_active == True, Student.is_active.is_(None)),
             ).all()
             assigned_student_ids = [a.student_id for a in assignments if a.student_id]
 
