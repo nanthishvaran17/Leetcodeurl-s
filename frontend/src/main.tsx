@@ -20,14 +20,26 @@ import { queryClient } from './lib/react-query'
 import { startSafeHeartbeat } from './services/heartbeat'
 
 // Safe Cold-Start Mitigation & Health Heartbeat
-// Deferred: run after first render to avoid competing with FCP/LCP resources
+// On Web, skip initial ping because index.html just hit the origin; keep periodic interval active.
 if (typeof window !== 'undefined') {
+  const isNative = Boolean((window as any).Capacitor?.isNativePlatform?.());
   const win = window as any;
   if (win && typeof win['requestIdleCallback'] === 'function') {
-    win['requestIdleCallback'](() => startSafeHeartbeat(), { timeout: 3000 });
+    win['requestIdleCallback'](() => startSafeHeartbeat(!isNative), { timeout: 3000 });
   } else {
-    setTimeout(startSafeHeartbeat, 600);
+    setTimeout(() => startSafeHeartbeat(!isNative), 600);
   }
+}
+
+if (typeof window !== 'undefined') {
+  try {
+    const p = window.location.pathname || '/';
+    const h = window.location.hash || '';
+    const isAdminOrVerify = p.startsWith('/admin') || p.startsWith('/verify') || h.includes('dev-studio');
+    if (!localStorage.getItem('token') && !isAdminOrVerify) {
+      void import('./pages/LoginPage');
+    }
+  } catch { }
 }
 
 // Wait for the async main stylesheet before mounting so Tailwind styles apply with zero FOUC/CLS

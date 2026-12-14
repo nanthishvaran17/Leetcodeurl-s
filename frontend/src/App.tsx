@@ -27,7 +27,7 @@ import { SwipeHandle } from './components/SwipeHandle';
 import { triggerHaptic } from './utils/haptics';
 import { OfflineIndicatorBanner } from './components/OfflineIndicatorBanner';
 import { warmupPriorityRoutes, prefetchRoute } from './utils/pagePrefetch';
-import { AnimatedAppSplashScreen } from './components/AnimatedAppSplashScreen';
+const AnimatedAppSplashScreen = safeLazy(() => import('./components/AnimatedAppSplashScreen').then(m => ({ default: m.AnimatedAppSplashScreen })));
 import { useEscapeKey } from './hooks/useEscapeKey';
 import { ExitAppConfirmModal, ExitBackHintToast } from './components/ExitAppConfirmModal';
 
@@ -209,7 +209,10 @@ const MainAppContent: React.FC = () => {
     if (typeof window === 'undefined') return false;
     const p = window.location.pathname;
     if (p.startsWith('/admin') || p.startsWith('/verify')) return false;
-    return true;
+    // Show blocking animated splash only inside Capacitor APK or installed standalone PWA;
+    // web browsers paint LoginPage/dashboard immediately for sub-second Speed Index and LCP.
+    const isStandalonePwa = typeof window.matchMedia === 'function' && window.matchMedia('(display-mode: standalone)').matches;
+    return Capacitor.isNativePlatform() || isStandalonePwa;
   });
   const handleSplashComplete = useCallback(() => {
     setShowSplashScreen(false);
@@ -422,33 +425,43 @@ const MainAppContent: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    fetchSummary();
-    const handleRefresh = () => fetchSummary();
-    window.addEventListener('refresh_dashboard_summary', handleRefresh);
-
-    // Gentle throttled resume check: avoid wiping API caches or firing duplicate requests on every focus/click
-    let lastResumeRefreshAt = Date.now();
-    const handleVisibilityResume = () => {
-      if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
-        const now = Date.now();
-        if (now - lastResumeRefreshAt > 60_000) {
-          lastResumeRefreshAt = now;
-          fetchSummary();
-        }
-      }
-    };
-    document.addEventListener('visibilitychange', handleVisibilityResume);
-
+    let handleRefresh: (() => void) | null = null;
+    let handleVisibilityResume: (() => void) | null = null;
     let capListenerHandle: any = null;
-    try {
-      import('@capacitor/app').then(({ App: CapApp }) => {
-        CapApp.addListener('appStateChange', (state: any) => {
-          if (state && state.isActive) {
-            handleVisibilityResume();
+    let preloadTimer: any = null;
+
+    if (isAuthenticated) {
+      fetchSummary();
+      handleRefresh = () => fetchSummary();
+      window.addEventListener('refresh_dashboard_summary', handleRefresh);
+
+      // Gentle throttled resume check: avoid wiping API caches or firing duplicate requests on every focus/click
+      let lastResumeRefreshAt = Date.now();
+      handleVisibilityResume = () => {
+        if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+          const now = Date.now();
+          if (now - lastResumeRefreshAt > 60_000) {
+            lastResumeRefreshAt = now;
+            fetchSummary();
           }
-        }).then((h: any) => { capListenerHandle = h; }).catch(() => { });
-      }).catch(() => { });
-    } catch { }
+        }
+      };
+      document.addEventListener('visibilitychange', handleVisibilityResume);
+
+      try {
+        import('@capacitor/app').then(({ App: CapApp }) => {
+          CapApp.addListener('appStateChange', (state: any) => {
+            if (state && state.isActive && handleVisibilityResume) {
+              handleVisibilityResume();
+            }
+          }).then((h: any) => { capListenerHandle = h; }).catch(() => { });
+        }).catch(() => { });
+      } catch { }
+
+      preloadTimer = setTimeout(() => {
+        preloadStudentProfilePage();
+      }, 6000);
+    }
 
     let timer: any = null;
     const isAdminUser = ['admin', 'super admin', 'super_admin', 'administrator'].includes((user?.role || '').trim().toLowerCase());
@@ -458,10 +471,6 @@ const MainAppContent: React.FC = () => {
         triggerCloudSync();
       }, 12000);
     }
-
-    const preloadTimer = setTimeout(() => {
-      preloadStudentProfilePage();
-    }, 6000);
 
     const normalizeRouteAlias = (rawTab: string): string => {
       const [baseTab] = (rawTab || '').split('?');
@@ -543,15 +552,15 @@ const MainAppContent: React.FC = () => {
 
     return () => {
       if (timer) clearTimeout(timer);
-      window.removeEventListener('refresh_dashboard_summary', handleRefresh);
-      document.removeEventListener('visibilitychange', handleVisibilityResume);
+      if (preloadTimer) clearTimeout(preloadTimer);
+      if (handleRefresh) window.removeEventListener('refresh_dashboard_summary', handleRefresh);
+      if (handleVisibilityResume) document.removeEventListener('visibilitychange', handleVisibilityResume);
       window.removeEventListener('navigate_to_route', handleDeepLinkNav);
       window.removeEventListener('nec_deep_link_navigate', handleDeepLinkNav);
       if (capListenerHandle && typeof capListenerHandle.remove === 'function') {
         try { capListenerHandle.remove(); } catch { }
       }
       window.removeEventListener('hashchange', handleHashChange);
-      window.removeEventListener('navigate_to_route', handleDeepLinkNav);
     };
   }, [isAuthenticated]);
 
@@ -1166,7 +1175,9 @@ const MainAppContent: React.FC = () => {
     <>
       {/* Signature Persistent Launch Splash Screen (Single Instance at App Root) */}
       {showSplashScreen && (
-        <AnimatedAppSplashScreen onComplete={handleSplashComplete} />
+        <Suspense fallback={null}>
+          <AnimatedAppSplashScreen onComplete={handleSplashComplete} />
+        </Suspense>
       )}
 
       {isAppLocked ? (

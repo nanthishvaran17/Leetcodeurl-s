@@ -46,12 +46,14 @@ const sendPing = async () => {
   }
 };
 
-export const startSafeHeartbeat = () => {
+export const startSafeHeartbeat = (skipInitialPing: boolean = false) => {
   if (typeof window === 'undefined') return;
   if (heartbeatTimer) return; // Prevent multiple overlapping timers
 
-  // Initial immediate lightweight ping
-  sendPing();
+  // Initial lightweight ping (skipped on initial web page load since HTML just hit the origin)
+  if (!skipInitialPing) {
+    sendPing();
+  }
 
   // 3.5 minute interval (210,000 ms)
   heartbeatTimer = setInterval(sendPing, 210000);

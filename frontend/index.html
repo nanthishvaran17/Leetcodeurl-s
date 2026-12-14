@@ -78,13 +78,10 @@
 
   <!-- High-Speed Backend API DNS & TLS Warmup -->
   <link rel="dns-prefetch" href="https://nandha-leetcode.duckdns.org">
-  <link rel="preconnect" href="https://nandha-leetcode.duckdns.org" crossorigin>
 
-  <!-- Google Identity & Firestore High-Speed Warmup -->
+  <!-- Google Identity & Firestore DNS Warmup -->
   <link rel="dns-prefetch" href="https://identitytoolkit.googleapis.com">
   <link rel="dns-prefetch" href="https://firestore.googleapis.com">
-  <link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
-  <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
 
   <!-- Google Fonts — Single high-performance connection with font-display swap -->
   <link rel="dns-prefetch" href="https://fonts.googleapis.com">
@@ -94,10 +91,10 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"></noscript>
 
-  <!-- LCP Asset Preloading (WebP Only with fetchpriority=high) -->
-  <link rel="preload" as="image" href="/nec_25_logo.webp" type="image/webp" fetchpriority="high">
-  <link rel="preload" as="image" href="/nandha_aerial_bg_mobile.webp" type="image/webp" media="(max-width: 768px)" fetchpriority="high">
-  <link rel="preload" as="image" href="/nandha_aerial_bg.webp" type="image/webp" media="(min-width: 769px)" fetchpriority="high">
+  <!-- LCP Asset Preloading (Media-matched WebP Only so Desktop & Mobile never double-download) -->
+  <link rel="preload" as="image" href="/nec_25_logo.webp" type="image/webp" media="(max-width: 899px)" fetchpriority="high">
+  <link rel="preload" as="image" href="/nandha_aerial_bg_mobile.webp" type="image/webp" media="(max-width: 899px)" fetchpriority="high">
+  <link rel="preload" as="image" href="/nandha_aerial_bg.webp" type="image/webp" media="(min-width: 900px)" fetchpriority="high">
 
   <!-- Agentic Resource Discovery (ARD 1.0 Manifests) -->
   <link rel="ai-catalog" type="application/ai-catalog+json" href="/.well-known/ai-catalog.json" />
@@ -159,6 +156,7 @@
     #root{display:flex;flex-direction:column}
     html.dark #root,.dark #root{background-color:transparent !important}
     .mobile-pre-branding{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px 16px 8px;text-align:center}
+    @media (min-width:900px){.mobile-pre-branding{display:none !important}}
     .mobile-pre-logo{width:70px;height:70px;border-radius:50%;object-fit:cover;margin-bottom:8px}
     .mobile-pre-eyebrow{font-family:Inter,system-ui,sans-serif;font-size:10px;font-weight:800;color:#005A82;letter-spacing:0.08em}
     .dark .mobile-pre-eyebrow,html.dark .mobile-pre-eyebrow{color:#38BDF8 !important}
@@ -173,7 +171,10 @@
   <div id="root" class="w-full min-h-screen">
     <div style="min-height:100vh; display:flex; flex-direction:column; align-items:center;" class="bg-slate-50 dark:bg-[#060813]">
       <div class="mobile-pre-branding">
-        <img src="/nec_25_logo.webp" alt="25 NEC Silver Jubilee" class="mobile-pre-logo" width="70" height="70" fetchpriority="high">
+        <picture>
+          <source media="(min-width: 900px)" srcset="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=">
+          <img src="/nec_25_logo.webp" alt="25 NEC Silver Jubilee" class="mobile-pre-logo" width="70" height="70" fetchpriority="high">
+        </picture>
         <span class="mobile-pre-eyebrow">INSTITUTIONAL PORTAL</span>
         <h1 class="mobile-pre-title">Nandha Intelligence</h1>
         <p class="mobile-pre-sub">Nandha Engineering College (Autonomous) · Erode</p>
@@ -184,13 +185,15 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function() {
-        navigator.serviceWorker.register('/firebase-messaging-sw.js', { scope: '/' })
-          .then(function(reg) {
-            console.log('[PWA] ServiceWorker registered successfully with scope:', reg.scope);
-          })
-          .catch(function(err) {
-            console.warn('[PWA] ServiceWorker registration failed:', err);
-          });
+        setTimeout(function() {
+          navigator.serviceWorker.register('/firebase-messaging-sw.js', { scope: '/' })
+            .then(function(reg) {
+              console.log('[PWA] ServiceWorker registered successfully with scope:', reg.scope);
+            })
+            .catch(function(err) {
+              console.warn('[PWA] ServiceWorker registration failed:', err);
+            });
+        }, 3000);
       });
     }
   </script>

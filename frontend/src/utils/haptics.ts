@@ -13,9 +13,18 @@ export type HapticFeedbackType =
   | 'warning' 
   | 'error';
 
+export const canTriggerBrowserVibrate = (): boolean => {
+  if (typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') {
+    return false;
+  }
+  const activation = (navigator as Navigator & { userActivation?: { hasBeenActive?: boolean } }).userActivation;
+  // Chrome blocks navigator.vibrate with a console intervention error until a user gesture occurs
+  return !activation || Boolean(activation.hasBeenActive);
+};
+
 export const triggerHaptic = (type: HapticFeedbackType = 'light'): void => {
   try {
-    if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+    if (canTriggerBrowserVibrate()) {
       switch (type) {
         case 'light':
         case 'selection':

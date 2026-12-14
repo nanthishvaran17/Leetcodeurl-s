@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { triggerHaptic } from '../utils/haptics';
 
 interface AnimatedAppSplashScreenProps {
   onComplete?: () => void;
@@ -32,7 +31,6 @@ export const AnimatedAppSplashScreen: React.FC<AnimatedAppSplashScreenProps> = (
     if (hasExitedRef.current) return;
     hasExitedRef.current = true;
     setIsExiting(true);
-    triggerHaptic('light');
 
     // Trigger onComplete after the Framer Motion 380ms exit animation completes
     setTimeout(() => {
@@ -41,15 +39,6 @@ export const AnimatedAppSplashScreen: React.FC<AnimatedAppSplashScreenProps> = (
   }, []);
 
   useEffect(() => {
-    // 1. Initial micro-haptic upon app mount
-    triggerHaptic('light');
-
-    // 2. Asset pre-flight: ensure logo is pre-cached
-    const preloadImg1 = new Image();
-    preloadImg1.src = '/round_logo.png';
-    const preloadImg2 = new Image();
-    preloadImg2.src = '/nec_25_years_logo.png';
-
     // Strictly monotonic progression: NEVER decreases
     const t1 = setTimeout(() => {
       setStatusText('Syncing Contest Forensics...');
@@ -59,7 +48,6 @@ export const AnimatedAppSplashScreen: React.FC<AnimatedAppSplashScreenProps> = (
     const t2 = setTimeout(() => {
       setStatusText('Workspace Ready');
       setProgress(100);
-      triggerHaptic('selection');
     }, 1050);
 
     // Ensure the logo completes its full rotation plus a brief settled rest at 100%

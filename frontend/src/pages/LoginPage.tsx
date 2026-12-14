@@ -56,13 +56,19 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
     exit: { opacity: 0, y: -8, transition: { duration: 0.15, ease: 'easeIn' } }
   };
 
-  // Mobile Animation States
+  // Mobile Animation States & Responsive Hero Gate (matched to login.css @media 900px)
   const [isMobile, setIsMobile] = useState(false);
+  const [isDesktopViewport, setIsDesktopViewport] = useState<boolean>(() =>
+    typeof window === 'undefined' ? true : window.innerWidth >= 900
+  );
   useEffect(() => {
-    const checkMobile = () => setIsMobile(window.innerWidth < 768);
-    checkMobile();
-    window.addEventListener('resize', checkMobile);
-    return () => window.removeEventListener('resize', checkMobile);
+    const checkViewport = () => {
+      setIsMobile(window.innerWidth < 768);
+      setIsDesktopViewport(window.innerWidth >= 900);
+    };
+    checkViewport();
+    window.addEventListener('resize', checkViewport);
+    return () => window.removeEventListener('resize', checkViewport);
   }, []);
 
   // Fix for mobile overscroll showing white body background
@@ -78,11 +84,12 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
     };
   }, []);
 
-  // Proactive background server pre-warm to eliminate cold-start connection errors
+  // Proactive server pre-warm ONLY inside Capacitor native APK (web already hit live origin for index.html)
   useEffect(() => {
+    if (!isCapacitorNative()) return;
     let active = true;
     api.get('/health', { timeout: 15000 }).catch(() => {
-      if (active && isCapacitorNative()) {
+      if (active) {
         api.get('/system-health', { timeout: 10000 }).catch(() => { });
       }
     });
@@ -247,19 +254,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
     useRef<HTMLInputElement>(null)
   ];
 
-  // Eagerly warm up Render server — deferred by 1s to avoid competing with LCP image fetch
-  useEffect(() => {
-    const warmUp = async () => {
-      try {
-        await api.get('/health', { timeout: 25000 } as any);
-      } catch {
-        // Silently ignore — the login retry will handle if still not ready
-      }
-    };
-    // Defer to after first paint so it doesn't compete with LCP image bandwidth
-    const t = setTimeout(warmUp, 1000);
-    return () => clearTimeout(t);
-  }, []);
+  // Note: web browsers already connect directly to the live origin; Capacitor pre-warms above.
 
   // Fetch Live Stats from Public Endpoint dynamically
   useEffect(() => {
@@ -509,9 +504,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
         } catch { }
       }).catch(() => { });
     } else {
-      import('@simplewebauthn/browser').then(({ browserSupportsWebAuthn }) => {
-        setWebPasskeySupported(browserSupportsWebAuthn());
-      }).catch(() => { });
+      setWebPasskeySupported(typeof window !== 'undefined' && typeof window.PublicKeyCredential === 'function');
     }
   }, [handleBiometricQuickSignIn]);
 
@@ -923,53 +916,58 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
           <X className="w-5 h-5" />
         </button>
       )}
-      <img
-        src="/nandha_aerial_bg_mobile.webp"
-        alt="Nandha Campus Aerial View"
-        className="mobile-lcp-hero hide-on-desktop"
-        loading="eager"
-        fetchPriority="high"
-        decoding="async"
-        width={640}
-        height={360}
-      />
-      <div className="mobile-lcp-hero-overlay hide-on-desktop" aria-hidden="true" />
-      {/* ========================================================
-          MOBILE HERO / HEADER: Official Floating Institutional Branding
-          ======================================================== */}
-      <div
-        className="mobile-top-branding hide-on-desktop"
-        role="banner"
-      >
-        <div className="mobile-jubilee-badge">
-          <picture>
-            <source srcSet="/nec_25_logo.webp" type="image/webp" />
-            <img
-              src="/nec_25_logo.webp"
-              alt="25 NEC Silver Jubilee"
-              className="mobile-jubilee-img"
-              loading="eager"
-              fetchPriority="high"
-              decoding="async"
-              width={70}
-              height={70}
-              onError={(e) => {
-                // Fallback to CollegeLogo if image fails
-                (e.target as HTMLElement).style.display = 'none';
-              }}
-            />
-          </picture>
-        </div>
-        <span className="mobile-eyebrow">INSTITUTIONAL PORTAL</span>
-        <h1 className="mobile-title">Nandha Intelligence</h1>
-        <p className="mobile-subtitle">Nandha Engineering College (Autonomous) · Erode</p>
-      </div>
+      {!isDesktopViewport && (
+        <>
+          <img
+            src="/nandha_aerial_bg_mobile.webp"
+            alt="Nandha Campus Aerial View"
+            className="mobile-lcp-hero hide-on-desktop"
+            loading="eager"
+            fetchPriority="high"
+            decoding="async"
+            width={640}
+            height={360}
+          />
+          <div className="mobile-lcp-hero-overlay hide-on-desktop" aria-hidden="true" />
+          {/* ========================================================
+              MOBILE HERO / HEADER: Official Floating Institutional Branding
+              ======================================================== */}
+          <div
+            className="mobile-top-branding hide-on-desktop"
+            role="banner"
+          >
+            <div className="mobile-jubilee-badge">
+              <picture>
+                <source srcSet="/nec_25_logo.webp" type="image/webp" />
+                <img
+                  src="/nec_25_logo.webp"
+                  alt="25 NEC Silver Jubilee"
+                  className="mobile-jubilee-img"
+                  loading="eager"
+                  fetchPriority="high"
+                  decoding="async"
+                  width={70}
+                  height={70}
+                  onError={(e) => {
+                    // Fallback to CollegeLogo if image fails
+                    (e.target as HTMLElement).style.display = 'none';
+                  }}
+                />
+              </picture>
+            </div>
+            <span className="mobile-eyebrow">INSTITUTIONAL PORTAL</span>
+            <h1 className="mobile-title">Nandha Intelligence</h1>
+            <p className="mobile-subtitle">Nandha Engineering College (Autonomous) · Erode</p>
+          </div>
+        </>
+      )}
 
       {/* Main Login Frame / Card */}
       <main className="login-frame" role="main">
         {/* ========================================================
             DESKTOP LEFT HERO PANEL
             ======================================================== */}
+        {isDesktopViewport && (
         <div className="panel-left hide-on-mobile">
           <img
             src="/nandha_aerial_bg.webp"
@@ -1080,6 +1078,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
             </motion.div>
           </motion.div>
         </div>
+        )}
 
         {/* ========================================================
             RIGHT LOGIN PANEL (Frosted Glass Card Surface)

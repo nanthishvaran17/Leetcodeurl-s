@@ -294,9 +294,27 @@ export const DepartmentProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     }
   }, []);
 
-  // Initial fetch
+  // Initial fetch (deferred until login on login portal so unauthenticated boot never fires extra /api calls)
   useEffect(() => {
-    fetchDepartments();
+    if (typeof window === 'undefined') {
+      fetchDepartments();
+      return;
+    }
+    const hasStoredUser = Boolean(localStorage.getItem('user'));
+    const p = window.location.pathname || '/';
+    const h = window.location.hash || '';
+    const isPublicDataRoute =
+      p.startsWith('/verify') ||
+      p.startsWith('/leaderboard') ||
+      p.startsWith('/hall-of-fame') ||
+      p.startsWith('/kiosk') ||
+      h.includes('public-leaderboard') ||
+      h.includes('hall-of-fame');
+    if (hasStoredUser || isPublicDataRoute) {
+      fetchDepartments();
+    } else {
+      setIsLoading(false);
+    }
   }, [fetchDepartments]);
 
   // Re-fetch when user identity, role, or department creation events fire
@@ -308,8 +326,22 @@ export const DepartmentProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         setDepartments(instantDepts);
         setAllDepartments(instantDepts);
       }
-      // Immediate network refresh for accurate server counts & scope
-      fetchDepartments();
+      // Immediate network refresh only when authenticated or on public data routes
+      const hasUser = Boolean(localStorage.getItem('user'));
+      const p = window.location.pathname || '/';
+      const h = window.location.hash || '';
+      const isPublic =
+        p.startsWith('/verify') ||
+        p.startsWith('/leaderboard') ||
+        p.startsWith('/hall-of-fame') ||
+        p.startsWith('/kiosk') ||
+        h.includes('public-leaderboard') ||
+        h.includes('hall-of-fame');
+      if (hasUser || isPublic) {
+        fetchDepartments();
+      } else {
+        setIsLoading(false);
+      }
     };
 
     const handleStorageChange = (e: StorageEvent) => {

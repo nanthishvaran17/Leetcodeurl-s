@@ -47,7 +47,14 @@ class AudioChimeEngine {
   }
 
   private triggerHaptic(pattern: number[] = [25, 30]): void {
-    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+    const activation = typeof navigator !== 'undefined'
+      ? (navigator as Navigator & { userActivation?: { hasBeenActive?: boolean } }).userActivation
+      : undefined;
+    if (
+      typeof navigator !== 'undefined' &&
+      typeof navigator.vibrate === 'function' &&
+      (!activation || Boolean(activation.hasBeenActive))
+    ) {
       try {
         navigator.vibrate(pattern);
       } catch {

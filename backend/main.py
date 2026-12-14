@@ -1276,17 +1276,19 @@ def _apply_final_asgi_headers(
     if override_cache_hdr is not None:
         cleaned.append((b"x-cache", override_cache_hdr))
 
-    if path.startswith(_NO_STORE_PREFIXES):
+    if path.startswith(_NO_STORE_PREFIXES) or path in _RATE_BYPASS_PATHS:
         cleaned.append((b"cache-control", b"no-store, no-cache, must-revalidate, private, max-age=0"))
         cleaned.append((b"pragma", b"no-cache"))
         cleaned.append((b"expires", b"0"))
     elif extra_cache_control is not None:
         cleaned.append((b"cache-control", extra_cache_control))
     elif not has_cache_control:
-        if path.startswith("/assets/") or path.endswith(_STATIC_ASSET_EXTS):
+        if path == "/site.webmanifest" or path.endswith(".webmanifest"):
+            cleaned.append((b"cache-control", b"public, max-age=604800"))
+        elif path.startswith("/assets/") or path.endswith(_STATIC_ASSET_EXTS):
             cleaned.append((b"cache-control", b"public, max-age=31536000, immutable"))
-        elif path.startswith("/api/public/"):
-            cleaned.append((b"cache-control", b"public, max-age=60, s-maxage=60"))
+        elif path.startswith("/api/"):
+            cleaned.append((b"cache-control", b"no-cache, no-store, must-revalidate, max-age=0"))
     return cleaned
 
 
@@ -1451,7 +1453,7 @@ class UnifiedFastAPIGateway:
                 if cached_item and now_c < cached_item["expires_at"]:
                     record_cache_hit()
                     etag_val = cached_item.get("etag")
-                    cc_bytes = f"private, max-age={ttl}".encode("ascii")
+                    cc_bytes = b"no-cache, must-revalidate"
                     if etag_val:
                         inm = hdrs.get("if-none-match", "").strip()
                         if inm == etag_val:
@@ -1525,7 +1527,11 @@ class UnifiedFastAPIGateway:
                             _cleanup_expired_cache_entries(now_c)
                         out_h = list(base_h)
                         out_h.append((b"content-length", str(len(body_bytes)).encode("ascii")))
-                        final_h = _apply_final_asgi_headers(out_h, path, hdrs, override_cache_hdr=b"MISS-POPULATED")
+                        final_h = _apply_final_asgi_headers(
+                            out_h, path, hdrs,
+                            extra_cache_control=b"no-cache, must-revalidate",
+                            override_cache_hdr=b"MISS-POPULATED",
+                        )
                         await send({"type": "http.response.start", "status": cap_status, "headers": final_h})
                         await send({"type": "http.response.body", "body": body_bytes, "more_body": False})
                 else:

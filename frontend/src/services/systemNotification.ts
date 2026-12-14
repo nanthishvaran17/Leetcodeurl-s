@@ -134,7 +134,14 @@ export const triggerSystemNotification = async (options: SystemNotificationOptio
       // Audio safety
     }
     try {
-      if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+      const activation = typeof navigator !== 'undefined'
+        ? (navigator as Navigator & { userActivation?: { hasBeenActive?: boolean } }).userActivation
+        : undefined;
+      if (
+        typeof navigator !== 'undefined' &&
+        typeof navigator.vibrate === 'function' &&
+        (!activation || Boolean(activation.hasBeenActive))
+      ) {
         navigator.vibrate([250, 100, 250]);
       }
     } catch {
