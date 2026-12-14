@@ -19,6 +19,19 @@ export const SyncStatusModal: React.FC<SyncStatusModalProps> = ({ isOpen, onClos
   const [freshness, setFreshness] = useState<any>(null);
   const [refreshBadge, setRefreshBadge] = useState<string>('');
   const activeJobIdRef = useRef<string | null>(null);
+  const lastWsRefreshRef = useRef<number>(0);
+
+  const isScopedUser = (() => {
+    try {
+      const uStr = localStorage.getItem('user');
+      if (!uStr) return false;
+      const u = JSON.parse(uStr);
+      const r = String(u?.override_role || u?.role || '').trim().toLowerCase();
+      return !['admin', 'administrator', 'super admin', 'super_admin', 'principal', 'management', 'director', 'executive'].includes(r);
+    } catch {
+      return false;
+    }
+  })();
 
   // Subscribe to live WebSocket progress events
   useLiveLeaderboard((data) => {
@@ -27,8 +40,17 @@ export const SyncStatusModal: React.FC<SyncStatusModalProps> = ({ isOpen, onClos
     if (data.type === 'sync_progress') {
       // Prevent stale job event pollution
       if (activeJobIdRef.current && data.job_id && data.job_id !== activeJobIdRef.current) {
-        // If incoming job is newer or currently tracked is empty, accept it
         activeJobIdRef.current = data.job_id;
+      }
+
+      // Scoped users (Staff/Faculty/HOD): throttle scoped API refresh instead of overwriting with global 563 WS numbers
+      if (syncStatus?.is_scoped || isScopedUser) {
+        const now = Date.now();
+        if (now - lastWsRefreshRef.current >= 1200) {
+          lastWsRefreshRef.current = now;
+          fetchStatus(false);
+        }
+        return;
       }
 
       setSyncStatus((prev: any) => ({
@@ -181,6 +203,9 @@ export const SyncStatusModal: React.FC<SyncStatusModalProps> = ({ isOpen, onClos
     } catch (e) {}
 
     const lower = raw.toLowerCase();
+    if (lower.includes('system automated sync') || lower.includes('automated sync')) {
+      return 'System Automated Sync';
+    }
     if (lower === 'admin' || lower === 'system') {
       return activeUser ? `${activeUser} (Admin)` : 'Administrator';
     }

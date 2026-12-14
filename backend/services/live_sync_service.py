@@ -103,7 +103,8 @@ class LiveSyncTracker:
         total_solved: Optional[int] = None,
         contest_rating: Optional[float] = None,
         reg_no: Optional[str] = None,
-        error_msg: Optional[str] = None
+        error_msg: Optional[str] = None,
+        student_id: Optional[int] = None
     ):
         """
         Invoked immediately when a single student reaches a terminal state.
@@ -132,6 +133,7 @@ class LiveSyncTracker:
 
         # Append to recent completed list (up to 15 items)
         completed_record = {
+            "student_id": student_id,
             "student_name": student_name,
             "username": username or "",
             "reg_no": reg_no or "",
@@ -494,9 +496,10 @@ def start_full_sync_job(db: Session, triggered_by: str = "admin") -> Dict[str, A
     }
 
 
-def start_stale_sync_job(db: Session, triggered_by: str = "admin") -> Dict[str, Any]:
+def start_stale_sync_job(db: Session, triggered_by: str = "admin", student_ids: Optional[List[int]] = None) -> Dict[str, Any]:
     """
     Synchronizes only stale student profiles (older than SYNC_FRESHNESS_HOURS) or never synced.
+    Supports optional student_ids allowlist for RBAC-scoped Staff/HOD syncs.
     """
     job_id = f"SYNC-STALE-{datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%d-%H%M%S')}"
     
@@ -514,13 +517,16 @@ def start_stale_sync_job(db: Session, triggered_by: str = "admin") -> Dict[str, 
     freshness_seconds = settings.SYNC_FRESHNESS_HOURS * 3600
     threshold = now - datetime.timedelta(seconds=freshness_seconds)
 
-    stale_students = db.query(Student).outerjoin(LeetCodeProfileStats, Student.id == LeetCodeProfileStats.student_id).filter(
+    stale_query = db.query(Student).outerjoin(LeetCodeProfileStats, Student.id == LeetCodeProfileStats.student_id).filter(
         ((Student.is_active == True) | (Student.is_active.is_(None))) &
         ((LeetCodeProfileStats.id.is_(None)) | 
          (LeetCodeProfileStats.last_successful_sync.is_(None)) | 
          (LeetCodeProfileStats.last_successful_sync < threshold) |
          (LeetCodeProfileStats.sync_status == "failed"))
-    ).all()
+    )
+    if student_ids is not None:
+        stale_query = stale_query.filter(Student.id.in_(student_ids)) if student_ids else stale_query.filter(Student.id == -1)
+    stale_students = stale_query.all()
 
     if not stale_students:
         _release_global_lock(db, job_id)
@@ -1423,8 +1429,8 @@ def sync_single_student(student_id: int, db: Session, force_refresh: bool = True
 _LAST_FRESHNESS_CACHE: Optional[Dict[str, Any]] = None
 _LAST_FRESHNESS_CACHE_TIME: float = 0.0
 
-def get_system_freshness(db: Session) -> Dict[str, Any]:
-    """Returns system-wide freshness metrics and verification summary with connection-retry resilience."""
+def get_system_freshness(db: Session, student_ids: Optional[List[int]] = None) -> Dict[str, Any]:
+    """Returns freshness metrics and verification summary (optionally scoped to allowed student_ids)."""
     global _LAST_FRESHNESS_CACHE, _LAST_FRESHNESS_CACHE_TIME
 
     current_db = db
@@ -1432,7 +1438,10 @@ def get_system_freshness(db: Session) -> Dict[str, Any]:
     try:
         for attempt in range(2):
             try:
-                students = get_active_students(current_db)
+                if student_ids is not None:
+                    students = current_db.query(Student).filter(Student.id.in_(student_ids)).all() if student_ids else []
+                else:
+                    students = get_active_students(current_db)
                 total_count = len(students)
 
                 verified_count = 0
@@ -1481,10 +1490,12 @@ def get_system_freshness(db: Session) -> Dict[str, Any]:
                     "last_successful_sync": latest_sync.isoformat() if latest_sync else None,
                     "is_sync_running": running_job is not None,
                     "running_job_id": running_job.job_id if running_job else None,
+                    "is_scoped": student_ids is not None,
                     "freshness_badge": f" {verified_count}/{total_count} Verified | {needs_attention} Need Attention"
                 }
-                _LAST_FRESHNESS_CACHE = res
-                _LAST_FRESHNESS_CACHE_TIME = time.time()
+                if student_ids is None:
+                    _LAST_FRESHNESS_CACHE = res
+                    _LAST_FRESHNESS_CACHE_TIME = time.time()
                 return res
             except Exception as exc:
                 try:

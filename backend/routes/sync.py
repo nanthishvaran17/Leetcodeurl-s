@@ -1,9 +1,9 @@
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy.orm import Session
-from typing import List, Optional
+from typing import List, Optional, Tuple, Set
 
 from backend.database import get_db
-from backend.models import SyncJob, SyncJobItem, Student, LeetCodeProfileStats
+from backend.models import SyncJob, SyncJobItem, Student, LeetCodeProfileStats, Department, User
 from backend.services.live_sync_service import (
     start_full_sync_job,
     sync_single_student,
@@ -11,7 +11,15 @@ from backend.services.live_sync_service import (
     sync_tracker
 )
 from backend.logger import logger
-from backend.security import require_security_access
+from backend.security import (
+    require_security_access,
+    get_current_user_optional,
+)
+from backend.services.authorization_service import (
+    apply_role_based_student_filter,
+    is_user_global_admin,
+    require_staff_student_access,
+)
 
 router = APIRouter(tags=["Live Sync Engine"])
 
@@ -20,6 +28,37 @@ from pydantic import BaseModel
 class TargetedSyncRequest(BaseModel):
     student_ids: List[int]
     triggered_by: Optional[str] = "admin"
+
+
+def _resolve_sync_user_scope(
+    db: Session,
+    current_user: Optional[User]
+) -> Tuple[bool, Optional[List[int]], Set[str], Set[str]]:
+    """
+    Resolves RBAC student visibility for sync endpoints:
+    Returns (is_scoped, allowed_student_ids_or_None, allowed_reg_nos, allowed_usernames).
+    """
+    if not current_user or is_user_global_admin(current_user):
+        return False, None, set(), set()
+
+    from backend.constants import is_production_department, get_test_student_exclusion_clauses
+    prod_dept_ids = [
+        d.id for d in db.query(Department).all()
+        if is_production_department(str(d.code or ""), str(d.name or ""))
+    ]
+    base_q = db.query(Student.id, Student.reg_no, Student.username).filter(
+        Student.is_active == True,
+        *get_test_student_exclusion_clauses(Student)
+    )
+    if prod_dept_ids:
+        base_q = base_q.filter(Student.department_id.in_(prod_dept_ids))
+
+    scoped_q = apply_role_based_student_filter(base_q, current_user, db)
+    rows = scoped_q.all()
+    ids = [int(r[0]) for r in rows]
+    reg_nos = {str(r[1]).strip().upper() for r in rows if r[1]}
+    usernames = {str(r[2]).strip().lower() for r in rows if r[2]}
+    return True, ids, reg_nos, usernames
 
 @router.post("/full")
 @router.post("/trigger")
@@ -33,10 +72,18 @@ async def trigger_full_sync(
     current_user=Depends(require_security_access(resource_name="Trigger Full Sync", required_roles=["admin", "super admin", "hod", "faculty", "staff"]))
 ):
     """
-    Triggers institutional full roster live sync.
-    Enforces DB-level single-job lock and returns job_id immediately without blocking (<50ms).
+    Triggers institutional or role-scoped roster live sync.
+    Staff Mentors & HODs sync strictly their allocated/authorized students instead of the entire institution.
     """
-    caller_tag = getattr(current_user, "username", triggered_by) or triggered_by
+    caller_tag = getattr(current_user, "full_name", None) or getattr(current_user, "username", triggered_by) or triggered_by
+    is_scoped, allowed_ids, _, _ = _resolve_sync_user_scope(db, current_user)
+    if is_scoped and allowed_ids is not None:
+        if not allowed_ids:
+            return {"success": True, "status": "EMPTY_COHORT", "total_records": 0, "message": "No allocated students found in your scope."}
+        from backend.services.live_sync_service import start_targeted_sync_job
+        logger.info(f"[SYNC_SCOPED_REQUEST] Triggered scoped sync for {len(allowed_ids)} students from: {caller_tag}")
+        return start_targeted_sync_job(db, student_ids=allowed_ids, triggered_by=f"{caller_tag} ({len(allowed_ids)} Students)")
+
     logger.info(f"[SYNC_REQUEST_RECEIVED] Triggered full sync request from: {caller_tag}")
     result = start_full_sync_job(db, triggered_by=caller_tag)
     logger.info(f"[SYNC_JOB_CREATED] Sync job status: {result.get('status')} | job_id: {result.get('job_id')}")
@@ -52,11 +99,13 @@ async def trigger_stale_sync(
 ):
     """
     Triggers targeted background refresh only for students with stale data (> SYNC_FRESHNESS_HOURS) or never synced.
+    Strictly scoped for Staff/HOD users.
     """
-    caller_tag = getattr(current_user, "username", triggered_by) or triggered_by
+    caller_tag = getattr(current_user, "full_name", None) or getattr(current_user, "username", triggered_by) or triggered_by
     from backend.services.live_sync_service import start_stale_sync_job
-    logger.info(f"[SYNC_STALE_REQUEST] Triggered stale sync from: {caller_tag}")
-    result = start_stale_sync_job(db, triggered_by=caller_tag)
+    is_scoped, allowed_ids, _, _ = _resolve_sync_user_scope(db, current_user)
+    logger.info(f"[SYNC_STALE_REQUEST] Triggered stale sync (scoped={is_scoped}) from: {caller_tag}")
+    result = start_stale_sync_job(db, triggered_by=caller_tag, student_ids=allowed_ids if is_scoped else None)
     return result
 
 
@@ -68,12 +117,19 @@ async def trigger_targeted_sync(
     current_user=Depends(require_security_access(resource_name="Trigger Targeted Sync", required_roles=["admin", "super admin", "hod", "faculty", "staff"]))
 ):
     """
-    Triggers targeted live sync for a specified subset of student IDs.
+    Triggers targeted live sync for an allowlisted subset of student IDs within the user's RBAC scope.
     """
-    caller_tag = getattr(current_user, "username", req.triggered_by) or req.triggered_by or "admin"
+    caller_tag = getattr(current_user, "full_name", None) or getattr(current_user, "username", req.triggered_by) or req.triggered_by or "admin"
+    target_ids = req.student_ids
+    is_scoped, allowed_ids, _, _ = _resolve_sync_user_scope(db, current_user)
+    if is_scoped and allowed_ids is not None:
+        allowed_set = set(allowed_ids)
+        target_ids = [sid for sid in target_ids if sid in allowed_set]
+        if not target_ids:
+            raise HTTPException(status_code=403, detail="No authorized allocated students in targeted sync request.")
     from backend.services.live_sync_service import start_targeted_sync_job
-    logger.info(f"[SYNC_TARGETED_REQUEST] Triggered sync for {len(req.student_ids)} students from: {caller_tag}")
-    result = start_targeted_sync_job(db, student_ids=req.student_ids, triggered_by=caller_tag)
+    logger.info(f"[SYNC_TARGETED_REQUEST] Triggered sync for {len(target_ids)} students from: {caller_tag}")
+    result = start_targeted_sync_job(db, student_ids=target_ids, triggered_by=caller_tag)
     return result
 
 
@@ -81,44 +137,61 @@ async def trigger_targeted_sync(
 @router.get("/api/sync/status")
 @router.get("/fetch-status")
 @router.get("/api/fetch-status")
-def get_current_sync_status(db: Session = Depends(get_db)):
+def get_current_sync_status(
+    request: Request,
+    db: Session = Depends(get_db),
+    current_user: Optional[User] = Depends(get_current_user_optional)
+):
     """
     Returns lightweight real-time sync progress status and freshness metrics in <20ms.
-    Authoritative database is the single source of truth.
-    NEVER triggers synchronization.
+    Strictly RBAC-scoped: Staff/Faculty Mentors see ONLY their allocated mentees,
+    HODs see ONLY their authorized departments, Admins/Principals see college-wide totals.
     """
     import datetime
     from backend.config import Settings
     from backend.cache import cache as _cache
-    
-    # Fast-path: serve cached result if available ONLY IF sync worker and DB job are idle
-    if not sync_tracker.is_running and _cache.get("sync:status") is not None:
-        return _cache.get("sync:status")
-        
+
+    is_scoped, allowed_ids, allowed_reg_nos, allowed_usernames = _resolve_sync_user_scope(db, current_user)
+    role_clean = (getattr(current_user, "override_role", None) or getattr(current_user, "role", None) or "global").strip().lower() if current_user else "global"
+    cache_key = f"sync:status:v2:user:{current_user.id}:{role_clean}" if (is_scoped and current_user) else "sync:status:v2:global"
+
+    # Fast-path: serve cached result ONLY IF sync worker is idle
+    if not sync_tracker.is_running and _cache.get(cache_key) is not None:
+        return _cache.get(cache_key)
+
     cfg = Settings()
 
-    # Single-query aggregation: COUNT students + profile status buckets in one round-trip
+    # Single-query aggregation: COUNT students + profile status buckets strictly within allowed scope
     from sqlalchemy import func
     running_job = None
     last_completed_job = None
     last_failed_job = None
     last_any_job = None
     try:
-        agg = db.query(
-            func.count(Student.id).label("tot"),
-            func.count(LeetCodeProfileStats.id).filter(
-                (LeetCodeProfileStats.total_solved != None) | (LeetCodeProfileStats.sync_status.in_(["success", "OK", "verified", "stale"]))
-            ).label("verified"),
-            func.count(LeetCodeProfileStats.id).filter(
-                LeetCodeProfileStats.sync_status.in_(["pending", "pending_username", "not_started"])
-            ).label("pending"),
-        ).outerjoin(LeetCodeProfileStats, LeetCodeProfileStats.student_id == Student.id).filter(
-            Student.is_active == True
-        ).one()
-        tot = agg.tot
-        verified_cnt = agg.verified
-        pending_cnt = agg.pending
-        failed_cnt = max(0, tot - verified_cnt - pending_cnt)
+        if is_scoped and allowed_ids is not None and len(allowed_ids) == 0:
+            tot = 0
+            verified_cnt = 0
+            pending_cnt = 0
+            failed_cnt = 0
+        else:
+            agg_q = db.query(
+                func.count(Student.id).label("tot"),
+                func.count(LeetCodeProfileStats.id).filter(
+                    (LeetCodeProfileStats.total_solved != None) | (LeetCodeProfileStats.sync_status.in_(["success", "OK", "verified", "stale"]))
+                ).label("verified"),
+                func.count(LeetCodeProfileStats.id).filter(
+                    LeetCodeProfileStats.sync_status.in_(["pending", "pending_username", "not_started"])
+                ).label("pending"),
+            ).outerjoin(LeetCodeProfileStats, LeetCodeProfileStats.student_id == Student.id).filter(
+                Student.is_active == True
+            )
+            if is_scoped and allowed_ids is not None:
+                agg_q = agg_q.filter(Student.id.in_(allowed_ids))
+            agg = agg_q.one()
+            tot = int(agg.tot or 0)
+            verified_cnt = int(agg.verified or 0)
+            pending_cnt = int(agg.pending or 0)
+            failed_cnt = max(0, tot - verified_cnt - pending_cnt)
 
         # Reconcile true zombie RUNNING jobs (older than 2 hours) across multi-worker environments
         running_job = db.query(SyncJob).filter(SyncJob.status == "RUNNING").order_by(SyncJob.id.desc()).first()
@@ -156,7 +229,7 @@ def get_current_sync_status(db: Session = Depends(get_db)):
         last_any_job = recent_jobs[0] if recent_jobs else None
     except Exception as db_exc:
         logger.warning(f"[SYNC_STATUS] DB error retrieving status: {db_exc}")
-        tot = db.query(Student).filter((Student.is_active == True) | (Student.is_active.is_(None))).count() if db else 0
+        tot = len(allowed_ids) if (is_scoped and allowed_ids is not None) else (db.query(Student).filter((Student.is_active == True) | (Student.is_active.is_(None))).count() if db else 0)
         verified_cnt = tot
         pending_cnt = 0
         failed_cnt = 0
@@ -173,21 +246,58 @@ def get_current_sync_status(db: Session = Depends(get_db)):
     elif is_running and sync_tracker.started_at:
         started_iso = sync_tracker.started_at
 
+    allowed_id_set = set(allowed_ids) if (is_scoped and allowed_ids is not None) else set()
+    scoped_recent_completed = []
+    if is_running:
+        raw_recent = sync_tracker.recent_completed or []
+        if is_scoped:
+            scoped_recent_completed = [
+                rec for rec in raw_recent
+                if (rec.get("student_id") in allowed_id_set)
+                or (rec.get("reg_no") and str(rec.get("reg_no")).strip().upper() in allowed_reg_nos)
+                or (rec.get("username") and str(rec.get("username")).strip().lower() in allowed_usernames)
+            ]
+        else:
+            scoped_recent_completed = raw_recent
+
     if is_running:
         operation = "RUNNING"
         status_text = " Sync Engine Running"
-        total_students = sync_tracker.total_students or (running_job.total_records if running_job else tot)
-        students_processed = sync_tracker.students_processed or (running_job.success_count + running_job.error_count if running_job else 0)
-        profiles_synced = sync_tracker.profiles_synced or (running_job.success_count if running_job else 0)
-        successful = sync_tracker.successful or (running_job.success_count if running_job else 0)
-        failed = sync_tracker.failed or (running_job.error_count if running_job else 0)
-        pending_usernames = sync_tracker.pending_usernames
-        current_student = sync_tracker.current_student
-        current_username = sync_tracker.current_username
-        progress_pct = sync_tracker.progress_percentage or round((students_processed / max(1, total_students)) * 100.0, 1)  # type: ignore
-    elif last_completed_job or verified_cnt > 0:
-        operation = "COMPLETED"
-        status_text = " All Student Profiles Synchronized"
+        if is_scoped:
+            total_students = tot
+            tracker_total = sync_tracker.total_students or (running_job.total_records if running_job else tot) or 0
+            if tracker_total > 0 and tracker_total <= max(tot, 1):
+                # Targeted scoped sync running solely on this cohort
+                students_processed = min(tot, sync_tracker.students_processed or (running_job.success_count + running_job.error_count if running_job else 0))
+                successful = min(tot, sync_tracker.successful or (running_job.success_count if running_job else 0))
+                failed = min(tot, sync_tracker.failed or (running_job.error_count if running_job else 0))
+                pending_usernames = min(tot, sync_tracker.pending_usernames)
+            else:
+                # Wider global sync running: derive progress only for this scoped cohort
+                scoped_done = len(scoped_recent_completed)
+                ratio_done = int(round((sync_tracker.students_processed / max(1, tracker_total)) * tot)) if tracker_total > 0 else 0
+                students_processed = min(tot, max(scoped_done, ratio_done))
+                successful = verified_cnt
+                failed = failed_cnt
+                pending_usernames = pending_cnt
+            cur_u = (sync_tracker.current_username or "").strip().lower()
+            in_scope_cur = bool(cur_u and cur_u in allowed_usernames)
+            current_student = sync_tracker.current_student if in_scope_cur else (f"Syncing {tot} allocated students..." if tot > 0 else None)
+            current_username = sync_tracker.current_username if in_scope_cur else None
+            progress_pct = round((students_processed / max(1, total_students)) * 100.0, 1) if total_students > 0 else 100.0
+        else:
+            total_students = sync_tracker.total_students or (running_job.total_records if running_job else tot)
+            students_processed = sync_tracker.students_processed or (running_job.success_count + running_job.error_count if running_job else 0)
+            successful = sync_tracker.successful or (running_job.success_count if running_job else 0)
+            failed = sync_tracker.failed or (running_job.error_count if running_job else 0)
+            pending_usernames = sync_tracker.pending_usernames
+            current_student = sync_tracker.current_student
+            current_username = sync_tracker.current_username
+            progress_pct = sync_tracker.progress_percentage or round((students_processed / max(1, total_students)) * 100.0, 1)  # type: ignore
+        profiles_synced = successful
+    elif last_completed_job or verified_cnt > 0 or (is_scoped and tot >= 0):
+        operation = "COMPLETED" if (tot > 0 or last_completed_job) else "IDLE"
+        status_text = " All Student Profiles Synchronized" if tot > 0 else " Sync Engine Ready"
         total_students = tot
         students_processed = tot
         profiles_synced = verified_cnt
@@ -196,7 +306,7 @@ def get_current_sync_status(db: Session = Depends(get_db)):
         pending_usernames = pending_cnt
         current_student = None
         current_username = None
-        progress_pct = 100.0
+        progress_pct = 100.0 if tot > 0 else 0.0
     else:
         operation = "IDLE"
         status_text = " Sync Engine Ready"
@@ -235,8 +345,22 @@ def get_current_sync_status(db: Session = Depends(get_db)):
     is_fresh = bool(last_completed_job and last_completed_job.completed_at and (now_utc - ensure_utc(last_completed_job.completed_at)).total_seconds() <= freshness_seconds) or (verified_cnt > 0)
     data_freshness_status = "FRESH" if is_fresh else "STALE"
 
+    if is_scoped:
+        scoped_logs = [
+            f"[{last_sync_time}] Synchronization worker ready. {successful}/{total_students} scoped student profiles verified."
+        ]
+        if is_running and scoped_recent_completed:
+            scoped_logs = [
+                f"{rec.get('student_name', 'Student')} ({rec.get('username') or 'no_user'}) — "
+                + (f"{rec.get('total_solved')} solved" if rec.get("total_solved") is not None else str(rec.get("status", "DONE")))
+                for rec in scoped_recent_completed[:8]
+            ]
+    else:
+        scoped_logs = sync_tracker.recent_logs[-10:] if sync_tracker.recent_logs else [f"[{last_sync_time}] Synchronization worker ready. {successful} student profiles verified."]
+
     result = {
         "is_running": is_running,
+        "is_scoped": is_scoped,
         "operation": operation,
         "status": operation,
         "status_text": status_text,
@@ -273,18 +397,18 @@ def get_current_sync_status(db: Session = Depends(get_db)):
         "percentage": progress_pct,
         "progress_percent": progress_pct,
         "pending": pending_usernames,
-        "invalid": sync_tracker.invalid if is_running else 0,
-        "unknown": sync_tracker.unknown if is_running else 0,
-        "current_student_status": sync_tracker.current_student_status if is_running else None,
-        "recent_completed": sync_tracker.recent_completed if is_running else [],
+        "invalid": 0 if (is_scoped or not is_running) else sync_tracker.invalid,
+        "unknown": 0 if (is_scoped or not is_running) else sync_tracker.unknown,
+        "current_student_status": sync_tracker.current_student_status if (is_running and (not is_scoped or current_username)) else None,
+        "recent_completed": scoped_recent_completed if is_running else [],
         "retrying": 0,
-        "recent_logs": sync_tracker.recent_logs[-10:] if sync_tracker.recent_logs else [f"[{last_sync_time}] Synchronization worker ready. {successful} student profiles verified."]
+        "recent_logs": scoped_logs
     }
     
-    # Cache result: 10 seconds if idle, 0 seconds (no cache) if actively running for live progress updates
+    # Cache result per scope: 10 seconds if idle, 0 seconds if actively running
     ttl = 0 if is_running else 10
     if ttl > 0:
-        _cache.set("sync:status", result, ttl_seconds=ttl)
+        _cache.set(cache_key, result, ttl_seconds=ttl)
     
     return result
 
@@ -363,6 +487,7 @@ def trigger_single_student_sync(
     if not student:
         raise HTTPException(status_code=404, detail=f"Student record '{student_identifier}' not found.")
 
+    require_staff_student_access(db, current_user, student.id)
     res = sync_single_student(student.id, db, force_refresh=True)  # type: ignore
     if res.get("status") == "error":
         raise HTTPException(status_code=400, detail=res.get("message", "Sync failed"))
@@ -434,15 +559,24 @@ def get_sync_history(limit: int = Query(25, ge=1, le=100), db: Session = Depends
 
 @router.get("/failed-students")
 @router.get("/api/sync/failed-students")
-def get_failed_sync_students(db: Session = Depends(get_db)):
+def get_failed_sync_students(
+    db: Session = Depends(get_db),
+    current_user: Optional[User] = Depends(get_current_user_optional)
+):
     """
-    Returns transparent audit report of all students with failed synchronization attempts.
-    Categorizes failure reasons (NETWORK_TIMEOUT, RATE_LIMITED, PRIVATE_PROFILE, etc.) without altering student attendance.
+    Returns transparent audit report of students with failed synchronization attempts,
+    strictly filtered to the authenticated user's RBAC scope.
     """
     from backend.time_utils import format_ist, ensure_utc
-    records = db.query(LeetCodeProfileStats).join(Student).filter(
+    is_scoped, allowed_ids, _, _ = _resolve_sync_user_scope(db, current_user)
+    if is_scoped and allowed_ids is not None and len(allowed_ids) == 0:
+        return []
+    q = db.query(LeetCodeProfileStats).join(Student).filter(
         (LeetCodeProfileStats.sync_status == "failed") | (LeetCodeProfileStats.error_message != None)
-    ).all()
+    )
+    if is_scoped and allowed_ids is not None:
+        q = q.filter(Student.id.in_(allowed_ids))
+    records = q.all()
 
     failed_list = []
     for st_rec in records:
@@ -492,9 +626,13 @@ def get_failed_sync_students(db: Session = Depends(get_db)):
 
 @router.get("/data/freshness")
 @router.get("/api/data/freshness")
-def get_data_freshness_metadata(db: Session = Depends(get_db)):
+def get_data_freshness_metadata(
+    db: Session = Depends(get_db),
+    current_user: Optional[User] = Depends(get_current_user_optional)
+):
     """
-    Retrieves system-wide data freshness metadata, last sync timestamp, and status badges.
+    Retrieves data freshness metadata, last sync timestamp, and status badges strictly within the user's RBAC scope.
     """
-    return get_system_freshness(db)
+    is_scoped, allowed_ids, _, _ = _resolve_sync_user_scope(db, current_user)
+    return get_system_freshness(db, student_ids=allowed_ids if is_scoped else None)
 

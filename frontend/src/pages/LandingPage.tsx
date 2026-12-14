@@ -161,20 +161,26 @@ export const LandingPage: React.FC<LandingPageProps> = ({
     if (!data) return;
 
     if (data.type === 'sync_progress') {
-      const tot = data.total || summaryData?.total_students || students.length || 0;
-      setSyncProgress(prev => {
-        const nextProcessed = Math.max(prev?.processed ?? 0, data.processed ?? 0);
-        return {
-          total: tot,
-          processed: nextProcessed,
-          successful: data.successful ?? (nextProcessed - (data.failed || 0) - (data.pending || 0)),
-          failed: data.failed || 0,
-          pending_usernames: data.pending || 0,
-          current_student: data.current_student || prev?.current_student,
-          current_username: data.current_username || prev?.current_username,
-          is_running: true
-        };
-      });
+      const scopedCohortCount = students.length;
+      const incomingTotal = data.total || 0;
+      const isGlobalBroadcastForScopedUser = isFacultyRole && scopedCohortCount > 0 && incomingTotal > scopedCohortCount;
+
+      if (!isGlobalBroadcastForScopedUser) {
+        const tot = incomingTotal || summaryData?.total_students || scopedCohortCount || 0;
+        setSyncProgress(prev => {
+          const nextProcessed = Math.max(prev?.processed ?? 0, data.processed ?? 0);
+          return {
+            total: tot,
+            processed: nextProcessed,
+            successful: data.successful ?? (nextProcessed - (data.failed || 0) - (data.pending || 0)),
+            failed: data.failed || 0,
+            pending_usernames: data.pending || 0,
+            current_student: data.current_student || prev?.current_student,
+            current_username: data.current_username || prev?.current_username,
+            is_running: true
+          };
+        });
+      }
 
       // Update student card progressively in React state without full page reload
       if (data.student_update) {

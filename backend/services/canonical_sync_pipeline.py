@@ -619,7 +619,8 @@ async def _sync_single_student_canonical_impl(
                         total_solved=total_solved,
                         contest_rating=contest_rating,
                         reg_no=st.reg_no,
-                        error_msg=error_msg
+                        error_msg=error_msg,
+                        student_id=st.id
                     )
     
                 payload = {
@@ -680,7 +681,8 @@ async def _sync_single_student_canonical_impl(
                             total_solved=None,
                             contest_rating=None,
                             reg_no=student.reg_no,
-                            error_msg=str(st_err)
+                            error_msg=str(st_err),
+                            student_id=student.id
                         )
                     payload = {
                         "type": "sync_progress",
