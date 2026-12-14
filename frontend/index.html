@@ -59,7 +59,7 @@
   </script>
 
   <!-- Viewport — Standard accessible viewport allowing zoom for 100/100 accessibility -->
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 
   <!-- Apple / iOS PWA / Safari -->
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -151,8 +151,22 @@
   }
   </script>
 
-  <!-- Pre-paint CSS -->
-  <link rel="stylesheet" href="/pre-paint.css" />
+  <!-- Inline Critical Pre-Paint CSS (Zero render-blocking request, instant FCP) -->
+  <style>
+    *,*::before,*::after{box-sizing:border-box}
+    html,body,#root{margin:0;padding:0;width:100%;min-height:100vh;overflow-x:hidden;background-color:#F5F9FC}
+    html.dark,html.dark body,html.dark #root,.dark,.dark body,.dark #root{background-color:#060813 !important}
+    #root{display:flex;flex-direction:column}
+    html.dark #root,.dark #root{background-color:transparent !important}
+    .mobile-pre-branding{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px 16px 8px;text-align:center}
+    .mobile-pre-logo{width:70px;height:70px;border-radius:50%;object-fit:cover;margin-bottom:8px}
+    .mobile-pre-eyebrow{font-family:Inter,system-ui,sans-serif;font-size:10px;font-weight:800;color:#005A82;letter-spacing:0.08em}
+    .dark .mobile-pre-eyebrow,html.dark .mobile-pre-eyebrow{color:#38BDF8 !important}
+    .mobile-pre-title{font-family:Inter,system-ui,sans-serif;font-weight:800;font-size:22px;color:#002B49;margin:4px 0 2px;letter-spacing:-0.02em}
+    .dark .mobile-pre-title,html.dark .mobile-pre-title{color:#F8FAFC !important}
+    .mobile-pre-sub{font-family:Inter,system-ui,sans-serif;font-size:12px;color:#475569;margin:0}
+    .dark .mobile-pre-sub,html.dark .mobile-pre-sub{color:#94A3B8 !important}
+  </style>
 </head>
 
 <body class="bg-[#F8FAFC] text-slate-900 dark:bg-[#060813] dark:text-slate-100 antialiased font-sans w-full">
@@ -160,7 +174,7 @@
     <div style="min-height:100vh; display:flex; flex-direction:column; align-items:center;" class="bg-slate-50 dark:bg-[#060813]">
       <div class="mobile-pre-branding">
         <img src="/nec_25_logo.webp" alt="25 NEC Silver Jubilee" class="mobile-pre-logo" width="70" height="70" fetchpriority="high">
-        <span style="font-family:Inter,sans-serif; font-size:10px; font-weight:800; color:#006A94; letter-spacing:0.08em;">INSTITUTIONAL PORTAL</span>
+        <span class="mobile-pre-eyebrow">INSTITUTIONAL PORTAL</span>
         <h1 class="mobile-pre-title">Nandha Intelligence</h1>
         <p class="mobile-pre-sub">Nandha Engineering College (Autonomous) · Erode</p>
       </div>

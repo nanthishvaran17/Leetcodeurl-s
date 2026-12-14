@@ -5,9 +5,30 @@ import fs from 'fs'
 
 const rootDir = fs.realpathSync?.native ? fs.realpathSync.native(__dirname) : __dirname
 
+function asyncStylesheetPlugin() {
+  return {
+    name: 'async-main-stylesheet',
+    enforce: 'post' as const,
+    transformIndexHtml(html: string) {
+      return html.replace(
+        /<link\s+[^>]*rel=["']stylesheet["'][^>]*href=["']([^"']*assets\/[^"']+\.css)["'][^>]*>/gi,
+        (match, href) => {
+          const corsAttr = /\bcrossorigin\b/i.test(match) ? ' crossorigin' : '';
+          return (
+            `<link rel="preload" as="style"${corsAttr} href="${href}" />` +
+            `<link rel="stylesheet"${corsAttr} href="${href}" media="print" onload="this.media='all'" data-main-css />` +
+            `<noscript><link rel="stylesheet"${corsAttr} href="${href}" /></noscript>`
+          );
+        }
+      );
+    },
+  };
+}
+
 export default defineConfig({
   plugins: [
-    react()
+    react(),
+    asyncStylesheetPlugin(),
   ],
   resolve: {
     alias: {
@@ -95,6 +116,20 @@ export default defineConfig({
     chunkSizeWarningLimit: 1000,
     modulePreload: {
       polyfill: false,
+      resolveDependencies: (_filename, deps) =>
+        deps.filter(
+          (dep) =>
+            !dep.includes('vendor-exceljs') &&
+            !dep.includes('vendor-charts') &&
+            !dep.includes('vendor-firebase-firestore') &&
+            !dep.includes('vendor-markdown') &&
+            !dep.includes('vendor-emoji-picker') &&
+            !dep.includes('vendor-authn') &&
+            !dep.includes('canonical-roster-data') &&
+            !dep.includes('app-components-reports') &&
+            !dep.includes('app-components-settings') &&
+            !dep.includes('app-components-ai')
+        ),
     },
     // Disable sourcemaps in production for smaller output & faster builds
     sourcemap: false,
@@ -130,7 +165,7 @@ export default defineConfig({
             return 'vendor-query';
           }
           if (id.includes('node_modules/clsx') || id.includes('node_modules/tailwind-merge')) {
-            return 'vendor-ui-utils';
+            return 'app-state';
           }
           if (id.includes('node_modules/@capacitor')) {
             return 'vendor-capacitor';
@@ -156,6 +191,16 @@ export default defineConfig({
           }
           if (id.includes('/src/components/AIAssistantWidget')) {
             return 'app-components-ai';
+          }
+          // Shared modal/drawer primitives kept in app-state so lazy settings chunk isn't pulled into entry
+          if (
+            id.includes('/src/components/SwipeHandle') ||
+            id.includes('/src/components/GlobalModalBackdrop') ||
+            id.includes('/src/components/CollegeLogo') ||
+            id.includes('/src/components/HelpSupportHub') ||
+            id.includes('/src/components/NotificationSoundSelect')
+          ) {
+            return 'app-state';
           }
           // Context providers and shared custom hooks (bundled together to avoid circular chunking)
           if (id.includes('/src/context/') || id.includes('/src/hooks/')) {

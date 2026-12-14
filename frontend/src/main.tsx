@@ -30,31 +30,69 @@ if (typeof window !== 'undefined') {
   }
 }
 
-ReactDOM.createRoot(document.getElementById('root')!).render(
-  <React.StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <ThemeProvider>
-        <AuthProvider>
-          <GlobalWebSocketProvider>
-            <DepartmentProvider>
-              <GlobalDataProvider>
-                <FilterProvider>
-                  <NotificationProvider>
-                    <GlobalNotificationProvider>
-                      <KeyboardShortcutsProvider>
-                        <ErrorBoundary>
-                          <App />
-                          <NotificationCenter />
-                        </ErrorBoundary>
-                      </KeyboardShortcutsProvider>
-                    </GlobalNotificationProvider>
-                  </NotificationProvider>
-                </FilterProvider>
-              </GlobalDataProvider>
-            </DepartmentProvider>
-          </GlobalWebSocketProvider>
-        </AuthProvider>
-      </ThemeProvider>
-    </QueryClientProvider>
-  </React.StrictMode>,
-)
+// Wait for the async main stylesheet before mounting so Tailwind styles apply with zero FOUC/CLS
+async function waitForMainStylesheet(): Promise<void> {
+  if (typeof document === 'undefined') return;
+  const links = Array.from(document.querySelectorAll<HTMLLinkElement>('link[data-main-css]'));
+  const pending = links.filter((el) => el.media === 'print' && !el.sheet);
+  if (pending.length === 0) {
+    links.forEach((el) => {
+      if (el.media === 'print') el.media = 'all';
+    });
+    return;
+  }
+  await Promise.race([
+    Promise.all(
+      pending.map(
+        (el) =>
+          new Promise<void>((resolve) => {
+            const finish = () => {
+              el.media = 'all';
+              resolve();
+            };
+            el.addEventListener('load', finish, { once: true });
+            el.addEventListener('error', finish, { once: true });
+          })
+      )
+    ),
+    new Promise<void>((resolve) =>
+      setTimeout(() => {
+        pending.forEach((el) => {
+          el.media = 'all';
+        });
+        resolve();
+      }, 1500)
+    ),
+  ]);
+}
+
+waitForMainStylesheet().then(() => {
+  ReactDOM.createRoot(document.getElementById('root')!).render(
+    <React.StrictMode>
+      <QueryClientProvider client={queryClient}>
+        <ThemeProvider>
+          <AuthProvider>
+            <GlobalWebSocketProvider>
+              <DepartmentProvider>
+                <GlobalDataProvider>
+                  <FilterProvider>
+                    <NotificationProvider>
+                      <GlobalNotificationProvider>
+                        <KeyboardShortcutsProvider>
+                          <ErrorBoundary>
+                            <App />
+                            <NotificationCenter />
+                          </ErrorBoundary>
+                        </KeyboardShortcutsProvider>
+                      </GlobalNotificationProvider>
+                    </NotificationProvider>
+                  </FilterProvider>
+                </GlobalDataProvider>
+              </DepartmentProvider>
+            </GlobalWebSocketProvider>
+          </AuthProvider>
+        </ThemeProvider>
+      </QueryClientProvider>
+    </React.StrictMode>,
+  );
+});
