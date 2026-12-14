@@ -196,10 +196,11 @@
   padding: 1.1rem 1.4rem;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
   margin: 0 0 auto 0;
-  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+  transition: transform 0.2s ease, border-color 0.3s ease, box-shadow 0.3s ease;
 }
 
 .brand-row:hover {
+  transform: translateY(-2px);
   border-color: rgba(56, 189, 248, 0.45);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5), 0 0 20px rgba(56, 189, 248, 0.15);
 }
@@ -350,10 +351,11 @@
   border-radius: 14px;
   padding: 0.85rem 1.1rem;
   margin: auto 0 0 0;
-  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+  transition: transform 0.2s ease, border-color 0.3s ease, box-shadow 0.3s ease;
 }
 
 .audit-log:hover {
+  transform: translateY(-2px);
   border-color: rgba(56, 189, 248, 0.3);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5), 0 0 16px rgba(56, 189, 248, 0.1);
 }
@@ -855,6 +857,120 @@
 @keyframes desktopPanelSlide {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes necHeroSlideDown {
+  from { opacity: 0; transform: translateY(-18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes necHeroKickerIn {
+  from { opacity: 0; transform: translateY(10px) scale(0.92); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes necHeroSlideUp {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes necHeroSubIn {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes necHeroAuditIn {
+  from { opacity: 0; transform: translateY(22px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes necViewIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes necBannerIn {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes necFormStaggerIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes necMobileCardIn {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.left-panel-content .brand-row {
+  animation: necHeroSlideDown 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0s backwards;
+}
+
+.left-panel-content .headline .kicker {
+  animation: necHeroKickerIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) 0.1s backwards;
+}
+
+.left-panel-content .headline h1 {
+  animation: necHeroSlideUp 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0.2s backwards;
+}
+
+.left-panel-content .headline p {
+  animation: necHeroSubIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.3s backwards;
+}
+
+.left-panel-content .audit-log {
+  animation: necHeroAuditIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.4s backwards;
+}
+
+.error-banner,
+.success-banner {
+  animation: necBannerIn 0.2s ease-out backwards;
+}
+
+.view-wrapper {
+  animation: necViewIn 0.25s ease-out backwards;
+}
+
+.view-wrapper .tabs {
+  animation: necFormStaggerIn 0.2s ease-out 0.04s backwards;
+}
+
+.view-wrapper .field {
+  animation: necFormStaggerIn 0.22s ease-out 0.08s backwards;
+}
+
+.view-wrapper .row-between {
+  animation: necFormStaggerIn 0.22s ease-out 0.12s backwards;
+}
+
+.view-wrapper .submit-btn {
+  animation: necFormStaggerIn 0.22s ease-out 0.16s backwards;
+}
+
+@media (max-width: 899px) {
+  .panel-right {
+    animation: necMobileCardIn 0.22s ease-out backwards;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .left-panel-content .brand-row,
+  .left-panel-content .headline .kicker,
+  .left-panel-content .headline h1,
+  .left-panel-content .headline p,
+  .left-panel-content .audit-log,
+  .error-banner,
+  .success-banner,
+  .view-wrapper,
+  .view-wrapper .tabs,
+  .view-wrapper .field,
+  .view-wrapper .row-between,
+  .view-wrapper .submit-btn,
+  .panel-right {
+    animation: none !important;
+  }
 }
 
 @media (min-width: 900px) {
