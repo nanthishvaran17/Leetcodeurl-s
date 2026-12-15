@@ -51,7 +51,11 @@ class SundayLiveIngestionEngine:
             session = db.query(WeeklySession).filter(WeeklySession.session_code == prev_meta["session_code"]).first()
 
         if not session:
-            total_students = db.query(Student).filter(Student.is_active == True).count()
+            from backend.constants import get_test_student_exclusion_clauses
+            total_students = db.query(Student).filter(
+                Student.is_active == True,
+                *get_test_student_exclusion_clauses(Student),
+            ).count()
             session = WeeklySession(
                 academic_year="2026-27",
                 week_number=meta["contest_number"],
@@ -85,6 +89,8 @@ class SundayLiveIngestionEngine:
         - No Handle != Not Attended
         Invariant: PUBLIC + VIRTUAL + NOT_PARTICIPATED + NOT_VERIFIED + MISSING = TOTAL
         """
+        from backend.constants import get_test_student_exclusion_clauses
+        real_clauses = get_test_student_exclusion_clauses(Student)
         if authorized_ids is not None:
             if not authorized_ids:
                 return {
@@ -98,9 +104,13 @@ class SundayLiveIngestionEngine:
             active_total = db.query(Student).filter(
                 Student.id.in_(authorized_ids),
                 (Student.is_active == True) | (Student.is_active.is_(None)),
+                *real_clauses,
             ).count()
         else:
-            active_total = db.query(Student).filter((Student.is_active == True) | (Student.is_active.is_(None))).count()
+            active_total = db.query(Student).filter(
+                (Student.is_active == True) | (Student.is_active.is_(None)),
+                *real_clauses,
+            ).count()
 
         rec_q = db.query(PreviousWeekParticipationRecord).filter(
             PreviousWeekParticipationRecord.session_id == session_id,

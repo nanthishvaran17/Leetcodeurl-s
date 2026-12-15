@@ -740,7 +740,7 @@ def append_sheets_14_and_15(wb: openpyxl.Workbook, db_session, department: Optio
         ranks = [d["rank"] for d in st_records if d["rank"] is not None]
         best_rnk = min(ranks) if ranks else "N/A"
         valid_ratings = [float(d["rating"]) for d in st_records if d["rating"] is not None]
-        hi_rat = max(valid_ratings, default=1500.0)
+        hi_rat = round(max(valid_ratings), 1) if valid_ratings else "N/A"
         p4 = sum(1 for d in st_records if int(d["solved"]) == 4)
         p3 = sum(1 for d in st_records if int(d["solved"]) == 3)
         p2 = sum(1 for d in st_records if int(d["solved"]) == 2)
@@ -1000,7 +1000,7 @@ def append_sheets_14_and_15(wb: openpyxl.Workbook, db_session, department: Optio
     avg_h_solves = round(tot_h_solves / max(tot_part_records, 1), 2)
     hi_h_solved = max((int(d["solved"]) for d in all_att_records), default=0)
     valid_h_ratings = [float(d["rating"]) for d in all_att_records if d["rating"] is not None]
-    hi_h_rating = max(valid_h_ratings, default=1500.0)
+    hi_h_rating = round(max(valid_h_ratings), 1) if valid_h_ratings else "N/A"
     tot_p4_h = sum(1 for d in all_att_records if int(d["solved"]) == 4)
 
     h_summary_rows = [

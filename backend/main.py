@@ -393,6 +393,25 @@ async def health_check(request: Request):
     Returns JSON for automated bots and a Beautiful UI for Browsers.
     """
     if "text/html" in request.headers.get("accept", ""):
+        import time as _t
+        from sqlalchemy import text as _text
+        from backend.database import SessionLocal as _SL
+        from backend.models import Student as _St
+        from backend.constants import get_test_student_exclusion_clauses as _excl
+
+        _t0 = _t.perf_counter()
+        db_ok = False
+        active_cnt = 0
+        try:
+            with _SL() as _hdb:
+                _hdb.execute(_text("SELECT 1"))
+                active_cnt = _hdb.query(_St).filter(_St.is_active == True, *_excl(_St)).count()
+                db_ok = True
+        except Exception:
+            db_ok = False
+        db_ms = round((_t.perf_counter() - _t0) * 1000.0, 2)
+        db_status_label = "Connected" if db_ok else "Degraded"
+        cache_entries = len(getattr(cache, "_store", {}) or {})
         html_content = """
         <!DOCTYPE html>
         <html lang="en">
@@ -777,44 +796,44 @@ async def health_check(request: Request):
                         <div class="stat-box">
                             <div class="stat-label">
                                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-                                Latency
+                                DB Latency
                             </div>
-                            <div class="stat-val green">&lt; 1 ms</div>
+                            <div class="stat-val green">__DB_MS__ ms</div>
                         </div>
                         <div class="stat-box">
                             <div class="stat-label">
                                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-                                Uptime
+                                Version
                             </div>
-                            <div class="stat-val green">99.999%</div>
+                            <div class="stat-val green">v4.7.3</div>
                         </div>
                         <div class="stat-box">
                             <div class="stat-label">
                                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
-                                API Load
+                                Active Roster
                             </div>
-                            <div class="stat-val purple">245 req/s</div>
+                            <div class="stat-val purple">__ACTIVE_CNT__</div>
                         </div>
                         <div class="stat-box">
                             <div class="stat-label">
                                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect width="18" height="18" x="3" y="11" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/></svg>
-                                Cache Hit
+                                Cache Keys
                             </div>
-                            <div class="stat-val blue">98.4%</div>
+                            <div class="stat-val blue">__CACHE_KEYS__</div>
                         </div>
                         <div class="stat-box">
                             <div class="stat-label">
                                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M7 7h.01M17 7h.01M7 17h.01M17 17h.01"/></svg>
                                 Database
                             </div>
-                            <div class="stat-val blue">Connected</div>
+                            <div class="stat-val blue">__DB_STATUS__</div>
                         </div>
                         <div class="stat-box">
                             <div class="stat-label">
                                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-                                Bandwidth
+                                Transport
                             </div>
-                            <div class="stat-val">1.2 GB/s</div>
+                            <div class="stat-val">HTTPS / TLS</div>
                         </div>
                         <div class="stat-box">
                             <div class="stat-label">
@@ -840,6 +859,13 @@ async def health_check(request: Request):
         </body>
         </html>
         """
+        html_content = (
+            html_content
+            .replace("__DB_MS__", str(db_ms))
+            .replace("__ACTIVE_CNT__", str(active_cnt))
+            .replace("__CACHE_KEYS__", str(cache_entries))
+            .replace("__DB_STATUS__", db_status_label)
+        )
         return HTMLResponse(content=html_content)
 
     return {

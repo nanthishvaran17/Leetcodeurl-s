@@ -412,3 +412,15 @@ def test_seed_institutional_historical_sessions_preserves_verified_510_515():
         assert row.contest_rating == 1712.5
     finally:
         db.close()
+
+
+def test_health_html_no_fake_static_telemetry():
+    from fastapi.testclient import TestClient
+    from backend.main import app
+
+    client = TestClient(app)
+    resp = client.get("/health", headers={"Accept": "text/html"})
+    assert resp.status_code == 200
+    body = resp.text
+    for fake_str in ("99.999%", "245 req/s", "98.4%", "1.2 GB/s"):
+        assert fake_str not in body

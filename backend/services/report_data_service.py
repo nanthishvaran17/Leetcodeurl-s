@@ -154,16 +154,14 @@ def fetch_normalized_students(
             query = apply_role_based_student_filter(query, current_user, db)
 
         raw_students = query.all()
-        # Exclude synthetic/test/hardening accounts from all reports
+        from backend.constants import is_test_student_record
         def _get_reg(st_obj):
             return getattr(st_obj, "reg_no", None) or getattr(st_obj, "register_number", None) or ""
 
         raw_students = [
             s for s in raw_students
-            if _get_reg(s) and not (
+            if _get_reg(s) and not is_test_student_record(_get_reg(s), getattr(s, "name", None)) and not (
                 _get_reg(s).startswith("7322STU") or
-                _get_reg(s).startswith("TEST") or
-                _get_reg(s).startswith("7322P930") or
                 _get_reg(s).startswith("CONCUR") or
                 _get_reg(s).startswith("HARDENING")
             )

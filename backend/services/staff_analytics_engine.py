@@ -12,8 +12,10 @@ class StaffAnalyticsEngine:
         """
         threshold_date = datetime.now(timezone.utc) - timedelta(days=14)
         
+        from backend.constants import get_test_student_exclusion_clauses
         query = db.query(Student).join(LeetCodeProfileStats).filter(
             Student.is_active == True,
+            *get_test_student_exclusion_clauses(Student),
             or_(
                 LeetCodeProfileStats.recent_accepted == 0,
                 LeetCodeProfileStats.active_days <= 1
@@ -55,7 +57,10 @@ class StaffAnalyticsEngine:
         (e.g., Cheating / Copy-pasting detector).
         """
         # We will flag students who have 0 easy, 0 medium, but > 10 hard (Unnatural pattern)
+        from backend.constants import get_test_student_exclusion_clauses
         suspicious = db.query(Student).join(LeetCodeProfileStats).filter(
+            Student.is_active == True,
+            *get_test_student_exclusion_clauses(Student),
             LeetCodeProfileStats.hard_solved > 10,
             LeetCodeProfileStats.easy_solved < 5
         ).all()

@@ -141,8 +141,8 @@ class InstitutionalIntelligenceService:
             now_utc = datetime.datetime.now(datetime.timezone.utc)
             cutoff = now_utc - datetime.timedelta(days=days)
             
-            # Query active students whose last activity or profile sync is older than cutoff
-            students = db.query(Student).filter(Student.is_active == True)
+            from backend.constants import get_test_student_exclusion_clauses
+            students = db.query(Student).filter(Student.is_active == True, *get_test_student_exclusion_clauses(Student))
             if dept_id and "ADMIN" not in str(getattr(current_user, "role", "")).upper():
                 students = students.filter(Student.department_id == dept_id)
                 
@@ -158,7 +158,8 @@ class InstitutionalIntelligenceService:
             # Query active students who did not participate in the latest session
             latest_session = db.query(WeeklySession).order_by(desc(WeeklySession.id)).first()
             if latest_session:
-                students = db.query(Student).filter(Student.is_active == True)
+                from backend.constants import get_test_student_exclusion_clauses
+                students = db.query(Student).filter(Student.is_active == True, *get_test_student_exclusion_clauses(Student))
                 if dept_id and "ADMIN" not in str(getattr(current_user, "role", "")).upper():
                     students = students.filter(Student.department_id == dept_id)
                 
@@ -176,7 +177,8 @@ class InstitutionalIntelligenceService:
             target_dept_code = criteria.get("dept_code")
             target_year = criteria.get("year")
             
-            query = db.query(Student).filter(Student.is_active == True)
+            from backend.constants import get_test_student_exclusion_clauses
+            query = db.query(Student).filter(Student.is_active == True, *get_test_student_exclusion_clauses(Student))
             if target_dept_code:
                 dept = db.query(Department).filter_by(code=target_dept_code).first()
                 if dept:
@@ -587,7 +589,8 @@ Click the button below to view or export the verified PDF document."""
                 lang_match = lang_name
                 break
 
-        students_q = db.query(Student).filter(Student.is_active == True)
+        from backend.constants import get_test_student_exclusion_clauses
+        students_q = db.query(Student).filter(Student.is_active == True, *get_test_student_exclusion_clauses(Student))
         students_q = apply_role_based_student_filter(students_q, current_user, db)
 
         if dept_match:
@@ -617,7 +620,7 @@ Click the button below to view or export the verified PDF document."""
         # Fallback scoping if strict query returned 0 students
         scope_note = ""
         if in_scope_count == 0:
-            fallback_q = db.query(Student).filter(Student.is_active == True)
+            fallback_q = db.query(Student).filter(Student.is_active == True, *get_test_student_exclusion_clauses(Student))
             fallback_q = apply_role_based_student_filter(fallback_q, current_user, db)
             all_students = fallback_q.all()
             in_scope_count = len(all_students)
@@ -1275,7 +1278,8 @@ I am equipped with comprehensive AI assistant capabilities for **Nandha Engineer
         dept_code = getattr(dept_obj, "code", None) if hasattr(dept_obj, "code") else (str(dept_obj) if dept_obj else "ALL DEPARTMENTS")
 
         # Count active students in institution / department
-        total_students_count = db.query(Student).filter_by(is_active=True).count()
+        from backend.constants import get_test_student_exclusion_clauses
+        total_students_count = db.query(Student).filter(Student.is_active == True, *get_test_student_exclusion_clauses(Student)).count()
         latest_session = db.query(WeeklySession).order_by(desc(WeeklySession.id)).first()
         contest_title = f"Weekly Contest #{latest_session.week_number or latest_session.id}" if latest_session else "Institutional Weekly Contests"
 
