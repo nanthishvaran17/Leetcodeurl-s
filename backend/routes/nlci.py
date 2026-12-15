@@ -58,9 +58,12 @@ def search_nlci_candidates(
     if allowed_ids is not None and not allowed_ids:
         return []
         
+    from backend.constants import get_test_student_exclusion_clauses
     query = db.query(Student, NLCIStudentAnalytic).outerjoin(
         NLCIStudentAnalytic, Student.id == NLCIStudentAnalytic.student_id
     ).filter(
+        Student.is_active == True,
+        *get_test_student_exclusion_clauses(Student),
         (Student.name.ilike(f"%{q}%")) | (Student.reg_no.ilike(f"%{q}%"))
     )
     
@@ -91,10 +94,14 @@ def get_nlci_candidates(
     if allowed_ids is not None and not allowed_ids:
         return {"total": 0, "candidates": []}
         
+    from backend.constants import get_test_student_exclusion_clauses
     query = db.query(Student, NLCIStudentAnalytic).outerjoin(
         NLCIStudentAnalytic, Student.id == NLCIStudentAnalytic.student_id
+    ).filter(
+        Student.is_active == True,
+        *get_test_student_exclusion_clauses(Student),
     )
-    
+
     if allowed_ids is not None:
         query = query.filter(Student.id.in_(allowed_ids))
         

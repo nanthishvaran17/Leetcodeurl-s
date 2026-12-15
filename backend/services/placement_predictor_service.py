@@ -115,7 +115,11 @@ class PlacementPredictorService:
     @classmethod
     def get_institutional_placement_summary(cls, db: Session, dept_id: Optional[int] = None) -> Dict[str, Any]:
         """Aggregates institution-wide and department-level placement readiness tiers."""
-        query = db.query(Student).join(Student.stats)
+        from backend.constants import get_test_student_exclusion_clauses
+        query = db.query(Student).join(Student.stats).filter(
+            (Student.is_active == True) | (Student.is_active.is_(None)),
+            *get_test_student_exclusion_clauses(Student),
+        )
         if dept_id:
             query = query.filter(Student.department_id == dept_id)
 
@@ -144,7 +148,7 @@ class PlacementPredictorService:
                 "dept": s.department.code if s.department else "CSE",
                 "year": s.year_level,
                 "total_solved": s.stats.total_solved if s.stats else 0,
-                "contest_rating": s.stats.contest_rating if s.stats else 0.0,
+                "contest_rating": s.stats.contest_rating if s.stats else None,
                 "hard_solved": s.stats.hard_solved if s.stats else 0,
                 "readiness_score": eval_res["readiness_score"],
                 "target_companies": eval_res["target_companies"]

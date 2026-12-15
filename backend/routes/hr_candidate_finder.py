@@ -680,16 +680,18 @@ def get_student_intelligence(
         year_rank = f"#{prog.year_rank}" if prog.year_rank else "N/A"
         section_rank = f"#{prog.section_rank}" if prog.section_rank else "N/A"
 
-    # Total counts for context benchmarks
-    dept_count = db.query(Student).filter(Student.department_id == student.department_id, Student.is_active == True).count()
-    college_count = db.query(Student).filter(Student.is_active == True).count()
-    year_count = db.query(Student).filter(Student.year_level == student.year_level, Student.is_active == True).count()
+    # Total counts for context benchmarks (excluding synthetic test accounts)
+    from backend.constants import get_test_student_exclusion_clauses
+    real_clauses = get_test_student_exclusion_clauses(Student)
+    dept_count = db.query(Student).filter(Student.department_id == student.department_id, Student.is_active == True, *real_clauses).count()
+    college_count = db.query(Student).filter(Student.is_active == True, *real_clauses).count()
+    year_count = db.query(Student).filter(Student.year_level == student.year_level, Student.is_active == True, *real_clauses).count()
 
     # 13. Data Quality & Sync Info
     last_synced_dt = getattr(probs, "fetched_at", None) or getattr(p_stats, "last_successful_sync", None) or (lc_prof.last_synced_at if lc_prof else None) or getattr(student, "created_at", None)
     last_synced_str = last_synced_dt.strftime("%Y-%m-%d %H:%M IST") if last_synced_dt else "Recent"
 
-    username = getattr(student, "username", None) or getattr(student, "primary_leetcode_id", None) or student.name.lower().replace(" ", "")
+    username = getattr(student, "username", None) or getattr(student, "primary_leetcode_id", None) or None
     sync_state_str = lc_prof.sync_state if lc_prof and lc_prof.sync_state else (p_stats.sync_status if p_stats else "VERIFIED")
 
     return {
@@ -925,13 +927,14 @@ def search_candidates(
     """
     current_user = get_current_user_optional(request, db) if request else None
     
+    from backend.constants import get_test_student_exclusion_clauses
     query = (
         db.query(Student)
         .options(
             joinedload(Student.department),
             joinedload(Student.stats)
         )
-        .filter((Student.is_active == True) | (Student.is_active.is_(None)))
+        .filter((Student.is_active == True) | (Student.is_active.is_(None)), *get_test_student_exclusion_clauses(Student))
     )
 
     if current_user:

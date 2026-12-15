@@ -29,7 +29,8 @@ def get_risk_summary(
     Returns risk breakdown counts for the current user's authorized student scope.
     """
     current_user = get_current_user_optional(request, db)
-    query = db.query(Student).filter(Student.is_active == True)
+    from backend.constants import get_test_student_exclusion_clauses
+    query = db.query(Student).filter(Student.is_active == True, *get_test_student_exclusion_clauses(Student))
     if current_user:
         query = apply_role_based_student_filter(query, current_user, db)
     students = query.all()
@@ -64,7 +65,11 @@ def get_at_risk_students(
     Returns list of students filtered by risk level within the caller's authorized scope.
     """
     current_user = get_current_user_optional(request, db)
-    query = db.query(Student).options(joinedload(Student.department), joinedload(Student.stats)).filter(Student.is_active == True)
+    from backend.constants import get_test_student_exclusion_clauses
+    query = db.query(Student).options(joinedload(Student.department), joinedload(Student.stats)).filter(
+        Student.is_active == True,
+        *get_test_student_exclusion_clauses(Student),
+    )
 
     if current_user:
         query = apply_role_based_student_filter(query, current_user, db)

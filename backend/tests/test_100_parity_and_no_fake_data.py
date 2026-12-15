@@ -468,3 +468,45 @@ def test_ranking_and_email_attachments_exclude_test_students_and_no_fake_pdf():
         assert files["word"] == b""
     finally:
         db.close()
+
+
+def test_gamification_placement_and_proactive_intel_exclude_test_students():
+    from types import SimpleNamespace
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+    from backend.database import Base
+    from backend.models import Department, Student, LeetCodeProfileStats
+    from backend.services.gamification_service import GamificationService
+    from backend.services.placement_predictor_service import PlacementPredictorService
+    from backend.services.proactive_intel_service import ProactiveIntelService
+
+    eng = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
+    Base.metadata.create_all(bind=eng)
+    LocalSession = sessionmaker(bind=eng)
+    db = LocalSession()
+    try:
+        dept = Department(id=1, name="Computer Science (Cyber Security)", code="CSE(CS)", is_active=True)
+        db.add(dept)
+        real_st = Student(id=1, name="Real Top", reg_no="732224CC001", department_id=1, year_level="III Year", is_active=True, username="real_top")
+        test_st = Student(id=2, name="Test Student", reg_no="TEST999", department_id=1, year_level="III Year", is_active=True, username="test_syn")
+        db.add_all([real_st, test_st])
+        db.add_all([
+            LeetCodeProfileStats(student_id=1, total_solved=25, easy_solved=15, medium_solved=10, hard_solved=0, contest_rating=None, sync_status="success"),
+            LeetCodeProfileStats(student_id=2, total_solved=999, easy_solved=333, medium_solved=333, hard_solved=333, contest_rating=2200.0, sync_status="success"),
+        ])
+        db.commit()
+
+        leaders = GamificationService.get_hall_of_fame_badges_leaderboard(db, limit=10)
+        assert len(leaders) == 1
+        assert leaders[0]["reg_no"] == "732224CC001"
+        assert leaders[0]["contest_rating"] is None
+
+        placement = PlacementPredictorService.get_institutional_placement_summary(db, dept_id=1)
+        assert placement["total_students"] == 1
+        assert placement["tier_breakdown"]["tier_1_count"] == 0  # TEST999 with 999 solved excluded!
+
+        briefs = ProactiveIntelService.generate_brief(db, SimpleNamespace(role="Admin", id=1))
+        assert any("1 students" in b.get("body", "") or "Real Top" in b.get("body", "") for b in briefs)
+        assert all("Test Student" not in b.get("body", "") for b in briefs)
+    finally:
+        db.close()

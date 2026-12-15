@@ -111,10 +111,10 @@ async def run_friday_rating_sync():
 
     db = SessionLocal()
     try:
+        from backend.constants import get_test_student_exclusion_clauses
         students = db.query(Student).filter(
             Student.is_active == True,
-            ~Student.reg_no.like("REG_%"),
-            ~Student.reg_no.like("TEST%")
+            *get_test_student_exclusion_clauses(Student),
         ).all()
 
         valid_students = [s for s in students if s.username]

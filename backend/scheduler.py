@@ -751,9 +751,11 @@ async def tracker_dual_sync_morning():
         def _snapshot():
             db = SessionLocal()
             try:
+                from backend.constants import get_test_student_exclusion_clauses
                 rows = []
                 for s in db.query(Student).filter(
-                    (Student.is_active == True) | (Student.is_active.is_(None))
+                    (Student.is_active == True) | (Student.is_active.is_(None)),
+                    *get_test_student_exclusion_clauses(Student),
                 ).all():
                     rows.append((
                         s.id,
@@ -763,8 +765,8 @@ async def tracker_dual_sync_morning():
                         s.department.name if s.department else "CSE-CS",
                         s.year_level or "III Year",
                     ))
-                sess = db.query(WeeklySession).order_by(WeeklySession.id.desc()).first()
-                return rows, (sess.id if sess else None), (sess.contest_name if sess else "Weekly Contest 515")
+                sess = db.query(WeeklySession).filter(~WeeklySession.contest_name.ilike("%test%")).order_by(WeeklySession.id.desc()).first()
+                return rows, (sess.id if sess else None), (sess.contest_name if sess else "Weekly Contest")
             finally:
                 db.close()
 
@@ -863,15 +865,17 @@ async def tracker_dual_sync_evening():
         def _snapshot():
             db = SessionLocal()
             try:
+                from backend.constants import get_test_student_exclusion_clauses
                 rows = [
                     (s.id, s.username, s.reg_no)
                     for s in db.query(Student.id, Student.username, Student.reg_no).filter(
-                        (Student.is_active == True) | (Student.is_active.is_(None))
+                        (Student.is_active == True) | (Student.is_active.is_(None)),
+                        *get_test_student_exclusion_clauses(Student),
                     ).all()
                     if s.username
                 ]
-                sess = db.query(WeeklySession).order_by(WeeklySession.id.desc()).first()
-                return rows, (sess.id if sess else None), (sess.contest_name if sess else "Weekly Contest 515")
+                sess = db.query(WeeklySession).filter(~WeeklySession.contest_name.ilike("%test%")).order_by(WeeklySession.id.desc()).first()
+                return rows, (sess.id if sess else None), (sess.contest_name if sess else "Weekly Contest")
             finally:
                 db.close()
 

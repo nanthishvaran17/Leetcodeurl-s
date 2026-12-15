@@ -104,8 +104,10 @@ def build_five_week_trend_report(
     raw_dept = config.department or filters.get("department", "ALL")
     raw_year = config.year or filters.get("year", "ALL")
 
+    from backend.constants import get_test_student_exclusion_clauses
     student_query = db.query(Student).filter(
-        (Student.is_active == True) | (Student.is_active.is_(None))
+        (Student.is_active == True) | (Student.is_active.is_(None)),
+        *get_test_student_exclusion_clauses(Student),
     )
     student_query = apply_role_based_student_filter(student_query, current_user, db)
     all_students = student_query.distinct().order_by(Student.id.asc()).all()

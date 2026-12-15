@@ -73,16 +73,20 @@ class ProactiveIntelService:
 
         cards: List[Dict[str, Any]] = []
 
+        from backend.constants import get_test_student_exclusion_clauses
+        real_clauses = get_test_student_exclusion_clauses(Student)
         # Card 1: Student sync health 
         try:
             total = db.query(func.count(Student.id)).filter(
-                (Student.is_active == True) | (Student.is_active.is_(None))
+                (Student.is_active == True) | (Student.is_active.is_(None)),
+                *real_clauses,
             ).scalar() or 0
 
             verified = db.query(func.count(LeetCodeProfileStats.id)).join(
                 Student, LeetCodeProfileStats.student_id == Student.id
             ).filter(
                 (Student.is_active == True) | (Student.is_active.is_(None)),
+                *real_clauses,
                 LeetCodeProfileStats.sync_status.in_(["success", "verified"])
             ).scalar() or 0
 
@@ -90,6 +94,7 @@ class ProactiveIntelService:
                 Student, LeetCodeProfileStats.student_id == Student.id
             ).filter(
                 (Student.is_active == True) | (Student.is_active.is_(None)),
+                *real_clauses,
                 LeetCodeProfileStats.sync_status.in_(["failed", "error", "invalid_username"])
             ).scalar() or 0
 
@@ -143,7 +148,8 @@ class ProactiveIntelService:
             top = db.query(Student).join(Student.stats).options(
                 joinedload(Student.department), joinedload(Student.stats)
             ).filter(
-                (Student.is_active == True) | (Student.is_active.is_(None))
+                (Student.is_active == True) | (Student.is_active.is_(None)),
+                *real_clauses,
             ).order_by(LeetCodeProfileStats.total_solved.desc()).first()
 
             if top and top.stats:
@@ -301,8 +307,10 @@ class ProactiveIntelService:
         # Card 4: Fallback if no assignments 
         if not cards:
             try:
+                from backend.constants import get_test_student_exclusion_clauses
                 total = db.query(func.count(Student.id)).filter(
-                    (Student.is_active == True) | (Student.is_active.is_(None))
+                    (Student.is_active == True) | (Student.is_active.is_(None)),
+                    *get_test_student_exclusion_clauses(Student),
                 ).scalar() or 0
                 cards.append({
                     "type": "INFO",
@@ -332,10 +340,13 @@ class ProactiveIntelService:
         cards: List[Dict[str, Any]] = []
         dept_id = getattr(user, "department_id", None)
 
+        from backend.constants import get_test_student_exclusion_clauses
+        real_clauses = get_test_student_exclusion_clauses(Student)
         # Card 1: Department active solver % 
         try:
             dept_query = db.query(Student).filter(
-                (Student.is_active == True) | (Student.is_active.is_(None))
+                (Student.is_active == True) | (Student.is_active.is_(None)),
+                *real_clauses,
             )
             if dept_id:
                 dept_query = dept_query.filter(Student.department_id == dept_id)
@@ -389,7 +400,8 @@ class ProactiveIntelService:
             if dept_id:
                 ids_q = [s.id for s in db.query(Student).filter(
                     Student.department_id == dept_id,
-                    (Student.is_active == True) | (Student.is_active.is_(None))
+                    (Student.is_active == True) | (Student.is_active.is_(None)),
+                    *real_clauses,
                 ).all()]
                 low = db.query(func.count(LeetCodeProfileStats.id)).filter(
                     LeetCodeProfileStats.student_id.in_(ids_q),
@@ -422,15 +434,19 @@ class ProactiveIntelService:
 
         cards: List[Dict[str, Any]] = []
 
+        from backend.constants import get_test_student_exclusion_clauses
+        real_clauses = get_test_student_exclusion_clauses(Student)
         try:
             total = db.query(func.count(Student.id)).filter(
-                (Student.is_active == True) | (Student.is_active.is_(None))
+                (Student.is_active == True) | (Student.is_active.is_(None)),
+                *real_clauses,
             ).scalar() or 0
 
             top = db.query(Student).join(Student.stats).options(
                 joinedload(Student.stats)
             ).filter(
-                (Student.is_active == True) | (Student.is_active.is_(None))
+                (Student.is_active == True) | (Student.is_active.is_(None)),
+                *real_clauses,
             ).order_by(LeetCodeProfileStats.total_solved.desc()).first()
 
             cards.append({

@@ -154,7 +154,11 @@ class GamificationService:
     @classmethod
     def get_hall_of_fame_badges_leaderboard(cls, db: Session, limit: int = 10) -> List[Dict[str, Any]]:
         """Returns top badge holders across the institution."""
-        top_students = db.query(Student).join(Student.stats).order_by(
+        from backend.constants import get_test_student_exclusion_clauses
+        top_students = db.query(Student).join(Student.stats).filter(
+            (Student.is_active == True) | (Student.is_active.is_(None)),
+            *get_test_student_exclusion_clauses(Student),
+        ).order_by(
             LeetCodeProfileStats.total_solved.desc()
         ).limit(limit).all()
 
@@ -169,7 +173,7 @@ class GamificationService:
                 "dept": s.department.code if s.department else "CSE",
                 "year": s.year_level,
                 "total_solved": s.stats.total_solved if s.stats else 0,
-                "contest_rating": s.stats.contest_rating if s.stats else 0.0,
+                "contest_rating": s.stats.contest_rating if s.stats else None,
                 "unlocked_badges_count": len(unlocked),
                 "unlocked_badges": unlocked
             })

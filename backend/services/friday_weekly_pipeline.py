@@ -131,9 +131,10 @@ def _create_or_update_student_snapshots(db: Session, session: WeeklySession) -> 
         else f"S{session.id}_{session.session_date}"
     )
 
+    from backend.constants import get_test_student_exclusion_clauses
     students = (
         db.query(Student)
-        .filter((Student.is_active == True) | (Student.is_active.is_(None)))
+        .filter((Student.is_active == True) | (Student.is_active.is_(None)), *get_test_student_exclusion_clauses(Student))
         .all()
     )
     contest_results: Dict[int, WeeklyPublicResult] = {
