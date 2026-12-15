@@ -519,3 +519,183 @@ def test_format_roman_year_label_normalizes_bare_digits():
     assert format_roman_year_label("1", "732226CC001") == "I Year"
 
 
+def test_random_bugs_admin_email_autofix_and_clean_reexecution(client: TestClient):
+    """
+    End-to-end verification of:
+    Bug detection -> Admin email alert -> clicking resolve_and_heal link ->
+    confirmation modal -> AST-verified code patch applied -> module runs cleanly without crashing.
+    """
+    import glob
+    import html as html_lib
+    import importlib
+    import re
+    import traceback
+    import urllib.parse
+    import uuid
+    from pathlib import Path
+    import backend.services.emergency_alert_service as eas
+
+    services_dir = Path(__file__).resolve().parent.parent / "backend" / "services"
+    uid = uuid.uuid4().hex[:8]
+    scenarios = [
+        {
+            "name": "none_strip_attribute_error",
+            "mod_name": f"_tmp_bug_probe_attr_{uid}",
+            "code": (
+                "def normalize_tag(payload: dict) -> str:\n"
+                "    tag = payload.get('tag')\n"
+                "    return tag.strip()\n"
+            ),
+            "fn_name": "normalize_tag",
+            "bad_args": ({"tag": None},),
+            "expected_exc": AttributeError,
+            "expected_return": "",
+        },
+        {
+            "name": "zero_division_error",
+            "mod_name": f"_tmp_bug_probe_zdiv_{uid}",
+            "code": (
+                "def compute_ratio(numerator: int, denominator: int) -> float:\n"
+                "    return numerator / denominator\n"
+            ),
+            "fn_name": "compute_ratio",
+            "bad_args": (10, 0),
+            "expected_exc": ZeroDivisionError,
+            "expected_return": 0,
+        },
+    ]
+
+    created_paths = []
+    try:
+        for sc in scenarios:
+            eas._ACTIVE_FAULTS.clear()
+            eas._LAST_ALERT_SENT_AT.clear()
+
+            mod_file = services_dir / f"{sc['mod_name']}.py"
+            created_paths.append(mod_file)
+            mod_file.write_text(sc["code"], encoding="utf-8")
+
+            importlib.invalidate_caches()
+            mod = importlib.import_module(f"backend.services.{sc['mod_name']}")
+
+            tb_text = ""
+            err_detail = ""
+            try:
+                getattr(mod, sc["fn_name"])(*sc["bad_args"])
+                raise AssertionError(f"Expected {sc['expected_exc']} before patch")
+            except sc["expected_exc"] as exc:
+                err_detail = f"{type(exc).__name__}: {exc}"
+                tb_text = traceback.format_exc()
+
+            captured_emails = []
+
+            def fake_send_email(recipient, subject, html_body, attachments=None, text_body=None):
+                captured_emails.append({"recipient": recipient, "subject": subject, "html": html_body})
+                return True, "MOCK_OK"
+
+            with patch("backend.services.emergency_alert_service._is_test_environment", return_value=False), \
+                 patch("backend.services.email_service.send_email", side_effect=fake_send_email), \
+                 patch("backend.services.notification_service.NotificationService.emit_event", return_value={"success": True, "fcm_dispatched": 1}):
+                rep = report_emergency_fault(
+                    fault_key=f"e2e_bug_{sc['name']}_{uid}",
+                    subsystem="BACKEND",
+                    summary=f"Runtime crash in {sc['fn_name']}",
+                    error_detail=err_detail,
+                    endpoint="/api/test/probe",
+                    severity="CRITICAL",
+                    is_test=False,
+                    blocking=True,
+                    traceback_text=tb_text,
+                )
+
+            assert rep["triggered"] is True
+            assert len(captured_emails) >= 1
+            email_html = captured_emails[0]["html"]
+
+            # Extract the 1-click Auto-Fix & Resolve link directly from the sent email HTML
+            match = re.search(r'href="([^"]*?/api/system/emergency-alerts/email-action\?[^"]*?intent=resolve_and_heal[^"]*?)"', email_html)
+            assert match is not None, f"Auto-Fix link missing in email HTML for {sc['name']}"
+            raw_url = html_lib.unescape(match.group(1))
+            parsed = urllib.parse.urlparse(raw_url)
+            qs = urllib.parse.parse_qs(parsed.query)
+            token = qs["token"][0]
+            action_path_and_query = f"{parsed.path}?{parsed.query}"
+
+            # Step 1: Clicking email link opens confirmation UI (GET must NOT mutate code yet)
+            get_res = client.get(action_path_and_query)
+            assert get_res.status_code == 200
+            assert "confirmModal" in get_res.text
+            assert mod_file.read_text(encoding="utf-8") == sc["code"]
+
+            # Step 2: Confirming Auto-Fix applies the AST-verified code patch & heals incident
+            post_res = client.post(
+                "/api/system/emergency-alerts/email-action",
+                json={"token": token, "action": "resolve_and_heal"},
+            )
+            assert post_res.status_code == 200
+            pdata = post_res.json()
+            assert pdata["success"] is True
+            assert pdata["incident"]["status"] == "AUTO-FIXED"
+            assert pdata["post_heal_health"]["system_normal"] is True
+            assert pdata["post_heal_health"]["active_faults_remaining"] == 0
+
+            # Step 3: Reload patched module and verify previously crashing input now succeeds
+            patched_source = mod_file.read_text(encoding="utf-8")
+            assert patched_source != sc["code"]
+            importlib.invalidate_caches()
+            mod = importlib.reload(mod)
+            result = getattr(mod, sc["fn_name"])(*sc["bad_args"])
+            assert result == sc["expected_return"]
+    finally:
+        eas._ACTIVE_FAULTS.clear()
+        eas._LAST_ALERT_SENT_AT.clear()
+        for p in created_paths:
+            if p.exists():
+                p.unlink()
+            for bak in glob.glob(f"{p}.bak.*"):
+                Path(bak).unlink(missing_ok=True)
+
+
+def test_unhandled_500_sends_single_deduplicated_emergency_email():
+    """
+    Verifies an unhandled endpoint exception triggers global_exception_handler with
+    full traceback once and does NOT send a second duplicate http_500 email from middleware.
+    """
+    from backend.main import app
+    import backend.services.emergency_alert_service as eas
+
+    route_path = "/api/_test_random_zero_div_probe"
+
+    @app.get(route_path)
+    async def _broken_probe_route():
+        return {"value": 100 / 0}
+
+    # Place route before the catch-all StaticFiles("/") mount added at module import
+    added_route = app.router.routes.pop()
+    app.router.routes.insert(0, added_route)
+
+    recorded_calls = []
+
+    def spy_report(**kwargs):
+        recorded_calls.append(kwargs)
+        return {"triggered": False, "incident_id": "SPY"}
+
+    eas._ACTIVE_FAULTS.clear()
+    eas._LAST_ALERT_SENT_AT.clear()
+    try:
+        with TestClient(app, raise_server_exceptions=False) as probe_client, \
+             patch("backend.services.emergency_alert_service.report_emergency_fault", side_effect=spy_report):
+            res = probe_client.get(route_path)
+            assert res.status_code == 500
+    finally:
+        if added_route in app.router.routes:
+            app.router.routes.remove(added_route)
+        eas._ACTIVE_FAULTS.clear()
+        eas._LAST_ALERT_SENT_AT.clear()
+
+    assert len(recorded_calls) == 1, f"Expected 1 fault report, got {len(recorded_calls)}: {[c.get('fault_key') for c in recorded_calls]}"
+    assert recorded_calls[0]["fault_key"] in {f"gateway_crash:{route_path}", f"unhandled_exception:{route_path}"}
+    assert "ZeroDivisionError" in (recorded_calls[0].get("traceback_text") or "")
+
+
+

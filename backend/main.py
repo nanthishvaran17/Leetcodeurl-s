@@ -1312,17 +1312,19 @@ async def _send_json_asgi(send, status: int, payload: bytes, path: str, hdrs: di
 async def global_exception_handler(request: Request, exc: Exception):
     logger.error(f"Unhandled Exception on {request.url.path}: {str(exc)}", exc_info=True)
     try:
-        import traceback
-        from backend.services.emergency_alert_service import report_emergency_fault
-        report_emergency_fault(
-            fault_key=f"unhandled_exception:{request.url.path}",
-            subsystem="API_SERVER",
-            summary=f"Unhandled server error on {request.method} {request.url.path}",
-            error_detail=f"{type(exc).__name__}: {str(exc)}",
-            endpoint=f"{request.method} {request.url.path}",
-            severity="CRITICAL",
-            traceback_text=traceback.format_exc(),
-        )
+        if not request.scope.get("_emergency_fault_reported"):
+            import traceback
+            from backend.services.emergency_alert_service import report_emergency_fault
+            request.scope["_emergency_fault_reported"] = True
+            report_emergency_fault(
+                fault_key=f"unhandled_exception:{request.url.path}",
+                subsystem="API_SERVER",
+                summary=f"Unhandled server error on {request.method} {request.url.path}",
+                error_detail=f"{type(exc).__name__}: {str(exc)}",
+                endpoint=f"{request.method} {request.url.path}",
+                severity="CRITICAL",
+                traceback_text=traceback.format_exc(),
+            )
     except Exception:
         pass
     response = JSONResponse(
@@ -1551,7 +1553,7 @@ class UnifiedFastAPIGateway:
         async def passthrough_send(message):
             if message["type"] == "http.response.start":
                 status_val = int(message.get("status", 200) or 200)
-                if status_val >= 500:
+                if status_val >= 500 and not scope.get("_emergency_fault_reported"):
                     try:
                         from backend.services.emergency_alert_service import report_emergency_fault
                         report_emergency_fault(
@@ -1574,20 +1576,22 @@ class UnifiedFastAPIGateway:
         try:
             await self.app(scope, receive, passthrough_send)
         except Exception as gw_exc:
-            try:
-                import traceback
-                from backend.services.emergency_alert_service import report_emergency_fault
-                report_emergency_fault(
-                    fault_key=f"gateway_crash:{path}",
-                    subsystem="API_SERVER",
-                    summary=f"Critical gateway crash on {method} {path}",
-                    error_detail=f"{type(gw_exc).__name__}: {str(gw_exc)}",
-                    endpoint=f"{method} {path}",
-                    severity="CRITICAL",
-                    traceback_text=traceback.format_exc(),
-                )
-            except Exception:
-                pass
+            if not scope.get("_emergency_fault_reported"):
+                try:
+                    import traceback
+                    from backend.services.emergency_alert_service import report_emergency_fault
+                    scope["_emergency_fault_reported"] = True
+                    report_emergency_fault(
+                        fault_key=f"gateway_crash:{path}",
+                        subsystem="API_SERVER",
+                        summary=f"Critical gateway crash on {method} {path}",
+                        error_detail=f"{type(gw_exc).__name__}: {str(gw_exc)}",
+                        endpoint=f"{method} {path}",
+                        severity="CRITICAL",
+                        traceback_text=traceback.format_exc(),
+                    )
+                except Exception:
+                    pass
             raise
 
 

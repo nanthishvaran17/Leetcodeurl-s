@@ -353,6 +353,38 @@ def _generate_deterministic_patch(location: Dict[str, Any], error_detail: str) -
                 "deterministic_ast",
             )
 
+    # Case 4: NoneType AttributeError on string/dict helper methods (.strip, .lower, .upper, .split, .get, .items)
+    m_attr = re.search(r"AttributeError:\s+'NoneType'\s+object\s+has\s+no\s+attribute\s+'(strip|lower|upper|split|get|items|keys|values)'", error_detail)
+    if m_attr:
+        meth = m_attr.group(1)
+        fallback_lit = "{}" if meth in ("get", "items", "keys", "values") else "''"
+        attr_pat = re.compile(rf"\b([A-Za-z_][A-Za-z0-9_\.]*)\.{re.escape(meth)}\(")
+        if attr_pat.search(offending_line):
+            new_line = attr_pat.sub(rf"(\1 or {fallback_lit}).{meth}(", offending_line, count=1)
+            return _verify_and_build_patch(
+                file_rel,
+                offending_line,
+                new_line,
+                f"Added safe `None` guard before `.{meth}()` on line {ln}",
+                "deterministic_ast",
+            )
+
+    # Case 5: ZeroDivisionError on simple divisor variable `... / denom`
+    if "ZeroDivisionError" in error_detail:
+        div_pat = re.compile(r"([A-Za-z_][A-Za-z0-9_\.]*|\([^()]+\))\s*/\s*([A-Za-z_][A-Za-z0-9_\.]*)")
+        m_div = div_pat.search(offending_line)
+        if m_div and "//" not in offending_line and "http://" not in offending_line and "https://" not in offending_line:
+            num_expr, den_expr = m_div.group(1), m_div.group(2)
+            replacement_expr = f"({num_expr} / {den_expr} if {den_expr} else 0)"
+            new_line = offending_line[: m_div.start()] + replacement_expr + offending_line[m_div.end() :]
+            return _verify_and_build_patch(
+                file_rel,
+                offending_line,
+                new_line,
+                f"Added zero-divisor safety guard for `{den_expr}` on line {ln}",
+                "deterministic_ast",
+            )
+
     return None
 
 

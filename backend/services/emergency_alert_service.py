@@ -1499,7 +1499,28 @@ def apply_incident_code_patch(incident_id: str, actor: str = "Admin") -> Dict[st
     matched["resolved_at"] = res.get("applied_at_ist")
     resolve_emergency_fault(matched.get("fault_key", ""))
     _save_incident_record(matched)
+    _schedule_safe_systemd_reload_if_needed()
     return {**res, "incident": matched}
+
+
+def _schedule_safe_systemd_reload_if_needed() -> None:
+    """In production under systemd (INVOCATION_ID set), gracefully exit after flushing HTTP response so updated .py reloads."""
+    if _is_test_environment() or not os.environ.get("INVOCATION_ID"):
+        return
+    try:
+        import signal
+
+        def _graceful_exit():
+            try:
+                os.kill(os.getpid(), signal.SIGTERM)
+            except Exception:
+                pass
+
+        t = threading.Timer(1.5, _graceful_exit)
+        t.daemon = True
+        t.start()
+    except Exception:
+        pass
 
 
 def rollback_incident_code_patch(incident_id: str, actor: str = "Admin") -> Dict[str, Any]:
@@ -1524,6 +1545,7 @@ def rollback_incident_code_patch(incident_id: str, actor: str = "Admin") -> Dict
     matched["auto_patch_applied"] = False
     matched["status"] = "ACTIVE"
     _save_incident_record(matched)
+    _schedule_safe_systemd_reload_if_needed()
     return {**res, "incident": matched}
 
 
@@ -1538,25 +1560,56 @@ def execute_email_quick_action(token: str, action: str) -> Dict[str, Any]:
     act = (action or "").strip().lower()
 
     if act == "resolve_and_heal":
+        patch_step_msg: Optional[str] = None
+        patch_meta: Optional[Dict[str, Any]] = None
+        incidents_pre = get_recent_incidents(limit=MAX_STORED_INCIDENTS)
+        matched_pre = next((x for x in incidents_pre if x.get("incident_id") == inc_id), None)
+        pre_patch = (matched_pre or {}).get("proposed_patch") or {}
+        if pre_patch.get("unified_diff") and not pre_patch.get("applied"):
+            p_res = apply_incident_code_patch(incident_id=inc_id, actor="Admin (Email 1-Click)")
+            if p_res.get("success"):
+                patch_meta = p_res
+                patch_step_msg = f"Applied AST-verified code patch to {p_res.get('file_rel')} (backup: {p_res.get('backup_file')})"
+
         res = auto_heal_and_resolve_incident(incident_id=inc_id, fault_key=fk, actor="Admin (Email 1-Click)")
+        if patch_step_msg:
+            steps = list(res.get("steps_executed") or [])
+            steps.insert(0, patch_step_msg)
+            res["steps_executed"] = steps
+            incidents_after = get_recent_incidents(limit=MAX_STORED_INCIDENTS)
+            matched_after = next((x for x in incidents_after if x.get("incident_id") == inc_id), None)
+            if matched_after:
+                matched_after["status"] = "AUTO-FIXED"
+                matched_after["healing_steps"] = steps
+                _save_incident_record(matched_after)
+                res["incident"] = matched_after
+            return {
+                "success": True,
+                "action": act,
+                "message": f"Verified code fix applied to {(patch_meta or {}).get('file_rel')} & system verified normal.",
+                **res,
+            }
         return {"success": True, "action": act, "message": "Auto-fix completed & incident marked RESOLVED.", **res}
     if act == "apply_patch":
         res = apply_incident_code_patch(incident_id=inc_id, actor="Admin (Email 1-Click)")
         if not res.get("success"):
             return res
         heal_res = auto_heal_and_resolve_incident(incident_id=inc_id, fault_key=fk, actor="Admin (Email 1-Click)")
+        patch_step = f"Applied AST-verified code patch to {res.get('file_rel')} (backup: {res.get('backup_file')})"
+        steps = [patch_step] + list(heal_res.get("steps_executed") or [])
         # Preserve AUTO-FIXED status when code patch succeeded
         incidents_after = get_recent_incidents(limit=MAX_STORED_INCIDENTS)
         matched_after = next((x for x in incidents_after if x.get("incident_id") == inc_id), None)
         if matched_after:
             matched_after["status"] = "AUTO-FIXED"
+            matched_after["healing_steps"] = steps
             _save_incident_record(matched_after)
         return {
             "success": True,
             "action": act,
             "message": f"Verified code fix applied cleanly to {res.get('file_rel')} (backup: {res.get('backup_file')}) & runtime verified normal.",
             "post_heal_health": heal_res.get("post_heal_health"),
-            "steps_executed": heal_res.get("steps_executed") or [],
+            "steps_executed": steps,
             **res,
         }
     if act == "mute_6h":
