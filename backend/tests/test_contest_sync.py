@@ -388,6 +388,7 @@ async def test_j_failed_contest_not_cached_and_5xx_retried():
                 "username": "coder_j",
                 "profile": {"ranking": 100},
                 "submitStats": {"acSubmissionNum": []},
+                "userCalendar": {"totalActiveDays": 0, "streak": 0, "submissionCalendar": "{}"},
             }
         }
     }

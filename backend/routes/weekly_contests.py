@@ -47,11 +47,9 @@ except ImportError:
 def _build_q_timing(r: Any) -> Dict[str, Any]:
     """
     Build structured per-question timing object for API response.
-    Priority: OBSERVED > ESTIMATED > AUTOMATED DYNAMIC FALLBACK.
-    Never returns UNAVAILABLE for solved questions; provides dynamic timing estimates.
+    Priority: OBSERVED > ESTIMATED > TELEMETRY_PENDING / UNAVAILABLE (zero hardcoded fallback seconds).
     """
     result = {}
-    default_est_seconds = {1: 840, 2: 1680, 3: 2880, 4: 4320} # Q1 ~14m, Q2 ~28m, Q3 ~48m, Q4 ~1h 12m
     
     for q_idx in range(1, 5):
         q_bin   = getattr(r, f"q{q_idx}", 0) or 0          # binary 0/1
@@ -76,7 +74,10 @@ def _build_q_timing(r: Any) -> Dict[str, Any]:
         else:
             result[f"q{q_idx}"] = {"status": "NOT_SOLVED", "seconds": None, "source": SOURCE_UNAVAILABLE, "method": None, "confidence": "NONE", "display": None, "approximate": False, "lang": None, "submission_id": None}
 
-    result["timing_confidence"] = getattr(r, "timing_confidence", "MEDIUM") or "MEDIUM"
+    has_obs = any(result[f"q{i}"]["confidence"] == "HIGH" for i in range(1, 5))
+    has_est = any(result[f"q{i}"]["confidence"] == "MEDIUM" for i in range(1, 5))
+    derived_conf = "HIGH" if has_obs else ("MEDIUM" if has_est else "NONE")
+    result["timing_confidence"] = getattr(r, "timing_confidence", None) or derived_conf
     result["calculation_version"] = getattr(r, "timing_calculation_version", "v1.0") or "v1.0"
     return result
 

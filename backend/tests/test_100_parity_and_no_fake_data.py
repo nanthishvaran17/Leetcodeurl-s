@@ -273,3 +273,97 @@ def test_system_health_empty_db_no_fake_dates_or_logs():
         assert health["recent_events"] == []
     finally:
         db.close()
+
+
+def test_hod_analytics_and_nlci_no_hardcoded_fake_defaults():
+    from types import SimpleNamespace
+    from datetime import date, datetime, timezone
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+    from backend.database import Base
+    from backend.models import (
+        Department, Student, LeetCodeProfileStats, StudentRiskProfile,
+        WeeklySession, WeeklyPublicResult
+    )
+    from backend.services.hod_analytics_engine import (
+        calculate_department_health_score,
+        get_institutional_benchmarks,
+        get_executive_brief,
+        get_needs_attention_metrics,
+    )
+    from backend.services.nlci_analytics import compute_performance_score
+    from backend.routes.weekly_contests import _build_q_timing
+
+    eng = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
+    Base.metadata.create_all(bind=eng)
+    LocalSession = sessionmaker(bind=eng)
+    db = LocalSession()
+    try:
+        dept = Department(id=1, name="Computer Science (Cyber Security)", code="CSE(CS)", is_active=True)
+        db.add(dept)
+        # 1 real active student + 1 synthetic TEST student (must be excluded!)
+        real_st = Student(
+            id=1, name="Real Student", reg_no="732224CC001", department_id=1,
+            year_level="III Year", is_active=True, username="real_user"
+        )
+        test_st = Student(
+            id=2, name="Test Student", reg_no="TEST999", department_id=1,
+            year_level="III Year", is_active=True, username="test_syn"
+        )
+        db.add_all([real_st, test_st])
+        db.add_all([
+            LeetCodeProfileStats(student_id=1, total_solved=20, easy_solved=10, medium_solved=5, hard_solved=5, sync_status="success"),
+            LeetCodeProfileStats(student_id=2, total_solved=999, easy_solved=333, medium_solved=333, hard_solved=333, sync_status="success"),
+            StudentRiskProfile(student_id=1, risk_score=75.0, risk_level="HIGH"),
+        ])
+        ws = WeeklySession(
+            id=1, contest_id="weekly-contest-532", contest_name="Weekly Contest 532",
+            session_date="13.12.2026", status="FINALIZED", finalized=True, total_students=1,
+        )
+        db.add(ws)
+        db.add(WeeklyPublicResult(
+            session_id=1, student_id=1, reg_no="732224CC001", name="Real Student",
+            dept="CSE(CS)", year="III Year", participation_status="PENDING",
+            fetch_status="PENDING", confidence="UNVERIFIED",
+        ))
+        db.commit()
+
+        health = calculate_department_health_score(db, dept_id=1)
+        assert health["total_students"] == 1
+        assert health["difficulty_progress_score"] == 75.0  # (5 + 5*2)/20 * 100, NOT hardcoded 65.0
+        assert health["contest_performance_score"] == 0.0   # 0 rated students, no fake 40.0 floor
+
+        benchmarks = get_institutional_benchmarks(db, dept_id=1)
+        assert len(benchmarks["department_matrix"]) == 1
+        assert benchmarks["department_matrix"][0]["student_count"] == 1
+        assert benchmarks["department_matrix"][0]["completion_rate"] == 0.0
+        assert benchmarks["department_matrix"][0]["growth_rate_pct"] == "0.0%"
+        assert len(benchmarks["year_matrix"]) == 1
+        assert benchmarks["year_matrix"][0]["student_count"] == 1
+
+        brief = get_executive_brief(db, dept_id=1)
+        assert "27.3%" not in brief["skill"]
+        assert "42.0%" not in brief["skill"]
+
+        needs = get_needs_attention_metrics(db, dept_id=1)
+        assert needs["declining_count"] == 1              # Real StudentRiskProfile(HIGH), NOT 0 * 0.3
+        assert needs["contest_verification_count"] == 1   # 1 real PENDING result, NOT hardcoded 5
+
+        cfg = {
+            "weights": {
+                "contest_rating": 0.4,
+                "problems_solved_hard": 0.2,
+                "problems_solved_medium": 0.2,
+                "problems_solved_easy": 0.1,
+                "contest_attendance_consistency": 0.1,
+            }
+        }
+        profile_unrated = SimpleNamespace(
+            contest_rating=None, hard_solved=0, medium_solved=0, easy_solved=0, contests_attended=0
+        )
+        assert compute_performance_score(profile_unrated, cfg) == 0.0
+
+        qt = _build_q_timing(SimpleNamespace(q1=1, q2=0, q3=0, q4=0))
+        assert qt["timing_confidence"] == "NONE"
+    finally:
+        db.close()

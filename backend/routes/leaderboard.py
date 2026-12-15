@@ -9,7 +9,7 @@ from backend.schemas import StudentOut, LeaderboardPaginatedOut
 from backend.cache import cache
 from backend.security import get_current_user_optional
 from backend.services.authorization_service import apply_role_based_student_filter
-from backend.constants import get_academic_year_filter_clause
+from backend.constants import get_academic_year_filter_clause, get_test_student_exclusion_clauses
 from fastapi import Request
 
 router = APIRouter(prefix="/api/leaderboard", tags=["Leaderboard"])
@@ -45,6 +45,7 @@ async def get_leaderboard(
                 selectinload(Student.leetcode_accounts)
             ).filter(
                 (Student.is_active == True) | (Student.is_active.is_(None)),
+                *get_test_student_exclusion_clauses(Student),
                 LeetCodeProfileStats.sync_status.in_(["success", "OK", "verified"]),
                 LeetCodeProfileStats.total_solved.isnot(None)
             )
@@ -204,7 +205,8 @@ def get_top_performers(
         joinedload(Student.stats),
         selectinload(Student.leetcode_accounts)
     ).filter(
-        (Student.is_active == True) | (Student.is_active.is_(None))
+        (Student.is_active == True) | (Student.is_active.is_(None)),
+        *get_test_student_exclusion_clauses(Student),
     )
 
     # Apply role-based scoping: faculty see only assigned mentees, HODs see dept

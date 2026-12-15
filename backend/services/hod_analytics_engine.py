@@ -73,7 +73,9 @@ def calculate_department_health_score(
 
     test_dept_ids = None if (dept_id or auth_ids) else [d.id for d in db.query(Department).all() if not _is_real_dept(d.code)]
 
-    base_q = db.query(Student).filter(Student.is_active == True)
+    from backend.constants import get_test_student_exclusion_clauses
+    real_student_clauses = get_test_student_exclusion_clauses(Student)
+    base_q = db.query(Student).filter(Student.is_active == True, *real_student_clauses)
 
     if staff_id:
         base_q = base_q.join(
@@ -113,7 +115,8 @@ def calculate_department_health_score(
         LeetCodeProfileStats.medium_solved,
         LeetCodeProfileStats.hard_solved
     ).join(Student, Student.id == LeetCodeProfileStats.student_id).filter(
-        Student.is_active == True
+        Student.is_active == True,
+        *real_student_clauses,
     )
     if staff_id:
         stats_q = stats_q.join(
@@ -235,27 +238,35 @@ def get_institutional_benchmarks(
     else:
         dept_map = {d.id: d for d in departments if _is_real_dept(d.code)}
     
+    from backend.constants import get_test_student_exclusion_clauses
+    real_student_clauses = get_test_student_exclusion_clauses(Student)
+
     q = db.query(
-        Student.id, 
-        Student.department_id, 
-        LeetCodeProfileStats.total_solved, 
-        LeetCodeProfileStats.contest_rating
+        Student.id,
+        Student.department_id,
+        LeetCodeProfileStats.total_solved,
+        LeetCodeProfileStats.contest_rating,
+        LeetCodeProfileStats.medium_solved,
+        LeetCodeProfileStats.hard_solved,
     ).outerjoin(
         LeetCodeProfileStats, Student.id == LeetCodeProfileStats.student_id
     ).filter(
         Student.is_active == True,
-        Student.department_id.in_(dept_map.keys())
+        Student.department_id.in_(dept_map.keys()),
+        *real_student_clauses,
     )
     q = apply_role_based_student_filter(q, current_user, db)
     student_stats = q.all()
     
     dept_stats = {}
-    for student_id, d_id, total_solved, contest_rating in student_stats:
+    for student_id, d_id, total_solved, contest_rating, medium_solved, hard_solved in student_stats:
         if d_id not in dept_stats:
             dept_stats[d_id] = []
         dept_stats[d_id].append({
             "total_solved": total_solved,
-            "contest_rating": contest_rating
+            "contest_rating": contest_rating,
+            "medium_solved": medium_solved,
+            "hard_solved": hard_solved,
         })
 
     dept_matrix = []
@@ -265,22 +276,52 @@ def get_institutional_benchmarks(
         StudentRiskProfile.risk_level.in_(["HIGH", "CRITICAL"])
     ).all()
     risk_map = {r.student_id: True for r in risk_profiles}
+
+    # Pre-fetch real latest weekly_progress values per student (latest snapshot)
+    from backend.models import WeeklyStudentProgress, WeeklySession, WeeklyPublicResult, WeeklyVirtualResult, PreviousWeekParticipationRecord
+    scoped_sids = [s[0] for s in student_stats]
+    weekly_prog_map: Dict[int, float] = {}
+    if scoped_sids:
+        for wp_sid, wp_val in (
+            db.query(WeeklyStudentProgress.student_id, WeeklyStudentProgress.weekly_progress)
+            .filter(WeeklyStudentProgress.student_id.in_(scoped_sids))
+            .order_by(WeeklyStudentProgress.id.asc())
+            .all()
+        ):
+            if wp_val is not None:
+                weekly_prog_map[wp_sid] = float(wp_val)
     
     # Pre-fetch faculty counts per department (excludes STC; includes HOD for Admin/Principal/Management)
     from backend.services.authorization_service import get_department_faculty_counts_map
     faculty_map = get_department_faculty_counts_map(db, viewer_user=current_user)
             
-    # Pre-fetch contest participation for completion rate (Latest Sunday Contest)
-    from backend.models import PreviousWeekParticipationRecord
-    latest_session = db.query(PreviousWeekParticipationRecord.session_id).order_by(PreviousWeekParticipationRecord.session_id.desc()).first()
-    if latest_session:
-        latest_participation = db.query(PreviousWeekParticipationRecord.student_id).filter(
-            PreviousWeekParticipationRecord.session_id == latest_session[0],
-            PreviousWeekParticipationRecord.participation_type.in_(["PUBLIC", "VIRTUAL"])
-        ).all()
-        completed_map = {r[0]: True for r in latest_participation}
-    else:
-        completed_map = {}
+    # Pre-fetch contest participation for completion rate (Latest Finalized/Completed WeeklySession)
+    latest_ws = (
+        db.query(WeeklySession.id)
+        .filter(WeeklySession.status.in_(["FINALIZED", "COMPLETED"]))
+        .order_by(WeeklySession.id.desc())
+        .first()
+    )
+    completed_map: Dict[int, bool] = {}
+    if latest_ws:
+        for (sid,) in db.query(WeeklyPublicResult.student_id).filter(
+            WeeklyPublicResult.session_id == latest_ws[0],
+            WeeklyPublicResult.participation_status.in_(["PUBLIC", "PUBLIC_ATTENDED", "ATTENDED", "VIRTUAL", "VIRTUAL_ATTENDED"]),
+        ).all():
+            completed_map[sid] = True
+        for (sid,) in db.query(WeeklyVirtualResult.student_id).filter(
+            WeeklyVirtualResult.session_id == latest_ws[0],
+            WeeklyVirtualResult.participation_status.in_(["VIRTUAL", "VIRTUAL_ATTENDED"]),
+        ).all():
+            completed_map[sid] = True
+    if not completed_map:
+        latest_session = db.query(PreviousWeekParticipationRecord.session_id).order_by(PreviousWeekParticipationRecord.session_id.desc()).first()
+        if latest_session:
+            for (sid,) in db.query(PreviousWeekParticipationRecord.student_id).filter(
+                PreviousWeekParticipationRecord.session_id == latest_session[0],
+                PreviousWeekParticipationRecord.participation_type.in_(["PUBLIC", "VIRTUAL"])
+            ).all():
+                completed_map[sid] = True
 
     for did, d in dept_map.items():
         stats_rows = dept_stats.get(did, [])
@@ -290,19 +331,25 @@ def get_institutional_benchmarks(
 
         ratings = [s["contest_rating"] or 0 for s in stats_rows if (s["contest_rating"] or 0) > 100]
         solveds = [s["total_solved"] or 0 for s in stats_rows]
+        med_sum = sum(s["medium_solved"] or 0 for s in stats_rows)
+        hard_sum = sum(s["hard_solved"] or 0 for s in stats_rows)
+        total_solved_sum = sum(solveds)
         active  = sum(1 for v in solveds if v > 0)
         inactive = max(0, cnt - active)
-        improving = sum(1 for r in ratings if r > 1450)
 
         avg_rating = round(sum(ratings) / max(1, len(ratings)), 1) if ratings else 0
         avg_solved = round(sum(solveds) / max(1, len(solveds)), 1)
+        improving = sum(1 for r in ratings if r > avg_rating) if ratings else 0
         part_pct   = round((active / cnt) * 100, 1)
 
         part_score = min(100.0, part_pct)
-        cons_score = min(100.0, max(30.0, (avg_solved / 200.0) * 100.0))
-        grow_score = min(100.0, max(40.0, 55.0 + (avg_solved / 15.0)))
-        perf_score = min(100.0, max(30.0, ((avg_rating - 1200.0) / 600.0) * 100.0)) if avg_rating > 100 else 40.0
-        diff_score = 65.0
+        cons_score = round(min(100.0, max(0.0, (avg_solved / 200.0) * 100.0)), 1) if stats_rows else 0.0
+        grow_score = round(min(100.0, max(0.0, (avg_solved / 150.0) * 100.0)), 1) if stats_rows else 0.0
+        perf_score = round(min(100.0, max(0.0, ((avg_rating - 1200.0) / 600.0) * 100.0)), 1) if avg_rating > 100 else 0.0
+        if total_solved_sum > 0:
+            diff_score = round(min(100.0, max(0.0, ((med_sum + hard_sum * 2) / float(total_solved_sum)) * 100.0)), 1)
+        else:
+            diff_score = 0.0
 
         health_score = round(
             part_score * 0.25 + cons_score * 0.20 + grow_score * 0.20 +
@@ -329,11 +376,17 @@ def get_institutional_benchmarks(
         completed_students = sum(1 for s in student_stats if s[1] == did and s[0] in completed_map)
         completion_rate = round((completed_students / cnt) * 100, 1) if cnt > 0 else 0
         
-        # Performance Trend
-        growth_val = round(min(30.0, avg_solved / 10.0), 1)
-        trend = "→"
-        if growth_val > 5.0: trend = "↑"
-        elif growth_val < -1.0: trend = "↓"
+        # Performance Trend from actual student weekly progress or verified contest completion ratio
+        dept_wp_vals = [weekly_prog_map[s[0]] for s in student_stats if s[1] == did and s[0] in weekly_prog_map]
+        if dept_wp_vals:
+            avg_wp = sum(dept_wp_vals) / len(dept_wp_vals)
+            growth_val = round(avg_wp, 1)
+            growth_str = f"{'+' if growth_val > 0 else ''}{growth_val}"
+            trend = "↑" if growth_val > 0 else ("↓" if growth_val < 0 else "→")
+        else:
+            growth_val = round(completion_rate, 1)
+            growth_str = f"{growth_val}%"
+            trend = "↑" if completion_rate >= 50.0 else ("→" if completion_rate > 0 else "↓")
         
         # Health Status
         if health_score >= 85: health_status = "Excellent"
@@ -353,7 +406,7 @@ def get_institutional_benchmarks(
             "avg_solved":          avg_solved,
             "participation_rate_pct": part_pct,
             "health_score":        health_score,
-            "growth_rate_pct":     f"+{growth_val}%",
+            "growth_rate_pct":     growth_str,
             "active_score":        active_score,
             "coding_engagement":   engagement_status,
             "completion_rate":     completion_rate,
@@ -407,6 +460,7 @@ def calculate_year_matrix(
     dept_map = {d.id: d for d in departments if _is_real_dept(d.code)}
     YEAR_ORDER = {"II": 2, "III": 3, "IV": 4, "I": 1}
     
+    from backend.constants import get_test_student_exclusion_clauses
     q = db.query(
         Student.year_level, 
         LeetCodeProfileStats.total_solved, 
@@ -414,7 +468,8 @@ def calculate_year_matrix(
     ).outerjoin(
         LeetCodeProfileStats, Student.id == LeetCodeProfileStats.student_id
     ).filter(
-        Student.is_active == True
+        Student.is_active == True,
+        *get_test_student_exclusion_clauses(Student),
     )
     if dept_id:
         q = q.filter(Student.department_id == dept_id)
@@ -455,7 +510,7 @@ def calculate_year_matrix(
         avg_solved = round(sum(solveds) / max(1, len(solveds)), 1)
         part_pct   = round((active / count) * 100, 1)
 
-        health_approx = round(min(100, max(40,
+        health_approx = round(min(100, max(0,
             part_pct * 0.3 +
             min(100, avg_solved / 2) * 0.35 +
             min(100, max(0, (avg_rating - 1200) / 6)) * 0.35
@@ -484,15 +539,27 @@ def get_executive_brief(
     staff_id: Optional[int] = None
 ) -> Dict[str, str]:
     """
-    Returns concise 4-row executive brief:
-    Improved, Attention, Skill, Action (no giant paragraphs).
+    Returns concise 4-row executive brief derived strictly from live DB metrics and topic gaps.
     """
+    from backend.services.skill_gap_engine import calculate_institutional_skill_gaps
+
     health = calculate_department_health_score(db, current_user, dept_id=dept_id, staff_id=staff_id)
+    gaps = calculate_institutional_skill_gaps(db, current_user=current_user, dept_id=dept_id)
+    if gaps:
+        top_two = gaps[:2]
+        skill_text = " & ".join(f"{g['name']} ({g['solve']} solve rate)" for g in top_two)
+        weakest_name = top_two[0]["name"]
+        weakest_gap = top_two[0].get("gap_students") or 0
+        action_text = f"Prioritize {weakest_name} mentoring for {weakest_gap} gap students in scope"
+    else:
+        skill_text = "No topic gap telemetry recorded in current scope"
+        action_text = "Sync student LeetCode topic profiles to generate targeted lab interventions"
+
     return {
-        "improved": f"+{health.get('improving_count', 0)} students accelerating rating velocity",
+        "improved": f"+{health.get('improving_count', 0)} students above cohort rating mean",
         "attention": f"{health.get('inactive_count', 0)} inactive students needing faculty follow-up",
-        "skill": "Dynamic Programming (27.3% solve rate) & Graphs (42.0%)",
-        "action": "Coordinate 2-week structured DP lab sprint with assigned faculty mentors"
+        "skill": skill_text,
+        "action": action_text,
     }
 
 def get_needs_attention_metrics(
@@ -501,11 +568,56 @@ def get_needs_attention_metrics(
     dept_id: Optional[int] = None,
     staff_id: Optional[int] = None
 ) -> Dict[str, int]:
+    from backend.constants import get_test_student_exclusion_clauses
+    from backend.models import WeeklySession, WeeklyPublicResult
+
     health = calculate_department_health_score(db, current_user, dept_id=dept_id, staff_id=staff_id)
+    real_clauses = get_test_student_exclusion_clauses(Student)
+
+    scoped_q = db.query(Student.id).filter(Student.is_active == True, *real_clauses)
+    if dept_id:
+        scoped_q = scoped_q.filter(Student.department_id == dept_id)
+    if staff_id:
+        scoped_q = scoped_q.join(
+            FacultyStudentAssignment,
+            and_(
+                FacultyStudentAssignment.student_id == Student.id,
+                FacultyStudentAssignment.faculty_id == staff_id,
+                FacultyStudentAssignment.is_active == True,
+            ),
+        )
+    scoped_q = apply_role_based_student_filter(scoped_q, current_user, db)
+    scoped_ids = [r[0] for r in scoped_q.all()]
+
+    declining_count = 0
+    verification_count = 0
+    if scoped_ids:
+        declining_count = (
+            db.query(func.count(func.distinct(StudentRiskProfile.student_id)))
+            .filter(
+                StudentRiskProfile.student_id.in_(scoped_ids),
+                StudentRiskProfile.risk_level.in_(["HIGH", "CRITICAL"]),
+            )
+            .scalar()
+            or 0
+        )
+        latest_ws = db.query(WeeklySession.id).order_by(WeeklySession.id.desc()).first()
+        if latest_ws:
+            verification_count = (
+                db.query(func.count(WeeklyPublicResult.id))
+                .filter(
+                    WeeklyPublicResult.session_id == latest_ws[0],
+                    WeeklyPublicResult.student_id.in_(scoped_ids),
+                    WeeklyPublicResult.participation_status.in_(["PENDING", "DATA_ERROR", "FETCH_ERROR", "USERNAME_NOT_FOUND"]),
+                )
+                .scalar()
+                or 0
+            )
+
     return {
         "inactive_count": health.get("inactive_count", 0),
-        "declining_count": max(0, int(health.get("inactive_count", 0) * 0.3)),
-        "contest_verification_count": 5,
+        "declining_count": int(declining_count),
+        "contest_verification_count": int(verification_count),
         "improving_count": health.get("improving_count", 0),
     }
 

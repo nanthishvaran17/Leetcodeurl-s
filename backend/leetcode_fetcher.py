@@ -453,6 +453,7 @@ async def _fetch_leetcode_profile_impl(username: str, std_url: Optional[str] = N
 
     matched_user = None
     gql_data = None
+    has_contest_gql_error = False
     last_error_detail = ""
 
     # Fine-grained timeouts handled by global client
@@ -478,6 +479,11 @@ async def _fetch_leetcode_profile_impl(username: str, std_url: Optional[str] = N
                         logger.warning(f"GraphQL error for '{username}' (Attempt {attempt}/{retries}): {last_error_detail}")
                     else:
                         gql_data = data.get("data", {})
+                        if gql_errors:
+                            has_contest_gql_error = any(
+                                "contest" in str(err.get("path", "")).lower() or "contest" in str(err.get("message", "")).lower()
+                                for err in gql_errors if isinstance(err, dict)
+                            )
                         matched_user = gql_data.get("matchedUser")
                         if matched_user is not None:
                             await circuit_breaker.record_success()
@@ -654,11 +660,44 @@ async def _fetch_leetcode_profile_impl(username: str, std_url: Optional[str] = N
         contest_status = "failed"
         contest_participations = []
 
-        # 2. Parse Contest Ranking & History (Phase B - Now from Combined Query)
-        contest_info = (gql_data or {}).get("userContestRanking")
-        contest_history = (gql_data or {}).get("userContestRankingHistory") or []
+        # 2. Parse Contest Ranking & History (Phase B - Combined Query with safe fallback on partial failure)
+        contest_key_present = isinstance(gql_data, dict) and ("userContestRanking" in gql_data)
+        contest_info = (gql_data or {}).get("userContestRanking") if (contest_key_present and not has_contest_gql_error) else None
+        contest_history = ((gql_data or {}).get("userContestRankingHistory") or []) if (contest_key_present and not has_contest_gql_error) else []
 
-        if contest_info is not None and isinstance(contest_info, dict):
+        contest_fetch_ok = contest_key_present and not has_contest_gql_error
+        if not contest_fetch_ok:
+            payload_contest = {
+                "query": USER_CONTEST_QUERY,
+                "variables": {"username": canonical_username},
+                "operationName": "userContestRankingInfo",
+            }
+            for c_attempt in range(1, 3):
+                try:
+                    async with _GQL_SEMAPHORE:
+                        res_c = await client.post(GRAPHQL_URL, json=payload_contest, headers=headers)
+                    if res_c.status_code == 200:
+                        c_payload = res_c.json() or {}
+                        c_errs = c_payload.get("errors") or []
+                        c_data = c_payload.get("data")
+                        if c_data is not None and not any(
+                            "contest" in str(e.get("path", "")).lower() or "contest" in str(e.get("message", "")).lower()
+                            for e in c_errs if isinstance(e, dict)
+                        ):
+                            contest_info = c_data.get("userContestRanking")
+                            contest_history = c_data.get("userContestRankingHistory") or []
+                            contest_fetch_ok = True
+                            break
+                    if c_attempt < 2:
+                        await asyncio.sleep(1.0 * c_attempt)
+                except Exception as c_err:
+                    logger.debug(f"Contest fallback fetch error for '{canonical_username}' (Attempt {c_attempt}/2): {c_err}")
+                    if c_attempt < 2:
+                        await asyncio.sleep(1.0 * c_attempt)
+
+        if not contest_fetch_ok:
+            contest_status = "failed"
+        elif contest_info is not None and isinstance(contest_info, dict):
             contest_status = "ok"
             c_rating = contest_info.get("rating")
             if c_rating is not None:

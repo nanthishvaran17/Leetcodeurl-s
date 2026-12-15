@@ -44,7 +44,7 @@ def compute_performance_score(profile: NLCICoreProfile, config: Dict[str, Any]) 
     max_easy = 500
     max_attendance = 50
     
-    rating_score = min((profile.contest_rating or 1500) / max_rating, 1.0) * 100
+    rating_score = min((profile.contest_rating or 0) / max_rating, 1.0) * 100
     hard_score = min((profile.hard_solved or 0) / max_hard, 1.0) * 100
     medium_score = min((profile.medium_solved or 0) / max_medium, 1.0) * 100
     easy_score = min((profile.easy_solved or 0) / max_easy, 1.0) * 100

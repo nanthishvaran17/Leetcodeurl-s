@@ -293,8 +293,10 @@ def sync_single_student_db(student_id: int, stats_dict: Dict[str, Any], db: Sess
         sum_solved = ez_int + med_int + hd_int
         if sum_solved > 0 and tot_int == 0:
             stats_dict["total_solved"] = sum_solved
+            tot = sum_solved
         elif tot_int < sum_solved:
             stats_dict["total_solved"] = sum_solved
+            tot = sum_solved
         logger.info(f"Reconciled stats for {student.reg_no}: Easy({ez_int}) + Med({med_int}) + Hard({hd_int}) vs Total({stats_dict.get('total_solved')})")
 
     if is_success:
@@ -308,11 +310,9 @@ def sync_single_student_db(student_id: int, stats_dict: Dict[str, Any], db: Sess
             new_grank = st_stats.contest_global_ranking
             st_stats.contest_sync_status = "failed"
         elif contest_status == "unrated":
-            # NOTE: "unrated" means the user exists and the API returned a 200 OK without errors,
-            # but userContestRanking was null (student never took part in rated contests).
-            # An unrated student has no rating; never preserve 1500.0 fake defaults.
-            new_rating = st_stats.contest_rating if (st_stats.contest_rating is not None and st_stats.contest_rating != 1500.0 and round(st_stats.contest_rating) != 1500) else None
-            new_grank = st_stats.contest_global_ranking if new_rating is not None else None
+            # Never fabricate 1500.0; preserve previously verified non-placeholder values if any
+            new_rating = st_stats.contest_rating if (st_stats.contest_rating is not None and st_stats.contest_rating != 1500.0) else None
+            new_grank = st_stats.contest_global_ranking
             st_stats.contest_sync_status = "unrated"
         else:  # contest_status == "ok"
             raw_r = stats_dict.get("contest_rating")
