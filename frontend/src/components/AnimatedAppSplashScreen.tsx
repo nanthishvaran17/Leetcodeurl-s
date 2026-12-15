@@ -82,9 +82,8 @@ export const AnimatedAppSplashScreen: React.FC<AnimatedAppSplashScreenProps> = (
 
   return (
     <div
-      className={`fixed inset-0 z-[100099] flex flex-col items-center justify-center bg-gradient-to-b from-[#FFFFFF] via-[#F8FAFC] to-[#F1F5F9] text-slate-900 select-none overflow-hidden transition-all duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-        isExiting ? 'opacity-0 scale-105 pointer-events-none' : 'opacity-100 scale-100 touch-none'
-      }`}
+      className={`fixed inset-0 z-[100099] flex flex-col items-center justify-center bg-gradient-to-b from-[#FFFFFF] via-[#F8FAFC] to-[#F1F5F9] text-slate-900 select-none overflow-hidden transition-all duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${isExiting ? 'opacity-0 scale-105 pointer-events-none' : 'opacity-100 scale-100 touch-none'
+        }`}
     >
       <style>{`
         @keyframes necSplashTileIn {

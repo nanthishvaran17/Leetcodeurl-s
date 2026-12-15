@@ -1282,443 +1282,443 @@ const MainAppContent: React.FC = () => {
         </ErrorBoundary>
       ) : (
         <Suspense fallback={<PageSkeleton />}>
-        <div className={`overflow-x-clip max-w-full min-w-0 box-border bg-[#F8FAFC] dark:bg-transparent text-slate-900 dark:text-slate-100 flex flex-col font-sans transition-colors duration-200 w-full relative ${activeTab === 'messages' ? 'h-[100dvh] max-h-[100dvh] overflow-hidden' : 'min-h-[100dvh]'
-          }`}>
-          {/* Top Page Transition Progress Loader */}
-          {isNavigating && (
-            <div className="fixed top-0 left-0 right-0 z-[100050] h-[3px] bg-brand-500/10 dark:bg-brand-400/10 pointer-events-none">
-              <div className="h-full bg-gradient-to-r from-brand-500 via-indigo-500 to-sky-400 shadow-[0_0_12px_rgba(59,130,246,0.9)] animate-top-loader" />
-            </div>
-          )}
-
-          <a
-            href="#main-content"
-            className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-[100000] focus:px-4 focus:py-2 focus:bg-blue-600 focus:text-white focus:rounded-md shadow-lg"
-          >
-            Skip to main content
-          </a>
-
-          {/* COMMAND PALETTE */}
-          <CommandPalette
-            isOpen={showCommandPalette}
-            onClose={handleCloseCommandPalette}
-            onNavigate={handleTabChange}
-            onSelectStudent={handleSelectStudent}
-            onOpenAiWithQuery={handleOpenAiWithQuery}
-            onOpenShortcutsModal={handleOpenShortcutsModal}
-          />
-
-          {/* Native Offline & Cached Roster Indicator Banner */}
-          <OfflineIndicatorBanner />
-
-          {/* Mobile Left Edge Swipe Guard Removed to Prevent Vertical Scroll Lock */}
-
-          {/* Floating Presentation Shield Active Pill */}
-          {isPresentationShieldOn && (
-            <div className="fixed top-14 right-3.5 z-[100060] pointer-events-none animate-fade-in">
-              <div className="px-2.5 py-1 rounded-full bg-amber-500/95 text-navy-950 font-black text-[9.5px] tracking-wider uppercase shadow-md flex items-center gap-1.5 backdrop-blur-md border border-amber-300">
-                <span className="w-2 h-2 rounded-full bg-navy-950 animate-ping" />
-                <span>Shield Active: Projector Mode</span>
-              </div>
-            </div>
-          )}
-
-          {/* Top Navbar */}
-          <Navbar
-            currentSessionStatus={summaryData?.sync?.is_running ? "RUNNING" : (summaryData?.session?.current_session?.status || "UPCOMING")}
-            onOpenLogin={handleOpenLogin}
-            activeTab={activeTab}
-            setActiveTab={handleTabChange}
-            isSidebarOpen={isSidebarOpen}
-            setIsSidebarOpen={setIsSidebarOpen}
-          />
-
-          <div className={`w-full max-w-full min-w-0 mx-auto relative flex flex-col overflow-x-clip box-border ${activeTab === 'messages'
-              ? 'flex-1 min-h-0 pt-0 pb-0 px-0 max-w-full overflow-hidden h-full'
-              : 'pt-2 sm:pt-4 pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))] sm:pb-8 md:pb-12 px-2.5 sm:px-6 lg:px-8 w-full max-w-full mx-auto'
+          <div className={`overflow-x-clip max-w-full min-w-0 box-border bg-[#F8FAFC] dark:bg-transparent text-slate-900 dark:text-slate-100 flex flex-col font-sans transition-colors duration-200 w-full relative ${activeTab === 'messages' ? 'h-[100dvh] max-h-[100dvh] overflow-hidden' : 'min-h-[100dvh]'
             }`}>
-
-            {/* Slide-out Sidebar Drawer */}
-            {(isAuthenticated || activeTab === 'public') && (
-              <Sidebar
-                activeTab={activeTab}
-                setActiveTab={(tab) => {
-                  handleTabChange(tab);
-                  setIsSidebarOpen(false);
-                }}
-                isOpen={isSidebarOpen}
-                onClose={() => setIsSidebarOpen(false)}
-              />
+            {/* Top Page Transition Progress Loader */}
+            {isNavigating && (
+              <div className="fixed top-0 left-0 right-0 z-[100050] h-[3px] bg-brand-500/10 dark:bg-brand-400/10 pointer-events-none">
+                <div className="h-full bg-gradient-to-r from-brand-500 via-indigo-500 to-sky-400 shadow-[0_0_12px_rgba(59,130,246,0.9)] animate-top-loader" />
+              </div>
             )}
 
-            {/* Main Content View Container with Native Mobile Pull-to-Refresh */}
-            <PullToRefresh
-              onRefresh={handleGlobalPullToRefresh}
-              disabled={
-                isSidebarOpen ||
-                (Boolean(selectedStudent) && activeTab !== 'profile') ||
-                showLoginModal ||
-                showImportModal ||
-                showAlertCenterModal ||
-                showCommandPalette ||
-                showShareModal ||
-                showMobileFilterDrawer
-              }
+            <a
+              href="#main-content"
+              className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-[100000] focus:px-4 focus:py-2 focus:bg-blue-600 focus:text-white focus:rounded-md shadow-lg"
             >
-              <main
-                id="main-content"
-                key={activeTab}
-                className={`app-main-viewport min-w-0 w-full max-w-full overflow-x-clip box-border animate-fade-in ${activeTab === 'messages' ? 'flex-1 min-h-0 h-full flex flex-col overflow-hidden' : ''}`}
+              Skip to main content
+            </a>
+
+            {/* COMMAND PALETTE */}
+            <CommandPalette
+              isOpen={showCommandPalette}
+              onClose={handleCloseCommandPalette}
+              onNavigate={handleTabChange}
+              onSelectStudent={handleSelectStudent}
+              onOpenAiWithQuery={handleOpenAiWithQuery}
+              onOpenShortcutsModal={handleOpenShortcutsModal}
+            />
+
+            {/* Native Offline & Cached Roster Indicator Banner */}
+            <OfflineIndicatorBanner />
+
+            {/* Mobile Left Edge Swipe Guard Removed to Prevent Vertical Scroll Lock */}
+
+            {/* Floating Presentation Shield Active Pill */}
+            {isPresentationShieldOn && (
+              <div className="fixed top-14 right-3.5 z-[100060] pointer-events-none animate-fade-in">
+                <div className="px-2.5 py-1 rounded-full bg-amber-500/95 text-navy-950 font-black text-[9.5px] tracking-wider uppercase shadow-md flex items-center gap-1.5 backdrop-blur-md border border-amber-300">
+                  <span className="w-2 h-2 rounded-full bg-navy-950 animate-ping" />
+                  <span>Shield Active: Projector Mode</span>
+                </div>
+              </div>
+            )}
+
+            {/* Top Navbar */}
+            <Navbar
+              currentSessionStatus={summaryData?.sync?.is_running ? "RUNNING" : (summaryData?.session?.current_session?.status || "UPCOMING")}
+              onOpenLogin={handleOpenLogin}
+              activeTab={activeTab}
+              setActiveTab={handleTabChange}
+              isSidebarOpen={isSidebarOpen}
+              setIsSidebarOpen={setIsSidebarOpen}
+            />
+
+            <div className={`w-full max-w-full min-w-0 mx-auto relative flex flex-col overflow-x-clip box-border ${activeTab === 'messages'
+              ? 'flex-1 min-h-0 pt-0 pb-0 px-0 max-w-full overflow-hidden h-full'
+              : 'pt-2 sm:pt-4 pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))] sm:pb-8 md:pb-12 px-2.5 sm:px-6 lg:px-8 w-full max-w-full mx-auto'
+              }`}>
+
+              {/* Slide-out Sidebar Drawer */}
+              {(isAuthenticated || activeTab === 'public') && (
+                <Sidebar
+                  activeTab={activeTab}
+                  setActiveTab={(tab) => {
+                    handleTabChange(tab);
+                    setIsSidebarOpen(false);
+                  }}
+                  isOpen={isSidebarOpen}
+                  onClose={() => setIsSidebarOpen(false)}
+                />
+              )}
+
+              {/* Main Content View Container with Native Mobile Pull-to-Refresh */}
+              <PullToRefresh
+                onRefresh={handleGlobalPullToRefresh}
+                disabled={
+                  isSidebarOpen ||
+                  (Boolean(selectedStudent) && activeTab !== 'profile') ||
+                  showLoginModal ||
+                  showImportModal ||
+                  showAlertCenterModal ||
+                  showCommandPalette ||
+                  showShareModal ||
+                  showMobileFilterDrawer
+                }
               >
+                <main
+                  id="main-content"
+                  key={activeTab}
+                  className={`app-main-viewport min-w-0 w-full max-w-full overflow-x-clip box-border animate-fade-in ${activeTab === 'messages' ? 'flex-1 min-h-0 h-full flex flex-col overflow-hidden' : ''}`}
+                >
 
-                <ErrorBoundary>
-                  <Suspense fallback={<PageSkeleton />}>
-                    {activeTab === 'landing' && (
-                      <LandingPage
-                        summaryData={summaryData}
-                        onViewDashboard={() => handleTabChange('dashboard')}
-                        onOpenLogin={handleOpenLogin}
-                        onSelectStudent={handleSelectStudent}
-                        onViewForColleges={() => handleTabChange('for-colleges')}
-                      />
-                    )}
+                  <ErrorBoundary>
+                    <Suspense fallback={<PageSkeleton />}>
+                      {activeTab === 'landing' && (
+                        <LandingPage
+                          summaryData={summaryData}
+                          onViewDashboard={() => handleTabChange('dashboard')}
+                          onOpenLogin={handleOpenLogin}
+                          onSelectStudent={handleSelectStudent}
+                          onViewForColleges={() => handleTabChange('for-colleges')}
+                        />
+                      )}
 
-                    {activeTab === 'dashboard' && renderDashboardComponent()}
+                      {activeTab === 'dashboard' && renderDashboardComponent()}
 
-                    {(activeTab === 'hod-command-center' || activeTab === 'hod' || activeTab === 'command-center') && (
-                      isTabAllowed('hod-command-center')
-                        ? <HODCommandCenter />
-                        : renderAccessDenied('HOD Dashboard')
-                    )}
+                      {(activeTab === 'hod-command-center' || activeTab === 'hod' || activeTab === 'command-center') && (
+                        isTabAllowed('hod-command-center')
+                          ? <HODCommandCenter />
+                          : renderAccessDenied('HOD Dashboard')
+                      )}
 
-                    {(activeTab === 'faculty-action-center' || activeTab === 'faculty') && (
-                      isTabAllowed('faculty-action-center')
-                        ? <FacultyActionCenter />
-                        : renderAccessDenied('Faculty Action Center')
-                    )}
+                      {(activeTab === 'faculty-action-center' || activeTab === 'faculty') && (
+                        isTabAllowed('faculty-action-center')
+                          ? <FacultyActionCenter />
+                          : renderAccessDenied('Faculty Action Center')
+                      )}
 
-                    {activeTab === 'integrity-monitor' && (
-                      isTabAllowed('integrity-monitor')
-                        ? <ContestIntegrityMonitor />
-                        : renderAccessDenied('Contest Integrity Monitor')
-                    )}
+                      {activeTab === 'integrity-monitor' && (
+                        isTabAllowed('integrity-monitor')
+                          ? <ContestIntegrityMonitor />
+                          : renderAccessDenied('Contest Integrity Monitor')
+                      )}
 
-                    {activeTab === 'growth' && (
-                      isTabAllowed('growth')
-                        ? <GrowthIntelligencePage />
-                        : renderAccessDenied('Growth Intelligence')
-                    )}
+                      {activeTab === 'growth' && (
+                        isTabAllowed('growth')
+                          ? <GrowthIntelligencePage />
+                          : renderAccessDenied('Growth Intelligence')
+                      )}
 
-                    {activeTab === 'student-dashboard' && (
-                      isTabAllowed('student-dashboard')
-                        ? <StudentDashboardView />
-                        : renderAccessDenied('Student Dashboard')
-                    )}
+                      {activeTab === 'student-dashboard' && (
+                        isTabAllowed('student-dashboard')
+                          ? <StudentDashboardView />
+                          : renderAccessDenied('Student Dashboard')
+                      )}
 
-                    {activeTab === 'staff-dashboard' && (
-                      isTabAllowed('staff-dashboard')
-                        ? <StaffDashboardView />
-                        : renderAccessDenied('Staff Dashboard')
-                    )}
+                      {activeTab === 'staff-dashboard' && (
+                        isTabAllowed('staff-dashboard')
+                          ? <StaffDashboardView />
+                          : renderAccessDenied('Staff Dashboard')
+                      )}
 
-                    {(activeTab === 'departments' || activeTab === 'department') && (
-                      isTabAllowed('departments')
-                        ? <DepartmentDashboard onSelectStudent={handleSelectStudent} />
-                        : renderAccessDenied('Department Analytics')
-                    )}
+                      {(activeTab === 'departments' || activeTab === 'department') && (
+                        isTabAllowed('departments')
+                          ? <DepartmentDashboard onSelectStudent={handleSelectStudent} />
+                          : renderAccessDenied('Department Analytics')
+                      )}
 
-                    {activeTab === 'weekly-contest' && (
-                      isTabAllowed('weekly-contest')
-                        ? <WeeklyContestPage onSelectStudent={handleSelectStudent} />
-                        : renderAccessDenied('Weekly Contest Tracker')
-                    )}
+                      {activeTab === 'weekly-contest' && (
+                        isTabAllowed('weekly-contest')
+                          ? <WeeklyContestPage onSelectStudent={handleSelectStudent} />
+                          : renderAccessDenied('Weekly Contest Tracker')
+                      )}
 
-                    {(activeTab === 'post930' || activeTab === 'post-930') && (
-                      <WeeklyContestPage onSelectStudent={handleSelectStudent} />
-                    )}
+                      {(activeTab === 'post930' || activeTab === 'post-930') && (
+                        <WeeklyContestPage onSelectStudent={handleSelectStudent} />
+                      )}
 
-                    {activeTab === 'students' && (
-                      isTabAllowed('students')
-                        ? <StudentMasterPage onSelectStudent={handleSelectStudent} onOpenImport={handleOpenImport} />
-                        : renderAccessDenied('Student Master Management')
-                    )}
+                      {activeTab === 'students' && (
+                        isTabAllowed('students')
+                          ? <StudentMasterPage onSelectStudent={handleSelectStudent} onOpenImport={handleOpenImport} />
+                          : renderAccessDenied('Student Master Management')
+                      )}
 
-                    {activeTab === 'profile' && selectedStudent && (
+                      {activeTab === 'profile' && selectedStudent && (
+                        <ErrorBoundary>
+                          <StudentProfilePage
+                            student={selectedStudent}
+                            onBack={handleCloseProfile}
+                          />
+                        </ErrorBoundary>
+                      )}
+
+                      {activeTab === 'compare' && (
+                        isTabAllowed('compare')
+                          ? <ComparePage />
+                          : renderAccessDenied('Student Comparison')
+                      )}
+
+                      {(activeTab === 'quality' || activeTab === 'data-quality') && (
+                        isTabAllowed('quality')
+                          ? <DataQualityPage onNavigateTab={handleTabChange} onSelectStudent={handleSelectStudent} />
+                          : renderAccessDenied('Data Quality Board')
+                      )}
+
+                      {(activeTab === 'data-issues' || activeTab === 'issues' || activeTab === 'student-data-issues' || activeTab === 'not-started-issues') && (
+                        isTabAllowed('data-issues')
+                          ? <StudentDataIssuesPage />
+                          : renderAccessDenied('Student Data Issues & Recovery')
+                      )}
+
+                      {activeTab === 'system-health' && (
+                        isTabAllowed('system-health')
+                          ? <SystemHealthPage onNavigateTab={setActiveTab} />
+                          : renderAccessDenied('System Operations — Admin Only')
+                      )}
+
+                      {activeTab === 'messages' && (
+                        isTabAllowed('messages')
+                          ? <MessagesPage onNavigateTab={handleTabChange} />
+                          : renderAccessDenied('Messages')
+                      )}
+
+                      {activeTab === 'reports' && (
+                        isTabAllowed('reports')
+                          ? <ReportsPage />
+                          : renderAccessDenied('Reports & Exports')
+                      )}
+
+                      {(activeTab === 'hr-candidate-finder' || activeTab === 'candidate-requirements' || activeTab === 'placement-finder' || activeTab === 'hr-finder' || activeTab === 'hr') && (
+                        isTabAllowed('hr-candidate-finder') ? (
+                          <Suspense fallback={<PageSkeleton />}>
+                            <HRCandidateFinderPage />
+                          </Suspense>
+                        ) : renderAccessDenied('Placement & Hiring Portal')
+                      )}
+
+                      {activeTab === 'public' && (
+                        <PublicLeaderboardPage onSelectStudent={handleSelectStudent} />
+                      )}
+
+                      {(activeTab === 'for-colleges' || activeTab === 'colleges' || activeTab === 'partner' || activeTab === 'institutional-demo') && (
+                        <Suspense fallback={<PageSkeleton />}>
+                          <ForCollegesPage />
+                        </Suspense>
+                      )}
+
+                      {(activeTab === 'account-settings' || activeTab === 'account' || activeTab === 'profile-settings') && (
+                        <AccountSettingsPage onBack={() => handleTabChange('dashboard')} />
+                      )}
+
+                      {activeTab === 'settings' && (
+                        isTabAllowed('settings')
+                          ? <SettingsPage initialSection="staff" />
+                          : renderAccessDenied('Admin Settings — Admin Only')
+                      )}
+
+                      {activeTab === 'audit' && (
+                        isTabAllowed('audit')
+                          ? <AuditLogPage />
+                          : renderAccessDenied('Audit Log — Admin Only')
+                      )}
+
+                      {activeTab === 'ai-control' && (
+                        isTabAllowed('ai-control')
+                          ? <AIControlCenterPage />
+                          : renderAccessDenied('AI Control Center — Admin Only')
+                      )}
+
+                      {activeTab === 'dev-studio' && (
+                        isTabAllowed('dev-studio')
+                          ? <DeveloperStudio onClose={() => handleTabChange('dashboard')} />
+                          : renderAccessDenied('Developer Studio — Restricted (Requires 2FA OTP Authentication via /admin portal)')
+                      )}
+                    </Suspense>
+                  </ErrorBoundary>
+                </main>
+              </PullToRefresh>
+
+            </div>
+
+
+            {/* Keyboard Shortcuts Guide Modal */}
+            <KeyboardShortcutsModal
+              isOpen={showShortcutsModal}
+              onClose={() => setShowShortcutsModal(false)}
+              isTabAllowed={(tab) => isTabAllowed(tab)}
+            />
+
+            {/* Login Modal (used for re-authentication when already inside the app) */}
+            {showLoginModal && (
+              <Suspense fallback={null}>
+                <LoginPage
+                  onClose={() => setShowLoginModal(false)}
+                  onSuccess={() => { setShowLoginModal(false); setActiveTab('dashboard'); }}
+                />
+              </Suspense>
+            )}
+
+
+            {/* Import Modal — only mount when open to avoid bundle weight on initial render */}
+            {showImportModal && (
+              <Suspense fallback={null}>
+                <ImportModal
+                  isOpen={showImportModal}
+                  onClose={() => setShowImportModal(false)}
+                  onSuccess={() => {
+                    localStorage.removeItem('nec_leetcode_students_cache');
+                    fetchSummary();
+                    setActiveTab('students');
+                    // No reload required, LiveEventRouter handles live cache updates
+                  }}
+                />
+              </Suspense>
+            )}
+
+            {/* Automated Alert Center Modal — only mount when open */}
+            {showAlertCenterModal && (
+              <Suspense fallback={null}>
+                <AlertCenterModal
+                  isOpen={showAlertCenterModal}
+                  onClose={() => setShowAlertCenterModal(false)}
+                  onNavigate={handleTabChange}
+                />
+              </Suspense>
+            )}
+
+            {/* Global NEC Unified AI Assistant Drawer (Header-Triggered) */}
+            {showAiWidget && (
+              <Suspense fallback={null}>
+                <AIAssistantWidget
+                  initialQuery={aiInitialQuery || undefined}
+                  onClearInitialQuery={() => setAiInitialQuery(null)}
+                  onNavigateTab={handleTabChange}
+                  onClose={() => {
+                    setShowAiWidget(false);
+                    setAiInitialQuery(null);
+                  }}
+                />
+              </Suspense>
+            )}
+
+            {/* Viewport-Centered Student Profile Modal */}
+            {selectedStudent && activeTab !== 'profile' && typeof document !== 'undefined' && (
+              <div
+                className="fixed inset-0 z-[999999] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/90 sm:backdrop-blur-md animate-fade-in"
+                style={{ zIndex: 999999 }}
+                onClick={(e) => { if (e.target === e.currentTarget) setSelectedStudent(null); }}
+              >
+                <div
+                  role="dialog"
+                  aria-modal="true"
+                  aria-label={`Student profile for ${selectedStudent.name}`}
+                  className="w-full max-w-6xl rounded-t-[24px] sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden h-[94dvh] sm:h-[88vh] max-h-[94dvh] sm:max-h-[88vh] text-slate-900 dark:text-slate-100 animate-modal-content isolate bg-[#0a0f1d] dark:bg-navy-950 border-t sm:border border-slate-800/80 dark:border-white/10"
+                >
+                  <SwipeHandle onClose={() => setSelectedStudent(null)} className="pt-2.5 pb-1 block sm:hidden shrink-0 bg-[#0a0f1d]" pillClassName="bg-white/30 hover:bg-white/50" />
+                  <Suspense fallback={<StudentProfileSkeleton studentName={selectedStudent.name} />}>
+                    <PullToRefresh
+                      fitParent
+                      onRefresh={async () => {
+                        clearApiCache();
+                        window.dispatchEvent(new CustomEvent('pull_to_refresh'));
+                      }}
+                    >
                       <ErrorBoundary>
                         <StudentProfilePage
                           student={selectedStudent}
                           onBack={handleCloseProfile}
                         />
                       </ErrorBoundary>
-                    )}
-
-                    {activeTab === 'compare' && (
-                      isTabAllowed('compare')
-                        ? <ComparePage />
-                        : renderAccessDenied('Student Comparison')
-                    )}
-
-                    {(activeTab === 'quality' || activeTab === 'data-quality') && (
-                      isTabAllowed('quality')
-                        ? <DataQualityPage onNavigateTab={handleTabChange} onSelectStudent={handleSelectStudent} />
-                        : renderAccessDenied('Data Quality Board')
-                    )}
-
-                    {(activeTab === 'data-issues' || activeTab === 'issues' || activeTab === 'student-data-issues' || activeTab === 'not-started-issues') && (
-                      isTabAllowed('data-issues')
-                        ? <StudentDataIssuesPage />
-                        : renderAccessDenied('Student Data Issues & Recovery')
-                    )}
-
-                    {activeTab === 'system-health' && (
-                      isTabAllowed('system-health')
-                        ? <SystemHealthPage onNavigateTab={setActiveTab} />
-                        : renderAccessDenied('System Operations — Admin Only')
-                    )}
-
-                    {activeTab === 'messages' && (
-                      isTabAllowed('messages')
-                        ? <MessagesPage onNavigateTab={handleTabChange} />
-                        : renderAccessDenied('Messages')
-                    )}
-
-                    {activeTab === 'reports' && (
-                      isTabAllowed('reports')
-                        ? <ReportsPage />
-                        : renderAccessDenied('Reports & Exports')
-                    )}
-
-                    {(activeTab === 'hr-candidate-finder' || activeTab === 'candidate-requirements' || activeTab === 'placement-finder' || activeTab === 'hr-finder' || activeTab === 'hr') && (
-                      isTabAllowed('hr-candidate-finder') ? (
-                        <Suspense fallback={<PageSkeleton />}>
-                          <HRCandidateFinderPage />
-                        </Suspense>
-                      ) : renderAccessDenied('Placement & Hiring Portal')
-                    )}
-
-                    {activeTab === 'public' && (
-                      <PublicLeaderboardPage onSelectStudent={handleSelectStudent} />
-                    )}
-
-                    {(activeTab === 'for-colleges' || activeTab === 'colleges' || activeTab === 'partner' || activeTab === 'institutional-demo') && (
-                      <Suspense fallback={<PageSkeleton />}>
-                        <ForCollegesPage />
-                      </Suspense>
-                    )}
-
-                    {(activeTab === 'account-settings' || activeTab === 'account' || activeTab === 'profile-settings') && (
-                      <AccountSettingsPage onBack={() => handleTabChange('dashboard')} />
-                    )}
-
-                    {activeTab === 'settings' && (
-                      isTabAllowed('settings')
-                        ? <SettingsPage initialSection="staff" />
-                        : renderAccessDenied('Admin Settings — Admin Only')
-                    )}
-
-                    {activeTab === 'audit' && (
-                      isTabAllowed('audit')
-                        ? <AuditLogPage />
-                        : renderAccessDenied('Audit Log — Admin Only')
-                    )}
-
-                    {activeTab === 'ai-control' && (
-                      isTabAllowed('ai-control')
-                        ? <AIControlCenterPage />
-                        : renderAccessDenied('AI Control Center — Admin Only')
-                    )}
-
-                    {activeTab === 'dev-studio' && (
-                      isTabAllowed('dev-studio')
-                        ? <DeveloperStudio onClose={() => handleTabChange('dashboard')} />
-                        : renderAccessDenied('Developer Studio — Restricted (Requires 2FA OTP Authentication via /admin portal)')
-                    )}
+                    </PullToRefresh>
                   </Suspense>
-                </ErrorBoundary>
-              </main>
-            </PullToRefresh>
-
-          </div>
-
-
-          {/* Keyboard Shortcuts Guide Modal */}
-          <KeyboardShortcutsModal
-            isOpen={showShortcutsModal}
-            onClose={() => setShowShortcutsModal(false)}
-            isTabAllowed={(tab) => isTabAllowed(tab)}
-          />
-
-          {/* Login Modal (used for re-authentication when already inside the app) */}
-          {showLoginModal && (
-            <Suspense fallback={null}>
-              <LoginPage
-                onClose={() => setShowLoginModal(false)}
-                onSuccess={() => { setShowLoginModal(false); setActiveTab('dashboard'); }}
-              />
-            </Suspense>
-          )}
-
-
-          {/* Import Modal — only mount when open to avoid bundle weight on initial render */}
-          {showImportModal && (
-            <Suspense fallback={null}>
-              <ImportModal
-                isOpen={showImportModal}
-                onClose={() => setShowImportModal(false)}
-                onSuccess={() => {
-                  localStorage.removeItem('nec_leetcode_students_cache');
-                  fetchSummary();
-                  setActiveTab('students');
-                  // No reload required, LiveEventRouter handles live cache updates
-                }}
-              />
-            </Suspense>
-          )}
-
-          {/* Automated Alert Center Modal — only mount when open */}
-          {showAlertCenterModal && (
-            <Suspense fallback={null}>
-              <AlertCenterModal
-                isOpen={showAlertCenterModal}
-                onClose={() => setShowAlertCenterModal(false)}
-                onNavigate={handleTabChange}
-              />
-            </Suspense>
-          )}
-
-          {/* Global NEC Unified AI Assistant Drawer (Header-Triggered) */}
-          {showAiWidget && (
-            <Suspense fallback={null}>
-              <AIAssistantWidget
-                initialQuery={aiInitialQuery || undefined}
-                onClearInitialQuery={() => setAiInitialQuery(null)}
-                onNavigateTab={handleTabChange}
-                onClose={() => {
-                  setShowAiWidget(false);
-                  setAiInitialQuery(null);
-                }}
-              />
-            </Suspense>
-          )}
-
-          {/* Viewport-Centered Student Profile Modal */}
-          {selectedStudent && activeTab !== 'profile' && typeof document !== 'undefined' && (
-            <div
-              className="fixed inset-0 z-[999999] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/90 sm:backdrop-blur-md animate-fade-in"
-              style={{ zIndex: 999999 }}
-              onClick={(e) => { if (e.target === e.currentTarget) setSelectedStudent(null); }}
-            >
-              <div
-                role="dialog"
-                aria-modal="true"
-                aria-label={`Student profile for ${selectedStudent.name}`}
-                className="w-full max-w-6xl rounded-t-[24px] sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden h-[94dvh] sm:h-[88vh] max-h-[94dvh] sm:max-h-[88vh] text-slate-900 dark:text-slate-100 animate-modal-content isolate bg-[#0a0f1d] dark:bg-navy-950 border-t sm:border border-slate-800/80 dark:border-white/10"
-              >
-                <SwipeHandle onClose={() => setSelectedStudent(null)} className="pt-2.5 pb-1 block sm:hidden shrink-0 bg-[#0a0f1d]" pillClassName="bg-white/30 hover:bg-white/50" />
-                <Suspense fallback={<StudentProfileSkeleton studentName={selectedStudent.name} />}>
-                  <PullToRefresh
-                    fitParent
-                    onRefresh={async () => {
-                      clearApiCache();
-                      window.dispatchEvent(new CustomEvent('pull_to_refresh'));
-                    }}
-                  >
-                    <ErrorBoundary>
-                      <StudentProfilePage
-                        student={selectedStudent}
-                        onBack={handleCloseProfile}
-                      />
-                    </ErrorBoundary>
-                  </PullToRefresh>
-                </Suspense>
+                </div>
               </div>
-            </div>
-          )}
+            )}
 
-          {/* FIRST BACK-PRESS FLOATING HINT & CENTERED EXIT CONFIRMATION POPUP */}
-          <ExitBackHintToast
-            isOpen={showExitBackHint}
-            onDismiss={() => {
-              if (exitBackTimerRef.current !== null) {
-                window.clearTimeout(exitBackTimerRef.current);
-                exitBackTimerRef.current = null;
-              }
-              setShowExitBackHint(false);
-            }}
-            onQuickExit={() => {
-              triggerHaptic('medium');
-              setShowExitConfirmModal(true);
-            }}
-          />
+            {/* FIRST BACK-PRESS FLOATING HINT & CENTERED EXIT CONFIRMATION POPUP */}
+            <ExitBackHintToast
+              isOpen={showExitBackHint}
+              onDismiss={() => {
+                if (exitBackTimerRef.current !== null) {
+                  window.clearTimeout(exitBackTimerRef.current);
+                  exitBackTimerRef.current = null;
+                }
+                setShowExitBackHint(false);
+              }}
+              onQuickExit={() => {
+                triggerHaptic('medium');
+                setShowExitConfirmModal(true);
+              }}
+            />
 
-          <ExitAppConfirmModal
-            isOpen={showExitConfirmModal}
-            onClose={() => setShowExitConfirmModal(false)}
-            onConfirmExit={() => {
-              setShowExitConfirmModal(false);
-              try {
-                CapacitorApp.exitApp();
-              } catch (_e) {
-                // Fallback for non-Capacitor environment
-              }
-            }}
-          />
+            <ExitAppConfirmModal
+              isOpen={showExitConfirmModal}
+              onClose={() => setShowExitConfirmModal(false)}
+              onConfirmExit={() => {
+                setShowExitConfirmModal(false);
+                try {
+                  CapacitorApp.exitApp();
+                } catch (_e) {
+                  // Fallback for non-Capacitor environment
+                }
+              }}
+            />
 
-          {/* App Update & Notification Banners */}
-          <Suspense fallback={null}>
-            <AppUpdateNotifier />
-            {!Capacitor.isNativePlatform() && <InstallAppPrompt />}
-            {showShareModal && (
-              <StudentShareCardModal
-                isOpen={showShareModal}
-                onClose={() => setShowShareModal(false)}
-                student={selectedStudent || summaryData?.top_student || (user ? {
-                  id: (user as any).id,
-                  reg_no: (user as any).reg_no || (user as any).username || '',
-                  name: (user as any).full_name || user.name || '',
-                  department: (user as any).department,
-                  batch: (user as any).batch,
-                  year_level: (user as any).year_level,
-                  college_rank: (user as any).college_rank || (user as any).rank,
-                  total_solved: (user as any).total_solved,
-                  easy_solved: (user as any).easy_solved,
-                  medium_solved: (user as any).medium_solved,
-                  hard_solved: (user as any).hard_solved,
-                  streak_count: (user as any).streak_count || (user as any).current_streak
-                } : null)}
+            {/* App Update & Notification Banners */}
+            <Suspense fallback={null}>
+              <AppUpdateNotifier />
+              {!Capacitor.isNativePlatform() && <InstallAppPrompt />}
+              {showShareModal && (
+                <StudentShareCardModal
+                  isOpen={showShareModal}
+                  onClose={() => setShowShareModal(false)}
+                  student={selectedStudent || summaryData?.top_student || (user ? {
+                    id: (user as any).id,
+                    reg_no: (user as any).reg_no || (user as any).username || '',
+                    name: (user as any).full_name || user.name || '',
+                    department: (user as any).department,
+                    batch: (user as any).batch,
+                    year_level: (user as any).year_level,
+                    college_rank: (user as any).college_rank || (user as any).rank,
+                    total_solved: (user as any).total_solved,
+                    easy_solved: (user as any).easy_solved,
+                    medium_solved: (user as any).medium_solved,
+                    hard_solved: (user as any).hard_solved,
+                    streak_count: (user as any).streak_count || (user as any).current_streak
+                  } : null)}
+                />
+              )}
+            </Suspense>
+
+            {/* Touch-Friendly Mobile Filter Drawer */}
+            {showMobileFilterDrawer && (
+              <Suspense fallback={null}>
+                <MobileFilterDrawer
+                  isOpen={true}
+                  onClose={() => setShowMobileFilterDrawer(false)}
+                />
+              </Suspense>
+            )}
+
+            {/* Modern Floating Back to Top Button (hidden on messages tab to prevent overlapping chat composer) */}
+            {activeTab !== 'messages' && <BackToTopButton />}
+
+            {/* Sleek Floating Island Mobile Bottom Navigation */}
+            {isAuthenticated && activeTab !== 'messages' && (
+              <MobileBottomNav
+                activeTab={activeTab}
+                setActiveTab={handleTabChange}
+                onOpenShareCard={() => setShowShareModal(true)}
+                onOpenAiWidget={() => {
+                  setShowAiWidget(true);
+                  window.dispatchEvent(new CustomEvent('force_open_ai_widget'));
+                }}
+                isAuthenticated={isAuthenticated}
+                userRole={(user as any)?.role || ''}
               />
             )}
-          </Suspense>
 
-          {/* Touch-Friendly Mobile Filter Drawer */}
-          {showMobileFilterDrawer && (
-            <Suspense fallback={null}>
-              <MobileFilterDrawer
-                isOpen={true}
-                onClose={() => setShowMobileFilterDrawer(false)}
-              />
-            </Suspense>
-          )}
-
-          {/* Modern Floating Back to Top Button (hidden on messages tab to prevent overlapping chat composer) */}
-          {activeTab !== 'messages' && <BackToTopButton />}
-
-          {/* Sleek Floating Island Mobile Bottom Navigation */}
-          {isAuthenticated && activeTab !== 'messages' && (
-            <MobileBottomNav
-              activeTab={activeTab}
-              setActiveTab={handleTabChange}
-              onOpenShareCard={() => setShowShareModal(true)}
-              onOpenAiWidget={() => {
-                setShowAiWidget(true);
-                window.dispatchEvent(new CustomEvent('force_open_ai_widget'));
-              }}
-              isAuthenticated={isAuthenticated}
-              userRole={(user as any)?.role || ''}
-            />
-          )}
-
-        </div>
+          </div>
         </Suspense>
       )}
     </>
