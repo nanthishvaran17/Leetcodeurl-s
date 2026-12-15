@@ -4,7 +4,7 @@ import { snapshotSyncService, SnapshotVersionInfo } from '../services/snapshotSy
 
 const APP_BUILD_VERSION_KEY = 'nec_app_build_version';
 // Current app deployment revision timestamp
-const CURRENT_BUILD_TIMESTAMP = '2026-12-15-v4.7.3';
+const CURRENT_BUILD_TIMESTAMP = '2026-12-15-v4.7.4';
 
 export const AppUpdateNotifier: React.FC = () => {
   const [updateAvailable, setUpdateAvailable] = useState<boolean>(false);
@@ -36,7 +36,7 @@ export const AppUpdateNotifier: React.FC = () => {
       setUpdateInfo({
         title: 'New App Version Available!',
         detail: 'A new frontend update has been deployed. Reload to load the latest features.',
-        version: 'v4.7.3'
+        version: 'v4.7.4'
       });
       setUpdateAvailable(true);
     };

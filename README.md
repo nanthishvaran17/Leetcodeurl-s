@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="https://nandha-leetcode.duckdns.org"><img alt="Live Platform" src="docs/assets/badges/live_platform.svg"></a>
-  <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/releases/latest"><img alt="Version 4.7.3" src="https://img.shields.io/badge/Release-v4.7.3-blue.svg?style=flat-square"></a>
+  <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/releases/latest"><img alt="Version 4.7.4" src="https://img.shields.io/badge/Release-v4.7.4-blue.svg?style=flat-square"></a>
   <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/tree/main/releases/android"><img alt="Download Android APK" src="docs/assets/badges/android_apk.svg"></a>
   <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/CODE_OF_CONDUCT.md"><img alt="Code of Conduct" src="https://img.shields.io/badge/Code%20of%20Conduct-v2.1-4baaaa.svg?style=flat-square"></a>
   <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/CONTRIBUTING.md"><img alt="Contributing" src="https://img.shields.io/badge/PRs-Welcome-brightgreen.svg?style=flat-square"></a>
@@ -35,11 +35,14 @@
 </div>
 
 > [!IMPORTANT]
-> ### 📢 What's New in Version 4.7.3 (Platform Release — December 14, 2026 | Build 113)
+> ### 📢 What's New in Version 4.7.4 (Platform Release — December 15, 2026 | Build 114)
+> - **✅ 100% Live LeetCode Parity & Restart-Proof Historical Contests (`WC 510–532`)**: Removed legacy startup `AUTHENTIC_COUNTS` overwrite hooks in `weekly_session_manager.py`, stabilized shared-handle `DATA_ERROR` quarantine, eliminated hardcoded `1500.0`/`45.0`/`"Java"`/`"16.08.2026"` fallback defaults, and enforced canonical synthetic test-student exclusions across Rankings, Leaderboard, HR Candidate Finder, NLCI, Risk, HOD Analytics, Live Sync, Command Center, Gamification, Placement Predictor, and Proactive Intel.
+> - **📱 Full Signed Capacitor Android APK (`v4.7.4`, Build 114)**: Synchronized web assets (`frontend/dist` + Capacitor Android WebView bundle), compiled signed Release APK (`minSdk 24`, `targetSdk 36`), and updated direct APK download endpoints (`/api/download/apk`, `/nandha-leetcode.apk`).
+>
+> **Previous Highlights (v4.7.3 | Build 113):**
 > - **⚡ 95–99 GTmetrix & Lighthouse Cold-Load Performance + Pure GPU Splash/Login Animations (`App.tsx`, `LoginPage.tsx`, `AnimatedAppSplashScreen.tsx`, `login.css`, `vite.config.ts`)**: Gated Firebase & Framer Motion out of unauthenticated `/` cold loads, isolated settings/shared UI chunks, removed render-blocking CSS requests, restored the `0% → 100%` rotating-logo splash via pure GPU CSS + `rAF`, and restored staggered login transitions with `0ms` TBT.
 > - **🔒 Strict RBAC Mentee Scoping Across Live Sync, Contest Telemetry & Safe Delivery Desk (`sync.py`, `SyncStatusModal.tsx`, `LandingPage.tsx`, `EmailDeliveryTab.tsx`, `weekly_contests.py`)**: Scoped Live Synchronization Engine status, freshness telemetry, failed student lists, sync triggers, and contest notifications strictly to allocated mentees (Staff Mentors) or authorized departments (HODs), fixed single-line desktop email formatting on the Staff Mentoring Safe Delivery Desk banner, and normalized Roman year labels (`III Year`).
 > - **🚨 Emergency System Fault Alerting & 1-Click Auto-Fix Console (`system_health.py`, `emergency_alert_service.py`)**: Added DB-persisted HMAC fix/snooze/mute tokens surviving server restarts, pre-repair confirmation modal, top-first resolution summary, fault-only email triggers, and mobile-native staff-only broadcast controls (active departments only, zero students).
-> - **📱💻 Fresh Signed Android APK & Windows Desktop Installer (`v4.7.3`, Build 113)**: Compiled signed Android Release APK (`minSdk 24`, `targetSdk 36`) and Windows 64-bit NSIS Desktop Installer (`Electron 44`), synchronized login/prompt download endpoints (`/api/download/apk`, `/api/download/exe`, `/nandha-leetcode.apk`), and published directly to GitHub Releases.
 
 <details>
 <summary><b>Previous Highlights: Version 4.7.2 (Build 112), 4.7.1 (Build 111), 4.7.0 (Build 110) & 4.6.6 (Build 106)</b></summary>
@@ -406,7 +409,7 @@ npm run build
 # Build signed Android Release APK (Capacitor 7)
 npm run build:apk
 ```
-The compiled signed APK is automatically placed in [releases/android/Nandha_LeetCode_Intelligence_v4.7.3_latest.apk](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/latest) (plus [nandha-leetcode.apk](releases/android/nandha-leetcode.apk) and [Nandha-LeetCode-Tracker-Latest.apk](releases/android/Nandha-LeetCode-Tracker-Latest.apk) in `releases/android/`).
+The compiled signed APK is automatically placed in [releases/android/Nandha_LeetCode_Intelligence_v4.7.4_latest.apk](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/latest) (plus [nandha-leetcode.apk](releases/android/nandha-leetcode.apk) and [Nandha-LeetCode-Tracker-Latest.apk](releases/android/Nandha-LeetCode-Tracker-Latest.apk) in `releases/android/`).
 
 ---
 
@@ -515,7 +518,7 @@ Yes! The platform is licensed under the permissive **MIT License**. It features 
 <details>
 <summary><b>4. Where can I download the latest Android Mobile App (.APK) and Windows Desktop (.EXE)?</b></summary>
 
-* **Android Native App (v4.7.3, VersionCode 113):** [Direct Repo APK](releases/android/nandha-leetcode.apk) • [GitHub Releases](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/latest)
+* **Android Native App (v4.7.4, VersionCode 114):** [Direct Repo APK](releases/android/nandha-leetcode.apk) • [GitHub Releases](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/latest)
 * **Windows Desktop App (v4.7.3 Setup EXE):** [Direct EXE Installer (GitHub Releases)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/download/v4.7.3/Nandha_LeetCode_Intelligence_v4.7.3_Setup.exe) • [Windows Release Notes](https://github.com/nanthishvaran17/Leetcodeurl-s/tree/main/releases/windows)
 * **Live Cloud Web Interface:** [https://nandha-leetcode.duckdns.org](https://nandha-leetcode.duckdns.org)
 </details>

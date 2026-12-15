@@ -175,7 +175,7 @@ export const GlobalNotificationProvider: React.FC<{ children: ReactNode }> = ({ 
         body: JSON.stringify({
           device_token: fcmToken,
           platform: resolvedPlatform,
-          app_version: '4.7.3'
+          app_version: '4.7.4'
         })
       });
       if (res.ok) {

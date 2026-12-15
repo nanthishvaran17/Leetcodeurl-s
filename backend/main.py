@@ -319,7 +319,7 @@ if "telemetry" in inspect.signature(FastAPI.__init__).parameters:
 app = FastAPI(
     title="College LeetCode Weekly Tracker API",
     description="Backend API for LeetCode weekly tracking, analytics, leaderboards, Excel/PDF reporting and notifications.",
-    version="4.7.3",
+    version="4.7.4",
     default_response_class=ORJSONResponse,
     lifespan=lifespan,
     **_fastapi_kwargs,
@@ -805,7 +805,7 @@ async def health_check(request: Request):
                                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
                                 Version
                             </div>
-                            <div class="stat-val green">v4.7.3</div>
+                            <div class="stat-val green">v4.7.4</div>
                         </div>
                         <div class="stat-box">
                             <div class="stat-label">
@@ -871,7 +871,7 @@ async def health_check(request: Request):
     return {
         "status": "healthy",
         "service": "College LeetCode Weekly Tracker API",
-        "version": "4.7.3"
+        "version": "4.7.4"
     }
 
 @app.api_route("/api", methods=["GET", "HEAD"], include_in_schema=False)
@@ -915,7 +915,7 @@ async def root_page():
             </div>
             
             <div class="footer">
-                Version 4.7.3 • FastAPI Enterprise Architecture
+                Version 4.7.4 • FastAPI Enterprise Architecture
             </div>
         </div>
     </body>
@@ -976,7 +976,7 @@ def readiness_check(response: Response):
                 "status": "ready",
                 "database": "connected",
                 "service": "College LeetCode Weekly Tracker API",
-                "version": "4.7.3"
+                "version": "4.7.4"
             }
         except Exception as exc:
             logger.warning(f"[READINESS] DB probe note: {exc}")
@@ -985,7 +985,7 @@ def readiness_check(response: Response):
                 "database": "resilient_mode",
                 "note": str(exc),
                 "service": "College LeetCode Weekly Tracker API",
-                "version": "4.7.3"
+                "version": "4.7.4"
             }
     res = cache.get_or_compute("readiness_check_status", _check_db, ttl_seconds=2)
     return res
@@ -1931,7 +1931,7 @@ def download_android_apk_endpoint():
         if os.path.exists(apk_path):
             resolved_name = os.path.basename(apk_path)
             if not resolved_name.startswith("Nandha_LeetCode_Intelligence_v"):
-                resolved_name = "Nandha_LeetCode_Intelligence_v4.7.3_latest.apk"
+                resolved_name = "Nandha_LeetCode_Intelligence_v4.7.4_latest.apk"
             return FileResponse(
                 path=apk_path,
                 media_type="application/vnd.android.package-archive",
@@ -2018,7 +2018,7 @@ def root_landing_page(request: Request, format: Optional[str] = None):
         return JSONResponse(content={
             "status": "healthy",
             "service": "College LeetCode Weekly Tracker API",
-            "version": "4.7.3"
+            "version": "4.7.4"
         })
     
     nec_25_logo_uri = _load_base64_logo("nec_25_logo.webp")
@@ -2603,7 +2603,7 @@ def root_landing_page(request: Request, format: Optional[str] = None):
 
             <div class="status-badge">
                 <div class="pulse-dot"></div>
-                API ENGINE ONLINE (v4.7.3)
+                API ENGINE ONLINE (v4.7.4)
             </div>
         </header>
 
@@ -2744,7 +2744,7 @@ def root_landing_page(request: Request, format: Optional[str] = None):
         <!-- Footer -->
         <footer>
             <p><strong>Nandha Engineering College (Autonomous)</strong> • Erode, Tamil Nadu 638052</p>
-            <p style="font-size: 0.82rem; color: var(--text-secondary);">Nandha LeetCode Tracker Engine API • Version 4.7.3 | Powered by FastAPI, PostgreSQL & Cloud Infrastructure</p>
+            <p style="font-size: 0.82rem; color: var(--text-secondary);">Nandha LeetCode Tracker Engine API • Version 4.7.4 | Powered by FastAPI, PostgreSQL & Cloud Infrastructure</p>
             
             <div class="dept-badges">
                 <span class="dept-chip">Computer Science & Engineering</span>

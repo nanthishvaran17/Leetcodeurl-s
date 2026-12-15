@@ -58,7 +58,7 @@ class AnnouncementCreateRequest(BaseModel):
 class AppUpdateBroadcastRequest(BaseModel):
     title: str = "New App Version Available"
     message: str = "A new version of the Nandha LeetCode Tracker App is now available. Please update for the latest features."
-    version: str = "4.7.3"
+    version: str = "4.7.4"
     is_mandatory: bool = False
     action_route: str = "/dashboard"
 
