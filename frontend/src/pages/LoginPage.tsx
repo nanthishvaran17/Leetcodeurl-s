@@ -1388,21 +1388,16 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
 
 
 
-                {/* Single Institutional Help Row */}
+                {/* Clean Inline Support Link (No bulky card box) */}
                 <div className="help-card-row">
                   <button
                     type="button"
-                    className="help-trigger-btn"
+                    className="help-inline-link"
                     onClick={() => { setCurrentView('help'); setError(''); }}
                   >
-                    <div className="help-icon-box">
-                      <HelpCircle size={18} />
-                    </div>
-                    <div className="help-text-box">
-                      <span className="help-title">Need help accessing your account?</span>
-                      <span className="help-subtitle">Contact your institution administrator.</span>
-                    </div>
-                    <ChevronRight size={16} className="help-chevron" />
+                    <HelpCircle size={15} className="shrink-0 text-[#0284C7]" />
+                    <span className="help-inline-muted">Trouble signing in?</span>
+                    <span className="help-inline-cta">Contact Support</span>
                   </button>
                 </div>
               </div>
@@ -1782,13 +1777,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
               </div>
             )}
 
-            {/* Security Message */}
-            <div className="stamp" role="note" aria-label="Security verification notice">
-              <ShieldCheck size={16} className="stamp-icon" />
-              <span>Secured & audited by institution</span>
-            </div>
-
-            {/* Minimal Unified Footer - Desktop */}
+            {/* Footer - Desktop */}
             <footer className="login-copyright hide-on-mobile" role="contentinfo">
               <p className="copyright-line">
                 &copy; 2026 Nandha Engineering College. All rights reserved.

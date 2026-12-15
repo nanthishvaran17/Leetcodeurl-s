@@ -161,7 +161,7 @@ html, body, #root {
     height: auto !important;
     width: 100% !important;
     max-width: 100% !important;
-    padding: max(10px, env(safe-area-inset-top, 10px)) 16px max(10px, env(safe-area-inset-bottom, 10px)) 16px !important;
+    padding: max(14px, env(safe-area-inset-top, 14px)) 12px max(14px, env(safe-area-inset-bottom, 14px)) 12px !important;
     margin: 0 !important;
     display: flex !important;
     flex-direction: column !important;
@@ -180,20 +180,20 @@ html, body, #root {
     text-align: center !important;
     width: 100% !important;
     margin-top: 0 !important;
-    margin-bottom: 10px !important;
+    margin-bottom: 14px !important;
     flex-shrink: 0 !important;
     z-index: 10 !important;
   }
 
   .mobile-jubilee-badge {
-    width: 44px !important;
-    height: 44px !important;
-    margin-bottom: 4px !important;
+    width: 52px !important;
+    height: 52px !important;
+    margin-bottom: 5px !important;
   }
 
   .mobile-eyebrow {
-    font-size: 0.62rem !important;
-    margin: 0 0 1px 0 !important;
+    font-size: 0.66rem !important;
+    margin: 0 0 2px 0 !important;
     color: #7DD3FC !important;
     letter-spacing: 0.14em !important;
     text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85) !important;
@@ -203,15 +203,15 @@ html, body, #root {
   }
 
   .mobile-title {
-    font-size: 1.24rem !important;
+    font-size: 1.38rem !important;
     font-weight: 800 !important;
     line-height: 1.2 !important;
     margin: 0 0 2px 0 !important;
   }
 
   .mobile-subtitle {
-    font-size: 0.72rem !important;
-    opacity: 0.9 !important;
+    font-size: 0.78rem !important;
+    opacity: 0.92 !important;
     margin: 0 !important;
   }
 
@@ -219,24 +219,24 @@ html, body, #root {
     display: flex !important;
     flex-direction: column !important;
     width: 100% !important;
-    max-width: 420px !important;
+    max-width: 460px !important;
     min-width: 0 !important;
-    overflow-x: hidden !important;
+    overflow: hidden !important;
     min-height: 0 !important;
     height: auto !important;
     padding: 0 !important;
-    margin: 4px auto !important;
-    border-radius: 22px !important;
+    margin: 6px auto !important;
+    border-radius: 24px !important;
     flex: 0 1 auto !important;
     box-sizing: border-box !important;
-    box-shadow: 0 18px 40px -12px rgba(6, 29, 54, 0.34),
-                0 2px 10px rgba(6, 29, 54, 0.08) !important;
+    box-shadow: 0 22px 46px -12px rgba(6, 29, 54, 0.36),
+                0 3px 12px rgba(6, 29, 54, 0.1) !important;
   }
 
   .panel-right {
     min-height: 0 !important;
     height: auto !important;
-    padding: 1.1rem 1.1rem 0.95rem 1.1rem !important;
+    padding: 1.45rem 1.25rem 1.25rem 1.25rem !important;
     flex: 0 1 auto !important;
     display: flex !important;
     flex-direction: column !important;
@@ -252,55 +252,69 @@ html, body, #root {
   }
 
   .form-head {
-    margin-bottom: 0.65rem !important;
+    margin-bottom: 0.95rem !important;
     margin-top: 0 !important;
     padding-top: 0 !important;
   }
 
   .form-head h2 {
-    font-size: 1.18rem !important;
-    line-height: 1.22 !important;
+    font-size: 1.36rem !important;
+    line-height: 1.24 !important;
     letter-spacing: -0.02em !important;
   }
 
   .form-head p {
-    font-size: 0.76rem !important;
+    font-size: 0.83rem !important;
     color: #64748B !important;
-    margin-top: 2px !important;
+    margin-top: 3px !important;
   }
 
   .tabs {
-    height: 38px !important;
-    margin-bottom: 0.7rem !important;
-    padding: 3px !important;
-    border-radius: 11px !important;
+    height: 44px !important;
+    margin-bottom: 1rem !important;
+    padding: 4px !important;
+    border-radius: 12px !important;
     background: #F1F5F9 !important;
     border: 1px solid #E2E8F0 !important;
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    align-items: stretch !important;
+    gap: 4px !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
   }
 
   .tabs button {
-    height: 30px !important;
-    font-size: 0.82rem !important;
-    border-radius: 8px !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    padding: 0 8px !important;
+    margin: 0 !important;
+    font-size: 0.88rem !important;
+    line-height: 1 !important;
+    border-radius: 9px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    box-sizing: border-box !important;
   }
 
   .field {
-    margin-bottom: 0.65rem !important;
+    margin-bottom: 0.95rem !important;
   }
 
   .field label {
-    font-size: 0.78rem !important;
+    font-size: 0.85rem !important;
     font-weight: 600 !important;
     color: #334155 !important;
-    margin-bottom: 4px !important;
+    margin-bottom: 5px !important;
   }
 
   .field input[type="text"],
   .field input[type="email"],
   .field input[type="password"] {
-    height: 43px !important;
-    font-size: 0.88rem !important;
-    border-radius: 11px !important;
+    height: 48px !important;
+    font-size: 0.94rem !important;
+    border-radius: 12px !important;
     background: #F8FAFC !important;
     border: 1.5px solid #E2E8F0 !important;
   }
@@ -318,68 +332,40 @@ html, body, #root {
     align-items: center !important;
     justify-content: space-between !important;
     flex-wrap: nowrap !important;
-    margin-bottom: 0.72rem !important;
-    min-height: 22px !important;
+    margin-bottom: 1rem !important;
+    min-height: 24px !important;
     gap: 8px !important;
   }
 
   .remember {
-    font-size: 0.79rem !important;
+    font-size: 0.85rem !important;
     white-space: nowrap !important;
   }
 
   .forgot {
-    font-size: 0.79rem !important;
+    font-size: 0.85rem !important;
     white-space: nowrap !important;
     margin-left: auto !important;
   }
 
   .submit-btn {
-    height: 44px !important;
-    font-size: 0.9rem !important;
+    height: 48px !important;
+    font-size: 0.96rem !important;
     font-weight: 700 !important;
-    border-radius: 12px !important;
+    border-radius: 13px !important;
     background: linear-gradient(135deg, #0284C7 0%, #0369A1 100%) !important;
     color: #FFFFFF !important;
-    box-shadow: 0 4px 12px rgba(2, 132, 199, 0.28) !important;
+    box-shadow: 0 4px 14px rgba(2, 132, 199, 0.3) !important;
   }
 
   .help-card-row {
-    margin-top: 0.62rem !important;
-  }
-
-  .help-trigger-btn {
-    min-height: 36px !important;
-    padding: 0.4rem 0.65rem !important;
-    background: #F8FAFC !important;
-    border: 1px solid #EEF2F6 !important;
-    border-radius: 10px !important;
-    gap: 8px !important;
-  }
-
-  .help-icon-box {
-    color: #0284C7 !important;
-  }
-
-  .help-title {
-    font-size: 0.77rem !important;
-    font-weight: 600 !important;
-  }
-
-  .help-subtitle {
-    display: none !important;
-  }
-
-  .stamp {
-    margin-top: 0.55rem !important;
-    margin-bottom: 0 !important;
-    padding: 0 !important;
-    font-size: 0.72rem !important;
-    color: #64748B !important;
+    margin-top: 0.95rem !important;
+    display: flex !important;
+    justify-content: center !important;
   }
 
   .login-copyright {
-    margin-top: 0.45rem !important;
+    margin-top: 0.7rem !important;
     margin-bottom: 0 !important;
     padding: 0 0 2px 0 !important;
     min-height: 0 !important;
@@ -387,13 +373,50 @@ html, body, #root {
   }
 
   .copyright-line {
-    font-size: 0.7rem !important;
-    margin-bottom: 1px !important;
+    font-size: 0.74rem !important;
+    margin-bottom: 2px !important;
   }
 
   .tagline-line {
-    font-size: 0.64rem !important;
+    font-size: 0.68rem !important;
   }
+}
+
+.help-inline-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 10px;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 0.84rem;
+  line-height: 1.3;
+  transition: opacity 0.15s ease, background-color 0.15s ease;
+}
+
+.help-inline-link:hover {
+  background: rgba(2, 132, 199, 0.06);
+}
+
+.help-inline-muted {
+  color: #64748B;
+  font-weight: 500;
+}
+
+.dark .help-inline-muted {
+  color: #94A3B8;
+}
+
+.help-inline-cta {
+  color: #0284C7;
+  font-weight: 700;
+}
+
+.dark .help-inline-cta {
+  color: #38BDF8;
 }
 
 @media (min-width: 900px) {
@@ -404,107 +427,111 @@ html, body, #root {
 }
 
 /* ==========================================================================
-   ANDROID APK / CAPACITOR NATIVE — SLEEK SINGLE-VIEWPORT SWIGGY/ZOMATO CLEAN CARD
+   ANDROID APK / CAPACITOR NATIVE — BALANCED FULL-PROPORTION CLEAN CARD
    ========================================================================== */
 .login-page-container.is-capacitor .login-frame {
   box-sizing: border-box !important;
   width: 100% !important;
-  max-width: 420px !important;
+  max-width: 460px !important;
   min-width: 0 !important;
-  overflow-x: hidden !important;
-  border-radius: 22px !important;
-  margin: 4px auto !important;
-  box-shadow: 0 18px 40px -12px rgba(6, 29, 54, 0.34),
-              0 2px 10px rgba(6, 29, 54, 0.08) !important;
+  overflow: hidden !important;
+  border-radius: 24px !important;
+  margin: 6px auto !important;
+  box-shadow: 0 22px 46px -12px rgba(6, 29, 54, 0.36),
+              0 3px 12px rgba(6, 29, 54, 0.1) !important;
 }
 
 .login-page-container.is-capacitor .panel-right {
   box-sizing: border-box !important;
   min-width: 0 !important;
-  padding: 1.05rem 1.05rem 0.9rem 1.05rem !important;
+  padding: 1.45rem 1.25rem 1.25rem 1.25rem !important;
   display: flex !important;
   flex-direction: column !important;
 }
 
 .login-page-container.is-capacitor .form-head {
-  margin-bottom: 0.6rem !important;
+  margin-bottom: 0.95rem !important;
 }
 
 .login-page-container.is-capacitor .tabs {
-  height: 38px !important;
-  margin-bottom: 0.68rem !important;
-  border-radius: 11px !important;
-  padding: 3px !important;
+  height: 44px !important;
+  margin-bottom: 1rem !important;
+  border-radius: 12px !important;
+  padding: 4px !important;
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  align-items: stretch !important;
+  gap: 4px !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
 }
 
 .login-page-container.is-capacitor .tabs button {
-  height: 30px !important;
-  border-radius: 8px !important;
-  font-size: 0.82rem !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  padding: 0 8px !important;
+  margin: 0 !important;
+  border-radius: 9px !important;
+  font-size: 0.88rem !important;
+  line-height: 1 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-sizing: border-box !important;
 }
 
 .login-page-container.is-capacitor .field {
-  margin-bottom: 0.62rem !important;
+  margin-bottom: 0.95rem !important;
 }
 
 .login-page-container.is-capacitor .field label {
-  font-size: 0.78rem !important;
-  margin-bottom: 4px !important;
+  font-size: 0.85rem !important;
+  margin-bottom: 5px !important;
 }
 
 .login-page-container.is-capacitor .field input[type="text"],
 .login-page-container.is-capacitor .field input[type="email"],
 .login-page-container.is-capacitor .field input[type="password"] {
-  height: 43px !important;
-  font-size: 0.88rem !important;
-  border-radius: 11px !important;
+  height: 48px !important;
+  font-size: 0.94rem !important;
+  border-radius: 12px !important;
 }
 
 .login-page-container.is-capacitor .row-between {
   flex-wrap: nowrap !important;
-  margin-bottom: 0.68rem !important;
-  min-height: 22px !important;
+  margin-bottom: 1rem !important;
+  min-height: 24px !important;
 }
 
 .login-page-container.is-capacitor .submit-btn {
-  height: 44px !important;
-  font-size: 0.9rem !important;
-  border-radius: 12px !important;
+  height: 48px !important;
+  font-size: 0.96rem !important;
+  border-radius: 13px !important;
   background: linear-gradient(135deg, #0284C7 0%, #0369A1 100%) !important;
   color: #FFFFFF !important;
-  box-shadow: 0 4px 12px rgba(2, 132, 199, 0.28) !important;
+  box-shadow: 0 4px 14px rgba(2, 132, 199, 0.3) !important;
 }
 
 .login-page-container.is-capacitor .help-card-row {
-  margin-top: 0.58rem !important;
-}
-
-.login-page-container.is-capacitor .help-trigger-btn {
-  min-height: 34px !important;
-  padding: 0.38rem 0.65rem !important;
-  border-radius: 10px !important;
-}
-
-.login-page-container.is-capacitor .stamp {
-  margin-top: 0.52rem !important;
-  margin-bottom: 0 !important;
-  font-size: 0.72rem !important;
+  margin-top: 0.95rem !important;
+  display: flex !important;
+  justify-content: center !important;
 }
 
 .login-page-container.is-capacitor .login-copyright {
-  margin-top: 0.45rem !important;
-  margin-bottom: 0.2rem !important;
+  margin-top: 0.7rem !important;
+  margin-bottom: 0.25rem !important;
   text-align: center !important;
 }
 
 .login-page-container.is-capacitor .copyright-line {
-  font-size: 0.7rem !important;
+  font-size: 0.74rem !important;
   color: #FFFFFF !important;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7) !important;
 }
 
 .login-page-container.is-capacitor .tagline-line {
-  font-size: 0.64rem !important;
+  font-size: 0.68rem !important;
   color: #7DD3FC !important;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7) !important;
 }
