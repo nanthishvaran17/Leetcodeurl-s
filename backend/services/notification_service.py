@@ -41,6 +41,21 @@ def _init_firebase_admin():
 _init_firebase_admin()
 
 
+def _is_stale_fcm_exception(exc: Exception) -> bool:
+    """Detect unregistered/invalid/not-found FCM exceptions by both class name and message text."""
+    err_type = type(exc).__name__.upper()
+    err_str = str(exc).upper()
+    return (
+        "UNREGISTERED" in err_type
+        or "INVALIDARGUMENT" in err_type
+        or "NOTFOUND" in err_type
+        or "UNREGISTERED" in err_str
+        or "INVALID_ARGUMENT" in err_str
+        or "NOT_FOUND" in err_str
+        or "NOT FOUND" in err_str
+    )
+
+
 EVENT_CATEGORY_MAP = {
     "PROFILE_CREATED": "announcements", "PROFILE_UPDATED": "announcements", "PROFILE_APPROVED": "announcements",
     "PROFILE_REJECTED": "announcements", "ROLE_CHANGED": "announcements", "DEPARTMENT_CHANGED": "announcements",
@@ -826,9 +841,8 @@ class NotificationService:
                             fcm_dispatched += batch_resp.success_count
                             for idx, resp in enumerate(batch_resp.responses):
                                 if not resp.success and resp.exception is not None:
-                                    err_str = str(resp.exception).upper()
                                     logger.warning(f"[FCM] send_failed notification_id={eff_event_id} error={type(resp.exception).__name__}")
-                                    if "UNREGISTERED" in err_str or "INVALID_ARGUMENT" in err_str or "NOT_FOUND" in err_str:
+                                    if _is_stale_fcm_exception(resp.exception):
                                         stale_tokens.append(tok_chunk[idx])
                             continue
                         except Exception as batch_err:
@@ -841,8 +855,7 @@ class NotificationService:
                             logger.info(f"[FCM] send_success notification_id={eff_event_id}")
                         except Exception as fcm_err:
                             logger.warning(f"[FCM] send_failed notification_id={eff_event_id} error={type(fcm_err).__name__}")
-                            err_str = str(fcm_err).upper()
-                            if "UNREGISTERED" in err_str or "INVALID_ARGUMENT" in err_str or "NOT_FOUND" in err_str:
+                            if _is_stale_fcm_exception(fcm_err):
                                 stale_tokens.append(tok_chunk[idx])
 
                 # Clean up stale/invalid tokens

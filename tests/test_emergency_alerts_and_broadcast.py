@@ -698,4 +698,18 @@ def test_unhandled_500_sends_single_deduplicated_emergency_email():
     assert "ZeroDivisionError" in (recorded_calls[0].get("traceback_text") or "")
 
 
+def test_stale_fcm_unregistered_error_token_detection():
+    from backend.services.notification_service import _is_stale_fcm_exception
+
+    class UnregisteredError(Exception):
+        pass
+
+    class QuotaExceededError(Exception):
+        pass
+
+    assert _is_stale_fcm_exception(UnregisteredError("Requested entity was not found.")) is True
+    assert _is_stale_fcm_exception(QuotaExceededError("Too many requests")) is False
+
+
+
 
