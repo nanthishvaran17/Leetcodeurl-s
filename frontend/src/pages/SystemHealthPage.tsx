@@ -195,11 +195,11 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
       setBroadcastIncidentId(incident.incident_id || null);
       setBroadcastTitle(
         incident.suggested_public_title ||
-          `Temporary Service Notice: ${incident.subsystem || 'Platform'}`
+        `Temporary Service Notice: ${incident.subsystem || 'Platform'}`
       );
       setBroadcastMessage(
         incident.suggested_public_message ||
-          `${incident.summary || 'A temporary system interruption occurred.'} Everything is being handled by our team and normal operations will resume shortly.`
+        `${incident.summary || 'A temporary system interruption occurred.'} Everything is being handled by our team and normal operations will resume shortly.`
       );
     } else {
       setBroadcastIncidentId(null);
@@ -273,8 +273,8 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
       const mutedFaults = Array.isArray(res.data?.muted_faults)
         ? res.data.muted_faults
         : Array.isArray(res.data?.watchdog?.muted_faults)
-        ? res.data.watchdog.muted_faults
-        : [];
+          ? res.data.watchdog.muted_faults
+          : [];
       setEmergencyState({
         watchdog: res.data?.watchdog || null,
         incidents,
@@ -1233,312 +1233,306 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
         )}
 
         {/* ANNOUNCEMENT & BROADCAST SHEET */}
-      {showBroadcastModal && createPortal(
-        <div className="fixed inset-0 z-[1200] flex items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-sm p-0 sm:p-4 animate-modal-backdrop">
-          <div className="w-full sm:max-w-xl bg-white dark:bg-navy-950 border-t sm:border border-slate-200 dark:border-slate-800 rounded-t-[28px] sm:rounded-3xl shadow-2xl overflow-hidden animate-modal-content max-h-[92dvh] flex flex-col">
-            {/* Native Mobile Drag Handle + Header */}
-            <div className="px-4 sm:px-5 pt-2.5 pb-3.5 sm:py-4 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white border-b border-indigo-500/20 shrink-0">
-              <div className="w-10 h-1 rounded-full bg-white/30 mx-auto mb-2.5 sm:hidden" />
-              <div className="flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-300 block">
-                    Staff &amp; Leadership Broadcast (Students Excluded)
-                  </span>
-                  <h3 className="text-base font-black text-white truncate">
-                    Send Staff Notice
-                  </h3>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShowBroadcastModal(false)}
-                  className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 active:scale-95 text-white flex items-center justify-center transition-all cursor-pointer shrink-0"
-                  aria-label="Close"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-
-            <form onSubmit={handleConfirmBroadcastAll} className="flex-1 flex flex-col min-h-0">
-              <div className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5 space-y-4">
-                {broadcastIncidentId && (
-                  <div className="px-3.5 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800/70 text-[11px] font-mono font-bold text-indigo-700 dark:text-indigo-300 flex items-center justify-between gap-2">
-                    <span className="truncate">Incident: {broadcastIncidentId}</span>
-                    <span className="text-[10px] uppercase font-sans tracking-wider text-indigo-500 dark:text-indigo-400 shrink-0">Linked</span>
-                  </div>
-                )}
-
-                {/* Quick Natural Templates */}
-                <div className="space-y-1.5">
-                  <span className="block text-[11px] font-bold text-slate-500 dark:text-slate-400">
-                    Quick Drafts
-                  </span>
-                  <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
-                    {[
-                      {
-                        label: 'System Restored',
-                        title: 'All Systems Operational',
-                        msg: 'Good news! Everything on the portal is back online and syncing smoothly. You can continue using all dashboards without any issues.',
-                      },
-                      {
-                        label: 'Sunday Contest',
-                        title: 'Sunday Contest Window Reminder',
-                        msg: 'Reminder: Our upcoming Weekly LeetCode Contest evaluation window runs Sunday 8:00 AM to 9:30 AM IST. Please make sure your LeetCode handle is verified ahead of time.',
-                      },
-                      {
-                        label: 'Maintenance',
-                        title: 'Quick Scheduled Update',
-                        msg: 'We are applying a brief 5-minute performance upgrade to keep dashboards fast. Live scores and student records remain completely safe.',
-                      },
-                    ].map((tpl) => (
-                      <button
-                        key={tpl.label}
-                        type="button"
-                        onClick={() => {
-                          setBroadcastTitle(tpl.title);
-                          setBroadcastMessage(tpl.msg);
-                        }}
-                        className="shrink-0 min-h-[34px] px-3 py-1.5 rounded-full bg-slate-100 hover:bg-indigo-50 active:scale-95 dark:bg-navy-900 dark:hover:bg-indigo-950/60 border border-slate-200 dark:border-slate-700 hover:border-indigo-300 dark:hover:border-indigo-700 text-xs font-bold text-slate-700 dark:text-slate-200 transition-all cursor-pointer whitespace-nowrap"
-                      >
-                        {tpl.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Audience Scope Mode Selector (Staff & Leadership Only) */}
-                <div className="space-y-2">
-                  <label className="block text-[11px] font-black uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                    Staff Audience
-                  </label>
-                  <div className="grid grid-cols-2 gap-2.5">
-                    {[
-                      { id: 'STAFF_ALL' as const, label: 'All Staff', desc: 'PLC, STC, HOD, Principal, Mgmt' },
-                      { id: 'SELECTED_ROLES' as const, label: 'Pick Staff Roles', desc: 'Select exact staff groups' },
-                    ].map((mode) => {
-                      const active = broadcastAudience === mode.id;
-                      return (
-                        <button
-                          key={mode.id}
-                          type="button"
-                          onClick={() => handleBroadcastAudienceModeChange(mode.id)}
-                          className={`min-h-[54px] p-2.5 rounded-2xl border text-left transition-all active:scale-[0.98] cursor-pointer ${
-                            active
-                              ? 'bg-indigo-50 dark:bg-indigo-950/50 border-indigo-500 ring-1 ring-indigo-500/40'
-                              : 'bg-slate-50/80 dark:bg-navy-900/70 border-slate-200 dark:border-slate-800 hover:border-indigo-300 dark:hover:border-indigo-700'
-                          }`}
-                        >
-                          <div className={`text-xs font-black ${active ? 'text-indigo-700 dark:text-indigo-300' : 'text-slate-800 dark:text-slate-100'}`}>
-                            {mode.label}
-                          </div>
-                          <div className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 truncate">
-                            {mode.desc}
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Multi-Select Staff Role Chips (No Students) */}
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-black uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                      Staff Roles
+        {showBroadcastModal && createPortal(
+          <div className="fixed inset-0 z-[1200] flex items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-sm p-0 sm:p-4 animate-modal-backdrop">
+            <div className="w-full sm:max-w-xl bg-white dark:bg-navy-950 border-t sm:border border-slate-200 dark:border-slate-800 rounded-t-[28px] sm:rounded-3xl shadow-2xl overflow-hidden animate-modal-content max-h-[92dvh] flex flex-col">
+              {/* Native Mobile Drag Handle + Header */}
+              <div className="px-4 sm:px-5 pt-2.5 pb-3.5 sm:py-4 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white border-b border-indigo-500/20 shrink-0">
+                <div className="w-10 h-1 rounded-full bg-white/30 mx-auto mb-2.5 sm:hidden" />
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-300 block">
+                      Staff &amp; Leadership Broadcast (Students Excluded)
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setBroadcastAudience('SELECTED_ROLES');
-                        setBroadcastSelectedRoles(['PLC', 'STC', 'HOD', 'PRINCIPAL', 'MANAGEMENT']);
-                      }}
-                      className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
-                    >
-                      PLC + STC + HOD + Principal + Mgmt
-                    </button>
+                    <h3 className="text-base font-black text-white truncate">
+                      Send Staff Notice
+                    </h3>
                   </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {[
-                      { key: 'PLC', label: 'PLC' },
-                      { key: 'STC', label: 'STC' },
-                      { key: 'HOD', label: 'HOD' },
-                      { key: 'FACULTY', label: 'Faculty' },
-                      { key: 'PRINCIPAL', label: 'Principal' },
-                      { key: 'MANAGEMENT', label: 'Management' },
-                      { key: 'ADMIN', label: 'Admin' },
-                    ].map((r) => {
-                      const isChecked = broadcastSelectedRoles.includes(r.key);
-                      const countVal = audiencePreview.role_counts?.[r.key];
-                      return (
-                        <button
-                          key={r.key}
-                          type="button"
-                          onClick={() => handleToggleBroadcastRole(r.key)}
-                          className={`min-h-[38px] px-3 py-1.5 rounded-full border text-xs font-bold flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer ${
-                            isChecked
-                              ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
-                              : 'bg-slate-50 dark:bg-navy-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-indigo-400'
-                          }`}
-                        >
-                          <span>{r.label}</span>
-                          {typeof countVal === 'number' && isChecked && (
-                            <span className="px-1.5 py-0.5 rounded-full bg-white/20 text-[10px] font-mono leading-none">
-                              {countVal}
-                            </span>
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowBroadcastModal(false)}
+                    className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 active:scale-95 text-white flex items-center justify-center transition-all cursor-pointer shrink-0"
+                    aria-label="Close"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
                 </div>
+              </div>
 
-                {/* Mobile-Native Active Department Pills Only */}
-                <div className="space-y-1.5">
-                  <label className="block text-[11px] font-black uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                    Active Departments
-                  </label>
-                  <div className="flex flex-wrap gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => setBroadcastDept('ALL')}
-                      className={`min-h-[38px] px-3.5 py-1.5 rounded-full border text-xs font-bold transition-all active:scale-95 cursor-pointer ${
-                        broadcastDept === 'ALL'
-                          ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
-                          : 'bg-slate-50 dark:bg-navy-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-indigo-400'
-                      }`}
-                    >
-                      All Active Depts
-                    </button>
-                    {audiencePreview.departments.map((d) => {
-                      const deptActive = broadcastDept === d.code;
-                      return (
+              <form onSubmit={handleConfirmBroadcastAll} className="flex-1 flex flex-col min-h-0">
+                <div className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5 space-y-4">
+                  {broadcastIncidentId && (
+                    <div className="px-3.5 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800/70 text-[11px] font-mono font-bold text-indigo-700 dark:text-indigo-300 flex items-center justify-between gap-2">
+                      <span className="truncate">Incident: {broadcastIncidentId}</span>
+                      <span className="text-[10px] uppercase font-sans tracking-wider text-indigo-500 dark:text-indigo-400 shrink-0">Linked</span>
+                    </div>
+                  )}
+
+                  {/* Quick Natural Templates */}
+                  <div className="space-y-1.5">
+                    <span className="block text-[11px] font-bold text-slate-500 dark:text-slate-400">
+                      Quick Drafts
+                    </span>
+                    <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+                      {[
+                        {
+                          label: 'System Restored',
+                          title: 'All Systems Operational',
+                          msg: 'Good news! Everything on the portal is back online and syncing smoothly. You can continue using all dashboards without any issues.',
+                        },
+                        {
+                          label: 'Sunday Contest',
+                          title: 'Sunday Contest Window Reminder',
+                          msg: 'Reminder: Our upcoming Weekly LeetCode Contest evaluation window runs Sunday 8:00 AM to 9:30 AM IST. Please make sure your LeetCode handle is verified ahead of time.',
+                        },
+                        {
+                          label: 'Maintenance',
+                          title: 'Quick Scheduled Update',
+                          msg: 'We are applying a brief 5-minute performance upgrade to keep dashboards fast. Live scores and student records remain completely safe.',
+                        },
+                      ].map((tpl) => (
                         <button
-                          key={d.id || d.code}
+                          key={tpl.label}
                           type="button"
-                          onClick={() => setBroadcastDept(d.code)}
-                          className={`min-h-[38px] px-3.5 py-1.5 rounded-full border text-xs font-bold transition-all active:scale-95 cursor-pointer ${
-                            deptActive
-                              ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
-                              : 'bg-slate-50 dark:bg-navy-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-indigo-400'
-                          }`}
+                          onClick={() => {
+                            setBroadcastTitle(tpl.title);
+                            setBroadcastMessage(tpl.msg);
+                          }}
+                          className="shrink-0 min-h-[34px] px-3 py-1.5 rounded-full bg-slate-100 hover:bg-indigo-50 active:scale-95 dark:bg-navy-900 dark:hover:bg-indigo-950/60 border border-slate-200 dark:border-slate-700 hover:border-indigo-300 dark:hover:border-indigo-700 text-xs font-bold text-slate-700 dark:text-slate-200 transition-all cursor-pointer whitespace-nowrap"
                         >
-                          {d.code}
+                          {tpl.label}
                         </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Live Verified Staff Recipient Summary Banner */}
-                <div className="px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-navy-900/90 border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <Users className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
-                    <div className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">
-                      {audiencePreview.loading
-                        ? 'Counting staff recipients...'
-                        : `${audiencePreview.staff_count} Staff Members (Students excluded)`}
+                      ))}
                     </div>
                   </div>
-                  <span className="px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-[10px] font-black text-emerald-700 dark:text-emerald-300">
-                    {audiencePreview.total_emails} Staff Emails
-                  </span>
+
+                  {/* Audience Scope Mode Selector (Staff & Leadership Only) */}
+                  <div className="space-y-2">
+                    <label className="block text-[11px] font-black uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                      Staff Audience
+                    </label>
+                    <div className="grid grid-cols-2 gap-2.5">
+                      {[
+                        { id: 'STAFF_ALL' as const, label: 'All Staff', desc: 'PLC, STC, HOD, Principal, Mgmt' },
+                        { id: 'SELECTED_ROLES' as const, label: 'Pick Staff Roles', desc: 'Select exact staff groups' },
+                      ].map((mode) => {
+                        const active = broadcastAudience === mode.id;
+                        return (
+                          <button
+                            key={mode.id}
+                            type="button"
+                            onClick={() => handleBroadcastAudienceModeChange(mode.id)}
+                            className={`min-h-[54px] p-2.5 rounded-2xl border text-left transition-all active:scale-[0.98] cursor-pointer ${active
+                                ? 'bg-indigo-50 dark:bg-indigo-950/50 border-indigo-500 ring-1 ring-indigo-500/40'
+                                : 'bg-slate-50/80 dark:bg-navy-900/70 border-slate-200 dark:border-slate-800 hover:border-indigo-300 dark:hover:border-indigo-700'
+                              }`}
+                          >
+                            <div className={`text-xs font-black ${active ? 'text-indigo-700 dark:text-indigo-300' : 'text-slate-800 dark:text-slate-100'}`}>
+                              {mode.label}
+                            </div>
+                            <div className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 truncate">
+                              {mode.desc}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Multi-Select Staff Role Chips (No Students) */}
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-black uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                        Staff Roles
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setBroadcastAudience('SELECTED_ROLES');
+                          setBroadcastSelectedRoles(['PLC', 'STC', 'HOD', 'PRINCIPAL', 'MANAGEMENT']);
+                        }}
+                        className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+                      >
+                        PLC + STC + HOD + Principal + Mgmt
+                      </button>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {[
+                        { key: 'PLC', label: 'PLC' },
+                        { key: 'STC', label: 'STC' },
+                        { key: 'HOD', label: 'HOD' },
+                        { key: 'FACULTY', label: 'Faculty' },
+                        { key: 'PRINCIPAL', label: 'Principal' },
+                        { key: 'MANAGEMENT', label: 'Management' },
+                        { key: 'ADMIN', label: 'Admin' },
+                      ].map((r) => {
+                        const isChecked = broadcastSelectedRoles.includes(r.key);
+                        const countVal = audiencePreview.role_counts?.[r.key];
+                        return (
+                          <button
+                            key={r.key}
+                            type="button"
+                            onClick={() => handleToggleBroadcastRole(r.key)}
+                            className={`min-h-[38px] px-3 py-1.5 rounded-full border text-xs font-bold flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer ${isChecked
+                                ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+                                : 'bg-slate-50 dark:bg-navy-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-indigo-400'
+                              }`}
+                          >
+                            <span>{r.label}</span>
+                            {typeof countVal === 'number' && isChecked && (
+                              <span className="px-1.5 py-0.5 rounded-full bg-white/20 text-[10px] font-mono leading-none">
+                                {countVal}
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Mobile-Native Active Department Pills Only */}
+                  <div className="space-y-1.5">
+                    <label className="block text-[11px] font-black uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                      Active Departments
+                    </label>
+                    <div className="flex flex-wrap gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setBroadcastDept('ALL')}
+                        className={`min-h-[38px] px-3.5 py-1.5 rounded-full border text-xs font-bold transition-all active:scale-95 cursor-pointer ${broadcastDept === 'ALL'
+                            ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+                            : 'bg-slate-50 dark:bg-navy-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-indigo-400'
+                          }`}
+                      >
+                        All Active Depts
+                      </button>
+                      {audiencePreview.departments.map((d) => {
+                        const deptActive = broadcastDept === d.code;
+                        return (
+                          <button
+                            key={d.id || d.code}
+                            type="button"
+                            onClick={() => setBroadcastDept(d.code)}
+                            className={`min-h-[38px] px-3.5 py-1.5 rounded-full border text-xs font-bold transition-all active:scale-95 cursor-pointer ${deptActive
+                                ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+                                : 'bg-slate-50 dark:bg-navy-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-indigo-400'
+                              }`}
+                          >
+                            {d.code}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Live Verified Staff Recipient Summary Banner */}
+                  <div className="px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-navy-900/90 border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <Users className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
+                      <div className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">
+                        {audiencePreview.loading
+                          ? 'Counting staff recipients...'
+                          : `${audiencePreview.staff_count} Staff Members (Students excluded)`}
+                      </div>
+                    </div>
+                    <span className="px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-[10px] font-black text-emerald-700 dark:text-emerald-300">
+                      {audiencePreview.total_emails} Staff Emails
+                    </span>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-black uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                      Title
+                    </label>
+                    <input
+                      type="text"
+                      value={broadcastTitle}
+                      onChange={(e) => setBroadcastTitle(e.target.value)}
+                      placeholder="Enter notice title..."
+                      className="w-full px-3.5 py-2.5 min-h-[44px] rounded-2xl bg-slate-50 dark:bg-navy-900 border border-slate-200 dark:border-navy-700 text-sm font-bold text-slate-900 dark:text-white outline-none focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
+                      required
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-black uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                      Message
+                    </label>
+                    <textarea
+                      rows={4}
+                      value={broadcastMessage}
+                      onChange={(e) => setBroadcastMessage(e.target.value)}
+                      placeholder="Write your announcement..."
+                      className="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-navy-900 border border-slate-200 dark:border-navy-700 text-sm font-medium text-slate-900 dark:text-white outline-none focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 resize-y"
+                      required
+                    />
+                  </div>
+
+                  {/* Mobile-Native Switch Toggle Cards */}
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={broadcastSendEmail}
+                      onClick={() => setBroadcastSendEmail((v) => !v)}
+                      className={`min-h-[48px] px-3.5 py-2.5 rounded-2xl border flex items-center justify-between gap-2 transition-all active:scale-[0.98] cursor-pointer ${broadcastSendEmail
+                          ? 'bg-indigo-50 dark:bg-indigo-950/50 border-indigo-400 text-indigo-900 dark:text-indigo-100'
+                          : 'bg-slate-50 dark:bg-navy-900 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400'
+                        }`}
+                    >
+                      <span className="text-xs font-bold">Email</span>
+                      <span className={`w-9 h-5 rounded-full relative transition-colors ${broadcastSendEmail ? 'bg-indigo-600' : 'bg-slate-300 dark:bg-slate-700'}`}>
+                        <span className="absolute top-0.5 w-4 h-4 rounded-full bg-white shadow transition-all" style={{ left: broadcastSendEmail ? '18px' : '2px' }} />
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={broadcastSendPush}
+                      onClick={() => setBroadcastSendPush((v) => !v)}
+                      className={`min-h-[48px] px-3.5 py-2.5 rounded-2xl border flex items-center justify-between gap-2 transition-all active:scale-[0.98] cursor-pointer ${broadcastSendPush
+                          ? 'bg-indigo-50 dark:bg-indigo-950/50 border-indigo-400 text-indigo-900 dark:text-indigo-100'
+                          : 'bg-slate-50 dark:bg-navy-900 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400'
+                        }`}
+                    >
+                      <span className="text-xs font-bold">App Push</span>
+                      <span className={`w-9 h-5 rounded-full relative transition-colors ${broadcastSendPush ? 'bg-indigo-600' : 'bg-slate-300 dark:bg-slate-700'}`}>
+                        <span className="absolute top-0.5 w-4 h-4 rounded-full bg-white shadow transition-all" style={{ left: broadcastSendPush ? '18px' : '2px' }} />
+                      </span>
+                    </button>
+                  </div>
                 </div>
 
-                <div className="space-y-1">
-                  <label className="block text-[11px] font-black uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                    Title
-                  </label>
-                  <input
-                    type="text"
-                    value={broadcastTitle}
-                    onChange={(e) => setBroadcastTitle(e.target.value)}
-                    placeholder="Enter notice title..."
-                    className="w-full px-3.5 py-2.5 min-h-[44px] rounded-2xl bg-slate-50 dark:bg-navy-900 border border-slate-200 dark:border-navy-700 text-sm font-bold text-slate-900 dark:text-white outline-none focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
-                    required
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <label className="block text-[11px] font-black uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                    Message
-                  </label>
-                  <textarea
-                    rows={4}
-                    value={broadcastMessage}
-                    onChange={(e) => setBroadcastMessage(e.target.value)}
-                    placeholder="Write your announcement..."
-                    className="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-navy-900 border border-slate-200 dark:border-navy-700 text-sm font-medium text-slate-900 dark:text-white outline-none focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 resize-y"
-                    required
-                  />
-                </div>
-
-                {/* Mobile-Native Switch Toggle Cards */}
-                <div className="grid grid-cols-2 gap-2.5">
+                {/* Sticky Bottom Action Bar (Thumb-Friendly Safe Area) */}
+                <div className="px-4 sm:px-5 py-3 pb-[max(0.85rem,env(safe-area-inset-bottom))] bg-white dark:bg-navy-950 border-t border-slate-100 dark:border-navy-800 flex items-center justify-end gap-2.5 shrink-0">
                   <button
                     type="button"
-                    role="switch"
-                    aria-checked={broadcastSendEmail}
-                    onClick={() => setBroadcastSendEmail((v) => !v)}
-                    className={`min-h-[48px] px-3.5 py-2.5 rounded-2xl border flex items-center justify-between gap-2 transition-all active:scale-[0.98] cursor-pointer ${
-                      broadcastSendEmail
-                        ? 'bg-indigo-50 dark:bg-indigo-950/50 border-indigo-400 text-indigo-900 dark:text-indigo-100'
-                        : 'bg-slate-50 dark:bg-navy-900 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400'
-                    }`}
+                    onClick={() => setShowBroadcastModal(false)}
+                    className="min-h-[44px] px-4 py-2.5 rounded-2xl bg-slate-100 dark:bg-navy-800 text-slate-700 dark:text-slate-200 text-xs font-black active:scale-95 transition-all cursor-pointer"
                   >
-                    <span className="text-xs font-bold">Email</span>
-                    <span className={`w-9 h-5 rounded-full relative transition-colors ${broadcastSendEmail ? 'bg-indigo-600' : 'bg-slate-300 dark:bg-slate-700'}`}>
-                      <span className="absolute top-0.5 w-4 h-4 rounded-full bg-white shadow transition-all" style={{ left: broadcastSendEmail ? '18px' : '2px' }} />
-                    </span>
+                    Cancel
                   </button>
-
                   <button
-                    type="button"
-                    role="switch"
-                    aria-checked={broadcastSendPush}
-                    onClick={() => setBroadcastSendPush((v) => !v)}
-                    className={`min-h-[48px] px-3.5 py-2.5 rounded-2xl border flex items-center justify-between gap-2 transition-all active:scale-[0.98] cursor-pointer ${
-                      broadcastSendPush
-                        ? 'bg-indigo-50 dark:bg-indigo-950/50 border-indigo-400 text-indigo-900 dark:text-indigo-100'
-                        : 'bg-slate-50 dark:bg-navy-900 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400'
-                    }`}
+                    type="submit"
+                    disabled={isBroadcastingAll || (!broadcastSendEmail && !broadcastSendPush)}
+                    className="flex-1 sm:flex-initial min-h-[44px] px-5 py-2.5 rounded-2xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 text-white text-xs font-black flex items-center justify-center gap-2 shadow-md shadow-indigo-500/25 active:scale-95 transition-all cursor-pointer disabled:opacity-60"
                   >
-                    <span className="text-xs font-bold">App Push</span>
-                    <span className={`w-9 h-5 rounded-full relative transition-colors ${broadcastSendPush ? 'bg-indigo-600' : 'bg-slate-300 dark:bg-slate-700'}`}>
-                      <span className="absolute top-0.5 w-4 h-4 rounded-full bg-white shadow transition-all" style={{ left: broadcastSendPush ? '18px' : '2px' }} />
+                    <Send className="w-3.5 h-3.5" />
+                    <span>
+                      {isBroadcastingAll
+                        ? 'Sending...'
+                        : `Send Now (${audiencePreview.total_people || 'Selected'})`}
                     </span>
                   </button>
                 </div>
-              </div>
+              </form>
+            </div>
+          </div>,
+          document.body
+        )}
 
-              {/* Sticky Bottom Action Bar (Thumb-Friendly Safe Area) */}
-              <div className="px-4 sm:px-5 py-3 pb-[max(0.85rem,env(safe-area-inset-bottom))] bg-white dark:bg-navy-950 border-t border-slate-100 dark:border-navy-800 flex items-center justify-end gap-2.5 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setShowBroadcastModal(false)}
-                  className="min-h-[44px] px-4 py-2.5 rounded-2xl bg-slate-100 dark:bg-navy-800 text-slate-700 dark:text-slate-200 text-xs font-black active:scale-95 transition-all cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={isBroadcastingAll || (!broadcastSendEmail && !broadcastSendPush)}
-                  className="flex-1 sm:flex-initial min-h-[44px] px-5 py-2.5 rounded-2xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 text-white text-xs font-black flex items-center justify-center gap-2 shadow-md shadow-indigo-500/25 active:scale-95 transition-all cursor-pointer disabled:opacity-60"
-                >
-                  <Send className="w-3.5 h-3.5" />
-                  <span>
-                    {isBroadcastingAll
-                      ? 'Sending...'
-                      : `Send Now (${audiencePreview.total_people || 'Selected'})`}
-                  </span>
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>,
-        document.body
-      )}
-
-      <ExportStatus
+        <ExportStatus
           state={downloadState}
           onClose={() => setDownloadState(null)}
         />
@@ -1614,8 +1608,8 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
               key={tab.id}
               onClick={() => setActiveOpsTab(tab.id as any)}
               className={`w-full lg:w-auto px-4 py-3 rounded-2xl text-xs transition-all cursor-pointer flex items-center justify-between gap-3.5 text-left border ${isActive
-                  ? 'bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 text-white shadow-md shadow-blue-500/20 border-blue-500/40 ring-1 ring-white/20'
-                  : 'bg-white dark:bg-navy-950 text-slate-900 dark:text-slate-100 hover:border-indigo-400/50 dark:hover:border-indigo-500/50 border-slate-200 dark:border-navy-800 shadow-xs'
+                ? 'bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 text-white shadow-md shadow-blue-500/20 border-blue-500/40 ring-1 ring-white/20'
+                : 'bg-white dark:bg-navy-950 text-slate-900 dark:text-slate-100 hover:border-indigo-400/50 dark:hover:border-indigo-500/50 border-slate-200 dark:border-navy-800 shadow-xs'
                 }`}
             >
               <div className="flex items-center gap-3 min-w-0">
@@ -1691,11 +1685,10 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-4">
                 <div className="space-y-1">
                   <div className="flex items-center flex-wrap gap-2">
-                    <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border ${
-                      emergencyState.watchdog?.overall_state === 'DEGRADED'
+                    <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border ${emergencyState.watchdog?.overall_state === 'DEGRADED'
                         ? 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-700'
                         : 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-700'
-                    }`}>
+                      }`}>
                       <Bell className="w-3 h-3" />
                       {emergencyState.watchdog?.overall_state === 'DEGRADED'
                         ? `ACTIVE FAULT (${emergencyState.watchdog?.active_fault_count || 1})`
@@ -1717,11 +1710,10 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
                   <button
                     type="button"
                     onClick={handleToggleAutoApplyPatches}
-                    className={`min-h-[40px] px-3 py-2 rounded-xl border text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap ${
-                      emergencyState.autoApplyPatches
+                    className={`min-h-[40px] px-3 py-2 rounded-xl border text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap ${emergencyState.autoApplyPatches
                         ? 'bg-emerald-600 text-white border-emerald-500 shadow-sm'
                         : 'bg-slate-100 hover:bg-slate-200 dark:bg-navy-900 dark:hover:bg-navy-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
-                    }`}
+                      }`}
                     title="When ON, AST-verified code fixes apply automatically with .bak backup & py_compile check"
                   >
                     <Cpu className="w-3.5 h-3.5" />
@@ -1761,13 +1753,12 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
                     >
                       <div className="space-y-1 min-w-0">
                         <div className="flex items-center flex-wrap gap-2">
-                          <span className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase ${
-                            inc.status === 'RESOLVED'
+                          <span className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase ${inc.status === 'RESOLVED'
                               ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
                               : inc.is_test
-                              ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
-                              : 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300'
-                          }`}>
+                                ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
+                                : 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300'
+                            }`}>
                             {inc.subsystem} &bull; {inc.status}
                           </span>
                           <span className="text-[11px] font-mono font-bold text-slate-500 dark:text-slate-400">
@@ -2061,7 +2052,9 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
                   <span>
                     Conflicts: <b>{pillar.conflicts}</b>
                   </span>
-                  <span className="text-emerald-600 font-bold">100% Clean</span>
+                  <span className={Number(pillar.conflicts || 0) === 0 ? "text-emerald-600 font-bold" : "text-rose-600 font-bold"}>
+                    {Number(pillar.conflicts || 0) === 0 ? 'Verified Clean' : `${pillar.conflicts} Review`}
+                  </span>
                 </div>
               </div>
             ))}
@@ -2311,12 +2304,12 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
                   <div>
                     <span
                       className={`inline-flex items-center px-2 py-0.5 text-[9.5px] font-black uppercase tracking-wider rounded-md border ${forensicResult.result.participation_status === 'PUBLIC_ATTENDED'
-                          ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400 border-emerald-300 dark:border-emerald-500/30'
-                          : forensicResult.result.participation_status === 'VIRTUAL_ATTENDED'
-                            ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-400 border-indigo-300 dark:border-indigo-500/30'
-                            : forensicResult.result.participation_status === 'PUBLIC_NOT_ATTENDED'
-                              ? 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-400 border-rose-300 dark:border-rose-500/30'
-                              : 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-400 border-amber-300 dark:border-amber-500/30'
+                        ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400 border-emerald-300 dark:border-emerald-500/30'
+                        : forensicResult.result.participation_status === 'VIRTUAL_ATTENDED'
+                          ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-400 border-indigo-300 dark:border-indigo-500/30'
+                          : forensicResult.result.participation_status === 'PUBLIC_NOT_ATTENDED'
+                            ? 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-400 border-rose-300 dark:border-rose-500/30'
+                            : 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-400 border-amber-300 dark:border-amber-500/30'
                         }`}
                     >
                       {forensicResult.result.participation_status.replace(/_/g, ' ')}
@@ -2466,7 +2459,7 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
                     Source: <b>{forensicResult.sourceMetadata?.sourceEngine || 'LeetCode GraphQL'}</b>
                   </span>
                   <span>
-                    Retrieved: <b>{forensicResult.sourceMetadata?.retrievedAt || '15 Aug 2026 IST'}</b>
+                    Retrieved: <b>{forensicResult.sourceMetadata?.retrievedAt || '—'}</b>
                   </span>
                 </div>
               </div>
@@ -2941,8 +2934,8 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
 
                           <span
                             className={`px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider rounded-full ${isSuccess
-                                ? 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30'
-                                : 'bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/30'
+                              ? 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30'
+                              : 'bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/30'
                               }`}
                           >
                             {audit.status || 'LOGGED'}
@@ -3035,8 +3028,8 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
                           <td className="py-3 px-3">
                             <span
                               className={`inline-block px-2 py-0.5 text-[10px] font-black rounded-md ${(audit.status || '').toUpperCase() === 'SUCCESS' || (audit.status || '').toUpperCase() === 'ALLOWED'
-                                  ? 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-400'
-                                  : 'bg-rose-500/20 text-rose-600 dark:text-rose-400'
+                                ? 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-400'
+                                : 'bg-rose-500/20 text-rose-600 dark:text-rose-400'
                                 }`}
                             >
                               {audit.status}
@@ -3076,8 +3069,8 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
                           key={sz}
                           onClick={() => { setAuditPageSize(sz); setAuditPage(1); }}
                           className={`px-2 py-0.5 rounded-lg transition-all cursor-pointer ${auditPageSize === sz
-                              ? 'bg-brand-600 text-white shadow-xs font-black'
-                              : 'text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white'
+                            ? 'bg-brand-600 text-white shadow-xs font-black'
+                            : 'text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white'
                             }`}
                         >
                           {sz}
@@ -3538,7 +3531,9 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
                   </div>
                   <div className="col-span-2 pt-1 border-t border-slate-200">
                     <span className="text-[10px] text-slate-500 uppercase block">Global Rating</span>
-                    <span className="font-black text-navy-950">{forensicResult.student.contest_rating || '1392'} (Global Rank: #{forensicResult.student.global_rank?.toLocaleString() || '1,915'})</span>
+                    <span className="font-black text-navy-950">
+                      {forensicResult.student.contest_rating ? `${Math.round(Number(forensicResult.student.contest_rating)).toLocaleString()} (Global Rank: #${forensicResult.student.global_rank?.toLocaleString() || '—'})` : 'Unrated'}
+                    </span>
                   </div>
                 </div>
               </div>
@@ -3603,8 +3598,8 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
                   <span className="text-emerald-700 font-black"> AUTHENTIC & SEALED</span>
                 </div>
                 <div className="flex items-center justify-between text-slate-500 text-[10px]">
-                  <span>Source: {forensicResult.sourceMetadata?.sourceEngine || 'LeetCode GraphQL API v2.0'}</span>
-                  <span>Retrieved: {forensicResult.sourceMetadata?.retrievedAt || '15 Aug 2026 IST'}</span>
+                  <span>Source: {forensicResult.sourceMetadata?.sourceEngine || 'LeetCode GraphQL API'}</span>
+                  <span>Retrieved: {forensicResult.sourceMetadata?.retrievedAt || '—'}</span>
                 </div>
               </div>
 

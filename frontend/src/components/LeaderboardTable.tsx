@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { FixedSizeList as List } from 'react-window';
 
 import { studentLiveStore } from '../stores/studentLiveStore';
+import { formatContestRating } from '../utils/ratingUtils';
 import { FastStudentRow, LEADERBOARD_TABLE_GRID_STYLE, getRankBadgeInfo } from './FastStudentRow';
 import { useFilteredStudents, useFilters } from '../context/FilterContext';
 
@@ -650,11 +651,11 @@ const LeaderboardTableComponent: React.FC<LeaderboardTableProps> = ({
         >
           {/* 1. Checkbox */}
           <div className="px-3 flex items-center justify-center">
-            <input 
-              type="checkbox" 
-              checked={deferredSortedStudents.length > 0 && selectedIds.length === deferredSortedStudents.length} 
-              onChange={toggleAll} 
-              className="rounded-md border-slate-300 dark:border-slate-600 bg-white dark:bg-navy-800 text-brand-600 focus:ring-brand-500 w-4.5 h-4.5 cursor-pointer transition-all hover:border-brand-500" 
+            <input
+              type="checkbox"
+              checked={deferredSortedStudents.length > 0 && selectedIds.length === deferredSortedStudents.length}
+              onChange={toggleAll}
+              className="rounded-md border-slate-300 dark:border-slate-600 bg-white dark:bg-navy-800 text-brand-600 focus:ring-brand-500 w-4.5 h-4.5 cursor-pointer transition-all hover:border-brand-500"
               title="Select / Deselect all students"
             />
           </div>
@@ -799,8 +800,8 @@ const LeaderboardTableComponent: React.FC<LeaderboardTableProps> = ({
                       type="button"
                       onClick={() => handlePageSizeChange(size)}
                       className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${pageSize === size
-                          ? 'bg-brand-600 text-white shadow-sm'
-                          : 'bg-slate-100 dark:bg-navy-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-navy-700'
+                        ? 'bg-brand-600 text-white shadow-sm'
+                        : 'bg-slate-100 dark:bg-navy-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-navy-700'
                         }`}
                     >
                       {size}
@@ -1093,8 +1094,8 @@ const LeaderboardTableComponent: React.FC<LeaderboardTableProps> = ({
                     >
                       {(() => {
                         const r = viewingStudent.public_contest_result?.contest_rating || viewingStudent.stats?.contest_rating;
-                        if (!r || Number(r) === 1500) return '—';
-                        return Math.round(Number(r)).toLocaleString('en-US');
+                        const att = (viewingStudent as any).lc_contest_standing?.attended_count ?? (viewingStudent.stats as any)?.official_contests;
+                        return formatContestRating(r, '—', att);
                       })()}
                     </p>
                   </div>

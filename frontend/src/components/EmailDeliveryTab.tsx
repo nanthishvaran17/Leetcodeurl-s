@@ -670,7 +670,7 @@ export const EmailDeliveryTab: React.FC<{ defaultSection?: 'manual' | 'automated
         isOpen: true,
         type: 'success',
         title: 'Schedule Settings Saved ',
-        message: `Next automated dispatch: ${res.data?.next_run || 'Sunday 09:45 AM IST'}`
+        message: `Next automated dispatch: ${res.data?.next_run || 'Configured schedule'}`
       });
       await fetchAllData(true);
     } catch (err: any) {
@@ -1850,19 +1850,19 @@ export const EmailDeliveryTab: React.FC<{ defaultSection?: 'manual' | 'automated
                 <div className="flex justify-between py-1 border-b border-slate-100 dark:border-slate-800">
                   <span className="text-slate-600 dark:text-slate-300 font-bold">Last Execution:</span>
                   <span className="font-bold text-slate-900 dark:text-white">
-                    {scheduleConfig?.schedule?.last_run || '30 Aug 2026 — 04:17 AM IST'}
+                    {scheduleConfig?.schedule?.last_run || 'Not run yet'}
                   </span>
                 </div>
                 <div className="flex justify-between py-1 border-b border-slate-100 dark:border-slate-800">
                   <span className="text-slate-600 dark:text-slate-300 font-bold">Status:</span>
                   <span className="font-black text-emerald-600 dark:text-emerald-400">
-                    {scheduleConfig?.schedule?.last_status || 'SUCCESS'}
+                    {scheduleConfig?.schedule?.last_status || 'PENDING'}
                   </span>
                 </div>
                 <div className="flex justify-between py-1">
                   <span className="text-slate-600 dark:text-slate-300 font-bold">Last Report:</span>
-                  <span className="font-mono text-[11px] text-slate-900 dark:text-slate-200 font-bold truncate max-w-[150px]" title={scheduleConfig?.schedule?.last_report || 'NEC_WC517_All-Depts_All-Yrs_30Aug2026.xlsx'}>
-                    {scheduleConfig?.schedule?.last_report || 'NEC_WC517_All-Depts_All-Yrs_30Aug2026.xlsx'}
+                  <span className="font-mono text-[11px] text-slate-900 dark:text-slate-200 font-bold truncate max-w-[150px]" title={scheduleConfig?.schedule?.last_report || 'None'}>
+                    {scheduleConfig?.schedule?.last_report || '—'}
                   </span>
                 </div>
               </div>

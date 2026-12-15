@@ -154,22 +154,22 @@ def calculate_department_health_score(
     part_rate = (active_students / float(total_students)) * 100.0
     participation_score = round(min(100.0, part_rate), 1)
 
-    avg_solved = sum(total_solved_list) / float(max(1, len(total_solved_list)))
-    consistency_score = round(min(100.0, max(30.0, (avg_solved / 200.0) * 100.0)), 1)
+    avg_solved = sum(total_solved_list) / float(max(1, len(total_solved_list))) if total_solved_list else 0.0
+    consistency_score = round(min(100.0, max(0.0, (avg_solved / 200.0) * 100.0)), 1) if total_solved_list else 0.0
 
-    growth_score = round(min(100.0, max(40.0, 55.0 + (avg_solved / 15.0))), 1)
+    growth_score = round(min(100.0, max(0.0, (avg_solved / 150.0) * 100.0)), 1) if total_solved_list else 0.0
 
-    avg_rating = sum(rating_list) / float(max(1, len(rating_list))) if rating_list else 1400.0
-    contest_perf_score = round(min(100.0, max(30.0, ((avg_rating - 1200.0) / 600.0) * 100.0)), 1)
+    avg_rating = sum(rating_list) / float(len(rating_list)) if rating_list else 0.0
+    contest_perf_score = round(min(100.0, max(0.0, ((avg_rating - 1200.0) / 600.0) * 100.0)), 1) if rating_list else 0.0
 
     total_solved_sum = sum(total_solved_list)
     med_sum  = sum(medium_list)
     hard_sum = sum(hard_list)
     if total_solved_sum > 0:
         diff_ratio = (med_sum + hard_sum * 2) / float(total_solved_sum)
-        difficulty_score = round(min(100.0, max(20.0, diff_ratio * 200.0 + 30.0)), 1)
+        difficulty_score = round(min(100.0, max(0.0, diff_ratio * 100.0)), 1)
     else:
-        difficulty_score = 30.0
+        difficulty_score = 0.0
 
     health_score = round(
         participation_score * 0.25 +
@@ -181,6 +181,7 @@ def calculate_department_health_score(
     )
 
     improving = sum(1 for r in rating_list if r > avg_rating) if rating_list else 0
+    at_risk_count = sum(1 for v in total_solved_list if v == 0)
 
     return {
         "health_score":               health_score,
@@ -192,7 +193,7 @@ def calculate_department_health_score(
         "total_students":             total_students,
         "active_this_week":           active_students,
         "inactive_count":             inactive_students,
-        "at_risk_count":              0,
+        "at_risk_count":              at_risk_count,
         "improving_count":            improving,
         "avg_rating":                 round(avg_rating, 1),
         "avg_solved":                 round(avg_solved, 1),

@@ -647,6 +647,7 @@ async def _fetch_leetcode_profile_impl(username: str, std_url: Optional[str] = N
         # 2. Fetch Contest Ranking & History (Phase B)
         contest_rating = None
         contest_global_ranking = None
+        attended_count = None
         recent_contest_name = None
         recent_contest_score = None
         recent_contest_type = "UNKNOWN"
@@ -665,6 +666,9 @@ async def _fetch_leetcode_profile_impl(username: str, std_url: Optional[str] = N
             c_grank = contest_info.get("globalRanking")
             if c_grank is not None:
                 contest_global_ranking = c_grank
+            c_att = contest_info.get("attendedContestsCount")
+            if c_att is not None:
+                attended_count = int(c_att)
         elif contest_history:
             contest_status = "unrated"
         else:
@@ -703,7 +707,7 @@ async def _fetch_leetcode_profile_impl(username: str, std_url: Optional[str] = N
                         if part_type != "UNKNOWN":
                             contest_participations.append({
                                 "contest_name": c_title,
-                                "contest_date": datetime.datetime.fromtimestamp(c_start).strftime("%Y-%m-%d") if c_start else None,
+                                "contest_date": datetime.datetime.fromtimestamp(c_start, datetime.timezone.utc).strftime("%Y-%m-%d") if c_start else None,
                                 "participation_type": part_type,
                                 "registered": True,
                                 "started": True,
@@ -770,6 +774,7 @@ async def _fetch_leetcode_profile_impl(username: str, std_url: Optional[str] = N
             "contest_rating": contest_rating,
             "contest_global_rank": contest_global_ranking,
             "contest_global_ranking": contest_global_ranking,
+            "attended_count": attended_count,
             "contest_status": contest_status,
             "leetcode_global_rank": profile_ranking,
             "public_profile_ranking": profile_ranking,
@@ -1127,8 +1132,6 @@ async def fetch_contest_data(
     raw_attended = ranking_info.get("attendedContestsCount")
     actual_attended = sum(1 for item in history if item.get("attended"))
     final_attended = max(raw_attended or 0, actual_attended)
-    if final_attended == 0 and c_rating is not None and float(c_rating) > 0:
-        final_attended = max(1, len(history))
 
     raw_top_pct = ranking_info.get("topPercentage")
     total_participants = ranking_info.get("totalParticipants")
@@ -1344,8 +1347,11 @@ async def fetch_contest_metadata(
     Caches results in-memory to prevent redundant requests across student loops.
     """
     slug_clean = contest_slug.strip().lower()
-    if slug_clean in _contest_metadata_cache:
-        return _contest_metadata_cache[slug_clean]
+    cached_meta = _contest_metadata_cache.get(slug_clean)
+    if cached_meta:
+        if cached_meta.get("status") != "FALLBACK" or (time.time() - cached_meta.get("_cached_at", 0.0) < 120.0):
+            return cached_meta
+        _contest_metadata_cache.pop(slug_clean, None)
 
     close_client = False
     if client is None:
@@ -1426,7 +1432,8 @@ async def fetch_contest_metadata(
         "problemIds": [],
         "problemSlugs": fallback_slugs,
         "totalProblems": 4,
-        "status": "FALLBACK"
+        "status": "FALLBACK",
+        "_cached_at": time.time(),
     }
     _contest_metadata_cache[slug_clean] = fallback
     return fallback
@@ -1540,6 +1547,16 @@ async def fetch_verified_student_contest_record(
             rank = matched_entry.get("contest_rank")
             finish_secs = matched_entry.get("finish_time_seconds")
 
+            def _to_unix_ts(val: Any) -> Optional[int]:
+                if val is None:
+                    return None
+                if isinstance(val, datetime.datetime):
+                    return int(val.timestamp())
+                try:
+                    return int(val)
+                except Exception:
+                    return None
+
             # Stage 2: Submission Verification for individual problem slugs
             verified_solved_problems = []
             level2_ran = False
@@ -1548,16 +1565,16 @@ async def fetch_verified_student_contest_record(
                 if recent_subs_res.get("status") == "ok":
                     level2_ran = True
                     user_subs = recent_subs_res.get("data", {}).get("submissions", [])
-                    contest_start = meta.get("contestStartTime")
-                    contest_end = meta.get("contestEndTime")
+                    contest_start_ts = _to_unix_ts(meta.get("contestStartTime"))
+                    contest_end_ts = _to_unix_ts(meta.get("contestEndTime"))
 
                     for sub in user_subs:
                         tslug = sub.get("title_slug")
-                        sub_dt = sub.get("submission_timestamp")
+                        sub_ts = _to_unix_ts(sub.get("submission_timestamp"))
                         if tslug in prob_slugs and tslug not in verified_solved_problems:
                             # Check window if timestamps available
-                            if contest_start and contest_end and sub_dt:
-                                if contest_start <= sub_dt <= contest_end:
+                            if contest_start_ts is not None and contest_end_ts is not None and sub_ts is not None:
+                                if contest_start_ts <= sub_ts <= contest_end_ts:
                                     verified_solved_problems.append(tslug)
                             else:
                                 verified_solved_problems.append(tslug)
@@ -1585,14 +1602,19 @@ async def fetch_verified_student_contest_record(
 
         # Process VIRTUAL mode
         elif mode_clean == "VIRTUAL":
-            # Check if student has explicit virtual participation evidence
-            # Look at recent submissions for contest problems outside regular window or marked virtual
+            # Check if student has explicit virtual participation evidence AFTER official contest end
             recent_subs_res = await fetch_recent_submissions(username, client=client, limit=20)
             if recent_subs_res.get("status") == "ok" and prob_slugs:
                 user_subs = recent_subs_res.get("data", {}).get("submissions", [])
+                contest_end_val = meta.get("contestEndTime")
+                contest_end_ts = int(contest_end_val.timestamp()) if isinstance(contest_end_val, datetime.datetime) else (int(contest_end_val) if contest_end_val else None)
                 virt_solved = []
                 for sub in user_subs:
                     tslug = sub.get("title_slug")
+                    sub_ts = sub.get("submission_timestamp")
+                    sub_ts_int = int(sub_ts.timestamp()) if isinstance(sub_ts, datetime.datetime) else (int(sub_ts) if sub_ts else None)
+                    if contest_end_ts is not None and sub_ts_int is not None and sub_ts_int <= contest_end_ts:
+                        continue
                     if tslug in prob_slugs and tslug not in virt_solved:
                         virt_solved.append(tslug)
 
@@ -1823,7 +1845,7 @@ async def fetch_contest_data_batched(
                 "contest_rating":           round(float(c_rating), 1) if c_rating is not None else None,
                 "contest_global_ranking":   ranking_info.get("globalRanking") if ranking_info else None,
                 "attended_count":           ranking_info.get("attendedContestsCount") if ranking_info else None,
-                "top_percentage":           ranking_info.get("topPercentage") if ranking_info else None,
+                "top_percentage":           round(float(ranking_info.get("topPercentage")), 1) if (ranking_info and ranking_info.get("topPercentage") is not None) else None,
                 "most_recent_contest_name": most_recent_name,
                 "most_recent_contest_type": most_recent_type,
                 "history":                  history,

@@ -3,6 +3,7 @@ import { Award, Star, ExternalLink, CheckCircle2, TrendingUp, AlertCircle, Shiel
 import { useAuth } from '../context/AuthContext';
 import { AnimatedWelcomeHeading } from '../components/AnimatedWelcomeHeading';
 import { StudentData } from '../components/LeaderboardTable';
+import { formatContestRating } from '../utils/ratingUtils';
 import api, { clearApiCache } from '../services/api';
 
 export const StudentDashboardView: React.FC = () => {
@@ -171,10 +172,7 @@ export const StudentDashboardView: React.FC = () => {
                   <Star className="w-4 h-4 text-amber-500/80 shrink-0" />
                 </div>
                 <h3 className="text-2xl sm:text-3xl font-display font-bold text-slate-900 dark:text-white tracking-tight tabular-nums">
-                  {(() => {
-                    const r = studentData.stats?.contest_rating ?? (studentData as any).contest_rating;
-                    return (r && Number(r) > 0 && Math.round(Number(r)) !== 1500) ? Math.round(Number(r)) : 'Unrated';
-                  })()}
+                  {formatContestRating(studentData.stats?.contest_rating ?? (studentData as any).contest_rating, 'Unrated')}
                 </h3>
               </div>
               <div className="pt-2.5 mt-3 border-t border-slate-100 dark:border-white/[0.06] text-[10.5px] sm:text-xs text-slate-500 dark:text-slate-400 font-medium truncate">

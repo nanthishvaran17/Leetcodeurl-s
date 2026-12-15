@@ -572,7 +572,7 @@ def _get_fast_contest_summary(session: WeeklySession, db: Session, current_user:
         else: solved_dist["q0"] += 1
 
     for r in results:
-        delta = getattr(r, "rating_delta", None)
+        delta = getattr(r, "rating_change", None)
         if delta is not None:
             if delta > 0: gainers += 1
             elif delta < 0: decliners += 1
@@ -2222,7 +2222,7 @@ def get_contest_question_analytics(
     attended = [r for r in all_results if r.participation_status in (
         "PUBLIC", "PUBLIC_ATTENDED", "ATTENDED", "VIRTUAL", "VIRTUAL_ATTENDED"
     )]
-    total_attended = max(len(attended), 1)
+    total_attended = len(attended)
 
     questions = []
     q_labels = {1: "Q1 (Easy)", 2: "Q2 (Medium)", 3: "Q3 (Med-Hard)", 4: "Q4 (Hard)"}
@@ -2233,7 +2233,7 @@ def get_contest_question_analytics(
         solvers = [r for r in attended if (getattr(r, col, 0) or 0) > 0]
         non_solvers_attended = [r for r in attended if (getattr(r, col, 0) or 0) == 0]
         total_solved = len(solvers)
-        solve_pct = round((total_solved / total_attended) * 100, 1)
+        solve_pct = round((total_solved / total_attended) * 100, 1) if total_attended > 0 else 0.0
 
         # First solver (by last_fetched_at timestamp if available, otherwise order as-is)
         first_solver = None

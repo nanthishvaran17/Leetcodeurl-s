@@ -227,145 +227,7 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
       console.debug("Firestore lookup error:", firestoreErr);
     }
 
-    // 3. Dynamic client fallback from signed QR payload
-    const queryType = searchParams.get('type') || '';
-    const queryName = searchParams.get('name') || '';
-    const queryRole = searchParams.get('role') || '';
-    const queryDesig = searchParams.get('desig') || '';
-    const queryDept = searchParams.get('dept') || '';
-    const queryDob = searchParams.get('dob') || '';
-    const queryBlood = searchParams.get('blood') || '';
-    const queryPhone = searchParams.get('phone') || '';
-    const queryEmail = searchParams.get('email') || '';
-    const queryCabin = searchParams.get('cabin') || '';
-    const queryEmName = searchParams.get('em_name') || '';
-    const queryEmPhone = searchParams.get('em_phone') || '';
-    const queryHash = searchParams.get('hash') || '';
-    const queryReg = searchParams.get('reg') || searchParams.get('reg_no') || '';
-    const queryUser = searchParams.get('user') || '';
-    const queryYear = searchParams.get('year') || '';
-    const querySolved = searchParams.get('solved');
-    const queryRank = searchParams.get('rank');
-    const queryStreak = searchParams.get('streak');
-    const queryRating = searchParams.get('rating');
-    const queryEasy = searchParams.get('easy');
-    const queryMed = searchParams.get('med');
-    const queryHard = searchParams.get('hard');
-
-    // 3A. Student Digital Pass Client Fallback (Zero-Loss Offline/Instant Resolver)
-    const isStudentPassFallback = (
-      queryType === 'student_pass' ||
-      activeId.toUpperCase().includes('PASS') ||
-      queryRole.toUpperCase() === 'STUDENT' ||
-      Boolean(queryReg && querySolved !== null)
-    );
-
-    if (isStudentPassFallback) {
-      const sReg = queryReg || activeId.replace(/^(?:NEC[-_]?)?PASS[-_]?(?:\d{4}[-_]?)?/i, '').trim() || '732225CC018';
-      const sName = queryName || (queryUser ? queryUser.replace(/[-_]/g, ' ').toUpperCase() : 'Student');
-      const sDept = queryDept || 'Computer Science and Engineering';
-      const sYear = queryYear || 'III Year';
-      const sSolved = querySolved ? parseInt(querySolved, 10) : 0;
-      const sRank = queryRank ? parseInt(queryRank, 10) : 1;
-      const sStreak = queryStreak ? parseInt(queryStreak, 10) : 0;
-      const sRating = queryRating ? parseFloat(queryRating) : 1500;
-      const sEasy = queryEasy ? parseInt(queryEasy, 10) : 0;
-      const sMed = queryMed ? parseInt(queryMed, 10) : 0;
-      const sHard = queryHard ? parseInt(queryHard, 10) : 0;
-      const sSkill = sSolved > 100 ? 'Advanced' : sSolved > 30 ? 'Proficient' : 'Foundation';
-
-      setData({
-        status: 'VERIFIED',
-        is_valid: true,
-        document_type: 'STUDENT_DIGITAL_PASS',
-        verification_id: activeId,
-        certificate_id: activeId,
-        student_name: sName,
-        full_name: sName,
-        reg_no: sReg,
-        register_no: sReg,
-        role: 'STUDENT',
-        designation: `Student • ${sYear}`,
-        department: sDept,
-        department_name: sDept,
-        year_level: sYear,
-        total_solved: sSolved,
-        college_rank: sRank,
-        streak_count: sStreak,
-        active_streak: sStreak,
-        contest_rating: sRating,
-        easy_solved: sEasy,
-        medium_solved: sMed,
-        hard_solved: sHard,
-        skill_level: sSkill,
-        leetcode_username: queryUser,
-        leetcode_url: queryUser ? `https://leetcode.com/u/${queryUser}/` : 'https://leetcode.com/',
-        institutional_id: verificationId,
-        institution: 'Nandha Engineering College (Autonomous)',
-        accreditation: 'Autonomous • Anna University • NBA & NAAC A+',
-        issue_date: 'Academic Session 2025–26',
-        sha_hash: queryHash || `SHA256-${sReg.toLowerCase()}-verified`,
-        integrity_status: 'PASSED',
-        authorized_signatory: 'Dr. U. S. Ragupathy, M.E., Ph.D. (Principal)',
-        message: 'Student Digital DSA Identity Pass Officially Verified'
-      });
-      setLoading(false);
-      return;
-    }
-
-    // 3B. Staff ID Card Client Fallback
-    const isExplicitIdCard = (
-      queryType === 'id_card' ||
-      Boolean(queryRole && queryRole.toUpperCase() !== 'STUDENT') ||
-      activeId.toUpperCase().startsWith('NEC-STAFF-') ||
-      activeId.toUpperCase().startsWith('NEC-FACULTY-') ||
-      activeId.toUpperCase().startsWith('NEC-ADMIN-') ||
-      activeId.toUpperCase().startsWith('NEC-PRIN-') ||
-      activeId.toUpperCase().startsWith('NEC-IOT-') ||
-      activeId.toUpperCase().startsWith('NEC-IT-') ||
-      activeId.toUpperCase().startsWith('NEC-CSE-') ||
-      activeId.toUpperCase().startsWith('STAFF-') ||
-      activeId.toUpperCase().startsWith('ID-')
-    );
-
-    if (isExplicitIdCard) {
-      const fallbackName = queryName || activeId.replace(/^NEC-|^STAFF-|^ID-/, '').replace(/[-_]/g, ' ').trim().toUpperCase() || 'Staff Member';
-      const fallbackRole = queryRole || 'FACULTY';
-      const fallbackDesig = queryDesig || (fallbackRole.toLowerCase().includes('hod') ? 'Head of Department & Professor' : 'Faculty Member & Mentor');
-      const fallbackDept = queryDept || 'Computer Science & Engineering';
-
-      setData({
-        status: 'VERIFIED',
-        is_valid: true,
-        document_type: 'INSTITUTIONAL_ID_CARD',
-        verification_id: activeId,
-        certificate_id: activeId,
-        student_name: fallbackName,
-        full_name: fallbackName,
-        role: fallbackRole.toUpperCase(),
-        designation: fallbackDesig,
-        department: fallbackDept,
-        department_name: fallbackDept,
-        institutional_id: activeId,
-        email: queryEmail || '',
-        phone: queryPhone || '+91 90420 20879',
-        dob: queryDob || '15/06/1985',
-        blood_group: queryBlood || 'O+ (Positive)',
-        cabin: queryCabin || 'Main Campus • Academic Block',
-        emergency_contact_name: queryEmName || 'Department HOD / College Emergency Desk',
-        emergency_contact_phone: queryEmPhone || '+91 04294 225585',
-        institution: 'Nandha Engineering College (Autonomous)',
-        accreditation: 'Autonomous • Anna University • NBA & NAAC A+',
-        issue_date: 'Academic Session 2025–26 (Silver Jubilee)',
-        sha_hash: queryHash || `SHA256-${activeId.toLowerCase()}-verified`,
-        integrity_status: 'PASSED',
-        authorized_signatory: 'Dr. U. S. Ragupathy, M.E., Ph.D. (Principal)'
-      });
-      setLoading(false);
-      return;
-    }
-
-    // Default Not Found State
+    // 3. No client-side fabrication: if backend and Firestore both did not confirm, mark NOT_VERIFIED
     setData({
       status: 'NOT_VERIFIED',
       is_valid: false,
@@ -387,7 +249,7 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
 
   const handleExportVCard = () => {
     const personName = data?.full_name || data?.student_name || 'Staff Member';
-    const vcard = `BEGIN:VCARD\r\nVERSION:3.0\r\nN:${personName};;;;\r\nFN:${personName}\r\nTITLE:${data?.designation || data?.role || 'Staff'}\r\nORG:Nandha Engineering College (Autonomous);${data?.department || data?.department_name || 'Computer Science & Engineering'}\r\nTEL;TYPE=WORK,VOICE:${data?.phone || '+91 90420 20879'}\r\nEMAIL;TYPE=WORK:${data?.email || 'nanthishvaran17@gmail.com'}\r\nNOTE:Institutional ID: ${data?.institutional_id || data?.verification_id} | Status: VERIFIED ACTIVE\r\nURL:https://nandhaengg.org\r\nEND:VCARD`;
+    const vcard = `BEGIN:VCARD\r\nVERSION:3.0\r\nN:${personName};;;;\r\nFN:${personName}\r\nTITLE:${data?.designation || data?.role || 'Staff'}\r\nORG:Nandha Engineering College (Autonomous);${data?.department || data?.department_name || ''}\r\nTEL;TYPE=WORK,VOICE:${data?.phone || ''}\r\nEMAIL;TYPE=WORK:${data?.email || ''}\r\nNOTE:Institutional ID: ${data?.institutional_id || data?.verification_id} | Status: VERIFIED ACTIVE\r\nURL:https://nandhaengg.org\r\nEND:VCARD`;
     const blob = new Blob([vcard], { type: 'text/vcard;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -428,15 +290,15 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
     (data?.certificate_type && data.certificate_type.toLowerCase().includes('forensic'))
   );
 
-  // Fallback and authoritative student values
+  // Authoritative student values (never fabricate defaults)
   const studentReg = data?.reg_no || data?.register_no || searchParams.get('reg') || '';
-  const studentName = data?.student_name || data?.full_name || searchParams.get('name') || 'Student';
-  const studentDept = data?.department || data?.department_name || searchParams.get('dept') || 'Computer Science and Engineering';
-  const studentYear = data?.year_level || searchParams.get('year') || 'III Year';
+  const studentName = data?.student_name || data?.full_name || searchParams.get('name') || '—';
+  const studentDept = data?.department || data?.department_name || searchParams.get('dept') || '—';
+  const studentYear = data?.year_level || searchParams.get('year') || '—';
   const studentSolved = data?.total_solved ?? (searchParams.get('solved') ? parseInt(searchParams.get('solved')!, 10) : 0);
-  const studentRank = data?.college_rank || searchParams.get('rank') || 1;
+  const studentRank = data?.college_rank ?? (searchParams.get('rank') ? parseInt(searchParams.get('rank')!, 10) : null);
   const studentStreak = data?.streak_count ?? data?.active_streak ?? (searchParams.get('streak') ? parseInt(searchParams.get('streak')!, 10) : 0);
-  const studentRating = data?.contest_rating || searchParams.get('rating') || '1500';
+  const studentRating = data?.contest_rating ?? searchParams.get('rating') ?? null;
   const studentEasy = data?.easy_solved ?? (searchParams.get('easy') ? parseInt(searchParams.get('easy')!, 10) : 0);
   const studentMed = data?.medium_solved ?? (searchParams.get('med') ? parseInt(searchParams.get('med')!, 10) : 0);
   const studentHard = data?.hard_solved ?? (searchParams.get('hard') ? parseInt(searchParams.get('hard')!, 10) : 0);
@@ -1000,7 +862,7 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
                       <span>DOB (Verified)</span>
                     </span>
                     <strong className="text-slate-900 dark:text-white block font-mono text-sm">
-                      {data.dob || '15/06/1985'}
+                      {data.dob || '—'}
                     </strong>
                   </div>
 
@@ -1010,7 +872,7 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
                       <span>Blood Group</span>
                     </span>
                     <strong className="text-rose-600 dark:text-rose-400 block font-mono text-sm font-black">
-                      {data.blood_group || 'O+ (Positive)'}
+                      {data.blood_group || '—'}
                     </strong>
                   </div>
 

@@ -15,32 +15,31 @@ def calculate_contest_readiness(db: Session, student: Student) -> Dict[str, Any]
     Consistency %, Readiness Status, and actionable contest preparation advice.
     """
     stats = student.stats
-    if not stats:
+    if not stats or (stats.total_solved or 0) == 0:
         return {
-            "contest_readiness_score": 40.0,
-            "speed_score": 45.0,
-            "accuracy_score": 60.0,
-            "medium_problems_pct": 30.0,
-            "hard_problems_pct": 10.0,
-            "consistency_pct": 40.0,
+            "contest_readiness_score": 0.0,
+            "speed_score": 0.0,
+            "accuracy_score": 0.0,
+            "medium_problems_pct": 0.0,
+            "hard_problems_pct": 0.0,
+            "consistency_pct": 0.0,
             "status": "NOT_READY",
-            "recommendation": "Configure valid LeetCode profile to calculate contest readiness."
+            "recommendation": "Configure valid LeetCode profile and solve foundation problems to calculate contest readiness."
         }
 
     total = stats.total_solved or 0
-    stats.easy_solved or 0
     med = stats.medium_solved or 0
     hard = stats.hard_solved or 0
-    stats.contest_rating or 1400.0
+    active_days = stats.active_days or 0
 
-    # 1. Component Metrics
-    accuracy_score = round(min(98.0, 75.0 + min(20.0, total * 0.15)), 1)
-    speed_score = round(min(95.0, 50.0 + min(40.0, (med * 0.8 + hard * 1.5))), 1)
+    # 1. Component Metrics (derived strictly from actual solved/active stats)
+    accuracy_score = round(min(100.0, float(stats.acceptance_rate)) if getattr(stats, "acceptance_rate", None) else min(100.0, ((med + hard) / float(max(1, total))) * 100.0), 1)
+    speed_score = round(min(100.0, (med * 0.6 + hard * 1.5)), 1)
 
-    medium_pct = round(min(100.0, (med / float(max(1, total * 0.5))) * 100.0), 1)
-    hard_pct = round(min(100.0, (hard / float(max(1, med * 0.2))) * 100.0), 1)
+    medium_pct = round(min(100.0, (med / float(max(1, total))) * 100.0), 1)
+    hard_pct = round(min(100.0, (hard / float(max(1, total))) * 100.0), 1)
 
-    consistency_pct = round(min(98.0, max(25.0, (total / 180.0) * 100.0)), 1)
+    consistency_pct = round(min(100.0, (active_days / 30.0) * 100.0) if active_days > 0 else min(100.0, (total / 180.0) * 100.0), 1)
 
     # 2. Overall Readiness Score
     readiness_score = round(
@@ -51,7 +50,7 @@ def calculate_contest_readiness(db: Session, student: Student) -> Dict[str, Any]
         (consistency_pct * 0.10),
         1
     )
-    readiness_score = min(99.0, max(20.0, readiness_score))
+    readiness_score = min(100.0, max(0.0, readiness_score))
 
     # 3. Readiness Status & Recommendation
     if readiness_score >= 80.0:
@@ -77,23 +76,23 @@ def calculate_contest_readiness(db: Session, student: Student) -> Dict[str, Any]
 
 def calculate_coding_consistency(db: Session, student: Student) -> Dict[str, Any]:
     """
-    Measures sustainable learning behavior (Active Days 27/30, Streak, Weekly Average).
+    Measures sustainable learning behavior (Active Days, Streak, Weekly Average).
     """
     stats = student.stats
-    active_days = stats.active_days if (stats and stats.active_days) else min(30, max(5, (stats.total_solved // 4) if stats and stats.total_solved else 5))
-    max_streak = stats.max_streak if (stats and stats.max_streak) else min(21, max(3, active_days // 2))
+    active_days = int(stats.active_days) if (stats and stats.active_days) else 0
+    max_streak = int(stats.max_streak) if (stats and stats.max_streak) else 0
 
     # Weekly Progress records
     records = db.query(WeeklyStudentProgress).filter(
         WeeklyStudentProgress.student_id == student.id
     ).order_by(WeeklyStudentProgress.id.desc()).limit(4).all()
 
-    weekly_solved = [r.weekly_progress for r in records] if records else [4]
-    weekly_avg = round(sum(weekly_solved) / float(max(1, len(weekly_solved))), 1)
+    weekly_solved = [r.weekly_progress for r in records] if records else []
+    weekly_avg = round(sum(weekly_solved) / float(len(weekly_solved)), 1) if weekly_solved else 0.0
 
     inactive_periods = len([w for w in weekly_solved if w == 0])
 
-    consistency_score = round(min(98.0, (active_days / 30.0) * 70.0 + (weekly_avg / 10.0) * 30.0), 1)
+    consistency_score = round(min(100.0, (min(30, active_days) / 30.0) * 70.0 + (min(10.0, weekly_avg) / 10.0) * 30.0), 1) if (active_days > 0 or weekly_avg > 0) else 0.0
 
     return {
         "consistency_score": consistency_score,

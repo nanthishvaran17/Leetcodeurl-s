@@ -3,6 +3,7 @@ import React, { useState, useEffect, useCallback, useTransition } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowLeft, ExternalLink, Award, Lightbulb, RefreshCw, FileText, Edit3, Trash2, X, BarChart2, Activity, BookOpen, Target, CheckCircle2, AlertCircle, MoreVertical, PieChart as LucidePieChart, Share2, ChevronRight } from 'lucide-react';
 import { triggerHaptic } from '../utils/haptics';
+import { formatContestRating } from '../utils/ratingUtils';
 import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip, Legend } from 'recharts';
 import { motion, AnimatePresence } from 'framer-motion';
 import api, { clearApiCache } from '../services/api';
@@ -854,8 +855,7 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ student,
                 {(() => {
                   const r = detail?.stats?.contest_rating ?? detail?.lc_contest_standing?.contest_rating ?? (detail as any)?.contest_rating;
                   const attended = detail?.lc_contest_standing?.attended_count ?? detail?.stats?.official_contests ?? 0;
-                  if (r == null || Number(r) <= 0 || Number(r) === 1500 || Math.round(Number(r)) === 1500 || attended === 0) return 'Unrated';
-                  return Math.round(Number(r)).toLocaleString('en-US');
+                  return formatContestRating(r, 'Unrated', attended);
                 })()}
               </h3>
             </div>

@@ -27,6 +27,7 @@ import { useNotification } from '../context/NotificationContext';
 import api, { clearApiCache } from '../services/api';
 import { useGlobalWebSocket } from '../context/GlobalWebSocketProvider';
 import { triggerDownload } from '../utils/mobileDownload';
+import { formatContestRating, formatExactContestRating } from '../utils/ratingUtils';
 import { downloadManager } from '../services/download/downloadManager';
 import { normalizeDepartment } from '../utils/filterUtils';
 
@@ -124,9 +125,9 @@ const StudentDetailDrawer: React.FC<{
  <div className="text-[11px] font-semibold uppercase text-slate-500 dark:text-slate-400 tracking-wider">Contest Rating</div>
  <div
  className="font-display text-2xl font-bold font-mono tabular-nums text-brand-600 dark:text-brand-400 mt-1 cursor-pointer"
- title={student.contest_rating && !isNaN(Number(student.contest_rating)) && Math.round(Number(student.contest_rating)) !== 1500 ? `Exact Rating: ${Number(student.contest_rating).toFixed(3)}` : undefined}
+ title={formatExactContestRating(student.contest_rating, (student as any).attended_contests)}
  >
- {student.contest_rating && !isNaN(Number(student.contest_rating)) && Number(student.contest_rating) > 0 && Math.round(Number(student.contest_rating)) !== 1500 ? Math.round(Number(student.contest_rating)).toLocaleString('en-US') : '—'}
+ {formatContestRating(student.contest_rating, '—', (student as any).attended_contests)}
  </div>
  <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Contest: {student.contest_standing || '—'}</div>
  </div>
@@ -3397,7 +3398,11 @@ export const HODCommandCenter: React.FC = () => {
  </div>
 
  <div className="space-y-3 font-mono">
- {(summary?.skill_gaps && summary.skill_gaps.length > 0 ? summary.skill_gaps : institutionalSkillGaps).map((s) => (
+ {(!summary?.skill_gaps || summary.skill_gaps.length === 0) ? (
+   <div className="p-4 rounded-xl bg-slate-50 dark:bg-navy-900/60 border border-slate-200 dark:border-navy-800 text-xs text-slate-600 dark:text-slate-400 font-sans text-center">
+     No live institutional skill gap telemetry available yet for this scope. Sync student topic profiles to populate real topic metrics.
+   </div>
+ ) : summary.skill_gaps.map((s) => (
  <div
    key={s.id}
    onClick={() => setSelectedSkillGap(s)}

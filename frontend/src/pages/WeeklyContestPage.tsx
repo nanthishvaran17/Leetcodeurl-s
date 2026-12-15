@@ -2741,7 +2741,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
             <div className="flex items-center flex-wrap gap-2 text-[11px] text-slate-300 font-bold tracking-wide pt-1.5 border-t border-white/10">
               <span className="text-indigo-300">
                 {isLive ? (
-                  <>Last Updated: {liveTelemetry?.lastUpdatedIst || '08:42:17 AM IST'} (Next in <NextUpdateTicker initialSec={nextUpdateTicker} />)</>
+                  <>Last Updated: {liveTelemetry?.lastUpdatedIst || 'Syncing...'} (Next in <NextUpdateTicker initialSec={nextUpdateTicker} />)</>
                 ) : (
                   <>
                     <span className="sm:hidden">Filter students by Dept, Year, Status</span>
@@ -3146,7 +3146,9 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                   <span className="text-base font-mono font-black text-emerald-400">
                     {loading ? '...' : (liveTelemetry?.successfulCount ?? ((sessionMetrics?.totalStudents ?? 0) - (liveTelemetry?.failedCount ?? 0)))}
                   </span>
-                  <span className="text-[10px] text-slate-300 block font-bold">99% Accuracy Rate</span>
+                  <span className="text-[10px] text-slate-300 block font-bold">
+                    {sessionMetrics?.totalStudents ? `${Math.round(((liveTelemetry?.successfulCount ?? ((sessionMetrics?.totalStudents ?? 0) - (liveTelemetry?.failedCount ?? 0))) / Math.max(1, sessionMetrics?.totalStudents ?? 1)) * 100)}% Verified` : 'Live Verified'}
+                  </span>
                 </div>
                 <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-1">
                   <span className="text-[10px] uppercase font-black text-slate-300 block">Data Errors</span>
@@ -5077,7 +5079,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
 
                   {/* Inline SVG Sparkline */}
                   <div className="shrink-0 bg-slate-100/80 dark:bg-white/5 p-2 rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-inner">
-                    <Sparkline data={comparison?.historyTrend || [Math.max(0, Number(stats.totalParticipationPct) - 15), Math.max(0, Number(stats.totalParticipationPct) - 8), Math.max(0, Number(stats.totalParticipationPct) - 3), Number(stats.totalParticipationPct)]} color="#6366f1" />
+                    <Sparkline data={comparison?.historyTrend && comparison.historyTrend.length > 0 ? comparison.historyTrend : [Number(stats.totalParticipationPct || 0)]} color="#6366f1" />
                   </div>
                 </div>
 

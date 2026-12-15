@@ -2,6 +2,7 @@ import React, { memo, useState } from 'react';
 import { useStudentEntity } from '../stores/studentLiveStore';
 import { Clock, AlertCircle, Award, TrendingUp, RefreshCw, Trash2, Edit3, Eye, ChevronDown, ChevronUp, Check } from 'lucide-react';
 import { formatStudentYearBadge, formatDepartmentCode, deriveDepartmentFromRegNo } from '../utils/filterUtils';
+import { formatContestRating } from '../utils/ratingUtils';
 import { triggerHaptic } from '../utils/haptics';
 
 function getRankBadge(rank?: number) {
@@ -100,8 +101,10 @@ export function getContestRatingDisplay(st: any): string {
     ?? st.contest_rating
     ?? st.public_contest_result?.contest_rating
     ?? st.lc_contest_standing?.contest_rating;
-  if (rawRating == null || Number(rawRating) <= 0 || Number(rawRating) === 1500 || Math.round(Number(rawRating)) === 1500) return '—';
-  return Math.round(Number(rawRating)).toLocaleString();
+  const attended = st.lc_contest_standing?.attended_count
+    ?? st.stats?.official_contests
+    ?? st.stats?.attended_contests_count;
+  return formatContestRating(rawRating, '—', attended);
 }
 
 export interface StudentRankInfo {

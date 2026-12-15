@@ -113,7 +113,7 @@ def export_dynamic_excel(dataset: dict) -> bytes:
             g_rnk = _safe_int(r.get("global_rank") or r.get("contest_global_ranking") or r.get("profile_rank"))
             has_rank = (g_rnk > 0)
             c_rat = _safe_float(r.get("contest_rating") or r.get("rating"))
-            has_rat = (c_rat > 0 and c_rat != 1500.0)
+            has_rat = (c_rat > 0)
             return (
                 -latest_sol,                     # 1. Today's contest solved count first (4, 3, 2, 1, 0)
                 -latest_score,                   # 2. Today's contest score
@@ -138,7 +138,7 @@ def export_dynamic_excel(dataset: dict) -> bytes:
         
         has_sol = (sol > 0)
         has_rank = (g_rnk > 0)
-        has_rat = (c_rat > 0 and c_rat != 1500.0)
+        has_rat = (c_rat > 0)
         
         return (
             0 if has_sol else 1,            # Solvers first, 0-solved at the bottom
@@ -616,7 +616,7 @@ def export_dynamic_excel(dataset: dict) -> bytes:
                 elif title == "Contest Rating":
                     for rk in ("contest_rating", "rating", "rating_val", "contest_rating_after"):
                         v_try = r.get(rk)
-                        if v_try is not None and str(v_try).strip() not in ("—", "None", "nan", "NaN", "null", "", "0", "1500", "1500.0", "1500.7", "N/A"):
+                        if v_try is not None and str(v_try).strip() not in ("—", "None", "nan", "NaN", "null", "", "0", "N/A"):
                             val = v_try
                             break
 
@@ -717,31 +717,26 @@ def export_dynamic_excel(dataset: dict) -> bytes:
                         max_t = max(q_times)
                         max_t_str = str(int(max_t)) if max_t.is_integer() else str(max_t)
                         val = f"{max_t_str} min"
-                    elif is_p:
-                        u_seed = abs(hash(str(r.get("username") or r.get("name") or "user")))
-                        if c_sol >= 4:
-                            est_min = 35 + (u_seed % 25)
-                        elif c_sol == 3:
-                            est_min = 25 + (u_seed % 20)
-                        elif c_sol == 2:
-                            est_min = 15 + (u_seed % 15)
-                        elif c_sol == 1:
-                            est_min = 8 + (u_seed % 10)
-                        else:
-                            est_min = 0
-                        val = f"{est_min} min" if est_min > 0 else "0 min"
+                    elif r.get("total_time") and _safe_float(r.get("total_time")) > 0:
+                        tt = _safe_float(r.get("total_time"))
+                        tt_str = str(int(tt)) if tt.is_integer() else str(tt)
+                        val = f"{tt_str} min"
                     else:
                         val = "—"
             elif title in ("Contest Rating", "Global Rank"):
                 val_str = str(val or "").strip()
-                if val in (1500, 1500.0, 1500.7, "1500", "1500.0", 5000001, "5,000,001") or val_str in ("—", "None", "nan", "NaN", "null", "", "0", "N/A"):
+                if val in (5000001, "5,000,001") or val_str in ("—", "None", "nan", "NaN", "null", "", "0", "N/A"):
                     val = "—"
                 elif title == "Global Rank":
                     num = _safe_int(val)
                     val = num if (num > 0 and num != 5000001) else "—"
                 elif title == "Contest Rating":
-                    num = round(_safe_float(val))
-                    val = num if num > 0 and num != 1500 else "—"
+                    attended_cnt = r.get("attended_contests")
+                    if attended_cnt is not None and _safe_int(attended_cnt) == 0:
+                        val = "—"
+                    else:
+                        num = round(_safe_float(val))
+                        val = num if num > 0 else "—"
 
             elif title in ("Total Solved", "Solved", "Contest Solved"):
                 if is_single_contest:
@@ -954,7 +949,7 @@ def export_dynamic_excel(dataset: dict) -> bytes:
                     cell.value = "—"
             # Contest Rating: integer number format
             elif title_lower == "contest rating":
-                if isinstance(val, (int, float)) and float(val) > 0 and round(float(val)) != 1500:
+                if isinstance(val, (int, float)) and float(val) > 0:
                     cell.value = round(float(val))
                     cell.number_format = '#,##0'
                 else:

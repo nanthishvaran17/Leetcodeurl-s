@@ -511,8 +511,16 @@ def fetch_normalized_contests(db: Session, dept_filter: Optional[str] = "ALL", y
                     student_name=getattr(s, "name", ""),
                     dept=s.department.code if s.department else "",
                     year=getattr(s, "year_level", ""),
-                    problems_solved=int(st.recent_contest_score) if (st.recent_contest_score and str(st.recent_contest_score).isdigit()) else 1,
-                    total_problems=4,
+                    problems_solved=(
+                        int(str(st.recent_contest_score).split("/")[0].strip())
+                        if (st.recent_contest_score and str(st.recent_contest_score).split("/")[0].strip().isdigit())
+                        else 0
+                    ),
+                    total_problems=(
+                        int(str(st.recent_contest_score).split("/")[1].strip())
+                        if (st.recent_contest_score and "/" in str(st.recent_contest_score) and str(st.recent_contest_score).split("/")[1].strip().isdigit())
+                        else 4
+                    ),
                     rank=f"#{st.contest_global_ranking:,}" if (st.contest_global_ranking and str(st.contest_global_ranking).isdigit() and int(st.contest_global_ranking) > 0) else "-",
                     verified_at=iso_str
                 ))

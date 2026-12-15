@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { useDepartments } from "../contexts/DepartmentContext";
 import { formatTimeInUserTimeZone, TIMEZONE_CHANGED_EVENT } from "../utils/timezone";
+import { formatContestRating } from "../utils/ratingUtils";
 
 interface LeaderItem {
   id: number;
@@ -15,6 +16,7 @@ interface LeaderItem {
   dept: string;
   year: string;
   total_solved: number;
+  hard_solved?: number;
   contest_rating: number;
   max_streak?: number;
   unlocked_badges_count?: number;
@@ -26,6 +28,7 @@ export const HallOfFameKioskPage: React.FC = () => {
   const [soundEnabled, setSoundEnabled] = useState<boolean>(false);
   const [currentTime, setCurrentTime] = useState<string>("");
   const [leaders, setLeaders] = useState<LeaderItem[]>([]);
+  const [allRoster, setAllRoster] = useState<LeaderItem[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const { departments } = useDepartments();
 
@@ -49,7 +52,7 @@ export const HallOfFameKioskPage: React.FC = () => {
   // Fetch live Hall of Fame data with accurate object mapping
   const fetchData = async () => {
     try {
-      const resp = await fetch("/api/students/leaderboard-fast?limit=25");
+      const resp = await fetch("/api/students/leaderboard-fast?limit=1000");
       if (resp.ok) {
         const rawData = await resp.json();
         const mapped: LeaderItem[] = (Array.isArray(rawData) ? rawData : []).map((s: any) => ({
@@ -59,10 +62,12 @@ export const HallOfFameKioskPage: React.FC = () => {
           dept: s.department?.code || s.department?.name || s.dept || "ENG",
           year: s.year_level || "",
           total_solved: s.stats?.total_solved ?? s.total_solved ?? 0,
+          hard_solved: s.stats?.hard_solved ?? s.hard_solved ?? 0,
           contest_rating: s.stats?.contest_rating ? Math.round(Number(s.stats.contest_rating)) : 0,
           max_streak: s.streak_count ?? s.max_streak ?? 0,
           unlocked_badges_count: s.unlocked_badges_count ?? 0,
         }));
+        setAllRoster(mapped);
         setLeaders(mapped.slice(0, 15));
       }
     } catch (err) {
@@ -151,7 +156,7 @@ export const HallOfFameKioskPage: React.FC = () => {
 
           <div className="flex items-center gap-2 text-slate-300 font-mono text-sm bg-slate-800/40 px-3.5 py-1.5 rounded-lg border border-slate-700/50">
             <Clock className="w-4 h-4 text-cyan-400" />
-            <span>{currentTime || "04:30 PM IST"}</span>
+            <span>{currentTime || "—"}</span>
           </div>
 
           <button
@@ -215,9 +220,9 @@ export const HallOfFameKioskPage: React.FC = () => {
                   </div>
 
                   <h3 className="font-bold text-white text-base truncate" title={st.name}>
-                    {st.name || `Coder ${idx + 1}`}
+                    {st.name || "—"}
                   </h3>
-                  <p className="text-xs text-slate-400 font-mono mb-3">{st.reg_no || `7322${22 + (idx % 3)}ENG${String(idx + 1).padStart(3, '0')}`}</p>
+                  <p className="text-xs text-slate-400 font-mono mb-3">{st.reg_no || "—"}</p>
 
                   <div className="pt-3 border-t border-slate-800/80 flex items-center justify-between">
                     <div>
@@ -229,7 +234,7 @@ export const HallOfFameKioskPage: React.FC = () => {
                     <div className="text-right">
                       <div className="text-[10px] text-slate-400 uppercase font-semibold">Rating</div>
                       <div className="text-sm font-bold text-amber-300">
-                        {st.contest_rating && st.contest_rating > 0 ? st.contest_rating : "Active"}
+                        {formatContestRating(st.contest_rating, "Unrated")}
                       </div>
                     </div>
                   </div>
@@ -327,10 +332,12 @@ export const HallOfFameKioskPage: React.FC = () => {
 
             <div className="grid grid-cols-4 gap-5">
               {departments.map((d, i) => {
-                const seed = (d.code || d.name || 'CS').split('').reduce((acc, c) => acc + c.charCodeAt(0), 0);
-                const studentCount = 95 + (seed % 65);
-                const totalSolved = studentCount * (55 + (seed % 35));
-                const avgSolved = (totalSolved / studentCount).toFixed(1);
+                const deptStudents = allRoster.filter(
+                  (s) => s.dept?.toUpperCase() === d.code?.toUpperCase() || s.dept?.toUpperCase() === d.name?.toUpperCase()
+                );
+                const studentCount = deptStudents.length || d.student_count || 0;
+                const totalSolved = deptStudents.reduce((acc, s) => acc + (s.total_solved || 0), 0);
+                const avgSolved = studentCount > 0 ? (totalSolved / studentCount).toFixed(1) : "0.0";
 
                 return (
                   <div key={d.code} className="bg-slate-900/70 border border-slate-800 rounded-2xl p-5 backdrop-blur-xl hover:border-slate-700 transition-all">
@@ -371,10 +378,34 @@ export const HallOfFameKioskPage: React.FC = () => {
 
             <div className="grid grid-cols-4 gap-4">
               {[
-                { title: "100-Day Streak Knight", icon: <Flame className="w-8 h-8 text-orange-200" />, desc: "100+ consecutive days active", holders: 48, grad: "from-orange-500 to-amber-600" },
-                { title: "Speed Demon", icon: <Zap className="w-8 h-8 text-cyan-200" />, desc: "Contest Q1+Q2 in < 15 mins", holders: 34, grad: "from-cyan-500 to-blue-600" },
-                { title: "Algorithm Master", icon: <Brain className="w-8 h-8 text-purple-200" />, desc: "30+ Hard problems solved", holders: 22, grad: "from-purple-500 to-indigo-600" },
-                { title: "Grandmaster", icon: <Trophy className="w-8 h-8 text-emerald-200" />, desc: "1800+ Contest Rating", holders: 14, grad: "from-emerald-500 to-teal-600" }
+                {
+                  title: "100-Day Streak Knight",
+                  icon: <Flame className="w-8 h-8 text-orange-200" />,
+                  desc: "100+ consecutive days active",
+                  holders: allRoster.filter((s) => (s.max_streak || 0) >= 100).length,
+                  grad: "from-orange-500 to-amber-600",
+                },
+                {
+                  title: "Badge Collectors",
+                  icon: <Zap className="w-8 h-8 text-cyan-200" />,
+                  desc: "Verified LeetCode badge holders",
+                  holders: allRoster.filter((s) => (s.unlocked_badges_count || 0) > 0).length,
+                  grad: "from-cyan-500 to-blue-600",
+                },
+                {
+                  title: "Algorithm Master",
+                  icon: <Brain className="w-8 h-8 text-purple-200" />,
+                  desc: "30+ Hard problems solved",
+                  holders: allRoster.filter((s) => (s.hard_solved || 0) >= 30).length,
+                  grad: "from-purple-500 to-indigo-600",
+                },
+                {
+                  title: "Grandmaster",
+                  icon: <Trophy className="w-8 h-8 text-emerald-200" />,
+                  desc: "1800+ Contest Rating",
+                  holders: allRoster.filter((s) => (s.contest_rating || 0) >= 1800).length,
+                  grad: "from-emerald-500 to-teal-600",
+                },
               ].map((badge) => (
                 <div key={badge.title} className="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 text-center backdrop-blur-xl relative overflow-hidden">
                   <div className={`w-16 h-16 rounded-2xl bg-gradient-to-tr ${badge.grad} text-3xl flex items-center justify-center mx-auto mb-3 shadow-lg`}>

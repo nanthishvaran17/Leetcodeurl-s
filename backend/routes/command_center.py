@@ -693,11 +693,27 @@ def get_students(
                 else:
                     contest_standing_map[pr.student_id] = "Absent"
 
+    weekly_delta_map = {}
+    if student_ids:
+        try:
+            from backend.models import WeeklyStudentProgress
+            wsp_rows = (
+                db.query(WeeklyStudentProgress)
+                .filter(WeeklyStudentProgress.student_id.in_(student_ids))
+                .order_by(WeeklyStudentProgress.year.desc(), WeeklyStudentProgress.week_number.desc(), WeeklyStudentProgress.id.desc())
+                .all()
+            )
+            for wr in wsp_rows:
+                if wr.student_id not in weekly_delta_map:
+                    weekly_delta_map[wr.student_id] = int(wr.weekly_delta or 0)
+        except Exception:
+            weekly_delta_map = {}
+
     results = []
     for s in students:
         stats = s.stats
         total_solved = stats.total_solved if (stats and stats.total_solved is not None) else 0
-        weekly_delta = max(0, int(total_solved * 0.05) if total_solved > 20 else 2)
+        weekly_delta = max(0, weekly_delta_map.get(s.id, 0))
         
         is_active_solver = total_solved > 0
         status_label = "ACTIVE" if is_active_solver else "INACTIVE"
@@ -744,7 +760,7 @@ def get_students(
             "easy_solved":         stats.easy_solved if stats else 0,
             "medium_solved":       stats.medium_solved if stats else 0,
             "hard_solved":         stats.hard_solved if stats else 0,
-            "last_updated":        stats.last_updated.strftime("%d %b %Y, %H:%M IST") if (stats and stats.last_updated) else "Today",
+            "last_updated":        stats.last_updated.strftime("%d %b %Y, %H:%M IST") if (stats and stats.last_updated) else "Never synced",
         })
 
     return {

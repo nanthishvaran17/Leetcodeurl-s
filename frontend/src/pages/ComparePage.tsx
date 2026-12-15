@@ -7,6 +7,7 @@ import { SwipeHandle } from '../components/SwipeHandle';
 import api, { clearApiCache } from '../services/api';
 import { StudentData } from '../components/LeaderboardTable';
 import { getCachedStudents, clearAllStudentCaches } from '../utils/rosterCache';
+import { formatContestRating } from '../utils/ratingUtils';
 import { useDepartments } from '../contexts/DepartmentContext';
 import { useAuth } from '../context/AuthContext';
 import { getUserCollege, isCollegeFilterAllowed } from '../services/auth/authTypes';
@@ -1268,11 +1269,11 @@ export const ComparePage: React.FC = () => {
                     {/* Metric 2: Contest Rating */}
                     <div className="flex items-center justify-between p-2.5 rounded-2xl bg-slate-50/80 dark:bg-navy-900/60 border border-slate-200/60 dark:border-white/5 text-xs font-bold">
                       <span className="text-brand-600 dark:text-brand-400 font-mono font-black">
-                        {studentA.stats?.contest_rating && Math.round(studentA.stats.contest_rating) !== 1500 ? Math.round(studentA.stats.contest_rating) : '—'}
+                        {formatContestRating(studentA.stats?.contest_rating, '—')}
                       </span>
                       <span className="text-[10px] uppercase font-bold text-slate-400">Contest Rating</span>
                       <span className="text-indigo-600 dark:text-indigo-400 font-mono font-black">
-                        {studentB.stats?.contest_rating && Math.round(studentB.stats.contest_rating) !== 1500 ? Math.round(studentB.stats.contest_rating) : '—'}
+                        {formatContestRating(studentB.stats?.contest_rating, '—')}
                       </span>
                     </div>
 
@@ -1532,7 +1533,7 @@ export const ComparePage: React.FC = () => {
                         <p className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Contest Rating</p>
                         <p className="text-base font-black mt-1 text-indigo-600 dark:text-indigo-400 flex justify-center items-center gap-1">
                           <Award className="w-3.5 h-3.5 text-indigo-500" />
-                          {studentA.stats?.contest_rating && Math.round(studentA.stats.contest_rating) !== 1500 ? Math.round(studentA.stats.contest_rating) : 'Unrated'}
+                          {formatContestRating(studentA.stats?.contest_rating, 'Unrated')}
                         </p>
                       </div>
                       <div className="p-3 rounded-xl bg-white dark:bg-[#151822] border border-slate-200 dark:border-white/5 shadow-sm flex flex-col justify-center">
@@ -1643,7 +1644,7 @@ export const ComparePage: React.FC = () => {
                         <p className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Contest Rating</p>
                         <p className="text-base font-black mt-1 text-indigo-600 dark:text-indigo-400 flex justify-center items-center gap-1">
                           <Award className="w-3.5 h-3.5 text-indigo-500" />
-                          {studentB.stats?.contest_rating && Math.round(studentB.stats.contest_rating) !== 1500 ? Math.round(studentB.stats.contest_rating) : 'Unrated'}
+                          {formatContestRating(studentB.stats?.contest_rating, 'Unrated')}
                         </p>
                       </div>
                       <div className="p-3 rounded-xl bg-white dark:bg-[#151822] border border-slate-200 dark:border-white/5 shadow-sm flex flex-col justify-center">
@@ -1690,9 +1691,9 @@ export const ComparePage: React.FC = () => {
                   {/* Contest Rating Bar */}
                   <div className="space-y-1.5 pt-2">
                     <div className="flex justify-between text-slate-600 dark:text-slate-300">
-                      <span>Rating: {studentA.stats?.contest_rating && Math.round(studentA.stats.contest_rating) !== 1500 ? Math.round(studentA.stats.contest_rating) : 'Unrated'}</span>
+                      <span>Rating: {formatContestRating(studentA.stats?.contest_rating, 'Unrated')}</span>
                       <span className="uppercase text-indigo-500 font-extrabold text-[10px]">Contest Rating</span>
-                      <span>Rating: {studentB.stats?.contest_rating && Math.round(studentB.stats.contest_rating) !== 1500 ? Math.round(studentB.stats.contest_rating) : 'Unrated'}</span>
+                      <span>Rating: {formatContestRating(studentB.stats?.contest_rating, 'Unrated')}</span>
                     </div>
                     <div className="flex h-3 rounded-full overflow-hidden bg-slate-100 dark:bg-slate-800">
                       <div

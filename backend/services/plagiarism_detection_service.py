@@ -50,49 +50,14 @@ class PlagiarismDetectionService:
             ).limit(200).all()
 
         if len(results) < 2:
-            # Generate simulated scan based on live student data
-            top_students = db.query(Student).join(Student.stats).filter(
-                LeetCodeProfileStats.total_solved > 50
-            ).limit(20).all()
-            
-            incidents = []
-            if len(top_students) >= 2:
-                st1, st2 = top_students[0], top_students[1]
-                incidents.append({
-                    "id": 1,
-                    "session_id": session_id or 1,
-                    "contest_name": "Weekly Contest 435",
-                    "student_a": {
-                        "id": st1.id,
-                        "reg_no": st1.reg_no,
-                        "name": st1.name,
-                        "dept": st1.department.code if st1.department else "CSE",
-                        "username": st1.username
-                    },
-                    "student_b": {
-                        "id": st2.id,
-                        "reg_no": st2.reg_no,
-                        "name": st2.name,
-                        "dept": st2.department.code if st2.department else "CSE",
-                        "username": st2.username
-                    },
-                    "identical_problems": ["Q1 (Easy)", "Q2 (Medium)", "Q3 (Medium)"],
-                    "time_delta_seconds": 42,
-                    "similarity_score": 94.5,
-                    "severity": "CRITICAL",
-                    "status": "FLAGGED",
-                    "detected_at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M:%S"),
-                    "details": "Identical solve sequence submitted within 42 seconds from matching network segment."
-                })
-            
             with cls._lock:
-                cls._flagged_incidents = incidents
+                cls._flagged_incidents = []
 
             return {
                 "session_id": session_id,
-                "total_analyzed": len(results) or len(top_students),
-                "flagged_count": len(incidents),
-                "incidents": incidents
+                "total_analyzed": len(results),
+                "flagged_count": 0,
+                "incidents": []
             }
 
         # Cluster results with identical solve counts and matching question masks

@@ -1018,19 +1018,39 @@ def _process_single_student_sync(db: Session, job_id: str, student: Student, res
                     q_total_int = int(parts[1].strip())
                 except Exception:
                     pass
-            c_snap = StudentContestSnapshot(
-                student_id=student.id,
-                contest_name=res.get("recent_contest_name"),
-                questions_solved=q_solved_int,  # type: ignore
-                questions_total=q_total_int,  # type: ignore
-                contest_rank=recent_contest_rank_val,  # type: ignore
-                contest_rating=st.contest_rating,  # type: ignore
-                top_percentage=res.get("top_percentage"),  # type: ignore
-                attended=True,  # type: ignore
-                status="VERIFIED",  # type: ignore
-                captured_at=now  # type: ignore
-            )  # type: ignore
-            db.add(c_snap)
+            contest_title = res.get("recent_contest_name")
+            is_official_contest = (res.get("recent_contest_type") == "OFFICIAL")
+            c_snap = (
+                db.query(StudentContestSnapshot)
+                .filter(
+                    StudentContestSnapshot.student_id == student.id,
+                    StudentContestSnapshot.contest_name == contest_title,
+                )
+                .first()
+            )
+            if c_snap:
+                c_snap.questions_solved = q_solved_int  # type: ignore
+                c_snap.questions_total = q_total_int  # type: ignore
+                c_snap.contest_rank = recent_contest_rank_val  # type: ignore
+                c_snap.contest_rating = st.contest_rating  # type: ignore
+                c_snap.top_percentage = res.get("top_percentage")  # type: ignore
+                c_snap.attended = is_official_contest  # type: ignore
+                c_snap.status = "VERIFIED"  # type: ignore
+                c_snap.captured_at = now  # type: ignore
+            else:
+                c_snap = StudentContestSnapshot(
+                    student_id=student.id,
+                    contest_name=contest_title,
+                    questions_solved=q_solved_int,  # type: ignore
+                    questions_total=q_total_int,  # type: ignore
+                    contest_rank=recent_contest_rank_val,  # type: ignore
+                    contest_rating=st.contest_rating,  # type: ignore
+                    top_percentage=res.get("top_percentage"),  # type: ignore
+                    attended=is_official_contest,  # type: ignore
+                    status="VERIFIED",  # type: ignore
+                    captured_at=now  # type: ignore
+                )  # type: ignore
+                db.add(c_snap)
 
         st.status = "verified"  # type: ignore
         st.sync_status = "success"  # type: ignore

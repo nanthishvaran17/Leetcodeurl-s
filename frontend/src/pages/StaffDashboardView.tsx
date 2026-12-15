@@ -4,6 +4,7 @@ import { Users, AlertTriangle, BarChart3, CheckCircle2, Search, XCircle, ShieldC
 import { useAuth } from '../context/AuthContext';
 import { AnimatedWelcomeHeading } from '../components/AnimatedWelcomeHeading';
 import { ModernSearchInput } from '../components/ui/ModernSearchInput';
+import { formatContestRating } from '../utils/ratingUtils';
 import api, { clearApiCache } from '../services/api';
 import { StaffMentoringDetailModal } from '../components/StaffMentoringDetailModal';
 import { useNotification } from '../context/NotificationContext';
@@ -454,7 +455,7 @@ export const StaffDashboardView: React.FC = () => {
       `"${s.status_label || (s.status_code === 'AT_RISK' ? 'At Risk' : (s.total_solved || 0) >= 100 ? 'Excellent' : 'Improving')}"`,
       s.weekly_solved || 0,
       s.total_solved || 0,
-      s.contest_rating && Number(s.contest_rating) > 0 && Math.round(s.contest_rating) !== 1500 ? Math.round(s.contest_rating) : 'N/A',
+      s.contest_rating && Number(s.contest_rating) > 0 ? Math.round(s.contest_rating) : 'N/A',
       `"${s.recent_contest_score || '-'}"`,
       s.days_inactive ?? 0
     ]);
@@ -1614,7 +1615,7 @@ NEC LeetCode Intelligence Portal`;
                       <div className="bg-slate-50 dark:bg-navy-950 px-1 sm:px-2 py-1.5 rounded-xl border border-slate-200 dark:border-navy-800 text-center min-w-0 shadow-2xs">
                         <span className="text-[9px] text-slate-500 dark:text-slate-400 font-black uppercase tracking-wider block truncate">Rating</span>
                         <span className="font-black text-amber-500 dark:text-amber-400 text-xs sm:text-sm mt-0.5 block truncate">
-                          {st.contest_rating && Number(st.contest_rating) > 0 && Math.round(st.contest_rating) !== 1500 ? Math.round(st.contest_rating) : 'N/A'}
+                          {formatContestRating(st.contest_rating, 'N/A')}
                         </span>
                       </div>
                       <div className="bg-indigo-50 dark:bg-indigo-950/40 px-1 sm:px-2 py-1.5 rounded-xl border border-indigo-200 dark:border-indigo-800/60 text-center min-w-0 shadow-2xs">
@@ -1803,7 +1804,7 @@ NEC LeetCode Intelligence Portal`;
                         {solved}
                       </td>
                       <td className="px-5 py-4 font-bold text-amber-500 text-center whitespace-nowrap">
-                        {st.contest_rating && Number(st.contest_rating) > 0 && Math.round(st.contest_rating) !== 1500 ? Math.round(st.contest_rating) : 'N/A'}
+                        {formatContestRating(st.contest_rating, 'N/A')}
                       </td>
                       <td className="px-5 py-4 text-center whitespace-nowrap">
                         {st.recent_contest_score ? (

@@ -902,7 +902,7 @@ export const CertificateManagementModal: React.FC<{
                               <span className="text-xs text-slate-300 block font-black uppercase tracking-wider">Contest Rating</span>
                               <span className="font-mono font-black text-amber-400 text-base sm:text-xl flex items-center space-x-1.5 mt-0.5">
                                 <span></span>
-                                <span>{selectedStudent.stats?.contest_rating ? selectedStudent.stats.contest_rating.toFixed(1) : '1500.0'}</span>
+                                <span>{selectedStudent.stats?.contest_rating && Number(selectedStudent.stats.contest_rating) > 0 ? selectedStudent.stats.contest_rating.toFixed(1) : '—'}</span>
                               </span>
                             </div>
                           </div>

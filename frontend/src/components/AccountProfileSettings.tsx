@@ -903,7 +903,7 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
   const avgAttendance = useMemo(() => {
     if (!mentees.length) return '0%';
     const withAtt = mentees.filter(m => m.attendance_percentage !== undefined || m.attendance !== undefined || m.att !== undefined);
-    if (!withAtt.length) return totalMentees > 0 ? '92%' : '0%';
+    if (!withAtt.length) return '—';
     const sum = withAtt.reduce((acc, m) => {
       const val = parseFloat(String(m.attendance_percentage ?? m.attendance ?? m.att ?? 0).replace('%', ''));
       return acc + (isNaN(val) ? 0 : val);
@@ -2062,7 +2062,7 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
     ];
 
     mentees.forEach(m => {
-      const att = m.status_code === 'CRITICAL' ? '60%' : m.status_code === 'WARNING' ? '74%' : '90%+';
+      const att = m.attendance_percentage !== undefined ? `${m.attendance_percentage}%` : (m.attendance !== undefined ? String(m.attendance) : '—');
       const actionType = m.status_code === 'CRITICAL' ? 'Intervene' : m.status_code === 'WARNING' ? 'Warn' : 'View';
       rows.push([`="${m.reg_no}"`, m.name || m.username, att, String(m.total_solved || 0), actionType]);
     });
@@ -2237,7 +2237,7 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
 
   // Dynamic Scannable Verification Payload (vCard + Official Accreditation verification)
   const qrVerificationPayload = useMemo(() => {
-    return `BEGIN:VCARD\r\nVERSION:3.0\r\nN:${fullName || 'Faculty Member'};;;;\r\nFN:${fullName || 'Faculty Member'}\r\nTITLE:${designation || 'Staff'}\r\nORG:Nandha Engineering College (Autonomous);${departmentName}\r\nTEL;TYPE=WORK,VOICE:${phoneNumber || '9042020879'}\r\nEMAIL;TYPE=WORK:${user?.email || 'nanthishvaran17@gmail.com'}\r\nNOTE:Institutional ID: ${institutionalId} | Status: VERIFIED ACTIVE | Auth: SHA256-${institutionalId.toLowerCase()}-verified\r\nURL:https://nandhaengg.org\r\nEND:VCARD`;
+    return `BEGIN:VCARD\r\nVERSION:3.0\r\nN:${fullName || 'Faculty Member'};;;;\r\nFN:${fullName || 'Faculty Member'}\r\nTITLE:${designation || 'Staff'}\r\nORG:Nandha Engineering College (Autonomous);${departmentName}\r\nTEL;TYPE=WORK,VOICE:${phoneNumber || ''}\r\nEMAIL;TYPE=WORK:${user?.email || ''}\r\nNOTE:Institutional ID: ${institutionalId} | Status: VERIFIED ACTIVE | Auth: SHA256-${institutionalId.toLowerCase()}-verified\r\nURL:https://nandhaengg.org\r\nEND:VCARD`;
   }, [institutionalId, fullName, designation, departmentName, phoneNumber, user?.email]);
 
   // Authoritative Institutional ID Verification URL for instant camera scan
@@ -2600,10 +2600,10 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
   const handleDownloadIdCardPng = async () => {
     setIsSavingCard(true);
     try {
-      const effectiveDob = dateOfBirth || '17/01/2004';
-      const effectiveBlood = bloodGroup || 'O+ (Positive)';
-      const effectiveCabin = officeLocation || 'Main Campus • Academic Block B-204';
-      const effectiveDept = departmentName && departmentName !== 'INSTITUTIONAL' ? departmentName : 'Computer Science & Engineering';
+      const effectiveDob = dateOfBirth || '—';
+      const effectiveBlood = bloodGroup || '—';
+      const effectiveCabin = officeLocation || 'Main Campus';
+      const effectiveDept = departmentName && departmentName !== 'INSTITUTIONAL' ? departmentName : '—';
       const effectiveRole = rawRole.includes('admin') ? 'ADMINISTRATOR' : rawRole.includes('student') ? 'STUDENT' : 'FACULTY';
       const userName = fullName || user?.username || 'Institutional Member';
       const userDesig = designation || roleName || 'Faculty / Staff';
@@ -2993,10 +2993,10 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
       return;
     }
 
-    const effectiveDob = dateOfBirth || '17/01/2004';
-    const effectiveBlood = bloodGroup || 'O+ (Positive)';
-    const effectiveCabin = officeLocation || 'Main Campus • Academic Block B-204';
-    const effectiveDept = departmentName && departmentName !== 'INSTITUTIONAL' ? departmentName : 'Computer Science & Engineering';
+    const effectiveDob = dateOfBirth || '—';
+    const effectiveBlood = bloodGroup || '—';
+    const effectiveCabin = officeLocation || 'Main Campus';
+    const effectiveDept = departmentName && departmentName !== 'INSTITUTIONAL' ? departmentName : '—';
     const effectiveRole = rawRole.includes('admin') ? 'ADMINISTRATOR' : rawRole.includes('student') ? 'STUDENT' : 'FACULTY';
     const origin = window.location.origin;
     const qrDataUrl = idCardQrCanvasRef.current ? idCardQrCanvasRef.current.toDataURL('image/png') : '';
@@ -3844,11 +3844,11 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                 className="text-xs text-slate-600 dark:text-slate-300 font-medium truncate"
                 title={user?.email || 'nanthishvaran17@gmail.com'}
               >
-                {user?.email || 'nanthishvaran17@gmail.com'}
+                {user?.email || '—'}
               </div>
 
               <div className="text-xs text-slate-600 dark:text-slate-300 font-mono font-bold truncate">
-                {phoneNumber || '9042020879'}
+                {phoneNumber || '—'}
               </div>
 
               {/* Action Buttons: Edit profile + Quick Theme Toggle */}
@@ -6771,11 +6771,11 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                               <div className="grid grid-cols-2 gap-2 text-xs font-bold bg-white/10 backdrop-blur-md rounded-2xl p-3 sm:p-3.5 border border-white/15 relative z-10">
                                 <div>
                                   <span className="text-[9px] uppercase font-black text-slate-300 block tracking-wider">DOB (Verified)</span>
-                                  <span className="font-mono text-white text-xs">{dateOfBirth || '17/01/2004'}</span>
+                                  <span className="font-mono text-white text-xs">{dateOfBirth || '—'}</span>
                                 </div>
                                 <div>
                                   <span className="text-[9px] uppercase font-black text-slate-300 block tracking-wider">Blood Group</span>
-                                  <span className="text-rose-300 font-black text-xs">{bloodGroup || 'O+ (Positive)'}</span>
+                                  <span className="text-rose-300 font-black text-xs">{bloodGroup || '—'}</span>
                                 </div>
                                 <div className="col-span-2 pt-1 border-t border-white/10 flex items-center justify-between">
                                   <div className="min-w-0 flex-1 pr-2">
@@ -7111,7 +7111,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                                       const isCritical = m.status_code === 'CRITICAL';
                                       const isWarning = m.status_code === 'WARNING';
                                       const actionType = isCritical ? 'Intervene' : isWarning ? 'Warn' : 'View';
-                                      const att = isCritical ? '60%' : isWarning ? '74%' : '90%+';
+                                      const att = m.attendance_percentage !== undefined ? `${m.attendance_percentage}%` : (m.attendance !== undefined ? String(m.attendance) : '—');
 
                                       return (
                                         <tr key={m.id} className={`hover:bg-slate-50 dark:hover:bg-navy-950/50 transition-colors ${isCritical ? 'bg-rose-50/40 dark:bg-rose-900/10' : isWarning ? 'bg-amber-50/40 dark:bg-amber-900/10' : ''}`}>
@@ -7152,7 +7152,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                                   const isCritical = m.status_code === 'CRITICAL';
                                   const isWarning = m.status_code === 'WARNING';
                                   const actionType = isCritical ? 'Intervene' : isWarning ? 'Warn' : 'View';
-                                  const att = isCritical ? '60%' : isWarning ? '74%' : '90%+';
+                                  const att = m.attendance_percentage !== undefined ? `${m.attendance_percentage}%` : (m.attendance !== undefined ? String(m.attendance) : '—');
 
                                   return (
                                     <div
@@ -7980,11 +7980,11 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                     <div className="grid grid-cols-2 gap-2 text-xs font-bold bg-white/10 backdrop-blur-md rounded-2xl p-3 border border-white/15 relative z-10">
                       <div>
                         <span className="text-[8px] uppercase font-black text-slate-300 block">DOB (Verified)</span>
-                        <span className="font-mono text-white text-[11px]">{dateOfBirth || '17/01/2004'}</span>
+                        <span className="font-mono text-white text-[11px]">{dateOfBirth || '—'}</span>
                       </div>
                       <div>
                         <span className="text-[8px] uppercase font-black text-slate-300 block">Blood Group</span>
-                        <span className="text-rose-300 font-black text-[11px]">{bloodGroup || 'O+ (Positive)'}</span>
+                        <span className="text-rose-300 font-black text-[11px]">{bloodGroup || '—'}</span>
                       </div>
                       <div className="col-span-2 pt-1 border-t border-white/10 flex items-center justify-between">
                         <div className="min-w-0 flex-1 pr-2">

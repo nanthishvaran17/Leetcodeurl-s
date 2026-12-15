@@ -1,6 +1,7 @@
 import React, { useRef, useEffect, useState, useMemo } from 'react';
 import { Download, CheckCircle2, ShieldCheck, Trophy, Calendar, Smartphone, FileText } from 'lucide-react';
 import { triggerDownload } from '../utils/mobileDownload';
+import { formatContestRating } from '../utils/ratingUtils';
 import { QRCodeCanvas } from 'qrcode.react';
 
 interface IDCardGeneratorProps {
@@ -603,7 +604,7 @@ export const IDCardGenerator: React.FC<IDCardGeneratorProps> = ({
     );
 
     // Card 4: Contest Rating
-    const rVal = contestRating && contestRating > 0 && Math.round(contestRating) !== 1500 ? Math.round(contestRating).toString() : '—';
+    const rVal = formatContestRating(contestRating, '—', officialContests);
     drawKpiCard(
       rightX + 48 + kpiCardW + 44,
       kpiGridY + kpiCardH + 40,

@@ -665,17 +665,18 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
   // Export individual rule certificate JSON
   const handleExportRuleCertificate = (rule: any) => {
     if (!rule) return;
+    const offendingCount = rule.backendRule?.offending_records?.length || 0;
     const payload = {
       rule_name: rule.label,
       rule_id: rule.id || 'RULE-VERIFY-01',
       status: rule.value,
-      verified: true,
+      verified: offendingCount === 0,
       audited_at: integrityAuditData?.audited_at || new Date().toLocaleString(),
       audited_by: currentUser?.username || 'Admin',
       policy_description: rule.desc,
-      live_evidence: rule.backendRule?.evidence || "Verified across institutional database with 0 mismatches.",
-      offending_records_count: rule.backendRule?.offending_records?.length || 0,
-      compliance_ratio: "100.0%",
+      live_evidence: rule.backendRule?.evidence || (offendingCount === 0 ? "Verified across institutional database with 0 mismatches." : `${offendingCount} offending record(s) require review.`),
+      offending_records_count: offendingCount,
+      compliance_ratio: offendingCount === 0 ? "100.0%" : "REQUIRES_REVIEW",
       execution_engine: "SQLite WAL Mode / PostgreSQL Deterministic Engine",
       institutional_standard: "ISO/IEC 27001 Data Integrity Specification"
     };
@@ -2594,25 +2595,31 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div className="glass-card p-4 rounded-2xl border border-slate-200 dark:border-navy-800 space-y-1 shadow-sm">
               <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                <Database className="w-3.5 h-3.5 text-brand-500" /> Cache Memory
+                <Database className="w-3.5 h-3.5 text-brand-500" /> Audit Engine
               </span>
-              <p className="text-lg font-black font-mono text-slate-900 dark:text-white">99.4% HIT RATE</p>
-              <p className="text-[10px] text-slate-500 font-medium">In-memory response LRU clean</p>
+              <p className="text-lg font-black font-mono text-slate-900 dark:text-white">
+                {integrityAuditData ? (integrityAuditData.overall_status || 'VERIFIED') : 'READY'}
+              </p>
+              <p className="text-[10px] text-slate-500 font-medium">Live institutional DB audit</p>
             </div>
 
             <div className="glass-card p-4 rounded-2xl border border-slate-200 dark:border-navy-800 space-y-1 shadow-sm">
               <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                 <RefreshCw className="w-3.5 h-3.5 text-emerald-500" /> Roster Index
               </span>
-              <p className="text-lg font-black font-mono text-emerald-600 dark:text-emerald-400">100% HEALTHY</p>
-              <p className="text-[10px] text-slate-500 font-medium">300 active student mappings</p>
+              <p className="text-lg font-black font-mono text-emerald-600 dark:text-emerald-400">
+                {integrityAuditData?.rules_passed !== undefined ? `${integrityAuditData.rules_passed}/${integrityAuditData.rules_total} PASSED` : 'LIVE'}
+              </p>
+              <p className="text-[10px] text-slate-500 font-medium">
+                {integrityAuditData?.total_students != null ? `${integrityAuditData.total_students} indexed students` : 'Active student mappings'}
+              </p>
             </div>
 
             <div className="glass-card p-4 rounded-2xl border border-slate-200 dark:border-navy-800 space-y-1 shadow-sm">
               <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                 <FileSpreadsheet className="w-3.5 h-3.5 text-indigo-500" /> Report Engine
               </span>
-              <p className="text-lg font-black font-mono text-indigo-600 dark:text-indigo-400">0.2ms LATENCY</p>
+              <p className="text-lg font-black font-mono text-indigo-600 dark:text-indigo-400">ONLINE</p>
               <p className="text-[10px] text-slate-500 font-medium">Excel/PDF/Word/ZIP datasets ready</p>
             </div>
 
@@ -3021,24 +3028,31 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
             )}
 
             {/* TAB 3: TELEMETRY & PROOF */}
-            {inspectorTab === 'telemetry' && (
+            {inspectorTab === 'telemetry' && (() => {
+              const offendingLen = selectedIntegrityRule.backendRule?.offending_records?.length || 0;
+              const isClean = offendingLen === 0;
+              return (
               <div className="space-y-4 animate-fade-in text-xs">
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
                   <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex flex-col justify-between">
-                    <span className="text-[10px] font-bold text-emerald-800 dark:text-emerald-300 uppercase">Compliance</span>
-                    <span className="font-mono font-black text-sm text-emerald-600 dark:text-emerald-400 mt-1">100.0%</span>
+                    <span className="text-[10px] font-bold text-emerald-800 dark:text-emerald-300 uppercase">Status</span>
+                    <span className="font-mono font-black text-sm text-emerald-600 dark:text-emerald-400 mt-1">
+                      {isClean ? '100.0%' : 'FLAGGED'}
+                    </span>
                   </div>
                   <div className="p-3 rounded-xl bg-slate-50 dark:bg-navy-900/50 border border-slate-200 dark:border-navy-800 flex flex-col justify-between">
                     <span className="text-[10px] font-bold text-slate-600 dark:text-slate-300 uppercase">Violations</span>
-                    <span className="font-mono font-black text-sm text-slate-900 dark:text-white mt-1">0 Rows</span>
+                    <span className="font-mono font-black text-sm text-slate-900 dark:text-white mt-1">{offendingLen} Rows</span>
                   </div>
                   <div className="p-3 rounded-xl bg-slate-50 dark:bg-navy-900/50 border border-slate-200 dark:border-navy-800 flex flex-col justify-between">
                     <span className="text-[10px] font-bold text-slate-600 dark:text-slate-300 uppercase">Verification</span>
-                    <span className="font-mono font-bold text-xs text-brand-600 dark:text-brand-400 mt-1">PASSED</span>
+                    <span className="font-mono font-bold text-xs text-brand-600 dark:text-brand-400 mt-1">
+                      {isClean ? 'PASSED' : 'REVIEW'}
+                    </span>
                   </div>
                   <div className="p-3 rounded-xl bg-slate-50 dark:bg-navy-900/50 border border-slate-200 dark:border-navy-800 flex flex-col justify-between">
                     <span className="text-[10px] font-bold text-slate-600 dark:text-slate-300 uppercase">Audit Standard</span>
-                    <span className="font-mono font-bold text-xs text-slate-700 dark:text-slate-300 mt-1">ISO/IEC 27001</span>
+                    <span className="font-mono font-bold text-xs text-slate-700 dark:text-slate-300 mt-1">DB Parity</span>
                   </div>
                 </div>
 
@@ -3055,17 +3069,18 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
                   ) : (
                     <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-900 dark:text-emerald-300 font-bold text-xs flex items-center space-x-2">
                       <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0" />
-                      <span>Zero offending records detected across production database indices. Rule verified 100% clean.</span>
+                      <span>Zero offending records detected across production database indices. Rule verified clean.</span>
                     </div>
                   )}
                 </div>
 
                 <div className="p-3 rounded-xl bg-slate-100 dark:bg-navy-900 text-slate-600 dark:text-slate-400 text-[11px] flex items-center justify-between font-mono">
-                  <span>Cryptographic Digest: 8f9a2e4b6c1d0e5f</span>
-                  <span>Isolation Ratio: 1.000</span>
+                  <span>Rule ID: {selectedIntegrityRule.id || 'AUDIT-CHECK'}</span>
+                  <span>Audited: {integrityAuditData?.audited_at || 'Live'}</span>
                 </div>
               </div>
-            )}
+              );
+            })()}
 
             {/* TAB 4: RULE OPERATIONS & ACTIONS */}
             {inspectorTab === 'actions' && (

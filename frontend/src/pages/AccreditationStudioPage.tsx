@@ -167,7 +167,7 @@ export const AccreditationStudioPage: React.FC = () => {
                 </div>
               </div>
               <span className="text-xs font-bold text-emerald-400 flex items-center gap-1 bg-emerald-500/10 px-2.5 py-1 rounded-full border border-emerald-500/20">
-                <CheckCircle2 className="w-3.5 h-3.5" /> Benchmark Met
+                <CheckCircle2 className="w-3.5 h-3.5" /> {(data?.naac_criteria_2_3?.participation_percentage ?? 0) >= 70 ? 'Benchmark Met' : 'Active Tracking'}
               </span>
             </div>
           </div>
@@ -211,7 +211,7 @@ export const AccreditationStudioPage: React.FC = () => {
               <div>
                 <span className="text-xs text-slate-400">Institutional Ratio</span>
                 <div className="text-3xl font-black text-indigo-400">
-                  {data?.nba_mentoring_audit?.mentee_ratio || "1:20.0"}
+                  {data?.nba_mentoring_audit?.mentee_ratio || "—"}
                 </div>
               </div>
               <span className="text-xs font-bold text-indigo-300 bg-indigo-500/10 px-2.5 py-1 rounded-full border border-indigo-500/20">

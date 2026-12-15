@@ -230,7 +230,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
       
       const rawAvg = ds && calcBaseCount > 0 
         ? (weeklyContestSolvedTotal / calcBaseCount)
-        : (dept.avg_contest_solved ?? dept.weekly_avg_solved ?? (dept.avg_solved && dept.avg_solved <= 4 ? dept.avg_solved : 1.8));
+        : (dept.avg_contest_solved ?? dept.weekly_avg_solved ?? (dept.avg_solved && dept.avg_solved <= 4 ? dept.avg_solved : 0));
 
       // Ensure avg_solved reflects weekly contest scale (0.0 - 4.0 questions solved)
       const avgSolvedFormatted = Math.min(4.0, Math.round(rawAvg * 10) / 10);
@@ -872,7 +872,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                 aria-label="Select Weekly Contest session"
               >
                 <span className="truncate max-w-[68px] sm:max-w-[96px]">
-                  {activeContestSession?.contestName ? activeContestSession.contestName.replace('Weekly Contest', 'WC') : 'WC 525'}
+                  {activeContestSession?.contestName ? activeContestSession.contestName.replace('Weekly Contest', 'WC') : 'Latest Contest'}
                 </span>
                 <ChevronDown className="w-3 h-3 text-slate-400 shrink-0" />
               </button>
@@ -883,7 +883,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                 {fmtCount(actualContestSolvers)}
               </span>
               <span className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 truncate">
-                {activeContestSession?.contestName ? activeContestSession.contestName.replace('Weekly Contest', 'WC') : 'Sunday'}
+                {activeContestSession?.contestName ? activeContestSession.contestName.replace('Weekly Contest', 'WC') : 'Contest'}
               </span>
             </div>
           </div>

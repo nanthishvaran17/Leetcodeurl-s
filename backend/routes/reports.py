@@ -1853,12 +1853,13 @@ def _enrich_dataset_ranks_and_ratings(dataset: dict, db: Session) -> dict:
         except Exception:
             pass
 
-        # Query aggregate contest solves across all public and virtual contest sessions
+        # Query contest solves across public and virtual contest sessions (session-scoped when dataset targets a session)
         c_stats_map = {}
         ATTENDED_STATUSES = (
             'ATTENDED', 'PUBLIC_ATTENDED', 'VIRTUAL_ATTENDED', 'PUBLIC', 'VIRTUAL',
             'PUBLIC_LIVE', 'LIVE', 'VERIFIED', 'COMPLETED', 'ATTENDED_SOLVED', 'ATTENDED_ZERO'
         )
+        scoped_session_id = dataset.get("session_id") or dataset.get("sessionId")
 
         from sqlalchemy import case, or_
         is_pub_att = or_(
@@ -1867,65 +1868,76 @@ def _enrich_dataset_ranks_and_ratings(dataset: dict, db: Session) -> dict:
             WeeklyPublicResult.contest_rank != None
         )
 
-        pub_rows = db.query(
+        pub_query = db.query(
             WeeklyPublicResult.reg_no,
-            func.sum(WeeklyPublicResult.q1),
-            func.sum(WeeklyPublicResult.q2),
-            func.sum(WeeklyPublicResult.q3),
-            func.sum(WeeklyPublicResult.q4),
-            func.sum(WeeklyPublicResult.total_contest_solved),
-            func.sum(case((is_pub_att, 1), else_=0))
-        ).filter(WeeklyPublicResult.reg_no.in_(all_reg_nos))\
-         .group_by(WeeklyPublicResult.reg_no).all()
-
-        for reg_val, sq1, sq2, sq3, sq4, stot, scnt in pub_rows:
-            rkey = str(reg_val).strip()
-            r_data = {
-                "q1": int(sq1 or 0),
-                "q2": int(sq2 or 0),
-                "q3": int(sq3 or 0),
-                "q4": int(sq4 or 0),
-                "tot": int(stot or 0),
-                "attended": int(scnt or 0)
-            }
-            c_stats_map[rkey] = r_data
-            rkey_u = rkey.upper()
-            c_stats_map[rkey_u] = r_data
-            rkey_clean = rkey_u.replace("7322", "")
-            if rkey_clean:
-                c_stats_map[rkey_clean] = r_data
-                c_stats_map[f"7322{rkey_clean}"] = r_data
+            WeeklyPublicResult.session_id,
+            WeeklyPublicResult.q1,
+            WeeklyPublicResult.q2,
+            WeeklyPublicResult.q3,
+            WeeklyPublicResult.q4,
+            WeeklyPublicResult.total_contest_solved,
+            case((is_pub_att, 1), else_=0)
+        ).filter(WeeklyPublicResult.reg_no.in_(all_reg_nos))
+        if scoped_session_id is not None:
+            pub_query = pub_query.filter(WeeklyPublicResult.session_id == scoped_session_id)
+        pub_rows = pub_query.all()
 
         is_virt_att = or_(
             WeeklyVirtualResult.participation_status.in_(ATTENDED_STATUSES),
             WeeklyVirtualResult.total_contest_solved > 0
         )
 
-        virt_rows = db.query(
+        virt_query = db.query(
             WeeklyVirtualResult.reg_no,
-            func.sum(WeeklyVirtualResult.q1),
-            func.sum(WeeklyVirtualResult.q2),
-            func.sum(WeeklyVirtualResult.q3),
-            func.sum(WeeklyVirtualResult.q4),
-            func.sum(WeeklyVirtualResult.total_contest_solved),
-            func.sum(case((is_virt_att, 1), else_=0))
-        ).filter(WeeklyVirtualResult.reg_no.in_(all_reg_nos))\
-         .group_by(WeeklyVirtualResult.reg_no).all()
+            WeeklyVirtualResult.session_id,
+            WeeklyVirtualResult.q1,
+            WeeklyVirtualResult.q2,
+            WeeklyVirtualResult.q3,
+            WeeklyVirtualResult.q4,
+            WeeklyVirtualResult.total_contest_solved,
+            case((is_virt_att, 1), else_=0)
+        ).filter(WeeklyVirtualResult.reg_no.in_(all_reg_nos))
+        if scoped_session_id is not None:
+            virt_query = virt_query.filter(WeeklyVirtualResult.session_id == scoped_session_id)
+        virt_rows = virt_query.all()
 
-        for reg_val, sq1, sq2, sq3, sq4, stot, scnt in virt_rows:
-            rkey = str(reg_val).strip()
-            rkey_u = rkey.upper()
+        # Deduplicate per (normalized_reg, session_id) so one session never double-counts Public + Virtual
+        per_session_student: dict = {}
+        for reg_val, sess_id, sq1, sq2, sq3, sq4, stot, scnt in list(pub_rows) + list(virt_rows):
+            rkey_u = str(reg_val or "").strip().upper()
+            if not rkey_u:
+                continue
             rkey_clean = rkey_u.replace("7322", "")
-            for k in (rkey, rkey_u, rkey_clean, f"7322{rkey_clean}"):
-                if k:
-                    if k not in c_stats_map:
-                        c_stats_map[k] = {"q1": 0, "q2": 0, "q3": 0, "q4": 0, "tot": 0, "attended": 0}
-                    c_stats_map[k]["q1"] += int(sq1 or 0)
-                    c_stats_map[k]["q2"] += int(sq2 or 0)
-                    c_stats_map[k]["q3"] += int(sq3 or 0)
-                    c_stats_map[k]["q4"] += int(sq4 or 0)
-                    c_stats_map[k]["tot"] += int(stot or 0)
-                    c_stats_map[k]["attended"] += int(scnt or 0)
+            norm_reg = f"7322{rkey_clean}" if rkey_clean else rkey_u
+            sk = (norm_reg, int(sess_id or 0))
+            cur = per_session_student.get(sk)
+            row_tot = int(stot or 0)
+            row_att = int(scnt or 0)
+            if cur is None or (row_att > cur["attended"]) or (row_att == cur["attended"] and row_tot > cur["tot"]):
+                per_session_student[sk] = {
+                    "raw_reg": str(reg_val).strip(),
+                    "q1": int(sq1 or 0),
+                    "q2": int(sq2 or 0),
+                    "q3": int(sq3 or 0),
+                    "q4": int(sq4 or 0),
+                    "tot": row_tot,
+                    "attended": row_att,
+                }
+
+        for (norm_reg, _sess_id), sdata in per_session_student.items():
+            rkey_u = norm_reg
+            rkey_clean = rkey_u.replace("7322", "")
+            for k in (sdata["raw_reg"], rkey_u, rkey_clean, f"7322{rkey_clean}"):
+                if not k:
+                    continue
+                if k not in c_stats_map:
+                    c_stats_map[k] = {"q1": 0, "q2": 0, "q3": 0, "q4": 0, "tot": 0, "attended": 0}
+                c_stats_map[k]["q1"] += sdata["q1"]
+                c_stats_map[k]["q2"] += sdata["q2"]
+                c_stats_map[k]["q3"] += sdata["q3"]
+                c_stats_map[k]["q4"] += sdata["q4"]
+                c_stats_map[k]["tot"] += sdata["tot"]
+                c_stats_map[k]["attended"] += sdata["attended"]
         
         for rl in row_lists:
             for r in rl:
@@ -1999,7 +2011,7 @@ def _enrich_dataset_ranks_and_ratings(dataset: dict, db: Session) -> dict:
                                 r["global_rank"] = matched_rank
                                 r["contest_global_ranking"] = matched_rank
                                 r["profile_rank"] = matched_rank
-                            if matched_rat and str(matched_rat).strip() not in ("—", "None", "0", "1500", "1500.0"):
+                            if matched_rat and str(matched_rat).strip() not in ("—", "None", "0"):
                                 r["contest_rating"] = matched_rat
                                 r["rating"] = matched_rat
 
@@ -2330,7 +2342,14 @@ def _get_dataset_for_id(
         if report_id.isdigit():
             session_id = int(report_id)
         elif report_id.lower() == "latest":
-            ws_match = db.query(WeeklySession).order_by(WeeklySession.session_date.desc()).first()
+            ws_match = (
+                db.query(WeeklySession)
+                .filter(WeeklySession.status.in_(["FINALIZED", "FINALIZING", "LIVE", "ARCHIVED"]))
+                .order_by(WeeklySession.id.desc())
+                .first()
+            )
+            if not ws_match:
+                ws_match = db.query(WeeklySession).order_by(WeeklySession.id.desc()).first()
             if ws_match:
                 session_id = int(getattr(ws_match, "id"))
         elif report_id.startswith("Session_"):

@@ -129,7 +129,7 @@ export const AIControlCenterPage: React.FC<{ onNavigateTab?: (tab: string) => vo
     { key: 'sync_queue', name: 'SYNC QUEUE', status: queue.status || 'HEALTHY', detail: `Queued: ${queue.queued || 0} • Completed: ${queue.completed || 0}`, icon: Layers, color: 'text-brand-400', data: queue },
     { key: 'scheduler', name: 'SUNDAY SCHEDULER', status: sched.status || 'ACTIVE', detail: `${sched.schedule || 'Sunday 08:00 AM IST'} • ${sched.countdown_str || 'Scheduled'}`, icon: Calendar, color: 'text-purple-400', data: sched },
     { key: 'cache', name: 'LIVE CACHE', status: cache.status || 'HEALTHY', detail: `Age: ${cache.cache_age_minutes || 0}m • ${cache.entries_count || 0} Entries`, icon: RefreshCw, color: 'text-emerald-400', data: cache },
-    { key: 'email', name: 'EMAIL DISPATCH', status: email.status || 'CONNECTED', detail: `${email.provider || 'Brevo v3 API'} (${email.transport || 'Port 443'}) • ${email.success_rate_pct || 100}%`, icon: Mail, color: 'text-teal-400', data: email },
+    { key: 'email', name: 'EMAIL DISPATCH', status: email.status || 'CONNECTED', detail: `${email.provider || 'Email Dispatch'} (${email.transport || 'HTTPS'})${email.success_rate_pct != null ? ` • ${email.success_rate_pct}%` : ''}`, icon: Mail, color: 'text-teal-400', data: email },
     { key: 'reports', name: 'REPORT CENTER', status: reports.executive_report_status || 'READY', detail: `PDF & Excel Bundle • ${reports.records_included || 0} Records`, icon: FileText, color: 'text-rose-400', data: reports },
     { key: 'backup', name: 'BACKUP SYSTEM', status: backup.status || 'VERIFIED', detail: `${backup.backup_type || 'Snapshot'} • ${backup.size_mb || 0} MB • Verification: PASSED`, icon: HardDrive, color: 'text-indigo-300', data: backup },
     { key: 'freshness', name: 'DATA FRESHNESS', status: freshness.status || 'FRESH', detail: `Data Age: ${freshness.age_minutes || 0}m (${freshness.status || 'FRESH'})`, icon: Clock, color: freshness.color === 'emerald' ? 'text-emerald-400' : freshness.color === 'amber' ? 'text-amber-400' : 'text-rose-400', data: freshness }
@@ -211,7 +211,7 @@ export const AIControlCenterPage: React.FC<{ onNavigateTab?: (tab: string) => vo
           </div>
 
           <span className="px-3 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-            PARITY SCORE: 100% VERIFIED
+            STATUS: {overallStatus || 'HEALTHY'}
           </span>
         </div>
       </div>
@@ -269,7 +269,9 @@ export const AIControlCenterPage: React.FC<{ onNavigateTab?: (tab: string) => vo
             <CheckCircle2 className="w-4 h-4 text-emerald-400" />
             <span>No Active Incidents • All monitored institutional services are operating normally.</span>
           </span>
-          <span className="text-[10px] font-mono text-emerald-400/70">10 / 10 SERVICES HEALTHY</span>
+          <span className="text-[10px] font-mono text-emerald-400/70">
+            {servicesMatrix.filter(s => ['HEALTHY', 'OPERATIONAL', 'RUNNING', 'ACTIVE', 'CONNECTED', 'READY', 'VERIFIED', 'FRESH'].includes(s.status)).length} / {servicesMatrix.length} SERVICES HEALTHY
+          </span>
         </div>
       )}
 
@@ -427,7 +429,7 @@ export const AIControlCenterPage: React.FC<{ onNavigateTab?: (tab: string) => vo
           <div className="p-3.5 bg-slate-50/80 dark:bg-navy-950/50 rounded-2xl border border-slate-200 dark:border-navy-800 space-y-1.5 text-xs">
             <div className="flex justify-between text-slate-500 font-bold">
               <span>Recipients Configured:</span>
-              <span className="text-slate-900 dark:text-white font-black">{sched.recipients_count || 3} Active Recipients</span>
+              <span className="text-slate-900 dark:text-white font-black">{sched.recipients_count ?? 0} Active Recipients</span>
             </div>
             <div className="flex justify-between text-slate-500 font-bold">
               <span>Timezone Policy:</span>

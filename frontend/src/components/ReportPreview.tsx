@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { Download, FileText, FileSpreadsheet, RefreshCw, X, AlertTriangle, Layers, Award, CheckCircle2, UserCheck, Users, HelpCircle, Filter, Building2, GraduationCap, Target, Printer, ShieldCheck, TrendingUp, UserX, Clock, Share2, MoreHorizontal, ChevronUp, ChevronDown, Check, Copy, Trophy } from 'lucide-react';
 
 import api from '../services/api';
+import { formatContestRating } from '../utils/ratingUtils';
 
 import { FullScreenLoadingOverlay } from './ui/FullScreenLoadingOverlay';
 
@@ -710,17 +711,10 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
 
 
   const formatRating = (val: any) => {
-
     if (val === null || val === undefined || val === '' || val === '—' || val === 'None' || val === 'NaN' || val === 'nan') return '—';
-
     const cleanStr = String(val).replace(/[^0-9.]/g, '');
-
-    const num = Number(cleanStr);
-
-    if (isNaN(num) || num <= 0 || num === 1500 || Math.round(num) === 1500) return '—';
-
-    return Math.round(num).toLocaleString();
-
+    if (!cleanStr) return '—';
+    return formatContestRating(cleanStr, '—');
   };
 
 

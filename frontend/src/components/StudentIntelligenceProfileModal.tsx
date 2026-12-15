@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { X, ExternalLink, RefreshCw, FileText, Award, Target, Brain, ArrowLeft, Activity, Edit3, ShieldCheck, CheckCircle, Database, CheckCircle2, Calendar } from 'lucide-react';
 import { StudentEditOverlay } from './StudentEditOverlay';
+import { formatContestRating } from '../utils/ratingUtils';
 import { SwipeHandle } from './SwipeHandle';
 import {
   ResponsiveContainer,
@@ -158,9 +159,13 @@ export const StudentIntelligenceProfileModal: React.FC<StudentIntelligenceProfil
     ? contests.contest_rating
     : st.contest_rating ?? initialStudent?.contest_rating ?? st.rating ?? initialStudent?.rating ?? null;
 
-  const contestRatingVal = rawRatingVal != null && rawRatingVal !== 'Unrated' && Number(rawRatingVal) !== 1500 && Math.round(Number(rawRatingVal)) !== 1500
-    ? (!isNaN(Number(rawRatingVal)) ? Math.round(Number(rawRatingVal)).toLocaleString('en-US') : rawRatingVal)
-    : 'Unrated';
+  const contestRatingVal = (() => {
+    const attended = contests.attended_count ?? contests.attended_contests ?? st.official_contests;
+    if (rawRatingVal != null && rawRatingVal !== 'Unrated' && typeof rawRatingVal === 'string' && isNaN(Number(rawRatingVal))) {
+      return rawRatingVal;
+    }
+    return formatContestRating(rawRatingVal, 'Unrated', attended);
+  })();
 
   const globalRankVal =
     contests.global_rank && contests.global_rank !== 'N/A' && contests.global_rank !== '—'

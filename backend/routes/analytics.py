@@ -148,8 +148,8 @@ def get_analytics_dashboard(
         student_subquery, LeetCodeProfileStats.student_id == student_subquery.c.id
     ).first()
 
-    fallback_rating = round(float(current_roster_stats.avg_rating or 1500.0), 1) if current_roster_stats and current_roster_stats.avg_rating else 1500.0
-    fallback_solved = round(float(current_roster_stats.avg_solved or 150.0), 1) if current_roster_stats and current_roster_stats.avg_solved else 150.0
+    fallback_rating = round(float(current_roster_stats.avg_rating), 1) if (current_roster_stats and current_roster_stats.avg_rating is not None) else 0.0
+    fallback_solved = round(float(current_roster_stats.avg_solved), 1) if (current_roster_stats and current_roster_stats.avg_solved is not None) else 0.0
 
     # Generate continuous date list from start_dt to end_dt
     start_date = start_dt.date()
@@ -218,9 +218,24 @@ def get_analytics_dashboard(
     ]
     
     total_solved = current_easy + current_medium + current_hard
-    # Calculate realistic total submissions & acceptance rate from actual solved telemetry
-    total_submissions = int(total_solved * 1.42) if total_solved > 0 else 0
-    acceptance_rate = round((total_solved / total_submissions) * 100, 1) if total_submissions > 0 else 70.4
+    # Compute real total_submissions from LeetCodeActivity calendars for scoped students (never synthetic 1.42x)
+    total_submissions = 0
+    try:
+        cal_rows = db.query(LeetCodeActivity.submission_calendar_json).join(
+            student_subquery, LeetCodeActivity.student_id == student_subquery.c.id
+        ).all()
+        for (cal_json,) in cal_rows:
+            if not cal_json:
+                continue
+            try:
+                cal_obj = json.loads(cal_json) if isinstance(cal_json, str) else cal_json
+                if isinstance(cal_obj, dict):
+                    total_submissions += sum(int(v) for v in cal_obj.values() if str(v).isdigit() or isinstance(v, (int, float)))
+            except Exception:
+                continue
+    except Exception:
+        total_submissions = 0
+    acceptance_rate = round((total_solved / total_submissions) * 100, 1) if total_submissions > 0 else 0.0
 
     return {
         "trend_data": trend_data,
@@ -1969,7 +1984,7 @@ def get_activity_aggregate(
         st = db.query(Student).filter(Student.id == student_id).first()
         st_stats = st.stats if st else None
         tot_solved = st_stats.total_solved if st_stats else 0
-        tot_sub = int(tot_solved * 1.42) if tot_solved > 0 else 0
+        tot_sub = 0
 
         daily_trend = []
         act_row = db.query(LeetCodeActivity).filter(LeetCodeActivity.student_id == student_id).first()

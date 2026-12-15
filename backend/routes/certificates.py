@@ -372,7 +372,7 @@ def verify_certificate_public(
                 s_dept_name = student.department.name if student.department else (dept or "Computer Science and Engineering")
                 stats = student.stats
                 total_s = stats.total_solved if stats and stats.total_solved is not None else (solved if solved is not None else 0)
-                c_rating = round(stats.contest_rating, 1) if (stats and stats.contest_rating) else (round(float(rating), 1) if rating else 1500.0)
+                c_rating = round(float(stats.contest_rating), 1) if (stats and stats.contest_rating) else (round(float(rating), 1) if rating is not None else None)
                 clean_pass_id = clean_lookup.upper() if "PASS" in clean_lookup.upper() else f"NEC-PASS-2026-{student.reg_no}"
                 clean_yr = (student.year_level or year or "III").replace("Year", "").strip() or "III"
 
@@ -427,7 +427,7 @@ def verify_certificate_public(
                         "leetcode_url": f"https://leetcode.com/u/{lc_user}/" if lc_user else "https://leetcode.com/",
                         "institutional_id": clean_pass_id,
                         "email": student.email or f"{student.reg_no.lower()}@nandhaengg.org",
-                        "phone": student.phone_number or phone or "+91 90420 20879",
+                        "phone": student.phone_number or phone or None,
                         "institution": "Nandha Engineering College (Autonomous)",
                         "accreditation": "Autonomous • Anna University • NBA & NAAC A+",
                         "issue_date": "Academic Session 2025–26",
@@ -438,62 +438,16 @@ def verify_certificate_public(
                     }
                 )
 
-            # Fallback for Student Digital Pass if not in local DB or from QR scan params
-            s_name = name or (clean_lookup.replace('-', ' ').title())
-            s_reg = reg_candidate or reg or "732225CC018"
-            s_dept = dept or "Computer Science and Engineering"
-            s_year = year or "III Year"
-            clean_yr = s_year.replace("Year", "").strip() or "III"
-            s_user = user or (s_name.lower().replace(" ", "_"))
-            s_total = solved if solved is not None else 0
-            s_rank = rank if rank is not None else 1
-            s_streak = streak if streak is not None else 0
-            s_rating = round(float(rating), 1) if rating is not None else 1500.0
-            s_easy = easy if easy is not None else 0
-            s_med = med if med is not None else 0
-            s_hard = hard if hard is not None else 0
-            s_clean_pass = clean_lookup.upper() if "PASS" in clean_lookup.upper() else f"NEC-PASS-2026-{s_reg}"
-            skill_tier = "Advanced" if s_total > 100 else "Proficient" if s_total > 30 else "Foundation"
-
             return JSONResponse(
-                status_code=200,
+                status_code=404,
                 content={
-                    "verified": True,
-                    "status": "VERIFIED",
-                    "is_valid": True,
+                    "verified": False,
+                    "status": "NOT_FOUND",
+                    "is_valid": False,
                     "document_type": "STUDENT_DIGITAL_PASS",
-                    "verification_id": s_clean_pass,
-                    "certificate_id": s_clean_pass,
-                    "student_name": s_name,
-                    "full_name": s_name,
-                    "reg_no": s_reg,
-                    "register_no": s_reg,
-                    "role": "STUDENT",
-                    "designation": f"Student • {clean_yr} Year",
-                    "department": s_dept,
-                    "department_name": s_dept,
-                    "year_level": f"{clean_yr} Year",
-                    "total_solved": s_total,
-                    "college_rank": s_rank,
-                    "streak_count": s_streak,
-                    "active_streak": s_streak,
-                    "contest_rating": s_rating,
-                    "easy_solved": s_easy,
-                    "medium_solved": s_med,
-                    "hard_solved": s_hard,
-                    "skill_level": skill_tier,
-                    "leetcode_username": s_user,
-                    "leetcode_url": f"https://leetcode.com/u/{s_user}/" if s_user else "https://leetcode.com/",
-                    "institutional_id": s_clean_pass,
-                    "email": email or f"{s_reg.lower()}@nandhaengg.org",
-                    "phone": phone or "+91 90420 20879",
-                    "institution": "Nandha Engineering College (Autonomous)",
-                    "accreditation": "Autonomous • Anna University • NBA & NAAC A+",
-                    "issue_date": "Academic Session 2025–26",
-                    "sha_hash": f"SHA256-{s_reg.lower()}-verified",
-                    "integrity_status": "PASSED",
-                    "authorized_signatory": "Dr. U. S. Ragupathy, M.E., Ph.D. (Principal)",
-                    "message": "Student Digital DSA Identity Pass Officially Verified"
+                    "verification_id": clean_lookup,
+                    "integrity_status": "NOT_FOUND",
+                    "message": "No matching verified student record found in the institutional roster.",
                 }
             )
 

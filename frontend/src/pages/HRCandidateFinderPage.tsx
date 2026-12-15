@@ -148,24 +148,20 @@ const langCls: Record<string, string> = {
 };
 
 function inferLanguage(s: any): string {
+  const stats = s.stats ?? {};
+  const explicitLang = s.primary_language || stats.primary_language;
+  if (explicitLang) return String(explicitLang);
+  if (Array.isArray(stats.languages) && stats.languages.length > 0) {
+    const top = stats.languages[0];
+    if (typeof top === "string") return top;
+    if (top?.languageName) return String(top.languageName);
+  }
   const u = (s.username ?? s.leetcode_username ?? "").toLowerCase();
   if (u.includes("java")) return "Java";
   if (u.includes("py") || u.includes("python")) return "Python";
   if (u.includes("cpp")) return "C++";
   if (u.includes("js")) return "JavaScript";
-
-  const stats = s.stats ?? {};
-  const hard = stats.hard_solved ?? s.hard_solved ?? 0;
-  const dept = (s.department?.code ?? s.dept_code ?? "").toUpperCase();
-
-  if (dept.includes("CS") || dept.includes("IT")) {
-    return (hard % 2 === 0) ? "Java" : "Python";
-  }
-  if (dept.includes("AIDS")) return "Python";
-  if (dept.includes("ECE") || dept.includes("EEE")) {
-    return (hard % 3 === 0) ? "C++" : "C";
-  }
-  return "Java";
+  return "—";
 }
 
 function evaluateNumeric(val: number | string | null | undefined, filter: NumericFilter): boolean {
@@ -961,21 +957,21 @@ export const HRCandidateFinderPage: React.FC = () => {
           else if (tot >= 60) pClass = "Developing";
           else pClass = "Beginner";
 
-          const uName = s.leetcode_username || s.name?.toLowerCase().replace(/\s+/g, "") || "candidate";
+          const uName = s.leetcode_username || s.username || "";
 
           return {
             id: s.id,
             name: s.name,
-            reg_no: s.register_no || `732224${s.id}001`,
-            roll_no: s.roll_no || s.register_no || `23CS${String(s.id).padStart(3, '0')}`,
+            reg_no: s.register_no || s.reg_no || "—",
+            roll_no: s.roll_no || s.register_no || s.reg_no || "—",
             username: uName,
-            leetcode_url: s.leetcode_url || `https://leetcode.com/u/${uName}/`,
-            department: typeof s.department === "object" ? (s.department?.name || "Computer Science") : (s.department || "Computer Science"),
-            dept_code: s.department?.code || "CSE(CS)",
-            degree: s.degree || "B.E.",
-            batch: s.batch || "2023–2027",
-            year_level: s.year_level || "III Year",
-            section: typeof s.section === "object" ? (s.section?.name || "A") : (s.section || "A"),
+            leetcode_url: s.leetcode_url || (uName ? `https://leetcode.com/u/${uName}/` : ""),
+            department: typeof s.department === "object" ? (s.department?.name || "—") : (s.department || "—"),
+            dept_code: s.department?.code || s.dept_code || "—",
+            degree: s.degree || "—",
+            batch: s.batch || "—",
+            year_level: s.year_level || "—",
+            section: typeof s.section === "object" ? (s.section?.name || "—") : (s.section || "—"),
             accommodation: s.accommodation || null,
             twelfth_cutoff: s.twelfth_cutoff != null ? Number(s.twelfth_cutoff) : null,
             primary_language: lang,
@@ -984,13 +980,13 @@ export const HRCandidateFinderPage: React.FC = () => {
             medium_solved: med,
             hard_solved: hrd,
             acceptance_rate: Math.round(acc),
-            total_submissions: stats.total_submissions ?? stats.total_submission_count ?? s.total_submissions ?? tot,
+            total_submissions: stats.total_submissions ?? stats.total_submission_count ?? s.total_submissions ?? 0,
             current_streak: stats.current_streak ?? stats.max_streak ?? s.current_streak ?? 0,
             active_days: stats.active_days ?? s.active_days ?? 0,
             contest_rating: rat,
-            global_rank: stats.global_ranking || stats.global_rank || 0,
+            global_rank: stats.contest_global_ranking || stats.global_ranking || stats.global_rank || 0,
             contests_attended: stats.attended_contests_count || stats.contests_attended || 0,
-            contest_top_pct: rat > 1600 ? 5.2 : 18.5,
+            contest_top_pct: stats.top_percentage ?? stats.contest_top_pct ?? null,
             performance_score: perf,
             interview_readiness: interview,
             placement_readiness: ready,
@@ -1337,7 +1333,7 @@ export const HRCandidateFinderPage: React.FC = () => {
     const hrdSolved = intel?.coding_metrics?.hard_solved ?? c.hard_solved ?? 0;
     const streak = intel?.activity?.current_streak ?? c.current_streak ?? 0;
     const activeDays = intel?.activity?.active_days ?? c.active_days ?? 0;
-    const totSubs = intel?.coding_metrics?.total_submissions ?? c.total_submissions ?? (totSolved * 3 + 20);
+    const totSubs = intel?.coding_metrics?.total_submissions ?? c.total_submissions ?? 0;
 
     const contestRating = intel?.contests?.contest_rating ?? c.contest_rating ?? "N/A";
     const globalRank = intel?.contests?.global_rank ?? c.global_rank ?? "N/A";
@@ -1611,7 +1607,7 @@ export const HRCandidateFinderPage: React.FC = () => {
                   <td><strong>${s.title}</strong></td>
                   <td>${s.language}</td>
                   <td style="color: #16a34a; font-weight: 800;">${s.status}</td>
-                  <td>${s.runtime || '42 ms'} ${s.memory ? '• ' + s.memory : ''}</td>
+                  <td>${s.runtime || '—'} ${s.memory ? '• ' + s.memory : ''}</td>
                   <td>${s.timestamp}</td>
                 </tr>
               `).join('')}
@@ -2857,15 +2853,15 @@ export const HRCandidateFinderPage: React.FC = () => {
                           <span className="px-2.5 py-0.5 rounded-lg bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 font-mono font-black text-xs border border-blue-200/60 dark:border-blue-900/50">
                             {(() => {
                               const gr: any = c.global_rank;
-                              if (gr === null || gr === undefined || gr === "" || gr === "N/A" || gr === "—") return "0";
+                              if (gr === null || gr === undefined || gr === "" || gr === "N/A" || gr === "—") return "—";
                               if (typeof gr === "string") {
                                 const s = gr.trim();
                                 if (s.startsWith("#")) return s;
                                 const num = parseInt(s.replace(/\D/g, ""), 10);
-                                return !isNaN(num) && num > 0 ? `${num.toLocaleString()}` : (s === "—" ? "0" : s);
+                                return !isNaN(num) && num > 0 ? `${num.toLocaleString()}` : "—";
                               }
                               if (typeof gr === "number" && gr > 0) return `${gr.toLocaleString()}`;
-                              return "0";
+                              return "—";
                             })()}
                           </span>
                         </td>
@@ -2877,7 +2873,7 @@ export const HRCandidateFinderPage: React.FC = () => {
                           className="py-3.5 px-2 text-center font-extrabold text-purple-600 dark:text-purple-400 text-xs font-mono w-[8%] cursor-pointer"
                           title={c.contest_rating > 0 ? `Exact Rating: ${Number(c.contest_rating).toFixed(3)}` : undefined}
                         >
-                          {c.contest_rating > 0 ? Math.round(c.contest_rating).toLocaleString() : "0"}
+                          {c.contest_rating > 0 ? Math.round(c.contest_rating).toLocaleString() : "—"}
                         </td>
                         <td className="py-3.5 px-3 text-center w-[15%]">
                           <div className="flex items-center justify-center gap-2" onClick={(e) => e.stopPropagation()}>
