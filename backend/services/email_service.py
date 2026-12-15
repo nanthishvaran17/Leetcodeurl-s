@@ -252,6 +252,68 @@ def _infer_mime_type(filename: str) -> str:
     return guessed or "application/octet-stream"
 
 
+from functools import lru_cache
+
+
+@lru_cache(maxsize=1)
+def get_email_logo_bytes() -> bytes:
+    """Returns cached compact animated NEC emblem GIF bytes for 0ms inline email CID rendering."""
+    static_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "static", "email_logo.gif")
+    if os.path.exists(static_path):
+        try:
+            with open(static_path, "rb") as f:
+                data = f.read()
+            if data:
+                return data
+        except Exception as exc:
+            logger.debug(f"[EMAIL_LOGO] Static read fallback: {exc}")
+    # Dynamic fallback if static asset missing
+    try:
+        from PIL import Image, ImageDraw
+        import math, io
+        src_p = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "static", "nec_25_logo.png")
+        if os.path.exists(src_p):
+            src_logo = Image.open(src_p).convert("RGBA").resize((74, 74), Image.Resampling.LANCZOS)
+            mask = Image.new("L", (74, 74), 0)
+            ImageDraw.Draw(mask).ellipse((0, 0, 73, 73), fill=255)
+            src_logo.putalpha(mask)
+            frames = []
+            for i in range(8):
+                t = (i / 8) * 2 * math.pi
+                fr = Image.new("RGBA", (96, 96), (15, 23, 42, 255))
+                d = ImageDraw.Draw(fr)
+                d.ellipse([6, 6, 89, 89], outline=(56, 189, 248, 210), width=2)
+                dx = 48 + 41 * math.cos(t)
+                dy = 48 + 41 * math.sin(t)
+                d.ellipse([dx - 3, dy - 3, dx + 3, dy + 3], fill=(125, 211, 252, 255))
+                fr.paste(src_logo, (11, 11), src_logo)
+                frames.append(fr.convert("RGB").quantize(colors=64))
+            buf = io.BytesIO()
+            frames[0].save(buf, format="GIF", save_all=True, append_images=frames[1:], duration=100, loop=0, optimize=True)
+            return buf.getvalue()
+    except Exception as exc:
+        logger.debug(f"[EMAIL_LOGO] Pillow dynamic fallback skipped: {exc}")
+    return b""
+
+
+def _with_inline_logo(html_body: str, inline_images: Optional[Dict[str, Tuple[str, bytes]]]) -> Optional[Dict[str, Tuple[str, bytes]]]:
+    """Attaches cid:nec_logo.gif automatically when referenced in email HTML."""
+    merged = dict(inline_images) if inline_images else {}
+    if html_body and "cid:nec_logo.gif" in html_body and "nec_logo.gif" not in merged:
+        logo_bytes = get_email_logo_bytes()
+        if logo_bytes:
+            merged["nec_logo.gif"] = ("nec_logo.gif", logo_bytes)
+    return merged or None
+
+
+def _replace_inline_logo_with_public_url(html_body: str) -> str:
+    """Rewrites cid:nec_logo.gif to fast self-hosted animated GIF URL for providers without inlineImages."""
+    if not html_body or "cid:nec_logo.gif" not in html_body:
+        return html_body
+    base_origin = (os.environ.get("FRONTEND_URL") or getattr(settings, "FRONTEND_ORIGIN", "") or "https://nandha-leetcode.duckdns.org").rstrip("/")
+    return html_body.replace("cid:nec_logo.gif", f"{base_origin}/email_logo.gif")
+
+
 def _is_valid_apps_script_url(url: Optional[str]) -> bool:
     """Validates that an Apps Script Web App deployment URL is HTTPS and points to script.google.com."""
     if not url:
@@ -481,6 +543,7 @@ def send_email_via_apps_script(
             for name, content in attachments
         ]
 
+    inline_images = _with_inline_logo(html_body, inline_images)
     if inline_images:
         payload["inlineImages"] = {
             cid: {
@@ -575,7 +638,7 @@ def send_email_via_resend(
         "from": f"Nandha Engineering College — LeetCode Tracker <{sender}>",
         "to": [recipient],
         "subject": subject,
-        "html": html_body
+        "html": _replace_inline_logo_with_public_url(html_body)
     }
     if text_body:
         payload["text"] = text_body
@@ -816,7 +879,7 @@ def send_email_via_brevo(
         "replyTo": {"name": "Nandha Admin Support", "email": recipient if recipient else "nanthishvaran17@gmail.com"},
         "to": [{"email": recipient}],
         "subject": subject,
-        "htmlContent": html_body
+        "htmlContent": _replace_inline_logo_with_public_url(html_body)
     }
     if text_body:
         payload["textContent"] = text_body
@@ -1050,7 +1113,8 @@ def send_email(
             return None
         for acc_host, acc_port, acc_user, acc_pass in smtp_accounts:
             try:
-                msg = MIMEMultipart('alternative')
+                inline_logo_map = _with_inline_logo(html_body, None)
+                msg = MIMEMultipart('related')
                 sender_addr = from_email if from_email and "@" in from_email else acc_user
                 if acc_user.lower() != sender_addr.lower() and sender_addr.endswith("@gmail.com"):
                     sender_addr = acc_user
@@ -1058,10 +1122,19 @@ def send_email(
                 msg['To'] = recipient
                 msg['Subject'] = subject
 
+                msg_alt = MIMEMultipart('alternative')
                 if text_body:
-                    msg.attach(MIMEText(text_body, 'plain', 'utf-8'))
+                    msg_alt.attach(MIMEText(text_body, 'plain', 'utf-8'))
                 if html_body:
-                    msg.attach(MIMEText(html_body, 'html', 'utf-8'))
+                    msg_alt.attach(MIMEText(html_body, 'html', 'utf-8'))
+                msg.attach(msg_alt)
+
+                if inline_logo_map:
+                    for cid, (fname, fbytes) in inline_logo_map.items():
+                        img_part = MIMEImage(fbytes, _subtype="gif" if fname.lower().endswith(".gif") else None)
+                        img_part.add_header('Content-ID', f'<{cid}>')
+                        img_part.add_header('Content-Disposition', 'inline', filename=fname)
+                        msg.attach(img_part)
 
                 if attachments:
                     from email.mime.base import MIMEBase
@@ -1727,6 +1800,13 @@ def send_fast_otp_email(recipient: str, otp: str, request_id: Optional[str] = No
                 img_part.add_header('Content-ID', '<otp_animation.gif>')
                 img_part.add_header('Content-Disposition', 'inline', filename='otp_animation.gif')
                 msg.attach(img_part)
+            if "cid:nec_logo.gif" in (html_body or ""):
+                _logo_b = get_email_logo_bytes()
+                if _logo_b:
+                    logo_part = MIMEImage(_logo_b, _subtype="gif")
+                    logo_part.add_header('Content-ID', '<nec_logo.gif>')
+                    logo_part.add_header('Content-Disposition', 'inline', filename='nec_logo.gif')
+                    msg.attach(logo_part)
 
             ctx = ssl.create_default_context()
             server = IPv4SMTP(smtp_host, smtp_port, timeout=5.0)
@@ -1781,6 +1861,13 @@ def send_fast_otp_email(recipient: str, otp: str, request_id: Optional[str] = No
                 img_part.add_header('Content-ID', '<otp_animation.gif>')
                 img_part.add_header('Content-Disposition', 'inline', filename='otp_animation.gif')
                 msg.attach(img_part)
+            if "cid:nec_logo.gif" in (html_body or ""):
+                _logo_b = get_email_logo_bytes()
+                if _logo_b:
+                    logo_part = MIMEImage(_logo_b, _subtype="gif")
+                    logo_part.add_header('Content-ID', '<nec_logo.gif>')
+                    logo_part.add_header('Content-Disposition', 'inline', filename='nec_logo.gif')
+                    msg.attach(logo_part)
 
             ctx = ssl.create_default_context()
             server = IPv4SMTP(smtp_host, smtp_port, timeout=5.0)
@@ -2036,7 +2123,7 @@ def build_institutional_email_body(
     <html>
     <body style="font-family: Arial, sans-serif; color: #1e293b; line-height: 1.6; max-width: 650px; margin: 0 auto; padding: 20px;">
         <div style="background-color: #0f172a; color: #ffffff; padding: 24px 20px; text-align: center; border-radius: 12px 12px 0 0; border-bottom: 4px solid #3b82f6;">
-            <img src="https://files.catbox.moe/xomd50.png" alt="Nandha Engineering College" width="140" style="display:block; width:140px; max-width:140px; height:auto; margin:0 auto 16px; border:0; outline:none; text-decoration:none;">
+            <img src="cid:nec_logo.gif" alt="Nandha Engineering College" width="96" height="96" style="display:block; width:96px; max-width:96px; height:96px; margin:0 auto 16px; border-radius:50%; border:2px solid rgba(56,189,248,0.35); outline:none; text-decoration:none;">
             <h2 style="margin: 0; font-size: 20px; letter-spacing: 0.5px;">NANDHA ENGINEERING COLLEGE (AUTONOMOUS)</h2>
             <p style="margin: 6px 0 0 0; font-size: 13px; color: #38bdf8; font-weight: bold;">LeetCode Weekly Performance Report</p>
         </div>

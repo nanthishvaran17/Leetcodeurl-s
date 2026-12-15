@@ -530,3 +530,31 @@ def test_excel_normalize_no_fake_language_or_acceptance_rate():
     assert norm["language"] == "—"
     assert norm["batch"] == "—"
     assert norm["section"] == "—"
+
+
+def test_email_logo_instant_cid_and_animation_no_catbox():
+    import pathlib
+    from backend.services.email_templates import generate_professional_template
+    from backend.services.email_service import (
+        get_email_logo_bytes,
+        _with_inline_logo,
+        _replace_inline_logo_with_public_url,
+    )
+
+    for rel in ("backend/services/email_templates.py", "backend/services/email_service.py", "backend/services/emergency_alert_service.py"):
+        assert "catbox.moe" not in pathlib.Path(rel).read_text(encoding="utf-8")
+
+    html = generate_professional_template("Subject", "<p>Body</p>")
+    assert "cid:nec_logo.gif" in html
+    assert "necLogoFloat" in html
+
+    logo_bytes = get_email_logo_bytes()
+    assert logo_bytes.startswith((b"GIF87a", b"GIF89a"))
+    assert len(logo_bytes) < 65000
+
+    inline_map = _with_inline_logo(html, None)
+    assert inline_map is not None and "nec_logo.gif" in inline_map
+
+    rewritten = _replace_inline_logo_with_public_url(html)
+    assert "cid:nec_logo.gif" not in rewritten
+    assert "/email_logo.gif" in rewritten

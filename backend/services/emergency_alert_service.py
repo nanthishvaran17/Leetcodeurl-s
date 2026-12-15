@@ -1646,7 +1646,7 @@ def render_email_action_console_html(token: str, default_intent: str = "resolve_
 </head>
 <body style="margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#0b1120;color:#f8fafc;padding:40px 16px;text-align:center;">
   <div style="max-width:500px;margin:0 auto;background:#111827;border:1px solid #1e293b;border-radius:18px;padding:28px 22px;box-shadow:0 20px 45px rgba(0,0,0,0.4);">
-    <img src="https://files.catbox.moe/ylpqjc.png" alt="NEC Logo" style="width:60px;height:60px;border-radius:50%;margin-bottom:10px;" />
+    <img src="/email_logo.gif" alt="NEC Logo" style="width:60px;height:60px;border-radius:50%;margin-bottom:10px;" />
     <h2 style="margin:0 0 8px;font-size:20px;color:#fff;">Action Link Expired or Invalid</h2>
     <p style="margin:0 0 20px;font-size:14px;line-height:1.6;color:#cbd5e1;">
       This quick-action link has expired (older than 7 days) or came from a pre-upgrade key. Open System Health directly to Auto-Fix &amp; verify the system in 1 click.
@@ -1745,7 +1745,7 @@ def render_email_action_console_html(token: str, default_intent: str = "resolve_
 <body>
   <div class="wrap">
     <div class="hdr">
-      <img src="https://files.catbox.moe/ylpqjc.png" alt="NEC Logo" />
+      <img src="/email_logo.gif" alt="NEC Logo" />
       <div class="hdr-txt">
         <h1>Nandha Engineering College</h1>
         <p>System Health &amp; Instant Auto-Fix</p>

@@ -6,7 +6,7 @@ def generate_professional_template(title: str, content: str, action_button: Opti
     Generates a standardized professional HTML email wrapper with institutional branding.
     Optimized for Gmail (Android/Mobile/Desktop), Outlook (Desktop/Web), Apple Mail, and mobile screens (320px-430px).
     """
-    logo_url = "https://files.catbox.moe/ylpqjc.png"
+    logo_url = "cid:nec_logo.gif"
 
     button_html = ""
     if action_button:
@@ -107,13 +107,20 @@ def generate_professional_template(title: str, content: str, action_button: Opti
             text-align: center;
             border-bottom: 4px solid #3b82f6;
         }}
+        @keyframes necLogoFloat {{
+            0%, 100% {{ transform: translateY(0px) scale(1); }}
+            50% {{ transform: translateY(-2px) scale(1.03); }}
+        }}
         .header-logo {{
-            width: 110px;
-            max-width: 110px;
-            height: auto;
+            width: 96px;
+            max-width: 96px;
+            height: 96px;
             margin: 0 auto 12px auto;
             display: block;
             border-radius: 50%;
+            border: 2px solid rgba(56, 189, 248, 0.35);
+            box-shadow: 0 0 18px rgba(56, 189, 248, 0.25);
+            animation: necLogoFloat 2.8s ease-in-out infinite;
         }}
         .header h1 {{
             color: #ffffff !important;
@@ -348,7 +355,7 @@ def generate_professional_template(title: str, content: str, action_button: Opti
                 <table role="presentation" class="email-container" align="center" border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width: 600px; width: 100%; margin: 0 auto; background-color: #ffffff; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);">
                     <tr>
                         <td class="header" style="background-color: #0f172a; padding: 24px; text-align: center; border-bottom: 4px solid #3b82f6;">
-                            <img src="{logo_url}" alt="{settings.COLLEGE_NAME} Logo" class="header-logo" width="110" height="auto" style="width:110px; max-width:110px; height:auto; margin:0 auto 12px auto; display:block; border:0; outline:none; text-decoration:none; border-radius:50%;" />
+                            <img src="{logo_url}" alt="{settings.COLLEGE_NAME} Logo" class="header-logo" width="96" height="96" style="width:96px; max-width:96px; height:96px; margin:0 auto 12px auto; display:block; border-radius:50%; border:2px solid rgba(56,189,248,0.35); outline:none; text-decoration:none;" />
                             <h1 style="color: #ffffff; margin: 0; font-size: 18px; font-weight: 700; letter-spacing: 0.5px; line-height: 1.4; word-break: break-word; overflow-wrap: anywhere;">{settings.COLLEGE_NAME}</h1>
                             <div class="sub-header" style="color: #38bdf8; margin: 4px 0 0 0; font-size: 14px; font-weight: 500;">LeetCode Intelligence System</div>
                         </td>
