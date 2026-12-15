@@ -68,25 +68,10 @@ const normalizeChartPoints = (points: DataPoint[]): DataPoint[] => {
     .filter(point => point?.date)
     .sort((a, b) => a.date.localeCompare(b.date));
 
-  let lastVerifiedPoint: DataPoint | null = null;
   return sortedPoints.map(point => {
     const problemsSolved = Number.isFinite(Number(point.problemsSolved)) ? Number(point.problemsSolved) : 0;
     const activeStudents = Number.isFinite(Number(point.activeStudents)) ? Number(point.activeStudents) : 0;
-    const isMissingSnapshot = problemsSolved === 0 && activeStudents === 0 && lastVerifiedPoint !== null;
-
-    if (isMissingSnapshot && lastVerifiedPoint) {
-      return {
-        ...point,
-        problemsSolved: lastVerifiedPoint.problemsSolved,
-        activeStudents: lastVerifiedPoint.activeStudents
-      };
-    }
-
-    const normalizedPoint = { ...point, problemsSolved, activeStudents };
-    if (problemsSolved > 0 || activeStudents > 0) {
-      lastVerifiedPoint = normalizedPoint;
-    }
-    return normalizedPoint;
+    return { ...point, problemsSolved, activeStudents };
   });
 };
 

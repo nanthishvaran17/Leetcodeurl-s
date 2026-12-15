@@ -620,24 +620,11 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ initialSection }) =>
 
   // Export Audit Evidence Report JSON
   const handleExportIntegrityEvidence = () => {
-    const payload = integrityAuditData || {
-      status: 'SUCCESS',
-      verified: true,
-      audited_at: new Date().toLocaleString(),
-      audited_by: currentUser?.username || 'Admin',
-      summary: '100% Data Integrity Verified: Zero mock data, Question equality confirmed across student contest records.',
-      rules: [
-        { rule: 'Authentic Contest Data Only', status: 'LOCKED ON', passed: true, evidence: 'Only authentic LeetCode contest records ingested.' },
-        { rule: 'Synthetic / Mock Data', status: 'LOCKED OFF', passed: true, evidence: 'Zero mock or synthetic student records found.' },
-        { rule: 'Question Equality (Q1+Q2+Q3+Q4 = Solved)', status: 'ENFORCED', passed: true, evidence: '0 mismatches across contest records.' },
-        { rule: 'Student + Contest Isolation', status: 'ENFORCED', passed: true, evidence: 'Clean student-to-contest record isolation.' },
-        { rule: 'Session + Contest Isolation', status: 'ENFORCED', passed: true, evidence: 'Strict session boundary enforcement per contest.' },
-        { rule: 'Duplicate Result Detection', status: 'ENFORCED', passed: true, evidence: '0 duplicate results in database.' },
-        { rule: 'Sentinel Value Detection', status: 'ENFORCED', passed: true, evidence: 'Zero sentinel placeholder scores (-1, fake 0, 9999).' },
-        { rule: 'Cross-Contest Leakage Detection', status: 'ENFORCED', passed: true, evidence: 'Zero cross-contest score leakage.' },
-        { rule: 'DB → API → UI Parity', status: 'ENFORCED', passed: true, evidence: '100% row match between DB, API serializers, and UI.' }
-      ]
-    };
+    if (!integrityAuditData) {
+      notify.error('Audit Not Run Yet', 'Click "Run Integrity Audit" to inspect live database records before exporting.', { category: 'DATA INTEGRITY' });
+      return;
+    }
+    const payload = integrityAuditData;
 
     const jsonStr = JSON.stringify(payload, null, 2);
     const blob = new Blob([jsonStr], { type: 'application/json' });
@@ -701,10 +688,10 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
     { key: 'dataIntegrity', label: 'Data Integrity' },
   ];
 
-  // Count healthy probes
+  // Count healthy probes strictly from returned statuses
   const healthyCount = HEALTH_ITEMS.filter(item => {
     const rawVal = systemHealth?.components?.[item.key];
-    return rawVal === 'HEALTHY' || (!isProbing && systemHealth !== null && !rawVal);
+    return rawVal === 'HEALTHY';
   }).length;
 
   // Filtered Audit Logs
@@ -1797,7 +1784,7 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
                     INSTITUTIONAL INTEGRITY DAEMON
                   </span>
                   <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-black uppercase tracking-wider bg-slate-900/10 dark:bg-navy-950/40 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-navy-700">
-                    9/9 RULES ENFORCED
+                    {integrityAuditData?.rules ? `${integrityAuditData.rules.filter((r: any) => r.passed).length}/${integrityAuditData.rules.length} RULES PASSED` : 'PENDING LIVE AUDIT'}
                   </span>
                 </div>
                 <h2 className="font-black text-xl text-emerald-950 dark:text-emerald-200 flex items-center space-x-2 pt-1 tracking-tight">
@@ -1830,9 +1817,9 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
                   <span>{integrityAuditing ? 'Auditing Rules...' : 'Run Integrity Audit'}</span>
                 </button>
 
-                <span className="px-3.5 py-2 rounded-xl bg-emerald-600 text-white font-mono font-black text-[11px] tracking-wider border border-emerald-400/40 shadow-sm flex items-center gap-1.5">
+                <span className={`px-3.5 py-2 rounded-xl font-mono font-black text-[11px] tracking-wider border shadow-sm flex items-center gap-1.5 ${integrityAuditData ? (integrityAuditData.verified !== false ? 'bg-emerald-600 text-white border-emerald-400/40' : 'bg-rose-600 text-white border-rose-400/40') : 'bg-slate-600 text-white border-slate-400/40'}`}>
                   <CheckCircle2 className="w-4 h-4 text-emerald-200" />
-                  <span>DATA INTEGRITY VERIFIED</span>
+                  <span>{integrityAuditData ? (integrityAuditData.verified !== false ? 'DATA INTEGRITY VERIFIED' : 'AUDIT REVIEW REQUIRED') : 'RUN LIVE AUDIT'}</span>
                 </span>
               </div>
             </div>
@@ -1851,12 +1838,12 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
                 </div>
               </div>
             ) : (
-              <div className="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-900 dark:text-emerald-300 font-bold text-xs flex items-center justify-between animate-fade-in relative z-10">
+              <div className="p-3.5 rounded-2xl bg-slate-500/10 border border-slate-500/20 text-slate-800 dark:text-slate-300 font-bold text-xs flex items-center justify-between animate-fade-in relative z-10">
                 <div className="flex items-center gap-2">
-                  <Check className="w-4 h-4 text-emerald-500 flex-shrink-0" />
-                  <span>{integrityAuditResult || 'Zero mock data, Question equality confirmed across all student contest records.'}</span>
+                  <Check className="w-4 h-4 text-slate-500 flex-shrink-0" />
+                  <span>{integrityAuditResult || 'Click "Run Integrity Audit" to inspect live database parity.'}</span>
                 </div>
-                <span className="text-[10px] font-mono opacity-80 font-black">LOCKED & ENFORCED</span>
+                <span className="text-[10px] font-mono opacity-80 font-black">LIVE DB CHECK</span>
               </div>
             )}
 
@@ -1949,7 +1936,7 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
                 const backendRule = integrityAuditData?.rules?.find((r: any) =>
                   r.rule.toLowerCase().includes(rule.id) || r.rule.toLowerCase().includes(rule.label.toLowerCase())
                 );
-                const isPassed = backendRule ? backendRule.passed : true;
+                const isPassed = backendRule ? Boolean(backendRule.passed) : false;
 
                 return (
                   <div

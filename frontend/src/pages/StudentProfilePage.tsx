@@ -891,10 +891,10 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ student,
         <IDCardGenerator
           studentName={detail?.name || ''}
           regNo={detail?.reg_no || ''}
-          deptName={detail?.department?.name || 'Department'}
-          yearLevel={detail?.year_level || 'III'}
+          deptName={detail?.department?.name || ''}
+          yearLevel={detail?.year_level || ''}
           totalSolved={detail?.stats?.total_solved || 0}
-          collegeRank={detail?.college_rank || 1}
+          collegeRank={detail?.college_rank || 0}
           streakCount={detail?.lc_activity?.current_streak ?? detail?.streak_count ?? 0}
           leetcodeUsername={detail?.username || detail?.leetcode_username || ''}
           contestRating={detail?.stats?.contest_rating || 0}

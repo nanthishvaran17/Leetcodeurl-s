@@ -1178,117 +1178,6 @@ export interface InstitutionalSkillGap {
   }[];
 }
 
-export const institutionalSkillGaps: InstitutionalSkillGap[] = [
-  {
-    id: 'dp',
-    name: 'Dynamic Programming (DP)',
-    solve: '27.3%',
-    solvePct: 27.3,
-    target: '60.0%',
-    targetPct: 60.0,
-    status: 'Critical Gap',
-    color: 'rose',
-    deficit: '-32.7%',
-    diagnosis: 'Students demonstrate high cognitive friction when identifying recurrence relations, defining overlapping subproblem state spaces, and transitioning from naive recursive trees to memoization and bottom-up tabulation.',
-    rootCauses: [
-      'Subproblem overlap and state transition formulation (f(n) = f(n-1) + f(n-2) vs knapsack choice tables)',
-      'High overhead converting recursion trees into 1D/2D memory-efficient iterative matrices',
-      'Edge condition handling for base cases, 0/negative states, and unfeasible sub-branches'
-    ],
-    sprintPlan: {
-      duration: '2-Week Intensive Sprint',
-      phase1Title: 'Week 1: 1D Array Recurrence & Memoization Drill',
-      phase1Desc: 'Focus on recursion tree visualization, caching overlapping calls, and 1D state transition tables (Climbing Stairs, House Robber, Coin Change).',
-      phase2Title: 'Week 2: 2D Matrix DP, Subsequences & Interview Patterns',
-      phase2Desc: 'Transition to grid traversals, longest common subsequences, and hard string edits with space-optimized 2-row rolling buffers.',
-      mentorDirectives: [
-        'Conduct 2 mandatory live problem walkthrough labs per section with whiteboard state tracing',
-        'Require all cohort students to verify test cases and submit at least 5 benchmark DP problems',
-        'Pair students with < 30% solve rate with peer coding leads for guided step-by-step debugging'
-      ]
-    },
-    problems: [
-      { number: 70, title: 'Climbing Stairs', slug: 'climbing-stairs', difficulty: 'Easy', pattern: '1D State DP / Fibonacci', url: 'https://leetcode.com/problems/climbing-stairs/' },
-      { number: 198, title: 'House Robber', slug: 'house-robber', difficulty: 'Medium', pattern: '1D DP / Optimal Substructure Decision', url: 'https://leetcode.com/problems/house-robber/' },
-      { number: 322, title: 'Coin Change', slug: 'coin-change', difficulty: 'Medium', pattern: 'Unbounded Knapsack / Min Choice Tabulation', url: 'https://leetcode.com/problems/coin-change/' },
-      { number: 300, title: 'Longest Increasing Subsequence', slug: 'longest-increasing-subsequence', difficulty: 'Medium', pattern: '1D DP with Binary Search Patience Sort', url: 'https://leetcode.com/problems/longest-increasing-subsequence/' },
-      { number: 72, title: 'Edit Distance', slug: 'edit-distance', difficulty: 'Hard', pattern: '2D String Matrix State Transition', url: 'https://leetcode.com/problems/edit-distance/' }
-    ]
-  },
-  {
-    id: 'graph',
-    name: 'Graph BFS/DFS & Shortest Path',
-    solve: '42.0%',
-    solvePct: 42.0,
-    target: '65.0%',
-    targetPct: 65.0,
-    status: 'Attention Needed',
-    color: 'amber',
-    deficit: '-23.0%',
-    diagnosis: 'Students struggle with abstract graph representations (adjacency lists vs matrices), cycle detection invariants in directed graphs, and multi-source BFS queue synchronizations.',
-    rootCauses: [
-      'Translating grid matrices (2D arrays) into implicit graph vertices and directional neighbors',
-      'Cycle detection invariants and topological sorting orders (Kahn\'s algorithm indegree vs DFS 3-color states)',
-      'Shortest path edge relaxation and heap state tracking in Dijkstra algorithms'
-    ],
-    sprintPlan: {
-      duration: '2-Week Intensive Sprint',
-      phase1Title: 'Week 1: Grid Traversals, Connected Components & Visited Sets',
-      phase1Desc: 'Focus on 2D grid flood fill, directional vectors (dx, dy), and visited matrix management (Number of Islands, Clone Graph).',
-      phase2Title: 'Week 2: Topological Sorting, DAGs & Dijkstra Shortest Path',
-      phase2Desc: 'Drill dependency resolution in course schedules, cycle detection, and weighted shortest path priority queues.',
-      mentorDirectives: [
-        'Demonstrate BFS queue stepping vs DFS recursion stack unwinding side-by-side in lab',
-        'Verify every student implements graph adjacency lists from scratch without helper libraries',
-        'Enforce time-complexity proofs (O(V + E)) for all lab assignment submissions'
-      ]
-    },
-    problems: [
-      { number: 200, title: 'Number of Islands', slug: 'number-of-islands', difficulty: 'Medium', pattern: 'Grid Traversal / BFS & DFS Visited Island Sinks', url: 'https://leetcode.com/problems/number-of-islands/' },
-      { number: 133, title: 'Clone Graph', slug: 'clone-graph', difficulty: 'Medium', pattern: 'Graph Traversal / Hash Map Visited Node Copy', url: 'https://leetcode.com/problems/clone-graph/' },
-      { number: 785, title: 'Is Graph Bipartite?', slug: 'is-graph-bipartite', difficulty: 'Medium', pattern: 'BFS / 2-Color Graph Partition Invariant', url: 'https://leetcode.com/problems/is-graph-bipartite/' },
-      { number: 207, title: 'Course Schedule', slug: 'course-schedule', difficulty: 'Medium', pattern: 'Topological Sort / Indegree & Cycle Detection', url: 'https://leetcode.com/problems/course-schedule/' },
-      { number: 743, title: 'Network Delay Time', slug: 'network-delay-time', difficulty: 'Medium', pattern: 'Dijkstra Algorithm / Min-Heap Edge Relaxation', url: 'https://leetcode.com/problems/network-delay-time/' }
-    ]
-  },
-  {
-    id: 'bs_tp',
-    name: 'Binary Search & Two Pointers',
-    solve: '58.4%',
-    solvePct: 58.4,
-    target: '75.0%',
-    targetPct: 75.0,
-    status: 'Improving',
-    color: 'blue',
-    deficit: '-16.6%',
-    diagnosis: 'While linear scanning is familiar, students encounter repeated off-by-one errors on search space boundary updates, monotonic predicates on answer spaces, and multi-pointer symmetry.',
-    rootCauses: [
-      'Off-by-one boundary bugs (low <= high vs low < high, mid + 1 vs mid)',
-      'Determining monotonic properties for binary search on answer spaces (minimum capacity / rate)',
-      'Multi-variable sorting constraints and duplicate skipping logic in two-pointer algorithms'
-    ],
-    sprintPlan: {
-      duration: '2-Week Intensive Sprint',
-      phase1Title: 'Week 1: Strict Invariants & Rotated Array Search',
-      phase1Desc: 'Master canonical binary search templates, integer overflow prevention, and partitioned monotonic intervals.',
-      phase2Title: 'Week 2: Search on Answer Space & Two-Pointer Opposing Scans',
-      phase2Desc: 'Apply opposing pointers for 2Sum/3Sum duplicate deduplication and greedy interval narrowing.',
-      mentorDirectives: [
-        'Drill students on the 3 fundamental binary search boundary templates until error-free',
-        'Review extreme edge cases: 1-element arrays, duplicated pivot elements, and integer overflow',
-        'Conduct a 30-minute speed quiz requiring bug-free two-pointer interval narrowing'
-      ]
-    },
-    problems: [
-      { number: 704, title: 'Binary Search', slug: 'binary-search', difficulty: 'Easy', pattern: 'Canonical Template / Boundary Invariant Verification', url: 'https://leetcode.com/problems/binary-search/' },
-      { number: 167, title: 'Two Sum II - Input Array Is Sorted', slug: 'two-sum-ii-input-array-is-sorted', difficulty: 'Medium', pattern: 'Opposing Ends Two-Pointer Shrinking Scan', url: 'https://leetcode.com/problems/two-sum-ii-input-array-is-sorted/' },
-      { number: 33, title: 'Search in Rotated Sorted Array', slug: 'search-in-rotated-sorted-array', difficulty: 'Medium', pattern: 'Partitioned Monotonic Interval Binary Search', url: 'https://leetcode.com/problems/search-in-rotated-sorted-array/' },
-      { number: 11, title: 'Container With Most Water', slug: 'container-with-most-water', difficulty: 'Medium', pattern: 'Greedy Two-Pointer Shrink on Shorter Boundary', url: 'https://leetcode.com/problems/container-with-most-water/' },
-      { number: 15, title: '3Sum', slug: '3sum', difficulty: 'Medium', pattern: 'Array Sorting + Opposing Two-Pointer Duplicate Skip', url: 'https://leetcode.com/problems/3sum/' }
-    ]
-  }
-];
-
 // Main Component 
 
 export const HODCommandCenter: React.FC = () => {
@@ -1577,7 +1466,7 @@ export const HODCommandCenter: React.FC = () => {
  } finally {
  setStudentsLoading(false);
  }
- }, [studentsPage, studentsSearch, selectedDept, selectedStaff, selectedYear, selectedSection, selectedStatus, allocationFilter, isMobile]);
+ }, [studentsPage, studentsSearch, selectedDept, selectedStaff, selectedYear, selectedSection, selectedStatus, selectedTopicGap, allocationFilter, isMobile]);
 
  const isFirstMount = useRef(true);
 
@@ -3672,7 +3561,7 @@ export const HODCommandCenter: React.FC = () => {
  <div className="text-center">
  <div className="text-xs text-emerald-400 font-bold">Projected Health</div>
  <div className="text-2xl font-bold text-emerald-400">
- {whatIfResult?.projected_health_score || (Number(health?.health_score) + 3.8).toFixed(1)}
+ {whatIfResult?.projected_health_score ?? '—'}
  </div>
  </div>
  </div>

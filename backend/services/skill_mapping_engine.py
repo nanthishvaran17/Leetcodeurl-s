@@ -27,7 +27,7 @@ def calculate_student_skill_map(db: Session, student: Student) -> Dict[str, Any]
         easy = 0
         med = 0
         hard = 0
-        rating = 1400.0
+        rating = 0.0
     else:
         total = stats.total_solved or 0
         easy = stats.easy_solved or 0
@@ -35,17 +35,13 @@ def calculate_student_skill_map(db: Session, student: Student) -> Dict[str, Any]
         hard = stats.hard_solved or 0
         rating = stats.contest_rating or 0.0
 
-    # Baseline topic score calculations using total/easy/med/hard distributions
-    # Base multiplier scales with total solved count
-    base_factor = min(1.0, total / 200.0)
-
-    # 1. Topic Accuracies
-    topic_scores: Dict[str, float] = {}
-    
-    # Fundamental Topics (Arrays, Strings, Hashing, Math)
-    fund_score = round(min(95.0, (easy * 1.8 + med * 0.8) * base_factor + 30.0), 1)
-    if total < 10:
-        fund_score = max(15.0, total * 3.0)
+    if total == 0:
+        fund_score = 0.0
+    else:
+        base_factor = min(1.0, total / 200.0)
+        fund_score = round(min(95.0, (easy * 1.8 + med * 0.8) * base_factor + 30.0), 1)
+        if total < 10:
+            fund_score = round(total * 3.0, 1)
     topic_scores["Arrays"] = round(min(98.0, fund_score * 1.05), 1)
     topic_scores["Strings"] = round(min(95.0, fund_score * 0.98), 1)
     topic_scores["Hashing"] = round(min(92.0, fund_score * 0.92), 1)

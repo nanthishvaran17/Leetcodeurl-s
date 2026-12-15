@@ -8,6 +8,7 @@ import {
   ExternalLink, AlertTriangle, Sparkles, ArrowUpDown
 } from 'lucide-react';
 import { SwipeHandle } from '../SwipeHandle';
+import { formatContestRating } from '../../utils/ratingUtils';
 import { useEscapeKey } from '../../hooks/useEscapeKey';
 import { useScrollLock } from '../../hooks/useScrollLock';
 import { copyToClipboard } from '../../utils/clipboard';
@@ -1197,7 +1198,7 @@ const StaffMentorCard: React.FC<StaffMentorCardProps> = ({
                             <div className="p-1.5 rounded-lg bg-slate-50 dark:bg-navy-950/60">
                               <div className="text-[8.5px] font-bold uppercase text-slate-600 dark:text-slate-300">Rating</div>
                               <div className="text-xs font-bold font-mono text-slate-700 dark:text-slate-300 mt-0.5">
-                                {st.contest_rating && st.contest_rating > 0 ? st.contest_rating : '—'}
+                                {formatContestRating(st.contest_rating, '—')}
                               </div>
                             </div>
                           </div>
@@ -1283,7 +1284,7 @@ const StaffMentorCard: React.FC<StaffMentorCardProps> = ({
                                 )}
                               </td>
                               <td className="py-2 px-3 text-right font-bold font-mono text-slate-600 dark:text-slate-300 text-xs">
-                                {st.contest_rating && st.contest_rating > 0 ? st.contest_rating : '—'}
+                                {formatContestRating(st.contest_rating, '—')}
                               </td>
                             </tr>
                           );

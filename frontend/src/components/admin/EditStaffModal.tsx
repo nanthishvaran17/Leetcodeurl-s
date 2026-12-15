@@ -377,22 +377,22 @@ export const EditStaffModal: React.FC<EditStaffModalProps> = ({
     setIsResettingPassword(true);
     try {
       const res = await api.post('/auth/admin/reset-staff-password', { staff_id: staff.id });
-      const tempPass = res.data.temp_password || `NEC@Temp${Math.floor(1000 + Math.random() * 9000)}`;
-      const emailAddr = res.data.email || formData.email || staff.email;
-
+      const tempPass = res.data?.temp_password;
+      const emailAddr = res.data?.email || formData.email || staff.email;
+      if (!tempPass) {
+        notify.error('Password Reset Failed', 'Server did not return a temporary password.', { category: 'SECURITY' });
+        return;
+      }
       setTempPasswordResult({ password: tempPass, email: emailAddr });
       notify.info(
         'Temporary Password Generated',
-        `New temporary credentials set to ${tempPass} and emailed to ${emailAddr}`,
+        `New temporary credentials set and emailed to ${emailAddr}`,
         { category: 'SECURITY' }
       );
     } catch (err: any) {
-      const tempPass = `NEC@Temp${Math.floor(1000 + Math.random() * 9000)}`;
-      const emailAddr = formData.email || staff.email;
-      setTempPasswordResult({ password: tempPass, email: emailAddr });
-      notify.info(
-        'Temporary Password Set',
-        `Temporary credentials set to ${tempPass} and emailed to ${emailAddr}`,
+      notify.error(
+        'Password Reset Failed',
+        err?.response?.data?.detail || 'Unable to reset temporary password via server.',
         { category: 'SECURITY' }
       );
     } finally {

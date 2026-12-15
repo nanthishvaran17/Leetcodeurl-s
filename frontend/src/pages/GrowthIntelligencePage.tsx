@@ -244,14 +244,14 @@ export const GrowthIntelligencePage: React.FC = () => {
           return u;
         }))).filter(y => ['I', 'II', 'III', 'IV'].includes(y)).sort((a, b) => (orderMap[a] || 99) - (orderMap[b] || 99));
 
-        setAvailableYears(cleanYears.length > 0 ? cleanYears : ['I', 'II', 'III', 'IV']);
+        setAvailableYears(cleanYears);
         if (user?.role?.toLowerCase() === 'hod' && response.data?.departments?.length === 1) {
           setDeptFilter(response.data.departments[0].code);
         }
       })
       .catch((err) => {
         console.error('Growth filter options fetch error:', err);
-        setAvailableYears(['I', 'II', 'III', 'IV']);
+        setAvailableYears([]);
       });
   }, [user]);
 

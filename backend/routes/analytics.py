@@ -465,7 +465,7 @@ def get_individual_analytics(
     current_solved = raw_total if raw_total > 0 else diff_sum
     diff_sum_valid = (diff_sum == current_solved) if current_solved > 0 else True
     raw_rating = profile_stats.contest_rating if profile_stats else None
-    current_rating = round(float(raw_rating), 1) if (raw_rating is not None and float(raw_rating) > 0 and round(float(raw_rating)) != 1500) else None
+    current_rating = round(float(raw_rating), 1) if (raw_rating is not None and float(raw_rating) > 0) else None
 
     # 1. Parse activity / submission calendar (LeetCode calendar timestamps are UTC midnight)
     act_row = db.query(LeetCodeActivity).filter(LeetCodeActivity.student_id == student_id).first()
@@ -1484,7 +1484,7 @@ def get_contest_aggregate(
 
             prof_stat = db.query(LeetCodeProfileStats).filter(LeetCodeProfileStats.student_id == student_id).first()
             current_r = None
-            if prof_stat and prof_stat.contest_rating and prof_stat.contest_rating > 0 and round(prof_stat.contest_rating) != 1500:
+            if prof_stat and prof_stat.contest_rating and prof_stat.contest_rating > 0:
                 current_r = round(prof_stat.contest_rating, 1)
             elif latest_rating:
                 current_r = latest_rating
@@ -1701,7 +1701,7 @@ def get_contest_aggregate(
 
             prof_stat = db.query(LeetCodeProfileStats).filter(LeetCodeProfileStats.student_id == student_id).first()
             current_r = None
-            if prof_stat and prof_stat.contest_rating and prof_stat.contest_rating > 0 and round(prof_stat.contest_rating) != 1500:
+            if prof_stat and prof_stat.contest_rating and prof_stat.contest_rating > 0:
                 current_r = round(prof_stat.contest_rating, 1)
             elif latest_rating:
                 current_r = latest_rating

@@ -181,7 +181,7 @@ def _serialize_snap(snap: Optional[StudentStatSnapshot]) -> Optional[Dict[str, A
     if rat is not None:
         try:
             r_val = float(rat)
-            rat = None if (r_val == 1500.0 or r_val == 0.0) else r_val
+            rat = None if r_val <= 0.0 else r_val
         except (ValueError, TypeError):
             rat = None
     return {
@@ -654,7 +654,7 @@ def get_student_history(
     growth_available = len(snapshots) >= 2
     for i in range(len(snapshots)):
         s_curr = cast(Any, snapshots[i])
-        if s_curr.contest_rating is not None and (float(s_curr.contest_rating) == 1500.0 or float(s_curr.contest_rating) == 0):
+        if s_curr.contest_rating is not None and float(s_curr.contest_rating) <= 0:
             s_curr.contest_rating = None
 
         if i < len(snapshots) - 1:
@@ -682,7 +682,7 @@ def get_student_history(
             s_curr.delta_total = d_tot
 
             p_rat = s_prev.contest_rating
-            if p_rat is not None and (float(p_rat) == 1500.0 or float(p_rat) == 0):
+            if p_rat is not None and float(p_rat) <= 0:
                 p_rat = None
             c_rat = s_curr.contest_rating
             if c_rat is not None and p_rat is not None:
@@ -697,7 +697,7 @@ def get_student_history(
             s_curr.delta_rating = None
 
     st_rat = student.stats.contest_rating if student.stats else None
-    if st_rat is not None and (float(st_rat) == 1500.0 or float(st_rat) == 0):
+    if st_rat is not None and float(st_rat) <= 0:
         st_rat = None
 
     # Return enriched response containing student info + snapshots

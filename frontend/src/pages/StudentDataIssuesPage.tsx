@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { downloadManager } from '../services/download/downloadManager';
+import { formatContestRating, getValidContestRating } from '../utils/ratingUtils';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useEscapeKey } from '../hooks/useEscapeKey';
 import {
@@ -1864,7 +1865,7 @@ export const StudentDataIssuesPage: React.FC = () => {
                         <p>Username: <strong className="font-mono text-emerald-900 dark:text-white">@{verifyResult.username}</strong></p>
                         <p>URL: <span className="font-mono text-emerald-600 dark:text-emerald-200 underline">{verifyResult.canonical_url}</span></p>
                         <p>Solved Count: <strong className="text-emerald-900 dark:text-white">{verifyResult.total_solved} problems</strong></p>
-                        {verifyResult.contest_rating && <p>Rating: <strong className="text-emerald-900 dark:text-white">{verifyResult.contest_rating.toFixed(1)}</strong></p>}
+                        {getValidContestRating(verifyResult.contest_rating) !== null && <p>Rating: <strong className="text-emerald-900 dark:text-white">{formatContestRating(verifyResult.contest_rating)}</strong></p>}
                       </div>
                     ) : (
                       <p className="text-[11px] text-rose-600 dark:text-rose-200 font-medium">{verifyResult.message}</p>

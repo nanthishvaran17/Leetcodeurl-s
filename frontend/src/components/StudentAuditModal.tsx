@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { formatContestRating } from '../utils/ratingUtils';
 import { createPortal } from 'react-dom';
 import {
   X,
@@ -152,12 +153,7 @@ export const StudentAuditModal: React.FC<StudentAuditModalProps> = ({
   const totalSolved = Number(pipeline.total_solved || 0);
   const breakdownSum = easySolved + mediumSolved + hardSolved;
 
-  const ratingNum = Number(pipeline.contest_rating || 0);
-  const formattedRating = ratingNum > 0
-    ? Number.isInteger(ratingNum)
-      ? ratingNum.toLocaleString('en-IN')
-      : ratingNum.toLocaleString('en-IN', { maximumFractionDigits: 1 })
-    : 'Unrated';
+  const formattedRating = formatContestRating(pipeline.contest_rating, 'Unrated', pipeline.attended_contests);
 
   const verifiedFmt = formatShortDate(pipeline.last_verified_at);
   const attemptFmt = formatShortDate(pipeline.last_attempt_at);

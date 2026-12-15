@@ -418,9 +418,9 @@ def generate_live_weekly_intelligence_data(
         if tot_solved > 0:
             active_students_count += 1
 
-        # Rating & Ranking (1500.0 is unrated default, do not treat as real rating)
+        # Rating & Ranking (0 or None is unrated, never suppress genuine ~1500 ratings)
         raw_rating = st.contest_rating if st else None
-        rating_val = round(float(raw_rating), 1) if (raw_rating and float(raw_rating) > 0 and float(raw_rating) != 1500.0) else None
+        rating_val = round(float(raw_rating), 1) if (raw_rating and float(raw_rating) > 0) else None
         if rating_val is not None:
             all_ratings.append(rating_val)
 

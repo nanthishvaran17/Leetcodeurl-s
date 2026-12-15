@@ -695,7 +695,7 @@ async def get_students(
                     st_out.stats.validation_status = "pending_username"
 
             if st_out.stats and st_out.stats.contest_rating is not None:
-                if float(st_out.stats.contest_rating) == 1500.0 or round(float(st_out.stats.contest_rating)) == 1500 or float(st_out.stats.contest_rating) <= 0:
+                if float(st_out.stats.contest_rating) <= 0:
                     st_out.stats.contest_rating = None
                     st_out.stats.contest_global_ranking = None
 
@@ -1155,12 +1155,12 @@ def get_student_detail(student_id: str, request: Request, db: Session = Depends(
                 st_out.stats.virtual_contests = virtual_total
 
         if st_out.stats and st_out.stats.contest_rating is not None:
-            if float(st_out.stats.contest_rating) == 1500.0 or round(float(st_out.stats.contest_rating)) == 1500 or float(st_out.stats.contest_rating) <= 0:
+            if float(st_out.stats.contest_rating) <= 0:
                 st_out.stats.contest_rating = None
                 st_out.stats.contest_global_ranking = None
 
         if st_out.lc_contest_standing and st_out.lc_contest_standing.contest_rating is not None:
-            if float(st_out.lc_contest_standing.contest_rating) == 1500.0 or round(float(st_out.lc_contest_standing.contest_rating)) == 1500 or float(st_out.lc_contest_standing.contest_rating) <= 0:
+            if float(st_out.lc_contest_standing.contest_rating) <= 0:
                 st_out.lc_contest_standing.contest_rating = None
                 st_out.lc_contest_standing.contest_global_ranking = None
 

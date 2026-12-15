@@ -11,6 +11,7 @@ const LiveStudentMonitor = React.lazy(() => import('../components/LiveStudentMon
 const Post930SolversView = React.lazy(() => import('./Post930SolversView').then(m => ({ default: m.Post930SolversView })));
 const PreviousWeekContestPanel = React.lazy(() => import('../components/PreviousWeekContestPanel').then(m => ({ default: m.PreviousWeekContestPanel })));
 import { normalizeYear, formatRomanYearLabel } from '../utils/filterUtils';
+import { formatContestRating } from '../utils/ratingUtils';
 import { studentLiveStore, useStudentListIds } from '../stores/studentLiveStore';
 import { getCachedSummary } from '../utils/rosterCache';
 import { StudentEditOverlay } from '../components/StudentEditOverlay';
@@ -2082,14 +2083,13 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
     setEditingStudent(r);
     setEditName(r.name || '');
     setEditDeptCode(r.dept || '');
-    // Resolve Dept ID from code if possible, default to 1 if unknown (backend or edit form handles correction)
-    let dId = 1;
-    if (r.dept) {
+    let dId: any = r.department_id || '';
+    if (!dId && r.dept) {
       const found = departments.find((d: any) => d.code === r.dept);
       if (found) dId = found.id;
     }
     setEditDeptId(dId);
-    setEditYearLevel(normalizeYear(r.year || r.year_level, r.reg_no) || 'III');
+    setEditYearLevel(normalizeYear(r.year || r.year_level, r.reg_no) || '');
     setEditUsername(r.username || '');
     setEditLeetCodeUrl(r.leetcode_url || (r.username ? `https://leetcode.com/u/${r.username}/` : ''));
     setEditEmail(r.email || '');
@@ -2511,7 +2511,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
         score: r.score ?? 0,
         rank: r.rank || r.contest_rank || '—',
         contest_rank: r.contest_rank || r.rank || '—',
-        contest_rating: r.contest_rating || r.rating || 'Unrated',
+        contest_rating: formatContestRating(r.contest_rating ?? r.rating, 'Unrated'),
         global_rank: r.contest_global_rank || r.global_rank || 'Unrated',
         q1: r.q1 ?? 0,
         q2: r.q2 ?? 0,
@@ -3347,8 +3347,8 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
 
               <div className="max-h-60 overflow-y-auto space-y-1.5 pr-2 scrollbar-thin">
                 {Array.isArray(liveTelemetry?.liveEvents) && liveTelemetry.liveEvents.length > 0 ? (
-                  (Array.isArray(liveTelemetry?.liveEvents) ? liveTelemetry.liveEvents : []).map((evt: any) => (
-                    <div key={evt.id || Math.random()} className="p-2 rounded-lg bg-slate-900 border border-slate-800 text-[11px] flex items-center justify-between">
+                  (Array.isArray(liveTelemetry?.liveEvents) ? liveTelemetry.liveEvents : []).map((evt: any, idx: number) => (
+                    <div key={evt.id || `${evt.timestamp || 'evt'}-${idx}`} className="p-2 rounded-lg bg-slate-900 border border-slate-800 text-[11px] flex items-center justify-between">
                       <div className="flex items-center space-x-2">
                         <span className="text-slate-400">{evt.timestamp}</span>
                         <span className="px-1.5 py-0.5 rounded bg-brand-500/30 text-brand-300 font-bold text-[9px] border border-brand-400/30">{evt.type}</span>
@@ -3411,40 +3411,40 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                   <div className="flex items-center justify-between border-b border-slate-800 pb-2">
                     <span className="font-bold text-emerald-400 flex items-center gap-2">
                       <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                      <span>SYSTEM INVARIANT VALIDATION SCORECARD (100% PASS)</span>
+                      <span>SYSTEM INVARIANT VALIDATION SCORECARD ({invariantResults.status || 'CHECKED'})</span>
                     </span>
-                    <span className="text-[10px] text-slate-400 font-mono">Status: Verified</span>
+                    <span className="text-[10px] text-slate-400 font-mono">Status: {invariantResults.passed === false ? 'Review' : 'Verified'}</span>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
                     <div className="p-2.5 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between">
                       <span className="text-slate-300">1. Master Roster Size</span>
-                      <span className="font-mono font-bold text-emerald-400">{invariantResults.masterRosterCount} Students</span>
+                      <span className="font-mono font-bold text-emerald-400">{invariantResults.masterRosterCount ?? '—'} Students</span>
                     </div>
 
                     <div className="p-2.5 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between">
                       <span className="text-slate-300">2. Total Classification Sum</span>
-                      <span className="font-mono font-bold text-emerald-400">100% Parity</span>
+                      <span className="font-mono font-bold text-emerald-400">{invariantResults.classificationParity || (invariantResults.parityOk === false ? 'Mismatch' : 'Verified')}</span>
                     </div>
 
                     <div className="p-2.5 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between">
                       <span className="text-slate-300">3. Data Errors Contract</span>
-                      <span className="font-mono font-bold text-emerald-400">CONFLICT + SRC_ERR</span>
+                      <span className="font-mono font-bold text-emerald-400">{invariantResults.dataErrorContract || 'CONFLICT + SRC_ERR'}</span>
                     </div>
 
                     <div className="p-2.5 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between">
                       <span className="text-slate-300">4. Token Bucket Limiter</span>
-                      <span className="font-mono font-bold text-emerald-400">&le; 3.0 req/s</span>
+                      <span className="font-mono font-bold text-emerald-400">{invariantResults.rateLimit || '<= 3.0 req/s'}</span>
                     </div>
 
                     <div className="p-2.5 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between">
                       <span className="text-slate-300">5. Snapshot Immutability</span>
-                      <span className="font-mono font-bold text-emerald-400">TRIGGER ACTIVE</span>
+                      <span className="font-mono font-bold text-emerald-400">{invariantResults.snapshotTriggerStatus || 'Verified'}</span>
                     </div>
 
                     <div className="p-2.5 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between">
                       <span className="text-slate-300">6. Verification Window</span>
-                      <span className="font-mono font-bold text-emerald-400">3-Day Bound</span>
+                      <span className="font-mono font-bold text-emerald-400">{invariantResults.verificationWindow || '3-Day Bound'}</span>
                     </div>
                   </div>
                 </div>
@@ -6968,7 +6968,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                                         <td className="px-3 py-1.5 text-right font-black text-emerald-600 dark:text-emerald-400">{isAttended ? (r.total_solved ?? 0) : 0}</td>
                                         <td className="px-2 py-1.5 text-right font-bold text-indigo-600 dark:text-indigo-400">{isAttended ? (r.score ?? 0) : 0}</td>
                                         <td className="px-3 py-1.5 text-right font-mono font-bold text-amber-600 dark:text-amber-400">{isAttended && (r.contest_rank || r.rank) && String(r.contest_rank || r.rank) !== '—' ? `#${Number(String(r.contest_rank || r.rank).replace(/[^0-9]/g, '')).toLocaleString()}` : '—'}</td>
-                                        <td className="px-3 py-1.5 text-right font-mono font-bold text-slate-700 dark:text-slate-300">{r.contest_rating && String(r.contest_rating) !== 'Unrated' && String(r.contest_rating) !== '—' ? (typeof r.contest_rating === 'number' ? Math.round(r.contest_rating) : r.contest_rating) : (r.rating && String(r.rating) !== 'Unrated' && String(r.rating) !== '—' ? (typeof r.rating === 'number' ? Math.round(r.rating) : r.rating) : 'Unrated')}</td>
+                                        <td className="px-3 py-1.5 text-right font-mono font-bold text-slate-700 dark:text-slate-300">{formatContestRating(r.contest_rating ?? r.rating, 'Unrated')}</td>
                                         <td className="px-3 py-1.5 text-right font-mono font-bold text-slate-600 dark:text-slate-400">{r.contest_global_rank && String(r.contest_global_rank) !== 'Unrated' ? r.contest_global_rank : (r.global_rank && String(r.global_rank) !== 'Unrated' ? r.global_rank : 'Unrated')}</td>
                                       </tr>
                                     );

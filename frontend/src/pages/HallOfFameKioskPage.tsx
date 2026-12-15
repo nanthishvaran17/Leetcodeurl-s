@@ -261,8 +261,8 @@ export const HallOfFameKioskPage: React.FC = () => {
                 <div className="w-16 h-16 rounded-full bg-slate-300 text-slate-950 font-black text-2xl flex items-center justify-center mx-auto mb-4 shadow-lg shadow-slate-300/20">
                   2
                 </div>
-                <h3 className="text-xl font-bold text-white">{leaders[1]?.name || "Verified Runner-Up"}</h3>
-                <p className="text-xs text-slate-400 font-mono mt-0.5">{leaders[1]?.dept || "ENG"} • {leaders[1]?.reg_no || ""}</p>
+                <h3 className="text-xl font-bold text-white">{leaders[1]?.name || "—"}</h3>
+                <p className="text-xs text-slate-400 font-mono mt-0.5">{leaders[1]?.dept || "—"} • {leaders[1]?.reg_no || ""}</p>
                 <div className="mt-4 py-3 bg-slate-950/60 rounded-xl border border-slate-800 flex justify-around">
                   <div>
                     <span className="text-[10px] text-slate-400 uppercase">Solved</span>
@@ -270,7 +270,7 @@ export const HallOfFameKioskPage: React.FC = () => {
                   </div>
                   <div>
                     <span className="text-[10px] text-slate-400 uppercase">Contest Rating</span>
-                    <p className="text-xl font-black text-cyan-400">{leaders[1]?.contest_rating && leaders[1]?.contest_rating > 0 ? leaders[1]?.contest_rating : "Active"}</p>
+                    <p className="text-xl font-black text-cyan-400">{formatContestRating(leaders[1]?.contest_rating, "Unrated")}</p>
                   </div>
                 </div>
               </div>
@@ -283,8 +283,8 @@ export const HallOfFameKioskPage: React.FC = () => {
                 <span className="text-xs font-extrabold uppercase px-3 py-1 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/30">
                   COLLEGE TOPPER
                 </span>
-                <h3 className="text-2xl font-black text-white mt-2">{leaders[0]?.name || "Verified Champion"}</h3>
-                <p className="text-xs text-slate-300 font-mono mt-0.5">{leaders[0]?.dept || "ENG"} • {leaders[0]?.reg_no || ""}</p>
+                <h3 className="text-2xl font-black text-white mt-2">{leaders[0]?.name || "—"}</h3>
+                <p className="text-xs text-slate-300 font-mono mt-0.5">{leaders[0]?.dept || "—"} • {leaders[0]?.reg_no || ""}</p>
                 <div className="mt-5 py-4 bg-slate-950/80 rounded-2xl border border-amber-500/30 flex justify-around">
                   <div>
                     <span className="text-[10px] text-slate-400 uppercase">Total Solved</span>
@@ -292,7 +292,7 @@ export const HallOfFameKioskPage: React.FC = () => {
                   </div>
                   <div>
                     <span className="text-[10px] text-slate-400 uppercase">Contest Rating</span>
-                    <p className="text-2xl font-black text-amber-400">{leaders[0]?.contest_rating && leaders[0]?.contest_rating > 0 ? leaders[0]?.contest_rating : "Active"}</p>
+                    <p className="text-2xl font-black text-amber-400">{formatContestRating(leaders[0]?.contest_rating, "Unrated")}</p>
                   </div>
                 </div>
               </div>
@@ -302,8 +302,8 @@ export const HallOfFameKioskPage: React.FC = () => {
                 <div className="w-16 h-16 rounded-full bg-amber-700 text-amber-100 font-black text-2xl flex items-center justify-center mx-auto mb-4 shadow-lg shadow-amber-700/20">
                   3
                 </div>
-                <h3 className="text-xl font-bold text-white">{leaders[2]?.name || "Verified 3rd Place"}</h3>
-                <p className="text-xs text-slate-400 font-mono mt-0.5">{leaders[2]?.dept || "ENG"} • {leaders[2]?.reg_no || ""}</p>
+                <h3 className="text-xl font-bold text-white">{leaders[2]?.name || "—"}</h3>
+                <p className="text-xs text-slate-400 font-mono mt-0.5">{leaders[2]?.dept || "—"} • {leaders[2]?.reg_no || ""}</p>
                 <div className="mt-4 py-3 bg-slate-950/60 rounded-xl border border-slate-800 flex justify-around">
                   <div>
                     <span className="text-[10px] text-slate-400 uppercase">Solved</span>
@@ -311,7 +311,7 @@ export const HallOfFameKioskPage: React.FC = () => {
                   </div>
                   <div>
                     <span className="text-[10px] text-slate-400 uppercase">Contest Rating</span>
-                    <p className="text-xl font-black text-cyan-400">{leaders[2]?.contest_rating && leaders[2]?.contest_rating > 0 ? leaders[2]?.contest_rating : "Active"}</p>
+                    <p className="text-xl font-black text-cyan-400">{formatContestRating(leaders[2]?.contest_rating, "Unrated")}</p>
                   </div>
                 </div>
               </div>

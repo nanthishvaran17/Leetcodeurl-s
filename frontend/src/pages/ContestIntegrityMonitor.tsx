@@ -123,6 +123,11 @@ export const ContestIntegrityMonitor: React.FC = () => {
       )
     );
 
+    let reviewer = 'Staff User';
+    try {
+      const storedUser = JSON.parse(localStorage.getItem('user') || '{}');
+      reviewer = storedUser?.full_name || storedUser?.name || storedUser?.username || 'Staff User';
+    } catch {}
     try {
       const res = await fetch(`/api/admin/integrity/cases/${caseId}/review`, {
         method: 'POST',
@@ -132,7 +137,7 @@ export const ContestIntegrityMonitor: React.FC = () => {
         body: JSON.stringify({
           status: action,
           action,
-          reviewed_by: 'Staff Mentor',
+          reviewed_by: reviewer,
           notes: `Action marked as ${action} from Integrity Console`,
         }),
       });

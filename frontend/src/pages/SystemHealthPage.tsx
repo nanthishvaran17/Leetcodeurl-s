@@ -1169,7 +1169,7 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
                   <span key={key} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-50 dark:bg-navy-900 text-[11px] font-extrabold text-slate-900 dark:text-white border border-slate-200 dark:border-navy-700 shrink-0 shadow-2xs">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                     <span className="truncate max-w-[120px]">{svc.name}</span>
-                    <span className="text-[10px] text-indigo-600 dark:text-indigo-400 font-mono font-bold">({svc.latencyMs ? `${svc.latencyMs}ms` : (svc.latency || '1ms')})</span>
+                    <span className="text-[10px] text-indigo-600 dark:text-indigo-400 font-mono font-bold">({svc.latencyMs ? `${svc.latencyMs}ms` : (svc.latency || '—')})</span>
                   </span>
                 ))}
                 {Object.keys(livePulse).length > 5 && (
@@ -3267,7 +3267,7 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
                   </div>
                   <div>
                     <span className="text-slate-500 dark:text-slate-400 block text-[10px] font-bold tracking-wider">PREVIOUS EVENT HASH (CHAIN LINK)</span>
-                    <strong className="text-slate-800 dark:text-slate-200 text-[11px] break-all">{selectedAuditDetail.previous_event_hash || '0000000000000000000000000000000000000000000000000000000000000000'}</strong>
+                    <strong className="text-slate-800 dark:text-slate-200 text-[11px] break-all">{selectedAuditDetail.previous_event_hash || '—'}</strong>
                   </div>
                 </div>
               </div>
@@ -3278,9 +3278,9 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
                   <CheckCircle2 className="w-3.5 h-3.5" /> 11. INSTITUTIONAL EVIDENCE & BRANDING
                 </h4>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs font-mono">
-                  <div><span className="text-slate-500 dark:text-slate-400 block text-[10px] font-bold tracking-wider">INSTITUTION ID</span><strong className="text-slate-900 dark:text-white">{selectedAuditDetail.institution_id || 'NEC'}</strong></div>
-                  <div><span className="text-slate-500 dark:text-slate-400 block text-[10px] font-bold tracking-wider">BRANDING VERSION</span><strong className="text-slate-800 dark:text-slate-200">{selectedAuditDetail.institution_branding_version || 'v1.0'}</strong></div>
-                  <div><span className="text-slate-500 dark:text-slate-400 block text-[10px] font-bold tracking-wider">LOGO REF</span><strong className="text-slate-800 dark:text-slate-200">{selectedAuditDetail.institution_logo_reference || 'nandha_emblem.png'}</strong></div>
+                  <div><span className="text-slate-500 dark:text-slate-400 block text-[10px] font-bold tracking-wider">INSTITUTION ID</span><strong className="text-slate-900 dark:text-white">{selectedAuditDetail.institution_id || '—'}</strong></div>
+                  <div><span className="text-slate-500 dark:text-slate-400 block text-[10px] font-bold tracking-wider">BRANDING VERSION</span><strong className="text-slate-800 dark:text-slate-200">{selectedAuditDetail.institution_branding_version || '—'}</strong></div>
+                  <div><span className="text-slate-500 dark:text-slate-400 block text-[10px] font-bold tracking-wider">LOGO REF</span><strong className="text-slate-800 dark:text-slate-200">{selectedAuditDetail.institution_logo_reference || '—'}</strong></div>
                 </div>
               </div>
 

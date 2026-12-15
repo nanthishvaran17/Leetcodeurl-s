@@ -549,9 +549,9 @@ const LeaderboardTableComponent: React.FC<LeaderboardTableProps> = ({
     }
     startTransition(() => setViewingStudent(null));
     setEditingStudent(s);
-    setEditName(s.name);
-    setEditDeptId(s.department_id || 1);
-    setEditYearLevel(s.year_level || 'III');
+    setEditName(s.name || '');
+    setEditDeptId(s.department_id ?? '');
+    setEditYearLevel(s.year_level || '');
     setEditLeetCodeUrl(s.leetcode_url || '');
     setEditUsername(s.username || '');
   }, []);

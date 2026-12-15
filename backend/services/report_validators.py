@@ -110,12 +110,13 @@ def reconcile_report_dataset(live_data: Dict[str, Any]) -> Dict[str, Any]:
     if cat_sum > 0 and cat_sum != tot_students:
         errors.append(f"Category Distribution Mismatch: Category Sum ({cat_sum}) != Total Students ({tot_students})")
 
-    # 4. Rating integrity check (ensure no 1500 default ratings exist as valid ratings)
+    # 4. Rating integrity check (only flag 1500 default ratings when user has 0 attended contests)
     students = live_data.get("student_3_week_comparison", [])
     for s in students:
         r = s.get("contest_rating")
-        if r == 1500.0 or r == 1500:
-            errors.append(f"Invalid Rating Fallback: Student {s.get('reg_no')} has default rating 1500.0")
+        att = s.get("attended_contests")
+        if att == 0 and (r == 1500.0 or r == 1500):
+            errors.append(f"Invalid Rating Fallback: Unrated student {s.get('reg_no')} has default rating 1500.0")
             break
 
     # 5. Contest solve distribution reconciliation

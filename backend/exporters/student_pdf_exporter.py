@@ -1120,10 +1120,10 @@ def generate_student_contest_matrix_pdf(dataset: dict) -> bytes:
         contest_history = list(reversed(norm_chrono_p4))
 
     raw_rat = s.get("contest_rating") or s.get("rating")
-    if raw_rat is not None and str(raw_rat).strip() not in ("—", "None", "nan", "NaN", "null", "", "0", "1500", "1500.0"):
+    if raw_rat is not None and str(raw_rat).strip() not in ("—", "None", "nan", "NaN", "null", "", "0"):
         try:
             r_num = round(float(str(raw_rat).replace(",", "")))
-            rating_val = f"{r_num:,}" if r_num > 0 and r_num != 1500 else "—"
+            rating_val = f"{r_num:,}" if r_num > 0 else "—"
         except (ValueError, TypeError):
             rating_val = str(raw_rat)
     else:

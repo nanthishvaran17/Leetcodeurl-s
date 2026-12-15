@@ -317,7 +317,7 @@ def sync_single_student_db(student_id: int, stats_dict: Dict[str, Any], db: Sess
         else:  # contest_status == "ok"
             raw_r = stats_dict.get("contest_rating")
             new_rating = round(float(raw_r), 1) if raw_r is not None else None
-            if new_rating is not None and (new_rating == 1500.0 or round(new_rating) == 1500):
+            if new_rating is not None and new_rating <= 0:
                 new_rating = None
             new_grank = stats_dict.get("contest_global_ranking") if (new_rating is not None and stats_dict.get("contest_global_ranking") is not None) else (stats_dict.get("contest_global_rank") if new_rating is not None else None)
             st_stats.contest_sync_status = "ok"

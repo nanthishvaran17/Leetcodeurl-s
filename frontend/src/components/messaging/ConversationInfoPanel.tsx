@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useEscapeKey } from '../../hooks/useEscapeKey';
+import { formatContestRating } from '../../utils/ratingUtils';
 
 interface LeetCodeStatsData {
   total_solved?: number;
@@ -249,7 +250,7 @@ export const ConversationInfoPanel: React.FC<ConversationInfoPanelProps> = ({ us
                     <div className="p-3 rounded-xl bg-indigo-500/5 border border-indigo-500/20 flex flex-col items-center text-center">
                       <Trophy className="w-4 h-4 text-indigo-500 mb-1" />
                       <span className="text-base font-black text-slate-900 dark:text-white">
-                        {profile.stats.contest_rating || 0}
+                        {formatContestRating(profile.stats.contest_rating, 'Unrated')}
                       </span>
                       <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase">
                         Contest Rating

@@ -320,7 +320,7 @@ def fetch_normalized_students(
 
         # Fallback to current live profile stats ONLY if no specific past session was requested
         if not session_id or str(session_id).lower() in ("all", "none", "latest"):
-            if effective_rating is None and st and st.contest_rating is not None and st.contest_rating != 1500:
+            if effective_rating is None and st and st.contest_rating is not None and st.contest_rating > 0:
                 effective_rating = st.contest_rating
             if g_rank is None and is_verified and st and st.contest_global_ranking and st.contest_global_ranking != 5000001:
                 g_rank = st.contest_global_ranking

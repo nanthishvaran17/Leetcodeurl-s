@@ -47,9 +47,9 @@ export async function syncAllStudentsToFirestoreWeb(studentsList: any[]) {
       const contestRating  = isVerified ? contestRatingVal : null;
       const globalRanking  = isVerified ? globalRankingVal : null;
 
-      // lastVerifiedAt must come from backend or fallback if verified
+      // Preserve backend-provided lastVerifiedAt only; never invent client timestamps
       const lastVerifiedAt: string | null =
-        (s.stats?.last_verified_at || s.last_verified_at) ? (s.stats?.last_verified_at || s.last_verified_at) : (isVerified ? new Date().toISOString() : null);
+        (s.stats?.last_verified_at || s.last_verified_at) || null;
 
       // Canonical syncStatus for Firestore
       const syncStatus: string =
@@ -62,10 +62,10 @@ export async function syncAllStudentsToFirestoreWeb(studentsList: any[]) {
         registerNo:        s.reg_no,
         name:              s.name,
         email:             s.email ?? '',
-        department:        s.department?.code ?? s.department ?? 'GEN',
-        departmentName:    s.department?.name ?? s.department ?? 'General',
-        year:              s.year_level ?? s.year ?? 'III',
-        section:           s.section?.name ?? s.section ?? 'A',
+        department:        s.department?.code ?? s.department ?? '',
+        departmentName:    s.department?.name ?? s.department ?? '',
+        year:              s.year_level ?? s.year ?? '',
+        section:           s.section?.name ?? s.section ?? '',
         leetcodeUsername:  s.username ?? '',
         leetcodeProfileUrl: s.leetcode_url ?? '',
         isActive:          true

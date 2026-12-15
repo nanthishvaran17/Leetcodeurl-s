@@ -67,13 +67,13 @@ export const StudentShareCardModal: React.FC<StudentShareCardModalProps> = ({
     : 0;
 
   const rawRating = student.stats?.contest_rating ?? student.contest_rating;
-  const contestRating = (rawRating !== undefined && rawRating !== null && !isNaN(Number(rawRating))) 
+  const contestRating = (rawRating !== undefined && rawRating !== null && !isNaN(Number(rawRating)) && Number(rawRating) > 0)
     ? Math.round(Number(rawRating)) 
     : 'Unrated';
 
   const deptName = typeof student.department === 'object' 
-    ? (student.department?.code || student.department?.name || 'CSE') 
-    : (student.department || 'CSE');
+    ? (student.department?.code || student.department?.name || '—') 
+    : (student.department || '—');
 
   const regNo = student.reg_no || student.username || 'Student';
   const cleanReg = regNo.replace(/[^A-Za-z0-9_-]+/g, '_');
@@ -180,7 +180,7 @@ export const StudentShareCardModal: React.FC<StudentShareCardModalProps> = ({
 
     ctx.fillStyle = '#cbd5e1';
     ctx.font = '600 18px system-ui, -apple-system, sans-serif';
-    ctx.fillText(`${deptName} • Year ${student.year_level || 'II'}`, 195, 262);
+    ctx.fillText(student.year_level ? `${deptName} • Year ${student.year_level}` : deptName, 195, 262);
 
     // College Rank Badge (Top Right)
     const rankBadgeWidth = 170;

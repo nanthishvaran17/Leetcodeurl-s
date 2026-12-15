@@ -110,8 +110,8 @@ export const AIControlCenterPage: React.FC<{ onNavigateTab?: (tab: string) => vo
         ? rawEvents.data
         : [];
 
-  const overallStatus = healthData?.overall_status || 'OPERATIONAL';
-  const timestampIst = healthData?.timestamp_ist || 'Loading IST...';
+  const overallStatus = healthData?.overall_status || (loadingHealth ? 'PENDING' : 'UNAVAILABLE');
+  const timestampIst = healthData?.timestamp_ist || '—';
 
   // Overall status styling configuration
   const overallCfg = {
@@ -119,20 +119,22 @@ export const AIControlCenterPage: React.FC<{ onNavigateTab?: (tab: string) => vo
     DEGRADED: { bg: 'bg-amber-500/10 border-amber-500/30 text-amber-400', badge: 'bg-amber-500 text-slate-950', title: 'SYSTEM DEGRADED', text: 'Non-critical service performance degraded. Operational monitoring active.' },
     WARNING: { bg: 'bg-amber-500/10 border-amber-500/30 text-amber-400', badge: 'bg-amber-500 text-slate-950', title: 'OPERATIONAL WARNING', text: 'Data freshness or scheduler thresholds require administrator attention.' },
     CRITICAL: { bg: 'bg-rose-500/10 border-rose-500/30 text-rose-400', badge: 'bg-rose-500 text-white', title: 'CRITICAL SYSTEM ALERT', text: 'Critical service failure detected. Immediate administrator action required.' },
-    OFFLINE: { bg: 'bg-rose-500/10 border-rose-500/30 text-rose-400', badge: 'bg-rose-600 text-white', title: 'SYSTEM OFFLINE', text: 'Backend health endpoints unreachable.' }
-  }[overallStatus as string] || { bg: 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400', badge: 'bg-emerald-500 text-slate-950', title: 'SYSTEM OPERATIONAL', text: 'All critical services are functioning normally.' };
+    OFFLINE: { bg: 'bg-rose-500/10 border-rose-500/30 text-rose-400', badge: 'bg-rose-600 text-white', title: 'SYSTEM OFFLINE', text: 'Backend health endpoints unreachable.' },
+    PENDING: { bg: 'bg-slate-500/10 border-slate-500/30 text-slate-300', badge: 'bg-slate-400 text-slate-950', title: 'LOADING TELEMETRY', text: 'Fetching live telemetry from institutional server.' },
+    UNAVAILABLE: { bg: 'bg-rose-500/10 border-rose-500/30 text-rose-400', badge: 'bg-rose-500 text-white', title: 'TELEMETRY UNAVAILABLE', text: 'Unable to load backend telemetry.' }
+  }[overallStatus as string] || { bg: 'bg-slate-500/10 border-slate-500/30 text-slate-300', badge: 'bg-slate-400 text-slate-950', title: overallStatus, text: 'Live telemetry state.' };
 
   const servicesMatrix = [
-    { key: 'database', name: 'DATABASE ENGINE', status: db.status || 'HEALTHY', detail: `${db.roster_records || 0} Roster Records • ${db.latency_ms || 0}ms`, icon: Database, color: 'text-indigo-400', data: db },
-    { key: 'api_engine', name: 'API ENGINE', status: apiEng.status || 'HEALTHY', detail: `REST Latency: ${apiEng.latency_ms || 0}ms`, icon: Server, color: 'text-cyan-400', data: apiEng },
-    { key: 'sync_worker', name: 'SYNC WORKER', status: worker.status || 'RUNNING', detail: `Worker ${worker.worker_id || '01'} • ${worker.current_job || 'Idle'}`, icon: Cpu, color: 'text-amber-400', data: worker },
-    { key: 'sync_queue', name: 'SYNC QUEUE', status: queue.status || 'HEALTHY', detail: `Queued: ${queue.queued || 0} • Completed: ${queue.completed || 0}`, icon: Layers, color: 'text-brand-400', data: queue },
-    { key: 'scheduler', name: 'SUNDAY SCHEDULER', status: sched.status || 'ACTIVE', detail: `${sched.schedule || 'Sunday 08:00 AM IST'} • ${sched.countdown_str || 'Scheduled'}`, icon: Calendar, color: 'text-purple-400', data: sched },
-    { key: 'cache', name: 'LIVE CACHE', status: cache.status || 'HEALTHY', detail: `Age: ${cache.cache_age_minutes || 0}m • ${cache.entries_count || 0} Entries`, icon: RefreshCw, color: 'text-emerald-400', data: cache },
-    { key: 'email', name: 'EMAIL DISPATCH', status: email.status || 'CONNECTED', detail: `${email.provider || 'Email Dispatch'} (${email.transport || 'HTTPS'})${email.success_rate_pct != null ? ` • ${email.success_rate_pct}%` : ''}`, icon: Mail, color: 'text-teal-400', data: email },
-    { key: 'reports', name: 'REPORT CENTER', status: reports.executive_report_status || 'READY', detail: `PDF & Excel Bundle • ${reports.records_included || 0} Records`, icon: FileText, color: 'text-rose-400', data: reports },
-    { key: 'backup', name: 'BACKUP SYSTEM', status: backup.status || 'VERIFIED', detail: `${backup.backup_type || 'Snapshot'} • ${backup.size_mb || 0} MB • Verification: PASSED`, icon: HardDrive, color: 'text-indigo-300', data: backup },
-    { key: 'freshness', name: 'DATA FRESHNESS', status: freshness.status || 'FRESH', detail: `Data Age: ${freshness.age_minutes || 0}m (${freshness.status || 'FRESH'})`, icon: Clock, color: freshness.color === 'emerald' ? 'text-emerald-400' : freshness.color === 'amber' ? 'text-amber-400' : 'text-rose-400', data: freshness }
+    { key: 'database', name: 'DATABASE ENGINE', status: db.status || 'UNKNOWN', detail: `${db.roster_records ?? 0} Roster Records • ${db.latency_ms ?? '—'}ms`, icon: Database, color: 'text-indigo-400', data: db },
+    { key: 'api_engine', name: 'API ENGINE', status: apiEng.status || 'UNKNOWN', detail: `REST Latency: ${apiEng.latency_ms ?? '—'}ms`, icon: Server, color: 'text-cyan-400', data: apiEng },
+    { key: 'sync_worker', name: 'SYNC WORKER', status: worker.status || 'UNKNOWN', detail: `Worker ${worker.worker_id || '—'} • ${worker.current_job || 'Idle'}`, icon: Cpu, color: 'text-amber-400', data: worker },
+    { key: 'sync_queue', name: 'SYNC QUEUE', status: queue.status || 'UNKNOWN', detail: `Queued: ${queue.queued ?? 0} • Completed: ${queue.completed ?? 0}`, icon: Layers, color: 'text-brand-400', data: queue },
+    { key: 'scheduler', name: 'SUNDAY SCHEDULER', status: sched.status || 'UNKNOWN', detail: `${sched.schedule || '—'} • ${sched.countdown_str || '—'}`, icon: Calendar, color: 'text-purple-400', data: sched },
+    { key: 'cache', name: 'LIVE CACHE', status: cache.status || 'UNKNOWN', detail: `Age: ${cache.cache_age_minutes ?? '—'}m • ${cache.entries_count ?? 0} Entries`, icon: RefreshCw, color: 'text-emerald-400', data: cache },
+    { key: 'email', name: 'EMAIL DISPATCH', status: email.status || 'UNKNOWN', detail: `${email.provider || '—'} (${email.transport || 'HTTPS'})${email.success_rate_pct != null ? ` • ${email.success_rate_pct}%` : ''}`, icon: Mail, color: 'text-teal-400', data: email },
+    { key: 'reports', name: 'REPORT CENTER', status: reports.executive_report_status || 'UNKNOWN', detail: `PDF & Excel Bundle • ${reports.records_included ?? 0} Records`, icon: FileText, color: 'text-rose-400', data: reports },
+    { key: 'backup', name: 'BACKUP SYSTEM', status: backup.status || 'UNKNOWN', detail: `${backup.backup_type || 'Snapshot'} • ${backup.size_mb ?? 0} MB`, icon: HardDrive, color: 'text-indigo-300', data: backup },
+    { key: 'freshness', name: 'DATA FRESHNESS', status: freshness.status || 'UNKNOWN', detail: `Data Age: ${freshness.age_minutes ?? '—'}m (${freshness.status || 'UNKNOWN'})`, icon: Clock, color: freshness.color === 'emerald' ? 'text-emerald-400' : freshness.color === 'amber' ? 'text-amber-400' : 'text-rose-400', data: freshness }
   ];
 
   return (

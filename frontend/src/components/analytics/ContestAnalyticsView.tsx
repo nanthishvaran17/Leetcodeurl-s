@@ -135,7 +135,7 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
     return list.map((c) => {
       const fromQ = (c.q1 ?? 0) + (c.q2 ?? 0) + (c.q3 ?? 0) + (c.q4 ?? 0);
       const rawSolved = Number(c.problems_solved || 0);
-      const resolvedSolved = fromQ > rawSolved ? fromQ : (rawSolved === 0 && (c.score ?? 0) >= 18 ? 4 : rawSolved);
+      const resolvedSolved = fromQ > rawSolved ? fromQ : rawSolved;
       return resolvedSolved === rawSolved ? c : { ...c, problems_solved: resolvedSolved };
     });
   }, [data]);
@@ -176,10 +176,9 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
     return filteredContests.slice(start, start + pageSize);
   }, [filteredContests, currentPage, pageSize]);
 
-  // Clean and prepare continuous trend data (carries forward previous ratings if unrated, provides short names)
+  // Clean and prepare trend data without carrying forward previous ratings on unrated points
   const formattedTrend = useMemo(() => {
     const rawTrend = data?.trend || [];
-    let prevRating: number | null = null;
     return rawTrend.map((t: any, idx: number) => {
       const cName = t.contest_name || t.date || `Contest ${idx + 1}`;
       const shortName = t.short_name || cName
@@ -188,10 +187,7 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
         .replace(/^Weekly /i, 'W')
         .replace(/^Biweekly /i, 'BW');
 
-      const rVal = (t.avg_rating !== null && t.avg_rating !== undefined) ? Number(t.avg_rating) : prevRating;
-      if (t.avg_rating !== null && t.avg_rating !== undefined) {
-        prevRating = Number(t.avg_rating);
-      }
+      const rVal = (t.avg_rating !== null && t.avg_rating !== undefined) ? Number(t.avg_rating) : null;
 
       return {
         ...t,
@@ -533,20 +529,9 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
                     </button>
                   )}
 
-                  {rawContests
-                    .filter(c => {
-                      if (!dropdownSearch) return true;
-                      const q = dropdownSearch.toLowerCase().trim();
-                      return (
-                        c.contest_name.toLowerCase().includes(q) ||
-                        (c.formatted_date && c.formatted_date.toLowerCase().includes(q)) ||
-                        (c.date && c.date.includes(q)) ||
-                        c.contest_type.toLowerCase().includes(q)
-                      );
-                    })
-                    .map((c) => {
+                  {filteredContests.map((c) => {
                       const isSelected = selectedContestId === c.id;
-                      const pts = c.score ?? (c.problems_solved * 4);
+                      const pts = c.score;
                       return (
                         <button
                           key={c.id}
@@ -572,10 +557,12 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
                               }`}>
                               {c.problems_solved}/4
                             </span>
-                            <span className={`text-[10px] font-mono font-black px-2 py-0.5 rounded ${isSelected ? 'bg-white/20 text-white' : 'bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20'
-                              }`}>
-                              {pts} pts
-                            </span>
+                            {pts != null && (
+                              <span className={`text-[10px] font-mono font-black px-2 py-0.5 rounded ${isSelected ? 'bg-white/20 text-white' : 'bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20'
+                                }`}>
+                                {pts} pts
+                              </span>
+                            )}
                             {isSelected && <Check size={18} strokeWidth={3} />}
                           </div>
                         </button>

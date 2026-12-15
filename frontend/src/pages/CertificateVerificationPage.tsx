@@ -488,60 +488,48 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
                 </div>
               </form>
 
-              {/* Supported Credential Types - 3 Quick Interactive Click Cards */}
+              {/* Supported Credential Types - Guide Only (No hardcoded fake lookups) */}
               <div className="space-y-2 text-left pt-2">
                 <div className="flex items-center justify-between px-1">
                   <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                    Quick Demo Presets:
-                  </span>
-                  <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold">
-                    Click to auto-verify
+                    Supported Verification Formats:
                   </span>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div 
-                    onClick={() => { setSearchInput('732225CC018'); setVerificationId('732225CC018'); }}
-                    className="p-3.5 rounded-2xl bg-slate-50 hover:bg-emerald-50/50 dark:bg-slate-800/50 dark:hover:bg-slate-800/80 border border-slate-200/90 dark:border-slate-700/60 hover:border-emerald-500/50 dark:hover:border-emerald-500/50 transition-all cursor-pointer group shadow-2xs"
-                  >
+                  <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/90 dark:border-slate-700/60 shadow-2xs">
                     <span className="text-[10px] font-black uppercase text-amber-600 dark:text-amber-400 block tracking-wide">
                       Student DSA Pass
                     </span>
-                    <p className="text-xs font-bold text-slate-800 dark:text-white mt-1 group-hover:text-emerald-600 dark:group-hover:text-emerald-300 transition-colors">
-                      Enter Reg No
+                    <p className="text-xs font-bold text-slate-800 dark:text-white mt-1">
+                      Enter Register Number
                     </p>
                     <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400 block mt-0.5">
-                      e.g. 732225CC018
+                      Scan Student ID Pass QR
                     </span>
                   </div>
 
-                  <div 
-                    onClick={() => { setSearchInput('NEC-STAFF-001'); setVerificationId('NEC-STAFF-001'); }}
-                    className="p-3.5 rounded-2xl bg-slate-50 hover:bg-emerald-50/50 dark:bg-slate-800/50 dark:hover:bg-slate-800/80 border border-slate-200/90 dark:border-slate-700/60 hover:border-emerald-500/50 dark:hover:border-emerald-500/50 transition-all cursor-pointer group shadow-2xs"
-                  >
+                  <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/90 dark:border-slate-700/60 shadow-2xs">
                     <span className="text-[10px] font-black uppercase text-sky-600 dark:text-cyan-400 block tracking-wide">
                       Faculty / Staff ID
                     </span>
-                    <p className="text-xs font-bold text-slate-800 dark:text-white mt-1 group-hover:text-emerald-600 dark:group-hover:text-emerald-300 transition-colors">
-                      Enter Staff ID
+                    <p className="text-xs font-bold text-slate-800 dark:text-white mt-1">
+                      Enter Institutional Staff ID
                     </p>
                     <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400 block mt-0.5">
-                      e.g. NEC-STAFF-001
+                      Scan Faculty Card QR
                     </span>
                   </div>
 
-                  <div 
-                    onClick={() => { setSearchInput('CERT-2026-NEC-TOP'); setVerificationId('CERT-2026-NEC-TOP'); }}
-                    className="p-3.5 rounded-2xl bg-slate-50 hover:bg-emerald-50/50 dark:bg-slate-800/50 dark:hover:bg-slate-800/80 border border-slate-200/90 dark:border-slate-700/60 hover:border-emerald-500/50 dark:hover:border-emerald-500/50 transition-all cursor-pointer group shadow-2xs"
-                  >
+                  <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/90 dark:border-slate-700/60 shadow-2xs">
                     <span className="text-[10px] font-black uppercase text-purple-600 dark:text-purple-400 block tracking-wide">
                       Certificate
                     </span>
-                    <p className="text-xs font-bold text-slate-800 dark:text-white mt-1 group-hover:text-emerald-600 dark:group-hover:text-emerald-300 transition-colors">
-                      Enter Cert Code
+                    <p className="text-xs font-bold text-slate-800 dark:text-white mt-1">
+                      Enter Certificate ID
                     </p>
                     <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400 block mt-0.5">
-                      e.g. CERT-2026-NEC
+                      Scan Official Audit QR
                     </span>
                   </div>
                 </div>
@@ -881,9 +869,13 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
                       <Phone className="w-3.5 h-3.5 text-emerald-500" />
                       <span>Official Mobile</span>
                     </span>
-                    <a href={`tel:${data.phone || '+919042020879'}`} className="text-emerald-600 dark:text-emerald-400 hover:underline block font-mono text-sm font-black">
-                      {data.phone || '+91 90420 20879'}
-                    </a>
+                    {data.phone ? (
+                      <a href={`tel:${data.phone}`} className="text-emerald-600 dark:text-emerald-400 hover:underline block font-mono text-sm font-black">
+                        {data.phone}
+                      </a>
+                    ) : (
+                      <span className="text-slate-500 dark:text-slate-400 block font-mono text-xs">—</span>
+                    )}
                   </div>
 
                   <div className="p-3 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 space-y-1">
@@ -891,9 +883,13 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
                       <Mail className="w-3.5 h-3.5 text-cyan-500" />
                       <span>Official Email</span>
                     </span>
-                    <a href={`mailto:${data.email || 'staff@nandhaengg.org'}`} className="text-cyan-700 dark:text-cyan-300 hover:underline block font-mono text-xs truncate">
-                      {data.email || 'staff@nandhaengg.org'}
-                    </a>
+                    {data.email ? (
+                      <a href={`mailto:${data.email}`} className="text-cyan-700 dark:text-cyan-300 hover:underline block font-mono text-xs truncate">
+                        {data.email}
+                      </a>
+                    ) : (
+                      <span className="text-slate-500 dark:text-slate-400 block font-mono text-xs">—</span>
+                    )}
                   </div>
 
                   <div className="p-3 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 space-y-1 sm:col-span-2">
@@ -902,7 +898,7 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
                       <span>Campus Location / Cabin</span>
                     </span>
                     <strong className="text-slate-800 dark:text-slate-200 block text-xs font-semibold">
-                      {data.cabin || 'Main Campus • Academic Block'}
+                      {data.cabin || '—'}
                     </strong>
                   </div>
 
@@ -912,10 +908,10 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
                       <span>Emergency &amp; Medical Contact</span>
                     </span>
                     <p className="text-xs text-slate-700 dark:text-slate-200">
-                      <strong>Contact:</strong> {data.emergency_contact_name || 'Department HOD / College Emergency Desk'}
+                      <strong>Contact:</strong> {data.emergency_contact_name || '—'}
                     </p>
                     <p className="text-xs text-rose-600 dark:text-rose-300 font-mono">
-                      <strong>Phone:</strong> {data.emergency_contact_phone || '+91 04294 225585'}
+                      <strong>Phone:</strong> {data.emergency_contact_phone || '—'}
                     </p>
                   </div>
                 </div>

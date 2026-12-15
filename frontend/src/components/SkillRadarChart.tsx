@@ -12,20 +12,22 @@ interface SkillRadarChartProps {
   totalSolved?: number;
 }
 
-export const SkillRadarChart: React.FC<SkillRadarChartProps> = ({ skills, totalSolved = 0 }) => {
-  // If no backend skills passed, calculate based honestly on totalSolved
-  const factor = Math.min(totalSolved / 150, 1);
-  const defaultSkills: SkillData[] = [
-    { topic: 'Arrays', score: totalSolved > 0 ? Math.min(Math.round(75 * factor), 100) : 0, solved: Math.round(totalSolved * 0.35) },
-    { topic: 'Strings', score: totalSolved > 0 ? Math.min(Math.round(60 * factor), 100) : 0, solved: Math.round(totalSolved * 0.22) },
-    { topic: 'DP', score: totalSolved > 0 ? Math.min(Math.round(40 * factor), 100) : 0, solved: Math.round(totalSolved * 0.12) },
-    { topic: 'Trees & Graphs', score: totalSolved > 0 ? Math.min(Math.round(50 * factor), 100) : 0, solved: Math.round(totalSolved * 0.15) },
-    { topic: 'Greedy', score: totalSolved > 0 ? Math.min(Math.round(45 * factor), 100) : 0, solved: Math.round(totalSolved * 0.08) },
-    { topic: 'Binary Search', score: totalSolved > 0 ? Math.min(Math.round(55 * factor), 100) : 0, solved: Math.round(totalSolved * 0.08) },
-  ];
-
+export const SkillRadarChart: React.FC<SkillRadarChartProps> = ({ skills }) => {
   const hasRealSkills = Boolean(skills && skills.length > 0 && skills.some(d => (d.score || 0) > 0 || (d.solved || 0) > 0));
-  const data: SkillData[] = hasRealSkills ? skills! : defaultSkills;
+  if (!hasRealSkills) {
+    return (
+      <div className="glass-card p-5 sm:p-6 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xl flex flex-col items-center justify-center text-center min-h-[260px] space-y-2">
+        <Target className="w-6 h-6 text-slate-400" />
+        <h3 className="font-extrabold text-sm text-slate-900 dark:text-white uppercase tracking-wider">
+          DSA Skill Radar
+        </h3>
+        <p className="text-xs text-slate-500 dark:text-slate-400 max-w-xs">
+          No verified topic breakdown available yet. Sync this student's LeetCode profile to populate live topic stats.
+        </p>
+      </div>
+    );
+  }
+  const data: SkillData[] = skills!;
 
   const size = 280;
   const center = size / 2;

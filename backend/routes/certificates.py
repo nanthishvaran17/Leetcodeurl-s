@@ -492,9 +492,9 @@ def verify_certificate_public(
                 default_desig = "Head of Department & Professor" if "hod" in staff_role.lower() else "Assistant Professor & Faculty Mentor"
                 staff_desig = user_match.designation or desig or default_desig
                 staff_email = user_match.email or email or ""
-                staff_phone = user_match.phone_number or phone or "+91 90420 20879"
-                staff_dob = user_match.date_of_birth.strftime("%d/%m/%Y") if getattr(user_match, "date_of_birth", None) else (dob or "15/06/1985")
-                staff_blood = blood or "O+ (Positive)"
+                staff_phone = user_match.phone_number or phone or None
+                staff_dob = user_match.date_of_birth.strftime("%d/%m/%Y") if getattr(user_match, "date_of_birth", None) else (dob or None)
+                staff_blood = blood or None
                 staff_cabin = f"Academic Block B-Staff Room {user_match.id % 20 + 201}"
 
                 return JSONResponse(
@@ -551,9 +551,9 @@ def verify_certificate_public(
                     "department_name": card_dept,
                     "institutional_id": card_inst_id,
                     "email": email or "",
-                    "phone": phone or "+91 90420 20879",
-                    "dob": dob or "15/06/1985",
-                    "blood_group": blood or "O+ (Positive)",
+                    "phone": phone or None,
+                    "dob": dob or None,
+                    "blood_group": blood or None,
                     "cabin": "Main Campus • Academic Block",
                     "institution": "Nandha Engineering College (Autonomous)",
                     "accreditation": "Autonomous • Anna University • NBA & NAAC A+",

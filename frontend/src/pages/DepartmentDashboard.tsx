@@ -155,11 +155,9 @@ export const DepartmentDashboard: React.FC<DepartmentDashboardProps> = ({ onSele
       await refreshAllData();
       refetch();
       notify.success('Sync Completed', `${deptScopeLabel} roster statistics updated successfully.`, { category: 'DEPARTMENT SYNC' });
-    } catch (err) {
-      console.warn("API sync fallback to canonical roster", err);
-      await refreshAllData();
-      refetch();
-      notify.success('Sync Completed', `${deptScopeLabel} roster synchronized with verified statistics.`, { category: 'DEPARTMENT SYNC' });
+    } catch (err: any) {
+      console.error('Department sync request failed:', err);
+      notify.error('Sync Failed', err?.response?.data?.detail || `Failed to start live LeetCode sync for ${deptScopeLabel}.`, { category: 'DEPARTMENT SYNC' });
     } finally {
       setIsRefreshing(false);
     }

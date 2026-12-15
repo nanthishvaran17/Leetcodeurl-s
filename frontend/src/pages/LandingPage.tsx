@@ -533,7 +533,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           if (res.data && Array.isArray(res.data.students) && res.data.students.length > 0) {
             const facultyStudents = res.data.students.map((st: any) => ({
               ...st,
-              department: typeof st.department === 'string' ? st.department : (st.department?.code || st.department?.name || 'CSE(CS)'),
+              department: typeof st.department === 'string' ? st.department : (st.department?.code || st.department?.name || '—'),
               stats: st.stats || {
                 total_solved: st.total_solved || 0,
                 easy_solved: st.easy_solved || 0,
@@ -542,7 +542,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 contest_rating: st.contest_rating || 0,
                 sync_status: st.sync_status || 'verified',
                 status: st.status || 'ACTIVE',
-                last_verified_at: st.last_synced || new Date().toISOString()
+                last_verified_at: st.last_synced || null
               }
             }));
             setStudents(facultyStudents);

@@ -449,13 +449,13 @@ export const StaffDashboardView: React.FC = () => {
     const rows = studentsToExport.map((s: any) => [
       `"${s.reg_no || ''}"`,
       `"${(s.name || '').replace(/"/g, '""')}"`,
-      `"${s.department || 'CSE'}"`,
-      `"${(s.year_level || '').replace(/year/gi, '').trim() || 'III'}"`,
+      `"${s.department || '—'}"`,
+      `"${(s.year_level || '').replace(/year/gi, '').trim() || '—'}"`,
       `"${s.username || ''}"`,
       `"${s.status_label || (s.status_code === 'AT_RISK' ? 'At Risk' : (s.total_solved || 0) >= 100 ? 'Excellent' : 'Improving')}"`,
       s.weekly_solved || 0,
       s.total_solved || 0,
-      s.contest_rating && Number(s.contest_rating) > 0 ? Math.round(s.contest_rating) : 'N/A',
+      formatContestRating(s.contest_rating, 'N/A', s.attended_contests),
       `"${s.recent_contest_score || '-'}"`,
       s.days_inactive ?? 0
     ]);
@@ -478,7 +478,7 @@ export const StaffDashboardView: React.FC = () => {
   const handleCopySummary = () => {
     const dateStr = new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
     const textToCopy = `*FACULTY MENTORING ROSTER REPORT* (${dateStr})
-Mentor: ${user?.name || 'Faculty Mentor'} (${user?.department || 'CSE'})
+Mentor: ${user?.name || 'Faculty Mentor'} (${user?.department || '—'})
 ────────────────────────
 Total Assigned: ${totalAssignedCount} Students
 Target Achieved (100+): ${completedCount}
@@ -1539,7 +1539,7 @@ NEC LeetCode Intelligence Portal`;
                         {st.reg_no}
                       </span>
                       <span className="truncate text-[11px] font-black text-indigo-950 dark:text-indigo-100 bg-indigo-100/80 dark:bg-indigo-950/80 px-2 py-0.5 rounded-lg border border-indigo-300/80 dark:border-indigo-700/80">
-                        {st.department || 'CSE'} • {cleanYr || 'III'} Yr
+                        {st.department || '—'}{cleanYr ? ` • ${cleanYr} Yr` : ''}
                       </span>
                     </div>
 
@@ -1769,10 +1769,12 @@ NEC LeetCode Intelligence Portal`;
                         {st.reg_no}
                       </td>
                       <td className="px-5 py-4 whitespace-nowrap">
-                        <span className="font-extrabold text-slate-900 dark:text-white">{st.department || 'CSE'}</span>{' '}
-                        <span className="font-bold text-slate-700 dark:text-slate-300 text-[11px]">
-                          ({cleanYr || 'III'} Year)
-                        </span>
+                        <span className="font-extrabold text-slate-900 dark:text-white">{st.department || '—'}</span>{' '}
+                        {cleanYr && (
+                          <span className="font-bold text-slate-700 dark:text-slate-300 text-[11px]">
+                            ({cleanYr} Year)
+                          </span>
+                        )}
                       </td>
                       <td className="px-5 py-4 font-bold text-brand-600 dark:text-brand-400 whitespace-nowrap">
                         {st.username ? `@${st.username}` : 'Not Linked'}

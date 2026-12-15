@@ -209,7 +209,7 @@ export const DataQualityPage: React.FC<DataQualityPageProps> = ({ onNavigateTab,
     );
   }
 
-  const healthScore = data?.health_score_percentage ?? 100;
+  const healthScore = data?.health_score_percentage ?? 0;
   const issuesList = data?.issues_list || [];
 
   // Filter issues list dynamically based on search query and selected filter category
@@ -240,7 +240,7 @@ export const DataQualityPage: React.FC<DataQualityPageProps> = ({ onNavigateTab,
       leetcode_url: item.leetcode_url || '',
       department: item.department || { code: item.dept, name: item.dept },
       dept: item.dept,
-      year_level: item.year_level || item.year || 'III',
+      year_level: item.year_level || item.year || '',
       stats: item.stats || {
         total_solved: 0,
         sync_status: item.status === 'VALID_PROFILE' ? 'verified' : 'pending'

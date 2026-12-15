@@ -39,3 +39,4 @@ export function formatExactContestRating(
   if (num === null) return undefined;
   return `Exact Rating: ${num.toFixed(3)}`;
 }
+

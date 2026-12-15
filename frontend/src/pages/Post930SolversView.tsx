@@ -9,9 +9,9 @@ import { ModernSearchInput } from '../components/ui/ModernSearchInput';
 import { SwipeHandle } from '../components/SwipeHandle';
 
 const formatYear = (yr: any) => {
-  if (!yr) return 'II Year';
+  if (!yr) return '—';
   const clean = String(yr).replace(/year/gi, '').trim();
-  if (!clean) return 'II Year';
+  if (!clean) return '—';
   if (clean === '1' || clean === 'I') return 'I Year';
   if (clean === '2' || clean === 'II') return 'II Year';
   if (clean === '3' || clean === 'III') return 'III Year';

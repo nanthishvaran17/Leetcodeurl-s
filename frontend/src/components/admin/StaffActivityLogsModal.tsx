@@ -40,44 +40,10 @@ export const StaffActivityLogsModal: React.FC<StaffActivityLogsModalProps> = ({
     try {
       const searchTerm = staff.username || staff.email || staff.full_name || '';
       const res = await api.get(`/settings/security-activity?username=${encodeURIComponent(searchTerm)}&limit=50`);
-      if (res.data?.activities && Array.isArray(res.data.activities) && res.data.activities.length > 0) {
+      if (res.data?.activities && Array.isArray(res.data.activities)) {
         setActivities(res.data.activities);
       } else {
-        // Generate baseline audit trail records for this staff member
-        const createdAtStr = staff.created_at || new Date().toISOString();
-        const defaultLogs: StaffActivityItem[] = [
-          {
-            id: 'init-1',
-            timestamp: createdAtStr,
-            action: 'STAFF_ACCOUNT_PROVISIONED',
-            user: staff.created_by || 'SYSTEM_ADMIN',
-            role: 'Super Admin',
-            resource: `Staff ID: ${staff.institutional_id || staff.id}`,
-            result: 'SUCCESS',
-            denial_reason: `Account created for ${staff.full_name || staff.username} (${staff.role || 'Faculty'})`
-          },
-          {
-            id: 'init-2',
-            timestamp: createdAtStr,
-            action: 'INSTITUTIONAL_ROLE_ASSIGNED',
-            user: 'SYSTEM_SECURITY_POLICY',
-            role: 'ADMIN_GOVERNANCE',
-            resource: `Dept: ${staff.department || staff.department_code || 'INSTITUTIONAL'}`,
-            result: 'SUCCESS',
-            denial_reason: `Access scope bound to ${staff.department || 'INSTITUTIONAL'}`
-          },
-          {
-            id: 'init-3',
-            timestamp: new Date().toISOString(),
-            action: 'SECURITY_AUDIT_PROBE',
-            user: staff.username || 'STAFF_USER',
-            role: staff.role || 'Faculty',
-            resource: 'Staff Management Console',
-            result: 'SUCCESS',
-            denial_reason: 'Account status active. Zero security policy violations logged.'
-          }
-        ];
-        setActivities(defaultLogs);
+        setActivities([]);
       }
     } catch (err) {
       console.error('Failed to load staff activity logs:', err);
@@ -156,9 +122,9 @@ export const StaffActivityLogsModal: React.FC<StaffActivityLogsModalProps> = ({
             </span>
           </div>
           <div className="p-2.5 rounded-xl bg-white dark:bg-navy-950 border border-slate-200/80 dark:border-navy-700 text-center">
-            <span className="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider block">Integrity</span>
+            <span className="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider block">Audit Trail</span>
             <span className="text-xs font-black text-indigo-600 dark:text-indigo-400 uppercase tracking-wider inline-block mt-0.5">
-              100% Verified
+              {activities.length > 0 ? `${activities.length} Logged` : 'No Logs'}
             </span>
           </div>
         </div>

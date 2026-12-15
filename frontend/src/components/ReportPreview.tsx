@@ -6576,57 +6576,18 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
 
                   {(() => {
 
-                    const allCanonical = [
-
-                      { label: '2023 - 2027', year: 'IV' },
-
-                      { label: '2024 - 2028', year: 'III' },
-
-                      { label: '2025 - 2029', year: 'II' }
-
-                    ];
-
                     const rawYr = (report.year || report.yearFilter || report.year_filter || (report.filters && report.filters.year) || 'ALL').toString().trim().toUpperCase();
 
                     const targetYear = rawYr === '2' ? 'II' : (rawYr === '3' ? 'III' : (rawYr === '4' ? 'IV' : (rawYr === '1' ? 'I' : rawYr)));
 
-
-
-                    const activeCanonical = (targetYear === 'ALL' || !targetYear)
-
-                      ? allCanonical
-
-                      : allCanonical.filter(cb => cb.year === targetYear || cb.label.replace(/\s+/g, '').includes(rawYr.replace(/\s+/g, '')));
-
-
-
                     const rawBatches = Array.isArray(report.batch_summaries) ? report.batch_summaries : [];
 
-                    let batchesToDisplay = activeCanonical.map(cb => {
-
-                      const found = rawBatches.find((b: any) =>
-
-                        (b.batch || '').replace(/\s+/g, '') === cb.label.replace(/\s+/g, '') ||
-
-                        (b.year && b.year === cb.year)
-
-                      );
-
-                      if (found) return found;
-
-                      return { batch: cb.label, year: cb.year, total_students: 0, current_week: {}, last_week: {} };
-
-                    });
-
-
-
-                    // If filtered to a specific year, remove any 0-student dummy cohorts if we have a matching active cohort
-
-                    if (targetYear !== 'ALL' && batchesToDisplay.some(b => (b.total_students || 0) > 0)) {
-
-                      batchesToDisplay = batchesToDisplay.filter(b => (b.total_students || 0) > 0);
-
-                    }
+                    let batchesToDisplay = (targetYear === 'ALL' || !targetYear)
+                      ? rawBatches
+                      : rawBatches.filter((b: any) =>
+                          (b.year && b.year.toUpperCase() === targetYear) ||
+                          (b.batch || '').replace(/\s+/g, '').includes(rawYr.replace(/\s+/g, ''))
+                        );
 
 
 
@@ -6653,13 +6614,13 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
                                   if (dRaw.includes('Cyber') || dRaw === '1' || dRaw === 'CSE(CS)') return 'Department of CSE (Cyber Security)';
                                   if (dRaw.includes('Things') || dRaw.includes('IoT') || dRaw === '2' || dRaw === 'CSE(IOT)') return 'Department of CSE (Internet of Things)';
                                   if (report.department_name && !report.department_name.match(/Department of \d+/i)) return report.department_name;
-                                  return 'Department of CSE (Cyber Security)';
+                                  return dRaw || 'All Departments';
                                 })()}
                               </p>
                               <div className="flex flex-wrap items-center sm:justify-center gap-x-2 gap-y-0.5 text-[10.5px] sm:text-xs font-bold text-slate-600 dark:text-slate-300">
                                 <span>Leetcode Performance - Weekly Report</span>
                                 <span className="text-slate-400">•</span>
-                                <span>{report.session_date || report.contest_date || report.report_date || report.currentWeek?.date || '11.10.2026'}</span>
+                                <span>{report.session_date || report.contest_date || report.report_date || report.currentWeek?.date || '—'}</span>
                               </div>
                               <p className="text-[10.5px] sm:text-xs font-bold text-slate-700 dark:text-slate-300 truncate">
                                 Coordinator: <span className="font-black text-brand-700 dark:text-brand-400">{report.coordinator || report.academicCoordinator || report.coordinator_name || 'Academic Coordinator'}</span>
@@ -7043,13 +7004,13 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
                                     if (dRaw.includes('Cyber') || dRaw === '1' || dRaw === 'CSE(CS)') return 'Department of CSE(Cyber Security)';
                                     if (dRaw.includes('Things') || dRaw.includes('IoT') || dRaw === '2' || dRaw === 'CSE(IOT)') return 'Department of CSE (Internet of Things)';
                                     if (report.department_name && !report.department_name.match(/Department of \d+/i)) return report.department_name;
-                                    return 'Department of CSE(Cyber Security)';
+                                    return dRaw || 'All Departments';
                                   })()}
                                 </p>
                                 <div className="flex flex-wrap items-center sm:justify-center gap-x-2 gap-y-0.5 text-[10.5px] sm:text-xs font-bold text-slate-600 dark:text-slate-300">
                                   <span>Leetcode Contest Performance</span>
                                   <span className="text-slate-400">•</span>
-                                  <span>{report.session_date || report.contest_date || report.report_date || report.currentWeek?.date || '11.10.2026'}</span>
+                                  <span>{report.session_date || report.contest_date || report.report_date || report.currentWeek?.date || '—'}</span>
                                 </div>
                                 <p className="text-[10.5px] sm:text-xs font-bold text-slate-700 dark:text-slate-300 truncate">
                                   Coordinator: <span className="font-black text-brand-700 dark:text-brand-400">{report.coordinator || report.academicCoordinator || report.coordinator_name || 'Academic Coordinator'}</span>
@@ -7072,7 +7033,7 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
 
                               const totStudents = b.total_students || lw.total_students || cw.total_students || 0;
 
-                              const cDate = b.contest_date || report.contest_date || report.session_date || '11.10.2026';
+                              const cDate = b.contest_date || report.contest_date || report.session_date || '—';
 
                               const q4 = cw.q4 ?? 0;
 
@@ -7082,7 +7043,7 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
 
                               const q1 = cw.q1 ?? 0;
 
-                              const q0 = cw.q0 !== undefined && cw.q0 > 0 ? cw.q0 : Math.max(0, totStudents - (q4 + q3 + q2 + q1));
+                              const q0 = (cw.q0 !== undefined && cw.q0 !== null) ? cw.q0 : Math.max(0, (cw.attended ?? totStudents) - (q4 + q3 + q2 + q1));
 
                               const r2000 = cw.rating_above_2000 ?? cw.rating_2000 ?? 0;
 
@@ -7234,7 +7195,7 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
 
                                   const totalStudents = b.total_students || lw.total_students || cw.total_students || 0;
 
-                                  const cDate = b.contest_date || report.contest_date || report.session_date || '11.10.2026';
+                                  const cDate = b.contest_date || report.contest_date || report.session_date || '—';
 
                                   const q4 = cw.q4 ?? 0;
 
@@ -7244,7 +7205,7 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
 
                                   const q1 = cw.q1 ?? 0;
 
-                                  const q0 = cw.q0 !== undefined && cw.q0 > 0 ? cw.q0 : Math.max(0, totalStudents - (q4 + q3 + q2 + q1));
+                                  const q0 = (cw.q0 !== undefined && cw.q0 !== null) ? cw.q0 : Math.max(0, (cw.attended ?? totalStudents) - (q4 + q3 + q2 + q1));
 
                                   const r2000 = cw.rating_above_2000 ?? cw.rating_2000 ?? 0;
 

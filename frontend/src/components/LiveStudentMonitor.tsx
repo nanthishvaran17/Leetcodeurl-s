@@ -5,6 +5,7 @@ import {
 } from 'recharts';
 import api from '../services/api';
 import { triggerHaptic } from '../utils/haptics';
+import { formatContestRating } from '../utils/ratingUtils';
 import { useTypewriterPlaceholder } from '../hooks/useTypewriterPlaceholder';
 
 interface LiveStudentMonitorProps {
@@ -199,7 +200,7 @@ export const LiveStudentMonitor: React.FC<LiveStudentMonitorProps> = ({ initialI
               </div>
               <div className="p-4 rounded-2xl bg-slate-50 dark:bg-navy-950 border border-slate-200/80 dark:border-navy-800 space-y-1">
                 <span className="text-[10px] font-black uppercase text-slate-400 block">Contest Rating</span>
-                <p className="text-2xl font-black text-indigo-600 dark:text-indigo-400">{perf.contest_rating || 'N/A'}</p>
+                <p className="text-2xl font-black text-indigo-600 dark:text-indigo-400">{formatContestRating(perf.contest_rating, 'Unrated')}</p>
                 <span className="text-[10.5px] text-slate-500 font-semibold">Rank: #{perf.contest_rank || 'N/A'}</span>
               </div>
               <div className="p-4 rounded-2xl bg-slate-50 dark:bg-navy-950 border border-slate-200/80 dark:border-navy-800 space-y-1">

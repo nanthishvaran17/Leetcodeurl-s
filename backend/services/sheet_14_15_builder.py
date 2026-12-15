@@ -108,16 +108,15 @@ def append_sheets_14_and_15(wb: openpyxl.Workbook, db_session, department: Optio
     contest_sessions.sort(key=lambda x: x[0])
 
     if not contest_sessions:
-        # Fallback dummy session if none in DB
-        contest_nums = [518, 519]
+        contest_nums = []
     else:
         contest_nums = [x[0] for x in contest_sessions]
 
-    first_c_num = contest_nums[0] if contest_nums else 518
-    latest_c_num = contest_nums[-1] if contest_nums else 519
+    first_c_num = contest_nums[0] if contest_nums else None
+    latest_c_num = contest_nums[-1] if contest_nums else None
     curr_time_str = format_ist(now_utc())
-    prev_c_num = contest_nums[-2] if len(contest_nums) >= 2 else contest_nums[0]
-    curr_c_num = contest_nums[-1]
+    prev_c_num = contest_nums[-2] if len(contest_nums) >= 2 else (contest_nums[0] if contest_nums else None)
+    curr_c_num = contest_nums[-1] if contest_nums else None
 
     prev_sess = next((s for n, s in contest_sessions if n == prev_c_num), None)
     curr_sess = next((s for n, s in contest_sessions if n == curr_c_num), None)
@@ -142,7 +141,7 @@ def append_sheets_14_and_15(wb: openpyxl.Workbook, db_session, department: Optio
         solved = int(pr.total_contest_solved or 0)
         score = int(pr.contest_score or 0)
         rank = int(pr.contest_rank) if pr.contest_rank is not None else None
-        rating = float(pr.contest_rating) if (pr.contest_rating is not None and round(float(pr.contest_rating)) != 1500) else None
+        rating = float(pr.contest_rating) if (pr.contest_rating is not None and float(pr.contest_rating) > 0) else None
 
         q1 = 1 if (int(pr.q1 or 0)) > 0 else 0
         q2 = 1 if (int(pr.q2 or 0)) > 0 else 0

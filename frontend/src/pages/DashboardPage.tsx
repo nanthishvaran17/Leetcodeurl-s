@@ -391,10 +391,8 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
       window.dispatchEvent(new CustomEvent('dataRefreshed'));
       notify.success('Synchronization Initiated', 'Sync worker is processing verified LeetCode profile statistics.', { category: 'SYNC ENGINE' });
     } catch (err: any) {
-      console.warn('API sync fallback to local canonical snapshot', err);
-      await refreshAllData();
-      window.dispatchEvent(new CustomEvent('dataRefreshed'));
-      notify.success('Sync Completed', 'Synchronized in-memory dataset with authoritative institutional snapshot.', { category: 'SYNC ENGINE' });
+      console.error('API sync start failed:', err);
+      notify.error('Synchronization Failed', err?.response?.data?.detail || 'Unable to start live LeetCode sync. Please retry.', { category: 'SYNC ENGINE' });
     } finally {
       setSyncStarting(false);
     }
@@ -605,7 +603,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
   const notStartedStudents = Math.max(0, totalStudents - activeStudents);
   const participationRate = totalStudents > 0 ? ((activeStudents / totalStudents) * 100).toFixed(1) : "0";
   const contestParticipationRate = totalStudents > 0 ? ((actualContestSolvers / totalStudents) * 100).toFixed(1) : "0";
-  const healthScorePercentage = totalStudents > 0 ? Math.round(((totalStudents - missingLinks) / totalStudents) * 100) : 100;
+  const healthScorePercentage = totalStudents > 0 ? Math.round(((totalStudents - missingLinks) / totalStudents) * 100) : 0;
 
   // Helper: format a number with fallback for loading state
   const fmtCount = (n: number | null | undefined, fallback = '—') =>

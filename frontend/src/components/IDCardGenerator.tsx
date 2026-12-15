@@ -353,7 +353,7 @@ export const IDCardGenerator: React.FC<IDCardGeneratorProps> = ({
 
     ctx.fillStyle = '#1B365D';
     ctx.font = '900 76px "Courier New", monospace';
-    ctx.fillText(regNo || '732225CC018', box1X + 48, gridY + 184);
+    ctx.fillText(regNo || '—', box1X + 48, gridY + 184);
 
     // Field 2: Department
     const box2X = box1X + box1W + 60;
@@ -368,7 +368,7 @@ export const IDCardGenerator: React.FC<IDCardGeneratorProps> = ({
     ctx.fillText('DEPARTMENT', box2X + 48, gridY + 76);
 
     ctx.fillStyle = '#0F172A';
-    const deptStr = deptName || 'Computer Science and Engineering (Cyber Security)';
+    const deptStr = deptName || '—';
     if (deptStr.length > 32) {
       ctx.font = '900 48px "Inter", sans-serif';
     } else if (deptStr.length > 24) {
@@ -418,7 +418,7 @@ export const IDCardGenerator: React.FC<IDCardGeneratorProps> = ({
 
     ctx.fillStyle = '#D4AF37';
     ctx.font = '900 48px "Courier New", monospace';
-    ctx.fillText(`CREDENTIAL PASS ID: NEC-PASS-2026-${regNo || '732225CC018'}`, box1X + 60, stripY + 108);
+    ctx.fillText(`CREDENTIAL PASS ID: NEC-PASS-${regNo || 'UNVERIFIED'}`, box1X + 60, stripY + 108);
 
     // Additional credential details use the open space below the pass ID.
     const detailY = stripY + 270;
@@ -518,7 +518,7 @@ export const IDCardGenerator: React.FC<IDCardGeneratorProps> = ({
       ctx.fillText(value, x + 30, credentialMetaY + 118);
     };
 
-    drawCredentialMetaBox(box1X, 'CONTEST RATING', contestRating && contestRating > 0 ? String(Math.round(contestRating)) : 'NOT AVAILABLE', '#1E3A8A');
+    drawCredentialMetaBox(box1X, 'CONTEST RATING', formatContestRating(contestRating, 'UNRATED', officialContests), '#1E3A8A');
     drawCredentialMetaBox(box1X + detailW + detailGap, 'ACTIVE STREAK', `${streakCount} DAYS`, '#0F172A');
     drawCredentialMetaBox(box1X + (detailW + detailGap) * 2, 'VERIFICATION SOURCE', verificationSource, '#059669');
 
@@ -748,8 +748,8 @@ export const IDCardGenerator: React.FC<IDCardGeneratorProps> = ({
     };
   }, [viewMode, studentName, regNo, deptName, yearLevel, totalSolved, collegeRank, streakCount, leetcodeUsername, contestRating, easySolved, mediumSolved, hardSolved, lastVerifiedAt, officialContests, virtualContests, verificationSource, credentialStatus, logoLoaded, secondaryLogoLoaded]);
 
-  const cleanYear = yearLevel?.replace(/\s*year\b/gi, '').trim() || yearLevel || 'I';
-  const credentialId = `NEC-PASS-2026-${regNo || '732225CC018'}`;
+  const cleanYear = yearLevel?.replace(/\s*year\b/gi, '').trim() || yearLevel || '';
+  const credentialId = regNo ? `NEC-PASS-${regNo}` : 'UNVERIFIED-PASS';
   const resolvedOrigin = typeof window !== 'undefined' && window.location.origin && !window.location.origin.includes('localhost') && !window.location.origin.includes('127.0.0.1')
     ? window.location.origin
     : 'https://nandha-leetcode.duckdns.org';
@@ -908,11 +908,15 @@ export const IDCardGenerator: React.FC<IDCardGeneratorProps> = ({
                 <div className="min-w-0 flex-1">
                   <h4 className="text-base sm:text-lg font-black text-white tracking-tight truncate leading-snug">{studentName}</h4>
                   <div className="flex items-center gap-1.5 flex-wrap text-xs text-slate-300 mt-0.5 font-mono">
-                    <span className="font-bold text-amber-300">{regNo}</span>
+                    <span className="font-bold text-amber-300">{regNo || '—'}</span>
                     <span className="text-white/30">•</span>
-                    <span className="text-slate-300">{deptName || 'CSE'}</span>
-                    <span className="text-white/30">•</span>
-                    <span className="text-emerald-400 font-bold">{cleanYear} Year</span>
+                    <span className="text-slate-300">{deptName || '—'}</span>
+                    {cleanYear && (
+                      <>
+                        <span className="text-white/30">•</span>
+                        <span className="text-emerald-400 font-bold">{cleanYear} Year</span>
+                      </>
+                    )}
                   </div>
                   {leetcodeUsername && (
                     <div className="text-[11px] text-amber-400/90 font-mono mt-0.5 truncate">

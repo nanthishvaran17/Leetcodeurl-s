@@ -228,7 +228,9 @@ export const AccreditationStudioPage: React.FC = () => {
               <h3 className="text-lg font-bold text-white">Department Quality Compliance Benchmarks</h3>
               <p className="text-xs text-slate-400">Inter-departmental problem volume and NAAC compliance index</p>
             </div>
-            <span className="text-xs text-slate-400 font-mono">Academic Year 2025-26</span>
+            <span className="text-xs text-slate-400 font-mono">
+              {data?.academic_year || 'Institutional Audit'}
+            </span>
           </div>
 
           <div className="overflow-x-auto">
@@ -244,14 +246,13 @@ export const AccreditationStudioPage: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/60 font-mono text-xs">
-                {(data?.department_benchmarks || departments.map((d) => ({
-                  dept_code: d.code || 'DEP',
-                  dept_name: d.name,
-                  total_students: 0,
-                  total_problems_solved: 0,
-                  avg_per_student: 0,
-                  naac_compliance_score: 0
-                }))).map((dept) => (
+                {(!data?.department_benchmarks || data.department_benchmarks.length === 0) ? (
+                  <tr>
+                    <td colSpan={6} className="py-6 px-4 text-center text-slate-400 font-sans">
+                      No department accreditation benchmark telemetry available yet.
+                    </td>
+                  </tr>
+                ) : data.department_benchmarks.map((dept) => (
                   <tr key={dept.dept_code} className="hover:bg-slate-800/40 transition-colors">
                     <td className="py-3 px-4 font-bold text-white">{dept.dept_code}</td>
                     <td className="py-3 px-4 font-sans text-slate-300">{dept.dept_name}</td>

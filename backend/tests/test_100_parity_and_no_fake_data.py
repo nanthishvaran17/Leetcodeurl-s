@@ -127,3 +127,14 @@ def test_fetcher_fallback_cache_ttl_helper():
     assert entry.get("source") == "FALLBACK"
     assert (time.monotonic() - entry.get("_cached_at", 0)) > 120
     _contest_metadata_cache.pop("__test_ttl__", None)
+
+
+def test_schemas_preserve_genuine_1500_rating():
+    from backend.schemas import CanonicalContestOut, LeetCodeStatsOut
+
+    s = LeetCodeStatsOut(contest_rating=1500.2)
+    assert s.contest_rating == 1500.2
+    c = CanonicalContestOut(contest_rating=1500.0)
+    assert c.contest_rating == 1500.0
+    z = LeetCodeStatsOut(contest_rating=0.0)
+    assert z.contest_rating is None

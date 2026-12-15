@@ -106,7 +106,7 @@ class LeetCodeStatsOut(BaseModel):
     def clean_unrated_1500(cls, v):
         if v is not None:
             try:
-                if float(v) == 1500.0 or float(v) == 0 or round(float(v)) == 1500:
+                if float(v) <= 0:
                     return None
             except (ValueError, TypeError):
                 return None
@@ -130,7 +130,7 @@ class ContestResultOut(BaseModel):
     def clean_unrated_1500(cls, v):
         if v is not None:
             try:
-                if float(v) == 1500.0 or float(v) == 0 or round(float(v)) == 1500:
+                if float(v) <= 0:
                     return None
             except (ValueError, TypeError):
                 return None
@@ -177,7 +177,7 @@ class CanonicalContestOut(BaseModel):
     def clean_unrated_1500(cls, v):
         if v is not None:
             try:
-                if float(v) == 1500.0 or float(v) == 0 or round(float(v)) == 1500:
+                if float(v) <= 0:
                     return None
             except (ValueError, TypeError):
                 return None
@@ -492,7 +492,7 @@ class StudentStatSnapshotOut(BaseModel):
     def clean_unrated_1500(cls, v):
         if v is not None:
             try:
-                if float(v) == 1500.0 or float(v) == 0:
+                if float(v) <= 0:
                     return None
             except (ValueError, TypeError):
                 return None
@@ -528,7 +528,7 @@ class ImproverOut(BaseModel):
     def clean_improver_unrated_1500(cls, v):
         if v is not None:
             try:
-                if float(v) == 1500.0 or float(v) == 0:
+                if float(v) <= 0:
                     return None
             except (ValueError, TypeError):
                 return None

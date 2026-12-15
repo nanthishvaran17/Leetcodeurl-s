@@ -924,7 +924,7 @@ export const PreviousWeekContestPanel: React.FC<PreviousWeekContestPanelProps> =
           session_id: summaryData.sessionId,
           contest_slug: summaryData.contestId || `weekly-contest-${summaryData.contestNumber}`,
           contest_title: summaryData.contestName || `Weekly Contest ${summaryData.contestNumber}`,
-          target_date_ist: summaryData.sessionDate || '20.09.2026',
+          target_date_ist: summaryData.sessionDate || '—',
           validation_status: summaryData.status,
           publish_status: summaryData.status,
           cache_state: 'HIT',
@@ -974,7 +974,7 @@ export const PreviousWeekContestPanel: React.FC<PreviousWeekContestPanelProps> =
             leetcode_username: usernameStr,
             student_name: row.name || row.student_name || row.studentName || 'Student',
             reg_no: row.reg_no || row.register_number || row.regNo || '',
-            department_name: row.dept || row.department || row.department_name || 'CSE',
+            department_name: row.dept || row.department || row.department_name || '—',
             college: row.college || 'NEC',
             year_level: row.year || row.year_level || '',
             participation_type: isMissingHandle ? 'MISSING_LEETCODE_USERNAME'

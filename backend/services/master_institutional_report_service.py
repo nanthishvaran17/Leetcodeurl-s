@@ -641,7 +641,7 @@ def generate_master_10_sheet_workbook(
 
         snp = snapshot_map.get(s.id)
         if target_session and (is_historical or snp):
-            c_rating = (st_stats.contest_rating if (st_stats and getattr(st_stats, "contest_rating", None) and _flt_val(st_stats.contest_rating) > 0 and _flt_val(st_stats.contest_rating) != 1500.0) else None) or \
+            c_rating = (st_stats.contest_rating if (st_stats and getattr(st_stats, "contest_rating", None) and _flt_val(st_stats.contest_rating) > 0) else None) or \
                        (getattr(snp, "end_rating", None) if (snp and _flt_val(getattr(snp, "end_rating", 0) or 0) > 0) else None) or \
                        (getattr(p_res, "contest_rating", None) if (p_res and _flt_val(getattr(p_res, "contest_rating", 0) or 0) > 0) else None) or \
                        (getattr(v_res, "contest_rating", None) if (v_res and _flt_val(getattr(v_res, "contest_rating", 0) or 0) > 0) else None)
@@ -650,14 +650,14 @@ def generate_master_10_sheet_workbook(
                      (st_stats.public_profile_ranking if (st_stats and getattr(st_stats, "public_profile_ranking", None)) else None) or \
                      getattr(s, "global_rank", None)
         elif report_type == "FRIDAY_OFFICIAL_CONTEST":
-            c_rating = (st_stats.contest_rating if (st_stats and getattr(st_stats, "contest_rating", None) and _flt_val(st_stats.contest_rating) > 0 and _flt_val(st_stats.contest_rating) != 1500.0) else None) or \
+            c_rating = (st_stats.contest_rating if (st_stats and getattr(st_stats, "contest_rating", None) and _flt_val(st_stats.contest_rating) > 0) else None) or \
                        (getattr(p_res, "contest_rating", None) if (p_res and _flt_val(getattr(p_res, "contest_rating", 0) or 0) > 0) else None) or \
                        (getattr(v_res, "contest_rating", None) if (v_res and _flt_val(getattr(v_res, "contest_rating", 0) or 0) > 0) else None)
             g_rank = (st_stats.contest_global_ranking if (st_stats and getattr(st_stats, "contest_global_ranking", None) and _int_val(st_stats.contest_global_ranking) > 0) else None) or \
                      (st_stats.public_profile_ranking if (st_stats and getattr(st_stats, "public_profile_ranking", None)) else None) or \
                      getattr(s, "global_rank", None)
         else:
-            c_rating = (st_stats.contest_rating if (st_stats and getattr(st_stats, "contest_rating", None) and _flt_val(st_stats.contest_rating) > 0 and _flt_val(st_stats.contest_rating) != 1500.0) else None) or \
+            c_rating = (st_stats.contest_rating if (st_stats and getattr(st_stats, "contest_rating", None) and _flt_val(st_stats.contest_rating) > 0) else None) or \
                        (getattr(p_res, "contest_rating", None) if (p_res and _flt_val(getattr(p_res, "contest_rating", 0) or 0) > 0) else None) or \
                        (getattr(v_res, "contest_rating", None) if (v_res and _flt_val(getattr(v_res, "contest_rating", 0) or 0) > 0) else None)
             g_rank = (st_stats.contest_global_ranking if (st_stats and getattr(st_stats, "contest_global_ranking", None) and _int_val(st_stats.contest_global_ranking) > 0) else None) or \

@@ -339,7 +339,8 @@ export const ComparePage: React.FC = () => {
         const dCode = formatDepartmentCode(s.department ?? dId) || s.department?.code || 'DEPT';
         const dName = formatDepartmentName(s.department ?? dId) || s.department?.name || dCode;
         const yr = getStudentYear(s);
-        const secName = (s.section?.name || 'A').toUpperCase().trim();
+        const secName = (s.section?.name || '').toUpperCase().trim();
+        if (!secName) return;
         const key = `${dId}__${yr}__${secName}`;
         const existing = secMap.get(key);
         if (existing) {

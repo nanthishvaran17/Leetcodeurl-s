@@ -9,6 +9,7 @@ import {
 import { GlobalFilter, GlobalFilterOption } from '../components/GlobalFilter';
 import api, { clearApiCache } from '../services/api';
 import { clearAllStudentCaches } from '../utils/rosterCache';
+import { formatContestRating, getValidContestRating } from '../utils/ratingUtils';
 import { useQueryClient, useQuery } from '@tanstack/react-query';
 import { LeaderboardTable, StudentData } from '../components/LeaderboardTable';
 import { StudentFlipCard } from '../components/StudentFlipCard';
@@ -57,11 +58,11 @@ function LcValidationChip({ state }: { state: LcValidationState }) {
           <CheckCircle className="w-3.5 h-3.5" />
           <span className="font-bold">Account verified — <span className="font-black">{state.username}</span></span>
         </div>
-        {(state.total_solved != null || state.contest_rating != null) && (
+        {(state.total_solved != null || getValidContestRating(state.contest_rating) !== null) && (
           <div className="text-xs text-slate-600 dark:text-slate-300 pl-5">
             {state.total_solved != null && <span>{state.total_solved} solved</span>}
-            {state.total_solved != null && state.contest_rating != null && <span> · </span>}
-            {state.contest_rating != null && <span>Rating {state.contest_rating}</span>}
+            {state.total_solved != null && getValidContestRating(state.contest_rating) !== null && <span> · </span>}
+            {getValidContestRating(state.contest_rating) !== null && <span>Rating {formatContestRating(state.contest_rating)}</span>}
           </div>
         )}
       </div>

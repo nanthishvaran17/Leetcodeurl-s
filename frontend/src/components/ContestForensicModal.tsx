@@ -650,17 +650,8 @@ export const ContestForensicModal: React.FC<ContestForensicModalProps> = ({
               }
 
               if (!timeDisplay && isSolvedQ) {
-                if (dynamicEstimates[qIdx]) {
-                  const estSec = dynamicEstimates[qIdx];
-                  qSec = estSec;
-                  const h = Math.floor(estSec / 3600);
-                  const m = Math.floor((estSec % 3600) / 60);
-                  timeDisplay = h > 0 ? `~${h}h ${m}m` : `~${m}m`;
-                  timingSource = 'ESTIMATED_DIFFICULTY_WEIGHT';
-                } else {
-                  timeDisplay = null;
-                  timingSource = null;
-                }
+                timeDisplay = null;
+                timingSource = null;
               }
 
               let clockTime: string | null = null;
@@ -882,7 +873,7 @@ export const ContestForensicModal: React.FC<ContestForensicModalProps> = ({
 
                       {/* Department */}
                       <span className="inline-flex items-center font-bold text-slate-700 dark:text-slate-200 bg-slate-100/90 dark:bg-white/[0.06] px-1.5 sm:px-2 py-0.5 rounded-md border border-slate-200/80 dark:border-white/[0.08] text-[10.5px] sm:text-[11px] shadow-2xs whitespace-nowrap">
-                        {record.department_name || record.department || 'CSE'}
+                        {record.department_name || record.department || '—'}
                       </span>
 
                       {/* Academic Year */}

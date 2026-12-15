@@ -25,12 +25,7 @@ interface DepartmentContextType {
 
 const DepartmentContext = createContext<DepartmentContextType | undefined>(undefined);
 
-// Active institutional departments with enrolled students across Nandha Engineering College
-const ALL_DEPARTMENTS_FALLBACK: Department[] = [
-  { id: 1, code: 'CSE(CS)', name: 'Computer Science and Engineering (Cyber Security)', pillText: 'CSE(CS)', student_count: 159 },
-  { id: 2, code: 'CSE(IOT)', name: 'Computer Science and Engineering (IoT)', pillText: 'CSE(IOT)', student_count: 148 },
-  { id: 4, code: 'IT', name: 'Information Technology', pillText: 'IT', student_count: 256 },
-];
+const ALL_DEPARTMENTS_FALLBACK: Department[] = [];
 
 export const DepartmentProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   // Resolve user info from localStorage for reactivity (avoid circular provider dependency)
@@ -167,10 +162,9 @@ export const DepartmentProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       const scopedData = (resScoped.status === 'fulfilled' && Array.isArray(resScoped.value.data)) ? resScoped.value.data : [];
       const allData = (resAll.status === 'fulfilled' && Array.isArray(resAll.value.data)) ? resAll.value.data : [];
 
-      let allDeptsList: Department[] = ALL_DEPARTMENTS_FALLBACK;
+      let allDeptsList: Department[] = [];
       if (allData.length > 0) {
-        const parsedAll = parseDeptList(allData);
-        allDeptsList = parsedAll.length > 0 ? parsedAll : ALL_DEPARTMENTS_FALLBACK;
+        allDeptsList = parseDeptList(allData);
       }
       setAllDepartments(allDeptsList);
 
@@ -286,8 +280,8 @@ export const DepartmentProvider: React.FC<{ children: React.ReactNode }> = ({ ch
           setAllDepartments(list);
         }
       } else {
-        setDepartments(ALL_DEPARTMENTS_FALLBACK);
-        setAllDepartments(ALL_DEPARTMENTS_FALLBACK);
+        setDepartments([]);
+        setAllDepartments([]);
       }
     } finally {
       setIsLoading(false);

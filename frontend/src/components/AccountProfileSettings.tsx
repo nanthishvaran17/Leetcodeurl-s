@@ -974,7 +974,7 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
 
   // Office Consultation Hours Planner
   const [consultationDays, setConsultationDays] = useState<string>(() => localStorage.getItem('nec_user_consult_days') ?? 'Mon, Wed, Fri');
-  const [consultationSlot, setConsultationSlot] = useState<string>(() => localStorage.getItem('nec_user_consult_slot') ?? '02:00 PM – 04:30 PM');
+  const [consultationSlot, setConsultationSlot] = useState<string>(() => localStorage.getItem('nec_user_consult_slot') ?? '');
   const [consultationMode, setConsultationMode] = useState<string>(() => {
     const val = localStorage.getItem('nec_user_consult_mode');
     if (val === 'Open Door' || val === 'Open Door (Walk-in to Cabin)') {
