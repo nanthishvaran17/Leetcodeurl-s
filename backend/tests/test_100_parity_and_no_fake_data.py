@@ -138,3 +138,96 @@ def test_schemas_preserve_genuine_1500_rating():
     assert c.contest_rating == 1500.0
     z = LeetCodeStatsOut(contest_rating=0.0)
     assert z.contest_rating is None
+
+
+def test_derive_contest_datetime_weekly_510_to_532_exact_utc():
+    import datetime
+    from backend.services.canonical_contest_engine import derive_contest_datetime
+
+    # Live LeetCode Weekly Contest 510 = 2026-07-12 02:30 UTC (08:00 IST)
+    assert derive_contest_datetime("Weekly Contest 510") == datetime.datetime(2026, 7, 12, 2, 30)
+    assert derive_contest_datetime("Weekly Contest 525") == datetime.datetime(2026, 10, 25, 2, 30)
+    # Live LeetCode Weekly Contest 532 = 2026-12-13 02:30 UTC (08:00 IST)
+    assert derive_contest_datetime("Weekly Contest 532") == datetime.datetime(2026, 12, 13, 2, 30)
+
+
+def test_summary_and_canonical_engine_parity_including_zero_solve_official():
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+    from backend.database import Base
+    from backend.models import Department, Student, WeeklyPublicResult, WeeklySession, WeeklyVirtualResult
+    from backend.routes.weekly_contests import _get_fast_contest_summary
+    from backend.services.canonical_contest_engine import build_canonical_contest_dataset, invalidate_canonical_cache
+
+    eng = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
+    Base.metadata.create_all(bind=eng)
+    LocalSession = sessionmaker(bind=eng)
+    db = LocalSession()
+    try:
+        dept = Department(code="CSE(CS)", name="Computer Science and Engineering (Cyber Security)")
+        db.add(dept)
+        db.flush()
+
+        st_att = Student(reg_no="732224CC001", name="Student One", department_id=dept.id, year_level="III", username="stud_one", is_active=True)
+        st_zero = Student(reg_no="732224CC002", name="Student Zero", department_id=dept.id, year_level="III", username="stud_zero", is_active=True)
+        st_abs = Student(reg_no="732224CC003", name="Student Abs", department_id=dept.id, year_level="III", username="stud_abs", is_active=True)
+        db.add_all([st_att, st_zero, st_abs])
+        db.flush()
+
+        sess = WeeklySession(
+            contest_id="weekly-contest-531",
+            contest_name="Weekly Contest 531",
+            session_date="06.12.2026",
+            status="FINALIZED",
+            finalized=True,
+            total_students=3,
+        )
+        db.add(sess)
+        db.flush()
+
+        # Student 1: official solved 3, stale q1..q4 sum=2 should normalize to 3
+        db.add(WeeklyPublicResult(
+            session_id=sess.id, student_id=st_att.id, reg_no=st_att.reg_no, name=st_att.name,
+            dept="CSE(CS)", year="III", participation_status="PUBLIC_ATTENDED",
+            q1=1, q2=1, q3=0, q4=0, total_contest_solved=3, contest_score=12,
+            contest_rank=1500, contest_rating=1828.9, fetch_status="SUCCESS", confidence="VERIFIED",
+        ))
+        # Student 2: verified official 0/4 rank=0 participant (matches LeetCode userContestRankingHistory)
+        db.add(WeeklyPublicResult(
+            session_id=sess.id, student_id=st_zero.id, reg_no=st_zero.reg_no, name=st_zero.name,
+            dept="CSE(CS)", year="III", participation_status="PUBLIC_ATTENDED",
+            q1=0, q2=0, q3=0, q4=0, total_contest_solved=0, contest_score=0,
+            contest_rank=0, contest_rating=1500.0, fetch_status="SUCCESS", confidence="VERIFIED",
+        ))
+        # Student 3: ABSENT status must map cleanly to NOT_ATTENDED in both engines
+        db.add(WeeklyPublicResult(
+            session_id=sess.id, student_id=st_abs.id, reg_no=st_abs.reg_no, name=st_abs.name,
+            dept="CSE(CS)", year="III", participation_status="ABSENT",
+            q1=0, q2=0, q3=0, q4=0, total_contest_solved=0, contest_score=0,
+            fetch_status="SUCCESS", confidence="VERIFIED",
+        ))
+        # Unverified legacy virtual row without baseline/telemetry evidence
+        db.add(WeeklyVirtualResult(
+            session_id=sess.id, student_id=st_abs.id, reg_no=st_abs.reg_no, name=st_abs.name,
+            participation_status="VIRTUAL_ATTENDED", total_contest_solved=2
+        ))
+        db.commit()
+
+        invalidate_canonical_cache(sess.id)
+        canon = build_canonical_contest_dataset(sess.id, db)
+        summary = _get_fast_contest_summary(sess, db, None)
+
+        assert canon["metrics"]["officialAttended"] == 2
+        assert canon["metrics"]["notAttended"] == 1
+        assert summary["publicParticipants"] == canon["metrics"]["officialAttended"]
+        assert summary["virtualParticipants"] == canon["metrics"]["virtualAttended"]
+        assert summary["notParticipated"] == canon["metrics"]["notAttended"]
+        assert summary["totalStudents"] == canon["metrics"]["totalStudents"] == 3
+
+        by_reg = {r["reg_no"]: r for r in canon["rows"]}
+        assert by_reg["732224CC001"]["total_solved"] == 3
+        assert (by_reg["732224CC001"]["q1"] + by_reg["732224CC001"]["q2"] + by_reg["732224CC001"]["q3"] + by_reg["732224CC001"]["q4"]) == 3
+        assert by_reg["732224CC002"]["status"] == "PUBLIC"
+        assert by_reg["732224CC002"]["rating"] == 1500.0
+    finally:
+        db.close()

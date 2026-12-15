@@ -26,7 +26,7 @@ def derive_contest_datetime(name: Optional[str]) -> Optional[datetime.datetime]:
     if 'biweekly' in lower:
         return datetime.datetime(2025, 12, 6, 14, 30) + datetime.timedelta(days=14 * (num - 171))
     elif 'weekly' in lower:
-        return datetime.datetime(2026, 10, 25, 8, 0) + datetime.timedelta(weeks=(num - 525))
+        return datetime.datetime(2026, 10, 25, 2, 30) + datetime.timedelta(weeks=(num - 525))
     return None
 
 def get_contest_sort_timestamp(h: Any) -> float:
@@ -709,9 +709,16 @@ def _build_canonical_contest_dataset_internal(
         p_sol_cnt = (p_res.total_contest_solved or 0) if p_res else 0
 
         is_public = (
-            p_res is not None and 
-            p_status in ("PUBLIC", "PUBLIC_ATTENDED", "ATTENDED", "OFFICIAL") and 
-            (p_sol_cnt > 0 or (p_res.contest_rank is not None and p_res.contest_rank > 0))
+            p_res is not None and
+            p_status in ("PUBLIC", "PUBLIC_ATTENDED", "ATTENDED", "OFFICIAL") and
+            (
+                p_sol_cnt > 0
+                or (p_res.contest_rank is not None and p_res.contest_rank > 0)
+                or (
+                    getattr(p_res, "fetch_status", None) == "SUCCESS"
+                    and getattr(p_res, "confidence", None) == "VERIFIED"
+                )
+            )
         )
 
         # Check Virtual Practice Evidence (09:31 AM - 10:00 PM IST)
@@ -791,10 +798,9 @@ def _build_canonical_contest_dataset_internal(
             q2_val = 1 if (p_res.q2 and p_res.q2 >= 1) else 0
             q3_val = 1 if (p_res.q3 and p_res.q3 >= 1) else 0
             q4_val = 1 if (p_res.q4 and p_res.q4 >= 1) else 0
-            solved_val = min(4, q1_val + q2_val + q3_val + q4_val)
-            if solved_val == 0 and p_sol_cnt > 0:
-                solved_val = min(4, p_sol_cnt)
-            if (q1_val + q2_val + q3_val + q4_val == 0) and solved_val > 0:
+            q_sum = q1_val + q2_val + q3_val + q4_val
+            solved_val = min(4, p_sol_cnt) if p_sol_cnt > 0 else min(4, q_sum)
+            if q_sum != solved_val:
                 q1_val = 1 if solved_val >= 1 else 0
                 q2_val = 1 if solved_val >= 2 else 0
                 q3_val = 1 if solved_val >= 3 else 0
