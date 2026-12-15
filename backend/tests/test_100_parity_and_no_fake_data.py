@@ -424,3 +424,47 @@ def test_health_html_no_fake_static_telemetry():
     body = resp.text
     for fake_str in ("99.999%", "245 req/s", "98.4%", "1.2 GB/s"):
         assert fake_str not in body
+
+
+def test_ranking_and_email_attachments_exclude_test_students_and_no_fake_pdf():
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+    from unittest.mock import patch
+    from backend.database import Base
+    from backend.models import Department, Student, LeetCodeProfileStats, WeeklyStudentProgress
+    from backend.ranking import update_all_rankings_and_badges
+    from backend.services.email_service import generate_canonical_report_files
+
+    eng = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
+    Base.metadata.create_all(bind=eng)
+    LocalSession = sessionmaker(bind=eng)
+    db = LocalSession()
+    try:
+        dept = Department(id=1, name="Computer Science (Cyber Security)", code="CSE(CS)", is_active=True)
+        db.add(dept)
+        real_st = Student(id=1, name="Real Rank One", reg_no="732224CC001", department_id=1, year_level="III Year", is_active=True, username="real_r1")
+        test_st = Student(id=2, name="Test Student", reg_no="TEST999", department_id=1, year_level="III Year", is_active=True, username="fake_top")
+        db.add_all([real_st, test_st])
+        db.add_all([
+            LeetCodeProfileStats(student_id=1, total_solved=50, easy_solved=20, medium_solved=20, hard_solved=10, sync_status="success"),
+            LeetCodeProfileStats(student_id=2, total_solved=999, easy_solved=333, medium_solved=333, hard_solved=333, sync_status="success"),
+        ])
+        db.commit()
+
+        update_all_rankings_and_badges(db, week_number=10, academic_year="2026-27")
+
+        real_prog = db.query(WeeklyStudentProgress).filter(WeeklyStudentProgress.student_id == 1).one()
+        test_prog = db.query(WeeklyStudentProgress).filter(WeeklyStudentProgress.student_id == 2).first()
+        assert real_prog.college_rank == 1  # NOT pushed to #2 by TEST999!
+        assert test_prog is None
+
+        with patch("backend.services.email_service.generate_8_sheet_excel_report", side_effect=RuntimeError("boom")), \
+             patch("backend.services.email_service.generate_pdf_summary_report", side_effect=RuntimeError("boom")), \
+             patch("backend.services.email_service.generate_word_summary_report", side_effect=RuntimeError("boom")):
+            files = generate_canonical_report_files(db)
+        assert b"Fake PDF Bytes" not in files["pdf"]
+        assert files["pdf"] == b""
+        assert files["excel"] == b""
+        assert files["word"] == b""
+    finally:
+        db.close()

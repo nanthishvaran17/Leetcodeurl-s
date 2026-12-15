@@ -1956,36 +1956,43 @@ def generate_canonical_report_files(db: Session) -> Dict[str, bytes]:
     students = fetch_normalized_students(db)
 
     # 1. Excel
+    excel_bytes = b""
     try:
         excel_bytes = generate_8_sheet_excel_report(db)
-    except Exception:
-        excel_bytes = b"Excel Generation Error"
+    except Exception as ex:
+        logger.error(f"[REPORT_FILE_GEN] Excel report generation failed: {ex}")
 
     # 2. PDF
+    pdf_bytes = b""
     try:
         pdf_bytes = generate_pdf_summary_report(db)
-    except Exception:
-        pdf_bytes = b"%PDF-1.4 Fake PDF Bytes"
+    except Exception as ex:
+        logger.error(f"[REPORT_FILE_GEN] PDF report generation failed: {ex}")
 
     # 3. Word
+    word_bytes = b""
     try:
         word_bytes = generate_word_summary_report(db)
-    except Exception:
-        word_bytes = b"Word Document Bytes"
+    except Exception as ex:
+        logger.error(f"[REPORT_FILE_GEN] Word report generation failed: {ex}")
 
     # 4. CSV
     csv_buf = io.StringIO()
     csv_buf.write("S.No,Register No,Name,Department,Year,Easy,Medium,Hard,Total Solved,Contest Rating,Status\n")
     for s in students:
-        csv_buf.write(f'{s.s_no},"{s.reg_no}","{s.name}","{s.dept}","{s.year}",{s.easy or 0},{s.medium or 0},{s.hard or 0},{s.total_solved or 0},{s.contest_rating or 0.0},"{s.status}"\n')
+        rating_str = f"{s.contest_rating:.1f}" if s.contest_rating is not None else ""
+        csv_buf.write(f'{s.s_no},"{s.reg_no}","{s.name}","{s.dept}","{s.year}",{s.easy or 0},{s.medium or 0},{s.hard or 0},{s.total_solved or 0},{rating_str},"{s.status}"\n')
     csv_bytes = csv_buf.getvalue().encode('utf-8')
 
-    # 5. ZIP Bundle
+    # 5. ZIP Bundle (only include validly generated attachments — never fake placeholder bytes)
     zip_buf = io.BytesIO()
     with zipfile.ZipFile(zip_buf, 'w', zipfile.ZIP_DEFLATED) as zf:
-        zf.writestr("Nandha_LeetCode_Report.xlsx", excel_bytes)
-        zf.writestr("Nandha_LeetCode_Report.pdf", pdf_bytes)
-        zf.writestr("Nandha_LeetCode_Report.docx", word_bytes)
+        if excel_bytes:
+            zf.writestr("Nandha_LeetCode_Report.xlsx", excel_bytes)
+        if pdf_bytes:
+            zf.writestr("Nandha_LeetCode_Report.pdf", pdf_bytes)
+        if word_bytes:
+            zf.writestr("Nandha_LeetCode_Report.docx", word_bytes)
         zf.writestr("Nandha_LeetCode_Report.csv", csv_bytes)
     zip_bytes = zip_buf.getvalue()
 

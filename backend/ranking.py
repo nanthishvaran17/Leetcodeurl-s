@@ -18,15 +18,16 @@ def calculate_competition_ranks(scores: List[float]) -> List[Optional[int]]:
     if not scores:
         return []
         
+    from collections import Counter
     positive_scores = [val for val in scores if val and val > 0]
-    sorted_unique = sorted(list(set(positive_scores)), reverse=True)
+    freq = Counter(positive_scores)
+    sorted_unique = sorted(freq.keys(), reverse=True)
     rank_map = {}
-    
+
     current_rank = 1
     for val in sorted_unique:
         rank_map[val] = current_rank
-        count = scores.count(val)
-        current_rank += count
+        current_rank += freq[val]
 
     return [rank_map.get(val, None) for val in scores]
 
@@ -43,8 +44,12 @@ def update_all_rankings_and_badges(db: Session, week_number: Optional[int] = Non
     with _ranking_execution_lock:
         logger.info(f"Recalculating multi-level rankings for week {week_number} ({academic_year})...")
 
-        # Fetch all active students with their latest stats
-        students = db.query(Student).filter((Student.is_active == True) | (Student.is_active.is_(None))).all()
+        from backend.constants import get_test_student_exclusion_clauses
+        # Fetch all active real students with their latest stats
+        students = db.query(Student).filter(
+            (Student.is_active == True) | (Student.is_active.is_(None)),
+            *get_test_student_exclusion_clauses(Student),
+        ).all()
         if not students:
             logger.info("No active students found for ranking.")
             return

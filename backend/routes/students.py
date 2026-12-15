@@ -18,7 +18,7 @@ from backend.logger import logger
 from backend.websocket_manager import connection_manager
 
 router = APIRouter(prefix="/api/students", tags=["Students"])
-from backend.constants import get_academic_year_filter_clause
+from backend.constants import get_academic_year_filter_clause, get_test_student_exclusion_clauses
 
 from sqlalchemy import func, or_, and_, not_, text
 
@@ -97,6 +97,10 @@ async def get_leaderboard_fast(
             sessions = db.query(WeeklySession).all()
             eligible = []
             for s in sessions:
+                c_nm = str(s.contest_name or "")
+                c_id_str = str(s.contest_id or "")
+                if re.search(r'\b(test|mock)\b', c_nm, re.IGNORECASE) or "test" in c_id_str.lower():
+                    continue
                 s_date = _parse_session_date(s.session_date)
                 if s.status in ["FINALIZED", "COMPLETED"] or (s_date <= today and s.status in ["LIVE", "ACTIVE"]):
                     eligible.append((s, s_date))
@@ -554,6 +558,10 @@ async def get_students(
             sessions = db.query(WeeklySession).all()
             eligible = []
             for s in sessions:
+                c_nm = str(s.contest_name or "")
+                c_id_str = str(s.contest_id or "")
+                if re.search(r'\b(test|mock)\b', c_nm, re.IGNORECASE) or "test" in c_id_str.lower():
+                    continue
                 s_date = _parse_session_date(s.session_date)
                 if s.status in ["FINALIZED", "COMPLETED"] or (s_date <= today and s.status in ["LIVE", "ACTIVE"]):
                     eligible.append((s, s_date))
@@ -617,10 +625,10 @@ async def get_students(
                     pass
             return b if isinstance(b, list) else []
 
-        # Fail-safe dynamic ranks pre-computed ONCE for all active students (O(1) lookup in loop)
+        # Fail-safe dynamic ranks pre-computed ONCE for all active real students (O(1) lookup in loop)
         all_active_rows_main = db.query(Student.id, Student.department_id, LeetCodeProfileStats.total_solved)\
             .outerjoin(LeetCodeProfileStats, Student.id == LeetCodeProfileStats.student_id)\
-            .filter((Student.is_active == True) | (Student.is_active.is_(None)))\
+            .filter((Student.is_active == True) | (Student.is_active.is_(None)), *get_test_student_exclusion_clauses(Student))\
             .order_by(nullslast(desc(LeetCodeProfileStats.total_solved)), Student.name.asc()).all()
 
         dyn_college_ranks: dict = {}
@@ -1063,14 +1071,14 @@ def get_student_detail(student_id: str, request: Request, db: Session = Depends(
     if not st_out.college_rank and student.stats and (student.stats.total_solved or 0) > 0:
         c_higher = db.query(func.count(Student.id))\
             .outerjoin(LeetCodeProfileStats, Student.id == LeetCodeProfileStats.student_id)\
-            .filter((Student.is_active == True) | (Student.is_active.is_(None)))\
+            .filter((Student.is_active == True) | (Student.is_active.is_(None)), *get_test_student_exclusion_clauses(Student))\
             .filter(LeetCodeProfileStats.total_solved > (student.stats.total_solved or 0)).scalar() or 0
         st_out.college_rank = c_higher + 1
 
     if not st_out.dept_rank and student.stats and (student.stats.total_solved or 0) > 0 and student.department_id:
         d_higher = db.query(func.count(Student.id))\
             .outerjoin(LeetCodeProfileStats, Student.id == LeetCodeProfileStats.student_id)\
-            .filter((Student.is_active == True) | (Student.is_active.is_(None)))\
+            .filter((Student.is_active == True) | (Student.is_active.is_(None)), *get_test_student_exclusion_clauses(Student))\
             .filter(Student.department_id == student.department_id)\
             .filter(LeetCodeProfileStats.total_solved > (student.stats.total_solved or 0)).scalar() or 0
         st_out.dept_rank = d_higher + 1
@@ -1578,7 +1586,7 @@ def _build_dept_year_filter_query(
     authorized_dept_ids: Optional[List[int]] = None,
 ):
     from backend.models import Department, Student
-    from backend.constants import get_academic_year_filter_clause
+    from backend.constants import get_academic_year_filter_clause, get_test_student_exclusion_clauses
 
     query = db.query(Student)
     if not include_inactive:

@@ -2954,13 +2954,17 @@ def get_post_930_solvers(
                 except Exception as e:
                     logger.warning(f"Error parsing snapshot dataset: {e}")
 
-    # Query active students
+    # Query active real students
     from backend.services.authorization_service import apply_role_based_student_filter
+    from backend.constants import get_test_student_exclusion_clauses
     query = db.query(Student).outerjoin(Student.stats).options(
         joinedload(Student.department),
         joinedload(Student.section),
         joinedload(Student.stats)
-    ).filter((Student.is_active == True) | (Student.is_active.is_(None)))
+    ).filter(
+        (Student.is_active == True) | (Student.is_active.is_(None)),
+        *get_test_student_exclusion_clauses(Student),
+    )
 
     # Apply centralized role-based data scoping
     if user:
