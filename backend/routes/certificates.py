@@ -195,7 +195,7 @@ def resolve_certificate_record(
             session_obj = db.query(WeeklySession).order_by(WeeklySession.id.desc()).first()
 
         contest_name = session_obj.contest_name if session_obj else "Weekly Contest"
-        contest_date = session_obj.session_date if (session_obj and session_obj.session_date) else "16.08.2026"
+        contest_date = session_obj.session_date if (session_obj and session_obj.session_date) else datetime.date.today().strftime("%d.%m.%Y")
         target_v_id = raw_id
 
         tot_solved_tmp = p_res.total_contest_solved if p_res else (v_res.total_contest_solved if v_res else 0)
@@ -206,7 +206,7 @@ def resolve_certificate_record(
             certificate_code=target_v_id,
             certificate_type="Official LeetCode Contest Forensic Verification Audit Report",
             document_type="FORENSIC_VERIFICATION_REPORT",
-            contest_id=session_obj.contest_id or str(session_obj.id) if session_obj else "515",
+            contest_id=(session_obj.contest_id or str(session_obj.id)) if session_obj else None,
             sha_hash=sha_hash,
             student_id=student_obj.id,
             student_name=name or student_obj.name,

@@ -263,13 +263,15 @@ def invalidate_active_students_cache():
 def get_active_students(db: Optional[Session] = None, force_refresh: bool = False) -> List[Student]:
     """Returns active student roster from database dynamically with joinedload stats."""
     from sqlalchemy.orm import joinedload
+    from backend.constants import get_test_student_exclusion_clauses
     s_db = SessionLocal()
     try:
         students = s_db.query(Student).options(
             joinedload(Student.stats),
             joinedload(Student.department)
         ).filter(
-            or_(Student.is_active == True, Student.is_active.is_(None))
+            or_(Student.is_active == True, Student.is_active.is_(None)),
+            *get_test_student_exclusion_clauses(Student),
         ).all()
         return students
     finally:

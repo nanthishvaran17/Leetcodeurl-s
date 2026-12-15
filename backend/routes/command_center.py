@@ -299,6 +299,8 @@ def get_command_center_summary(
             eager_department=True,
         ).all()
         
+        from backend.constants import get_test_student_exclusion_clauses
+        real_clauses = get_test_student_exclusion_clauses(Student)
         # Single efficient aggregation query for all staff assignments
         staff_assigned_stats_q = db.query(
             FacultyStudentAssignment.faculty_id.label("faculty_id"),
@@ -324,7 +326,8 @@ def get_command_center_summary(
             LeetCodeProfileStats, Student.id == LeetCodeProfileStats.student_id
         ).filter(
             FacultyStudentAssignment.is_active == True,
-            Student.is_active == True
+            Student.is_active == True,
+            *real_clauses,
         )
         if dept_id:
             staff_assigned_stats_q = staff_assigned_stats_q.filter(Student.department_id == dept_id)
@@ -365,7 +368,8 @@ def get_command_center_summary(
                 )
             ).filter(
                 FacultyStudentAssignment.is_active == True,
-                Student.is_active == True
+                Student.is_active == True,
+                *real_clauses,
             )
             if dept_id:
                 staff_sunday_q = staff_sunday_q.filter(Student.department_id == dept_id)
@@ -880,6 +884,8 @@ def get_faculty_workload(
 
     faculty_list = query.order_by(User.full_name.asc(), User.username.asc()).all()
 
+    from backend.constants import get_test_student_exclusion_clauses
+    real_clauses = get_test_student_exclusion_clauses(Student)
     workload = []
     for fac in faculty_list:
         stud_q = db.query(Student, LeetCodeProfileStats).join(
@@ -889,7 +895,8 @@ def get_faculty_workload(
         ).filter(
             FacultyStudentAssignment.faculty_id == fac.id,
             FacultyStudentAssignment.is_active == True,
-            Student.is_active == True
+            Student.is_active == True,
+            *real_clauses,
         )
 
         if year_level and year_level != "ALL":
@@ -2188,7 +2195,9 @@ def get_department_details(dept_id: int, db: Session = Depends(get_db), current_
         eager_department=False,
     ).all()
 
-    # Pre-fetch all assignments for this department's students
+    # Pre-fetch all assignments for this department's real students
+    from backend.constants import get_test_student_exclusion_clauses
+    real_clauses = get_test_student_exclusion_clauses(Student)
     assignments = db.query(FacultyStudentAssignment, Student, LeetCodeProfileStats).join(
         Student, FacultyStudentAssignment.student_id == Student.id
     ).outerjoin(
@@ -2196,7 +2205,8 @@ def get_department_details(dept_id: int, db: Session = Depends(get_db), current_
     ).filter(
         Student.department_id == dept_id,
         FacultyStudentAssignment.is_active == True,
-        Student.is_active == True
+        Student.is_active == True,
+        *real_clauses,
     ).all()
 
     # Pre-fetch risk profiles for all students in this department
@@ -2204,7 +2214,8 @@ def get_department_details(dept_id: int, db: Session = Depends(get_db), current_
         Student, StudentRiskProfile.student_id == Student.id
     ).filter(
         Student.department_id == dept_id,
-        Student.is_active == True
+        Student.is_active == True,
+        *real_clauses,
     ).all()
     risk_map = {r.student_id: r for r in dept_risk_rows}
 
@@ -2219,7 +2230,8 @@ def get_department_details(dept_id: int, db: Session = Depends(get_db), current_
         ).filter(
             WeeklyPublicResult.session_id == active_sunday_session.id,
             Student.department_id == dept_id,
-            Student.is_active == True
+            Student.is_active == True,
+            *real_clauses,
         ).all()
         for wr in sunday_rows:
             is_att = (

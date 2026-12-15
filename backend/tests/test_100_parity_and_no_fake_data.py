@@ -510,3 +510,23 @@ def test_gamification_placement_and_proactive_intel_exclude_test_students():
         assert all("Test Student" not in b.get("body", "") for b in briefs)
     finally:
         db.close()
+
+
+def test_excel_normalize_no_fake_language_or_acceptance_rate():
+    from backend.exporters.excel_exporter import normalize_row_data
+
+    norm = normalize_row_data({
+        "reg_no": "732224CC001",
+        "name": "Real Student",
+        "dept": "CSE(CS)",
+        "year": "III Year",
+        "participation_status": "PUBLIC_ATTENDED",
+        "q1": 1,
+        "q2": 0,
+        "q3": 0,
+        "q4": 0,
+    })
+    assert norm["acc_rate"] is None
+    assert norm["language"] == "—"
+    assert norm["batch"] == "—"
+    assert norm["section"] == "—"

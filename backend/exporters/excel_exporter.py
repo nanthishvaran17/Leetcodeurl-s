@@ -168,7 +168,7 @@ def normalize_row_data(r: dict) -> dict:
     rating_val = _to_float(r.get("rating") or r.get("contest_rating"))
     rank_val = _to_int(r.get("rank") or r.get("global_rank"), default=None)
     perf_score = _to_int(r.get("performance_score"), default=max(0, solved * 25))
-    acc_rate = _to_float(r.get("acceptance_rate") or r.get("acceptance_pct"), default=45.0 if solved > 0 else 0.0)
+    acc_rate = _to_float(r.get("acceptance_rate") or r.get("acceptance_pct"), default=None)
 
     readiness = str(r.get("readiness") or r.get("placement_readiness") or ("Ready" if solved >= 3 else ("Near Ready" if solved >= 1 else "Developing"))).strip()
     risk = str(r.get("risk") or r.get("risk_level") or ("High Risk" if not is_att else "Safe")).strip()
@@ -179,9 +179,9 @@ def normalize_row_data(r: dict) -> dict:
         "name": str(r.get("name") or r.get("student_name") or "").strip().upper(),
         "dept": dept,
         "year": year,
-        "batch": str(r.get("batch") or "2024–2028"),
-        "section": str(r.get("section") or "A"),
-        "language": str(r.get("primary_language") or "Java"),
+        "batch": str(r.get("batch") or "—"),
+        "section": str(r.get("section") or "—"),
+        "language": str(r.get("primary_language") or "—"),
         "username": str(r.get("username") or r.get("leetcode_username") or ""),
         "status": status_str,
         "is_att": is_att,
