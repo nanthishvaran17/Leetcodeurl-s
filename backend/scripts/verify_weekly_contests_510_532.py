@@ -317,6 +317,14 @@ async def run_audit_and_reconcile(
         master_students, target_students = _select_target_students(
             db, all_students, handles_csv, sample_limit
         )
+        from collections import defaultdict
+        _by_handle: Dict[str, List[Student]] = defaultdict(list)
+        for _s in master_students:
+            _u = (_s.username or "").strip().lower()
+            if _u and _u.upper() not in ("USERNAME_NOT_FOUND", "UNLINKED", "NO_HANDLE", "NONE", "NULL"):
+                _by_handle[_u].append(_s)
+        duplicate_handles: Dict[str, List[Student]] = {k: v for k, v in _by_handle.items() if len(v) > 1}
+
         print("=" * 88)
         print(
             f"WEEKLY CONTESTS {min_contest}-{max_contest} LIVE LEETCODE PARITY AUDIT "
@@ -326,6 +334,11 @@ async def run_audit_and_reconcile(
             f"Master active real students: {len(master_students)} | "
             f"Live LeetCode check cohort: {len(target_students)}"
         )
+        if duplicate_handles:
+            print(f"[DUPLICATE_HANDLES] Found {len(duplicate_handles)} shared handle(s) isolated as DATA_ERROR:")
+            for _dh, _dstuds in sorted(duplicate_handles.items()):
+                _pairs = ", ".join(f"{s.reg_no} ({s.name})" for s in _dstuds)
+                print(f"  - @{_dh} -> {_pairs}")
         print("=" * 88)
 
         sem = asyncio.Semaphore(concurrency)
@@ -734,12 +747,14 @@ async def run_audit_and_reconcile(
                     entry = history_index_by_handle.get(h_low, {}).get(c_num)
                     lc_att = bool(entry and entry.get("attended") is True)
                     db_att = bool(wpr and (wpr.participation_status or "").upper() in ("PUBLIC", "PUBLIC_ATTENDED", "ATTENDED"))
-                    api_att = bool(api_row and api_row.get("status") == "PUBLIC")
+                    api_status = api_row.get("status") if api_row else None
+                    api_att = bool(api_status == "PUBLIC")
+                    is_expected_dup_quarantine = (h_low in duplicate_handles and api_status == "DATA_ERROR")
 
-                    if lc_att != db_att or lc_att != api_att:
+                    if lc_att != db_att or (lc_att != api_att and not is_expected_dup_quarantine):
                         live_mismatches += 1
                         sample_mismatches_log.append(
-                            f"WC {c_num} @{st.username}: attendance mismatch lc={lc_att}, db={getattr(wpr, 'participation_status', None)}, api={api_row.get('status') if api_row else None}"
+                            f"WC {c_num} @{st.username} ({st.reg_no}): attendance mismatch lc={lc_att}, db={getattr(wpr, 'participation_status', None)}, api={api_status}"
                         )
                         continue
 
@@ -758,9 +773,9 @@ async def run_audit_and_reconcile(
 
                         db_rating = round(float(wpr.contest_rating), 1) if (wpr and wpr.contest_rating is not None) else None
 
-                        rank_mismatch = (lc_rank or 0) > 0 and (db_rank != lc_rank or api_rank_int != lc_rank)
+                        rank_mismatch = (lc_rank or 0) > 0 and (db_rank != lc_rank or (not is_expected_dup_quarantine and api_rank_int != lc_rank))
                         rating_mismatch = lc_rating is not None and (db_rating is None or abs(db_rating - lc_rating) > 0.2)
-                        if db_solved != lc_solved or api_solved != lc_solved or rank_mismatch or rating_mismatch:
+                        if db_solved != lc_solved or (not is_expected_dup_quarantine and api_solved != lc_solved) or rank_mismatch or rating_mismatch:
                             live_mismatches += 1
                             sample_mismatches_log.append(
                                 f"WC {c_num} @{st.username}: lc=(s={lc_solved},rk={lc_rank},rt={lc_rating}) "
