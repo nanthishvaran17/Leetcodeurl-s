@@ -231,3 +231,45 @@ def test_summary_and_canonical_engine_parity_including_zero_solve_official():
         assert by_reg["732224CC002"]["rating"] == 1500.0
     finally:
         db.close()
+
+
+def test_no_fake_simulation_endpoints_and_whatif_real_cohort():
+    from fastapi.testclient import TestClient
+    from backend.main import app
+    from backend.services.hod_analytics_engine import simulate_what_if_scenario
+
+    client = TestClient(app)
+    r = client.post("/api/contests/live/simulate-step", json={"student_id": 1, "target_solved": 2})
+    assert r.status_code == 410
+
+    sim = simulate_what_if_scenario(current_part_pct=50.0, target_part_pct=70.0, current_at_risk=10, total_students=500)
+    assert sim["projected_health_score"] == 55.0
+    assert sim["students_activated"] == 100
+
+
+def test_system_health_empty_db_no_fake_dates_or_logs():
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+    from backend.database import Base
+    from backend.routes.system_health import get_admin_control_center_data, get_comprehensive_admin_system_health
+
+    eng = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
+    Base.metadata.create_all(bind=eng)
+    LocalSession = sessionmaker(bind=eng)
+    db = LocalSession()
+    try:
+        ctrl = get_admin_control_center_data(db=db)
+        assert ctrl["leetcode_sync"]["last_sync_duration"] == "—"
+        assert ctrl["leetcode_sync"]["processed"] == 0
+        assert ctrl["reports_and_email"]["last_public_report"] is None
+        assert ctrl["system_logs"] == []
+
+        health = get_comprehensive_admin_system_health(db=db)
+        assert health["api_engine"]["latency_ms"] == health["database"]["latency_ms"]
+        assert health["live_sync"]["records_updated"] == 0
+        assert health["live_sync"]["duration_seconds"] == 0.0
+        assert health["sync_queue"]["completed"] == 0
+        assert health["cache"]["status"] == "PENDING"
+        assert health["recent_events"] == []
+    finally:
+        db.close()

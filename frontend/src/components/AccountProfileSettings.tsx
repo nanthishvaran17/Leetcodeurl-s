@@ -1606,7 +1606,7 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
     triggerHaptic('light');
     dispatchPortalNotification({
       title: 'Weekly Mentee Progress Digest',
-      message: '128 problems solved this week • 3 students on 7-day streak • 2 inactive warnings.',
+      message: 'Sample test digest: weekly summary notification channel is active.',
       category: 'reports',
       priority: 'normal',
       actionRoute: '/dashboard'
@@ -1617,7 +1617,7 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
     triggerHaptic('light');
     dispatchPortalNotification({
       title: 'Security Audit Verified',
-      message: 'Session authenticated from Chrome on Windows • IP 127.0.0.1 • No anomalies detected.',
+      message: 'Sample test alert: security & session notification channel is active.',
       category: 'announcements',
       priority: 'high',
       actionRoute: '/profile'

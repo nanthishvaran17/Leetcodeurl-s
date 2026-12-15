@@ -848,10 +848,11 @@ def get_faculty_workload(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_role("hod", "admin", "super_admin", "super admin", "principal", "management", "director", "faculty", "staff"))
 ):
-    from backend.services.authorization_service import build_staff_mentors_query, get_hod_authorized_department_ids, is_viewer_departmental_hod
+    from backend.services.authorization_service import build_staff_mentors_query, get_hod_authorized_department_ids, is_user_global_admin, is_viewer_departmental_hod
     role_lower = (current_user.role or "").strip().lower()
     is_placement_coord = any(p in role_lower for p in ["placement", "placement coordinator", "placement_coordinator", "placement officer", "placement_officer"])
-    is_admin_user = role_lower in ["admin", "super_admin", "super admin", "administrator", "principal", "management", "director"] or is_placement_coord
+    has_scoped_dept = bool(getattr(current_user, "department_id", None) or get_hod_authorized_department_ids(db, current_user))
+    is_admin_user = is_user_global_admin(current_user) or (is_placement_coord and not has_scoped_dept)
 
     prod_dept_ids_for_workload = None
     eff_dept_id = dept_id

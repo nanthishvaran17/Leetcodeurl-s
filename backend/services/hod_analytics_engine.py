@@ -533,7 +533,8 @@ def simulate_what_if_scenario(
     at_risk_count: int = 0,
     current_part_pct: Optional[float] = None,
     target_part_pct: Optional[float] = None,
-    current_at_risk: Optional[int] = None
+    current_at_risk: Optional[int] = None,
+    total_students: int = 0,
 ) -> Dict[str, Any]:
     curr_p = current_part_pct if current_part_pct is not None else current_participation
     targ_p = target_part_pct if target_part_pct is not None else target_participation
@@ -541,14 +542,15 @@ def simulate_what_if_scenario(
 
     delta_part = targ_p - curr_p
     projected_health_delta = round(delta_part * 0.25, 1)
-    base_health = 68.4
+    base_health = float(curr_p)
+    cohort_size = max(0, int(total_students or 0))
     return {
         "current_participation": curr_p,
         "target_participation": targ_p,
         "at_risk_count": at_r,
-        "projected_health_score": round(min(100.0, base_health + projected_health_delta), 1),
+        "projected_health_score": round(max(0.0, min(100.0, base_health + projected_health_delta)), 1),
         "health_score_delta": f"+{projected_health_delta}" if projected_health_delta >= 0 else str(projected_health_delta),
-        "students_activated": max(0, int(delta_part * 15.54)),
+        "students_activated": max(0, round((delta_part / 100.0) * cohort_size)) if cohort_size > 0 else 0,
         "model": "Linear Weighted Regression (Read-Only)"
     }
 
@@ -667,7 +669,7 @@ def calculate_department_kpi_summary(
     unassigned = max(0, total_students - total_allocated)
 
     # 4. Completed vs Pending metrics (Completed = total_solved >= 10)
-    target_student_ids = allocated_student_ids if allocated_student_ids else student_ids
+    target_student_ids = allocated_student_ids if (staff_id or allocated_student_ids) else student_ids
     completed = 0
     if target_student_ids:
         stats_rows = db.query(LeetCodeProfileStats.total_solved).filter(
@@ -675,7 +677,7 @@ def calculate_department_kpi_summary(
         ).all()
         completed = sum(1 for s in stats_rows if (s[0] or 0) >= 10)
 
-    denominator = total_allocated if total_allocated > 0 else total_students
+    denominator = total_allocated if (staff_id or total_allocated > 0) else total_students
     pending = max(0, denominator - completed)
 
     overall_progress = round((completed / float(denominator)) * 100.0, 1) if denominator > 0 else 0.0

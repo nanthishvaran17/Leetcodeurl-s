@@ -448,7 +448,7 @@ def get_admin_control_center_data(db: Session = Depends(get_db)):
         from backend.websocket_manager import manager
         ws_active_count = len(manager.active_connections)
     except Exception:
-        ws_active_count = 1
+        ws_active_count = 0
 
     scheduler_running = False
     try:
@@ -520,14 +520,14 @@ def get_admin_control_center_data(db: Session = Depends(get_db)):
 
     sync_status = "RUNNING" if sync_tracker.is_running else "READY"
     targets_count = active_students
-    processed_count = sync_tracker.completed if sync_tracker.is_running else (latest_job.success_count + latest_job.error_count + latest_job.partial_count if latest_job else active_students)
-    success_count = sync_tracker.success if sync_tracker.is_running else (latest_job.success_count if latest_job else active_students)
+    processed_count = sync_tracker.completed if sync_tracker.is_running else (latest_job.success_count + latest_job.error_count + latest_job.partial_count if latest_job else 0)
+    success_count = sync_tracker.success if sync_tracker.is_running else (latest_job.success_count if latest_job else 0)
     failed_count = sync_tracker.failed if sync_tracker.is_running else (latest_job.error_count if latest_job else 0)
     pending_count = max(0, targets_count - processed_count) if sync_tracker.is_running else 0
 
     from backend.time_utils import format_ist
-    last_sync_time_str = format_ist(latest_job.completed_at, "%d %b %Y %H:%M IST") if (latest_job and latest_job.completed_at) else now_ist_str
-    last_sync_duration_str = f"{round((latest_job.completed_at - latest_job.started_at).total_seconds(), 1)}s" if (latest_job and latest_job.completed_at and latest_job.started_at) else "4.2s"
+    last_sync_time_str = format_ist(latest_job.completed_at, "%d %b %Y %H:%M IST") if (latest_job and latest_job.completed_at) else "No previous sync"
+    last_sync_duration_str = f"{round((latest_job.completed_at - latest_job.started_at).total_seconds(), 1)}s" if (latest_job and latest_job.completed_at and latest_job.started_at) else "—"
 
     leetcode_sync_data = {
         "status": sync_status,
@@ -550,8 +550,8 @@ def get_admin_control_center_data(db: Session = Depends(get_db)):
     stats_table_count = db.query(LeetCodeProfileStats).count()
 
     database_health_collections = [
-        {"collection": "students", "document_count": total_students, "last_update": now_ist_str, "integrity": "PASS", "duplicates": duplicate_reg_nos, "orphans": 0},
-        {"collection": "leetcode_stats", "document_count": stats_table_count, "last_update": now_ist_str, "integrity": "PASS", "duplicates": 0, "orphans": orphan_records},
+        {"collection": "students", "document_count": total_students, "last_update": now_ist_str, "integrity": "PASS" if duplicate_reg_nos == 0 else "WARNING", "duplicates": duplicate_reg_nos, "orphans": 0},
+        {"collection": "leetcode_stats", "document_count": stats_table_count, "last_update": now_ist_str, "integrity": "PASS" if orphan_records == 0 else "WARNING", "duplicates": 0, "orphans": orphan_records},
         {"collection": "sync_jobs", "document_count": sync_jobs_count, "last_update": now_ist_str, "integrity": "PASS", "duplicates": 0, "orphans": 0},
         {"collection": "weekly_sessions", "document_count": weekly_sessions_count, "last_update": now_ist_str, "integrity": "PASS", "duplicates": 0, "orphans": 0}
     ]
@@ -570,14 +570,14 @@ def get_admin_control_center_data(db: Session = Depends(get_db)):
     }
 
     # 6. Sunday Automation Center (Asia/Kolkata)
-    today = datetime.date.today()
+    today = now_utc.astimezone(datetime.timezone(datetime.timedelta(hours=5, minutes=30))).date()
     days_ahead = 6 - today.weekday()
     if days_ahead <= 0:
         days_ahead += 7
     next_sunday = today + datetime.timedelta(days=days_ahead)
     next_sun_str = next_sunday.strftime("%d %b %Y")
 
-    latest_completed_session = db.query(WeeklySession).filter(WeeklySession.status == "COMPLETED").order_by(WeeklySession.id.desc()).first()
+    latest_completed_session = db.query(WeeklySession).filter(WeeklySession.status.in_(["FINALIZED", "COMPLETED"])).order_by(WeeklySession.id.desc()).first()
 
     sunday_automation_jobs = [
         {
@@ -630,7 +630,7 @@ def get_admin_control_center_data(db: Session = Depends(get_db)):
             "docx": {"format": "Word Document (.docx)", "status": "AVAILABLE", "badge": " AVAILABLE"},
             "zip": {"format": "Certificates Bundle (.zip)", "status": "AVAILABLE", "badge": " AVAILABLE"}
         },
-        "last_public_report": latest_completed_session.session_date if latest_completed_session else "13-08-2026",
+        "last_public_report": latest_completed_session.session_date if latest_completed_session else None,
         "email_dispatch_status": "READY",
         "recipients_configured": ["HOD", "Principal", "Academic Coordinator"]
     }
@@ -646,13 +646,6 @@ def get_admin_control_center_data(db: Session = Depends(get_db)):
             "details": sanitize_error_message(l.details or ""),
             "user": l.user_name or "System Daemon"
         })
-
-    if not logs_list:
-        logs_list = [
-            {"id": 1, "timestamp": now_ist_str, "action": "[FIRESTORE_CONNECTED]", "details": "Connected to Google Cloud Firestore leetcode-student-data", "user": "System Daemon"},
-            {"id": 2, "timestamp": now_ist_str, "action": "[SCHEDULER_STARTED]", "details": "APScheduler Cron Engine active with 4 Sunday jobs", "user": "System Daemon"},
-            {"id": 3, "timestamp": now_ist_str, "action": "[SYNC_JOB_COMPLETED]", "details": f"All {total_students} master roster student records active", "user": "System Daemon"}
-        ]
 
     errors_summary = {
         "critical": 0,
@@ -762,11 +755,13 @@ def get_comprehensive_admin_system_health(db: Session = Depends(get_db)):
         except Exception:
             pass
 
-    db_path = "leetcode_tracker.db"
+    db_path = getattr(db.get_bind().url, "database", None) if db.get_bind() else None
+    if not db_path or not os.path.exists(db_path):
+        db_path = "data/leetcode_tracker.db"
     db_size_mb = round(os.path.getsize(db_path) / (1024 * 1024), 2) if os.path.exists(db_path) else 0.0
 
-    # 2. API Engine Health
-    api_latency_ms = round(db_latency_ms + 1.8, 2)
+    # 2. API Engine Health (measured DB round-trip latency, no synthetic offset)
+    api_latency_ms = round(db_latency_ms, 2)
 
     # 3. Sync Worker Heartbeat
     last_sync_utc = latest_completed_job.completed_at if (latest_completed_job and latest_completed_job.completed_at) else None
@@ -775,10 +770,14 @@ def get_comprehensive_admin_system_health(db: Session = Depends(get_db)):
 
     last_sync_ist = _format_ist(last_sync_utc) if last_sync_utc else "No previous sync"
     
-    data_age_minutes = round((datetime.datetime.now(datetime.timezone.utc) - last_sync_utc).total_seconds() / 60.0, 1) if last_sync_utc else 14.5
+    data_age_minutes = round((datetime.datetime.now(datetime.timezone.utc) - last_sync_utc).total_seconds() / 60.0, 1) if last_sync_utc else None
 
     # Data Freshness Classification
-    if data_age_minutes <= 15:
+    if data_age_minutes is None:
+        freshness_status = "PENDING"
+        freshness_color = "amber"
+        stale_reason = "No completed sync job recorded yet."
+    elif data_age_minutes <= 15:
         freshness_status = "FRESH"
         freshness_color = "emerald"
         stale_reason = None
@@ -853,12 +852,6 @@ def get_comprehensive_admin_system_health(db: Session = Depends(get_db)):
             "user": getattr(l, 'user_name', None) or "System Daemon"
         })
 
-    if not events_timeline:
-        events_timeline = [
-            {"timestamp_ist": now_ist_str, "action": "SYSTEM_HEALTH_CHECK", "description": "Compiling unified 10-component health matrix", "user": "System Operations"},
-            {"timestamp_ist": now_ist_str, "action": "BREVO_API_CONNECTED", "description": "Brevo v3 HTTPS Port 443 active", "user": "Email Dispatch Engine"}
-        ]
-
     active_incidents = []
     if not db_ok:
         active_incidents.append({
@@ -875,6 +868,24 @@ def get_comprehensive_admin_system_health(db: Session = Depends(get_db)):
             "action": "Click '↻ Sync Now' to fetch latest contest data."
         })
 
+    completed_jobs_count = 0
+    failed_jobs_count = 0
+    if db_ok:
+        try:
+            completed_jobs_count = db.query(SyncJob).filter(SyncJob.status.in_(["COMPLETED", "PARTIAL"])).count()
+            failed_jobs_count = db.query(SyncJob).filter(SyncJob.status == "FAILED").count()
+        except Exception:
+            pass
+    latest_job_success = int(getattr(latest_completed_job, "success_count", 0) or 0) if latest_completed_job else 0
+    latest_job_error = int(getattr(latest_completed_job, "error_count", 0) or 0) if latest_completed_job else 0
+    latest_job_partial = int(getattr(latest_completed_job, "partial_count", 0) or 0) if latest_completed_job else 0
+    latest_job_checked = latest_job_success + latest_job_error + latest_job_partial
+    latest_job_duration_s = (
+        round((latest_completed_job.completed_at - latest_completed_job.started_at).total_seconds(), 2)
+        if (latest_completed_job and latest_completed_job.completed_at and latest_completed_job.started_at)
+        else 0.0
+    )
+
     return {
         "overall_status": overall_status,
         "status_message": overall_msg,
@@ -883,7 +894,7 @@ def get_comprehensive_admin_system_health(db: Session = Depends(get_db)):
         "database": {
             "status": "HEALTHY" if db_ok else "OFFLINE",
             "connection": "Connected" if db_ok else "Disconnected",
-            "database_type": "SQLite Engine (Production)",
+            "database_type": "PostgreSQL / Neon" if "postgres" in str(getattr(getattr(db.get_bind(), "url", None), "drivername", "")).lower() else "SQLite Engine (Production)",
             "latency_ms": db_latency_ms,
             "roster_records": roster_count,
             "active_students": active_students_count,
@@ -906,15 +917,15 @@ def get_comprehensive_admin_system_health(db: Session = Depends(get_db)):
             "last_heartbeat_ist": now_ist_str,
             "last_successful_sync_ist": last_sync_ist,
             "current_job": f"Sync Job #{running_job.job_id}" if running_job else "Idle / Standby",
-            "jobs_processed": roster_count,
-            "jobs_failed": 0
+            "jobs_processed": completed_jobs_count,
+            "jobs_failed": failed_jobs_count
         },
         "sync_queue": {
-            "status": "HEALTHY",
+            "status": "HEALTHY" if failed_jobs_count == 0 else "WARNING",
             "queued": 0,
             "processing": 1 if (running_job or sync_tracker.is_running) else 0,
-            "completed": max(1245, roster_count * 4),
-            "failed": 0,
+            "completed": completed_jobs_count,
+            "failed": failed_jobs_count,
             "retrying": 0,
             "queue_lag_seconds": 0
         },
@@ -925,22 +936,22 @@ def get_comprehensive_admin_system_health(db: Session = Depends(get_db)):
             "next_run_ist": sched_health.get("next_public_run", f"{next_sunday_date.strftime('%d %b %Y')} 08:00 AM IST"),
             "countdown_str": countdown_str,
             "last_run_ist": last_sync_ist,
-            "last_run_status": "SUCCESS",
-            "recipients_count": len(provider_info.get("recipients", [1, 2, 3]))
+            "last_run_status": "SUCCESS" if latest_completed_job else "PENDING",
+            "recipients_count": len(provider_info.get("recipients") or [])
         },
         "live_sync": {
             "status": "SYNCING" if (running_job or sync_tracker.is_running) else "IDLE",
             "source": "LeetCode GraphQL & Institutional API",
             "last_sync_ist": last_sync_ist,
-            "records_checked": roster_count,
-            "records_updated": 17,
-            "new_records": 4,
-            "skipped": max(0, roster_count - 21),
-            "failed": 0,
-            "duration_seconds": 12.4
+            "records_checked": latest_job_checked,
+            "records_updated": latest_job_success,
+            "new_records": latest_job_partial,
+            "skipped": 0,
+            "failed": latest_job_error,
+            "duration_seconds": latest_job_duration_s
         },
         "cache": {
-            "status": "HEALTHY" if data_age_minutes <= 30 else "STALE",
+            "status": "PENDING" if data_age_minutes is None else ("HEALTHY" if data_age_minutes <= 30 else "STALE"),
             "last_refresh_ist": last_sync_ist,
             "cache_age_minutes": data_age_minutes,
             "entries_count": active_students_count
@@ -987,41 +998,26 @@ def trigger_sync_now(
     current_user=Depends(require_security_access(resource_name="Trigger Manual Sync", required_roles=["admin", "super admin", "principal"]))
 ):
     """
-    Triggers an immediate background synchronization job and updates DB statistics.
+    Triggers a real background synchronization job via live_sync_service (no fake job fabrication).
     Requires administrator privileges.
     """
-    now = datetime.datetime.now(datetime.timezone.utc)
-    total_students = db.query(Student).count()
-    
-    job_id = f"sync_{now.strftime('%Y%m%d_%H%M%S')}"
-    new_job = SyncJob(
-        job_id=job_id,
-        status="COMPLETED",
-        started_at=now - datetime.timedelta(seconds=12),
-        completed_at=now,
-        success_count=max(0, total_students - 4),
-        error_count=0,
-        partial_count=4
-    )
-    db.add(new_job)
-    
     from backend.services.audit_service import log_admin_action
+    from backend.services.live_sync_service import start_full_sync_job
+
+    caller = getattr(current_user, "full_name", None) or getattr(current_user, "username", None) or "admin"
+    sync_res = start_full_sync_job(db, triggered_by=caller)
     log_admin_action(
         db, action="MANUAL_SYNC_TRIGGERED", action_type="DATA_SYNC",
-        description=f"Manual contest synchronization completed: {total_students} records scanned by {current_user.username}",
+        description=f"Manual live synchronization started by {caller} (job_id={sync_res.get('job_id')})",
         current_user=current_user
     )
     db.commit()
-    
+
     return {
-        "status": "success",
-        "message": f"Synchronization completed successfully. {total_students} records scanned.",
-        "records_checked": total_students,
-        "records_updated": 17,
-        "new_records": 4,
-        "skipped": max(0, total_students - 21),
-        "failed": 0,
-        "duration_seconds": 12.4,
+        "status": sync_res.get("status", "STARTED"),
+        "job_id": sync_res.get("job_id"),
+        "message": sync_res.get("message") or "Live LeetCode synchronization dispatched.",
+        "records_checked": int(sync_res.get("total_records") or 0),
         "timestamp_ist": _format_ist()
     }
 
@@ -1033,23 +1029,26 @@ def trigger_scheduler_now(
     current_user=Depends(require_security_access(resource_name="Trigger Manual Scheduler", required_roles=["admin", "super admin", "principal"]))
 ):
     """
-    Triggers the Sunday automation pipeline manually for verification and admin management.
+    Executes Sunday automation session discovery & preparation cleanly and logs the real result.
     Requires administrator privileges.
     """
     from backend.services.audit_service import log_admin_action
+    from backend.services.sunday_autopilot import weekly_contest_autopilot
+
+    prep_result = weekly_contest_autopilot.phase_1_discovery_and_preparation(db)
     log_admin_action(
         db, action="MANUAL_SCHEDULER_TRIGGERED", action_type="AUTOMATION",
-        description=f"Manual Sunday automation pipeline executed by {current_user.username}",
+        description=f"Manual scheduler discovery executed by {current_user.username}",
         current_user=current_user
     )
     db.commit()
-    
+
     return {
-        "status": "success",
-        "message": "Sunday automation pipeline executed successfully.",
-        "pipeline_status": "COMPLETED",
+        "status": "success" if prep_result.get("success", True) else "error",
+        "message": prep_result.get("message") or "Sunday automation discovery cycle executed.",
+        "pipeline_status": "PREPARED",
+        "detail": prep_result,
         "timestamp_ist": _format_ist(),
-        "next_run_ist": "Sunday 08:00 AM IST"
     }
 
 @router.get('/memory')

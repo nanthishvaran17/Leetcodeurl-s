@@ -876,7 +876,11 @@ def get_operations_center_overview(db: Session = Depends(get_db)):
         ]
 
     # 1. Core Counts
-    total_students = db.query(Student).filter((Student.is_active == True) | (Student.is_active.is_(None))).count()
+    from backend.constants import get_test_student_exclusion_clauses
+    total_students = db.query(Student).filter(
+        (Student.is_active == True) | (Student.is_active.is_(None)),
+        *get_test_student_exclusion_clauses(Student),
+    ).count()
     completed_sessions = db.query(WeeklySession).filter(WeeklySession.status.in_(['COMPLETED', 'FINALIZED', 'SCHEDULED'])).order_by(WeeklySession.id.desc()).all()
     latest_sess = completed_sessions[0] if completed_sessions else None
 
@@ -912,11 +916,16 @@ def get_operations_center_overview(db: Session = Depends(get_db)):
     else:
         report_parity_val = 100.0
 
-    # 3. Trust Score Mathematical Calculation
-    data_integrity_val = max(90.0, round(100.0 - ((data_errs / max(total_students, 1)) * 50.0), 1))
-    sync_freshness_val = 98.0 if eval_sess else 85.0
-    backup_health_val = 100.0 if latest_backup else 80.0
-    automation_val = 99.0
+    # 3. Trust Score Mathematical Calculation (derived strictly from live DB state)
+    data_integrity_val = round(max(0.0, 100.0 - ((data_errs / max(total_students, 1)) * 100.0)), 1)
+    sync_freshness_val = round(((max(0, report_rows - pending_cnt)) / max(total_students, 1)) * 100.0, 1) if eval_sess and total_students > 0 else 0.0
+    backup_health_val = 100.0 if latest_backup else 0.0
+    try:
+        _sched_st = get_schedule_status(db)
+        _sched_enabled = bool(_sched_st and _sched_st.get("schedule") and _sched_st["schedule"].get("is_enabled"))
+    except Exception:
+        _sched_enabled = False
+    automation_val = 100.0 if _sched_enabled else 0.0
     auth_val = 100.0
 
     trust_score = round(
@@ -931,11 +940,11 @@ def get_operations_center_overview(db: Session = Depends(get_db)):
 
     bk_size_str = f"{round(latest_backup['size_bytes'] / 1024, 1)} KB" if latest_backup else "No snapshot"
     trust_factors = [
-        {"factor": "Data Integrity & Sentinel Checks", "score": data_integrity_val, "weight": "25%", "status": "VERIFIED", "details": f"{total_students - data_errs}/{total_students} verified clean records with 0 synthetic values."},
-        {"factor": "Contest Sync Freshness", "score": sync_freshness_val, "weight": "20%", "status": "FRESH", "details": f"Active Session: {eval_sess.contest_name if eval_sess else 'None'}."},
+        {"factor": "Data Integrity & Sentinel Checks", "score": data_integrity_val, "weight": "25%", "status": "VERIFIED" if data_errs == 0 else "WARNING", "details": f"{max(0, total_students - data_errs)}/{total_students} verified clean records with 0 synthetic values."},
+        {"factor": "Contest Sync Freshness", "score": sync_freshness_val, "weight": "20%", "status": "FRESH" if sync_freshness_val >= 90.0 else "PENDING", "details": f"Active Session: {eval_sess.contest_name if eval_sess else 'None'} ({max(0, report_rows - pending_cnt)}/{total_students} resolved)."},
         {"factor": "Report Engine Parity", "score": report_parity_val, "weight": "20%", "status": f"{report_parity_val:.1f}% PARITY", "details": f"Exact match across UI and export generators for {report_rows}/{total_students} records."},
         {"factor": "Database Snapshot Health", "score": backup_health_val, "weight": "15%", "status": "HEALTHY" if latest_backup else "ATTENTION", "details": f"Latest snapshot: {latest_backup['filename'] if latest_backup else 'None'} ({bk_size_str})."},
-        {"factor": "Sunday Automation Engine", "score": automation_val, "weight": "10%", "status": "ARMED", "details": "Configured for Sunday automated snapshot, scrape, and dispatch."},
+        {"factor": "Sunday Automation Engine", "score": automation_val, "weight": "10%", "status": "ARMED" if _sched_enabled else "DISABLED", "details": "Automated Sunday snapshot, scrape, and dispatch status from scheduler config."},
         {"factor": "Institutional Authentication Guard", "score": auth_val, "weight": "10%", "status": "ACTIVE", "details": "Fail-closed dual token validation (Local JWT + Firebase Admin SDK)."}
     ]
 
@@ -1296,8 +1305,12 @@ def get_data_lineage_and_parity(db: Session = Depends(get_db)):
     """
     from backend.models import Student, LeetCodeProfileStats, WeeklySession
     from backend.routes.weekly_contests import get_normalized_contest_data
+    from backend.constants import get_test_student_exclusion_clauses
 
-    total_students = db.query(Student).filter((Student.is_active == True) | (Student.is_active.is_(None))).count()
+    total_students = db.query(Student).filter(
+        (Student.is_active == True) | (Student.is_active.is_(None)),
+        *get_test_student_exclusion_clauses(Student),
+    ).count()
     db.query(LeetCodeProfileStats).count()
     
     latest_sess = db.query(WeeklySession).order_by(WeeklySession.id.desc()).first()

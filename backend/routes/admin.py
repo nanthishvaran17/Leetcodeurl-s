@@ -249,7 +249,7 @@ def get_admin_audit_logs(
             "route": getattr(l, "route", "/api/admin/audit-logs"),
             "http_method": getattr(l, "http_method", "GET"),
             "ip_address": l.ip_address,
-            "client_ip": getattr(l, "client_ip", l.ip_address) or "127.0.0.1",
+            "client_ip": getattr(l, "client_ip", l.ip_address) or None,
             "ip_version": getattr(l, "ip_version", "IPv4"),
             "session_id": getattr(l, "session_id", None),
             "request_id": getattr(l, "request_id", f"req_{l.id:08d}"),
@@ -336,7 +336,7 @@ def get_admin_audit_log_detail(
         "route": getattr(l, "route", "/api/admin/audit-logs"),
         "http_method": getattr(l, "http_method", "GET"),
         "ip_address": l.ip_address,
-        "client_ip": getattr(l, "client_ip", l.ip_address) or "127.0.0.1",
+        "client_ip": getattr(l, "client_ip", l.ip_address) or None,
         "ip_version": getattr(l, "ip_version", "IPv4"),
         "session_id": getattr(l, "session_id", None),
         "request_id": getattr(l, "request_id", f"req_{l.id:08d}"),
@@ -1967,7 +1967,7 @@ def get_all_staff_users(
             "capacity_remaining": None,
             "created_at": s.created_at.isoformat() if hasattr(s, 'created_at') and s.created_at else None,
             "last_login": s.last_login.isoformat() if hasattr(s, 'last_login') and s.last_login else None,
-            "last_login_ip": getattr(s, "last_login_ip", None) or ip_map.get(s.id) or "127.0.0.1",
+            "last_login_ip": getattr(s, "last_login_ip", None) or ip_map.get(s.id) or None,
             "last_login_device": getattr(s, "last_login_device", None) or "Web Browser",
             "is_2fa_enabled": bool(getattr(s, "is_2fa_enabled", False))
         })

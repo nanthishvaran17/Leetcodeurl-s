@@ -556,7 +556,6 @@ export const PreviousWeekContestPanel: React.FC<PreviousWeekContestPanelProps> =
     if (!deptDropdownOpen) setDeptSearchText('');
   }, [deptDropdownOpen]);
 
-  const [simulatingStudentId, setSimulatingStudentId] = useState<number | null>(null);
   const [page, setPage] = useState<number>(1);
   const [pageSize, setPageSize] = useState<number>(() => typeof window !== 'undefined' && window.innerWidth < 768 ? 10 : 25);
   const [selectedForensicRecord, setSelectedForensicRecord] = useState<ParticipationRecord | null>(null);
@@ -1119,23 +1118,6 @@ export const PreviousWeekContestPanel: React.FC<PreviousWeekContestPanelProps> =
 
     return () => clearInterval(interval);
   }, [sessionId, isLiveContest]);
-
-  const handleSimulateStep = async (studentId: number, currentSolved: number) => {
-    try {
-      setSimulatingStudentId(studentId);
-      const nextTarget = (currentSolved % 4) + 1;
-      await api.post('/contests/live/simulate-step', {
-        student_id: studentId,
-        target_solved: nextTarget
-      });
-      // Quick silent re-fetch
-      setTimeout(() => fetchPreviousWeekData(false, true), 300);
-    } catch (err) {
-      console.error('Simulate step failed:', err);
-    } finally {
-      setTimeout(() => setSimulatingStudentId(null), 500);
-    }
-  };
 
   const getDeptInfo = (code: string) => {
     const c = (code || '').toUpperCase().trim();

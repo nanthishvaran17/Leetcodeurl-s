@@ -3362,37 +3362,28 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                     </div>
                   ))
                 ) : (
-                  <p className="text-slate-400 italic py-4 text-center font-medium">No live events recorded yet in current cycle. Click 'Start Live Sync' or use 'Sandbox' tab to simulate events.</p>
+                  <p className="text-slate-400 italic py-4 text-center font-medium">No live events recorded yet in current cycle. Start a live LeetCode sync to stream verified contest events.</p>
                 )}
               </div>
             </div>
           )}
 
-          {/* Tab 6: Live Simulation & Invariants Sandbox */}
+          {/* Tab 6: Integrity & Invariants Verification */}
           {adminSubTab === 'simulation_sandbox' && (
             <div className="space-y-5 animate-fade-in">
               <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-slate-950 via-indigo-950/40 to-slate-950 border border-indigo-500/30 space-y-4">
                 <div className="flex items-center justify-between flex-wrap gap-3">
                   <div className="space-y-1">
                     <h5 className="text-xs font-black uppercase tracking-wider text-indigo-300 flex items-center gap-2">
-                      <FlaskConical className="w-4 h-4 text-amber-400" />
-                      <span>Live Simulation Sandbox & Testing Lab</span>
+                      <ShieldCheck className="w-4 h-4 text-emerald-400" />
+                      <span>Contest Integrity & Invariant Verification</span>
                     </h5>
                     <p className="text-xs text-slate-300">
-                      Test live event streaming, rank fluctuations, and problem solves dynamically without waiting for Sunday morning!
+                      Verify live canonical roster totals, Q1–Q4 invariants, and data consistency across the selected contest.
                     </p>
                   </div>
 
                   <div className="flex items-center gap-2 flex-wrap">
-                    <button
-                      onClick={() => handleAdminAction('simulate_live_cycle')}
-                      disabled={isPerformingAdminAction}
-                      className="flex items-center space-x-2 px-4 py-2 rounded-xl bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-500 hover:to-brand-600 text-white text-xs font-bold shadow-lg shadow-brand-600/30 transition-all cursor-pointer active:scale-95 disabled:opacity-50"
-                    >
-                      <CheckCircle2 className="w-3.5 h-3.5 text-amber-300" />
-                      <span>Trigger Simulated Solves (5 Live Events)</span>
-                    </button>
-
                     <button
                       onClick={() => handleAdminAction('validate_invariants')}
                       disabled={isPerformingAdminAction}

@@ -103,7 +103,11 @@ def get_analytics_dashboard(
     start_dt, end_dt = resolve_date_range(period, custom_start, custom_end)
     
     # 1. Base query for authorized students
-    base_student_query = db.query(Student.id).filter((Student.is_active == True) | (Student.is_active.is_(None)))
+    from backend.constants import get_test_student_exclusion_clauses
+    base_student_query = db.query(Student.id).filter(
+        (Student.is_active == True) | (Student.is_active.is_(None)),
+        *get_test_student_exclusion_clauses(Student),
+    )
     if dept_id:
         base_student_query = base_student_query.filter(Student.department_id == dept_id)
     if year_level and year_level.upper() not in ("", "ALL"):
@@ -140,28 +144,16 @@ def get_analytics_dashboard(
         s_val = round(float(row.avg_solved), 1) if row.avg_solved is not None and float(row.avg_solved) > 0 else None
         db_map[str(row.date)] = {"avg_rating": r_val, "avg_solved": s_val}
 
-    # Fetch live roster averages as initial fallback
-    current_roster_stats = db.query(
-        func.avg(LeetCodeProfileStats.contest_rating).label("avg_rating"),
-        func.avg(LeetCodeProfileStats.total_solved).label("avg_solved")
-    ).join(
-        student_subquery, LeetCodeProfileStats.student_id == student_subquery.c.id
-    ).first()
-
-    fallback_rating = round(float(current_roster_stats.avg_rating), 1) if (current_roster_stats and current_roster_stats.avg_rating is not None) else 0.0
-    fallback_solved = round(float(current_roster_stats.avg_solved), 1) if (current_roster_stats and current_roster_stats.avg_solved is not None) else 0.0
-
-    # Generate continuous date list from start_dt to end_dt
+    # Generate continuous date list from start_dt to end_dt (only carry forward observed snapshots; do not invent pre-snapshot days)
     start_date = start_dt.date()
     end_date = end_dt.date()
     total_days = max(1, (end_date - start_date).days + 1)
     daily_dates = [start_date + datetime.timedelta(days=i) for i in range(total_days)]
 
-    raw_trend = []
+    trend_data = []
     last_rating = None
     last_solved = None
 
-    # First pass: forward fill
     for d in daily_dates:
         d_str = d.strftime("%Y-%m-%d")
         item = db_map.get(d_str)
@@ -171,30 +163,18 @@ def get_analytics_dashboard(
 
         if r_val is not None:
             last_rating = r_val
-        else:
+        elif last_rating is not None:
             r_val = last_rating
 
         if s_val is not None:
             last_solved = s_val
-        else:
+        elif last_solved is not None:
             s_val = last_solved
 
-        raw_trend.append({
+        trend_data.append({
             "date": d_str,
             "avg_rating": r_val,
             "avg_solved": s_val
-        })
-
-    # Second pass: back fill for any initial missing dates
-    first_valid_rating = next((t["avg_rating"] for t in raw_trend if t["avg_rating"] is not None), fallback_rating)
-    first_valid_solved = next((t["avg_solved"] for t in raw_trend if t["avg_solved"] is not None), fallback_solved)
-
-    trend_data = []
-    for t in raw_trend:
-        trend_data.append({
-            "date": t["date"],
-            "avg_rating": t["avg_rating"] if t["avg_rating"] is not None else first_valid_rating,
-            "avg_solved": t["avg_solved"] if t["avg_solved"] is not None else first_valid_solved
         })
 
 
@@ -366,7 +346,11 @@ def get_analytics_compare_period(
     prev_end = current_start - datetime.timedelta(microseconds=1)
 
     # 1. Base query for authorized students
-    base_student_query = db.query(Student.id).filter((Student.is_active == True) | (Student.is_active.is_(None)))
+    from backend.constants import get_test_student_exclusion_clauses
+    base_student_query = db.query(Student.id).filter(
+        (Student.is_active == True) | (Student.is_active.is_(None)),
+        *get_test_student_exclusion_clauses(Student),
+    )
     if dept_id:
         base_student_query = base_student_query.filter(Student.department_id == dept_id)
     if year_level and year_level.upper() not in ("", "ALL"):

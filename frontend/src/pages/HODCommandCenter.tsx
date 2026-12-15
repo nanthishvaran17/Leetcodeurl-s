@@ -240,7 +240,7 @@ const StaffAllocationModal: React.FC<{
  departments: DepartmentRecord[];
  onRefreshAll: () => void;
 }> = ({ isOpen, onClose, deptId, departments, onRefreshAll }) => {
- const [selectedDeptId, setSelectedDeptId] = useState<number>(deptId || 1);
+ const [selectedDeptId, setSelectedDeptId] = useState<number>(deptId || departments[0]?.id || 0);
  const [workload, setWorkload] = useState<FacultyWorkloadItem[]>([]);
  const [unassignedStudents, setUnassignedStudents] = useState<StudentRecord[]>([]);
  const [selectedUnassigned, setSelectedUnassigned] = useState<number[]>([]);
@@ -250,12 +250,17 @@ const StaffAllocationModal: React.FC<{
  const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
  useEffect(() => {
- if (deptId && deptId !== selectedDeptId) {
- setSelectedDeptId(deptId);
+ const nextDept = deptId || departments[0]?.id || 0;
+ if (nextDept && nextDept !== selectedDeptId) {
+ setSelectedDeptId(nextDept);
  }
- }, [deptId]);
+ }, [deptId, departments]);
 
  const loadData = useCallback(async () => {
+ if (!selectedDeptId) {
+ setLoading(false);
+ return;
+ }
  setLoading(true);
  setMessage(null);
  try {
@@ -405,8 +410,8 @@ const StaffAllocationModal: React.FC<{
  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
  {workload.map(fac => {
  const count = fac.assigned_students || 0;
- const maxCapacity = fac.max_capacity || 20;
- const pct = Math.min(100, Math.round((count / maxCapacity) * 100));
+ const maxCapacity = (fac.max_capacity && fac.max_capacity > 0) ? fac.max_capacity : null;
+ const pct = maxCapacity ? Math.min(100, Math.round((count / maxCapacity) * 100)) : 100;
  const initials = (fac.faculty_name || 'FC')
  .split(' ')
  .filter(Boolean)
@@ -415,7 +420,7 @@ const StaffAllocationModal: React.FC<{
  .substring(0, 2)
  .toUpperCase();
 
- const isOverloaded = count > maxCapacity;
+ const isOverloaded = Boolean(maxCapacity && count > maxCapacity);
  const isAtRatio = fac.workload_status === 'AT_RATIO';
 
  const badgeStyle = isOverloaded
@@ -457,16 +462,16 @@ const StaffAllocationModal: React.FC<{
                     <span className={`px-2.5 py-1 rounded-full text-xs font-black border flex items-center gap-1.5 shrink-0 shadow-2xs ${
                       isOverloaded
                         ? 'bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/30'
-                        : count === maxCapacity
+                        : maxCapacity && count === maxCapacity
                         ? 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30'
                         : count > 0
                         ? 'bg-brand-500/10 text-brand-700 dark:text-brand-300 border-brand-500/30'
                         : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
                     }`}>
                       <span className={`w-2 h-2 rounded-full ${
-                        isOverloaded ? 'bg-rose-500 animate-ping' : count === maxCapacity ? 'bg-amber-500' : count > 0 ? 'bg-brand-500' : 'bg-emerald-500'
+                        isOverloaded ? 'bg-rose-500 animate-ping' : maxCapacity && count === maxCapacity ? 'bg-amber-500' : count > 0 ? 'bg-brand-500' : 'bg-emerald-500'
                       }`} />
-                      {count}/{maxCapacity} ({pct}%)
+                      {maxCapacity ? `${count}/${maxCapacity} (${pct}%)` : `${count} Assigned`}
                     </span>
                   </div>
 
@@ -1054,7 +1059,7 @@ const ReportHubModal: React.FC<{
  <tr key={fac.faculty_id} className="hover:bg-slate-50 dark:hover:bg-navy-800/60 transition-colors">
  <td className="py-2.5 px-3 font-bold text-slate-950 dark:text-white text-xs sm:text-sm">{fac.faculty_name}</td>
  <td className="py-2.5 px-3 font-bold text-slate-700 dark:text-slate-300">{fac.department_code}</td>
- <td className="py-2.5 px-3 text-right font-bold text-slate-500">{fac.max_capacity || 20}</td>
+ <td className="py-2.5 px-3 text-right font-bold text-slate-500">{fac.max_capacity ?? '—'}</td>
  <td className="py-2.5 px-3 text-right font-extrabold">{fac.assigned_students}</td>
  <td className="py-2.5 px-3 text-right text-emerald-600 dark:text-emerald-400 font-extrabold">{fac.active_students}</td>
  <td className="py-2.5 px-3 text-right text-rose-600 dark:text-rose-400 font-bold">{fac.inactive_students ?? (fac.assigned_students - fac.active_students)}</td>
@@ -1184,11 +1189,13 @@ export const HODCommandCenter: React.FC = () => {
  const { user } = useAuth();
  const { notify } = useNotification();
  const roleClean = useMemo(() => (user?.role || '').trim().toLowerCase(), [user?.role]);
+ const hasScopedDepartment = useMemo(() => Boolean(user?.department_id || (Array.isArray(user?.authorized_department_ids) && user.authorized_department_ids.length > 0)), [user]);
  const isPlacement = useMemo(() => ['placement', 'placement coordinator', 'placement_coordinator', 'placement officer', 'placement_officer'].includes(roleClean) || roleClean.includes('placement'), [roleClean]);
- const isGlobalAdmin = useMemo(() => ['admin', 'administrator', 'super admin', 'super_admin'].includes(roleClean) || isPlacement, [roleClean, isPlacement]);
+ const isGlobalPlacement = useMemo(() => isPlacement && !hasScopedDepartment, [isPlacement, hasScopedDepartment]);
+ const isGlobalAdmin = useMemo(() => ['admin', 'administrator', 'super admin', 'super_admin'].includes(roleClean) || isGlobalPlacement, [roleClean, isGlobalPlacement]);
  const isHod = useMemo(() => (roleClean.includes('hod') || ['department hod', 'department_hod', 'head of department', 'head_of_department', 'placement coordinator'].includes(roleClean)), [roleClean]);
- const isGlobalRole = useMemo(() => ['admin', 'super admin', 'super_admin', 'administrator', 'principal', 'management', 'director', 'placement', 'placement coordinator', 'placement_coordinator', 'placement officer', 'placement_officer'].includes(roleClean) || isPlacement, [roleClean, isPlacement]);
- const isDepartmentalHod = useMemo(() => isHod && !isGlobalRole, [isHod, isGlobalRole]);
+ const isGlobalRole = useMemo(() => ['admin', 'super admin', 'super_admin', 'administrator', 'principal', 'management', 'director'].includes(roleClean) || isGlobalPlacement, [roleClean, isGlobalPlacement]);
+ const isDepartmentalHod = useMemo(() => (isHod || isPlacement) && !isGlobalRole, [isHod, isPlacement, isGlobalRole]);
 
  const defaultDeptValue = useMemo(() => {
    if (isHod && !isGlobalRole) {
@@ -2481,7 +2488,7 @@ export const HODCommandCenter: React.FC = () => {
                 badge: 'IMPROVING',
                 count: improvingInScope,
                 title: 'Accelerating Solvers',
-                sub: 'Rating velocity increased this week',
+                sub: 'Students with positive solve or rating growth',
                 onClick: () => {
                   setSelectedStatus('IMPROVING');
                   setTimeout(() => document.getElementById('student-directory-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);

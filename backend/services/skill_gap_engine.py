@@ -220,8 +220,12 @@ def calculate_institutional_skill_gaps(
         elif dept_id and dept_id not in auth_ids:
             dept_id = auth_ids[0]
 
-    # Query active students in scope
-    q = db.query(Student.id).filter(Student.is_active == True)
+    # Query active real students in scope
+    from backend.constants import get_test_student_exclusion_clauses
+    q = db.query(Student.id).filter(
+        Student.is_active == True,
+        *get_test_student_exclusion_clauses(Student),
+    )
     if dept_id:
         q = q.filter(Student.department_id == dept_id)
     elif auth_ids:

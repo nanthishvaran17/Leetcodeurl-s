@@ -900,52 +900,24 @@ async def execute_admin_live_control(
             cache.clear()
             return {"success": True, "message": "All contest matrix cache stores flushed."}
         elif action == "simulate_live_cycle":
-            # Simulate real-time student solves & telemetry broadcast
-            students = db.query(Student).filter((Student.is_active == True) | (Student.is_active.is_(None))).limit(8).all()
-            sample_events = [
-                ("SOLVE_Q1", "Solved Problem Q1 (Easy) in 04m 12s", 3, 2410),
-                ("SOLVE_Q2", "Solved Problem Q2 (Medium) in 12m 45s", 7, 1180),
-                ("RANK_JUMP", "Rank Surge: Jumped +420 positions on Leaderboard", 7, 760),
-                ("SOLVE_Q3", "Solved Problem Q3 (Medium-Hard) in 26m 10s", 12, 340),
-                ("SOLVE_Q4", "Solved Problem Q4 (Hard) — Perfect 4/4 Solved!", 18, 92),
-            ]
-            import random
-            for idx, student in enumerate(students[:5]):
-                evt_type, detail, score, rank = sample_events[idx % len(sample_events)]
-                sunday_live_engine.record_live_event(
-                    evt_type,
-                    str(student.name),
-                    str(student.reg_no),
-                    str(student.department.code if student.department else "CSE"),
-                    str(student.year_level or "III"),
-                    detail,
-                    score=score,
-                    rank=rank,
-                    rank_change=random.randint(15, 120)
-                )
-            active_cnt = db.query(Student).filter((Student.is_active == True) | (Student.is_active.is_(None))).count() or 1
-            sunday_live_engine.processed_count = min(active_cnt, sunday_live_engine.processed_count + 15)
-            sunday_live_engine.successful_count = min(active_cnt, sunday_live_engine.successful_count + 15)
-            sunday_live_engine.worker_state = "RUNNING"
-            return {
-                "success": True,
-                "message": "Live contest simulation cycle executed. 5 real-time student solve events broadcast to telemetry stream.",
-                "simulatedCount": 5
-            }
+            raise HTTPException(
+                status_code=410,
+                detail="Simulated contest event injection is disabled. Only verified live LeetCode sync events are allowed."
+            )
         elif action == "validate_invariants":
             from backend.services.canonical_contest_engine import build_canonical_contest_dataset
             dataset = build_canonical_contest_dataset(session_id, db)
             metrics = dataset.get("metrics", {})
-            active_cnt = db.query(Student).filter((Student.is_active == True) | (Student.is_active.is_(None))).count() or 1
-            total = metrics.get("totalStudents") or active_cnt
-            pub = metrics.get("officialParticipants", 0)
-            virt = metrics.get("virtualParticipants", 0)
-            not_att = metrics.get("notParticipated", 0)
-            err = metrics.get("failedVerification", 0)
-            conf = metrics.get("conflictCount", 0)
-            src_err = metrics.get("sourceErrorCount", 0)
+            total = int(metrics.get("totalStudents") or 0)
+            pub = int(metrics.get("officialAttended") or 0)
+            virt = int(metrics.get("virtualAttended") or 0)
+            not_att = int(metrics.get("notAttended") or 0)
+            err = int(metrics.get("errors") or 0)
+            status_counts = dataset.get("statusCounts") or {}
+            conf = int(status_counts.get("CONFLICT") or 0) + int(status_counts.get("DATA_MISMATCH") or 0)
+            src_err = max(0, err - conf)
 
-            sum_check = (pub + virt + not_att + err == total)
+            sum_check = bool((dataset.get("reconciliation") or {}).get("passed", pub + virt + not_att + err == total))
             error_contract_check = (err == conf + src_err)
 
             return {
@@ -1084,6 +1056,11 @@ def get_or_create_custom_session(date: str = Query(..., description="Date YYYY-M
 
     session = db.query(WeeklySession).filter(WeeklySession.session_code == session_code).first()
     if not session:
+        from backend.constants import get_test_student_exclusion_clauses
+        active_cnt = db.query(Student).filter(
+            (Student.is_active == True) | (Student.is_active.is_(None)),
+            *get_test_student_exclusion_clauses(Student),
+        ).count()
         contest_meta = discover_contest_metadata(dt.date())
         session = WeeklySession(
             academic_year="2026-27",
@@ -1095,7 +1072,7 @@ def get_or_create_custom_session(date: str = Query(..., description="Date YYYY-M
             start_time="08:00",
             end_time="09:30",
             status=contest_meta["status"],
-            total_students=273
+            total_students=active_cnt
         )
         db.add(session)
         db.commit()
@@ -3840,25 +3817,10 @@ async def simulate_live_solve_step(
     req: LiveSimulateStepRequest,
     db: Session = Depends(get_db)
 ):
-    """
-    Test harness endpoint to verify live 0/4 -> 1/4 -> 2/4 -> 3/4 -> 4/4 state transitions.
-    Triggers true DB commit + WebSocket broadcast without full page reload.
-    """
-    from backend.services.sunday_live_ingestion_engine import SundayLiveIngestionEngine
-    session_id_val = req.session_id
-    if not session_id_val:
-        session = SundayLiveIngestionEngine.get_or_create_live_session(db)
-        session_id_val = int(session.id)  # type: ignore
-
-    res = await SundayLiveIngestionEngine.simulate_question_solve_progression(
-        db=db,
-        session_id=session_id_val,
-        student_id=req.student_id,
-        target_solved=req.target_solved
+    raise HTTPException(
+        status_code=410,
+        detail="Simulated solve progression is disabled in production. Use verified live LeetCode sync."
     )
-    if not res.get("success"):
-        raise HTTPException(status_code=400, detail=res.get("error") or "Simulation failed.")
-    return res
 
 @router.get("/live/summary")
 def get_live_contest_summary(

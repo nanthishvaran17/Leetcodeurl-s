@@ -624,14 +624,20 @@ def get_hod_benchmarks_endpoint(db: Session = Depends(get_db)):
     return get_institutional_benchmarks(db)
 
 @router.post("/hod/what-if")
-def post_what_if_simulator_endpoint(req: WhatIfRequest):
+def post_what_if_simulator_endpoint(req: WhatIfRequest, db: Session = Depends(get_db)):
     """
-    Simulates outcome of participation/growth changes for HOD.
+    Simulates outcome of participation/growth changes for HOD using real active cohort size.
     """
+    from backend.constants import get_test_student_exclusion_clauses
+    total_students = db.query(Student).filter(
+        (Student.is_active == True) | (Student.is_active.is_(None)),
+        *get_test_student_exclusion_clauses(Student),
+    ).count()
     return simulate_what_if_scenario(
         current_part_pct=req.current_participation_pct,
         target_part_pct=req.target_participation_pct,
-        current_at_risk=req.current_at_risk_count
+        current_at_risk=req.current_at_risk_count,
+        total_students=total_students,
     )
 
 @router.post("/hod/ai-query")

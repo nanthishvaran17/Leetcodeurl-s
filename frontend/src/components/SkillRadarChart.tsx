@@ -1,5 +1,5 @@
 import React from 'react';
-import { Target, Sparkles } from 'lucide-react';
+import { Target } from 'lucide-react';
 
 export interface SkillData {
   topic: string;
