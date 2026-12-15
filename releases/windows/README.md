@@ -1,6 +1,6 @@
-# 💻 Windows Desktop Release Packages
+# 💻 Nandha LeetCode Tracker — Windows Desktop Release Packages
 
-This directory contains the production-ready compiled Windows Desktop (.EXE) installers for the **Nandha LeetCode Intelligence** platform.
+This directory contains the production-ready compiled Windows Desktop (.EXE) installers for the **Nandha LeetCode Tracker** platform.
 
 ## 🏆 Developed by Nanthish & Team
 **Nandha Engineering College (Autonomous)**  

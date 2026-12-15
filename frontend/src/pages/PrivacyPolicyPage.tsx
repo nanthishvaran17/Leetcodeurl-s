@@ -81,7 +81,7 @@ export const PrivacyPolicyPage: React.FC = () => {
       content: (
         <div className="space-y-6">
           <p className="text-slate-700 dark:text-slate-300 leading-relaxed text-sm sm:text-base">
-            The <strong className="text-slate-900 dark:text-white font-bold">Nandha LeetCode Intelligence Platform</strong> operates strictly on a principle of minimal data ingestion. When a student or faculty member accesses the platform, we collect only the necessary parameters required for academic benchmarking, leaderboard calculation, and contest verification.
+            The <strong className="text-slate-900 dark:text-white font-bold">Nandha LeetCode Tracker Platform</strong> operates strictly on a principle of minimal data ingestion. When a student or faculty member accesses the platform, we collect only the necessary parameters required for academic benchmarking, leaderboard calculation, and contest verification.
           </p>
 
           {/* Data Intake Matrix Table */}
@@ -837,7 +837,7 @@ export const PrivacyPolicyPage: React.FC = () => {
             </div>
 
             <p className="text-xs text-slate-300 leading-relaxed">
-              This directive certifies that the <strong className="text-white">Nandha LeetCode Intelligence Platform</strong> operates under an uncompromising Zero-Trust architecture. We guarantee 100% data authenticity with an authentic student roster, zero stored passwords, zero synthetic records, and full compliance with the Google Play Store User Data Policy and DPDP Act 2023.
+              This directive certifies that the <strong className="text-white">Nandha LeetCode Tracker Platform</strong> operates under an uncompromising Zero-Trust architecture. We guarantee 100% data authenticity with an authentic student roster, zero stored passwords, zero synthetic records, and full compliance with the Google Play Store User Data Policy and DPDP Act 2023.
             </p>
 
             <div className="pt-2 flex flex-wrap items-center justify-between gap-3 text-[11px] text-slate-400">
@@ -990,7 +990,7 @@ export const PrivacyPolicyPage: React.FC = () => {
             </h2>
 
             <p className="text-sm sm:text-base text-slate-300 font-medium leading-relaxed">
-              Official institutional statement detailing cryptographic data protection, zero-password federated authentication, and unconditional deletion rights governing the Nandha LeetCode Intelligence Platform.
+              Official institutional statement detailing cryptographic data protection, zero-password federated authentication, and unconditional deletion rights governing the Nandha LeetCode Tracker Platform.
             </p>
 
             {/* Quick Metadata Bar */}

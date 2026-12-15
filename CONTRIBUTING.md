@@ -1,4 +1,4 @@
-# 🌟 Contributing to Nandha LeetCode Intelligence (NLCI)
+# 🌟 Contributing to Nandha LeetCode Tracker
 
 <div align="center">
 
@@ -17,7 +17,7 @@
 
 </div>
 
-Thank you for your interest in contributing to **Nandha LeetCode Intelligence (NLCI)**! This platform is the official institutional intelligence, contest verification, and student mentorship engine powering **1,500+ engineering students** across all engineering departments.
+Thank you for your interest in contributing to **Nandha LeetCode Tracker**! This platform is the official institutional intelligence, contest verification, and student mentorship engine powering **1,500+ engineering students** across all engineering departments.
 
 Whether you are fixing a bug, adding telemetry features, optimizing mobile performance, or polishing institutional analytics, your contributions uphold academic excellence and software integrity.
 

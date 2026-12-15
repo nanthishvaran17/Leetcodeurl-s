@@ -128,7 +128,7 @@ export const HallOfFameKioskPage: React.FC = () => {
               </span>
             </div>
             <h1 className="text-xl font-extrabold tracking-tight text-white">
-              Nandha LeetCode Intelligence — Hall of Fame
+              Nandha LeetCode Tracker — Hall of Fame
             </h1>
           </div>
         </div>

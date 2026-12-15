@@ -4,7 +4,7 @@
 
 <img src="https://raw.githubusercontent.com/nanthishvaran17/Leetcodeurl-s/main/docs/assets/nec_25_years_logo.png" alt="Nandha Engineering College 25 Years" width="130" style="border-radius: 50%; box-shadow: 0 8px 24px rgba(0,0,0,0.15); margin-bottom: 14px;" />
 
-## NANDHA LEETCODE INTELLIGENCE (NLCI)
+## NANDHA LEETCODE TRACKER
 ### Autonomous Institutional Contest Intelligence & Student Mentorship Platform
 **Nandha Engineering College (Autonomous), Erode, Tamil Nadu, India**  
 *Accredited by NAAC with 'A+' Grade • Approved by AICTE • Autonomous Institution Affiliated to Anna University*
@@ -36,7 +36,7 @@
 
 ## 🏛️ Release Philosophy & Governance
 
-All notable institutional updates, architectural milestones, bug fixes, and security patches for **Nandha LeetCode Intelligence (NLCI)** are documented chronologically in this ledger.
+All notable institutional updates, architectural milestones, bug fixes, and security patches for **Nandha LeetCode Tracker** are documented chronologically in this ledger.
 
 * **Formatting Standard:** Adheres strictly to [Keep a Changelog v1.1.0](https://keepachangelog.com/en/1.1.0/).
 * **Versioning Scheme:** Governed by [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) (`MAJOR.MINOR.PATCH`).
@@ -293,7 +293,7 @@ All notable institutional updates, architectural milestones, bug fixes, and secu
 ## Version 1.x — Platform Genesis & Core Telemetry
 
 ### [1.0.0] - 2026-01-15
-* Initial inception and launch of the Nandha LeetCode Intelligence platform for the Department of Computer Science & Engineering.
+* Initial inception and launch of the Nandha LeetCode Tracker platform for the Department of Computer Science & Engineering.
 * Basic LeetCode profile tracking, problem solve counters, and internal department rankings.
 
 ---

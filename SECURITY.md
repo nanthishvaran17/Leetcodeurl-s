@@ -4,7 +4,7 @@
 
 <img src="https://raw.githubusercontent.com/nanthishvaran17/Leetcodeurl-s/main/docs/assets/nec_25_years_logo.png" alt="Nandha Engineering College 25 Years" width="130" style="border-radius: 50%; box-shadow: 0 8px 24px rgba(0,0,0,0.15); margin-bottom: 14px;" />
 
-## NANDHA LEETCODE INTELLIGENCE (NLCI)
+## NANDHA LEETCODE TRACKER
 ### Autonomous Institutional Contest Intelligence & Forensic Verification Platform
 **Nandha Engineering College (Autonomous), Erode, Tamil Nadu, India**  
 *Accredited by NAAC with 'A+' Grade • Approved by AICTE • Autonomous Institution Affiliated to Anna University*
@@ -36,7 +36,7 @@
 
 ## 🌟 Executive Statement
 
-The **Nandha LeetCode Intelligence Platform** serves as the central academic analytics, autonomous contest monitoring, and placement intelligence engine for Nandha Engineering College (Autonomous). Because the platform manages institutional student credentials, real-time Sunday contest telemetry, attendance logs, and accreditation records (NBA/NAAC), we maintain an unyielding commitment to software security, cryptographic data integrity, and responsible vulnerability disclosure.
+The **Nandha LeetCode Tracker Platform** serves as the central academic analytics, autonomous contest monitoring, and placement intelligence engine for Nandha Engineering College (Autonomous). Because the platform manages institutional student credentials, real-time Sunday contest telemetry, attendance logs, and accreditation records (NBA/NAAC), we maintain an unyielding commitment to software security, cryptographic data integrity, and responsible vulnerability disclosure.
 
 Our infrastructure adheres to **Zero-Trust principles**: every internal and external API invocation is authenticated, authorization is verified at the database and application boundary, and all institutional reports are cryptographically signed with short-lived HMAC-SHA256 tokens.
 
@@ -113,7 +113,7 @@ We assess reported vulnerabilities according to the **Common Vulnerability Scori
 
 ## 📬 Reporting a Vulnerability (Coordinated Disclosure)
 
-If you discover a potential vulnerability within the Nandha LeetCode Intelligence platform, **please do not publish or disclose it publicly** (e.g., via GitHub Issues, public Discord channels, or social media).
+If you discover a potential vulnerability within the Nandha LeetCode Tracker platform, **please do not publish or disclose it publicly** (e.g., via GitHub Issues, public Discord channels, or social media).
 
 ### 🛡️ Private Reporting Channels:
 1. **GitHub Private Security Advisory:**  
@@ -156,7 +156,7 @@ To help us triage and remediate the issue rapidly, please provide:
 
 ## 🏛️ Student PII & Academic Data Compliance
 
-The Nandha LeetCode Intelligence platform is engineered to comply with institutional academic governance, FERPA privacy standards, and the **Digital Personal Data Protection (DPDP) Act**:
+The Nandha LeetCode Tracker platform is engineered to comply with institutional academic governance, FERPA privacy standards, and the **Digital Personal Data Protection (DPDP) Act**:
 
 * **Minimal Data Principle:** The system stores only academic-relevant identifiers (Register Number, Name, Department, Year, LeetCode Public Handle, and Contest Performance).
 * **Cryptographic Salt & Hash:** Student and faculty passwords are encrypted using multi-round salted PBKDF2/Argon2. Plaintext passwords never enter the persistence layer.

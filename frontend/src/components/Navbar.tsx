@@ -107,7 +107,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <div className="flex flex-col justify-center min-w-0">
                   <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
                     <span className="font-black text-[13px] leading-tight sm:text-[15.5px] sm:leading-tight tracking-tight text-slate-900 dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors whitespace-nowrap truncate font-display">
-                      NANDHA <span className="text-brand-600 dark:text-brand-400">INTELLIGENCE</span>
+                      NANDHA <span className="text-brand-600 dark:text-brand-400">LEETCODE TRACKER</span>
                     </span>
                     {(freshness?.total_students || menteesCount !== null) ? (
                       <span className="hidden sm:inline-flex px-2 py-0.5 text-[9px] font-bold rounded-full bg-brand-500/10 text-brand-600 dark:text-brand-400 border border-brand-500/25 whitespace-nowrap flex-shrink-0 items-center tracking-wide shadow-xs">

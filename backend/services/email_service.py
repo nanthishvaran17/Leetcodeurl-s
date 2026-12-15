@@ -1289,7 +1289,7 @@ def build_otp_email_template(otp: str, purpose: str = "dev_studio") -> Tuple[str
         title = "Administrative Sign-In Verification"
         intro_greeting = "Hello Administrator,"
         main_message = (
-            "A request has been initiated to sign into the <strong>Nandha Intelligence Administrative Portal</strong>. "
+            "A request has been initiated to sign into the <strong>Nandha LeetCode Tracker Administrative Portal</strong>. "
             "Enter the 6-digit verification code below to complete your secure login:"
         )
         code_label = "ADMIN SIGN-IN VERIFICATION CODE"
@@ -1307,7 +1307,7 @@ def build_otp_email_template(otp: str, purpose: str = "dev_studio") -> Tuple[str
         title = "Password Reset Verification"
         intro_greeting = "Hello User,"
         main_message = (
-            "A request has been received to reset the password for your account on the <strong>Nandha Intelligence Portal</strong>. "
+            "A request has been received to reset the password for your account on the <strong>Nandha LeetCode Tracker Portal</strong>. "
             "Enter the 6-digit verification code below to authorize your password update:"
         )
         code_label = "PASSWORD RESET VERIFICATION CODE"
@@ -1325,7 +1325,7 @@ def build_otp_email_template(otp: str, purpose: str = "dev_studio") -> Tuple[str
         title = "Developer Studio [LIVE] Authorization"
         intro_greeting = "Hello Administrator,"
         main_message = (
-            "A verification request has been initiated to open <strong>Developer Studio [LIVE]</strong> on the Nandha Intelligence server.<br/><br/>"
+            "A verification request has been initiated to open <strong>Developer Studio [LIVE]</strong> on the Nandha LeetCode Tracker server.<br/><br/>"
             "<strong>Direct Codebase & File Access:</strong> This portal grants full authorized access to live codebase editing, repository file management, and server administration tools.<br/><br/>"
             "Enter the 6-digit verification code below on the admin portal to immediately open <strong>Developer Studio [LIVE]</strong>:"
         )

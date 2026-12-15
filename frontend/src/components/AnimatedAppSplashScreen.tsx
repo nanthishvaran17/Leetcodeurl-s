@@ -170,7 +170,7 @@ export const AnimatedAppSplashScreen: React.FC<AnimatedAppSplashScreenProps> = (
           </div>
 
           <h1 className="text-2xl sm:text-3xl font-black tracking-tight font-display text-[#002B49] uppercase">
-            NANDHA INTELLIGENCE
+            NANDHA LEETCODE TRACKER
           </h1>
 
           <p className="text-xs text-slate-500 font-semibold tracking-wide">

@@ -9,7 +9,7 @@
 
 </div>
 
-Welcome to the **Nandha LeetCode Intelligence (NLCI)** Support Resource Hub. We provide multi-tier support for students, faculty mentors, department coordinators, placement directors, and open-source contributors.
+Welcome to the **Nandha LeetCode Tracker** Support Resource Hub. We provide multi-tier support for students, faculty mentors, department coordinators, placement directors, and open-source contributors.
 
 ---
 

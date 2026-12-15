@@ -1,4 +1,4 @@
-#  LeetCode Weekly Contest Report — Automation System
+# Nandha LeetCode Tracker — Weekly Contest Reporter
 
 Automated weekly performance reporter for **Nanthish S (`nanthishvaran_07`)**, B.E. CSE (Cyber Security) at Nandha Engineering College.
 
@@ -54,7 +54,7 @@ SMTP_HOST=smtp.gmail.com
 SMTP_PORT=587
 SMTP_USER=your.email@gmail.com
 SMTP_PASSWORD=xxxx xxxx xxxx xxxx       # Gmail App Password (16 chars)
-SENDER_NAME=NEC LeetCode Tracker
+SENDER_NAME=Nandha LeetCode Tracker
 ```
 
 > **Note on Gmail SMTP**: You must generate a **Gmail App Password** at [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords) (requires 2-Factor Authentication enabled).

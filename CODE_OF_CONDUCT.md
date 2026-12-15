@@ -4,7 +4,7 @@
 
 <img src="https://raw.githubusercontent.com/nanthishvaran17/Leetcodeurl-s/main/docs/assets/nec_25_years_logo.png" alt="Nandha Engineering College 25 Years" width="130" style="border-radius: 50%; box-shadow: 0 8px 24px rgba(0,0,0,0.15); margin-bottom: 14px;" />
 
-## NANDHA LEETCODE INTELLIGENCE (NLCI)
+## NANDHA LEETCODE TRACKER
 ### Autonomous Institutional Contest Intelligence & Student Mentorship Platform
 **Nandha Engineering College (Autonomous), Erode, Tamil Nadu, India**  
 *Accredited by NAAC with 'A+' Grade • Approved by AICTE • Autonomous Institution Affiliated to Anna University*
@@ -40,7 +40,7 @@
 
 ## 🏛️ Executive Institutional Statement
 
-The **Nandha LeetCode Intelligence (NLCI)** platform is the definitive academic and placement intelligence backbone of **Nandha Engineering College (Autonomous)**. The system governs verified contest analytics, attendance tracking, ranking indices, and institutional accreditation records (NAAC Criteria 2 & 5, NBA Continuous Evaluation). 
+The **Nandha LeetCode Tracker** platform is the definitive academic and placement intelligence backbone of **Nandha Engineering College (Autonomous)**. The system governs verified contest analytics, attendance tracking, ranking indices, and institutional accreditation records (NAAC Criteria 2 & 5, NBA Continuous Evaluation). 
 
 Because automated telemetry feeds directly into departmental appraisals, campus placement rosters, and faculty mentorship portfolios, ethical conduct is not merely an aspiration—**it is a mandatory institutional prerequisite**. This charter establishes the benchmark for professional conduct, academic honesty, and software integrity across all project repositories, communication channels, and campus environments.
 
@@ -147,7 +147,7 @@ If you witness or experience violations of this Code of Conduct, report the inci
 * **Lead Maintainer:**  
   **Nanthish S** ([@nanthishvaran17](https://github.com/nanthishvaran17))  
   📧 **Email:** `nanthishvaran17@gmail.com`  
-  *Subject:* `[CONDUCT REPORT] Incident in Nandha LeetCode Intelligence`
+  *Subject:* `[CONDUCT REPORT] Incident in Nandha LeetCode Tracker`
 
 * **Department Academic Oversight:**  
   **Dr. S. Prabhu**, Head of Department — CSE & Cyber Security  

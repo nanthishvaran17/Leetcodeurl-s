@@ -78,7 +78,7 @@ export const StudentShareCardModal: React.FC<StudentShareCardModalProps> = ({
   const regNo = student.reg_no || student.username || 'Student';
   const cleanReg = regNo.replace(/[^A-Za-z0-9_-]+/g, '_');
 
-  const shareText = `Nandha LeetCode Intelligence — Student Achievement Pass\nStudent: ${student.name || 'Student'} (${deptName} • ${regNo})\nCollege Rank: ${rankDisplay} | Rating: ${contestRating}\nTotal Solved: ${totalSolved} Problems (Easy: ${easy} | Medium: ${medium} | Hard: ${hard})\nActive Streak: ${streak} Days Active\n\nOfficial Verified Pass • Nandha Engineering College Autonomous (25 Years)`;
+  const shareText = `Nandha LeetCode Tracker — Student Achievement Pass\nStudent: ${student.name || 'Student'} (${deptName} • ${regNo})\nCollege Rank: ${rankDisplay} | Rating: ${contestRating}\nTotal Solved: ${totalSolved} Problems (Easy: ${easy} | Medium: ${medium} | Hard: ${hard})\nActive Streak: ${streak} Days Active\n\nOfficial Verified Pass • Nandha Engineering College Autonomous (25 Years)`;
 
   // High-Resolution 2D Canvas Generator for Gallery Download
   const generateCardBlob = async (): Promise<Blob | null> => {

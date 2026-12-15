@@ -35,7 +35,7 @@ function createWindow() {
     height: targetHeight,
     minWidth: 850,
     minHeight: 560,
-    title: "Nandha Intelligence - LeetCode Tracker",
+    title: "Nandha LeetCode Tracker",
     backgroundColor: '#030712', // Seamless dark slate startup, avoids white screen flash
     show: false, // Don't show until DOM is ready to avoid visual glitch
     autoHideMenuBar: true,
@@ -96,7 +96,7 @@ function createWindow() {
       <html>
       <head>
         <meta charset="utf-8">
-        <title>Nandha Intelligence - Offline</title>
+        <title>Nandha LeetCode Tracker - Offline</title>
         <style>
           body {
             margin: 0;
@@ -137,7 +137,7 @@ function createWindow() {
       </head>
       <body>
         <div class="card">
-          <h2>Nandha Intelligence</h2>
+          <h2>Nandha LeetCode Tracker</h2>
           <p>Unable to connect to the server. Please verify your internet connection and click retry.</p>
           <button onclick="window.location.href='app://./index.html'">Retry Connection</button>
         </div>

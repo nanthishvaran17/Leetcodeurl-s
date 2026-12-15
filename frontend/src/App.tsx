@@ -255,7 +255,7 @@ const MainAppContent: React.FC = () => {
               if (result.isAvailable) {
                 setIsAppLocked(true);
                 NativeBiometric.verifyIdentity({
-                  reason: 'Unlock Nandha LeetCode Intelligence',
+                  reason: 'Unlock Nandha LeetCode Tracker',
                   title: 'Biometric Unlock',
                   subtitle: 'Use Fingerprint, Face ID, or Device PIN',
                   useFallback: true,
@@ -1208,7 +1208,7 @@ const MainAppContent: React.FC = () => {
                 onClick={() => {
                   import('@capgo/capacitor-native-biometric').then(({ NativeBiometric }) => {
                     NativeBiometric.verifyIdentity({
-                      reason: 'Unlock Nandha LeetCode Intelligence',
+                      reason: 'Unlock Nandha LeetCode Tracker',
                       title: 'Biometric Unlock',
                       subtitle: 'Use Fingerprint, Face ID, or Device PIN',
                       useFallback: true,

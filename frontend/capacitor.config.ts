@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'org.nandhaengg.leetcodesync',
-  appName: 'Nandha LeetCode Intelligence',
+  appName: 'Nandha LeetCode Tracker',
   webDir: 'dist',
   plugins: {
     SplashScreen: {

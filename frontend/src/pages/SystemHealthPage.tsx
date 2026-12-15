@@ -159,7 +159,7 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
   const [showBroadcastModal, setShowBroadcastModal] = useState<boolean>(false);
   const [broadcastIncidentId, setBroadcastIncidentId] = useState<string | null>(null);
   const [broadcastTitle, setBroadcastTitle] = useState<string>(
-    'Platform Update — Nandha LeetCode Intelligence'
+    'Platform Update — Nandha LeetCode Tracker'
   );
   const [broadcastMessage, setBroadcastMessage] = useState<string>(
     'We detected a brief service hiccup affecting LeetCode sync or portal speed. Our team is actively looking into it and full access will continue smoothly shortly.'

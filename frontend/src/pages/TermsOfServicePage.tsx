@@ -185,7 +185,7 @@ export const TermsOfServicePage: React.FC = () => {
       content: (
         <div className="space-y-6">
           <p className="text-slate-700 dark:text-slate-300 leading-relaxed text-sm sm:text-base">
-            By authenticating into, browsing, or utilizing the <strong className="text-slate-900 dark:text-white font-bold">Nandha LeetCode Intelligence Platform</strong> via institutional Google OAuth, you explicitly enter into a legally binding operational agreement governed under the authority of <strong className="text-slate-900 dark:text-white font-bold">Nandha Engineering College (Autonomous)</strong>.
+            By authenticating into, browsing, or utilizing the <strong className="text-slate-900 dark:text-white font-bold">Nandha LeetCode Tracker Platform</strong> via institutional Google OAuth, you explicitly enter into a legally binding operational agreement governed under the authority of <strong className="text-slate-900 dark:text-white font-bold">Nandha Engineering College (Autonomous)</strong>.
           </p>
 
           <div className="p-4 sm:p-5 rounded-2xl bg-amber-500/10 border-2 border-amber-500/30 text-amber-900 dark:text-amber-200 text-xs sm:text-sm font-bold flex items-start gap-3">
@@ -849,7 +849,7 @@ export const TermsOfServicePage: React.FC = () => {
             </h2>
 
             <p className="text-sm sm:text-base text-slate-300 font-medium leading-relaxed">
-              Official institutional agreement establishing operational guidelines, contest integrity mandates, and zero-trust academic conduct policies for the Nandha LeetCode Intelligence Platform.
+              Official institutional agreement establishing operational guidelines, contest integrity mandates, and zero-trust academic conduct policies for the Nandha LeetCode Tracker Platform.
             </p>
 
             {/* Quick Metadata Bar */}

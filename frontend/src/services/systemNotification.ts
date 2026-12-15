@@ -181,7 +181,7 @@ export const triggerSystemNotification = async (options: SystemNotificationOptio
         notifications: [
           {
             id: numericId,
-            title: title || 'Nandha LeetCode Intelligence',
+            title: title || 'Nandha LeetCode Tracker',
             body: body || 'You have a new update.',
             channelId: targetChannel,
             sound: 'default',
@@ -209,7 +209,7 @@ export const triggerSystemNotification = async (options: SystemNotificationOptio
   // When the user is active in foreground, in-app toast handles presentation cleanly without OS popup spam
   if (typeof window !== 'undefined' && typeof document !== 'undefined' && document.hidden && 'Notification' in window && Notification.permission === 'granted') {
     try {
-      const n = new Notification(title || 'Nandha LeetCode Intelligence', {
+      const n = new Notification(title || 'Nandha LeetCode Tracker', {
         body,
         icon: '/android-chrome-192x192.png',
         badge: '/favicon-32x32.png',

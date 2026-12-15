@@ -1110,7 +1110,7 @@ def broadcast_incident_to_all_people(
     final_title = (
         (title or "").strip()
         or (matched_incident.get("suggested_public_title") if matched_incident else None)
-        or "Platform Update — Nandha LeetCode Intelligence"
+        or "Platform Update — Nandha LeetCode Tracker"
     )
     final_message = (
         (message or "").strip()

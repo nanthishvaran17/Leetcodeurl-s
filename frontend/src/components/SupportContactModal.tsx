@@ -40,13 +40,13 @@ export const SupportContactModal: React.FC<SupportContactModalProps> = ({
       case 'credentials':
         return {
           subject: '[Help Desk] Staff Login / Credential Assistance Request',
-          body: `Hello Institution Support Team,\n\nI need assistance authenticating my staff credentials on the Nandha LeetCode Intelligence platform.\n\nAccount Details:\n• Staff ID / Username: ${cleanIdent}\n• Issue Description: [Please state issue, e.g. Invalid password / Account locked / HOD handle change]\n• Reported At: ${nowStr}\n\nKindly assist me in verifying and resetting my institutional credentials.\n\nThank you,\n${cleanIdent}`
+          body: `Hello Institution Support Team,\n\nI need assistance authenticating my staff credentials on the Nandha LeetCode Tracker platform.\n\nAccount Details:\n• Staff ID / Username: ${cleanIdent}\n• Issue Description: [Please state issue, e.g. Invalid password / Account locked / HOD handle change]\n• Reported At: ${nowStr}\n\nKindly assist me in verifying and resetting my institutional credentials.\n\nThank you,\n${cleanIdent}`
         };
       case 'general':
       default:
         return {
           subject: '[Help Desk] Technical Support Request - Nandha LeetCode Platform',
-          body: `Hello Institution Support Team,\n\nI have an inquiry regarding the Nandha LeetCode Intelligence platform.\n\nStaff Identifier: ${cleanIdent}\nDetails of Request:\n[Please describe your request or question here]\n\nReported At: ${nowStr}\n\nThank you.`
+          body: `Hello Institution Support Team,\n\nI have an inquiry regarding the Nandha LeetCode Tracker platform.\n\nStaff Identifier: ${cleanIdent}\nDetails of Request:\n[Please describe your request or question here]\n\nReported At: ${nowStr}\n\nThank you.`
         };
     }
   };

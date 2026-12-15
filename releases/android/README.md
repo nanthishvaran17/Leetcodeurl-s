@@ -1,11 +1,11 @@
-# Android Release Archive
+# Nandha LeetCode Tracker — Android Release Archive
 
 Latest Release: **v4.7.3 (VersionCode 113)**  
 **Authoritative Live Sync:** December 14, 2026 (Fully Synchronized & Production Signed)  
 
 ### Production Build Outputs:
 - **Play Store Bundle (AAB):** `Nandha-LeetCode-PlayStore-Release.aab`
-- **Signed Release APK:** `Nandha-LeetCode-Intelligence-release.apk`
+- **Signed Release APK:** `Nandha-LeetCode-Tracker-Latest.apk`
 - **Direct Download Links:**
   - [Nandha_LeetCode_Intelligence_v4.7.3_latest.apk (GitHub Release)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/download/v4.7.3/Nandha_LeetCode_Intelligence_v4.7.3_latest.apk)
   - [Nandha-LeetCode-Tracker-Latest.apk (Git Repo)](./Nandha-LeetCode-Tracker-Latest.apk)
