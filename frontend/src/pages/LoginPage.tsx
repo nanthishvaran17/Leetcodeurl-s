@@ -779,6 +779,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
   };
 
   const handleNavigateBack = useCallback((): boolean => {
+    if (isSupportModalOpen) {
+      setIsSupportModalOpen(false);
+      return true;
+    }
     if (currentView === 'forgot_password') {
       if (forgotStep === 'reset_password' || forgotStep === 'verify_otp') {
         setForgotStep('dob');
@@ -812,7 +816,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
       return true;
     }
     return false;
-  }, [currentView, forgotStep, authMode, twoFactorPending]);
+  }, [isSupportModalOpen, currentView, forgotStep, authMode, twoFactorPending]);
 
   // Sync back button handler for Android Hardware Back & Capacitor
   useEffect(() => {

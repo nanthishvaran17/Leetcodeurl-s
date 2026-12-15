@@ -680,7 +680,7 @@ const MainAppContent: React.FC = () => {
             setShowAlertCenterModal(false);
           } else if (showImportModal) {
             setShowImportModal(false);
-          } else if (activeTab !== 'landing' && activeTab !== 'dashboard') {
+          } else if (isAuthenticated && activeTab !== 'landing' && activeTab !== 'dashboard') {
             setActiveTab(isAuthenticated ? 'dashboard' : 'landing');
           } else {
             // User is on ROOT/HOME screen (dashboard or landing) and NO modal is open
@@ -1635,61 +1635,6 @@ const MainAppContent: React.FC = () => {
               </div>
             )}
 
-            {/* FIRST BACK-PRESS FLOATING HINT & CENTERED EXIT CONFIRMATION POPUP */}
-            <ExitBackHintToast
-              isOpen={showExitBackHint}
-              onDismiss={() => {
-                if (exitBackTimerRef.current !== null) {
-                  window.clearTimeout(exitBackTimerRef.current);
-                  exitBackTimerRef.current = null;
-                }
-                setShowExitBackHint(false);
-              }}
-              onQuickExit={() => {
-                triggerHaptic('medium');
-                setShowExitConfirmModal(true);
-              }}
-            />
-
-            <ExitAppConfirmModal
-              isOpen={showExitConfirmModal}
-              onClose={() => setShowExitConfirmModal(false)}
-              onConfirmExit={() => {
-                setShowExitConfirmModal(false);
-                try {
-                  CapacitorApp.exitApp();
-                } catch (_e) {
-                  // Fallback for non-Capacitor environment
-                }
-              }}
-            />
-
-            {/* App Update & Notification Banners */}
-            <Suspense fallback={null}>
-              <AppUpdateNotifier />
-              {!Capacitor.isNativePlatform() && <InstallAppPrompt />}
-              {showShareModal && (
-                <StudentShareCardModal
-                  isOpen={showShareModal}
-                  onClose={() => setShowShareModal(false)}
-                  student={selectedStudent || summaryData?.top_student || (user ? {
-                    id: (user as any).id,
-                    reg_no: (user as any).reg_no || (user as any).username || '',
-                    name: (user as any).full_name || user.name || '',
-                    department: (user as any).department,
-                    batch: (user as any).batch,
-                    year_level: (user as any).year_level,
-                    college_rank: (user as any).college_rank || (user as any).rank,
-                    total_solved: (user as any).total_solved,
-                    easy_solved: (user as any).easy_solved,
-                    medium_solved: (user as any).medium_solved,
-                    hard_solved: (user as any).hard_solved,
-                    streak_count: (user as any).streak_count || (user as any).current_streak
-                  } : null)}
-                />
-              )}
-            </Suspense>
-
             {/* Touch-Friendly Mobile Filter Drawer */}
             {showMobileFilterDrawer && (
               <Suspense fallback={null}>
@@ -1721,6 +1666,61 @@ const MainAppContent: React.FC = () => {
           </div>
         </Suspense>
       )}
+
+      {/* Root-Level Back-Press Exit Hint & Confirmation Modal (Works on Login, Lock & Portal Screens) */}
+      <ExitBackHintToast
+        isOpen={showExitBackHint}
+        onDismiss={() => {
+          if (exitBackTimerRef.current !== null) {
+            window.clearTimeout(exitBackTimerRef.current);
+            exitBackTimerRef.current = null;
+          }
+          setShowExitBackHint(false);
+        }}
+        onQuickExit={() => {
+          triggerHaptic('medium');
+          setShowExitConfirmModal(true);
+        }}
+      />
+
+      <ExitAppConfirmModal
+        isOpen={showExitConfirmModal}
+        onClose={() => setShowExitConfirmModal(false)}
+        onConfirmExit={() => {
+          setShowExitConfirmModal(false);
+          try {
+            CapacitorApp.exitApp();
+          } catch (_e) {
+            // Fallback for non-Capacitor environment
+          }
+        }}
+      />
+
+      {/* App Update & Share Banners (Root Level) */}
+      <Suspense fallback={null}>
+        <AppUpdateNotifier />
+        {!Capacitor.isNativePlatform() && <InstallAppPrompt />}
+        {isAuthenticated && showShareModal && (
+          <StudentShareCardModal
+            isOpen={showShareModal}
+            onClose={() => setShowShareModal(false)}
+            student={selectedStudent || summaryData?.top_student || (user ? {
+              id: (user as any).id,
+              reg_no: (user as any).reg_no || (user as any).username || '',
+              name: (user as any).full_name || user.name || '',
+              department: (user as any).department,
+              batch: (user as any).batch,
+              year_level: (user as any).year_level,
+              college_rank: (user as any).college_rank || (user as any).rank,
+              total_solved: (user as any).total_solved,
+              easy_solved: (user as any).easy_solved,
+              medium_solved: (user as any).medium_solved,
+              hard_solved: (user as any).hard_solved,
+              streak_count: (user as any).streak_count || (user as any).current_streak
+            } : null)}
+          />
+        )}
+      </Suspense>
     </>
   );
 };

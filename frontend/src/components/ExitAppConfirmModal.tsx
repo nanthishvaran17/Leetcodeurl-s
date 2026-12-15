@@ -111,7 +111,7 @@ export const ExitAppConfirmModal: React.FC<ExitAppConfirmModalProps> = ({
           id="exit-app-modal-title"
           className="font-display text-[18px] font-extrabold tracking-tight text-slate-900 dark:text-white"
         >
-          Exit LeetCode Tracker?
+          Exit Nandha LeetCode Tracker?
         </h3>
 
         <p
