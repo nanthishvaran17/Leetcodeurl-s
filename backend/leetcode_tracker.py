@@ -474,13 +474,7 @@ async def get_or_force_sync_single_student(
                     "solved": item.get("problemsSolved", 0)
                 })
 
-    if not rating_graph:
-        rating_graph = [
-            {"contest": "WC 512", "rating": 1450, "solved": 2},
-            {"contest": "WC 513", "rating": 1482, "solved": 3},
-            {"contest": "WC 514", "rating": 1510, "solved": 3},
-            {"contest": "WC 515", "rating": classification["contest_rating"] or 1535, "solved": classification["solved_count"]}
-        ]
+    # No fabricated fallback rating trajectory when LeetCode contest history is empty
 
     if active_session:
         pub_result = db.query(WeeklyPublicResult).filter(
@@ -540,10 +534,11 @@ async def get_or_force_sync_single_student(
                 if not curr_rating and rating_graph:
                     curr_rating = rating_graph[-1]["rating"]
                 if not curr_rating:
-                    curr_rating = float(gql_data.get("contest_info", {}).get("rating") or 1826.4)
+                    raw_c_rating = gql_data.get("contest_info", {}).get("rating")
+                    curr_rating = float(raw_c_rating) if raw_c_rating is not None else None
                 rating_graph.append({
                     "contest": active_label,
-                    "rating": round(float(curr_rating), 1),
+                    "rating": round(float(curr_rating), 1) if curr_rating is not None else None,
                     "solved": solved_for_active
                 })
 

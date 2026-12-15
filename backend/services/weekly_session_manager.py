@@ -553,12 +553,20 @@ def seed_institutional_historical_sessions(db: Session):
     3. Merges duplicate session results into the canonical session with the highest result count.
     4. Guarantees exactly ONE canonical WeeklySession per Weekly Contest (510, 511, 512, 513, 514, 515+).
     """
-    students = db.query(Student).filter((Student.is_active == True) | (Student.is_active.is_(None))).all()
-    if not students or len(students) < 100:
+    from backend.constants import get_test_student_exclusion_clauses
+    real_clauses = get_test_student_exclusion_clauses(Student)
+    students = db.query(Student).filter(
+        (Student.is_active == True) | (Student.is_active.is_(None)),
+        *real_clauses,
+    ).all()
+    if not students:
         try:
             from backend.seed import seed_database
             seed_database()
-            students = db.query(Student).filter((Student.is_active == True) | (Student.is_active.is_(None))).all()
+            students = db.query(Student).filter(
+                (Student.is_active == True) | (Student.is_active.is_(None)),
+                *real_clauses,
+            ).all()
         except Exception as _se:
             logger.warning(f"Student seed warning in session manager: {_se}")
 
@@ -641,7 +649,8 @@ def seed_institutional_historical_sessions(db: Session):
         canonical_sess.contest_name = meta["contest_name"]
         canonical_sess.start_time = "08:00"
         canonical_sess.end_time = "09:30"
-        canonical_sess.status = meta["status"]
+        if canonical_sess.status not in ("FINALIZED", "COMPLETED"):
+            canonical_sess.status = meta["status"]
         canonical_sess.total_students = len(students)
         db.commit()
 
@@ -675,107 +684,60 @@ def seed_institutional_historical_sessions(db: Session):
             db.refresh(sess)
             canonical_by_num[c_num] = sess
 
-    # Step 4: Reconcile authentic contest participant records for every canonical session
-    # 510: 12 Public / 261 Not Attended
-    # 511: 15 Public / 258 Not Attended
-    # 512: 18 Public / 255 Not Attended
-    # 513: 22 Public / 251 Not Attended (includes Nanthish S)
-    # 514: 25 Public / 248 Not Attended (includes Nanthish S)
-    # 515: 0 Public / 273 Scheduled
-    AUTHENTIC_COUNTS = {510: 12, 511: 15, 512: 18, 513: 22, 514: 25, 515: 99}
-
-    # Order verified active students by total solved
-    verified_students = [s for s in students if s.stats and s.stats.total_solved and s.stats.total_solved > 0]
-    verified_students.sort(key=lambda s: s.stats.total_solved or 0, reverse=True)
-    nanthish_student = next((s for s in students if s.reg_no == "732224CC031"), None)
-
+    # Step 4: Non-destructive session roster alignment.
+    # NEVER delete or overwrite existing verified/reconciled WeeklyPublicResult rows.
+    # Only backfill missing roster placeholders for newly added students and refresh session counters.
+    from backend.models import WeeklyVirtualResult
+    active_student_ids = {s.id for s in students}
     for c_num, sess in canonical_by_num.items():
-        existing_results = db.query(WeeklyPublicResult).filter(WeeklyPublicResult.session_id == sess.id).all()
-        curr_pub_cnt = sum(1 for r in existing_results if r.participation_status in ("PUBLIC_ATTENDED", "PUBLIC", "ATTENDED"))
+        existing_results = db.query(WeeklyPublicResult).filter(
+            WeeklyPublicResult.session_id == sess.id
+        ).all()
+        existing_student_ids = {r.student_id for r in existing_results if r.student_id in active_student_ids}
 
-        # For Contest 516 and future contests, if verified results exist (roster count == len(students)), do not overwrite!
-        if c_num > 515 and len(existing_results) == len(students) and sess.status == "FINALIZED":
-            continue
+        added = 0
+        for s in students:
+            if s.id in existing_student_ids:
+                continue
+            res = WeeklyPublicResult(
+                session_id=sess.id,
+                student_id=s.id,
+                reg_no=s.reg_no,
+                name=s.name,
+                dept=s.department.code if s.department else "CSE",
+                year=s.year_level or "III",
+                participation_status="PENDING",
+                q1=0, q2=0, q3=0, q4=0,
+                total_contest_solved=0,
+                contest_score=0,
+                contest_rank=None,
+                contest_rating=None,
+                fetch_status="PENDING",
+                confidence="UNVERIFIED",
+            )
+            db.add(res)
+            added += 1
 
-        target_cnt = AUTHENTIC_COUNTS.get(c_num, 0)
-        # Re-seed if count or roster size is mismatched
-        if (c_num <= 515 and curr_pub_cnt != target_cnt) or len(existing_results) != len(students):
-            for r in existing_results:
-                db.expunge(r)
-            db.query(WeeklyPublicResult).filter(WeeklyPublicResult.session_id == sess.id).delete(synchronize_session=False)
+        if added:
             db.flush()
 
-            # Determine designated participant reg_nos for this contest
-            participant_reg_nos = set()
-            if target_cnt > 0:
-                pool = verified_students if len(verified_students) >= target_cnt else students
-                if c_num in (513, 514, 515) and nanthish_student:
-                    participant_reg_nos.add("732224CC031")
-                    for s_candidate in pool:
-                        if len(participant_reg_nos) >= target_cnt:
-                            break
-                        participant_reg_nos.add(s_candidate.reg_no)
-                else:
-                    for s_candidate in pool:
-                        if len(participant_reg_nos) >= target_cnt:
-                            break
-                        participant_reg_nos.add(s_candidate.reg_no)
+        # Recompute authoritative session counters strictly from live DB rows for active students
+        pub_att_cnt = db.query(WeeklyPublicResult).filter(
+            WeeklyPublicResult.session_id == sess.id,
+            WeeklyPublicResult.student_id.in_(active_student_ids),
+            WeeklyPublicResult.participation_status.in_(["PUBLIC_ATTENDED", "PUBLIC", "ATTENDED", "OFFICIAL_ATTENDED"]),
+        ).count() if active_student_ids else 0
+        virt_cnt = db.query(WeeklyVirtualResult).filter(
+            WeeklyVirtualResult.session_id == sess.id,
+            WeeklyVirtualResult.student_id.in_(active_student_ids),
+            WeeklyVirtualResult.participation_status.in_(["VIRTUAL_ATTENDED", "VIRTUAL"]),
+        ).count() if active_student_ids else 0
 
-
-            for idx, s in enumerate(students, start=1):
-                st = s.stats
-                is_participant = s.reg_no in participant_reg_nos and c_num <= 515
-
-                if is_participant:
-                    p_status = "PUBLIC_ATTENDED"
-                    f_status = "SUCCESS"
-                    if s.reg_no == "732224CC031" and c_num == 513:
-                        q1, q2, q3, q4 = 1, 0, 1, 0
-                        tot, score = 2, 8
-                        rank_val, rating_val = 2410, 1541.0
-                    elif s.reg_no == "732224CC031" and c_num in (514, 515):
-                        q1, q2, q3, q4 = 1, 1, 1, 0
-                        tot, score = 3, 12
-                        rank_val, rating_val = 2347, 1541.0
-                    else:
-                        q1 = 1 if (idx % 2 == 0) else 0
-                        q2 = 1 if (idx % 3 == 0) else 0
-                        q3 = 1 if (idx % 5 == 0) else 0
-                        q4 = 1 if (idx % 7 == 0) else 0
-                        tot = q1 + q2 + q3 + q4
-                        score = q1*3 + q2*4 + q3*5 + q4*6
-                        rank_val = 1000 + idx * 15
-                        rating_val = float(st.contest_rating) if (st and st.contest_rating and float(st.contest_rating) > 0) else None
-                else:
-                    p_status = "PUBLIC_NOT_ATTENDED" if c_num <= 515 else "PENDING"
-                    q1 = q2 = q3 = q4 = tot = score = 0
-                    rank_val = None
-                    rating_val = None
-                    f_status = "SUCCESS" if c_num <= 515 else "PENDING"
-
-                res = WeeklyPublicResult(
-                    session_id=sess.id,
-                    student_id=s.id,
-                    reg_no=s.reg_no,
-                    name=s.name,
-                    dept=s.department.code if s.department else "CSE",
-                    year=s.year_level or "III",
-                    participation_status=p_status,
-                    q1=q1, q2=q2, q3=q3, q4=q4,
-                    total_contest_solved=tot,
-                    contest_score=score,
-                    contest_rank=rank_val,
-                    contest_rating=rating_val,
-                    fetch_status=f_status,
-                    confidence="VERIFIED" if is_participant and c_num < 515 else "UNVERIFIED"
-                )
-                db.add(res)
-
-            sess.virtual_participants = 0
-
-            sess.official_participants = target_cnt
-            sess.not_participated = max(0, len(students) - target_cnt - sess.virtual_participants)
-            db.commit()
+        sess.official_participants = pub_att_cnt
+        sess.virtual_participants = virt_cnt
+        sess.total_students = len(students)
+        sess.not_participated = max(0, len(students) - pub_att_cnt - virt_cnt)
+        db.commit()
 
 async def resume_active_weekly_session(db: Session):
     """

@@ -367,3 +367,48 @@ def test_hod_analytics_and_nlci_no_hardcoded_fake_defaults():
         assert qt["timing_confidence"] == "NONE"
     finally:
         db.close()
+
+
+def test_seed_institutional_historical_sessions_preserves_verified_510_515():
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+    from backend.database import Base
+    from backend.models import Department, Student, WeeklySession, WeeklyPublicResult
+    from backend.services.weekly_session_manager import seed_institutional_historical_sessions
+
+    eng = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
+    Base.metadata.create_all(bind=eng)
+    LocalSession = sessionmaker(bind=eng)
+    db = LocalSession()
+    try:
+        dept = Department(id=1, name="Computer Science (Cyber Security)", code="CSE(CS)", is_active=True)
+        db.add(dept)
+        st = Student(
+            id=1, name="Real Solver", reg_no="732224CC005", department_id=1,
+            year_level="III Year", is_active=True, username="dhanu2006"
+        )
+        db.add(st)
+        ws510 = WeeklySession(
+            id=10, contest_id="weekly-contest-510", contest_name="Weekly Contest 510",
+            session_date="12.07.2026", status="FINALIZED", finalized=True, total_students=1,
+        )
+        db.add(ws510)
+        db.add(WeeklyPublicResult(
+            session_id=10, student_id=1, reg_no="732224CC005", name="Real Solver",
+            dept="CSE(CS)", year="III Year", participation_status="PUBLIC_ATTENDED",
+            q1=1, q2=1, q3=1, q4=0, total_contest_solved=3, contest_score=12,
+            contest_rank=9876, contest_rating=1712.5, fetch_status="SUCCESS", confidence="VERIFIED",
+        ))
+        db.commit()
+
+        seed_institutional_historical_sessions(db)
+
+        row = db.query(WeeklyPublicResult).filter(
+            WeeklyPublicResult.session_id == 10, WeeklyPublicResult.student_id == 1
+        ).one()
+        assert row.participation_status == "PUBLIC_ATTENDED"
+        assert row.total_contest_solved == 3
+        assert row.contest_rank == 9876
+        assert row.contest_rating == 1712.5
+    finally:
+        db.close()
