@@ -289,7 +289,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, isOpe
                   <CollegeLogo size={32} className="w-8 h-8" />
                 </div>
                 <div className="flex flex-col min-w-0">
-                  <span className="text-[11.5px] sm:text-[13px] font-extrabold text-slate-900 dark:text-white uppercase tracking-wider truncate leading-tight group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors font-display">
+                  <span className="text-[12.5px] sm:text-[13px] font-extrabold text-slate-900 dark:text-white tracking-tight leading-snug whitespace-normal group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors font-display">
                     Nandha LeetCode Tracker
                   </span>
                   <span className="text-[9.5px] sm:text-[10.5px] font-bold tracking-wider text-brand-600 dark:text-indigo-400 uppercase truncate mt-0.5">

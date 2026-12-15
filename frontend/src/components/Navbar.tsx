@@ -84,16 +84,16 @@ export const Navbar: React.FC<NavbarProps> = ({
         className="sticky top-0 z-40 bg-white/90 dark:bg-[#090B0F]/90 backdrop-blur-xl border-b border-slate-200/90 dark:border-white/[0.07] transition-all shadow-subtle dark:shadow-[0_4px_24px_rgba(0,0,0,0.55),inset_0_-1px_0_rgba(255,255,255,0.04)] pt-safe-top"
         style={{ paddingTop: 'max(env(safe-area-inset-top, 0px), 0px)' }}
       >
-        <div className="w-full max-w-full mx-auto px-3.5 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between min-h-[50px] sm:min-h-[56px] py-1 sm:py-1.5 gap-2 sm:gap-4">
+        <div className="w-full max-w-full mx-auto px-2.5 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between min-h-[50px] sm:min-h-[56px] py-1 sm:py-1.5 gap-1.5 sm:gap-4">
 
             {/* Left: Hamburger Button (Mobile/Tablet) + Branding */}
-            <div className="flex items-center space-x-1.5 sm:space-x-3.5 min-w-0 flex-1">
+            <div className="flex items-center space-x-1 sm:space-x-3.5 min-w-0 flex-1">
               {(isAuthenticated || activeTab === "public") && (
                 <button
                   type="button"
                   onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-                  className="p-2 flex-shrink-0 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-white/[0.06] hover:text-brand-600 dark:hover:text-brand-400 transition-all cursor-pointer min-w-[40px] min-h-[40px] flex items-center justify-center active:scale-95 border border-transparent hover:border-slate-200/60 dark:hover:border-white/10"
+                  className="p-2 flex-shrink-0 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-white/[0.06] hover:text-brand-600 dark:hover:text-brand-400 transition-all cursor-pointer min-w-[38px] min-h-[38px] flex items-center justify-center active:scale-95 border border-transparent hover:border-slate-200/60 dark:hover:border-white/10"
                   title="Toggle Navigation Menu"
                 >
                   {isSidebarOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -102,11 +102,11 @@ export const Navbar: React.FC<NavbarProps> = ({
 
               <div
                 onClick={() => setActiveTab('landing')}
-                className="flex items-center cursor-pointer group min-w-0 select-none pl-1"
+                className="flex items-center cursor-pointer group min-w-0 select-none pl-0.5 sm:pl-1"
               >
                 <div className="flex flex-col justify-center min-w-0">
                   <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
-                    <span className="font-black text-[13px] leading-tight sm:text-[15.5px] sm:leading-tight tracking-tight text-slate-900 dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors whitespace-nowrap truncate font-display">
+                    <span className="font-black text-[11.5px] xs:text-[12.5px] leading-tight sm:text-[15.5px] sm:leading-tight tracking-tight text-slate-900 dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors whitespace-nowrap font-display">
                       NANDHA <span className="text-brand-600 dark:text-brand-400">LEETCODE TRACKER</span>
                     </span>
                     {(freshness?.total_students || menteesCount !== null) ? (
@@ -131,12 +131,12 @@ export const Navbar: React.FC<NavbarProps> = ({
               <button
                 type="button"
                 onClick={() => window.dispatchEvent(new CustomEvent('open_command_palette'))}
-                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-100/90 dark:bg-white/[0.06] text-slate-600 dark:text-slate-300 hover:text-brand-600 dark:hover:text-brand-400 hover:bg-slate-200/80 dark:hover:bg-white/10 border border-slate-200/70 dark:border-white/10 transition-all cursor-pointer min-h-[38px] active:scale-95 touch-manipulation shadow-2xs select-none"
+                className="flex items-center justify-center gap-1.5 w-[38px] h-[38px] sm:w-auto sm:h-auto sm:px-2.5 sm:py-1.5 rounded-xl bg-slate-100/90 dark:bg-white/[0.06] text-slate-600 dark:text-slate-300 hover:text-brand-600 dark:hover:text-brand-400 hover:bg-slate-200/80 dark:hover:bg-white/10 border border-slate-200/70 dark:border-white/10 transition-all cursor-pointer min-h-[38px] active:scale-95 touch-manipulation shadow-2xs select-none"
                 title="Search Students & Commands (Ctrl+K)"
                 aria-label="Quick Search"
               >
-                <Search className="w-3.5 h-3.5 text-brand-500 shrink-0" />
-                <span className="text-[11px] font-bold text-slate-700 dark:text-slate-200">Search</span>
+                <Search className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-brand-500 shrink-0" />
+                <span className="hidden sm:inline text-[11px] font-bold text-slate-700 dark:text-slate-200">Search</span>
                 <kbd className="hidden md:inline-flex items-center px-1.5 py-0.2 bg-white dark:bg-navy-900 border border-slate-200 dark:border-white/10 rounded text-[9px] font-mono text-slate-400 ml-0.5">
                   ⌘K
                 </kbd>
@@ -166,7 +166,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       e.stopPropagation();
                       setShowNotifications(prev => !prev);
                     }}
-                    className="relative p-2 flex-shrink-0 rounded-xl text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-navy-800 transition-all duration-200 cursor-pointer active:scale-90 min-w-[44px] min-h-[44px] flex items-center justify-center"
+                    className="relative p-1.5 sm:p-2 flex-shrink-0 rounded-xl text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-navy-800 transition-all duration-200 cursor-pointer active:scale-90 min-w-[38px] min-h-[38px] sm:min-w-[44px] sm:min-h-[44px] flex items-center justify-center"
                     title={`Notifications ${unreadCount > 0 ? `(${unreadCount} unread)` : ''}`}
                     aria-label={`Notifications ${unreadCount > 0 ? `(${unreadCount} unread)` : ''}`}
                     aria-expanded={showNotifications}
