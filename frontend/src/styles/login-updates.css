@@ -161,7 +161,7 @@ html, body, #root {
     height: auto !important;
     width: 100% !important;
     max-width: 100% !important;
-    padding: max(10px, env(safe-area-inset-top, 10px)) 12px max(10px, env(safe-area-inset-bottom, 10px)) 12px !important;
+    padding: max(10px, env(safe-area-inset-top, 10px)) 16px max(10px, env(safe-area-inset-bottom, 10px)) 16px !important;
     margin: 0 !important;
     display: flex !important;
     flex-direction: column !important;
@@ -180,35 +180,38 @@ html, body, #root {
     text-align: center !important;
     width: 100% !important;
     margin-top: 0 !important;
-    margin-bottom: clamp(6px, 1.2vh, 12px) !important;
+    margin-bottom: 10px !important;
     flex-shrink: 0 !important;
     z-index: 10 !important;
   }
 
   .mobile-jubilee-badge {
-    width: clamp(44px, 5vh, 56px) !important;
-    height: clamp(44px, 5vh, 56px) !important;
-    margin-bottom: 2px !important;
+    width: 44px !important;
+    height: 44px !important;
+    margin-bottom: 4px !important;
   }
 
   .mobile-eyebrow {
-    font-size: clamp(0.62rem, 0.9vh, 0.7rem) !important;
-    margin: 0 0 2px 0 !important;
+    font-size: 0.62rem !important;
+    margin: 0 0 1px 0 !important;
     color: #7DD3FC !important;
-    letter-spacing: 0.15em !important;
-    text-shadow: 0 1px 3px rgba(0, 0, 0, 1) !important;
+    letter-spacing: 0.14em !important;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85) !important;
     white-space: normal !important;
     word-break: break-word !important;
     max-width: 100% !important;
   }
 
   .mobile-title {
-    font-size: clamp(1.25rem, 2.2vh, 1.5rem) !important;
+    font-size: 1.24rem !important;
+    font-weight: 800 !important;
+    line-height: 1.2 !important;
     margin: 0 0 2px 0 !important;
   }
 
   .mobile-subtitle {
-    font-size: clamp(0.72rem, 1.1vh, 0.8rem) !important;
+    font-size: 0.72rem !important;
+    opacity: 0.9 !important;
     margin: 0 !important;
   }
 
@@ -216,24 +219,24 @@ html, body, #root {
     display: flex !important;
     flex-direction: column !important;
     width: 100% !important;
-    max-width: 480px !important;
+    max-width: 420px !important;
     min-width: 0 !important;
     overflow-x: hidden !important;
     min-height: 0 !important;
     height: auto !important;
     padding: 0 !important;
-    margin: 6px auto !important;
-    border-radius: 20px !important;
+    margin: 4px auto !important;
+    border-radius: 22px !important;
     flex: 0 1 auto !important;
     box-sizing: border-box !important;
-    box-shadow: 0 20px 45px -10px rgba(6, 29, 54, 0.28),
-                0 4px 16px rgba(6, 29, 54, 0.08) !important;
+    box-shadow: 0 18px 40px -12px rgba(6, 29, 54, 0.34),
+                0 2px 10px rgba(6, 29, 54, 0.08) !important;
   }
 
   .panel-right {
     min-height: 0 !important;
     height: auto !important;
-    padding: clamp(1.25rem, 2.5vh, 1.6rem) clamp(1.1rem, 4vw, 1.5rem) clamp(1rem, 2vh, 1.25rem) clamp(1.1rem, 4vw, 1.5rem) !important;
+    padding: 1.1rem 1.1rem 0.95rem 1.1rem !important;
     flex: 0 1 auto !important;
     display: flex !important;
     flex-direction: column !important;
@@ -249,94 +252,134 @@ html, body, #root {
   }
 
   .form-head {
-    margin-bottom: 0.9rem !important;
+    margin-bottom: 0.65rem !important;
     margin-top: 0 !important;
     padding-top: 0 !important;
   }
 
   .form-head h2 {
-    font-size: clamp(1.3rem, 2.2vh, 1.55rem) !important;
+    font-size: 1.18rem !important;
+    line-height: 1.22 !important;
+    letter-spacing: -0.02em !important;
   }
 
   .form-head p {
-    font-size: clamp(0.82rem, 1.1vh, 0.9rem) !important;
+    font-size: 0.76rem !important;
+    color: #64748B !important;
+    margin-top: 2px !important;
   }
 
   .tabs {
-    height: 46px !important;
-    margin-bottom: 0.9rem !important;
-    padding: 4px !important;
-    border-radius: 12px !important;
+    height: 38px !important;
+    margin-bottom: 0.7rem !important;
+    padding: 3px !important;
+    border-radius: 11px !important;
+    background: #F1F5F9 !important;
+    border: 1px solid #E2E8F0 !important;
   }
 
   .tabs button {
-    height: 38px !important;
-    font-size: 0.88rem !important;
-    border-radius: 9px !important;
+    height: 30px !important;
+    font-size: 0.82rem !important;
+    border-radius: 8px !important;
   }
 
   .field {
-    margin-bottom: 0.85rem !important;
+    margin-bottom: 0.65rem !important;
   }
 
   .field label {
-    font-size: 0.84rem !important;
-    margin-bottom: 5px !important;
+    font-size: 0.78rem !important;
+    font-weight: 600 !important;
+    color: #334155 !important;
+    margin-bottom: 4px !important;
   }
 
   .field input[type="text"],
   .field input[type="email"],
   .field input[type="password"] {
-    height: 48px !important;
-    font-size: 0.92rem !important;
-    border-radius: 12px !important;
+    height: 43px !important;
+    font-size: 0.88rem !important;
+    border-radius: 11px !important;
+    background: #F8FAFC !important;
+    border: 1.5px solid #E2E8F0 !important;
+  }
+
+  .field input[type="text"]:focus,
+  .field input[type="email"]:focus,
+  .field input[type="password"]:focus {
+    background: #FFFFFF !important;
+    border-color: #0284C7 !important;
+    box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.12) !important;
   }
 
   .row-between {
-    margin-bottom: 0.88rem !important;
-    min-height: 28px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    flex-wrap: nowrap !important;
+    margin-bottom: 0.72rem !important;
+    min-height: 22px !important;
     gap: 8px !important;
   }
 
   .remember {
-    font-size: 0.85rem !important;
-  }
-
-  .forgot {
-    font-size: 0.85rem !important;
+    font-size: 0.79rem !important;
     white-space: nowrap !important;
   }
 
+  .forgot {
+    font-size: 0.79rem !important;
+    white-space: nowrap !important;
+    margin-left: auto !important;
+  }
+
   .submit-btn {
-    height: 48px !important;
-    font-size: 0.94rem !important;
+    height: 44px !important;
+    font-size: 0.9rem !important;
+    font-weight: 700 !important;
     border-radius: 12px !important;
-    background: linear-gradient(135deg, #0284C7 0%, #004E7A 100%) !important;
+    background: linear-gradient(135deg, #0284C7 0%, #0369A1 100%) !important;
     color: #FFFFFF !important;
-    box-shadow: 0 4px 14px rgba(2, 132, 199, 0.35) !important;
+    box-shadow: 0 4px 12px rgba(2, 132, 199, 0.28) !important;
   }
 
   .help-card-row {
-    margin-top: 0.9rem !important;
+    margin-top: 0.62rem !important;
   }
 
   .help-trigger-btn {
-    min-height: 48px !important;
-    padding: 0.7rem 0.9rem !important;
-    background: #F0F7FF !important;
-    border: 1px solid #E0F2FE !important;
-    border-radius: 14px !important;
+    min-height: 36px !important;
+    padding: 0.4rem 0.65rem !important;
+    background: #F8FAFC !important;
+    border: 1px solid #EEF2F6 !important;
+    border-radius: 10px !important;
+    gap: 8px !important;
+  }
+
+  .help-icon-box {
+    color: #0284C7 !important;
+  }
+
+  .help-title {
+    font-size: 0.77rem !important;
+    font-weight: 600 !important;
+  }
+
+  .help-subtitle {
+    display: none !important;
   }
 
   .stamp {
-    margin-top: 0.75rem !important;
+    margin-top: 0.55rem !important;
     margin-bottom: 0 !important;
     padding: 0 !important;
-    font-size: 0.76rem !important;
+    font-size: 0.72rem !important;
+    color: #64748B !important;
   }
 
   .login-copyright {
-    margin-top: 0.5rem !important;
+    margin-top: 0.45rem !important;
     margin-bottom: 0 !important;
     padding: 0 0 2px 0 !important;
     min-height: 0 !important;
@@ -344,12 +387,12 @@ html, body, #root {
   }
 
   .copyright-line {
-    font-size: 0.74rem !important;
+    font-size: 0.7rem !important;
     margin-bottom: 1px !important;
   }
 
   .tagline-line {
-    font-size: 0.68rem !important;
+    font-size: 0.64rem !important;
   }
 }
 
@@ -361,106 +404,107 @@ html, body, #root {
 }
 
 /* ==========================================================================
-   ANDROID APK / CAPACITOR NATIVE ONLY — EXTENDED HEIGHT LOGIN CARD
+   ANDROID APK / CAPACITOR NATIVE — SLEEK SINGLE-VIEWPORT SWIGGY/ZOMATO CLEAN CARD
    ========================================================================== */
 .login-page-container.is-capacitor .login-frame {
   box-sizing: border-box !important;
   width: 100% !important;
-  max-width: 480px !important;
+  max-width: 420px !important;
   min-width: 0 !important;
   overflow-x: hidden !important;
-  border-radius: 24px !important;
-  margin: 8px auto !important;
-  box-shadow: 0 20px 45px -10px rgba(6, 29, 54, 0.32),
-              0 4px 16px rgba(6, 29, 54, 0.12) !important;
+  border-radius: 22px !important;
+  margin: 4px auto !important;
+  box-shadow: 0 18px 40px -12px rgba(6, 29, 54, 0.34),
+              0 2px 10px rgba(6, 29, 54, 0.08) !important;
 }
 
 .login-page-container.is-capacitor .panel-right {
   box-sizing: border-box !important;
   min-width: 0 !important;
-  padding: 1.5rem 1.25rem 1.65rem 1.25rem !important;
+  padding: 1.05rem 1.05rem 0.9rem 1.05rem !important;
   display: flex !important;
   flex-direction: column !important;
 }
 
 .login-page-container.is-capacitor .form-head {
-  margin-bottom: 1.1rem !important;
+  margin-bottom: 0.6rem !important;
 }
 
 .login-page-container.is-capacitor .tabs {
-  height: 44px !important;
-  margin-bottom: 1.15rem !important;
-  border-radius: 12px !important;
+  height: 38px !important;
+  margin-bottom: 0.68rem !important;
+  border-radius: 11px !important;
   padding: 3px !important;
 }
 
 .login-page-container.is-capacitor .tabs button {
-  height: 36px !important;
-  border-radius: 9px !important;
-  font-size: 0.86rem !important;
+  height: 30px !important;
+  border-radius: 8px !important;
+  font-size: 0.82rem !important;
 }
 
 .login-page-container.is-capacitor .field {
-  margin-bottom: 1.1rem !important;
+  margin-bottom: 0.62rem !important;
 }
 
 .login-page-container.is-capacitor .field label {
-  font-size: 0.84rem !important;
-  margin-bottom: 6px !important;
+  font-size: 0.78rem !important;
+  margin-bottom: 4px !important;
 }
 
 .login-page-container.is-capacitor .field input[type="text"],
 .login-page-container.is-capacitor .field input[type="email"],
 .login-page-container.is-capacitor .field input[type="password"] {
-  height: 46px !important;
+  height: 43px !important;
   font-size: 0.88rem !important;
-  border-radius: 12px !important;
+  border-radius: 11px !important;
 }
 
 .login-page-container.is-capacitor .row-between {
-  margin-bottom: 1.15rem !important;
-  min-height: 28px !important;
+  flex-wrap: nowrap !important;
+  margin-bottom: 0.68rem !important;
+  min-height: 22px !important;
 }
 
 .login-page-container.is-capacitor .submit-btn {
-  height: 46px !important;
+  height: 44px !important;
   font-size: 0.9rem !important;
   border-radius: 12px !important;
-  background: linear-gradient(135deg, #0284C7 0%, #004E7A 100%) !important;
+  background: linear-gradient(135deg, #0284C7 0%, #0369A1 100%) !important;
   color: #FFFFFF !important;
-  box-shadow: 0 4px 14px rgba(2, 132, 199, 0.35) !important;
+  box-shadow: 0 4px 12px rgba(2, 132, 199, 0.28) !important;
 }
 
 .login-page-container.is-capacitor .help-card-row {
-  margin-top: 1.25rem !important;
+  margin-top: 0.58rem !important;
 }
 
 .login-page-container.is-capacitor .help-trigger-btn {
-  min-height: 48px !important;
-  padding: 0.75rem 0.9rem !important;
-  border-radius: 14px !important;
+  min-height: 34px !important;
+  padding: 0.38rem 0.65rem !important;
+  border-radius: 10px !important;
 }
 
 .login-page-container.is-capacitor .stamp {
-  margin-top: 1.15rem !important;
-  margin-bottom: 0.25rem !important;
-  font-size: 0.76rem !important;
+  margin-top: 0.52rem !important;
+  margin-bottom: 0 !important;
+  font-size: 0.72rem !important;
 }
 
 .login-page-container.is-capacitor .login-copyright {
-  margin-top: 0.65rem !important;
-  margin-bottom: 0.35rem !important;
+  margin-top: 0.45rem !important;
+  margin-bottom: 0.2rem !important;
   text-align: center !important;
 }
 
 .login-page-container.is-capacitor .copyright-line {
-  font-size: 0.74rem !important;
+  font-size: 0.7rem !important;
   color: #FFFFFF !important;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7) !important;
 }
 
 .login-page-container.is-capacitor .tagline-line {
-  font-size: 0.68rem !important;
+  font-size: 0.64rem !important;
   color: #7DD3FC !important;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7) !important;
 }

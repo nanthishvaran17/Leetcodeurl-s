@@ -1174,23 +1174,23 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
                   ) : (
                     <>
                       {nativeBioAvailable && hasSavedBiometric && (
-                        <div className="mb-4 p-3 rounded-2xl border border-indigo-200/80 dark:border-indigo-500/30 bg-indigo-50/70 dark:bg-indigo-950/30 flex items-center justify-between gap-3">
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <div className="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm">
-                              <Fingerprint size={19} />
+                        <div className="mb-2.5 px-2.5 py-2 rounded-xl border border-sky-200/80 dark:border-sky-500/30 bg-sky-50/75 dark:bg-sky-950/30 flex items-center justify-between gap-2.5">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <div className="w-7 h-7 rounded-lg bg-[#0284C7] text-white flex items-center justify-center shrink-0 shadow-xs">
+                              <Fingerprint size={15} />
                             </div>
-                            <div className="min-w-0">
-                              <div className="text-xs font-bold text-slate-900 dark:text-white truncate">{biometricLabel}</div>
-                              <div className="text-[11px] text-slate-600 dark:text-slate-300 truncate">
-                                {savedBioUser ? `Saved: ${savedBioUser}` : '1-tap Fingerprint / Face / PIN sign-in'}
-                              </div>
+                            <div className="min-w-0 flex items-center gap-1.5">
+                              <span className="text-[12px] font-bold text-slate-900 dark:text-white truncate">{biometricLabel}</span>
+                              {savedBioUser && (
+                                <span className="text-[11px] text-slate-500 dark:text-slate-400 truncate hidden sm:inline">· {savedBioUser}</span>
+                              )}
                             </div>
                           </div>
                           <button
                             type="button"
                             disabled={biometricLoading || loading}
                             onClick={() => handleBiometricQuickSignIn(false)}
-                            className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shrink-0 transition-colors disabled:opacity-60 cursor-pointer"
+                            className="px-2.5 py-1 rounded-lg bg-[#0284C7] hover:bg-[#0369A1] text-white text-[11px] font-bold shrink-0 transition-colors disabled:opacity-60 cursor-pointer"
                           >
                             {biometricLoading ? 'Verifying...' : 'Unlock'}
                           </button>
@@ -1248,13 +1248,13 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
                         </div>
 
                         <div className="row-between">
-                          <label className="remember">
+                          <label className="remember" title="Remember credentials & save for quick biometric unlock">
                             <input
                               type="checkbox"
                               checked={rememberMe}
                               onChange={(e) => setRememberMe(e.target.checked)}
                             />
-                            <span>Remember &amp; Save for Biometric</span>
+                            <span>Remember me</span>
                           </label>
                           <button
                             type="button"
@@ -1286,7 +1286,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
                             onClick={handleWebPasskeySignIn}
                             className="mt-2.5 w-full py-2.5 px-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-800/60 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer"
                           >
-                            <Fingerprint size={16} className="text-indigo-500" />
+                            <Fingerprint size={16} className="text-[#0284C7]" />
                             <span>{biometricLoading ? 'Verifying Passkey...' : 'Sign In with Passkey / Biometrics'}</span>
                           </button>
                         )}
