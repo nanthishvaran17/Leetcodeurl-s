@@ -10,6 +10,7 @@ import {
   Camera, Play, ShieldAlert, ChevronRight, ChevronDown, ChevronUp, Info, X, Copy, Code, FileCode, Bell, RotateCcw, Trash2, User, Settings as SettingsIcon
 } from 'lucide-react';
 import api from '../services/api';
+import { ServerTelemetryPanel, ServerTelemetryData } from '../components/admin/ServerTelemetryPanel';
 const SecurityActivitySection = React.lazy(() => import('../components/SecurityActivitySection').then(m => ({ default: m.SecurityActivitySection })));
 const StaffManagement = React.lazy(() => import('../components/admin/StaffManagement').then(m => ({ default: m.StaffManagement })));
 const RecycleBinSection = React.lazy(() => import('../components/admin/RecycleBinSection').then(m => ({ default: m.RecycleBinSection })));
@@ -111,6 +112,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ initialSection }) =>
   const [lastProbed, setLastProbed] = useState<Date | null>(null);
   const [probeKey, setProbeKey] = useState(0); // increments each probe to re-trigger card animations
   const [isProbesExpanded, setIsProbesExpanded] = useState<boolean>(false);
+  const [serverTelemetry, setServerTelemetry] = useState<ServerTelemetryData | null>(null);
+  const [refreshingHost, setRefreshingHost] = useState<boolean>(false);
   const [saving, setSaving] = useState(false);
   const [saveDiffMsg, setSaveDiffMsg] = useState<string | null>(null);
   const [testingEmail, setTestingEmail] = useState(false);
@@ -292,6 +295,9 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ initialSection }) =>
 
       if (res.data && res.data.components) {
         setSystemHealth(res.data);
+        if (res.data.serverTelemetry) {
+          setServerTelemetry(res.data.serverTelemetry);
+        }
         setLastProbed(new Date());
         setProbeKey(k => k + 1);
       } else {
@@ -320,6 +326,21 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ initialSection }) =>
       setProbeKey(k => k + 1);
     } finally {
       setIsProbing(false);
+    }
+  };
+
+  const refreshHostTelemetry = async () => {
+    setRefreshingHost(true);
+    try {
+      const res = await api.get('/settings/server-telemetry');
+      const payload = res.data?.serverTelemetry || (res.data?.disk ? res.data : null);
+      if (payload) {
+        setServerTelemetry(payload);
+      }
+    } catch (err) {
+      console.error('Failed to refresh host telemetry', err);
+    } finally {
+      setRefreshingHost(false);
     }
   };
 
@@ -897,6 +918,18 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
             </div>
           </div>
 
+          {/* Live AWS Host Storage, RAM, Load & Updates Strip */}
+          {!isProbesExpanded && (
+            <div className="px-3 sm:px-5 pb-3 pt-0">
+              <ServerTelemetryPanel
+                compact
+                telemetry={serverTelemetry || systemHealth?.serverTelemetry}
+                onRefresh={refreshHostTelemetry}
+                refreshing={refreshingHost}
+              />
+            </div>
+          )}
+
           {/* Expandable Probes Body */}
           {isProbesExpanded && (
             <div className="p-3 sm:p-5 pt-0 border-t border-slate-100 dark:border-navy-800 space-y-3 animate-fade-in">
@@ -952,6 +985,12 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
                   );
                 })}
               </div>
+
+              <ServerTelemetryPanel
+                telemetry={serverTelemetry || systemHealth?.serverTelemetry}
+                onRefresh={refreshHostTelemetry}
+                refreshing={refreshingHost}
+              />
             </div>
           )}
         </div>
@@ -2618,6 +2657,13 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
               <p className="text-[10px] text-slate-500 font-medium">Pre-op snapshot vault ready</p>
             </div>
           </div>
+
+          {/* Live AWS Host Resource & App Storage Telemetry */}
+          <ServerTelemetryPanel
+            telemetry={serverTelemetry || systemHealth?.serverTelemetry}
+            onRefresh={refreshHostTelemetry}
+            refreshing={refreshingHost}
+          />
 
           {/* 8 Interactive Maintenance Operations Cards */}
           <div className="glass-card p-3.5 sm:p-7 rounded-2xl sm:rounded-3xl border border-rose-500/30 dark:border-rose-500/20 bg-white/80 dark:bg-navy-950/80 shadow-xl space-y-5">

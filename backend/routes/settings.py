@@ -317,6 +317,21 @@ def get_live_scheduler_status():
         }
 
 
+@router.get("/server-telemetry")
+def get_server_telemetry(
+    current_user = Depends(require_security_access(resource_name="Server Telemetry", required_roles=["admin", "super admin", "director", "principal", "management"]))
+):
+    """
+    Live AWS / Host Server Disk, RAM, Swap, CPU Load, Process Count, Uptime,
+    and Database/Snapshot Storage Telemetry. Zero cached or mock values.
+    """
+    from backend.services.server_telemetry_service import get_live_server_telemetry
+    return {
+        "status": "success",
+        "serverTelemetry": get_live_server_telemetry(),
+    }
+
+
 @router.get("/system-health")
 def get_system_health(db: Session = Depends(get_db)):
     """
@@ -390,6 +405,7 @@ def get_system_health(db: Session = Depends(get_db)):
             except Exception:
                 pass
 
+    from backend.services.server_telemetry_service import get_live_server_telemetry
     return {
         "status": "HEALTHY" if db_health == "HEALTHY" else "DEGRADED",
         "components": {
@@ -402,6 +418,7 @@ def get_system_health(db: Session = Depends(get_db)):
             "scheduler": scheduler_health,
             "dataIntegrity": data_integrity_health
         },
+        "serverTelemetry": get_live_server_telemetry(),
         "productionMode": True,
         "maintenanceMode": False,
         "lastJob": {
@@ -1127,9 +1144,11 @@ def get_operations_center_overview(db: Session = Depends(get_db)):
                 {"format": "Brevo Email Dispatch", "rows": total_students, "public": pub_att, "notAttended": not_att, "errors": data_errs, "parity": "PASS" if report_parity_val >= 99.0 else "WARN"}
             ]
         },
-        "recentAudits": audit_list
+        "recentAudits": audit_list,
     }
     cache.set(cache_key, overview_res, ttl_seconds=30, tags=["settings", "operations"])
+    from backend.services.server_telemetry_service import get_live_server_telemetry
+    overview_res["serverTelemetry"] = get_live_server_telemetry()
     return overview_res
 
 

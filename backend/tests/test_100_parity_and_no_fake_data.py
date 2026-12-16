@@ -813,3 +813,25 @@ def test_hr_finder_compare_arena_and_command_center_no_fake_defaults():
         assert [t["topic_name"] for t in comp_by_id[2]["topics"]] == ["Array", "Dynamic Programming"]
     finally:
         db.close()
+
+
+def test_live_server_telemetry_no_fake_values():
+    from backend.services.server_telemetry_service import get_live_server_telemetry
+    from backend.routes.settings import get_server_telemetry
+
+    tel = get_live_server_telemetry()
+    assert isinstance(tel, dict)
+    for k in ("host", "disk", "memory", "swap", "cpu", "app_storage"):
+        assert k in tel
+    assert tel["disk"]["total_gb"] > 0
+    assert 0.0 <= tel["disk"]["used_pct"] <= 100.0
+    assert tel["cpu"]["cores"] >= 1
+    assert isinstance(tel["host"]["reboot_required"], bool)
+    assert isinstance(tel["app_storage"], dict)
+
+    # Endpoint returns live host payload wrapped under serverTelemetry without touching hardcoded stubs
+    res = get_server_telemetry(current_user=None)
+    assert res["status"] == "success"
+    assert res["serverTelemetry"]["host"]["hostname"] == tel["host"]["hostname"]
+    assert res["serverTelemetry"]["disk"]["total_gb"] == tel["disk"]["total_gb"]
+

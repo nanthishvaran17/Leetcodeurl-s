@@ -59,6 +59,7 @@ import {
   Bell
 } from 'lucide-react';
 import api from '../services/api';
+import { ServerTelemetryPanel, ServerTelemetryData } from '../components/admin/ServerTelemetryPanel';
 import { DownloadState } from '../services/download/downloadTypes';
 import { ExportStatus } from '../components/ExportStatus';
 import { GlobalFilter, GlobalFilterOption } from '../components/GlobalFilter';
@@ -145,6 +146,8 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
 
   // Live System Pulse Collapsible State
   const [isPulseExpanded, setIsPulseExpanded] = useState<boolean>(false);
+  const [hostTelemetry, setHostTelemetry] = useState<ServerTelemetryData | null>(null);
+  const [refreshingHost, setRefreshingHost] = useState<boolean>(false);
 
   // Emergency Alert Watchdog & 1-Click Send-to-All-People Broadcast State
   const [emergencyState, setEmergencyState] = useState<{ watchdog: any; incidents: any[]; mutedFaults: any[]; autoApplyPatches: boolean }>({
@@ -554,11 +557,29 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
     try {
       const res = await api.get('/settings/operations-center-overview');
       setData(res.data);
+      if (res.data?.serverTelemetry) {
+        setHostTelemetry(res.data.serverTelemetry);
+      }
     } catch (err) {
       console.error('Operations center fetch error:', err);
     } finally {
       if (!isBackground) setLoading(false);
       setRefreshing(false);
+    }
+  }, []);
+
+  const refreshHostTelemetry = useCallback(async () => {
+    setRefreshingHost(true);
+    try {
+      const res = await api.get('/settings/server-telemetry');
+      const payload = res.data?.serverTelemetry || (res.data?.disk ? res.data : null);
+      if (payload) {
+        setHostTelemetry(payload);
+      }
+    } catch (err) {
+      console.error('Host telemetry refresh error:', err);
+    } finally {
+      setRefreshingHost(false);
     }
   }, []);
 
@@ -1182,6 +1203,13 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
                 Click to view all telemetry <ChevronRight className="w-3.5 h-3.5" />
               </span>
             </div>
+
+            <ServerTelemetryPanel
+              compact
+              telemetry={hostTelemetry || data?.serverTelemetry}
+              onRefresh={refreshHostTelemetry}
+              refreshing={refreshingHost}
+            />
           </div>
         )}
 
@@ -1214,6 +1242,13 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
                 );
               })}
             </div>
+
+            {/* Live AWS Server Storage, RAM, CPU Load & Reboot/Update Status */}
+            <ServerTelemetryPanel
+              telemetry={hostTelemetry || data?.serverTelemetry}
+              onRefresh={refreshHostTelemetry}
+              refreshing={refreshingHost}
+            />
 
             {/* Bottom Action Bar for Quick Collapse */}
             <div className="flex items-center justify-end pt-2 border-t border-slate-100 dark:border-slate-800/80">
