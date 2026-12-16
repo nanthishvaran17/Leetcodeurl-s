@@ -5,11 +5,22 @@ import { ErrorBoundary } from './ErrorBoundary'
 import { ThemeProvider } from './context/ThemeContext'
 import { AuthProvider } from './context/AuthContext'
 import { NotificationProvider, useNotification } from './context/NotificationContext'
-const LazyNotificationCenter = React.lazy(() => import('./components/NotificationCenter').then(m => ({ default: m.NotificationCenter })))
+const loadNotificationCenter = () => import('./components/NotificationCenter').then(m => ({ default: m.NotificationCenter }))
+const LazyNotificationCenter = React.lazy(loadNotificationCenter)
 
 const ConditionalNotificationCenter: React.FC = () => {
-  const { toasts } = useNotification()
-  if (!toasts || toasts.length === 0) return null
+  const { toasts, confirmDialogState } = useNotification()
+  React.useEffect(() => {
+    const win = window as any
+    if (win && typeof win['requestIdleCallback'] === 'function') {
+      const id = win['requestIdleCallback'](() => { void loadNotificationCenter() }, { timeout: 2500 })
+      return () => win['cancelIdleCallback']?.(id)
+    }
+    const timer = setTimeout(() => { void loadNotificationCenter() }, 1200)
+    return () => clearTimeout(timer)
+  }, [])
+
+  if ((!toasts || toasts.length === 0) && !confirmDialogState?.isOpen) return null
   return (
     <React.Suspense fallback={null}>
       <LazyNotificationCenter />

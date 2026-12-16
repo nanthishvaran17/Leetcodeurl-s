@@ -60,7 +60,8 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
   const [toasts, setToasts] = useState<ToastNotification[]>([]);
   const recentToastsRef = useRef<Map<string, number>>(new Map());
 
-  // Confirm dialog state
+  // Confirm dialog state & outside-reducer ref (StrictMode-safe promise resolution)
+  const confirmResolveRef = useRef<((value: boolean) => void) | null>(null);
   const [confirmDialogState, setConfirmDialogState] = useState<{
     isOpen: boolean;
     options: ConfirmOptions | null;
@@ -184,6 +185,12 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
 
   const confirmAction = useCallback((options: ConfirmOptions): Promise<boolean> => {
     return new Promise((resolve) => {
+      if (confirmResolveRef.current) {
+        try {
+          confirmResolveRef.current(false);
+        } catch {}
+      }
+      confirmResolveRef.current = resolve;
       setConfirmDialogState({
         isOpen: true,
         options,
@@ -193,16 +200,16 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
   }, []);
 
   const dismissConfirm = useCallback((result: boolean) => {
-    setConfirmDialogState((prev) => {
-      if (prev.resolve) {
-        prev.resolve(result);
-      }
-      return {
-        isOpen: false,
-        options: null,
-        resolve: null,
-      };
+    const resolver = confirmResolveRef.current;
+    confirmResolveRef.current = null;
+    setConfirmDialogState({
+      isOpen: false,
+      options: null,
+      resolve: null,
     });
+    if (resolver) {
+      resolver(result);
+    }
   }, []);
 
   // Safeguard fallback for window.alert
