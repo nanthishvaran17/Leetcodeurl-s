@@ -241,7 +241,7 @@ export const NotificationCenter: React.FC = () => {
       {/* Toast Notification Stack Container (Top-Right Header-Aligned Stack / Below Navbar on Mobile) */}
       <div
         id="nec-toast-container"
-        className="fixed top-[calc(env(safe-area-inset-top,0px)+3.85rem)] sm:top-[4.25rem] left-3 sm:left-auto right-3 sm:right-6 z-[99999999] flex flex-col gap-2.5 w-auto sm:w-[350px] max-w-[calc(100vw-1.5rem)] sm:max-w-md mx-auto sm:mx-0 pointer-events-none print:hidden no-print"
+        className="fixed top-[calc(env(safe-area-inset-top,0px)+4.5rem)] sm:top-[4.75rem] left-3 sm:left-auto right-3 sm:right-6 z-[99999999] flex flex-col gap-2.5 w-auto sm:w-[350px] max-w-[calc(100vw-1.5rem)] sm:max-w-md mx-auto sm:mx-0 pointer-events-none print:hidden no-print"
         aria-live="polite"
         aria-atomic="true"
       >

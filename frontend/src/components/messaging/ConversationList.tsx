@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Search, Inbox, PenSquare, Users, Trash2, MoreVertical, AlertTriangle, ShieldOff, Archive, Pin, PinOff, Mail, MailOpen, MinusCircle, Bot, ShieldCheck, CheckCircle2, Loader2, X } from 'lucide-react';
 import { clsx } from 'clsx';
+import { useNotification } from '../../context/NotificationContext';
 
 export interface Conversation {
   conversationId: string;
@@ -67,12 +68,15 @@ export const ConversationList: React.FC<Props> = ({
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [confirmClearId, setConfirmClearId] = useState<string | null>(null);
   const [processingIds, setProcessingIds] = useState<Record<string, boolean>>({});
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const { notify } = useNotification();
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 3000);
+    if (msg.toLowerCase().startsWith('failed')) {
+      notify.error(msg, undefined, { category: 'MESSAGES', duration: 3000 });
+    } else {
+      notify.success(msg, undefined, { category: 'MESSAGES', duration: 2600 });
+    }
   };
 
   useEffect(() => {
@@ -654,16 +658,6 @@ export const ConversationList: React.FC<Props> = ({
           </div>
         )}
       </div>
-
-      {/* Toast Notification */}
-      {toastMessage && (
-        <div className="fixed top-16 sm:top-20 left-1/2 transform -translate-x-1/2 z-[200] animate-in fade-in slide-in-from-top-4 duration-300">
-          <div className="bg-slate-900/95 text-white px-5 py-2.5 rounded-full shadow-2xl font-bold text-xs flex items-center space-x-2 border border-slate-700/60 backdrop-blur-md">
-            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-            <span>{toastMessage}</span>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

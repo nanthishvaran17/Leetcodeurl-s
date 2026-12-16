@@ -6,6 +6,7 @@ import { CheckCircle2, ShieldAlert, ArrowRight, RefreshCw, Send, AlertTriangle, 
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { useEscapeKey } from '../../hooks/useEscapeKey';
+import { useNotification } from '../../context/NotificationContext';
 
 interface ActionTrigger {
   label: string;
@@ -76,7 +77,7 @@ export const AskInstitutionPanel: React.FC<AskInstitutionPanelProps> = ({
   const [deletingChatId, setDeletingChatId] = useState<string | null>(null);
   const [openMenuChatId, setOpenMenuChatId] = useState<string | null>(null);
   const [showArchivedView, setShowArchivedView] = useState(false);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const { notify } = useNotification();
 
   const endOfMessagesRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -157,8 +158,7 @@ export const AskInstitutionPanel: React.FC<AskInstitutionPanelProps> = ({
           });
           setActiveChatId(decoded.id);
           setMessages(decoded.messages);
-          setToastMessage('Shared conversation loaded!');
-          setTimeout(() => setToastMessage(null), 3000);
+          notify.success('Shared conversation loaded!', undefined, { category: 'MESSAGES', duration: 2800 });
           return;
         }
       }
@@ -186,8 +186,7 @@ export const AskInstitutionPanel: React.FC<AskInstitutionPanelProps> = ({
       }
       return nextChats;
     });
-    setToastMessage('Chat status updated');
-    setTimeout(() => setToastMessage(null), 2500);
+    notify.success('Chat status updated', undefined, { category: 'MESSAGES', duration: 2500 });
   };
 
   const shareChat = async (chat: StoredChat) => {
@@ -200,8 +199,7 @@ export const AskInstitutionPanel: React.FC<AskInstitutionPanelProps> = ({
           text: `Explore this Institutional AI Conversation: "${chat.title}"`,
           url: shareUrl,
         });
-        setToastMessage('Share link sent!');
-        setTimeout(() => setToastMessage(null), 2500);
+        notify.success('Share link sent!', undefined, { category: 'MESSAGES', duration: 2500 });
         return;
       } catch (err) {
         // User cancelled or share API unsupported, fallback to clipboard
@@ -210,11 +208,10 @@ export const AskInstitutionPanel: React.FC<AskInstitutionPanelProps> = ({
 
     try {
       await navigator.clipboard.writeText(shareUrl);
-      setToastMessage('Shareable link copied to clipboard!');
+      notify.success('Shareable link copied to clipboard!', undefined, { category: 'MESSAGES', duration: 2500 });
     } catch {
-      setToastMessage('Unable to copy share link.');
+      notify.error('Unable to copy share link.', undefined, { category: 'MESSAGES', duration: 2500 });
     }
-    setTimeout(() => setToastMessage(null), 2500);
   };
 
   const messagesContainerRef = useRef<HTMLDivElement>(null);
@@ -435,14 +432,6 @@ export const AskInstitutionPanel: React.FC<AskInstitutionPanelProps> = ({
         }`}
       style={isFullscreen ? { position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 99999 } : undefined}
     >
-      {/* Toast Notification */}
-      {toastMessage && (
-        <div className="fixed top-16 right-6 z-[999999] px-4 py-2.5 bg-slate-900/95 dark:bg-slate-800/95 text-white text-xs font-bold rounded-xl shadow-2xl border border-slate-700/80 flex items-center space-x-2 animate-in fade-in slide-in-from-top-2 backdrop-blur-md">
-          <Check className="w-4 h-4 text-emerald-400" />
-          <span>{toastMessage}</span>
-        </div>
-      )}
-
       {/* Streamlined Responsive Header */}
       <div className="flex items-center px-4 py-3 sm:px-6 sm:py-3.5 bg-white dark:bg-[#0B1120] border-b border-slate-200/80 dark:border-slate-800/60 shrink-0 relative z-10 w-full shadow-xs">
         <div className="w-full flex items-center justify-between gap-3">
