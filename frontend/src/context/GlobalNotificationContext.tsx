@@ -3,7 +3,7 @@ import { useAuth } from './AuthContext';
 import { useGlobalWebSocket } from './GlobalWebSocketProvider';
 import { useNotification as useToastNotification } from './NotificationContext';
 
-import { API_BASE_URL, getApiUrl } from '../config/apiConfig';
+import api from '../services/api';
 import { playNotificationChime } from '../utils/audioChime';
 import { triggerConfetti } from '../utils/confettiCelebration';
 const notifySystem = (opts: any) => {
@@ -61,11 +61,11 @@ interface GlobalNotificationContextType {
   setSelectedCategory: (cat: string) => void;
   preferences: NotificationPreferences | null;
   updatePreferences: (prefs: NotificationPreferences) => Promise<boolean>;
-  markAsRead: (id: string) => Promise<void>;
+  markAsRead: (id: string, eventId?: string) => Promise<void>;
   markAllAsRead: () => Promise<void>;
-  deleteNotification: (id: string) => Promise<void>;
-  archiveNotification: (id: string) => Promise<void>;
-  unarchiveNotification: (id: string) => Promise<void>;
+  deleteNotification: (id: string, eventId?: string) => Promise<void>;
+  archiveNotification: (id: string, eventId?: string) => Promise<void>;
+  unarchiveNotification: (id: string, eventId?: string) => Promise<void>;
   clearAllNotifications: () => Promise<void>;
   registerFCMDeviceToken: (token: string, platform?: string) => Promise<boolean>;
   refreshNotifications: () => Promise<void>;
@@ -90,6 +90,7 @@ export const GlobalNotificationProvider: React.FC<{ children: ReactNode }> = ({ 
   const { notify } = useToastNotification();
   const seenNotificationIdsRef = React.useRef(new Set<string>());
   const seenIdentifiersRef = React.useRef(new Map<string, number>());
+  const deletedNotifKeysRef = React.useRef(new Map<string, number>());
   const lastChimeTimeRef = React.useRef<number>(0);
   const lastFetchTimeRef = React.useRef<number>(0);
 
@@ -163,68 +164,40 @@ export const GlobalNotificationProvider: React.FC<{ children: ReactNode }> = ({ 
   }, []);
 
   const registerFCMDeviceToken = useCallback(async (fcmToken: string, platform?: string): Promise<boolean> => {
-    if (!token) return false;
+    if (!token && !user) return false;
     const resolvedPlatform = platform || (Capacitor.isNativePlatform() ? (Capacitor.getPlatform() || 'android') : 'web');
     try {
-      const res = await fetch(getApiUrl('/notifications/register-device'), {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({
-          device_token: fcmToken,
-          platform: resolvedPlatform,
-          app_version: '4.7.4'
-        })
+      await api.post('/notifications/register-device', {
+        device_token: fcmToken,
+        platform: resolvedPlatform,
+        app_version: '4.7.4'
       });
-      if (res.ok) {
-        console.log('[FCM] Device token registered successfully on backend database');
-        return true;
-      } else {
-        const errJson = await res.json().catch(() => ({}));
-        console.warn('[FCM] Device token registration HTTP error:', res.status, errJson);
-        return false;
-      }
+      console.log('[FCM] Device token registered successfully on backend database');
+      return true;
     } catch (err) {
       console.warn("[FCM] Token registration notice:", err);
       return false;
     }
-  }, [token]);
+  }, [token, user]);
 
   const fetchPreferences = useCallback(async () => {
-    if (!token) return;
+    if (!token && !user) return;
     try {
-      const res = await fetch(getApiUrl('/notifications/preferences'), {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setPreferences(data);
+      const res = await api.get('/notifications/preferences');
+      if (res.data) {
+        setPreferences(res.data);
       }
     } catch (err) {
       console.warn("[GlobalNotificationContext] Preferences fetch notice:", err);
     }
-  }, [token]);
+  }, [token, user]);
 
   const updatePreferences = async (newPrefs: NotificationPreferences) => {
-    if (!token) return false;
+    if (!token && !user) return false;
     try {
-      const res = await fetch(getApiUrl('/notifications/preferences'), {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify(newPrefs)
-      });
-      if (res.ok) {
-        setPreferences(newPrefs);
-        return true;
-      } else {
-        const text = await res.text();
-        console.error("updatePreferences failed:", res.status, text);
-      }
+      await api.put('/notifications/preferences', newPrefs);
+      setPreferences(newPrefs);
+      return true;
     } catch (err) {
       console.error("Error updating notification preferences:", err);
     }
@@ -253,18 +226,40 @@ export const GlobalNotificationProvider: React.FC<{ children: ReactNode }> = ({ 
     } catch (_e) {}
   };
 
+  const isRecentlyDeleted = (idStr?: string | null, eventIdStr?: string | null): boolean => {
+    const now = Date.now();
+    for (const [k, exp] of deletedNotifKeysRef.current.entries()) {
+      if (exp < now) deletedNotifKeysRef.current.delete(k);
+    }
+    if (idStr && deletedNotifKeysRef.current.has(String(idStr))) return true;
+    if (eventIdStr && deletedNotifKeysRef.current.has(String(eventIdStr))) return true;
+    return false;
+  };
+
+  const recordLocallyDeleted = (idStr?: string | null, eventIdStr?: string | null) => {
+    const exp = Date.now() + 30_000;
+    if (idStr) deletedNotifKeysRef.current.set(String(idStr), exp);
+    if (eventIdStr) deletedNotifKeysRef.current.set(String(eventIdStr), exp);
+  };
+
+  const clearLocallyDeleted = (idStr?: string | null, eventIdStr?: string | null) => {
+    if (idStr) deletedNotifKeysRef.current.delete(String(idStr));
+    if (eventIdStr) deletedNotifKeysRef.current.delete(String(eventIdStr));
+  };
+
   const fetchFromBackendAPI = useCallback(async () => {
-    if (!token) {
+    if (!token && !user) {
       setIsLoading(false);
       return;
     }
     try {
-      const res = await fetch(getApiUrl('/notifications'), {
-        headers: { 'Authorization': `Bearer ${token}` }
+      const res = await api.get('/notifications', {
+        params: { limit: 100, _t: Date.now() },
       });
-      if (res.ok) {
-        const data = await res.json();
-        const items = (data.items || []).map((it: any) => {
+      const data = res.data || {};
+      const items = (data.items || [])
+        .filter((it: any) => !isRecentlyDeleted(it.id, it.eventId))
+        .map((it: any) => {
           const idStr = String(it.id || '');
           const eventIdStr = String(it.eventId || '');
           const isLocallyRead = readIdsRef.current.has(idStr) || (eventIdStr && readIdsRef.current.has(eventIdStr));
@@ -281,18 +276,15 @@ export const GlobalNotificationProvider: React.FC<{ children: ReactNode }> = ({ 
           };
         });
 
-        setAllNotifications(items);
-        const actualUnread = items.filter((n: Notification) => !n.isRead).length;
-        setUnreadCount(actualUnread);
-      } else {
-        console.warn("[GlobalNotificationContext] Non-ok status from backend:", res.status);
-      }
+      setAllNotifications(items);
+      const actualUnread = items.filter((n: Notification) => !n.isRead && !n.isArchived).length;
+      setUnreadCount(actualUnread);
     } catch (err) {
       console.warn("[GlobalNotificationContext] REST API sync notice:", err);
     } finally {
       setIsLoading(false);
     }
-  }, [token, user?.email]);
+  }, [token, user]);
 
   const handleIncomingNotification = useCallback((payload: any) => {
     if (!payload) return;
@@ -580,11 +572,12 @@ export const GlobalNotificationProvider: React.FC<{ children: ReactNode }> = ({ 
     }
   }, [isAuthenticated, fetchPreferences]);
 
-  const markAsRead = useCallback(async (notificationId: string) => {
+  const markAsRead = useCallback(async (notificationId: string, eventId?: string) => {
     saveLocalReadId(notificationId);
+    if (eventId) saveLocalReadId(eventId);
 
     setAllNotifications(prev => prev.map(n => {
-      if (n.id === notificationId || n.eventId === notificationId) {
+      if (n.id === notificationId || n.eventId === notificationId || (eventId && n.eventId === eventId)) {
         if (n.id) saveLocalReadId(n.id);
         if (n.eventId) saveLocalReadId(n.eventId);
         return { ...n, isRead: true };
@@ -594,17 +587,18 @@ export const GlobalNotificationProvider: React.FC<{ children: ReactNode }> = ({ 
 
     setUnreadCount(prev => Math.max(0, prev - 1));
 
-    if (token) {
+    if (token || user) {
       try {
-        await fetch(getApiUrl(`/notifications/${notificationId}/read`), {
-          method: 'PUT',
-          headers: { 'Authorization': `Bearer ${token}` }
-        });
+        await api.put(
+          `/notifications/${encodeURIComponent(notificationId)}/read`,
+          {},
+          eventId ? { params: { event_id: eventId } } : undefined
+        );
       } catch (err) {
         console.warn("REST API mark read notice:", err);
       }
     }
-  }, [token]);
+  }, [token, user]);
 
   const markAllAsRead = useCallback(async () => {
     allNotifications.forEach(n => {
@@ -615,112 +609,133 @@ export const GlobalNotificationProvider: React.FC<{ children: ReactNode }> = ({ 
     setAllNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
     setUnreadCount(0);
 
-    if (token) {
+    if (token || user) {
       try {
-        await fetch(getApiUrl('/notifications/mark-all-read'), {
-          method: 'POST',
-          headers: { 'Authorization': `Bearer ${token}` }
-        });
+        await api.post('/notifications/mark-all-read', {});
       } catch (err) {
         console.warn("REST API mark all read notice:", err);
       }
     }
-  }, [allNotifications, token]);
+  }, [allNotifications, token, user]);
 
-  const deleteNotification = useCallback(async (notificationId: string) => {
+  const deleteNotification = useCallback(async (notificationId: string, eventId?: string) => {
     const prevSnapshot = allNotifications;
-    const targetItem = prevSnapshot.find(n => n.id === notificationId || n.eventId === notificationId);
+    const targetItem = prevSnapshot.find(
+      n => n.id === notificationId || n.eventId === notificationId || (eventId && n.eventId === eventId)
+    );
+    const resolvedEventId = eventId || targetItem?.eventId;
 
-    setAllNotifications(prev => prev.filter(n => n.id !== notificationId && n.eventId !== notificationId));
-    if (targetItem && !targetItem.isRead) {
+    recordLocallyDeleted(notificationId, resolvedEventId);
+    setAllNotifications(prev =>
+      prev.filter(
+        n => n.id !== notificationId && n.eventId !== notificationId && (!resolvedEventId || n.eventId !== resolvedEventId)
+      )
+    );
+    if (targetItem && !targetItem.isRead && !targetItem.isArchived) {
       setUnreadCount(prev => Math.max(0, prev - 1));
     }
 
-    if (token) {
+    if (token || user) {
       try {
-        const res = await fetch(getApiUrl(`/notifications/${encodeURIComponent(notificationId)}`), {
-          method: 'DELETE',
-          headers: { 'Authorization': `Bearer ${token}` }
+        await api.delete(`/notifications/${encodeURIComponent(notificationId)}`, {
+          params: resolvedEventId ? { event_id: resolvedEventId } : undefined,
         });
-        if (!res.ok && res.status !== 404) {
-          throw new Error(`Server returned ${res.status} while deleting notification`);
+      } catch (err: any) {
+        if (err?.response?.status !== 404) {
+          clearLocallyDeleted(notificationId, resolvedEventId);
+          setAllNotifications(prevSnapshot);
+          if (targetItem && !targetItem.isRead && !targetItem.isArchived) {
+            setUnreadCount(prev => prev + 1);
+          }
+          throw err;
         }
-      } catch (err) {
-        setAllNotifications(prevSnapshot);
-        if (targetItem && !targetItem.isRead) {
-          setUnreadCount(prev => prev + 1);
-        }
-        throw err;
       }
     }
-  }, [allNotifications, token]);
+  }, [allNotifications, token, user]);
 
-  const archiveNotification = useCallback(async (notificationId: string) => {
+  const archiveNotification = useCallback(async (notificationId: string, eventId?: string) => {
+    const targetItem = allNotifications.find(
+      n => n.id === notificationId || n.eventId === notificationId || (eventId && n.eventId === eventId)
+    );
+    const resolvedEventId = eventId || targetItem?.eventId;
+
     setAllNotifications(prev => prev.map(n => {
-      if (n.id === notificationId || n.eventId === notificationId) {
+      if (n.id === notificationId || n.eventId === notificationId || (resolvedEventId && n.eventId === resolvedEventId)) {
         return { ...n, isArchived: true, isRead: true };
       }
       return n;
     }));
 
-    // If it was unread, decrement the unread count since archiving implicitly marks it as read/handled
     setUnreadCount(prev => {
-      const item = allNotifications.find(n => n.id === notificationId || n.eventId === notificationId);
-      return item && !item.isRead ? Math.max(0, prev - 1) : prev;
+      return targetItem && !targetItem.isRead ? Math.max(0, prev - 1) : prev;
     });
 
-    if (token) {
+    if (token || user) {
       try {
-        await fetch(getApiUrl(`/notifications/${notificationId}/archive`), {
-          method: 'PUT',
-          headers: { 'Authorization': `Bearer ${token}` }
-        });
+        await api.put(
+          `/notifications/${encodeURIComponent(notificationId)}/archive`,
+          {},
+          resolvedEventId ? { params: { event_id: resolvedEventId } } : undefined
+        );
       } catch (err) {
         console.warn("REST API archive notice:", err);
       }
     }
-  }, [allNotifications, token]);
+  }, [allNotifications, token, user]);
 
-  const unarchiveNotification = useCallback(async (notificationId: string) => {
+  const unarchiveNotification = useCallback(async (notificationId: string, eventId?: string) => {
+    const targetItem = allNotifications.find(
+      n => n.id === notificationId || n.eventId === notificationId || (eventId && n.eventId === eventId)
+    );
+    const resolvedEventId = eventId || targetItem?.eventId;
+
     setAllNotifications(prev => prev.map(n => {
-      if (n.id === notificationId || n.eventId === notificationId) {
+      if (n.id === notificationId || n.eventId === notificationId || (resolvedEventId && n.eventId === resolvedEventId)) {
         return { ...n, isArchived: false };
       }
       return n;
     }));
 
-    if (token) {
+    if (token || user) {
       try {
-        await fetch(getApiUrl(`/notifications/${notificationId}/unarchive`), {
-          method: 'PUT',
-          headers: { 'Authorization': `Bearer ${token}` }
-        });
+        await api.put(
+          `/notifications/${encodeURIComponent(notificationId)}/unarchive`,
+          {},
+          resolvedEventId ? { params: { event_id: resolvedEventId } } : undefined
+        );
       } catch (err) {
         console.warn("REST API unarchive notice:", err);
       }
     }
-  }, [token]);
+  }, [allNotifications, token, user]);
 
   const clearAllNotifications = useCallback(async () => {
+    const prevSnapshot = allNotifications;
+    const prevUnread = unreadCount;
+    const clearingItems = prevSnapshot.filter(n => !n.isArchived);
+    clearingItems.forEach(n => recordLocallyDeleted(n.id, n.eventId));
+
     // Preserve archived notifications, clear all active ones
     setAllNotifications(prev => prev.filter(n => n.isArchived));
     setUnreadCount(0);
 
-    if (token) {
+    if (token || user) {
       try {
-        const res = await fetch(getApiUrl('/notifications/clear-all'), {
-          method: 'DELETE',
-          headers: { 'Authorization': `Bearer ${token}` }
-        });
-        if (!res.ok) {
-          throw new Error('Server returned error while clearing notifications');
+        await api.delete('/notifications/clear-all');
+        if (Capacitor.isNativePlatform()) {
+          import('@capacitor/push-notifications')
+            .then(({ PushNotifications }) => PushNotifications.removeAllDeliveredNotifications().catch(() => {}))
+            .catch(() => {});
         }
       } catch (err) {
+        clearingItems.forEach(n => clearLocallyDeleted(n.id, n.eventId));
+        setAllNotifications(prevSnapshot);
+        setUnreadCount(prevUnread);
         console.warn("REST API clear all notice:", err);
         throw err;
       }
     }
-  }, [token]);
+  }, [allNotifications, unreadCount, token, user]);
 
   const notifications = React.useMemo(() => {
     if (selectedCategory === 'archived') {

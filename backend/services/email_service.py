@@ -8,6 +8,7 @@ import datetime
 import time
 import threading
 from email.mime.multipart import MIMEMultipart
+from email.mime.image import MIMEImage
 
 class IPv4SMTP(smtplib.SMTP):
     """
@@ -1038,6 +1039,54 @@ def strip_all_emojis(text: Optional[str]) -> str:
     cleaned = re.sub(r"[ \t]+", " ", cleaned)
     return cleaned.strip()
 
+def _build_smtp_mime_message(
+    sender_addr: str,
+    recipient: str,
+    subject: str,
+    html_body: Optional[str],
+    text_body: Optional[str],
+    message_id: str,
+    attachments: Optional[List[Tuple[str, bytes]]] = None,
+) -> MIMEMultipart:
+    """Builds an RFC-compliant MIME tree: multipart/mixed -> multipart/related -> multipart/alternative."""
+    inline_logo_map = _with_inline_logo(html_body, None)
+    msg_related = MIMEMultipart('related')
+    msg_alt = MIMEMultipart('alternative')
+    if text_body:
+        msg_alt.attach(MIMEText(text_body, 'plain', 'utf-8'))
+    if html_body:
+        msg_alt.attach(MIMEText(html_body, 'html', 'utf-8'))
+    msg_related.attach(msg_alt)
+
+    if inline_logo_map:
+        for cid, (fname, fbytes) in inline_logo_map.items():
+            img_part = MIMEImage(fbytes, _subtype="gif" if fname.lower().endswith(".gif") else None)
+            img_part.add_header('Content-ID', f'<{cid}>')
+            img_part.add_header('Content-Disposition', 'inline', filename=fname)
+            msg_related.attach(img_part)
+
+    if attachments:
+        from email.mime.base import MIMEBase
+        from email import encoders
+        msg = MIMEMultipart('mixed')
+        msg.attach(msg_related)
+        for fname, fbytes in attachments:
+            part = MIMEBase('application', 'octet-stream')
+            part.set_payload(fbytes)
+            encoders.encode_base64(part)
+            part.add_header('Content-Disposition', f'attachment; filename="{fname}"')
+            msg.attach(part)
+    else:
+        msg = msg_related
+
+    msg['From'] = f"Nandha Engineering College — LeetCode Tracker <{sender_addr}>"
+    msg['To'] = recipient
+    msg['Subject'] = subject
+    msg['Message-ID'] = f"<{message_id}@leetcoder.nandha.edu.in>"
+    msg['Date'] = email.utils.formatdate(localtime=True)
+    return msg
+
+
 def send_email(
     recipient: str,
     subject: str,
@@ -1113,41 +1162,18 @@ def send_email(
             return None
         for acc_host, acc_port, acc_user, acc_pass in smtp_accounts:
             try:
-                inline_logo_map = _with_inline_logo(html_body, None)
-                msg = MIMEMultipart('related')
                 sender_addr = from_email if from_email and "@" in from_email else acc_user
                 if acc_user.lower() != sender_addr.lower() and sender_addr.endswith("@gmail.com"):
                     sender_addr = acc_user
-                msg['From'] = f"Nandha Engineering College — LeetCode Tracker <{sender_addr}>"
-                msg['To'] = recipient
-                msg['Subject'] = subject
-
-                msg_alt = MIMEMultipart('alternative')
-                if text_body:
-                    msg_alt.attach(MIMEText(text_body, 'plain', 'utf-8'))
-                if html_body:
-                    msg_alt.attach(MIMEText(html_body, 'html', 'utf-8'))
-                msg.attach(msg_alt)
-
-                if inline_logo_map:
-                    for cid, (fname, fbytes) in inline_logo_map.items():
-                        img_part = MIMEImage(fbytes, _subtype="gif" if fname.lower().endswith(".gif") else None)
-                        img_part.add_header('Content-ID', f'<{cid}>')
-                        img_part.add_header('Content-Disposition', 'inline', filename=fname)
-                        msg.attach(img_part)
-
-                if attachments:
-                    from email.mime.base import MIMEBase
-                    from email import encoders
-                    for fname, fbytes in attachments:
-                        part = MIMEBase('application', 'octet-stream')
-                        part.set_payload(fbytes)
-                        encoders.encode_base64(part)
-                        part.add_header('Content-Disposition', f'attachment; filename="{fname}"')
-                        msg.attach(part)
-
-                msg['Message-ID'] = f"<{generated_msg_id}@leetcoder.nandha.edu.in>"
-                msg['Date'] = email.utils.formatdate(localtime=True)
+                msg = _build_smtp_mime_message(
+                    sender_addr=sender_addr,
+                    recipient=recipient,
+                    subject=subject,
+                    html_body=html_body,
+                    text_body=text_body,
+                    message_id=generated_msg_id,
+                    attachments=attachments,
+                )
 
                 ctx = ssl.create_default_context()
                 server = smtplib.SMTP(acc_host, acc_port, timeout=12)

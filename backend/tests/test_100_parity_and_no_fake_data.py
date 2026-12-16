@@ -558,3 +558,88 @@ def test_email_logo_instant_cid_and_animation_no_catbox():
     rewritten = _replace_inline_logo_with_public_url(html)
     assert "cid:nec_logo.gif" not in rewritten
     assert "/email_logo.gif" in rewritten
+
+
+def test_smtp_mime_mixed_wraps_related_when_attachments_present():
+    from backend.services.email_service import _build_smtp_mime_message
+    from backend.services.email_templates import generate_professional_template
+
+    html = generate_professional_template("Weekly Report", "<p>Attached</p>")
+
+    msg_no_att = _build_smtp_mime_message(
+        sender_addr="sender@nandhaengg.org",
+        recipient="hod@nandhaengg.org",
+        subject="Weekly Report",
+        html_body=html,
+        text_body="Attached",
+        message_id="MSG-1",
+        attachments=None,
+    )
+    assert msg_no_att.get_content_type() == "multipart/related"
+
+    msg_with_att = _build_smtp_mime_message(
+        sender_addr="sender@nandhaengg.org",
+        recipient="hod@nandhaengg.org",
+        subject="Weekly Report",
+        html_body=html,
+        text_body="Attached",
+        message_id="MSG-2",
+        attachments=[("report.xlsx", b"PK\x03\x04dummy")],
+    )
+    assert msg_with_att.get_content_type() == "multipart/mixed"
+    subtypes = [p.get_content_type() for p in msg_with_att.get_payload()]
+    assert subtypes == ["multipart/related", "application/octet-stream"]
+    related_parts = msg_with_att.get_payload()[0].get_payload()
+    assert [p.get_content_type() for p in related_parts] == ["multipart/alternative", "image/gif"]
+
+
+def test_notification_delete_by_event_id_and_messaging_for_me_aliases():
+    import json
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+    from backend.database import Base
+    from backend.models import Department, User, NotificationRecord, Conversation, Message
+    from backend.routes.notifications import delete_notification_endpoint
+    from backend.services.messaging_service import MessagingService
+
+    eng = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
+    Base.metadata.create_all(bind=eng)
+    LocalSession = sessionmaker(bind=eng)
+    db = LocalSession()
+    try:
+        db.add(Department(id=1, name="CSE CS", code="CSE(CS)", is_active=True))
+        u1 = User(id=1, username="u1", email="u1@nandha.edu.in", hashed_password="x", full_name="User One", role="Faculty", department_id=1, is_active=True)
+        u2 = User(id=2, username="u2", email="u2@nandha.edu.in", hashed_password="x", full_name="User Two", role="Faculty", department_id=1, is_active=True)
+        db.add_all([u1, u2])
+
+        # Broadcast event where WebSocket rep_item ID was NOTIF_u1, while u2 has NOTIF_u2 sharing event_id
+        db.add_all([
+            NotificationRecord(notification_id="NOTIF_u1", event_id="EV_BCAST_1", event_type="ANNOUNCEMENT", category="announcements", recipient_user_id="u1@nandha.edu.in", title="Notice", body="Hello"),
+            NotificationRecord(notification_id="NOTIF_u2", event_id="EV_BCAST_1", event_type="ANNOUNCEMENT", category="announcements", recipient_user_id="u2@nandha.edu.in", title="Notice", body="Hello"),
+        ])
+
+        conv = Conversation(conversation_id="CONV_1", participant_1_id="STAFF_1", participant_2_id="STAFF_2")
+        msg = Message(
+            message_id="MSG_DEL_1",
+            conversation_id="CONV_1",
+            sender_id="STAFF_1",
+            receiver_id="STAFF_2",
+            content="Secret",
+            deleted_by_users=json.dumps(["u1@nandha.edu.in"]),
+        )
+        db.add_all([conv, msg])
+        db.commit()
+
+        # Deleting with foreign rep_item ID (NOTIF_u1) + event_id hint deletes ONLY u2's row
+        res = delete_notification_endpoint(notification_id="NOTIF_u1", event_id="EV_BCAST_1", db=db, current_user=u2)
+        assert res["deleted_count"] == 1
+        assert db.query(NotificationRecord).filter_by(recipient_user_id="u2@nandha.edu.in").count() == 0
+        assert db.query(NotificationRecord).filter_by(recipient_user_id="u1@nandha.edu.in").count() == 1
+
+        # Message deleted FOR_ME under email alias stays hidden when queried as u1 (STAFF_1)
+        u1_msgs = MessagingService.get_messages(db, u1, "CONV_1")
+        assert u1_msgs == []
+        u2_msgs = MessagingService.get_messages(db, u2, "CONV_1")
+        assert len(u2_msgs) == 1
+    finally:
+        db.close()

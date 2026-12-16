@@ -73,7 +73,7 @@ const cleanNotificationText = (text: string) => {
 const NotificationItem = ({ n, handleNotificationClick, confirmDeleteNotification, confirmArchiveNotification, markAsRead, setActiveFileModal, getIcon }: any) => {
   const [swipeX, setSwipeX] = useState(0);
   const [isExpanded, setIsExpanded] = useState(false);
-  const THRESHOLD = 90;
+  const THRESHOLD = 65;
 
   const handleDrag = (_e: any, info: any) => {
     setSwipeX(info.offset.x);
@@ -129,8 +129,8 @@ const NotificationItem = ({ n, handleNotificationClick, confirmDeleteNotificatio
       <motion.div
         drag="x"
         dragDirectionLock
-        dragConstraints={{ left: -100, right: 100 }}
-        dragElastic={0.06}
+        dragConstraints={{ left: -120, right: 120 }}
+        dragElastic={0.12}
         onDrag={handleDrag}
         onDragEnd={handleDragEnd}
         animate={{ x: swipeX }}
@@ -162,36 +162,45 @@ const NotificationItem = ({ n, handleNotificationClick, confirmDeleteNotificatio
               </h4>
             </div>
 
-            <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
-              <span className="text-[10px] text-slate-400 dark:text-slate-500 font-semibold whitespace-nowrap">
+            <div
+              className="flex items-center gap-0.5 shrink-0"
+              onClick={(e) => e.stopPropagation()}
+              onPointerDown={(e) => e.stopPropagation()}
+              onTouchStart={(e) => e.stopPropagation()}
+            >
+              <span className="text-[10px] text-slate-400 dark:text-slate-500 font-semibold whitespace-nowrap mr-0.5">
                 {timeAgo(n.createdAt)}
               </span>
               <button
                 type="button"
+                onPointerDown={(e) => e.stopPropagation()}
+                onTouchStart={(e) => e.stopPropagation()}
                 onClick={(e) => {
                   e.stopPropagation();
                   confirmArchiveNotification(n);
                 }}
-                className={`p-1 rounded-lg transition-colors cursor-pointer ${n.isArchived
+                className={`p-1.5 min-w-[30px] min-h-[30px] flex items-center justify-center rounded-lg transition-colors cursor-pointer ${n.isArchived
                   ? 'text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40'
                   : 'text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40'
                   }`}
                 title={n.isArchived ? "Unarchive notification" : "Archive notification"}
                 aria-label={n.isArchived ? "Unarchive notification" : "Archive notification"}
               >
-                {n.isArchived ? <ArchiveRestore size={12} /> : <Archive size={12} />}
+                {n.isArchived ? <ArchiveRestore size={14} /> : <Archive size={14} />}
               </button>
               <button
                 type="button"
+                onPointerDown={(e) => e.stopPropagation()}
+                onTouchStart={(e) => e.stopPropagation()}
                 onClick={(e) => {
                   e.stopPropagation();
                   confirmDeleteNotification(n);
                 }}
-                className="p-1 rounded-lg text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+                className="p-1.5 min-w-[30px] min-h-[30px] flex items-center justify-center rounded-lg text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
                 title="Delete notification"
                 aria-label="Delete notification"
               >
-                <Trash2 size={12} />
+                <Trash2 size={14} />
               </button>
             </div>
           </div>
@@ -324,7 +333,7 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({ isOpen, on
     });
     if (confirmed) {
       try {
-        await deleteNotification(notification.id);
+        await deleteNotification(notification.id, notification.eventId);
         notify.success(
           cleanTitle ? `Deleted: ${cleanTitle}` : 'Notification Deleted',
           bodyPreview || (cleanTitle ? `"${cleanTitle}" has been removed.` : 'Notification removed.'),
@@ -342,9 +351,9 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({ isOpen, on
   const confirmArchiveNotification = async (notification: Notification, onFinish?: () => void) => {
     try {
       if (notification.isArchived) {
-        await unarchiveNotification(notification.id);
+        await unarchiveNotification(notification.id, notification.eventId);
       } else {
-        await archiveNotification(notification.id);
+        await archiveNotification(notification.id, notification.eventId);
       }
       if (onFinish) onFinish();
     } catch (err: any) {
@@ -600,9 +609,9 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({ isOpen, on
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      // Do not close if clicking the notification trigger (bell button) so toggling works properly
-      const isTrigger = (event.target as HTMLElement)?.closest?.('[data-notification-trigger]');
-      if (isTrigger) return;
+      // Do not close if clicking the notification trigger (bell button) or confirm dialog modal
+      const targetEl = event.target as HTMLElement | null;
+      if (targetEl?.closest?.('[data-notification-trigger]') || targetEl?.closest?.('[data-confirm-dialog]')) return;
 
       if (window.innerWidth >= 640 && panelRef.current && !panelRef.current.contains(event.target as Node)) {
         onClose();

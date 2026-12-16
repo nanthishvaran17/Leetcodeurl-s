@@ -409,10 +409,59 @@ def get_unread_notification_count_endpoint(
     return {"unreadCount": cnt}
 
 
+def _find_matching_user_notification_records(
+    db: Session,
+    user_id_variants: set,
+    notification_id: str,
+    event_id_hint: Optional[str] = None,
+) -> list[NotificationRecord]:
+    """Finds the target notification and its per-user duplicate rows (matching notification_id, event_id, numeric id, or title+body)."""
+    or_filters: list[Any] = [
+        NotificationRecord.notification_id == notification_id,
+        NotificationRecord.event_id == notification_id,
+    ]
+    if event_id_hint and str(event_id_hint).strip():
+        clean_ev = str(event_id_hint).strip()
+        or_filters.append(NotificationRecord.event_id == clean_ev)
+        or_filters.append(NotificationRecord.notification_id == clean_ev)
+    if notification_id.isdigit():
+        or_filters.append(NotificationRecord.id == int(notification_id))
+
+    target = db.query(NotificationRecord).filter(
+        and_(
+            NotificationRecord.recipient_user_id.in_(list(user_id_variants)),
+            or_(*or_filters),
+        )
+    ).first()
+    if not target:
+        return []
+
+    or_clauses: list[Any] = [
+        NotificationRecord.notification_id == notification_id,
+        NotificationRecord.event_id == notification_id,
+    ]
+    if target.event_id:
+        or_clauses.append(NotificationRecord.event_id == target.event_id)
+    if event_id_hint and str(event_id_hint).strip():
+        or_clauses.append(NotificationRecord.event_id == str(event_id_hint).strip())
+    if notification_id.isdigit():
+        or_clauses.append(NotificationRecord.id == int(notification_id))
+    if target.title and target.body:
+        or_clauses.append(and_(NotificationRecord.title == target.title, NotificationRecord.body == target.body))
+
+    return db.query(NotificationRecord).filter(
+        and_(
+            NotificationRecord.recipient_user_id.in_(list(user_id_variants)),
+            or_(*or_clauses),
+        )
+    ).all()
+
+
 @router.put("/{notification_id}/read")
 @router.post("/{notification_id}/read")
 def mark_notification_read_endpoint(
     notification_id: str,
+    event_id: Optional[str] = Query(None),
     db: Session = Depends(get_db),
     current_user: Any = Depends(get_current_active_user)
 ):
@@ -441,39 +490,12 @@ def mark_notification_read_endpoint(
         _invalidate_notif_unread_cache()
         return {"success": True, "marked_count": updated_count}
 
-    # Locate target record strictly owned by current user
-    target = db.query(NotificationRecord).filter(
-        and_(
-            NotificationRecord.recipient_user_id.in_(list(user_id_variants)),
-            or_(
-                NotificationRecord.notification_id == notification_id,
-                NotificationRecord.event_id == notification_id
-            )
-        )
-    ).first()
-
-    if target:
-        event_id = target.event_id
-        title = target.title
-        body = target.body
-
-        or_clauses: list[Any] = [NotificationRecord.notification_id == notification_id]
-        if event_id:
-            or_clauses.append(NotificationRecord.event_id == event_id)
-        or_clauses.append(and_(NotificationRecord.title == title, NotificationRecord.body == body))
-
-        records = db.query(NotificationRecord).filter(
-            and_(
-                NotificationRecord.recipient_user_id.in_(list(user_id_variants)),
-                or_(*or_clauses)
-            )
-        ).all()
-
+    records = _find_matching_user_notification_records(db, user_id_variants, notification_id, event_id_hint=event_id)
+    if records:
         for r in records:
             cast(Any, r).is_read = True
             cast(Any, r).read_at = now_utc
             updated_count += 1
-
         db.commit()
         _invalidate_notif_unread_cache()
 
@@ -484,46 +506,20 @@ def mark_notification_read_endpoint(
 @router.post("/{notification_id}/unread")
 def mark_notification_unread_endpoint(
     notification_id: str,
+    event_id: Optional[str] = Query(None),
     db: Session = Depends(get_db),
     current_user: Any = Depends(get_current_active_user)
 ):
     """Marks notification as unread for current user."""
     user_id_variants = get_user_id_variants(current_user)
-
-    target = db.query(NotificationRecord).filter(
-        and_(
-            NotificationRecord.recipient_user_id.in_(list(user_id_variants)),
-            or_(
-                NotificationRecord.notification_id == notification_id,
-                NotificationRecord.event_id == notification_id
-            )
-        )
-    ).first()
-
+    records = _find_matching_user_notification_records(db, user_id_variants, notification_id, event_id_hint=event_id)
     updated_count = 0
 
-    if target:
-        event_id = target.event_id
-        title = target.title
-        body = target.body
-
-        or_clauses: list[Any] = [NotificationRecord.notification_id == notification_id]
-        if event_id:
-            or_clauses.append(NotificationRecord.event_id == event_id)
-        or_clauses.append(and_(NotificationRecord.title == title, NotificationRecord.body == body))
-
-        records = db.query(NotificationRecord).filter(
-            and_(
-                NotificationRecord.recipient_user_id.in_(list(user_id_variants)),
-                or_(*or_clauses)
-            )
-        ).all()
-
+    if records:
         for r in records:
             cast(Any, r).is_read = False
             cast(Any, r).read_at = None
             updated_count += 1
-
         db.commit()
         _invalidate_notif_unread_cache()
 
@@ -595,51 +591,19 @@ def clear_all_notifications_endpoint(
 @router.delete("/{notification_id}")
 def delete_notification_endpoint(
     notification_id: str,
+    event_id: Optional[str] = Query(None),
     db: Session = Depends(get_db),
     current_user: Any = Depends(get_current_active_user)
 ):
     """Deletes notification record and all its duplicates for current user."""
     user_id_variants = get_user_id_variants(current_user)
-
-    or_filters = [
-        NotificationRecord.notification_id == notification_id,
-        NotificationRecord.event_id == notification_id
-    ]
-    if notification_id.isdigit():
-        or_filters.append(NotificationRecord.id == int(notification_id))
-
-    target = db.query(NotificationRecord).filter(
-        and_(
-            NotificationRecord.recipient_user_id.in_(list(user_id_variants)),
-            or_(*or_filters)
-        )
-    ).first()
-
+    records = _find_matching_user_notification_records(db, user_id_variants, notification_id, event_id_hint=event_id)
     deleted_count = 0
 
-    if target:
-        event_id = target.event_id
-        title = target.title
-        body = target.body
-
-        or_clauses: list[Any] = [NotificationRecord.notification_id == notification_id]
-        if event_id:
-            or_clauses.append(NotificationRecord.event_id == event_id)
-        if notification_id.isdigit():
-            or_clauses.append(NotificationRecord.id == int(notification_id))
-        or_clauses.append(and_(NotificationRecord.title == title, NotificationRecord.body == body))
-
-        records = db.query(NotificationRecord).filter(
-            and_(
-                NotificationRecord.recipient_user_id.in_(list(user_id_variants)),
-                or_(*or_clauses)
-            )
-        ).all()
-
+    if records:
         for r in records:
             db.delete(r)
             deleted_count += 1
-
         db.commit()
         _invalidate_notif_unread_cache()
 
@@ -649,46 +613,21 @@ def delete_notification_endpoint(
 @router.put("/{notification_id}/archive")
 def archive_notification_endpoint(
     notification_id: str,
+    event_id: Optional[str] = Query(None),
     db: Session = Depends(get_db),
     current_user: Any = Depends(get_current_active_user)
 ):
     """Marks a notification and its duplicates as archived for the current user."""
     user_id_variants = get_user_id_variants(current_user)
-
-    target = db.query(NotificationRecord).filter(
-        and_(
-            NotificationRecord.recipient_user_id.in_(list(user_id_variants)),
-            or_(
-                NotificationRecord.notification_id == notification_id,
-                NotificationRecord.event_id == notification_id
-            )
-        )
-    ).first()
-
+    records = _find_matching_user_notification_records(db, user_id_variants, notification_id, event_id_hint=event_id)
     archived_count = 0
 
-    if target:
-        event_id = target.event_id
-        title = target.title
-        body = target.body
-
-        or_clauses: list[Any] = [NotificationRecord.notification_id == notification_id]
-        if event_id:
-            or_clauses.append(NotificationRecord.event_id == event_id)
-        or_clauses.append(and_(NotificationRecord.title == title, NotificationRecord.body == body))
-
-        records = db.query(NotificationRecord).filter(
-            and_(
-                NotificationRecord.recipient_user_id.in_(list(user_id_variants)),
-                or_(*or_clauses)
-            )
-        ).all()
-
+    if records:
         for r in records:
             cast(Any, r).is_archived = True
             archived_count += 1
-
         db.commit()
+        _invalidate_notif_unread_cache()
 
     return {"success": True, "notification_id": notification_id, "archived_count": archived_count}
 
@@ -696,46 +635,21 @@ def archive_notification_endpoint(
 @router.put("/{notification_id}/unarchive")
 def unarchive_notification_endpoint(
     notification_id: str,
+    event_id: Optional[str] = Query(None),
     db: Session = Depends(get_db),
     current_user: Any = Depends(get_current_active_user)
 ):
     """Marks a notification and its duplicates as active (unarchived) for the current user."""
     user_id_variants = get_user_id_variants(current_user)
-
-    target = db.query(NotificationRecord).filter(
-        and_(
-            NotificationRecord.recipient_user_id.in_(list(user_id_variants)),
-            or_(
-                NotificationRecord.notification_id == notification_id,
-                NotificationRecord.event_id == notification_id
-            )
-        )
-    ).first()
-
+    records = _find_matching_user_notification_records(db, user_id_variants, notification_id, event_id_hint=event_id)
     unarchived_count = 0
 
-    if target:
-        event_id = target.event_id
-        title = target.title
-        body = target.body
-
-        or_clauses: list[Any] = [NotificationRecord.notification_id == notification_id]
-        if event_id:
-            or_clauses.append(NotificationRecord.event_id == event_id)
-        or_clauses.append(and_(NotificationRecord.title == title, NotificationRecord.body == body))
-
-        records = db.query(NotificationRecord).filter(
-            and_(
-                NotificationRecord.recipient_user_id.in_(list(user_id_variants)),
-                or_(*or_clauses)
-            )
-        ).all()
-
+    if records:
         for r in records:
             cast(Any, r).is_archived = False
             unarchived_count += 1
-
         db.commit()
+        _invalidate_notif_unread_cache()
 
     return {"success": True, "notification_id": notification_id, "unarchived_count": unarchived_count}
 

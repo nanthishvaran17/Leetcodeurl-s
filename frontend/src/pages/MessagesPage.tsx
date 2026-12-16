@@ -144,6 +144,7 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onNavigateTab }) => 
   const activeConversationIdRef = useRef<string | null>(activeConversationId);
   activeConversationIdRef.current = activeConversationId;
   const [messages, setMessages] = useState<Message[]>([]);
+  const deletedMessageIdsRef = useRef<Set<string>>(new Set());
   
   const [isSelectorOpen, setIsSelectorOpen] = useState(false);
   const [isGroupModalOpen, setIsGroupModalOpen] = useState(false);
@@ -240,7 +241,14 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onNavigateTab }) => 
       const data = typeof res.data === 'string' ? JSON.parse(res.data) : res.data;
       if (data?.success && Array.isArray(data.messages)) {
         if (activeConversationIdRef.current === conversationId) {
-          setMessages(prev => mergeMessages(prev, data.messages));
+          const filteredIncoming = data.messages.filter(
+            (m: Message) => !deletedMessageIdsRef.current.has(m.messageId)
+          );
+          setMessages(prev =>
+            mergeMessages(prev, filteredIncoming).filter(
+              m => !deletedMessageIdsRef.current.has(m.messageId)
+            )
+          );
           
           // Clear unread count for this conversation
           setConversations(prev => prev.map(c => 
@@ -663,18 +671,31 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onNavigateTab }) => 
 
   const handleDeleteMessage = async (messageId: string, mode: 'FOR_ME' | 'FOR_EVERYONE') => {
     try {
+      if (mode === 'FOR_ME') {
+        deletedMessageIdsRef.current.add(messageId);
+        setMessages(prev => prev.filter(m => m.messageId !== messageId));
+      }
       const res = await api.delete(`/messaging/messages/${messageId}?mode=${mode}`);
       const data = typeof res.data === 'string' ? JSON.parse(res.data) : res.data;
       if (data?.success) {
         if (mode === 'FOR_EVERYONE' && data.message) {
           setMessages(prev => prev.map(m => m.messageId === messageId ? data.message : m));
         } else {
+          deletedMessageIdsRef.current.add(messageId);
           setMessages(prev => prev.filter(m => m.messageId !== messageId));
         }
       } else {
+        if (mode === 'FOR_ME') {
+          deletedMessageIdsRef.current.delete(messageId);
+          if (activeConversationIdRef.current) void fetchMessages(activeConversationIdRef.current, true);
+        }
         notify.error('Delete Failed', data?.error || 'Could not delete message.');
       }
     } catch (err: any) {
+      if (mode === 'FOR_ME') {
+        deletedMessageIdsRef.current.delete(messageId);
+        if (activeConversationIdRef.current) void fetchMessages(activeConversationIdRef.current, true);
+      }
       notify.error('Delete Error', err.response?.data?.detail || err.message || 'Failed to delete message.');
     }
   };

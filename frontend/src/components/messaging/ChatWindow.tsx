@@ -1144,11 +1144,14 @@ export const ChatWindow: React.FC<Props> = ({
                       {/* Delete for me */}
                       <button
                         type="button"
-                        onClick={() => {
+                        onPointerDown={(e) => e.stopPropagation()}
+                        onTouchStart={(e) => e.stopPropagation()}
+                        onClick={(e) => {
+                          e.stopPropagation();
                           onDeleteMessage(msg.messageId, 'FOR_ME');
                           setActiveMenuMessageId(null);
                         }}
-                        className="w-full text-left px-3 py-1.5 text-xs font-bold text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-xl flex items-center gap-2.5 cursor-pointer transition-colors"
+                        className="w-full text-left px-3 py-2 sm:py-1.5 text-xs font-bold text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-xl flex items-center gap-2.5 cursor-pointer transition-colors"
                       >
                         <Trash2 className="w-4 h-4" />
                         <span>Delete for me</span>
@@ -1158,11 +1161,14 @@ export const ChatWindow: React.FC<Props> = ({
                       {canEditOrDeleteEveryone && (
                         <button
                           type="button"
-                          onClick={() => {
+                          onPointerDown={(e) => e.stopPropagation()}
+                          onTouchStart={(e) => e.stopPropagation()}
+                          onClick={(e) => {
+                            e.stopPropagation();
                             onDeleteMessage(msg.messageId, 'FOR_EVERYONE');
                             setActiveMenuMessageId(null);
                           }}
-                          className="w-full text-left px-3 py-1.5 text-xs font-black text-rose-600 hover:bg-rose-100/70 dark:hover:bg-rose-950/70 rounded-xl flex items-center justify-between cursor-pointer transition-colors"
+                          className="w-full text-left px-3 py-2 sm:py-1.5 text-xs font-black text-rose-600 hover:bg-rose-100/70 dark:hover:bg-rose-950/70 rounded-xl flex items-center justify-between cursor-pointer transition-colors"
                         >
                           <div className="flex items-center gap-2.5">
                             <Trash2 className="w-4 h-4 text-rose-600" />

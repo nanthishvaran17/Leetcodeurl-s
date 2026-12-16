@@ -256,13 +256,13 @@ class MessagingService:
     def _format_message_dict(
         db: Session,
         m: Message,
-        current_user_id: str | None = None,
+        current_user_id: str | set[str] | None = None,
         parent_msg_map: dict | None = None,
         file_map: dict | None = None,
         sender_disp_cache: dict | None = None,
     ) -> dict | None:
         """Formats a Message database model into a full JSON payload."""
-        # Check delete for me list
+        # Check delete for me list against all identifiers of the viewer
         deleted_by = []
         if m.deleted_by_users:
             try:
@@ -271,8 +271,11 @@ class MessagingService:
                 deleted_by = []
 
         if current_user_id:
-            curr_clean = current_user_id.strip().lower()
-            if any(str(d).strip().lower() == curr_clean for d in deleted_by):
+            if isinstance(current_user_id, set):
+                viewer_ids = {str(x).strip().lower() for x in current_user_id if x}
+            else:
+                viewer_ids = {str(current_user_id).strip().lower()}
+            if any(str(d).strip().lower() in viewer_ids for d in deleted_by):
                 return None # Hidden for this user
 
         # Reactions map
@@ -1054,7 +1057,7 @@ class MessagingService:
             formatted = MessagingService._format_message_dict(
                 db,
                 m,
-                user_id,
+                user_ids,
                 parent_msg_map=parent_msg_map,
                 file_map=file_map,
                 sender_disp_cache=sender_disp_cache,
