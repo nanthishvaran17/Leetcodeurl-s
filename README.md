@@ -35,9 +35,11 @@
 </div>
 
 > [!IMPORTANT]
-> ### 📢 What's New in Version 4.7.4 (Platform Release — December 15, 2026 | Build 114)
-> - **✅ 100% Live LeetCode Parity & Restart-Proof Historical Contests (`WC 510–532`)**: Removed legacy startup `AUTHENTIC_COUNTS` overwrite hooks in `weekly_session_manager.py`, stabilized shared-handle `DATA_ERROR` quarantine, eliminated hardcoded `1500.0`/`45.0`/`"Java"`/`"16.08.2026"` fallback defaults, and enforced canonical synthetic test-student exclusions across Rankings, Leaderboard, HR Candidate Finder, NLCI, Risk, HOD Analytics, Live Sync, Command Center, Gamification, Placement Predictor, and Proactive Intel.
-> - **📱 Full Signed Capacitor Android APK (`v4.7.4`, Build 114)**: Synchronized web assets (`frontend/dist` + Capacitor Android WebView bundle), compiled signed Release APK (`minSdk 24`, `targetSdk 36`), and updated direct APK download endpoints (`/api/download/apk`, `/nandha-leetcode.apk`).
+> ### 📢 What's New in Version 4.7.4 (Platform Release — December 16, 2026 | Build 117)
+> - **✅ 100% Live LeetCode Parity & Strict Report Rating Integrity (`WC 510–532`)**: Removed legacy startup `AUTHENTIC_COUNTS` overwrite hooks in `weekly_session_manager.py`, enforced `resolve_authentic_contest_rating()` across Excel/PDF exporters and report services (`excel_exporter.py`, `weekly_performance_pdf_exporter.py`, `report_data_service.py`, `weekly_intelligence_service.py`, `constants.py`) so unrated or unverified accounts strictly render `—`/`None`, quarantined shared handles (`DATA_ERROR`), eliminated fabricated fallback defaults, and enforced canonical synthetic test-student exclusions across all dashboards and analytics.
+> - **🔔 Reliable Notification & Chat Delete + Below-Navbar Portal Toasts (`main.tsx`, `NotificationContext.tsx`, `GlobalNotificationContext.tsx`, `NotificationPanel.tsx`, `NotificationCenter.tsx`, `ConversationList.tsx`, `MessagesPage.tsx`, `notifications.py`, `messaging_service.py`)**: Fixed `ConditionalNotificationCenter` unmounting confirmation modals (`confirmAction`), wired `api` auth/CORS headers + `event_id` delete matching across broadcast WebSocket notifications, added touch `stopPropagation()`, guarded `FOR_ME` chat deletions against background polls, and routed messaging toasts into the root `document.body` portal below the mobile header.
+> - **📧 0ms Inline Animated Email Emblem & Direct SMTP MIME Fix (`email_templates.py`, `email_service.py`, `emergency_alert_service.py`)**: Replaced slow external `catbox.moe` logo fetches with inline animated `cid:nec_logo.gif` / `/email_logo.gif`, fixed `MIMEImage` imports, and wrapped `multipart/related` inside `multipart/mixed` for attachment emails.
+> - **📱 Full Signed Capacitor Android APK (`v4.7.4`, Build 117, `15.87 MB`)**: Rebuilt `frontend/dist` and signed Release APK (`minSdk 24`, `targetSdk 36`), and prioritized git-tracked Build 117 APKs in `/api/download/apk` (`main.py`).
 >
 > **Previous Highlights (v4.7.3 | Build 113):**
 > - **⚡ 95–99 GTmetrix & Lighthouse Cold-Load Performance + Pure GPU Splash/Login Animations (`App.tsx`, `LoginPage.tsx`, `AnimatedAppSplashScreen.tsx`, `login.css`, `vite.config.ts`)**: Gated Firebase & Framer Motion out of unauthenticated `/` cold loads, isolated settings/shared UI chunks, removed render-blocking CSS requests, restored the `0% → 100%` rotating-logo splash via pure GPU CSS + `rAF`, and restored staggered login transitions with `0ms` TBT.
@@ -268,7 +270,7 @@ flowchart TD
 
     subgraph Presentation ["Presentation & Client Delivery"]
         WEB["React 18 / Tailwind Web PWA"]
-        APK["Capacitor 7 Native Android App (v4.7.3)"]
+        APK["Capacitor 7 Native Android App (v4.7.4)"]
         KIOSK["4K Smart TV Kiosk Mode"]
         EXCEL["15-Sheet OpenPyXL Institutional Workbook"]
         WA["Meta WhatsApp Notification Dispatch"]
@@ -489,7 +491,7 @@ Leetcodeurl-s/
 | **Contributing** | Multi-Platform Development Guide & PR Rules | [CONTRIBUTING.md](https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/CONTRIBUTING.md) |
 | **Security Policy** | Zero-Trust SLAs, Disclosure & Hall of Fame | [SECURITY.md](https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/SECURITY.md) |
 | **Help & Support** | Help Desk, Mentorship & Contact Channels | [SUPPORT.md](https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/SUPPORT.md) |
-| **Changelog** | Production Release Notes (v4.7.3) | [CHANGELOG.md](https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/CHANGELOG.md) |
+| **Changelog** | Production Release Notes (v4.7.4) | [CHANGELOG.md](https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/CHANGELOG.md) |
 | **Citation** | Academic & Institutional Citation Metadata | [CITATION.cff](https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/CITATION.cff) |
 | **License** | Open-Source Permissive License | [MIT License](https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/LICENSE) |
 
@@ -518,7 +520,7 @@ Yes! The platform is licensed under the permissive **MIT License**. It features 
 <details>
 <summary><b>4. Where can I download the latest Android Mobile App (.APK) and Windows Desktop (.EXE)?</b></summary>
 
-* **Android Native App (v4.7.4, VersionCode 114):** [Direct Repo APK](releases/android/nandha-leetcode.apk) • [GitHub Releases](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/latest)
+* **Android Native App (v4.7.4, VersionCode 117):** [Direct Repo APK](releases/android/nandha-leetcode.apk) • [GitHub Releases](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/latest)
 * **Windows Desktop App (v4.7.3 Setup EXE):** [Direct EXE Installer (GitHub Releases)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/download/v4.7.3/Nandha_LeetCode_Intelligence_v4.7.3_Setup.exe) • [Windows Release Notes](https://github.com/nanthishvaran17/Leetcodeurl-s/tree/main/releases/windows)
 * **Live Cloud Web Interface:** [https://nandha-leetcode.duckdns.org](https://nandha-leetcode.duckdns.org)
 </details>

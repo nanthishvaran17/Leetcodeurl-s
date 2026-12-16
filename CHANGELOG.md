@@ -11,8 +11,8 @@
 
 [![Keep a Changelog](https://img.shields.io/badge/Changelog-Keep%20a%20Changelog%20v1.1.0-orange.svg?style=flat-square)](https://keepachangelog.com/en/1.1.0/)
 [![Semantic Versioning](https://img.shields.io/badge/SemVer-2.0.0-blue.svg?style=flat-square)](https://semver.org/spec/v2.0.0.html)
-[![Current Production Release](https://img.shields.io/badge/Release-v4.7.3-success.svg?style=flat-square)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases)
-[![Android APK](https://img.shields.io/badge/Android%20APK-v4.7.3%20Signed-green.svg?style=flat-square)](releases/android/nandha-leetcode.apk)
+[![Current Production Release](https://img.shields.io/badge/Release-v4.7.4-success.svg?style=flat-square)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases)
+[![Android APK](https://img.shields.io/badge/Android%20APK-v4.7.4%20Signed-green.svg?style=flat-square)](releases/android/nandha-leetcode.apk)
 [![Windows Setup EXE](https://img.shields.io/badge/Windows%20Setup-v4.7.3%20EXE-blueviolet.svg?style=flat-square)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/download/v4.7.3/Nandha_LeetCode_Intelligence_v4.7.3_Setup.exe)
 [![CI/CD Autopilot Pipeline](https://img.shields.io/badge/Autopilot%20CI%2FCD-Active%205--Phase-blue.svg?style=flat-square)](.github/workflows/sunday_autopilot.yml)
 
@@ -40,12 +40,18 @@ All notable institutional updates, architectural milestones, bug fixes, and secu
 
 * **Formatting Standard:** Adheres strictly to [Keep a Changelog v1.1.0](https://keepachangelog.com/en/1.1.0/).
 * **Versioning Scheme:** Governed by [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) (`MAJOR.MINOR.PATCH`).
-* **Android Release Tracking:** Every minor/patch release maps to an immutable, sequentially incremented `versionCode` (Current: `versionCode 113`).
+* **Android Release Tracking:** Every minor/patch release maps to an immutable, sequentially incremented `versionCode` (Current: `versionCode 117`).
 * **Audit Trail:** Backed by cryptographically signed Git commits and automated continuous verification pipelines.
 
 ---
 
 ## Version 4.7.x — High-Speed Pure ASGI, Live FCM Push & Forensic Replay (Current)
+
+### [4.7.4] - 2026-12-16 (Production Release — Build 117 Milestone)
+- **✅ 100% Live LeetCode Parity & Strict Report Rating Integrity (`constants.py`, `excel_exporter.py`, `weekly_performance_pdf_exporter.py`, `report_data_service.py`, `weekly_intelligence_service.py`)**: Enforced `resolve_authentic_contest_rating()` so unrated or unverified rows strictly render `—`/`None`, removed legacy startup `AUTHENTIC_COUNTS` overwrites and fake fallback defaults across exporters, certificates, analytics, and predictors, and quarantined shared-handle collisions as `DATA_ERROR`.
+- **🔔 Notification & Message Delete + Below-Navbar Portal Toasts (`main.tsx`, `NotificationContext.tsx`, `GlobalNotificationContext.tsx`, `NotificationPanel.tsx`, `NotificationCenter.tsx`, `ConversationList.tsx`, `MessagesPage.tsx`, `notifications.py`, `messaging_service.py`)**: Fixed `ConditionalNotificationCenter` hiding `confirmAction()` modals when `toasts.length === 0`, switched notifications to `api` with `event_id` broadcast matching, guarded `FOR_ME` chat deletes against 2.5s polls, and moved messaging toasts into the root portal below the mobile header.
+- **📧 0ms Inline Animated Email Logo & SMTP MIME Fix (`email_templates.py`, `email_service.py`, `emergency_alert_service.py`)**: Replaced slow external logo links with local `cid:nec_logo.gif` / `/email_logo.gif` animated emblem, fixed `MIMEImage` imports, and wrapped `multipart/related` inside `multipart/mixed` when attachments exist.
+- **📱 Signed Capacitor Android APK (`v4.7.4`, `versionCode 117`, `15.87 MB`) & Download Endpoint Fix (`main.py`)**: Built signed release APK (`Build 117`) and updated `/api/download/apk` to prioritize current git-tracked APKs over stale legacy files.
 
 ### [4.7.3] - 2026-12-14 (Production Release — Build 113 Milestone)
 - **⚡ Cold-Load Web Performance (`95–99` GTmetrix/Lighthouse) & Pure GPU Splash/Login Animations (`App.tsx`, `LoginPage.tsx`, `AnimatedAppSplashScreen.tsx`, `login.css`, `vite.config.ts`, `main.tsx`)**: Eliminated Firebase SDK & Framer Motion from cold unauthenticated `/` loads, removed render-blocking CSS requests, added instant desktop pre-paint shell, and restored the `0% → 100%` rotating-logo splash and staggered login transitions using pure GPU CSS + `requestAnimationFrame` (`0ms` TBT, `0` layout shifts).
