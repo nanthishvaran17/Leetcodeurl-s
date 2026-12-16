@@ -145,8 +145,8 @@ def get_system_health(db: Session = Depends(get_db)):
     firestore_ok = True
     firestore_err = None
     try:
-        from backend.services.firestore_service import firestore_service
-        fs = firestore_service if firestore_service.is_initialized else None
+        from backend.services.firestore_service import get_firestore_db
+        fs = get_firestore_db()
         if fs is None:
             firestore_ok = True  # Optional service
     except Exception as fe:
