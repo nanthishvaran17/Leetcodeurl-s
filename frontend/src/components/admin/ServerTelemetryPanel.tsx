@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { HardDrive, Cpu, Activity, Server, Database, RefreshCw, AlertTriangle, Power } from 'lucide-react';
+import { GlobalModalBackdrop } from '../GlobalModalBackdrop';
 
 export interface ServerTelemetryData {
   host?: {
@@ -84,6 +85,8 @@ export const ServerTelemetryPanel: React.FC<ServerTelemetryPanelProps> = ({
   restarting = false,
   compact = false,
 }) => {
+  const [showRestartConfirmation, setShowRestartConfirmation] = useState(false);
+
   if (!telemetry) return null;
 
   const host = telemetry.host || {};
@@ -93,9 +96,61 @@ export const ServerTelemetryPanel: React.FC<ServerTelemetryPanelProps> = ({
   const cpu = telemetry.cpu || {};
   const app = telemetry.app_storage || {};
 
+  const restartConfirmation = onRestart && (
+    <GlobalModalBackdrop
+      isOpen={showRestartConfirmation}
+      onClose={() => setShowRestartConfirmation(false)}
+      className="flex items-center justify-center p-4"
+      ariaLabelledBy="server-restart-confirm-title"
+    >
+      <div className="w-full max-w-md overflow-hidden rounded-3xl border border-slate-200 bg-white text-left shadow-2xl dark:border-navy-700 dark:bg-navy-950">
+        <div className="flex items-center gap-3 border-b border-slate-100 bg-slate-50 px-5 py-4 dark:border-navy-800 dark:bg-navy-900/60">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-rose-500/20 bg-rose-500/10 text-rose-600 dark:text-rose-400">
+            <Power className="h-5 w-5" />
+          </div>
+          <div>
+            <h2 id="server-restart-confirm-title" className="text-base font-black text-slate-900 dark:text-white">
+              Restart the EC2 host?
+            </h2>
+            <p className="mt-0.5 text-xs font-semibold text-slate-500 dark:text-slate-400">
+              Server operation confirmation
+            </p>
+          </div>
+        </div>
+        <div className="space-y-4 p-5">
+          <p className="text-sm leading-6 text-slate-700 dark:text-slate-300">
+            This restarts the entire AWS server. The website and other services on this host may be unavailable temporarily.
+          </p>
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setShowRestartConfirmation(false)}
+              className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-bold text-slate-700 transition-colors hover:bg-slate-100 dark:border-navy-700 dark:text-slate-200 dark:hover:bg-navy-800"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setShowRestartConfirmation(false);
+                onRestart();
+              }}
+              className="inline-flex items-center gap-2 rounded-xl bg-rose-600 px-4 py-2 text-sm font-black text-white transition-colors hover:bg-rose-500"
+            >
+              <Power className="h-4 w-4" />
+              Restart host
+            </button>
+          </div>
+        </div>
+      </div>
+    </GlobalModalBackdrop>
+  );
+
   if (compact) {
     return (
-      <div className="px-3 sm:px-4 py-2.5 bg-slate-50/80 dark:bg-navy-900/50 border-t border-slate-100 dark:border-navy-800 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
+      <>
+        {restartConfirmation}
+        <div className="px-3 sm:px-4 py-2.5 bg-slate-50/80 dark:bg-navy-900/50 border-t border-slate-100 dark:border-navy-800 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-1.5 font-black text-slate-700 dark:text-slate-200 uppercase tracking-wider text-[10px]">
             <Server className="w-3.5 h-3.5 text-brand-500" />
@@ -145,9 +200,7 @@ export const ServerTelemetryPanel: React.FC<ServerTelemetryPanelProps> = ({
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
-                  if (window.confirm('Restart the entire AWS EC2 server now? The website and other services on this host may be unavailable temporarily.')) {
-                    onRestart();
-                  }
+                  setShowRestartConfirmation(true);
                 }}
                 disabled={refreshing || restarting}
                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-[10px] font-black text-white transition-colors cursor-pointer disabled:opacity-50"
@@ -172,12 +225,15 @@ export const ServerTelemetryPanel: React.FC<ServerTelemetryPanelProps> = ({
             )}
           </div>
         )}
-      </div>
+        </div>
+      </>
     );
   }
 
   return (
-    <div className="rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-navy-700 bg-white/90 dark:bg-navy-950/80 p-4 sm:p-5 space-y-4 shadow-sm">
+    <>
+      {restartConfirmation}
+      <div className="rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-navy-700 bg-white/90 dark:bg-navy-950/80 p-4 sm:p-5 space-y-4 shadow-sm">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-navy-800 pb-3">
         <div className="flex items-center gap-2.5 min-w-0">
@@ -217,11 +273,7 @@ export const ServerTelemetryPanel: React.FC<ServerTelemetryPanelProps> = ({
               {onRestart && (
                 <button
                   type="button"
-                  onClick={() => {
-                    if (window.confirm('Restart the entire AWS EC2 server now? The website and other services on this host may be unavailable temporarily.')) {
-                      onRestart();
-                    }
-                  }}
+                  onClick={() => setShowRestartConfirmation(true)}
                   disabled={refreshing || restarting}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-black shadow-xs transition-all cursor-pointer disabled:opacity-50"
                 >
@@ -360,6 +412,7 @@ export const ServerTelemetryPanel: React.FC<ServerTelemetryPanelProps> = ({
           Reports: {app.reports_size_mb != null ? `${app.reports_size_mb} MB` : '0 MB'}
         </span>
       </div>
-    </div>
+      </div>
+    </>
   );
 };
