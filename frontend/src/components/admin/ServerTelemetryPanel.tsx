@@ -1,5 +1,5 @@
 import React from 'react';
-import { HardDrive, Cpu, Activity, Server, Database, RefreshCw, AlertTriangle } from 'lucide-react';
+import { HardDrive, Cpu, Activity, Server, Database, RefreshCw, AlertTriangle, Power } from 'lucide-react';
 
 export interface ServerTelemetryData {
   host?: {
@@ -56,7 +56,9 @@ export interface ServerTelemetryData {
 interface ServerTelemetryPanelProps {
   telemetry?: ServerTelemetryData | null;
   onRefresh?: () => void;
+  onRestart?: () => void;
   refreshing?: boolean;
+  restarting?: boolean;
   compact?: boolean;
 }
 
@@ -77,7 +79,9 @@ const getPctBadgeCls = (pct?: number | null) => {
 export const ServerTelemetryPanel: React.FC<ServerTelemetryPanelProps> = ({
   telemetry,
   onRefresh,
+  onRestart,
   refreshing = false,
+  restarting = false,
   compact = false,
 }) => {
   if (!telemetry) return null;
@@ -134,19 +138,39 @@ export const ServerTelemetryPanel: React.FC<ServerTelemetryPanelProps> = ({
             </span>
           )}
         </div>
-        {onRefresh && (
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onRefresh();
-            }}
-            disabled={refreshing}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white dark:bg-navy-950 border border-slate-200 dark:border-navy-700 text-[10px] font-black text-slate-700 dark:text-slate-200 hover:border-brand-400 transition-colors cursor-pointer disabled:opacity-50"
-          >
-            <RefreshCw className={`w-3 h-3 ${refreshing ? 'animate-spin' : ''}`} />
-            <span>{refreshing ? 'Updating...' : 'Refresh Host'}</span>
-          </button>
+        {(onRefresh || onRestart) && (
+          <div className="flex items-center gap-1.5">
+            {onRestart && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (window.confirm('Restart the entire AWS EC2 server now? The website and other services on this host may be unavailable temporarily.')) {
+                    onRestart();
+                  }
+                }}
+                disabled={refreshing || restarting}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-[10px] font-black text-white transition-colors cursor-pointer disabled:opacity-50"
+              >
+                <Power className={`w-3 h-3 ${restarting ? 'animate-pulse' : ''}`} />
+                <span>{restarting ? 'Restarting...' : 'Restart Host'}</span>
+              </button>
+            )}
+            {onRefresh && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onRefresh();
+                }}
+                disabled={refreshing || restarting}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white dark:bg-navy-950 border border-slate-200 dark:border-navy-700 text-[10px] font-black text-slate-700 dark:text-slate-200 hover:border-brand-400 transition-colors cursor-pointer disabled:opacity-50"
+              >
+                <RefreshCw className={`w-3 h-3 ${refreshing ? 'animate-spin' : ''}`} />
+                <span>{refreshing ? 'Updating...' : 'Refresh Host'}</span>
+              </button>
+            )}
+          </div>
         )}
       </div>
     );
@@ -188,19 +212,38 @@ export const ServerTelemetryPanel: React.FC<ServerTelemetryPanelProps> = ({
               {host.pending_updates} OS Updates
             </span>
           )}
-          {onRefresh && (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onRefresh();
-              }}
-              disabled={refreshing}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-xs font-black shadow-xs transition-all cursor-pointer disabled:opacity-50"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
-              <span>{refreshing ? 'Refreshing...' : 'Refresh Host'}</span>
-            </button>
+          {(onRefresh || onRestart) && (
+            <div className="flex items-center gap-2">
+              {onRestart && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (window.confirm('Restart the entire AWS EC2 server now? The website and other services on this host may be unavailable temporarily.')) {
+                      onRestart();
+                    }
+                  }}
+                  disabled={refreshing || restarting}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-black shadow-xs transition-all cursor-pointer disabled:opacity-50"
+                >
+                  <Power className={`w-3.5 h-3.5 ${restarting ? 'animate-pulse' : ''}`} />
+                  <span>{restarting ? 'Restarting...' : 'Restart Host'}</span>
+                </button>
+              )}
+              {onRefresh && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onRefresh();
+                  }}
+                  disabled={refreshing || restarting}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-xs font-black shadow-xs transition-all cursor-pointer disabled:opacity-50"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
+                  <span>{refreshing ? 'Refreshing...' : 'Refresh Host'}</span>
+                </button>
+              )}
+            </div>
           )}
         </div>
       </div>

@@ -332,6 +332,41 @@ def get_server_telemetry(
     }
 
 
+@router.post("/server-restart", status_code=202)
+def restart_server_host(
+    db: Session = Depends(get_db),
+    current_user=Depends(
+        require_security_access(
+            resource_name="EC2 Host Restart",
+            required_roles=["admin", "super admin"],
+        )
+    ),
+):
+    from backend.services.server_restart_service import restart_current_ec2_host
+
+    audit = AuditLog(
+        user_id=getattr(current_user, "id", None),
+        user_name=getattr(current_user, "username", "Admin"),
+        action="RESTART_EC2_HOST",
+        details="EC2 host restart requested.",
+    )
+    db.add(audit)
+    db.commit()
+
+    try:
+        instance_id = restart_current_ec2_host()
+    except RuntimeError as exc:
+        audit.details = f"EC2 host restart failed: {exc}"
+        db.commit()
+        logger.error("EC2 host restart request failed: %s", exc)
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+    return {
+        "status": "accepted",
+        "message": f"Restart requested for EC2 host {instance_id}. The website may be temporarily unavailable.",
+    }
+
+
 @router.get("/system-health")
 def get_system_health(db: Session = Depends(get_db)):
     """

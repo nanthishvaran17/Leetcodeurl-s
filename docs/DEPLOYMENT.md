@@ -64,6 +64,38 @@ docker run -p 8000:8000 -v /path/to/persistent/data:/app/data nandha-leetcode-ap
 uvicorn backend.main:app --host 0.0.0.0 --port 8000
 ```
 
+### Restarting an AWS EC2 Host from Settings
+
+The **Restart Host** action is available only to admins and super admins. It reboots the entire EC2 instance, so the website and any other services on that host may be unavailable temporarily. The backend must be running on the target EC2 instance with IMDSv2 reachable and an attached instance role that allows `ec2:RebootInstances`; unsupported hosts or missing permissions return an error without attempting a reboot.
+
+#### Configure the EC2 instance role
+
+1. In the AWS EC2 console, select the instance running this backend and note its **Region**, **Instance ID**, and AWS **Account ID**.
+2. Open **Actions → Security → Modify IAM role** and attach an EC2 instance role. If you need to create one, create an IAM role trusted by **EC2** and attach the following permissions policy, replacing the placeholders with the values for this instance:
+
+   ```json
+   {
+     "Version": "2012-10-17",
+     "Statement": [
+       {
+         "Sid": "RebootThisInstanceOnly",
+         "Effect": "Allow",
+         "Action": "ec2:RebootInstances",
+         "Resource": "arn:aws:ec2:<REGION>:<ACCOUNT_ID>:instance/<INSTANCE_ID>"
+       }
+     ]
+   }
+   ```
+
+   Do not use `"Resource": "*"` for this permission. If the role is also used by other services, keep this policy limited to the intended instance.
+3. If the backend runs in Docker, make sure the instance role credentials and EC2 metadata endpoint are reachable from the backend container. Set the metadata **Hop limit** to `2` for a containerized backend; use `1` for a backend running directly on the host.
+
+#### Require IMDSv2
+
+In the EC2 console, select the instance and choose **Actions → Instance settings → Modify instance metadata options**. Set **Metadata version** to **V2 only (token required)** and **Metadata endpoint** to **Enabled**, then save. For a containerized backend, set **Metadata response hop limit** to `2` as described above. These metadata settings can affect other applications on the same instance; verify their compatibility before requiring IMDSv2.
+
+After redeploying the backend with the AWS SDK dependency, sign in as an admin or super admin and use **Restart Host**. Confirm the warning to reboot the whole instance. The action only requests a reboot; AWS performs the reboot asynchronously and the website will be unavailable temporarily. Do not repeatedly click while it is reconnecting.
+
 ---
 
 ##  3. Authentication & RBAC Scope

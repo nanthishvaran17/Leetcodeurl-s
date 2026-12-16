@@ -114,6 +114,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ initialSection }) =>
   const [isProbesExpanded, setIsProbesExpanded] = useState<boolean>(false);
   const [serverTelemetry, setServerTelemetry] = useState<ServerTelemetryData | null>(null);
   const [refreshingHost, setRefreshingHost] = useState<boolean>(false);
+  const [restartingHost, setRestartingHost] = useState<boolean>(false);
   const [saving, setSaving] = useState(false);
   const [saveDiffMsg, setSaveDiffMsg] = useState<string | null>(null);
   const [testingEmail, setTestingEmail] = useState(false);
@@ -341,6 +342,26 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ initialSection }) =>
       console.error('Failed to refresh host telemetry', err);
     } finally {
       setRefreshingHost(false);
+    }
+  };
+
+  const restartHost = async () => {
+    setRestartingHost(true);
+    try {
+      const res = await api.post('/settings/server-restart');
+      notify.success(
+        'EC2 Restart Requested',
+        res.data?.message || 'The server restart was accepted. The website may be temporarily unavailable.',
+        { category: 'SERVER OPERATIONS' }
+      );
+    } catch (err: any) {
+      notify.error(
+        'Server Restart Failed',
+        err.response?.data?.detail || err.message || 'The server could not be restarted.',
+        { category: 'SERVER OPERATIONS' }
+      );
+    } finally {
+      setRestartingHost(false);
     }
   };
 
@@ -931,7 +952,9 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
                 compact
                 telemetry={serverTelemetry || systemHealth?.serverTelemetry}
                 onRefresh={refreshHostTelemetry}
+                onRestart={isAdmin ? restartHost : undefined}
                 refreshing={refreshingHost}
+                restarting={restartingHost}
               />
             </div>
           )}
@@ -994,7 +1017,9 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
               <ServerTelemetryPanel
                 telemetry={serverTelemetry || systemHealth?.serverTelemetry}
                 onRefresh={refreshHostTelemetry}
+                onRestart={isAdmin ? restartHost : undefined}
                 refreshing={refreshingHost}
+                restarting={restartingHost}
               />
             </div>
           )}
@@ -2661,7 +2686,9 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
           <ServerTelemetryPanel
             telemetry={serverTelemetry || systemHealth?.serverTelemetry}
             onRefresh={refreshHostTelemetry}
+            onRestart={isAdmin ? restartHost : undefined}
             refreshing={refreshingHost}
+            restarting={restartingHost}
           />
 
           {/* 8 Interactive Maintenance Operations Cards */}
