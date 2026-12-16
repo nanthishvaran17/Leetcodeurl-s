@@ -119,7 +119,7 @@ export const ServerTelemetryPanel: React.FC<ServerTelemetryPanelProps> = ({
         </div>
         <div className="space-y-4 p-5">
           <p className="text-sm leading-6 text-slate-700 dark:text-slate-300">
-            This restarts the entire AWS server. The website and other services on this host may be unavailable temporarily.
+            This restarts the entire AWS server. The website may be unreachable while the server restarts.
           </p>
           <div className="flex justify-end gap-2">
             <button

@@ -351,7 +351,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ initialSection }) =>
       const res = await api.post('/settings/server-restart');
       notify.success(
         'EC2 Restart Requested',
-        res.data?.message || 'The server restart was accepted. The website may be temporarily unavailable.',
+        res.data?.message || 'Restart request accepted. The website may be unreachable while the server restarts.',
         { category: 'SERVER OPERATIONS' }
       );
     } catch (err: any) {
