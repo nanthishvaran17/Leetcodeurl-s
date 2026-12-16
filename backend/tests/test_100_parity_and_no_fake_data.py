@@ -643,3 +643,17 @@ def test_notification_delete_by_event_id_and_messaging_for_me_aliases():
         assert len(u2_msgs) == 1
     finally:
         db.close()
+
+
+def test_download_apk_endpoint_serves_current_version_not_stale_v473():
+    import os
+    from fastapi.testclient import TestClient
+    from backend.main import app
+
+    latest_tracked = os.path.abspath("releases/android/Nandha-LeetCode-Tracker-Latest.apk")
+    expected_size = os.path.getsize(latest_tracked)
+    with TestClient(app) as client:
+        resp = client.head("/api/download/apk")
+    assert resp.status_code == 200
+    assert int(resp.headers.get("content-length", "0")) == expected_size
+    assert "v4.7.4_latest.apk" in resp.headers.get("content-disposition", "")

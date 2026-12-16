@@ -1916,22 +1916,29 @@ def download_android_apk_endpoint():
     """Serves direct high-speed Android APK package downloads with fallback to CDN."""
     import glob
     base_dir = os.path.dirname(os.path.abspath(__file__))
+    app_ver = getattr(app, "version", "4.7.4") or "4.7.4"
+    exact_versioned_apk = os.path.abspath(
+        os.path.join(base_dir, "..", "releases", "android", f"Nandha_LeetCode_Intelligence_v{app_ver}_latest.apk")
+    )
+    tracked_apks = [
+        os.path.abspath(os.path.join(base_dir, "..", "releases", "android", "Nandha-LeetCode-Tracker-Latest.apk")),
+        os.path.abspath(os.path.join(base_dir, "..", "frontend", "dist", "Nandha-LeetCode-Tracker-Latest.apk")),
+        os.path.abspath(os.path.join(base_dir, "..", "frontend", "public", "Nandha-LeetCode-Tracker-Latest.apk")),
+        os.path.abspath(os.path.join(base_dir, "..", "releases", "android", "nandha-leetcode.apk")),
+        os.path.abspath(os.path.join(base_dir, "..", "frontend", "dist", "nandha-leetcode.apk")),
+        os.path.abspath(os.path.join(base_dir, "..", "frontend", "public", "nandha-leetcode.apk")),
+    ]
     versioned_apks = sorted(
         glob.glob(os.path.join(base_dir, "..", "releases", "android", "Nandha_LeetCode_Intelligence_v*_latest.apk")),
         key=_release_sort_key,
         reverse=True,
     )
-    candidates = versioned_apks + [
-        os.path.abspath(os.path.join(base_dir, "..", "releases", "android", "Nandha-LeetCode-Tracker-Latest.apk")),
-        os.path.abspath(os.path.join(base_dir, "..", "releases", "android", "nandha-leetcode.apk")),
-        os.path.abspath(os.path.join(base_dir, "..", "frontend", "public", "nandha-leetcode.apk")),
-        os.path.abspath(os.path.join(base_dir, "..", "frontend", "public", "Nandha-LeetCode-Tracker-Latest.apk")),
-    ]
+    candidates = [exact_versioned_apk] + tracked_apks + versioned_apks
     for apk_path in candidates:
         if os.path.exists(apk_path):
             resolved_name = os.path.basename(apk_path)
-            if not resolved_name.startswith("Nandha_LeetCode_Intelligence_v"):
-                resolved_name = "Nandha_LeetCode_Intelligence_v4.7.4_latest.apk"
+            if not resolved_name.startswith(f"Nandha_LeetCode_Intelligence_v{app_ver}"):
+                resolved_name = f"Nandha_LeetCode_Intelligence_v{app_ver}_latest.apk"
             return FileResponse(
                 path=apk_path,
                 media_type="application/vnd.android.package-archive",
