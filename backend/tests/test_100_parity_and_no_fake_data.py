@@ -724,3 +724,92 @@ def test_exporters_preserve_genuine_1500_rating_and_reject_null_fake_fallbacks()
     pdf_bytes = export_weekly_performance_pdf(dataset)
     assert pdf_bytes.startswith(b"%PDF-")
     assert len(pdf_bytes) > 500
+
+
+def test_hr_finder_compare_arena_and_command_center_no_fake_defaults():
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+    from backend.database import Base
+    from backend.models import (
+        Department, Student, LeetCodeProfileStats, LeetCodeContest, LeetCodeTopicStats,
+    )
+    from backend.routes.hr_candidate_finder import (
+        resolve_language_stats_for_student,
+        search_candidates,
+        get_student_intelligence,
+        generate_hr_candidate_finder_excel,
+    )
+    from backend.routes.analytics import get_analytics_compare_students
+    from io import BytesIO
+    from openpyxl import load_workbook
+    from starlette.requests import Request
+
+    eng = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
+    Base.metadata.create_all(bind=eng)
+    LocalSession = sessionmaker(bind=eng)
+    db = LocalSession()
+    try:
+        dept = Department(id=1, name="Computer Science (Cyber Security)", code="CSE(CS)", is_active=True)
+        db.add(dept)
+        st_unrated = Student(
+            id=1, name="Unrated Student", reg_no="732224CC001", department_id=1,
+            year_level="III Year", is_active=True, username="unrated_u",
+        )
+        st_rated = Student(
+            id=2, name="Rated Student", reg_no="732224CC002", department_id=1,
+            year_level="III Year", is_active=True, username="rated_u",
+        )
+        db.add_all([st_unrated, st_rated])
+        db.add_all([
+            LeetCodeProfileStats(
+                student_id=1, total_solved=25, easy_solved=20, medium_solved=5, hard_solved=0,
+                contest_rating=1500.0, contest_sync_status="unrated", sync_status="success",
+            ),
+            LeetCodeContest(student_id=1, contest_rating=1500.0, attended_count=0),
+            LeetCodeProfileStats(
+                student_id=2, total_solved=150, easy_solved=70, medium_solved=60, hard_solved=20,
+                contest_rating=1680.4, contest_global_ranking=25000, contest_sync_status="ok", sync_status="success",
+            ),
+            LeetCodeContest(student_id=2, contest_rating=1680.4, contest_global_ranking=25000, attended_count=8),
+            LeetCodeTopicStats(student_id=2, topic_slug="array", topic_name="Array", topic_tier="fundamental", problems_solved=45),
+            LeetCodeTopicStats(student_id=2, topic_slug="dynamic-programming", topic_name="Dynamic Programming", topic_tier="advanced", problems_solved=12),
+        ])
+        db.commit()
+
+        # 1. No fake "Java" default when student has no language telemetry
+        prim, langs, breakdown = resolve_language_stats_for_student(db, 1)
+        assert prim == "—"
+        assert langs == []
+        assert breakdown == {}
+
+        # 2. HR candidate finder search excludes fake rating/acceptance/language
+        req = Request({"type": "http", "headers": [], "query_string": b""})
+        res = search_candidates(request=req, department="all", year_level="all", batch="all", section="all", accommodation="all", min_twelfth_cutoff=0.0, primary_language="all", min_total=0, min_medium=0, min_hard=0, min_rating=0, min_acceptance=0.0, placement_readiness="all", risk_level="all", profile_class="all", search="", top_n=10000, db=db)
+        by_id = {c["id"]: c for c in res["candidates"]}
+        assert by_id[1]["primary_language"] == "—"
+        assert by_id[1]["contest_rating"] is None
+        assert by_id[1]["acceptance_rate"] is None
+        assert by_id[2]["contest_rating"] == 1680
+
+        # 3. Student intelligence respects filter mismatch & unverified profile_verified flag
+        intel = get_student_intelligence(student_id=1, min_total=500, db=db)
+        assert intel["contests"]["contest_rating"] == "N/A"
+        assert all("requirement met" not in r for r in intel["selection_reasons"])
+        assert intel["data_quality"]["profile_verified"] is False
+        assert intel["student"]["last_synced"] == "Not Synced"
+
+        # 4. Excel KPI average rating excludes unrated students (must equal 1680, NOT 840)
+        xlsx = generate_hr_candidate_finder_excel(res["candidates"])
+        wb = load_workbook(BytesIO(xlsx), data_only=True)
+        ws1 = wb["Student Intelligence"]
+        assert ws1["K8"].value == 1680.0
+
+        # 5. Compare Arena endpoint strips unrated 1500 rating & returns real LeetCodeTopicStats
+        comp = get_analytics_compare_students(ids="1,2", db=db, current_user=None)
+        comp_by_id = {c["id"]: c for c in comp}
+        assert comp_by_id[1]["stats"]["contest_rating"] is None
+        assert comp_by_id[1]["topics"] == []
+        assert comp_by_id[2]["stats"]["contest_rating"] == 1680
+        assert [t["topic_name"] for t in comp_by_id[2]["topics"]] == ["Array", "Dynamic Programming"]
+    finally:
+        db.close()

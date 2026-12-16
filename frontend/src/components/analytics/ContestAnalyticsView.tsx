@@ -615,11 +615,13 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
               </p>
               <div className="flex items-baseline justify-center gap-1 whitespace-nowrap">
                 <span className="text-2xl sm:text-[26px] font-display font-extrabold text-purple-600 dark:text-purple-400 tracking-tight tabular-nums leading-none">
-                  {selectedContest.score ?? (selectedContest.problems_solved * 4)}
+                  {selectedContest.score != null ? selectedContest.score : '—'}
                 </span>
-                <span className="text-xs text-slate-400 dark:text-slate-500 font-semibold">
-                  / 18 pts
-                </span>
+                {selectedContest.score != null && (
+                  <span className="text-xs text-slate-400 dark:text-slate-500 font-semibold">
+                    / 18 pts
+                  </span>
+                )}
               </div>
             </div>
 
@@ -761,8 +763,8 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
             {
               key: 'avg_score',
               label: 'Avg Score',
-              value: summary.avg_score != null ? Number(summary.avg_score).toFixed(1) : (Number(summary.avg_solved || 0) * 4).toFixed(1),
-              inlineSuffix: '/ 18',
+              value: summary.avg_score != null ? Number(summary.avg_score).toFixed(1) : '—',
+              inlineSuffix: summary.avg_score != null ? '/ 18' : undefined,
               cardClass: 'border-purple-200/70 dark:border-purple-900/50 hover:border-purple-300 dark:hover:border-purple-700/70',
               labelClass: 'text-purple-600 dark:text-purple-400',
               valueClass: 'text-purple-600 dark:text-purple-400',
@@ -1183,7 +1185,7 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
                   const solved = c.problems_solved || 0;
                   const total = c.total_problems || 4;
                   const ratingDelta = c.rating_change;
-                  const contestScore = c.score ?? (solved * 4);
+                  const contestScore = c.score;
                   const isSelected = selectedContestId === c.id;
 
                   return (
@@ -1217,7 +1219,7 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
                         </div>
 
                         <span className="font-mono font-black text-xs text-purple-600 dark:text-purple-400 bg-purple-50 dark:bg-purple-950/60 px-2 py-0.5 rounded-lg border border-purple-200/50 dark:border-purple-800/30 shrink-0">
-                          {contestScore} pts
+                          {contestScore != null ? `${contestScore} pts` : '—'}
                         </span>
                       </div>
 
@@ -1313,7 +1315,7 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
                         const solved = c.problems_solved || 0;
                         const total = c.total_problems || 4;
                         const ratingDelta = c.rating_change;
-                        const contestScore = c.score ?? (solved * 4);
+                        const contestScore = c.score;
                         const isSelected = selectedContestId === c.id;
 
                         return (
@@ -1397,7 +1399,7 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
                             <td className="py-2.5 sm:py-3 px-2 text-center">
                               <span className="inline-flex items-center gap-1 font-mono font-bold text-xs text-purple-600 dark:text-purple-400 bg-purple-50 dark:bg-purple-950/40 px-2 py-0.5 rounded-lg border border-purple-200/50 dark:border-purple-800/30">
                                 <Flame className="w-3 h-3 text-purple-500" />
-                                {contestScore} pts
+                                {contestScore != null ? `${contestScore} pts` : '—'}
                               </span>
                             </td>
 

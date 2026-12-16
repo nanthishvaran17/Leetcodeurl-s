@@ -144,7 +144,7 @@ export const StudentIntelligenceProfileModal: React.FC<StudentIntelligenceProfil
 
   const sub365d = activity.sub_365d !== undefined && activity.sub_365d !== null && activity.sub_365d !== 'N/A'
     ? activity.sub_365d
-    : (totalSubmissionsNum > 0 ? totalSubmissionsNum : '—');
+    : '—';
   const sub90d = activity.sub_90d !== undefined && activity.sub_90d !== null && activity.sub_90d !== 'N/A'
     ? activity.sub_90d
     : '—';
@@ -178,17 +178,17 @@ export const StudentIntelligenceProfileModal: React.FC<StudentIntelligenceProfil
       : st.top_percentage ?? initialStudent?.top_percentage ?? 'N/A';
 
   const contestsAttendedVal =
-    contests.contests_attended && contests.contests_attended !== 'N/A' && contests.contests_attended !== '0'
+    contests.contests_attended !== undefined && contests.contests_attended !== null && contests.contests_attended !== 'N/A'
       ? contests.contests_attended
-      : st.contests_attended ?? initialStudent?.contests_attended ?? '0';
+      : st.contests_attended ?? initialStudent?.contests_attended ?? '—';
 
   const bestRatingVal = contests.best_rating && contests.best_rating !== 'N/A' && contests.best_rating !== '—'
     ? contests.best_rating
-    : (contestRatingVal !== 'Unrated' ? String(contestRatingVal) : 'N/A');
+    : '—';
 
   const bestRankVal = contests.best_rank && contests.best_rank !== 'N/A' && contests.best_rank !== '—'
     ? contests.best_rank
-    : (globalRankVal !== 'Unranked' ? String(globalRankVal) : 'N/A');
+    : '—';
 
   const effectiveTotal = totalSolved > 0 ? totalSolved : (sumSolved > 0 ? sumSolved : 1);
   const easyPct = totalSolved > 0 || sumSolved > 0 ? Math.round((easySolved / effectiveTotal) * 1000) / 10 : 0;
@@ -700,7 +700,13 @@ export const StudentIntelligenceProfileModal: React.FC<StudentIntelligenceProfil
                           <Activity className="w-4 h-4 text-brand-600 dark:text-brand-400" />
                           <span>1. Executive Performance KPI Dashboard</span>
                         </h3>
-                        <span className="text-[11px] font-black text-emerald-800 dark:text-emerald-300 font-sans bg-emerald-50 dark:bg-emerald-950/40 px-3 py-1 rounded-full border border-emerald-200 dark:border-emerald-500/30 shadow-2xs">100% Real Database Ground Truth</span>
+                        <span className={`text-[11px] font-black font-sans px-3 py-1 rounded-full border shadow-2xs ${
+                          intelData?.data_quality?.profile_verified === false
+                            ? 'text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-500/30'
+                            : 'text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-500/30'
+                        }`}>
+                          {intelData?.data_quality?.profile_verified === false ? 'Pending Verification' : 'Official LeetCode Synced Data'}
+                        </span>
                       </div>
 
                       <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
@@ -776,7 +782,7 @@ export const StudentIntelligenceProfileModal: React.FC<StudentIntelligenceProfil
                         <div className="bg-white dark:bg-[#0c1424] p-4 rounded-3xl border border-slate-200/90 dark:border-white/10 shadow-sm hover:shadow-md transition-all flex flex-col items-center text-center">
                           <span className="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider block">Primary Language</span>
                           <div className="text-base font-black text-brand-600 dark:text-brand-400 font-sans tracking-tight mt-1 truncate w-full text-center">
-                            {intelData?.primary_language || 'Auto-Detected'}
+                            {intelData?.primary_language || '—'}
                           </div>
                         </div>
                       </div>
@@ -952,15 +958,15 @@ export const StudentIntelligenceProfileModal: React.FC<StudentIntelligenceProfil
                         </div>
                       </div>
 
-                      {/* Progression Chart */}
-                      {contestHistoryList.length > 1 && (
+                      {/* Progression Chart — Chronological Order */}
+                      {contestProgressionData.length > 1 && (
                         <div className="p-4 rounded-2xl bg-slate-50/80 dark:bg-white/5 border border-slate-200 dark:border-white/10 space-y-2 shadow-2xs">
                           <span className="text-[11px] font-black text-slate-800 dark:text-slate-200 uppercase tracking-wider block">
-                            Official Contest Rating Progression History ({contestHistoryList.length} contests)
+                            Official Contest Rating Progression History ({contestProgressionData.length} contests)
                           </span>
                           <div className="h-48 w-full">
                             <ResponsiveContainer width="100%" height="100%">
-                              <AreaChart data={contestHistoryList.map(h => ({ date: h.date, rating: Number(String(h.rating_after || 0).replace(/[^0-9.]/g, '')), name: h.contest_name }))}>
+                              <AreaChart data={contestProgressionData}>
                                 <defs>
                                   <linearGradient id="ratingGrad" x1="0" y1="0" x2="0" y2="1">
                                     <stop offset="5%" stopColor="#8b5cf6" stopOpacity={0.3} />
@@ -1208,16 +1214,20 @@ export const StudentIntelligenceProfileModal: React.FC<StudentIntelligenceProfil
                                   )
                                   .map((s: any, idx: number) => (
                                     <tr key={idx} className="hover:bg-slate-50 dark:hover:bg-white/5 transition-colors">
-                                      <td className="py-3 px-3.5 font-extrabold text-slate-950 dark:text-white whitespace-normal min-w-[150px]">
-                                        <a
-                                          href={`https://leetcode.com/problems/${s.title_slug || 'two-sum'}/`}
-                                          target="_blank"
-                                          rel="noopener noreferrer"
-                                          className="hover:text-brand-600 dark:hover:text-brand-400 flex items-start gap-1.5 transition-colors"
-                                        >
+                                        <td className="py-3 px-3.5 font-extrabold text-slate-950 dark:text-white whitespace-normal min-w-[150px]">
+                                        {s.title_slug ? (
+                                          <a
+                                            href={`https://leetcode.com/problems/${s.title_slug}/`}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="hover:text-brand-600 dark:hover:text-brand-400 flex items-start gap-1.5 transition-colors"
+                                          >
+                                            <span className="break-words leading-tight">{s.title}</span>
+                                            <ExternalLink className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
+                                          </a>
+                                        ) : (
                                           <span className="break-words leading-tight">{s.title}</span>
-                                          <ExternalLink className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
-                                        </a>
+                                        )}
                                       </td>
                                       <td className="py-3 px-3.5">
                                         <span className="px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-950/50 text-blue-900 dark:text-blue-300 font-black text-[10px] border border-blue-200 dark:border-blue-500/30">
@@ -1250,15 +1260,21 @@ export const StudentIntelligenceProfileModal: React.FC<StudentIntelligenceProfil
                               .map((s: any, idx: number) => (
                                 <div key={idx} className="p-4 rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#0c1424] space-y-3 shadow-sm">
                                   <div className="flex justify-between items-start gap-2">
-                                    <a
-                                      href={`https://leetcode.com/problems/${s.title_slug || 'two-sum'}/`}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      className="font-black text-slate-950 dark:text-white text-sm hover:text-brand-600 dark:hover:text-brand-400 flex items-start gap-1.5 leading-tight flex-1 break-words"
-                                    >
-                                      <span>{s.title}</span>
-                                      <ExternalLink className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
-                                    </a>
+                                    {s.title_slug ? (
+                                      <a
+                                        href={`https://leetcode.com/problems/${s.title_slug}/`}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="font-black text-slate-950 dark:text-white text-sm hover:text-brand-600 dark:hover:text-brand-400 flex items-start gap-1.5 leading-tight flex-1 break-words"
+                                      >
+                                        <span>{s.title}</span>
+                                        <ExternalLink className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
+                                      </a>
+                                    ) : (
+                                      <span className="font-black text-slate-950 dark:text-white text-sm leading-tight flex-1 break-words">
+                                        {s.title}
+                                      </span>
+                                    )}
                                     <span className="px-2 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-900 dark:text-emerald-300 font-black text-[10px] shrink-0 border border-emerald-200 dark:border-emerald-500/30">
                                       {s.status}
                                     </span>
@@ -1370,7 +1386,7 @@ export const StudentIntelligenceProfileModal: React.FC<StudentIntelligenceProfil
                           <p className="text-[11px] text-slate-500 dark:text-slate-400 font-bold mt-0.5">Multi-language problem-solving distribution &amp; proficiency</p>
                         </div>
                         <span className="px-3 py-1 rounded-xl bg-amber-500/10 text-amber-800 dark:text-amber-300 border border-amber-500/30 text-xs font-black font-sans tracking-tight">
-                          Primary: {intelData?.primary_language || 'Java'}
+                          Primary: {intelData?.primary_language || '—'}
                         </span>
                       </div>
 
@@ -1378,7 +1394,7 @@ export const StudentIntelligenceProfileModal: React.FC<StudentIntelligenceProfil
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                           {languagesList.map((l: any, idx: number) => {
                             const maxSolved = languagesList[0]?.solved || 1;
-                            const pct = Math.min(100, Math.max(8, Math.round((l.solved / maxSolved) * 100)));
+                            const pct = Math.min(100, Math.max(0, Math.round((l.solved / maxSolved) * 100)));
                             const style = getLanguageStyle(l.language);
                             return (
                               <div
@@ -1440,7 +1456,7 @@ export const StudentIntelligenceProfileModal: React.FC<StudentIntelligenceProfil
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                           {topicsList.map((t: any, idx: number) => {
                             const maxT = topicsList[0]?.problems_solved || 1;
-                            const pct = Math.min(100, Math.max(12, Math.round((t.problems_solved / maxT) * 100)));
+                            const pct = Math.min(100, Math.max(0, Math.round((t.problems_solved / maxT) * 100)));
                             const style = getTopicStyle(t.topic_name);
                             return (
                               <div
@@ -1469,8 +1485,8 @@ export const StudentIntelligenceProfileModal: React.FC<StudentIntelligenceProfil
                                     <div className={`h-full rounded-full ${style.barBg} transition-all duration-500`} style={{ width: `${pct}%` }} />
                                   </div>
                                   <div className="flex justify-between items-center text-[10px] font-sans text-slate-600 dark:text-slate-400 font-black pt-0.5">
-                                    <span>Domain Weight</span>
-                                    <span>{pct}% Mastery</span>
+                                    <span>Relative Volume</span>
+                                    <span>{pct}% of top topic</span>
                                   </div>
                                 </div>
                               </div>
@@ -1493,9 +1509,13 @@ export const StudentIntelligenceProfileModal: React.FC<StudentIntelligenceProfil
                           <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                           <span>9. Data Quality &amp; Telemetry Audit</span>
                         </h3>
-                        <span className="text-[11px] font-black text-emerald-800 dark:text-emerald-300 font-sans bg-emerald-50 dark:bg-emerald-950/40 px-3 py-1 rounded-full border border-emerald-200 dark:border-emerald-500/30 shadow-2xs flex items-center gap-1.5">
-                          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                          100% Verified Ground Truth
+                        <span className={`text-[11px] font-black font-sans px-3 py-1 rounded-full border shadow-2xs flex items-center gap-1.5 ${
+                          intelData?.data_quality?.profile_verified === false
+                            ? 'text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-500/30'
+                            : 'text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-500/30'
+                        }`}>
+                          <span className={`w-2 h-2 rounded-full ${intelData?.data_quality?.profile_verified === false ? 'bg-amber-500' : 'bg-emerald-500 animate-pulse'}`} />
+                          {intelData?.data_quality?.profile_verified === false ? 'Verification Pending' : 'Official LeetCode Synced Telemetry'}
                         </span>
                       </div>
 
@@ -1504,11 +1524,13 @@ export const StudentIntelligenceProfileModal: React.FC<StudentIntelligenceProfil
                         <div className="bg-white dark:bg-[#0c1424] p-5 rounded-3xl border border-slate-200/90 dark:border-white/10 shadow-sm space-y-2">
                           <div className="flex items-center justify-between">
                             <span className="text-xs font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider">Verification Status</span>
-                            <CheckCircle className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+                            <CheckCircle className={`w-5 h-5 ${intelData?.data_quality?.profile_verified === false ? 'text-amber-500' : 'text-emerald-600 dark:text-emerald-400'}`} />
                           </div>
-                          <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400 font-sans tracking-tight">100% Verified</div>
+                          <div className={`text-2xl font-black font-sans tracking-tight ${intelData?.data_quality?.profile_verified === false ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
+                            {st.fetch_status || (intelData?.data_quality?.profile_verified === false ? 'Pending' : 'Verified')}
+                          </div>
                           <p className="text-xs text-slate-600 dark:text-slate-400 font-bold leading-relaxed">
-                            Official LeetCode API &amp; Institutional Database Ground Truth Audit.
+                            Official LeetCode API &amp; Institutional Database Telemetry Audit.
                           </p>
                         </div>
 
@@ -1519,7 +1541,7 @@ export const StudentIntelligenceProfileModal: React.FC<StudentIntelligenceProfil
                             <Activity className="w-5 h-5 text-amber-500" />
                           </div>
                           <div className="text-2xl font-black text-amber-600 dark:text-amber-400 font-sans tracking-tight tabular-nums">
-                            {fetchLatency ? `${fetchLatency} ms` : '15 ms'}
+                            {fetchLatency ? `${fetchLatency} ms` : (intelData?.fetch_details?.fetch_duration || '—')}
                           </div>
                           <p className="text-xs text-slate-600 dark:text-slate-400 font-bold leading-relaxed">
                             High-speed indexed cached ledger query response benchmark.
@@ -1533,7 +1555,7 @@ export const StudentIntelligenceProfileModal: React.FC<StudentIntelligenceProfil
                             <RefreshCw className="w-5 h-5 text-indigo-500" />
                           </div>
                           <div className="text-base font-black text-slate-950 dark:text-white font-sans tracking-tight">
-                            {st.last_synced || lastFetchTime || 'Real-Time'}
+                            {st.last_synced || lastFetchTime || '—'}
                           </div>
                           <p className="text-xs text-slate-600 dark:text-slate-400 font-bold leading-relaxed">
                             Live synchronization timestamp with official LeetCode engine.

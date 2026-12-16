@@ -12,8 +12,10 @@ from backend.database import get_db
 from backend.models import (
     Student, StudentStatSnapshot, StudentContestSnapshot, Department, User, LeetCodeProfileStats,
     LeetCodeContestRatingHistory, WeeklyPublicResult, WeeklyVirtualResult, LeetCodeActivity,
-    PreviousWeekParticipationRecord, LeetCodeLanguageStats, LeetCodeSubmission, LeetCodeBadge
+    PreviousWeekParticipationRecord, LeetCodeLanguageStats, LeetCodeSubmission, LeetCodeBadge,
+    LeetCodeTopicStats
 )
+from backend.constants import resolve_authentic_contest_rating
 from backend.security import get_current_user_optional
 from backend.services.authorization_service import apply_role_based_student_filter
 from backend.cache import cache
@@ -247,7 +249,8 @@ def get_analytics_compare_students(
     for raw_id in raw_ids:
         query = db.query(Student).options(
             joinedload(Student.stats),
-            joinedload(Student.department)
+            joinedload(Student.department),
+            joinedload(Student.lc_contest_standing),
         )
         if raw_id.isdigit():
             st = query.filter(
@@ -279,7 +282,32 @@ def get_analytics_compare_students(
         easy_solved = stats.easy_solved if stats and stats.easy_solved is not None else 0
         medium_solved = stats.medium_solved if stats and stats.medium_solved is not None else 0
         hard_solved = stats.hard_solved if stats and stats.hard_solved is not None else 0
-        contest_rating = int(round(stats.contest_rating)) if (stats and stats.contest_rating is not None) else None
+        raw_cr = stats.contest_rating if stats else None
+        contest_row = getattr(st, "lc_contest_standing", None)
+        attended_cnt = contest_row.attended_count if contest_row and contest_row.attended_count is not None else getattr(st, "contests_attended", None)
+        cr_valid = resolve_authentic_contest_rating(
+            raw_cr,
+            attended_contests=attended_cnt,
+            contest_sync_status=getattr(stats, "contest_sync_status", None) if stats else None,
+            status=getattr(stats, "sync_status", None) if stats else None,
+        )
+        contest_rating = int(round(cr_valid)) if cr_valid is not None else None
+
+        topic_rows = (
+            db.query(LeetCodeTopicStats)
+            .filter(LeetCodeTopicStats.student_id == st.id)
+            .order_by(LeetCodeTopicStats.problems_solved.desc())
+            .all()
+        )
+        topics_list = [
+            {
+                "topic_slug": t.topic_slug,
+                "topic_name": t.topic_name or (t.topic_slug or "").replace("-", " ").title(),
+                "problems_solved": t.problems_solved or 0,
+            }
+            for t in topic_rows
+            if (t.problems_solved or 0) > 0
+        ]
 
         if total_solved >= 300 or (contest_rating and contest_rating >= 1600):
             trajectory = "High Performance Growth"
@@ -290,17 +318,25 @@ def get_analytics_compare_students(
         else:
             trajectory = "Foundational Phase"
 
-        if medium_solved < 40:
-            focus_areas = ["Arrays & Strings", "Two Pointers", "Hashing", "Sliding Window"]
-        elif hard_solved < 10:
-            focus_areas = ["Dynamic Programming", "Graph Theory", "Tree Traversals", "Binary Search"]
+        if topic_rows:
+            topic_count_map = {(t.topic_name or t.topic_slug or "").lower(): (t.problems_solved or 0) for t in topic_rows}
+            core_topics = [
+                "Arrays", "Strings", "Dynamic Programming", "Tree",
+                "Graph", "Binary Search", "Greedy", "Backtracking"
+            ]
+            # Recommend the core DSA topics with lowest solved volume from real LeetCodeTopicStats
+            ranked_gaps = sorted(core_topics, key=lambda name: topic_count_map.get(name.lower(), 0))
+            focus_areas = ranked_gaps[:4]
+            recommendation = (
+                f"Based on your LeetCode topic profile, lowest coverage is in {focus_areas[0]} and {focus_areas[1]}. "
+                f"Focus on medium problems in these topics to balance your DSA competency."
+            )
         else:
-            focus_areas = ["Advanced Graphs", "System Design Patterns", "Trie & Segment Trees", "Optimization"]
+            focus_areas = []
+            recommendation = "Topic telemetry has not been synced yet for this student."
 
-        recommendation = (
-            f"Focus on medium difficulty {focus_areas[0]} and {focus_areas[1]} problems. "
-            f"Target solving 3-5 problems weekly and participating in weekend contests to boost problem-solving speed and accuracy."
-        )
+        contest_rank_val = getattr(stats, "contest_global_ranking", None) if (stats and contest_rating is not None) else None
+        site_rank_val = getattr(stats, "public_profile_ranking", None) if stats else None
 
         results.append({
             "student_id": st.id,
@@ -316,10 +352,11 @@ def get_analytics_compare_students(
                 "medium_solved": medium_solved,
                 "hard_solved": hard_solved,
                 "contest_rating": contest_rating,
-                "contest_rank": getattr(stats, "contest_global_ranking", None) if stats else None,
-                "site_rank": getattr(stats, "public_profile_ranking", None) if stats else None,
-                "global_rank": getattr(stats, "contest_global_ranking", None) if (stats and stats.contest_global_ranking is not None) else (getattr(stats, "public_profile_ranking", None) if stats else None)
+                "contest_rank": contest_rank_val,
+                "site_rank": site_rank_val,
+                "global_rank": contest_rank_val if contest_rank_val is not None else site_rank_val
             },
+            "topics": topics_list[:10],
             "insights": {
                 "trajectory": trajectory,
                 "focus_areas": focus_areas,

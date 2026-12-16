@@ -42,6 +42,7 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ student,
   const [activeTab, setActiveTab] = useState<TabId>('overview');
   const [detail, setDetail] = useState<any>(student);
   const [insights, setInsights] = useState<any>(null);
+  const [insightsLoaded, setInsightsLoaded] = useState(false);
   const [isLiveFetching, setIsLiveFetching] = useState(false);
   const [syncSuccess, setSyncSuccess] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -185,9 +186,11 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ student,
           if (insRes.data && insRes.data.length > 0) {
             setInsights(insRes.data[0].insights);
           }
+          setInsightsLoaded(true);
         })
         .catch(err => {
           console.warn("Failed to load background insights:", err);
+          setInsightsLoaded(true);
         });
     } catch (err) {
       console.error("Failed to load student detail:", err);
@@ -904,14 +907,15 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ student,
           lastVerifiedAt={detail?.stats?.last_verified_at || detail?.last_verified_at || null}
           officialContests={detail?.lc_contest_standing?.attended_count ?? detail?.stats?.official_contests ?? 0}
           virtualContests={detail?.stats?.virtual_contests ?? 0}
-          verificationSource="LEETCODE API"
+          verificationSource={(detail?.username || detail?.leetcode_username) && detail?.stats?.status !== 'PENDING_USERNAME' && detail?.stats?.status !== 'INVALID_USERNAME' ? 'LEETCODE API' : 'PENDING'}
+          credentialStatus={(detail?.username || detail?.leetcode_username) && detail?.stats?.status !== 'PENDING_USERNAME' && detail?.stats?.status !== 'INVALID_USERNAME' ? 'VERIFIED' : 'PENDING AUTHORIZATION'}
         />
       </div>
 
       {/* Achievement Badge Shelf */}
       <BadgeShelf
         solvedCount={detail?.stats?.total_solved || 0}
-        streakCount={detail?.streak_count || 0}
+        streakCount={detail?.lc_activity?.current_streak ?? detail?.streak_count ?? 0}
         rating={detail?.stats?.contest_rating || 0}
       />
 
@@ -1003,23 +1007,27 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ student,
 
           {insights ? (
             <div className="space-y-3.5 text-xs relative z-10">
-              <div>
-                <span className="text-[10px] font-black text-slate-600 dark:text-slate-300 uppercase tracking-widest">Recommended Focus Topics</span>
-                <div className="flex flex-wrap gap-1.5 mt-2">
-                  {insights.focus_areas.map((area: string, i: number) => (
-                    <span key={i} className="px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-bold border border-indigo-200 dark:border-indigo-800/80 shadow-2xs">
-                      {area}
-                    </span>
-                  ))}
+              {Array.isArray(insights.focus_areas) && insights.focus_areas.length > 0 && (
+                <div>
+                  <span className="text-[10px] font-black text-slate-600 dark:text-slate-300 uppercase tracking-widest">Recommended Focus Topics</span>
+                  <div className="flex flex-wrap gap-1.5 mt-2">
+                    {insights.focus_areas.map((area: string, i: number) => (
+                      <span key={i} className="px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-bold border border-indigo-200 dark:border-indigo-800/80 shadow-2xs">
+                        {area}
+                      </span>
+                    ))}
+                  </div>
                 </div>
-              </div>
+              )}
 
               <div className="p-4 rounded-2xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/5 text-slate-700 dark:text-slate-300 leading-relaxed font-medium">
                 {insights.recommendation}
               </div>
             </div>
           ) : (
-            <div className="p-8 text-center text-xs font-medium text-slate-600 dark:text-slate-300">Loading topic insights...</div>
+            <div className="p-8 text-center text-xs font-medium text-slate-600 dark:text-slate-300">
+              {insightsLoaded ? 'Topic insights unavailable until LeetCode topic telemetry is synced.' : 'Loading topic insights...'}
+            </div>
           )}
         </div>
       </div>
@@ -1058,7 +1066,7 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ student,
             deptName={
               formatDepartmentCode(detail?.department?.code || detail?.department?.name || student?.department?.code || student?.department?.name || student?.department || student?.dept) ||
               deriveDepartmentFromRegNo(detail?.reg_no || student?.reg_no) ||
-              'CSE'
+              '—'
             }
           />
         )}

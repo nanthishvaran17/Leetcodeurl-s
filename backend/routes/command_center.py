@@ -2086,16 +2086,12 @@ def get_departments(db: Session = Depends(get_db), current_user: User = Depends(
             if not raw_name.startswith("HOD -") and not raw_name.startswith("HOD ("):
                 hod_display_name = raw_name
 
-        # 2. FALLBACK: Only if no genuine HOD is assigned in the database
+        # 2. If no genuine HOD is assigned in the database, report Unassigned rather than inventing a placeholder email
         if not hod_display_name:
-            code_clean = (d.code or "").upper().strip()
-            hod_display_name = f"HOD ({d.code})" if d.code else "Head of Department"
+            hod_display_name = "Unassigned"
 
-        # 1. PRIORITY: Genuine assigned HOD email from database
+        # Genuine assigned HOD email from database (None if unassigned)
         hod_email = (hod_user.email.strip() if (hod_user and hod_user.email) else None)
-        # 2. FALLBACK: Only if no email assigned in database
-        if not hod_email:
-            hod_email = f"hod.{code_u.lower()}@nandhaengg.org" if code_u else "hod@nandhaengg.org"
 
         direct_fac = faculty_counts.get(d.id, 0)
         assigned_fac = assigned_faculty_map.get(d.id, 0)

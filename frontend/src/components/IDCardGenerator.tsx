@@ -30,7 +30,7 @@ export const IDCardGenerator: React.FC<IDCardGeneratorProps> = ({
   deptName,
   yearLevel,
   totalSolved,
-  collegeRank = 1,
+  collegeRank = 0,
   streakCount = 0,
   leetcodeUsername,
   contestRating,
@@ -87,7 +87,7 @@ export const IDCardGenerator: React.FC<IDCardGeneratorProps> = ({
   }, []);
 
   const resolveAcademicYearDisplay = (inputYear: string): string => {
-    if (!inputYear) return 'Year II (2025–2029)';
+    if (!inputYear) return '—';
     const str = String(inputYear).trim().toUpperCase();
 
     if (/\b(IV|4|2023)\b/.test(str) || str.includes('YEAR 4') || str.includes('YEAR IV') || str.includes('2023–2027') || str.includes('2023-2027')) {
@@ -99,12 +99,16 @@ export const IDCardGenerator: React.FC<IDCardGeneratorProps> = ({
     if (/\b(II|2|2025)\b/.test(str) || str.includes('YEAR 2') || str.includes('YEAR II') || str.includes('2025–2029') || str.includes('2025-2029')) {
       return 'Year II (2025–2029)';
     }
+    if (/\b(I|1|2026)\b/.test(str) || str.includes('YEAR 1') || str.includes('YEAR I') || str.includes('2026–2030') || str.includes('2026-2030')) {
+      return 'Year I (2026–2030)';
+    }
 
     if (str.includes('2023')) return 'Year IV (2023–2027)';
     if (str.includes('2024')) return 'Year III (2024–2028)';
     if (str.includes('2025')) return 'Year II (2025–2029)';
+    if (str.includes('2026')) return 'Year I (2026–2030)';
 
-    return 'Year II (2025–2029)';
+    return '—';
   };
 
   const drawCardOnCanvas = (canvas: HTMLCanvasElement, exportMode: boolean = false) => {
@@ -310,7 +314,7 @@ export const IDCardGenerator: React.FC<IDCardGeneratorProps> = ({
     // Student Name (Dynamic Font Size)
     ctx.textAlign = 'left';
     const nameX = avatarX + avatarR + 80;
-    const displayName = (studentName || 'JANARTHANAN R').toUpperCase();
+    const displayName = (studentName || '—').toUpperCase();
 
     ctx.fillStyle = '#64748B';
     ctx.font = '900 40px "Inter", sans-serif';
@@ -406,9 +410,10 @@ export const IDCardGenerator: React.FC<IDCardGeneratorProps> = ({
     ctx.font = '900 36px "Inter", sans-serif';
     ctx.fillText('VERIFICATION STATUS', box2X + 48, gridY2 + 76);
 
-    ctx.fillStyle = '#059669';
+    const isVerifiedRecord = Boolean(leetcodeUsername && credentialStatus !== 'PENDING AUTHORIZATION' && verificationSource !== 'PENDING');
+    ctx.fillStyle = isVerifiedRecord ? '#059669' : '#D97706';
     ctx.font = '900 60px "Inter", sans-serif';
-    ctx.fillText(' VERIFIED STUDENT RECORD', box2X + 48, gridY2 + 184);
+    ctx.fillText(isVerifiedRecord ? ' VERIFIED STUDENT RECORD' : ' PENDING VERIFICATION', box2X + 48, gridY2 + 184);
 
     // Credential Pass ID Strip
     const stripY = gridY2 + boxH + 48;
@@ -448,7 +453,7 @@ export const IDCardGenerator: React.FC<IDCardGeneratorProps> = ({
     };
 
     drawDetailBox(box1X, 'LEETCODE ID', leetcodeUsername ? `@${leetcodeUsername.replace(/^@/, '')}` : 'NOT LINKED');
-    drawDetailBox(box1X + detailW + detailGap, 'PROFILE STATUS', 'VERIFIED', '#059669');
+    drawDetailBox(box1X + detailW + detailGap, 'PROFILE STATUS', isVerifiedRecord ? 'VERIFIED' : 'PENDING', isVerifiedRecord ? '#059669' : '#D97706');
     drawDetailBox(box1X + (detailW + detailGap) * 2, 'PASS ISSUED', issuedDate);
 
     const problemY = detailY + 255;
@@ -578,7 +583,7 @@ export const IDCardGenerator: React.FC<IDCardGeneratorProps> = ({
       rightX + 48,
       kpiGridY,
       'COLLEGE RANK',
-      `#${collegeRank}`,
+      collegeRank && collegeRank > 0 ? `#${collegeRank}` : '—',
       'Current institutional standing',
       '#D4AF37'
     );

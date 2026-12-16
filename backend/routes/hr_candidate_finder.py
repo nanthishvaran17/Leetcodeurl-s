@@ -20,6 +20,7 @@ from backend.models import (
 from backend.services.authorization_service import apply_role_based_student_filter
 from backend.leetcode_fetcher import extract_leetcode_username
 from backend.security import get_current_user_optional
+from backend.constants import resolve_authentic_contest_rating, get_test_student_exclusion_clauses
 from backend.exporters.student_pdf_exporter import derive_student_batch_and_year
 from backend.exporters.nec_master_excel_design import apply_master_college_identity
 import openpyxl
@@ -69,20 +70,20 @@ def normalize_language_name(lang_name: Optional[str]) -> str:
 
 def extract_section_name(student_obj: Any) -> str:
     if not student_obj:
-        return "A"
+        return "—"
     sec = getattr(student_obj, "section", None)
     if not sec:
-        return "A"
+        return "—"
     if hasattr(sec, "name") and sec.name:
         s_name = str(sec.name).strip()
-        return "A" if s_name.upper() == "NEC" else s_name
+        return "—" if s_name.upper() == "NEC" else s_name
     if isinstance(sec, dict) and sec.get("name"):
         s_name = str(sec.get("name")).strip()
-        return "A" if s_name.upper() == "NEC" else s_name
+        return "—" if s_name.upper() == "NEC" else s_name
     if isinstance(sec, str) and sec:
         s_name = sec.strip()
-        return "A" if s_name.upper() == "NEC" else s_name
-    return "A"
+        return "—" if s_name.upper() == "NEC" else s_name
+    return "—"
 
 def normalize_icon_url(url: Optional[str]) -> str:
     if not url:
@@ -94,7 +95,7 @@ def normalize_icon_url(url: Optional[str]) -> str:
 
 def resolve_student_leetcode_url(student: Any) -> str:
     if not student:
-        return "https://leetcode.com/"
+        return ""
     url = getattr(student, "leetcode_url", None)
     if url and str(url).strip():
         cleaned = str(url).strip()
@@ -105,7 +106,7 @@ def resolve_student_leetcode_url(student: Any) -> str:
     if uname and str(uname).strip():
         cleaned_uname = str(uname).strip().lstrip('@')
         return f"https://leetcode.com/u/{cleaned_uname}/"
-    return "https://leetcode.com/"
+    return ""
 
 def resolve_language_stats_for_student(db: Session, student_id: int) -> tuple[str, List[Dict[str, Any]], Dict[str, int]]:
     """
@@ -163,14 +164,8 @@ def resolve_language_stats_for_student(db: Session, student_id: int) -> tuple[st
         primary = sorted_langs[0][0]
         return (primary, lang_list, breakdown)
 
-    # Fallback 2: Check total_solved in LeetCodeProfileStats
-    p_stats = db.query(LeetCodeProfileStats).filter(LeetCodeProfileStats.student_id == student_id).first()
-    tot_solved = p_stats.total_solved if p_stats and p_stats.total_solved else 0
-    if tot_solved > 0:
-        return ("Java", [{"language": "Java", "solved": tot_solved, "submissions": "N/A", "accepted": "N/A"}], {"Java": tot_solved})  # type: ignore
-
-    # Default fallback: return Java with 0 count
-    return ("Java", [{"language": "Java", "solved": 0, "submissions": 0, "accepted": 0}], {"Java": 0})
+    # Never fabricate a default language when LeetCode stats/submissions have not reported one
+    return ("—", [], {})
 
 
 def compute_canonical_scoring(
@@ -205,10 +200,13 @@ def compute_canonical_scoring(
     perf_score = int((score_total * 0.40) + (score_medium * 0.20) + (score_hard * 0.15) + (score_rating * 0.15) + (score_streak * 0.10))
     perf_score = max(0, min(100, perf_score))
 
-    # Interview Readiness
+    # Interview Readiness — omit acceptance factor cleanly when genuine acceptance rate is absent
     if tot > 0:
-        acc_component = min(100.0, acceptance_rate) if acceptance_rate is not None else 50.0
-        interview_score = int((score_medium * 0.40) + (score_hard * 0.30) + (score_rating * 0.20) + (acc_component * 0.10))
+        if acceptance_rate is not None:
+            acc_component = min(100.0, max(0.0, acceptance_rate))
+            interview_score = int((score_medium * 0.40) + (score_hard * 0.30) + (score_rating * 0.20) + (acc_component * 0.10))
+        else:
+            interview_score = int((score_medium * 0.45) + (score_hard * 0.35) + (score_rating * 0.20))
         interview_score = max(0, min(100, interview_score))
     else:
         interview_score = None
@@ -334,14 +332,8 @@ def get_student_intelligence(
         else:
             tot_subs = 0
 
-    acc_rate = (getattr(p_stats, "acceptance_rate", None) if p_stats else None) or getattr(student, "acceptance_rate", None)
-    if acc_rate is None or float(acc_rate) == 0.0:
-        if isinstance(tot_subs, (int, float)) and tot_subs > 0 and tot > 0:
-            acc_rate = round(min(99.0, max(1.0, (tot / float(tot_subs)) * 100.0)), 1)  # type: ignore
-        else:
-            acc_rate = 0.0
-    else:
-        acc_rate = float(acc_rate)
+    raw_acc = (getattr(p_stats, "acceptance_rate", None) if p_stats else None) or getattr(student, "acceptance_rate", None)
+    acc_rate: Optional[float] = float(raw_acc) if raw_acc is not None and float(raw_acc) > 0.0 else None  # type: ignore
 
     active_days = lc_act.total_active_days if (lc_act and lc_act.total_active_days is not None) else (p_stats.active_days if p_stats and p_stats.active_days is not None else 0)
     current_streak = lc_act.current_streak if (lc_act and lc_act.current_streak is not None) else (p_stats.max_streak if p_stats and p_stats.max_streak is not None else 0)
@@ -396,9 +388,13 @@ def get_student_intelligence(
     # 3. Languages
     primary_lang, lang_stats, lang_breakdown = resolve_language_stats_for_student(db, student.id)  # type: ignore
 
-    # 4. Contest Standing & History
+    # 4. Contest Standing & History (strictly authentic LeetCode rating only)
     contest = db.query(LeetCodeContest).filter(LeetCodeContest.student_id == student.id).first()
-    c_rating = (getattr(p_stats, "contest_rating", None) if p_stats and getattr(p_stats, "contest_rating", None) is not None and float(getattr(p_stats, "contest_rating", 0) or 0) > 0 else (contest.contest_rating if contest and contest.contest_rating is not None else getattr(student, "contest_rating", None)))
+    raw_c_rating = (
+        getattr(p_stats, "contest_rating", None)
+        if p_stats and getattr(p_stats, "contest_rating", None) is not None
+        else (contest.contest_rating if contest and contest.contest_rating is not None else getattr(student, "contest_rating", None))
+    )
     c_rank = (getattr(p_stats, "contest_global_ranking", None) if p_stats and getattr(p_stats, "contest_global_ranking", None) is not None and int(getattr(p_stats, "contest_global_ranking", 0) or 0) > 0 else (contest.contest_global_ranking if contest and contest.contest_global_ranking is not None and int(getattr(contest, "contest_global_ranking", 0) or 0) > 0 else None))  # type: ignore
     c_attended = (getattr(p_stats, "attended_contests_count", None) if p_stats and getattr(p_stats, "attended_contests_count", None) is not None else (contest.attended_count if contest and contest.attended_count is not None else getattr(student, "contests_attended", None)))
     c_top_pct = contest.top_percentage if contest and contest.top_percentage is not None else None
@@ -413,6 +409,7 @@ def get_student_intelligence(
     best_rank = "N/A"
     avg_rank = "N/A"
     best_rating = "N/A"
+    attended_hist_records = [h for h in c_history_records if h.attended] if c_history_records else []
 
     if c_history_records:
         # Filter for authentic attended contests or records with official ranking/rating
@@ -448,18 +445,17 @@ def get_student_intelligence(
                 "rating_after": round(h.rating_after, 1) if h.rating_after else "N/A"  # type: ignore
             })
 
-        c_attended = max(c_attended or 0, len(authentic_records))
+        if attended_hist_records:
+            c_attended = max(c_attended or 0, len(attended_hist_records))
 
-    if (c_attended is None or c_attended == 0) and c_rating and float(c_rating) > 0:  # type: ignore
-        c_attended = max(1, len(c_history_records))
-
-    if c_top_pct is None and c_rank:
-        try:
-            rank_num = int(str(c_rank).replace("#", "").replace(",", "").strip())
-            if rank_num > 0:
-                c_top_pct = round((rank_num / 800000.0) * 100, 1)
-        except Exception:
-            pass
+    c_rating = resolve_authentic_contest_rating(
+        raw_c_rating,
+        attended_contests=c_attended,
+        contest_sync_status=getattr(p_stats, "contest_sync_status", None) if p_stats else None,
+        status=getattr(p_stats, "sync_status", None) if p_stats else None,
+    )
+    if c_rating is None:
+        c_rank = None
 
     # 5. Badges
     badge_records = db.query(LeetCodeBadge).filter(LeetCodeBadge.student_id == student.id).all()
@@ -468,7 +464,7 @@ def get_student_intelligence(
             "badge_id": b.badge_id,
             "display_name": b.display_name or b.badge_id,
             "icon_url": normalize_icon_url(b.icon_url),  # type: ignore
-            "awarded_at": b.awarded_at.strftime("%Y-%m-%d") if b.awarded_at else "Earned"
+            "awarded_at": b.awarded_at.strftime("%Y-%m-%d") if b.awarded_at else None
         }
         for b in badge_records
     ]
@@ -484,7 +480,7 @@ def get_student_intelligence(
         {
             "topic_slug": t.topic_slug,
             "topic_name": t.topic_name or t.topic_slug.replace("-", " ").title(),
-            "topic_tier": t.topic_tier or "intermediate",
+            "topic_tier": t.topic_tier or None,
             "problems_solved": t.problems_solved
         }
         for t in topic_records
@@ -546,7 +542,7 @@ def get_student_intelligence(
                             title_slug=tslug,
                             title=sub.get("title"),
                             lang=sub.get("lang"),
-                            status_display=sub.get("status_display") or "Accepted",
+                            status_display=sub.get("status_display") or "—",
                             runtime_display=sub.get("runtime_display"),
                             memory_display=sub.get("memory_display"),
                             submission_timestamp=dt_val
@@ -580,10 +576,10 @@ def get_student_intelligence(
             "title": s.title or s.title_slug.replace("-", " ").title(),
             "title_slug": s.title_slug,
             "language": normalize_language_name(s.lang),  # type: ignore
-            "status": s.status_display or "Accepted",
+            "status": s.status_display or "—",
             "runtime": s.runtime_display or "N/A",
             "memory": s.memory_display or "N/A",
-            "timestamp": s.submission_timestamp.strftime("%Y-%m-%d %H:%M") if s.submission_timestamp else "Recent"
+            "timestamp": s.submission_timestamp.strftime("%Y-%m-%d %H:%M") if s.submission_timestamp else "—"
         }
         for s in sub_records
     ]
@@ -597,7 +593,7 @@ def get_student_intelligence(
     )
 
     # 9. Dynamic Selection Reasons Based on Active HR Filters
-    dept_code = student.department.code if student.department else "CSE"
+    dept_code = student.department.code if student.department else "—"
     dept_filter = str(department) if isinstance(department, str) else "all"  # type: ignore
     lang_filter = str(primary_language) if isinstance(primary_language, str) else "all"  # type: ignore
     
@@ -611,25 +607,26 @@ def get_student_intelligence(
         min_acc_val = 0.0
 
     selection_reasons = []
-    if dept_filter != "all":
+    if dept_filter != "all" and dept_code != "—" and dept_filter.lower() in dept_code.lower():
         selection_reasons.append(f" {dept_code} department requirement met")
-    if lang_filter != "all":
+    if lang_filter != "all" and (primary_lang.lower() == lang_filter.lower() or lang_breakdown.get(lang_filter, 0) > 0):
         lang_cnt = lang_breakdown.get(lang_filter, 0)
         selection_reasons.append(f" {lang_filter} requirement met — {lang_cnt} solved" if lang_cnt > 0 else f" {lang_filter} language requirement met")
-    if min_tot_val > 0:
+    if min_tot_val > 0 and tot >= min_tot_val:
         selection_reasons.append(f" Total solved requirement met — {tot} solved (≥ {min_tot_val})")
-    if min_med_val > 0:
+    if min_med_val > 0 and med >= min_med_val:
         selection_reasons.append(f" Medium requirement met — {med} solved (≥ {min_med_val})")
-    if min_hrd_val > 0:
+    if min_hrd_val > 0 and hrd >= min_hrd_val:
         selection_reasons.append(f" Hard requirement met — {hrd} solved (≥ {min_hrd_val})")
-    if min_rat_val > 0:
-        selection_reasons.append(f" Contest rating requirement met — {c_rating or 0} (≥ {min_rat_val})")
-    if min_acc_val > 0:
-        selection_reasons.append(f" Acceptance requirement met — {acc_rate or 0}% (≥ {min_acc_val}%)")
+    if min_rat_val > 0 and c_rating is not None and c_rating >= min_rat_val:
+        selection_reasons.append(f" Contest rating requirement met — {int(round(c_rating))} (≥ {min_rat_val})")
+    if min_acc_val > 0 and acc_rate is not None and acc_rate >= min_acc_val:
+        selection_reasons.append(f" Acceptance requirement met — {round(acc_rate, 1)}% (≥ {min_acc_val}%)")
 
     if not selection_reasons:
-        selection_reasons.append(f" High total solved count ({tot} problems solved)")
-        if primary_lang != "N/A":
+        if tot > 0:
+            selection_reasons.append(f" Verified problem-solving volume ({tot} problems solved)")
+        if primary_lang not in ("N/A", "—", "Unknown"):
             primary_cnt = lang_breakdown.get(primary_lang, 0)
             selection_reasons.append(f" Primary language proficiency in {primary_lang} ({primary_cnt} solved)" if primary_cnt > 0 else f" Primary language proficiency in {primary_lang}")
         if med >= 50:
@@ -681,31 +678,30 @@ def get_student_intelligence(
         section_rank = f"#{prog.section_rank}" if prog.section_rank else "N/A"
 
     # Total counts for context benchmarks (excluding synthetic test accounts)
-    from backend.constants import get_test_student_exclusion_clauses
     real_clauses = get_test_student_exclusion_clauses(Student)
     dept_count = db.query(Student).filter(Student.department_id == student.department_id, Student.is_active == True, *real_clauses).count()
     college_count = db.query(Student).filter(Student.is_active == True, *real_clauses).count()
     year_count = db.query(Student).filter(Student.year_level == student.year_level, Student.is_active == True, *real_clauses).count()
 
     # 13. Data Quality & Sync Info
-    last_synced_dt = getattr(probs, "fetched_at", None) or getattr(p_stats, "last_successful_sync", None) or (lc_prof.last_synced_at if lc_prof else None) or getattr(student, "created_at", None)
-    last_synced_str = last_synced_dt.strftime("%Y-%m-%d %H:%M IST") if last_synced_dt else "Recent"
+    last_synced_dt = getattr(probs, "fetched_at", None) or getattr(p_stats, "last_successful_sync", None) or (lc_prof.last_synced_at if lc_prof else None)
+    last_synced_str = last_synced_dt.strftime("%Y-%m-%d %H:%M IST") if last_synced_dt else "Not Synced"
 
     username = getattr(student, "username", None) or getattr(student, "primary_leetcode_id", None) or None
-    sync_state_str = lc_prof.sync_state if lc_prof and lc_prof.sync_state else (p_stats.sync_status if p_stats else "VERIFIED")
+    sync_state_str = lc_prof.sync_state if lc_prof and lc_prof.sync_state else (p_stats.sync_status if p_stats and p_stats.sync_status else "PENDING")
 
     return {
         "status": "success",
         "student": {
             "id": student.id,
             "name": student.name,
-            "reg_no": getattr(student, "reg_no", "") or f"REG{student.id:04d}",
-            "roll_no": getattr(student, "roll_no", "") or getattr(student, "reg_no", "") or f"23CS{student.id:03d}",
+            "reg_no": getattr(student, "reg_no", None) or "—",
+            "roll_no": getattr(student, "roll_no", None) or getattr(student, "reg_no", None) or "—",
             "username": username,
             "leetcode_url": resolve_student_leetcode_url(student),
-            "department": student.department.name if student.department else "Computer Science",
+            "department": student.department.name if student.department else "—",
             "dept_code": dept_code,
-            "degree": getattr(student, "degree", "B.E.") or "B.E.",
+            "degree": getattr(student, "degree", None) or "—",
             "batch": getattr(student, "batch", None) or derive_student_batch_and_year(student.reg_no, student.batch, student.year_level)[0],  # type: ignore
             "year_level": derive_student_batch_and_year(student.reg_no, student.batch, student.year_level)[1],  # type: ignore
             "section": extract_section_name(student),
@@ -813,11 +809,11 @@ def get_student_intelligence(
             "recommended_for": recommended_for
         },
         "data_quality": {
-            "profile_verified": True if lc_prof and lc_prof.verification_status == "PROFILE_VERIFIED" else True,
-            "coding_verified": True if probs is not None or p_stats is not None else False,
-            "language_verified": True if len(lang_stats) > 0 else False,
-            "contest_verified": True if contest is not None or len(contest_history) > 0 else False,
-            "activity_verified": True if lc_act is not None else False,
+            "profile_verified": bool(lc_prof and lc_prof.verification_status == "PROFILE_VERIFIED"),
+            "coding_verified": bool(probs is not None or p_stats is not None),
+            "language_verified": len(lang_stats) > 0,
+            "contest_verified": bool(contest is not None or len(contest_history) > 0),
+            "activity_verified": lc_act is not None,
             "warnings": []
         },
         "fetch_details": {
@@ -1050,10 +1046,7 @@ def search_candidates(
                 if sr.student_id not in lang_map and sr.lang:
                     lang_map[sr.student_id] = normalize_language_name(sr.lang)  # type: ignore
 
-        # Ensure all students have a valid non-empty primary language
-        for sid in student_ids:
-            if sid not in lang_map:
-                lang_map[sid] = "Java"
+        # Leave missing primary language unpopulated so it renders honestly as "—"
 
     contest_map = {}
     if student_ids:
@@ -1095,35 +1088,34 @@ def search_candidates(
                 tot_subs = sum(int(v) for v in cal_m.values())
             except Exception:
                 tot_subs = 0
-        if tot_subs is None:
-            tot_subs = tot
+        tot_subs = tot_subs or 0
 
-        c_rating = (
-            getattr(stats, "contest_rating", None) if stats and getattr(stats, "contest_rating", None) is not None and float(getattr(stats, "contest_rating", 0) or 0) > 0
-            else (contest.contest_rating if contest and contest.contest_rating is not None and contest.contest_rating > 0
-            else getattr(st, "contest_rating", 0.0))
-        ) or 0.0
+        raw_c_rating = (
+            getattr(stats, "contest_rating", None)
+            if stats and getattr(stats, "contest_rating", None) is not None
+            else (contest.contest_rating if contest and contest.contest_rating is not None else getattr(st, "contest_rating", None))
+        )
+        c_attended = contest.attended_count if contest and contest.attended_count is not None else (getattr(stats, "attended_contests_count", None) if stats else getattr(st, "contests_attended", None))
+        c_rating = resolve_authentic_contest_rating(
+            raw_c_rating,
+            attended_contests=c_attended,
+            contest_sync_status=getattr(stats, "contest_sync_status", None) if stats else None,
+            status=getattr(stats, "sync_status", None) if stats else None,
+        )
         c_rank = (
             (stats.contest_global_ranking if stats and stats.contest_global_ranking and int(getattr(stats, "contest_global_ranking", 0) or 0) > 0 else None)  # type: ignore
             or (contest.contest_global_ranking if contest and contest.contest_global_ranking and int(getattr(contest, "contest_global_ranking", 0) or 0) > 0 else None)  # type: ignore
-        )
-        c_attended = contest.attended_count if contest and contest.attended_count is not None else (getattr(stats, "attended_contests_count", None) if stats else getattr(st, "contests_attended", None))
+        ) if c_rating is not None else None
         c_top_pct = contest.top_percentage if contest and contest.top_percentage is not None else None
 
-        acc = (getattr(stats, "acceptance_rate", None) if stats else None) or getattr(st, "acceptance_rate", None)
-        if acc is None or float(acc) == 0.0:  # type: ignore
-            if isinstance(tot_subs, (int, float)) and tot_subs > 0 and tot > 0:
-                acc = round(min(99.0, max(1.0, (tot / float(tot_subs)) * 100.0)), 1)  # type: ignore
-            else:
-                acc = 0.0
-        else:
-            acc = float(acc)
+        raw_acc = (getattr(stats, "acceptance_rate", None) if stats else None) or getattr(st, "acceptance_rate", None)
+        acc: Optional[float] = float(raw_acc) if raw_acc is not None and float(raw_acc) > 0.0 else None  # type: ignore
 
-        primary_lang = lang_map.get(st.id, "N/A")
-        dept_code = st.department.code if st.department else "CSE"
-        username = getattr(st, "username", None) or getattr(st, "primary_leetcode_id", None) or st.name.lower().replace(" ", "")  # type: ignore
+        primary_lang = lang_map.get(st.id, "—")
+        dept_code = st.department.code if st.department else "—"
+        username = getattr(st, "username", None) or getattr(st, "primary_leetcode_id", None) or ""  # type: ignore
 
-        scoring = compute_canonical_scoring(tot, easy, med, hrd, c_rating, streak, acc)  # type: ignore
+        scoring = compute_canonical_scoring(tot, easy, med, hrd, c_rating or 0.0, streak, acc)  # type: ignore
 
         # Profile Class
         if tot >= 300:
@@ -1139,8 +1131,8 @@ def search_candidates(
         if tot < min_tot_int: continue
         if med < min_med_int: continue
         if hrd < min_hrd_int: continue
-        if c_rating < min_rat_int: continue
-        if acc is not None and acc < min_acc_flt: continue
+        if min_rat_int > 0 and (c_rating or 0.0) < min_rat_int: continue
+        if min_acc_flt > 0.0 and (acc or 0.0) < min_acc_flt: continue
         if lang_str != "all" and primary_lang.lower() != lang_str.lower(): continue
         if sec_str != "all" and extract_section_name(st).lower() != sec_str.lower(): continue
         if ready_str != "all":
@@ -1164,13 +1156,13 @@ def search_candidates(
         results.append({
             "id": st.id,
             "name": st.name,
-            "reg_no": getattr(st, "reg_no", "") or f"REG{st.id:04d}",
-            "roll_no": getattr(st, "roll_no", "") or getattr(st, "reg_no", "") or f"23CS{st.id:03d}",
+            "reg_no": getattr(st, "reg_no", None) or "—",
+            "roll_no": getattr(st, "roll_no", None) or getattr(st, "reg_no", None) or "—",
             "username": username,
             "leetcode_url": url,
-            "department": st.department.name if st.department else "Computer Science",
+            "department": st.department.name if st.department else "—",
             "dept_code": dept_code,  # type: ignore
-            "degree": getattr(st, "degree", "B.E.") or "B.E.",  # type: ignore
+            "degree": getattr(st, "degree", None) or "—",  # type: ignore
             "batch": getattr(st, "batch", None) or derive_student_batch_and_year(st.reg_no, st.batch, st.year_level)[0],  # type: ignore
             "year_level": derive_student_batch_and_year(st.reg_no, st.batch, st.year_level)[1],  # type: ignore
             "section": extract_section_name(st),
@@ -1179,11 +1171,11 @@ def search_candidates(
             "easy_solved": easy,
             "medium_solved": med,
             "hard_solved": hrd,
-            "acceptance_rate": round(acc, 2) if acc is not None else 0.0,
+            "acceptance_rate": round(acc, 2) if acc is not None else None,
             "total_submissions": tot_subs,
             "active_days": active_days,  # type: ignore
             "current_streak": streak,
-            "contest_rating": int(round(c_rating)) if c_rating > 0 else 0,  # type: ignore
+            "contest_rating": int(round(c_rating)) if c_rating is not None else None,  # type: ignore
             "global_rank": f"#{c_rank:,}" if c_rank is not None else "N/A",
             "contests_attended": c_attended if c_attended is not None else "N/A",
             "contest_top_pct": c_top_pct,
@@ -1302,8 +1294,10 @@ def generate_hr_candidate_finder_excel(candidates: List[Dict[str, Any]], filters
 
     tot_cnt = len(candidates)
     avg_tot = round(sum(_safe_float(c.get("total_solved", 0)) for c in candidates) / tot_cnt, 1) if tot_cnt > 0 else 0
-    avg_acc = round(sum(_safe_float(c.get("acceptance_rate", 0)) for c in candidates) / tot_cnt, 1) if tot_cnt > 0 else 0
-    avg_rat = round(sum(_safe_float(c.get("contest_rating", 0)) for c in candidates) / tot_cnt, 1) if tot_cnt > 0 else 0
+    acc_vals = [_safe_float(c.get("acceptance_rate"), -1.0) for c in candidates if c.get("acceptance_rate") is not None and _safe_float(c.get("acceptance_rate"), 0.0) > 0]
+    avg_acc = round(sum(acc_vals) / len(acc_vals), 1) if acc_vals else None
+    rat_vals = [_safe_float(c.get("contest_rating"), -1.0) for c in candidates if c.get("contest_rating") is not None and _safe_float(c.get("contest_rating"), 0.0) > 0]
+    avg_rat = round(sum(rat_vals) / len(rat_vals), 1) if rat_vals else "—"
 
     date_str = now_ist().strftime("%d %b %Y, %I:%M %p IST")
 
@@ -1330,7 +1324,7 @@ def generate_hr_candidate_finder_excel(candidates: List[Dict[str, Any]], filters
         ("A", "E", 1, 5, "TOTAL STUDENTS", tot_cnt, False),
         ("F", "J", 6, 10, "AVG SOLVED", avg_tot, False),
         ("K", "O", 11, 15, "AVG CONTEST RATING", avg_rat, False),
-        ("P", "V", 16, 22, "AVG ACCEPTANCE RATE", avg_acc / 100.0 if avg_acc else 0.0, True)
+        ("P", "V", 16, 22, "AVG ACCEPTANCE RATE", (avg_acc / 100.0) if (isinstance(avg_acc, (int, float)) and avg_acc is not None) else "—", isinstance(avg_acc, (int, float)) and avg_acc is not None)
     ]
 
     for c_start, c_end, col_s_idx, col_e_idx, lbl, val, is_pct in kpis:
@@ -1456,32 +1450,38 @@ def generate_hr_candidate_finder_excel(candidates: List[Dict[str, Any]], filters
         rank_str = clean_cell_value(c.get("global_rank", "—"))
         if rank_str in ("0", "None", ""): rank_str = "—"
 
-        acc_val = c.get('acceptance_rate', 0)
-        try:
-            acc_num = _safe_float(acc_val) / 100.0 if _safe_float(acc_val) > 1.0 else _safe_float(acc_val)
-        except (ValueError, TypeError):
-            acc_num = 0.0
+        acc_val = c.get('acceptance_rate')
+        if acc_val is not None and str(acc_val).strip().upper() not in ("", "N/A", "NONE", "—", "-"):
+            try:
+                acc_num: Any = _safe_float(acc_val) / 100.0
+            except (ValueError, TypeError):
+                acc_num = "—"
+        else:
+            acc_num = "—"
 
         top_val = c.get('contest_top_pct')
-        if top_val is not None and str(top_val).strip().upper() not in ("N/A", "NONE", "—", "-"):
+        if top_val is not None and str(top_val).strip().upper() not in ("", "N/A", "NONE", "—", "-"):
             try:
-                top_num = _safe_float(top_val) / 100.0 if _safe_float(top_val) > 1.0 else _safe_float(top_val)
+                top_num = _safe_float(top_val) / 100.0
             except (ValueError, TypeError):
                 top_num = "—"
         else:
             top_num = "—"
 
+        att_raw = c.get("contests_attended")
+        att_val: Any = _safe_int(att_raw) if (att_raw is not None and str(att_raw).strip().upper() not in ("", "N/A", "NONE", "—", "-")) else "—"
+
         row_vals = [
             i + 1,
-            clean_cell_value(c.get("name")),
-            clean_cell_value(c.get("reg_no")),
-            clean_cell_value(c.get("roll_no")),
-            clean_cell_value(c.get("dept_code")),
-            clean_cell_value(c.get("degree", "B.E.")),
-            clean_cell_value(c.get("batch", "2023–2027")),
-            clean_cell_value(c.get("section", "A")),
-            clean_cell_value(c.get("twelfth_cutoff", "—")),
-            clean_cell_value(c.get("primary_language", "Java")),
+            clean_cell_value(c.get("name")) or "—",
+            clean_cell_value(c.get("reg_no")) or "—",
+            clean_cell_value(c.get("roll_no")) or "—",
+            clean_cell_value(c.get("dept_code")) or "—",
+            clean_cell_value(c.get("degree")) or "—",
+            clean_cell_value(c.get("batch")) or "—",
+            clean_cell_value(c.get("section")) or "—",
+            clean_cell_value(c.get("twelfth_cutoff")) or "—",
+            clean_cell_value(c.get("primary_language")) or "—",
             tot,
             _safe_int(c.get("easy_solved", 0)),
             _safe_int(c.get("medium_solved", 0)),
@@ -1492,7 +1492,7 @@ def generate_hr_candidate_finder_excel(candidates: List[Dict[str, Any]], filters
             _safe_int(c.get("active_days", 0)),
             rat_num,
             rank_str,
-            _safe_int(c.get("contests_attended", 0)),
+            att_val,
             top_num
         ]
 
@@ -1505,7 +1505,7 @@ def generate_hr_candidate_finder_excel(candidates: List[Dict[str, Any]], filters
                 cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=False)
             cell.border = _THIN_BORDER
 
-            if col_idx == 15:  # Acceptance %
+            if col_idx == 15 and isinstance(val, (int, float)):  # Acceptance %
                 cell.number_format = '0.0%'
             elif col_idx == 22 and isinstance(val, (int, float)):  # Top %
                 cell.number_format = '0.00%'
@@ -1582,27 +1582,33 @@ def generate_hr_candidate_finder_excel(candidates: List[Dict[str, Any]], filters
 
     for i, c in enumerate(candidates):
         r_idx = 8 + i
-        acc_val = c.get('acceptance_rate', 0)
-        try:
-            acc_num = _safe_float(acc_val) / 100.0 if _safe_float(acc_val) > 1.0 else _safe_float(acc_val)
-        except (ValueError, TypeError):
-            acc_num = 0.0
+        acc_val = c.get('acceptance_rate')
+        if acc_val is not None and str(acc_val).strip().upper() not in ("", "N/A", "NONE", "—", "-"):
+            try:
+                acc_num2: Any = _safe_float(acc_val) / 100.0
+            except (ValueError, TypeError):
+                acc_num2 = "—"
+        else:
+            acc_num2 = "—"
+
+        rat2_raw = _safe_float(c.get("contest_rating"), 0.0)
+        rat2_val: Any = rat2_raw if rat2_raw > 0 else "—"
 
         row_vals = [
             i + 1,
-            clean_cell_value(c.get("name")),
-            clean_cell_value(c.get("reg_no")),
-            clean_cell_value(c.get("dept_code")),
-            clean_cell_value(c.get("batch")),
-            clean_cell_value(c.get("section")),
-            clean_cell_value(c.get("twelfth_cutoff", "—")),
-            clean_cell_value(c.get("primary_language")),
+            clean_cell_value(c.get("name")) or "—",
+            clean_cell_value(c.get("reg_no")) or "—",
+            clean_cell_value(c.get("dept_code")) or "—",
+            clean_cell_value(c.get("batch")) or "—",
+            clean_cell_value(c.get("section")) or "—",
+            clean_cell_value(c.get("twelfth_cutoff")) or "—",
+            clean_cell_value(c.get("primary_language")) or "—",
             _safe_int(c.get("total_solved", 0)),
             _safe_int(c.get("easy_solved", 0)),
             _safe_int(c.get("medium_solved", 0)),
             _safe_int(c.get("hard_solved", 0)),
-            acc_num,
-            _safe_float(c.get("contest_rating", 0))
+            acc_num2,
+            rat2_val
         ]
         for col_idx, val in enumerate(row_vals, start=1):
             cell = ws2.cell(row=r_idx, column=col_idx, value=val)
@@ -1612,7 +1618,7 @@ def generate_hr_candidate_finder_excel(candidates: List[Dict[str, Any]], filters
             else:
                 cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=False)
             cell.border = _THIN_BORDER
-            if col_idx == 13:
+            if col_idx == 13 and isinstance(val, (int, float)):
                 cell.number_format = '0.0%'
             if r_idx % 2 == 1: cell.fill = ALT_ROW_FILL
         ws2.row_dimensions[r_idx].height = 20
@@ -1653,7 +1659,7 @@ def generate_hr_candidate_finder_excel(candidates: List[Dict[str, Any]], filters
         ("Easy", tot_easy, (tot_easy / tot_all) if tot_all > 0 else 0.0, round(tot_easy / tot_cnt, 1) if tot_cnt > 0 else 0.0, "150+"),
         ("Medium", tot_med, (tot_med / tot_all) if tot_all > 0 else 0.0, round(tot_med / tot_cnt, 1) if tot_cnt > 0 else 0.0, "100+"),
         ("Hard", tot_hrd, (tot_hrd / tot_all) if tot_all > 0 else 0.0, round(tot_hrd / tot_cnt, 1) if tot_cnt > 0 else 0.0, "20+"),
-        ("Total Solved", tot_all, 1.0, round(tot_all / tot_cnt, 1) if tot_cnt > 0 else 0.0, "270+")
+        ("Total Solved", tot_all, 1.0 if tot_all > 0 else 0.0, round(tot_all / tot_cnt, 1) if tot_cnt > 0 else 0.0, "270+")
     ]
 
     for r_i, r_data in enumerate(diff_rows, start=8):
@@ -1699,7 +1705,7 @@ def generate_hr_candidate_finder_excel(candidates: List[Dict[str, Any]], filters
 
     dept_map = {}
     for c in candidates:
-        d = clean_cell_value(c.get("dept_code", "CSE"))
+        d = clean_cell_value(c.get("dept_code")) or "—"
         if d not in dept_map:
             dept_map[d] = []
         dept_map[d].append(c)
@@ -1714,7 +1720,8 @@ def generate_hr_candidate_finder_excel(candidates: List[Dict[str, Any]], filters
         cnt = len(d_cands)
         t_solv = sum(_safe_int(x.get("total_solved", 0)) for x in d_cands)
         a_solv = round(t_solv / cnt, 1) if cnt > 0 else 0
-        a_rat = round(sum(_safe_float(x.get("contest_rating", 0)) for x in d_cands) / cnt, 1) if cnt > 0 else 0
+        d_rat_vals = [_safe_float(x.get("contest_rating"), -1.0) for x in d_cands if x.get("contest_rating") is not None and _safe_float(x.get("contest_rating"), 0.0) > 0]
+        a_rat: Any = round(sum(d_rat_vals) / len(d_rat_vals), 1) if d_rat_vals else "—"
 
         row_vals = [dept_code, cnt, t_solv, a_solv, a_rat]
         for c_i, val in enumerate(row_vals, start=1):
@@ -1786,6 +1793,8 @@ def export_candidates_excel_get(
     year_level: Optional[str] = Query("all"),
     batch: Optional[str] = Query("all"),
     section: Optional[str] = Query("all"),
+    accommodation: Optional[str] = Query("all"),
+    min_twelfth_cutoff: Optional[float] = Query(0.0),
     primary_language: Optional[str] = Query("all"),
     min_total: Optional[int] = Query(0),
     min_medium: Optional[int] = Query(0),
@@ -1807,6 +1816,8 @@ def export_candidates_excel_get(
         year_level=year_level,
         batch=batch,
         section=section,
+        accommodation=accommodation,
+        min_twelfth_cutoff=min_twelfth_cutoff,
         primary_language=primary_language,
         min_total=min_total,
         min_medium=min_medium,
@@ -1817,7 +1828,7 @@ def export_candidates_excel_get(
         risk_level=risk_level,
         profile_class=profile_class,
         search=search,
-        top_n=1000,
+        top_n=10000,
         db=db
     )
     candidates = search_res.get("candidates", [])

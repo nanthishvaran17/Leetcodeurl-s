@@ -30,12 +30,12 @@ export interface Candidate {
   easy_solved: number;
   medium_solved: number;
   hard_solved: number;
-  acceptance_rate: number;
+  acceptance_rate: number | null;
   total_submissions: number;
   current_streak: number;
   active_days: number;
-  contest_rating: number;
-  global_rank: number | string;
+  contest_rating: number | null;
+  global_rank: number | string | null;
   contests_attended: number;
   contest_top_pct: number;
   performance_score: number;
@@ -156,11 +156,6 @@ function inferLanguage(s: any): string {
     if (typeof top === "string") return top;
     if (top?.languageName) return String(top.languageName);
   }
-  const u = (s.username ?? s.leetcode_username ?? "").toLowerCase();
-  if (u.includes("java")) return "Java";
-  if (u.includes("py") || u.includes("python")) return "Python";
-  if (u.includes("cpp")) return "C++";
-  if (u.includes("js")) return "JavaScript";
   return "—";
 }
 
@@ -186,15 +181,15 @@ function evaluateNumeric(val: number | string | null | undefined, filter: Numeri
 }
 
 const formatGlobalRank = (gr: any): string => {
-  if (gr === null || gr === undefined || gr === "" || gr === "N/A" || gr === "—") return "0";
+  if (gr === null || gr === undefined || gr === "" || gr === "N/A" || gr === "—") return "—";
   if (typeof gr === "string") {
     const s = gr.trim();
     if (s.startsWith("#")) return s;
     const num = parseInt(s.replace(/\D/g, ""), 10);
-    return !isNaN(num) && num > 0 ? `#${num.toLocaleString()}` : (s === "—" ? "0" : s);
+    return !isNaN(num) && num > 0 ? `#${num.toLocaleString()}` : "—";
   }
   if (typeof gr === "number" && gr > 0) return `#${gr.toLocaleString()}`;
-  return "0";
+  return "—";
 };
 
 const BadgeCard = ({ badge }: { badge: any }) => {
@@ -805,6 +800,7 @@ export const HRCandidateFinderPage: React.FC = () => {
     { value: "2023-2027", label: "2023–2027", badge: "2027", badgeColor: "bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300" },
     { value: "2024-2028", label: "2024–2028", badge: "2028", badgeColor: "bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300" },
     { value: "2025-2029", label: "2025–2029", badge: "2029", badgeColor: "bg-teal-100 text-teal-700 dark:bg-teal-900/40 dark:text-teal-300" },
+    { value: "2026-2030", label: "2026–2030", badge: "2030", badgeColor: "bg-cyan-100 text-cyan-700 dark:bg-cyan-900/40 dark:text-cyan-300" },
   ];
 
   const yearOptions: SelectOption[] = [
@@ -922,8 +918,8 @@ export const HRCandidateFinderPage: React.FC = () => {
       if (res.data?.candidates && Array.isArray(res.data.candidates)) {
         rawList = res.data.candidates.map((c: any) => ({
           ...c,
-          section: typeof c.section === "object" ? (c.section?.name || "A") : String(c.section || "A"),
-          department: typeof c.department === "object" ? (c.department?.name || "Computer Science") : String(c.department || "Computer Science")
+          section: typeof c.section === "object" ? (c.section?.name || "—") : String(c.section || "—"),
+          department: typeof c.department === "object" ? (c.department?.name || "—") : String(c.department || "—")
         }));
       } else {
         const stRes = await api.get("/students", { params: { limit: 10000 } });
@@ -1322,24 +1318,28 @@ export const HRCandidateFinderPage: React.FC = () => {
   const exportCandidateReportPDF = (c: Candidate, intel: any) => {
 
     const perfScore = intel?.performance?.score ?? intel?.performance_score ?? c.performance_score ?? 0;
-    const interviewScore = intel?.performance?.interview_readiness ?? intel?.interview_readiness ?? c.interview_readiness ?? 0;
-    const readiness = intel?.placement?.readiness ?? intel?.placement_readiness ?? c.placement_readiness ?? "READY";
-    const riskLevel = intel?.risk?.level ?? intel?.risk_level ?? c.risk_level ?? "Safe";
-    const trend = (intel?.trend ?? c.trend ?? "UP").toUpperCase();
-    const accRate = intel?.coding_metrics?.acceptance_rate ?? (c.acceptance_rate ? `${c.acceptance_rate}%` : 'N/A');
+    const interviewScore = intel?.performance?.interview_readiness ?? intel?.interview_readiness ?? c.interview_readiness ?? "—";
+    const readiness = intel?.placement?.readiness ?? intel?.placement_readiness ?? c.placement_readiness ?? "—";
+    const riskLevel = intel?.risk?.level ?? intel?.risk_level ?? c.risk_level ?? "—";
+    const trend = (intel?.trend ?? c.trend ?? "STABLE").toUpperCase();
+    const accRate = intel?.coding_metrics?.acceptance_rate ?? (c.acceptance_rate != null ? `${c.acceptance_rate}%` : '—');
     const totSolved = intel?.coding_metrics?.total_solved ?? c.total_solved ?? 0;
     const easySolved = intel?.coding_metrics?.easy_solved ?? c.easy_solved ?? 0;
     const medSolved = intel?.coding_metrics?.medium_solved ?? c.medium_solved ?? 0;
     const hrdSolved = intel?.coding_metrics?.hard_solved ?? c.hard_solved ?? 0;
-    const streak = intel?.activity?.current_streak ?? c.current_streak ?? 0;
-    const activeDays = intel?.activity?.active_days ?? c.active_days ?? 0;
+    const streak = intel?.activity?.current_streak ?? c.current_streak ?? "—";
+    const activeDays = intel?.activity?.active_days ?? c.active_days ?? "—";
     const totSubs = intel?.coding_metrics?.total_submissions ?? c.total_submissions ?? 0;
 
-    const contestRating = intel?.contests?.contest_rating ?? c.contest_rating ?? "N/A";
-    const globalRank = intel?.contests?.global_rank ?? c.global_rank ?? "N/A";
-    const contestsAttended = intel?.contests?.contests_attended ?? c.contests_attended ?? 0;
-    const topPct = intel?.contests?.top_percentage ?? (c.contest_top_pct ? `${c.contest_top_pct}%` : "N/A");
-    const bestRank = intel?.contests?.best_rank ?? "N/A";
+    const contestRating = (intel?.contests?.contest_rating && intel?.contests?.contest_rating !== "N/A")
+      ? intel.contests.contest_rating
+      : (c.contest_rating && c.contest_rating > 0 ? c.contest_rating : "Unrated");
+    const globalRank = (intel?.contests?.global_rank && intel?.contests?.global_rank !== "N/A")
+      ? intel.contests.global_rank
+      : formatGlobalRank(c.global_rank);
+    const contestsAttended = intel?.contests?.contests_attended ?? c.contests_attended ?? "—";
+    const topPct = intel?.contests?.top_percentage ?? (c.contest_top_pct ? `${c.contest_top_pct}%` : "—");
+    const bestRank = intel?.contests?.best_rank ?? "—";
 
     const languages = intel?.languages ?? [];
     const submissions = intel?.submissions ?? intel?.problems ?? [];
@@ -1347,33 +1347,22 @@ export const HRCandidateFinderPage: React.FC = () => {
 
     const selectionReasons = (intel?.selection_reasons && intel.selection_reasons.length > 0)
       ? intel.selection_reasons
-      : [
-        ` High total solved count (${totSolved} problems solved)`,
-        ` Primary language proficiency in ${c.primary_language}`,
-        ` Strong medium problem solving capability (${medSolved} medium solved)`,
-        ` Proven hard problem solving capability (${hrdSolved} hard solved)`
-      ];
+      : [` Total solved: ${totSolved} problems`];
 
     const strengthsList = (intel?.strengths && intel.strengths.length > 0)
       ? intel.strengths
-      : [
-        ` Strong problem-solving volume (${totSolved} total solved)`,
-        ` Proven hard problem solving capability (${hrdSolved} hard solved)`,
-        ` High contest rating (${contestRating})`
-      ];
+      : (totSolved > 0 ? [` ${totSolved} total problems solved`] : []);
 
     const watchList = (intel?.areas_to_watch && intel.areas_to_watch.length > 0)
       ? intel.areas_to_watch
-      : [
-        contestsAttended === 0 ? "Contest participation could improve" : "Consistent activity maintained"
-      ];
+      : [];
 
     const hrDecision = intel?.hr_decision ?? {
-      candidate_strength: perfScore >= 85 ? "" : "",
-      coding_eval: totSolved >= 300 ? "Excellent" : "Strong",
-      contest_eval: contestRating !== "N/A" && Number(contestRating) >= 1500 ? "Strong" : "Moderate",
-      consistency_eval: streak >= 14 ? "Excellent" : "Good",
-      recommended_for: perfScore >= 70 ? ["Tier-1 Campus Drives", "Core Engineering Roles"] : ["Standard Campus Drives", "Skill Mentorship"]
+      candidate_strength: "",
+      coding_eval: totSolved >= 300 ? "Excellent" : (totSolved >= 150 ? "Strong" : "Developing"),
+      contest_eval: contestRating !== "Unrated" && Number(contestRating) >= 1500 ? "Strong" : "Moderate",
+      consistency_eval: typeof streak === "number" && streak >= 14 ? "Excellent" : "Good",
+      recommended_for: perfScore >= 70 ? ["Technical Screening", "Product Company"] : ["Service Company", "Skill Mentorship"]
     };
 
     const readinessBg = readiness.includes("READY") ? "#dcfce7" : (readiness.includes("TRACK") ? "#fef9c3" : "#fee2e2");
@@ -1550,11 +1539,11 @@ export const HRCandidateFinderPage: React.FC = () => {
           </div>
           <div class="metric-box">
             <div class="metric-box-label">Current Streak</div>
-            <div class="metric-box-val">${streak} days</div>
+            <div class="metric-box-val">${typeof streak === "number" ? `${streak} days` : streak}</div>
           </div>
           <div class="metric-box">
             <div class="metric-box-label">Active Days</div>
-            <div class="metric-box-val">${activeDays} days</div>
+            <div class="metric-box-val">${typeof activeDays === "number" ? `${activeDays} days` : activeDays}</div>
           </div>
         </div>
 
@@ -1607,7 +1596,7 @@ export const HRCandidateFinderPage: React.FC = () => {
                   <td><strong>${s.title}</strong></td>
                   <td>${s.language}</td>
                   <td style="color: #16a34a; font-weight: 800;">${s.status}</td>
-                  <td>${s.runtime || '—'} ${s.memory ? '• ' + s.memory : ''}</td>
+                  <td>${s.runtime && s.runtime !== 'N/A' ? s.runtime : '—'}${s.memory && s.memory !== 'N/A' ? ' • ' + s.memory : ''}</td>
                   <td>${s.timestamp}</td>
                 </tr>
               `).join('')}
@@ -1704,7 +1693,7 @@ export const HRCandidateFinderPage: React.FC = () => {
             type="number"
             min={0}
             step="any"
-            value={nf.val1 || ""}
+            value={nf.active ? nf.val1 : ""}
             onChange={e => updateNumeric(key, "val1", e.target.value)}
             placeholder="0"
             className="w-full h-10 px-3 bg-transparent text-xs font-bold text-slate-800 dark:text-slate-100 focus:outline-none min-w-0 placeholder:text-slate-400"
@@ -1716,7 +1705,7 @@ export const HRCandidateFinderPage: React.FC = () => {
                 type="number"
                 min={0}
                 step="any"
-                value={nf.val2 || ""}
+                value={nf.active ? nf.val2 : ""}
                 onChange={e => updateNumeric(key, "val2", e.target.value)}
                 placeholder="Max"
                 className="w-full h-10 px-3 bg-transparent text-xs font-bold text-slate-800 dark:text-slate-100 focus:outline-none min-w-0 placeholder:text-slate-400"
@@ -2047,7 +2036,7 @@ export const HRCandidateFinderPage: React.FC = () => {
         filters.batch !== "all",
         filters.section !== "all",
         filters.accommodation !== "all",
-        filters.twelfth_cutoff.active && filters.twelfth_cutoff.val1 > 0,
+        filters.twelfth_cutoff.active,
       ].filter(Boolean).length,
       render: renderAcademicSection,
     },
@@ -2071,14 +2060,14 @@ export const HRCandidateFinderPage: React.FC = () => {
       badgeColor: "text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800",
       activeCount: [
         filters.primary_language !== "all",
-        filters.total_solved.active && filters.total_solved.val1 > 0,
-        filters.easy_solved.active && filters.easy_solved.val1 > 0,
-        filters.medium_solved.active && filters.medium_solved.val1 > 0,
-        filters.hard_solved.active && filters.hard_solved.val1 > 0,
-        filters.acceptance_rate.active && filters.acceptance_rate.val1 > 0,
-        filters.total_submissions.active && filters.total_submissions.val1 > 0,
-        filters.current_streak.active && filters.current_streak.val1 > 0,
-        filters.active_days.active && filters.active_days.val1 > 0,
+        filters.total_solved.active,
+        filters.easy_solved.active,
+        filters.medium_solved.active,
+        filters.hard_solved.active,
+        filters.acceptance_rate.active,
+        filters.total_submissions.active,
+        filters.current_streak.active,
+        filters.active_days.active,
       ].filter(Boolean).length,
       render: renderCodingSection,
     },
@@ -2088,10 +2077,10 @@ export const HRCandidateFinderPage: React.FC = () => {
       icon: <Award className="w-4 h-4 text-amber-500" />,
       badgeColor: "text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800",
       activeCount: [
-        filters.contest_rating.active && filters.contest_rating.val1 > 0,
-        filters.global_rank.active && filters.global_rank.val1 > 0,
-        filters.contests_attended.active && filters.contests_attended.val1 > 0,
-        filters.contest_top_pct.active && filters.contest_top_pct.val1 > 0,
+        filters.contest_rating.active,
+        filters.global_rank.active,
+        filters.contests_attended.active,
+        filters.contest_top_pct.active,
       ].filter(Boolean).length,
       render: renderContestSection,
     },
@@ -2101,7 +2090,7 @@ export const HRCandidateFinderPage: React.FC = () => {
       icon: <BarChart2 className="w-4 h-4 text-slate-500" />,
       badgeColor: "text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700",
       activeCount: [
-        filters.top_n !== 50,
+        filters.top_n !== 10000,
         sortField !== "total_solved",
         sortAsc !== false,
       ].filter(Boolean).length,
@@ -2871,9 +2860,9 @@ export const HRCandidateFinderPage: React.FC = () => {
                         <td className="py-3.5 px-2 text-center font-bold text-rose-600 dark:text-rose-400 text-xs font-mono w-[5%]">{c.hard_solved}</td>
                         <td
                           className="py-3.5 px-2 text-center font-extrabold text-purple-600 dark:text-purple-400 text-xs font-mono w-[8%] cursor-pointer"
-                          title={c.contest_rating > 0 ? `Exact Rating: ${Number(c.contest_rating).toFixed(3)}` : undefined}
+                          title={c.contest_rating != null && c.contest_rating > 0 ? `Exact Rating: ${Number(c.contest_rating).toFixed(3)}` : undefined}
                         >
-                          {c.contest_rating > 0 ? Math.round(c.contest_rating).toLocaleString() : "—"}
+                          {c.contest_rating != null && c.contest_rating > 0 ? Math.round(c.contest_rating).toLocaleString() : "—"}
                         </td>
                         <td className="py-3.5 px-3 text-center w-[15%]">
                           <div className="flex items-center justify-center gap-2" onClick={(e) => e.stopPropagation()}>
@@ -2992,10 +2981,10 @@ export const HRCandidateFinderPage: React.FC = () => {
                     {paginatedCandidates.map((c) => {
                       const ratingVal = Math.round(c.contest_rating || 0);
                       const isHighRated = ratingVal >= 1750;
-                      const totalSolved = c.total_solved || 1;
-                      const easyPct = Math.round(((c.easy_solved || 0) / totalSolved) * 100);
-                      const medPct = Math.round(((c.medium_solved || 0) / totalSolved) * 100);
-                      const hardPct = Math.max(0, 100 - easyPct - medPct);
+                      const rawTotal = c.total_solved || 0;
+                      const easyPct = rawTotal > 0 ? Math.round(((c.easy_solved || 0) / rawTotal) * 100) : 0;
+                      const medPct = rawTotal > 0 ? Math.round(((c.medium_solved || 0) / rawTotal) * 100) : 0;
+                      const hardPct = rawTotal > 0 ? Math.max(0, 100 - easyPct - medPct) : 0;
 
                       return (
                         <div
@@ -3109,7 +3098,7 @@ export const HRCandidateFinderPage: React.FC = () => {
                             <div className="bg-slate-50/80 dark:bg-navy-900/60 p-2 rounded-xl border border-slate-100 dark:border-navy-800">
                               <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Acceptance</span>
                               <span className="font-mono font-black text-xs text-slate-800 dark:text-slate-200 mt-0.5 block">
-                                {c.acceptance_rate ? `${Number(c.acceptance_rate).toFixed(1)}%` : "—"}
+                                {c.acceptance_rate !== null && c.acceptance_rate !== undefined ? `${Number(c.acceptance_rate).toFixed(1)}%` : "—"}
                               </span>
                             </div>
                           </div>

@@ -7,7 +7,7 @@ import { SwipeHandle } from '../components/SwipeHandle';
 import api, { clearApiCache } from '../services/api';
 import { StudentData } from '../components/LeaderboardTable';
 import { getCachedStudents, clearAllStudentCaches } from '../utils/rosterCache';
-import { formatContestRating } from '../utils/ratingUtils';
+import { formatContestRating, getValidContestRating } from '../utils/ratingUtils';
 import { useDepartments } from '../contexts/DepartmentContext';
 import { useAuth } from '../context/AuthContext';
 import { getUserCollege, isCollegeFilterAllowed } from '../services/auth/authTypes';
@@ -90,6 +90,7 @@ export const ComparePage: React.FC = () => {
 
   const [studentA, setStudentA] = useState<StudentData | null>(null);
   const [studentB, setStudentB] = useState<StudentData | null>(null);
+  const [peerTopicsMap, setPeerTopicsMap] = useState<Record<number, { topics: { topic_slug: string; topic_name: string; problems_solved: number }[]; global_rank?: number | null }>>({});
 
   // Search states for Fighter A & Fighter B dropdowns
   const [searchA, setSearchA] = useState<string>('');
@@ -133,6 +134,29 @@ export const ComparePage: React.FC = () => {
   useEffect(() => {
     fetchFullCohort();
   }, []);
+
+  // Fetch real topic proficiencies & verified global ranks for the two selected fighters
+  useEffect(() => {
+    if (compareMode !== 'STUDENT' || !studentAId || !studentBId) return;
+    let active = true;
+    api.get('/analytics/compare-students', { params: { ids: `${studentAId},${studentBId}` } })
+      .then(res => {
+        if (!active || !Array.isArray(res.data)) return;
+        const map: Record<number, { topics: { topic_slug: string; topic_name: string; problems_solved: number }[]; global_rank?: number | null }> = {};
+        for (const item of res.data) {
+          const sid = Number(item.id || item.student_id);
+          if (sid) {
+            map[sid] = {
+              topics: Array.isArray(item.topics) ? item.topics : [],
+              global_rank: item.stats?.global_rank ?? null,
+            };
+          }
+        }
+        setPeerTopicsMap(map);
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [compareMode, studentAId, studentBId]);
 
   // Pull-to-refresh listener: clear caches and reload comparison datasets
   useEffect(() => {
@@ -1267,14 +1291,30 @@ export const ComparePage: React.FC = () => {
                       </div>
                     </div>
 
-                    {/* Metric 2: Contest Rating */}
+                    {/* Metric 2: Contest Rating & Global Rank */}
                     <div className="flex items-center justify-between p-2.5 rounded-2xl bg-slate-50/80 dark:bg-navy-900/60 border border-slate-200/60 dark:border-white/5 text-xs font-bold">
                       <span className="text-brand-600 dark:text-brand-400 font-mono font-black">
-                        {formatContestRating(studentA.stats?.contest_rating, '—')}
+                        {formatContestRating(studentA.stats?.contest_rating, 'Unrated', (studentA.stats as any)?.attended_contests_count)}
                       </span>
                       <span className="text-[10px] uppercase font-bold text-slate-400">Contest Rating</span>
                       <span className="text-indigo-600 dark:text-indigo-400 font-mono font-black">
-                        {formatContestRating(studentB.stats?.contest_rating, '—')}
+                        {formatContestRating(studentB.stats?.contest_rating, 'Unrated', (studentB.stats as any)?.attended_contests_count)}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between p-2.5 rounded-2xl bg-slate-50/80 dark:bg-navy-900/60 border border-slate-200/60 dark:border-white/5 text-xs font-bold">
+                      <span className="text-brand-600 dark:text-brand-400 font-mono font-black">
+                        {(() => {
+                          const gr = peerTopicsMap[Number(studentA.id)]?.global_rank ?? (studentA as any).global_rank ?? studentA.stats?.contest_global_ranking ?? studentA.stats?.public_profile_ranking;
+                          return gr && Number(gr) > 0 ? `#${Number(gr).toLocaleString()}` : 'Unranked';
+                        })()}
+                      </span>
+                      <span className="text-[10px] uppercase font-bold text-slate-400">LeetCode Rank</span>
+                      <span className="text-indigo-600 dark:text-indigo-400 font-mono font-black">
+                        {(() => {
+                          const gr = peerTopicsMap[Number(studentB.id)]?.global_rank ?? (studentB as any).global_rank ?? studentB.stats?.contest_global_ranking ?? studentB.stats?.public_profile_ranking;
+                          return gr && Number(gr) > 0 ? `#${Number(gr).toLocaleString()}` : 'Unranked';
+                        })()}
                       </span>
                     </div>
 
@@ -1347,7 +1387,7 @@ export const ComparePage: React.FC = () => {
                           Rank #{studentA.college_rank || '—'}
                         </span>
                         <span className="px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300 font-mono font-bold text-xs border border-slate-200 dark:border-white/10">
-                          {studentA.department?.code} • {studentA.year_level} Year
+                          {studentA.department?.code} • {String(studentA.year_level || '').replace(/\s*Year$/i, '')} Year
                         </span>
                       </div>
 
@@ -1403,7 +1443,7 @@ export const ComparePage: React.FC = () => {
                           Rank #{studentB.college_rank || '—'}
                         </span>
                         <span className="px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300 font-mono font-bold text-xs border border-slate-200 dark:border-white/10">
-                          {studentB.department?.code} • {studentB.year_level} Year
+                          {studentB.department?.code} • {String(studentB.year_level || '').replace(/\s*Year$/i, '')} Year
                         </span>
                       </div>
 
@@ -1470,7 +1510,7 @@ export const ComparePage: React.FC = () => {
                         Rank #{studentA.college_rank || '—'}
                       </span>
                       <span className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300 font-mono font-bold text-xs border border-slate-200 dark:border-white/10 backdrop-blur-md">
-                        {studentA.department?.code} • {studentA.year_level} Year
+                        {studentA.department?.code} • {String(studentA.year_level || '').replace(/\s*Year$/i, '')} Year
                       </span>
                     </div>
 
@@ -1528,17 +1568,26 @@ export const ComparePage: React.FC = () => {
                       </div>
                     </div>
 
-                    {/* Extended Metrics: Contest Rating & Active Streak */}
-                    <div className="grid grid-cols-2 gap-3 text-center text-xs relative z-10">
+                    {/* Extended Metrics: Contest Rating & Global Rank */}
+                    <div className="grid grid-cols-3 gap-2.5 text-center text-xs relative z-10">
                       <div className="p-3 rounded-xl bg-white dark:bg-[#151822] border border-slate-200 dark:border-white/5 shadow-sm flex flex-col justify-center">
                         <p className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Contest Rating</p>
                         <p className="text-base font-black mt-1 text-indigo-600 dark:text-indigo-400 flex justify-center items-center gap-1">
                           <Award className="w-3.5 h-3.5 text-indigo-500" />
-                          {formatContestRating(studentA.stats?.contest_rating, 'Unrated')}
+                          {formatContestRating(studentA.stats?.contest_rating, 'Unrated', (studentA.stats as any)?.attended_contests_count)}
                         </p>
                       </div>
                       <div className="p-3 rounded-xl bg-white dark:bg-[#151822] border border-slate-200 dark:border-white/5 shadow-sm flex flex-col justify-center">
-                        <p className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Weekly Progress</p>
+                        <p className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Global Rank</p>
+                        <p className="text-sm font-black mt-1 text-blue-600 dark:text-blue-400 font-mono truncate">
+                          {(() => {
+                            const gr = peerTopicsMap[Number(studentA.id)]?.global_rank ?? (studentA as any).global_rank ?? studentA.stats?.contest_global_ranking ?? studentA.stats?.public_profile_ranking;
+                            return gr && Number(gr) > 0 ? `#${Number(gr).toLocaleString()}` : 'Unranked';
+                          })()}
+                        </p>
+                      </div>
+                      <div className="p-3 rounded-xl bg-white dark:bg-[#151822] border border-slate-200 dark:border-white/5 shadow-sm flex flex-col justify-center">
+                        <p className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Weekly Delta</p>
                         <p className="text-base font-black mt-1 text-purple-600 dark:text-purple-400 flex justify-center items-center gap-1">
                           <TrendingUp className="w-3.5 h-3.5" />
                           +{studentA.weekly_progress || 0}
@@ -1581,7 +1630,7 @@ export const ComparePage: React.FC = () => {
                         Rank #{studentB.college_rank || '—'}
                       </span>
                       <span className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300 font-mono font-bold text-xs border border-slate-200 dark:border-white/10 backdrop-blur-md">
-                        {studentB.department?.code} • {studentB.year_level} Year
+                        {studentB.department?.code} • {String(studentB.year_level || '').replace(/\s*Year$/i, '')} Year
                       </span>
                     </div>
 
@@ -1639,17 +1688,26 @@ export const ComparePage: React.FC = () => {
                       </div>
                     </div>
 
-                    {/* Extended Metrics: Contest Rating & Active Streak */}
-                    <div className="grid grid-cols-2 gap-3 text-center text-xs relative z-10">
+                    {/* Extended Metrics: Contest Rating & Global Rank */}
+                    <div className="grid grid-cols-3 gap-2.5 text-center text-xs relative z-10">
                       <div className="p-3 rounded-xl bg-white dark:bg-[#151822] border border-slate-200 dark:border-white/5 shadow-sm flex flex-col justify-center">
                         <p className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Contest Rating</p>
                         <p className="text-base font-black mt-1 text-indigo-600 dark:text-indigo-400 flex justify-center items-center gap-1">
                           <Award className="w-3.5 h-3.5 text-indigo-500" />
-                          {formatContestRating(studentB.stats?.contest_rating, 'Unrated')}
+                          {formatContestRating(studentB.stats?.contest_rating, 'Unrated', (studentB.stats as any)?.attended_contests_count)}
                         </p>
                       </div>
                       <div className="p-3 rounded-xl bg-white dark:bg-[#151822] border border-slate-200 dark:border-white/5 shadow-sm flex flex-col justify-center">
-                        <p className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Weekly Progress</p>
+                        <p className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Global Rank</p>
+                        <p className="text-sm font-black mt-1 text-blue-600 dark:text-blue-400 font-mono truncate">
+                          {(() => {
+                            const gr = peerTopicsMap[Number(studentB.id)]?.global_rank ?? (studentB as any).global_rank ?? studentB.stats?.contest_global_ranking ?? studentB.stats?.public_profile_ranking;
+                            return gr && Number(gr) > 0 ? `#${Number(gr).toLocaleString()}` : 'Unranked';
+                          })()}
+                        </p>
+                      </div>
+                      <div className="p-3 rounded-xl bg-white dark:bg-[#151822] border border-slate-200 dark:border-white/5 shadow-sm flex flex-col justify-center">
+                        <p className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Weekly Delta</p>
                         <p className="text-base font-black mt-1 text-purple-600 dark:text-purple-400 flex justify-center items-center gap-1">
                           <TrendingUp className="w-3.5 h-3.5" />
                           +{studentB.weekly_progress || 0}
@@ -1690,23 +1748,94 @@ export const ComparePage: React.FC = () => {
                   </div>
 
                   {/* Contest Rating Bar */}
-                  <div className="space-y-1.5 pt-2">
-                    <div className="flex justify-between text-slate-600 dark:text-slate-300">
-                      <span>Rating: {formatContestRating(studentA.stats?.contest_rating, 'Unrated')}</span>
-                      <span className="uppercase text-indigo-500 font-extrabold text-[10px]">Contest Rating</span>
-                      <span>Rating: {formatContestRating(studentB.stats?.contest_rating, 'Unrated')}</span>
-                    </div>
-                    <div className="flex h-3 rounded-full overflow-hidden bg-slate-100 dark:bg-slate-800">
-                      <div
-                        style={{ width: `${((studentA.stats?.contest_rating || 0) / Math.max((studentA.stats?.contest_rating || 0) + (studentB.stats?.contest_rating || 0), 1)) * 100}%` }}
-                        className="bg-amber-500"
-                      ></div>
-                      <div
-                        style={{ width: `${((studentB.stats?.contest_rating || 0) / Math.max((studentA.stats?.contest_rating || 0) + (studentB.stats?.contest_rating || 0), 1)) * 100}%` }}
-                        className="bg-purple-500"
-                      ></div>
-                    </div>
-                  </div>
+                  {(() => {
+                    const ratA = getValidContestRating(studentA.stats?.contest_rating, (studentA.stats as any)?.attended_contests_count) ?? 0;
+                    const ratB = getValidContestRating(studentB.stats?.contest_rating, (studentB.stats as any)?.attended_contests_count) ?? 0;
+                    const sumRat = ratA + ratB;
+                    return (
+                      <div className="space-y-1.5 pt-2">
+                        <div className="flex justify-between text-slate-600 dark:text-slate-300">
+                          <span>Rating: {formatContestRating(studentA.stats?.contest_rating, 'Unrated', (studentA.stats as any)?.attended_contests_count)}</span>
+                          <span className="uppercase text-indigo-500 font-extrabold text-[10px]">Contest Rating</span>
+                          <span>Rating: {formatContestRating(studentB.stats?.contest_rating, 'Unrated', (studentB.stats as any)?.attended_contests_count)}</span>
+                        </div>
+                        <div className="flex h-3 rounded-full overflow-hidden bg-slate-100 dark:bg-slate-800">
+                          <div
+                            style={{ width: `${sumRat > 0 ? (ratA / sumRat) * 100 : 50}%` }}
+                            className="bg-amber-500"
+                          ></div>
+                          <div
+                            style={{ width: `${sumRat > 0 ? (ratB / sumRat) * 100 : 50}%` }}
+                            className="bg-purple-500"
+                          ></div>
+                        </div>
+                      </div>
+                    );
+                  })()}
+
+                  {/* Difficulty Tier Breakdown Bars (Easy / Medium / Hard) */}
+                  {[
+                    { key: 'easy_solved' as const, label: 'Easy Solved', cA: 'bg-emerald-500', cB: 'bg-teal-500' },
+                    { key: 'medium_solved' as const, label: 'Medium Solved', cA: 'bg-amber-500', cB: 'bg-orange-500' },
+                    { key: 'hard_solved' as const, label: 'Hard Solved', cA: 'bg-rose-500', cB: 'bg-pink-600' },
+                  ].map((tier) => {
+                    const vA = studentA.stats?.[tier.key] || 0;
+                    const vB = studentB.stats?.[tier.key] || 0;
+                    const sumV = vA + vB;
+                    return (
+                      <div key={tier.key} className="space-y-1.5 pt-1">
+                        <div className="flex justify-between text-slate-600 dark:text-slate-300">
+                          <span>{vA}</span>
+                          <span className="uppercase text-slate-400 font-extrabold text-[10px]">{tier.label}</span>
+                          <span>{vB}</span>
+                        </div>
+                        <div className="flex h-2.5 rounded-full overflow-hidden bg-slate-100 dark:bg-slate-800">
+                          <div style={{ width: `${sumV > 0 ? (vA / sumV) * 100 : 50}%` }} className={tier.cA} />
+                          <div style={{ width: `${sumV > 0 ? (vB / sumV) * 100 : 50}%` }} className={tier.cB} />
+                        </div>
+                      </div>
+                    );
+                  })}
+
+                  {/* Official DSA Topic Proficiency Head-to-Head (Real LeetCodeTopicStats) */}
+                  {(() => {
+                    const tA = peerTopicsMap[Number(studentA.id)]?.topics || [];
+                    const tB = peerTopicsMap[Number(studentB.id)]?.topics || [];
+                    const topicSet = new Map<string, { name: string; a: number; b: number }>();
+                    tA.forEach(t => topicSet.set(t.topic_name, { name: t.topic_name, a: t.problems_solved, b: 0 }));
+                    tB.forEach(t => {
+                      const prev = topicSet.get(t.topic_name);
+                      if (prev) prev.b = t.problems_solved;
+                      else topicSet.set(t.topic_name, { name: t.topic_name, a: 0, b: t.problems_solved });
+                    });
+                    const merged = Array.from(topicSet.values())
+                      .sort((x, y) => (y.a + y.b) - (x.a + x.b))
+                      .slice(0, 6);
+                    if (merged.length === 0) return null;
+                    return (
+                      <div className="pt-3 border-t border-slate-200/70 dark:border-white/10 space-y-2.5">
+                        <p className="uppercase text-slate-400 font-extrabold text-[10px] text-center tracking-wider">
+                          Verified DSA Topic Proficiency
+                        </p>
+                        {merged.map((t) => {
+                          const sSum = t.a + t.b;
+                          return (
+                            <div key={t.name} className="space-y-1">
+                              <div className="flex justify-between text-[11px] text-slate-600 dark:text-slate-300">
+                                <span className="font-mono font-black text-brand-600 dark:text-brand-400">{t.a}</span>
+                                <span className="font-bold text-slate-700 dark:text-slate-200">{t.name}</span>
+                                <span className="font-mono font-black text-indigo-600 dark:text-indigo-400">{t.b}</span>
+                              </div>
+                              <div className="flex h-2 rounded-full overflow-hidden bg-slate-100 dark:bg-slate-800">
+                                <div style={{ width: `${sSum > 0 ? (t.a / sSum) * 100 : 50}%` }} className="bg-brand-500" />
+                                <div style={{ width: `${sSum > 0 ? (t.b / sSum) * 100 : 50}%` }} className="bg-indigo-500" />
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    );
+                  })()}
 
                 </div>
               </div>

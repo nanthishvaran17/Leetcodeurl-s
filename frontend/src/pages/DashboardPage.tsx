@@ -73,10 +73,10 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
   const resolveDepartmentHODName = (dept: { code?: string; name?: string; hod_name?: string }) => {
     // Genuine assigned HOD user returned by backend from database
     const raw = (dept.hod_name || '').trim();
-    if (raw && !raw.startsWith('HOD -') && !raw.startsWith('HOD (')) {
+    if (raw && !raw.startsWith('HOD -') && !raw.startsWith('HOD (') && raw.toLowerCase() !== 'unassigned') {
       return raw;
     }
-    return dept.code ? `HOD (${dept.code})` : 'Head of Department';
+    return 'Unassigned';
   };
 
   const roleClean = useMemo(() => (user?.role || '').trim().toLowerCase(), [user?.role]);
@@ -523,8 +523,16 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
     const status = String(s?.status || st.status || '').toLowerCase();
     const hasUsername = Boolean(st.username && String(st.username).trim());
 
-    // Verified / Active student check: Has username and status is verified/success OR solved > 0
-    const isVerifiedOrActive = hasUsername && (
+    // Verified / Active student check: exclude invalid/pending handles from validProfiles
+    const isInvalidOrPending =
+      status === 'invalid_username' ||
+      status === 'pending_username' ||
+      status === 'profile_not_found' ||
+      syncStatus === 'invalid_username' ||
+      syncStatus === 'pending_username' ||
+      syncStatus === 'profile_not_found';
+
+    const isVerifiedOrActive = hasUsername && !isInvalidOrPending && (
       status === 'verified' ||
       syncStatus === 'success' ||
       solved > 0
@@ -535,7 +543,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
       validProfiles++;
     }
 
-    const isMissingLink = !hasUsername || syncStatus === 'pending_username' || status === 'pending_username';
+    const isMissingLink = !hasUsername || isInvalidOrPending;
     if (isMissingLink) {
       missingLinks++;
     }
@@ -980,14 +988,14 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                     department_name: d.name,
                     department_code: d.code,
                     student_count: d.student_count,
-                    active_count: Math.round(d.student_count * (rate / 100)),
-                    avg_rating: 0,
+                    active_count: (d as any).active_count ?? Math.round(d.student_count * (rate / 100)),
+                    avg_rating: (d as any).avg_rating ?? 0,
                     avg_solved: d.total_solved ? Math.round(d.total_solved / Math.max(1, d.student_count)) : 0,
                     participation_rate_pct: rate,
                     health_score: Math.round(rate),
                     health_status: computedHealth,
                     rank: computedRank > 0 ? computedRank : undefined,
-                    growth_rate_pct: '0%',
+                    growth_rate_pct: (d as any).growth_rate_pct ?? '—',
                     completion_rate: rate
                   });
                 }}
