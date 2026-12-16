@@ -627,8 +627,8 @@
   font-family: inherit;
   color: var(--text-primary);
   box-sizing: border-box;
-  outline: none;
-  transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+  outline: none !important;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
 }
 
 .input-wrap:has(.toggle-visibility) input[type="text"],
@@ -636,10 +636,12 @@
   padding-right: 3rem;
 }
 
-.field input:focus {
+.field input:focus,
+.field input:focus-visible {
   border-color: #2563EB;
   background: var(--bg-card);
-  box-shadow: 0 0 0 3.5px var(--field-focus-ring);
+  outline: none !important;
+  box-shadow: none !important;
 }
 
 .field input::placeholder {
@@ -1246,13 +1248,15 @@
   background: var(--field-bg) !important;
   border: 1.5px solid var(--field-border) !important;
   color: var(--text-primary) !important;
-  outline: none;
+  outline: none !important;
 }
 
-.otp-box:focus {
+.otp-box:focus,
+.otp-box:focus-visible {
   border-color: #2563EB !important;
   background: var(--bg-card) !important;
-  box-shadow: 0 0 0 3px var(--field-focus-ring) !important;
+  outline: none !important;
+  box-shadow: none !important;
 }
 
 .otp-actions-row {
@@ -1893,10 +1897,14 @@
 
   .field input[type="text"]:focus,
   .field input[type="email"]:focus,
-  .field input[type="password"]:focus {
+  .field input[type="password"]:focus,
+  .field input[type="text"]:focus-visible,
+  .field input[type="email"]:focus-visible,
+  .field input[type="password"]:focus-visible {
     background: #FFFFFF !important;
     border-color: #2563EB !important;
-    box-shadow: 0 0 0 3.5px rgba(37, 99, 235, 0.12) !important;
+    outline: none !important;
+    box-shadow: none !important;
   }
 
   .dark .field input[type="text"],

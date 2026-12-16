@@ -49,6 +49,18 @@ body,
   border-color: rgba(255, 255, 255, 0.15) !important;
 }
 
+.dark .field input[type="text"]:focus,
+.dark .field input[type="email"]:focus,
+.dark .field input[type="password"]:focus,
+.dark .field input[type="text"]:focus-visible,
+.dark .field input[type="email"]:focus-visible,
+.dark .field input[type="password"]:focus-visible {
+  background-color: #0F172A !important;
+  border-color: #3B82F6 !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
 .dark .field label {
   color: #E2E8F0 !important;
 }
@@ -345,18 +357,26 @@ body,
 
   .field input[type="text"]:focus,
   .field input[type="email"]:focus,
-  .field input[type="password"]:focus {
+  .field input[type="password"]:focus,
+  .field input[type="text"]:focus-visible,
+  .field input[type="email"]:focus-visible,
+  .field input[type="password"]:focus-visible {
     background: #FFFFFF !important;
     border-color: #1D4ED8 !important;
-    box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.14) !important;
+    outline: none !important;
+    box-shadow: none !important;
   }
 
   .dark .field input[type="text"]:focus,
   .dark .field input[type="email"]:focus,
-  .dark .field input[type="password"]:focus {
+  .dark .field input[type="password"]:focus,
+  .dark .field input[type="text"]:focus-visible,
+  .dark .field input[type="email"]:focus-visible,
+  .dark .field input[type="password"]:focus-visible {
     background: #0F172A !important;
     border-color: #3B82F6 !important;
-    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.22) !important;
+    outline: none !important;
+    box-shadow: none !important;
   }
 
   .row-between {

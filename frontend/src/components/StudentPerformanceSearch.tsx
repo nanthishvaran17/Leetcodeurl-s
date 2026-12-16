@@ -271,7 +271,7 @@ export const StudentPerformanceSearch: React.FC<StudentPerformanceSearchProps> =
       <div
         className={`relative flex items-center w-full h-11 min-h-[44px] rounded-2xl bg-white dark:bg-[#0b0f19] border transition-all duration-200 ${
           isOpen
-            ? 'border-purple-500 ring-2 ring-purple-500/20 shadow-[0_4px_20px_rgba(168,85,247,0.14)] dark:shadow-[0_4px_20px_rgba(168,85,247,0.22)]'
+            ? 'border-purple-500 shadow-[0_4px_20px_rgba(168,85,247,0.14)] dark:shadow-[0_4px_20px_rgba(168,85,247,0.22)]'
             : 'border-purple-200/90 hover:border-purple-400/90 dark:border-purple-500/30 dark:hover:border-purple-400/50 shadow-[0_2px_12px_rgba(168,85,247,0.06)] dark:shadow-[0_2px_14px_rgba(168,85,247,0.12)]'
         }`}
       >

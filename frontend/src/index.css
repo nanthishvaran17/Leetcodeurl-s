@@ -432,7 +432,6 @@ select[class*="bg-transparent"]:focus,
 .dark select:not([class*="bg-transparent"]):not(.borderless-input):focus,
 .dark textarea:not([class*="bg-transparent"]):not([class*="focus:ring-0"]):not([class*="ring-0"]):not(.chat-input):not(.borderless-input):focus {
   border-color: rgba(129, 140, 248, 0.55);
-  box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.18);
 }
 
 .dark input::placeholder,
@@ -968,10 +967,40 @@ select[class*="bg-transparent"]:focus,
   min-width: 44px;
 }
 
-/* Professional Keyboard Focus & Accessibility Ring System */
-:focus-visible:not(.chat-input):not(.borderless-input) {
+/* Professional Keyboard Focus & Accessibility Ring System (non-input controls only) */
+:focus-visible:not(input):not(textarea):not(select):not(.chat-input):not(.borderless-input) {
   outline: 2px solid #2563EB;
   outline-offset: 2px;
+}
+
+/* Single-Border Text Input Guarantee: eliminate double borders caused by UA focus outlines or outer rings */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus,
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus-visible,
+textarea:focus,
+textarea:focus-visible,
+select:focus,
+select:focus-visible {
+  outline: none !important;
+  --tw-ring-offset-shadow: 0 0 #0000 !important;
+  --tw-ring-shadow: 0 0 #0000 !important;
+}
+
+[class*="focus-within:ring-"]:has(input, textarea, select):focus-within {
+  --tw-ring-offset-shadow: 0 0 #0000 !important;
+  --tw-ring-shadow: 0 0 #0000 !important;
+}
+
+/* Ensure inputs/textareas/selects that only used focus:ring-* still show a crisp single focus border */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([class*="bg-transparent"]):not(.chat-input):not(.borderless-input)[class*="focus:ring-"]:not([class*="focus:border-"]):focus,
+textarea:not([class*="bg-transparent"]):not(.chat-input):not(.borderless-input)[class*="focus:ring-"]:not([class*="focus:border-"]):focus,
+select:not([class*="bg-transparent"]):not(.borderless-input)[class*="focus:ring-"]:not([class*="focus:border-"]):focus {
+  border-color: #2563EB;
+}
+
+.dark input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([class*="bg-transparent"]):not(.chat-input):not(.borderless-input)[class*="focus:ring-"]:not([class*="focus:border-"]):focus,
+.dark textarea:not([class*="bg-transparent"]):not(.chat-input):not(.borderless-input)[class*="focus:ring-"]:not([class*="focus:border-"]):focus,
+.dark select:not([class*="bg-transparent"]):not(.borderless-input)[class*="focus:ring-"]:not([class*="focus:border-"]):focus {
+  border-color: #3B82F6;
 }
 
 [data-student-edit-form] input:not([type="checkbox"]):not([type="radio"]):focus,

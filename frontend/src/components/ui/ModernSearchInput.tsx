@@ -333,7 +333,7 @@ export const ModernSearchInput = React.forwardRef<HTMLInputElement, ModernSearch
       {/* Search Container */}
       <div
         className={`group relative flex items-center w-full ${heightClass} rounded-xl bg-white dark:bg-[#0b0f19] border transition-colors ${isOpen
-          ? 'border-brand-600 ring-2 ring-brand-500/20'
+          ? 'border-brand-600'
           : 'border-slate-300 hover:border-brand-400 dark:border-slate-700 dark:hover:border-brand-500'
           }`}
       >
