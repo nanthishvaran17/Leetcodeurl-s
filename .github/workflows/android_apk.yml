@@ -75,7 +75,7 @@ jobs:
           cp frontend/android/app/build/outputs/apk/release/app-release.apk dist-release/nandha-leetcode.apk
           cp frontend/android/app/build/outputs/bundle/release/app-release.aab dist-release/Nandha-LeetCode-PlayStore-Release.aab
 
-      - name: Publish Official GitHub Release
+      - name: Create or Update Official GitHub Release
         uses: softprops/action-gh-release@v2
         if: success()
         with:
@@ -93,10 +93,34 @@ jobs:
             - **Target SDK 36 (Android 16)** Google Play Ready
             - **ProGuard / R8 Optimization** active lean release APK
             - **Restricted permissions removed** for 100% Play Store policy compliance
-          files: |
-            dist-release/Nandha_LeetCode_Intelligence_v*.apk
-            dist-release/nandha-leetcode.apk
-            dist-release/Nandha-LeetCode-PlayStore-Release.aab
           prerelease: false
           generate_release_notes: true
+
+      - name: Upload Release Assets Sequentially with Retry
+        if: success()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="v${APP_VERSION}"
+          for file in dist-release/Nandha_LeetCode_Intelligence_v*.apk dist-release/nandha-leetcode.apk dist-release/Nandha-LeetCode-PlayStore-Release.aab; do
+            if [ ! -f "$file" ]; then
+              echo "Skipping missing asset: $file"
+              continue
+            fi
+            uploaded=false
+            for attempt in 1 2 3 4; do
+              echo "Uploading $file to $TAG (attempt $attempt/4)..."
+              if gh release upload "$TAG" "$file" --clobber; then
+                echo "Uploaded $file successfully."
+                uploaded=true
+                break
+              fi
+              echo "Upload attempt $attempt failed for $file; retrying in 8s..."
+              sleep 8
+            done
+            if [ "$uploaded" != "true" ]; then
+              echo "::error::Failed to upload $file to release $TAG after 4 attempts."
+              exit 1
+            fi
+          done
 
