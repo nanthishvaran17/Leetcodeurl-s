@@ -657,3 +657,46 @@ def test_download_apk_endpoint_serves_current_version_not_stale_v473():
     assert resp.status_code == 200
     assert int(resp.headers.get("content-length", "0")) == expected_size
     assert "v4.7.4_latest.apk" in resp.headers.get("content-disposition", "")
+
+
+def test_exporters_preserve_genuine_1500_rating_and_reject_null_fake_fallbacks():
+    from io import BytesIO
+    from openpyxl import load_workbook
+    from backend.exporters.excel_exporter import export_weekly_performance_excel
+    from backend.exporters.weekly_performance_pdf_exporter import export_weekly_performance_pdf
+
+    sample_row = {
+        "s_no": 1,
+        "reg_no": "732224CC001",
+        "name": "Genuine 1500 Student",
+        "dept": "CSE(CS)",
+        "year": "III Year",
+        "easy": 10,
+        "medium": 5,
+        "hard": 1,
+        "total_solved": 16,
+        "contest_rating": 1500.0,
+        "global_rank": 42000,
+        "category": "Tier A",
+        "public_result": "PUBLIC_ATTENDED",
+        "last_public_result": "NOT_ATTENDED",
+    }
+    dataset = {
+        "department_name": "CSE(CS)",
+        "session_name": "Weekly Contest 532",
+        "contest_date": "13.12.2026",
+        "summary_rows": [],
+        "current_week_rows": [],
+        "all_students_current": [sample_row],
+        "all_students": [sample_row],
+        "roster_rows": [sample_row],
+    }
+    xlsx_bytes = export_weekly_performance_excel(dataset)
+    wb = load_workbook(BytesIO(xlsx_bytes), data_only=True)
+    ws_roster = wb["Full Student Roster"]
+    all_cells = [cell.value for row in ws_roster.iter_rows(values_only=False) for cell in row]
+    assert 1500 in all_cells or 1500.0 in all_cells or "1500" in all_cells or "1500.0" in all_cells
+
+    pdf_bytes = export_weekly_performance_pdf(dataset)
+    assert pdf_bytes.startswith(b"%PDF-")
+    assert len(pdf_bytes) > 500

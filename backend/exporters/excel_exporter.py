@@ -887,11 +887,11 @@ def export_weekly_performance_excel(dataset: dict, include_extra_sheets: bool = 
         pub_res = _fmt_res(s.get("public_result") or s.get("current_week_result"))
         last_res = _fmt_res(s.get("last_public_result") or s.get("last_week_result"))
 
-        # Resolve contest rating and global rank
+        # Resolve contest rating and global rank (preserve genuine 1500 / 1500.0 ratings)
         c_rating = "—"
         for rk in ("contest_rating", "rating", "rating_val"):
             rv = s.get(rk)
-            if rv is not None and str(rv).strip() not in ("—", "None", "nan", "NaN", "null", "", "0", "1500", "1500.0"):
+            if rv is not None and str(rv).strip() not in ("—", "None", "nan", "NaN", "null", "", "0"):
                 c_rating = rv
                 break
 
