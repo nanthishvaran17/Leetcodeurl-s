@@ -40,7 +40,6 @@ export const LiveContestPanel: React.FC = () => {
 
   if (phase === 'active' || phase === 'degraded') {
     const isStale = data_freshness === 'stale' || phase === 'degraded';
-    
     return (
       <div className={`relative overflow-hidden rounded-2xl border mb-8 transition-colors duration-500 shadow-xl
         ${isStale ? 'bg-amber-950/20 border-amber-500/30' : 'bg-slate-900 border-indigo-500/30'} 
@@ -52,14 +51,12 @@ export const LiveContestPanel: React.FC = () => {
               {!isStale && (
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
               )}
-              <span className={`relative inline-flex rounded-full h-3 w-3 ${isStale ? 'bg-amber-500' : 'bg-emerald-500'}`}></span>
             </div>
             <h2 className="font-black text-white text-lg flex items-center gap-2">
               <Activity className="w-5 h-5 text-indigo-400" />
               LIVE: Weekly Contest {contest_id}
             </h2>
           </div>
-          
           <div className="flex items-center gap-4 text-xs font-medium">
             <span className="text-slate-400 flex items-center gap-1">
               <Clock className="w-4 h-4" /> Updated {new Date(last_successful_update).toLocaleTimeString('en-US', {hour: '2-digit', minute:'2-digit', second:'2-digit'})}

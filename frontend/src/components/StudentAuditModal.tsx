@@ -194,11 +194,6 @@ export const StudentAuditModal: React.FC<StudentAuditModalProps> = ({
                       : 'bg-amber-500/15 text-amber-300 border-amber-400/25'
                   }`}
                 >
-                  <span
-                    className={`w-1.5 h-1.5 rounded-full ${
-                      isSyncOk ? 'bg-emerald-400' : isSyncFail ? 'bg-rose-400' : 'bg-amber-400'
-                    }`}
-                  />
                   {formatStatusLabel(pipeline.sync_status, 'Pending')}
                 </span>
               </div>
@@ -207,11 +202,9 @@ export const StudentAuditModal: React.FC<StudentAuditModalProps> = ({
                 <span className="font-bold text-slate-200 truncate max-w-[200px] sm:max-w-none">
                   {displayName}
                 </span>
-                <span className="text-slate-500">•</span>
                 <span className="text-emerald-300 font-semibold">{displayReg}</span>
                 {stInfo.department && (
                   <>
-                    <span className="text-slate-500">•</span>
                     <span className="text-slate-300 font-sans font-medium">
                       {stInfo.department}
                       {stInfo.year_level ? ` (${stInfo.year_level})` : ''}
@@ -389,15 +382,12 @@ export const StudentAuditModal: React.FC<StudentAuditModalProps> = ({
                     <div className="flex items-center justify-between text-[10.5px] font-semibold text-slate-600 dark:text-slate-300 flex-wrap gap-2">
                       <div className="flex items-center gap-3">
                         <span className="inline-flex items-center gap-1">
-                          <span className="w-2 h-2 rounded-full bg-emerald-500" />
                           Easy <strong className="tabular-nums text-slate-900 dark:text-white">{easySolved}</strong>
                         </span>
                         <span className="inline-flex items-center gap-1">
-                          <span className="w-2 h-2 rounded-full bg-amber-500" />
                           Med <strong className="tabular-nums text-slate-900 dark:text-white">{mediumSolved}</strong>
                         </span>
                         <span className="inline-flex items-center gap-1">
-                          <span className="w-2 h-2 rounded-full bg-rose-500" />
                           Hard <strong className="tabular-nums text-slate-900 dark:text-white">{hardSolved}</strong>
                         </span>
                       </div>
@@ -450,7 +440,6 @@ export const StudentAuditModal: React.FC<StudentAuditModalProps> = ({
                       const ts = formatShortDate(log.timestamp);
                       return (
                         <div key={log.id} className="p-3.5 flex items-start gap-3">
-                          <span className="mt-1.5 w-2 h-2 rounded-full bg-brand-500 shrink-0" />
                           <div className="min-w-0 flex-1 space-y-1">
                             <div className="flex items-center justify-between gap-2 flex-wrap">
                               <div className="flex items-center gap-1.5 flex-wrap">
@@ -467,7 +456,7 @@ export const StudentAuditModal: React.FC<StudentAuditModalProps> = ({
                               </div>
                               {ts && (
                                 <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400 shrink-0">
-                                  {ts.date} • {ts.time}
+                                  {ts.date} - {ts.time}
                                 </span>
                               )}
                             </div>

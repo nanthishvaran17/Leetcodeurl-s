@@ -1716,12 +1716,6 @@ export const AdminStaffAllocationPanel: React.FC = () => {
 
                           {st.username?.charAt(0)?.toUpperCase() || '?'}
 
-                          {st.is_active && (
-
-                            <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 sm:w-3.5 sm:h-3.5 rounded-full border-2 border-white dark:border-slate-900 bg-emerald-500 shadow-2xs" />
-
-                          )}
-
                         </div>
 
                         <div className="min-w-0 flex-1" onClick={(e) => e.stopPropagation()}>
@@ -1794,7 +1788,6 @@ export const AdminStaffAllocationPanel: React.FC = () => {
 
                           }`}>
 
-                          <span className={`w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full ${!st.is_active ? 'bg-slate-400' : isFull ? 'bg-rose-500' : count >= 20 ? 'bg-amber-500' : 'bg-emerald-500 animate-pulse'}`} />
 
                           {!st.is_active ? 'DISABLED' : isFull ? 'FULL' : 'AVAILABLE'}
 
@@ -2612,7 +2605,6 @@ export const AdminStaffAllocationPanel: React.FC = () => {
 
                   <div className="flex items-center px-2 sm:px-2.5 py-1 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-400 shrink-0 ml-auto sm:ml-0">
 
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse mr-1.5"></span>
 
                     <span className="text-[10px] sm:text-[11px] font-black uppercase tracking-wider whitespace-nowrap">
 
@@ -3336,7 +3328,7 @@ export const AdminStaffAllocationPanel: React.FC = () => {
 
                 <p className="text-xs text-slate-500 dark:text-navy-400">
 
-                  {viewRosterModal.staff?.email} • Department: {viewRosterModal.staff?.department || 'INSTITUTIONAL'}
+                  {viewRosterModal.staff?.email} - Department: {viewRosterModal.staff?.department || 'INSTITUTIONAL'}
 
                 </p>
 

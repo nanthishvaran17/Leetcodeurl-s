@@ -593,7 +593,7 @@ export const DepartmentDetailDrawer: React.FC<DepartmentDetailDrawerProps> = ({ 
                                   <div className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 font-mono flex items-center gap-1.5 flex-wrap">
                                     <span>{p.register_number}</span>
                                     <span className="sm:hidden text-slate-400">
-                                      • {p.last_active ? new Date(p.last_active).toLocaleDateString() : 'N/A'}
+                                      - {p.last_active ? new Date(p.last_active).toLocaleDateString() : 'N/A'}
                                     </span>
                                   </div>
                                 </td>
@@ -1152,7 +1152,6 @@ const StaffMentorCard: React.FC<StaffMentorCardProps> = ({
                                   <span>{st.reg_no}</span>
                                   {copiedId === `reg-${st.id}` && <Check size={10} className="text-emerald-500" />}
                                 </button>
-                                <span>•</span>
                                 <span className="font-semibold">{st.year_level} Year</span>
                               </div>
                             </div>

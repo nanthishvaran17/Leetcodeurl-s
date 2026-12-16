@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { ModernSearchInput } from '../components/ui/ModernSearchInput';
 import { formatContestRating } from '../utils/ratingUtils';
@@ -123,6 +123,8 @@ export const GrowthIntelligencePage: React.FC = () => {
   const [displayLimit, setDisplayLimit] = useState<number | 'ALL'>(10);
   const [isMobile, setIsMobile] = useState<boolean>(() => typeof window !== 'undefined' && window.innerWidth < 768);
   const [sortMode, setSortMode] = useState<'total' | 'growth'>('growth');
+  const sortModeRef = useRef<'total' | 'growth'>('growth');
+  sortModeRef.current = sortMode;
   const [deptOpen, setDeptOpen] = useState<boolean>(false);
   const [yearOpen, setYearOpen] = useState<boolean>(false);
   const [improvers, setImprovers] = useState<Improver[]>([]);
@@ -255,7 +257,7 @@ export const GrowthIntelligencePage: React.FC = () => {
       });
   }, [user]);
 
-  const sortImprovers = (data: Improver[], mode = sortMode): Improver[] => [...data].sort((left, right) => {
+  const sortImprovers = (data: Improver[], mode = sortModeRef.current): Improver[] => [...data].sort((left, right) => {
     if (mode === 'total') {
       return (
         (right.total_solved || 0) - (left.total_solved || 0) ||
@@ -490,32 +492,32 @@ export const GrowthIntelligencePage: React.FC = () => {
         {[
           {
             key: 'total',
-            label: 'Total Solved Growth',
+            label: period === 'all' ? 'Total Problems Solved' : 'Total Solved Delta',
             value: collegeDelta?.delta_total ?? 0,
-            desc: 'Problems solved in selected period',
+            desc: period === 'all' ? 'Cumulative solves across roster' : 'Problems solved in selected period',
             valueClass: 'text-slate-900 dark:text-white',
             icon: <BarChart2 className="w-4 h-4 text-slate-400 dark:text-slate-500 shrink-0" />,
           },
           {
             key: 'easy',
-            label: 'Easy Solved',
-            value: collegeDelta?.easy_solved ?? 0,
+            label: period === 'all' ? 'Easy Solved' : 'Easy Solved Delta',
+            value: collegeDelta?.delta_easy ?? collegeDelta?.easy_solved ?? 0,
             desc: 'Foundation skill building',
             valueClass: 'text-emerald-600 dark:text-emerald-400',
             icon: <CheckCircle2 className="w-4 h-4 text-emerald-500/80 shrink-0" />,
           },
           {
             key: 'medium',
-            label: 'Medium Solved',
-            value: collegeDelta?.medium_solved ?? 0,
+            label: period === 'all' ? 'Medium Solved' : 'Medium Solved Delta',
+            value: collegeDelta?.delta_medium ?? collegeDelta?.medium_solved ?? 0,
             desc: 'Interview readiness problems',
             valueClass: 'text-amber-600 dark:text-amber-400',
             icon: <Layers className="w-4 h-4 text-amber-500/80 shrink-0" />,
           },
           {
             key: 'hard',
-            label: 'Hard Solved',
-            value: collegeDelta?.hard_solved ?? 0,
+            label: period === 'all' ? 'Hard Solved' : 'Hard Solved Delta',
+            value: collegeDelta?.delta_hard ?? collegeDelta?.hard_solved ?? 0,
             desc: 'Advanced DSA mastery',
             valueClass: 'text-rose-600 dark:text-rose-400',
             icon: <Target className="w-4 h-4 text-rose-500/80 shrink-0" />,
@@ -732,13 +734,11 @@ export const GrowthIntelligencePage: React.FC = () => {
                             <span className="font-mono font-bold text-brand-600 dark:text-brand-400">
                               {imp.reg_no}
                             </span>
-                            <span>•</span>
                             <span className="break-words">
                               {imp.department_code} ({imp.year_level}{!imp.year_level.toLowerCase().includes('year') ? ' Yr' : ''})
                             </span>
                             {imp.username && (
                               <>
-                                <span>•</span>
                                 <span className="font-mono text-slate-400 break-all">@{imp.username}</span>
                               </>
                             )}
@@ -967,7 +967,7 @@ export const GrowthIntelligencePage: React.FC = () => {
                           {/* Department / Year Pill */}
                           <td className="py-4 px-4 text-center">
                             <span className="inline-block px-3 py-1 rounded-xl bg-brand-50 dark:bg-brand-950 text-brand-700 dark:text-brand-300 border border-brand-200 dark:border-brand-800 font-extrabold text-xs">
-                              {imp.department_code} • {imp.year_level}{!imp.year_level.toLowerCase().includes('year') ? ' Year' : ''}
+                              {imp.department_code} - {imp.year_level}{!imp.year_level.toLowerCase().includes('year') ? ' Year' : ''}
                             </span>
                           </td>
 
@@ -1055,7 +1055,7 @@ export const GrowthIntelligencePage: React.FC = () => {
                                         {imp.reg_no}
                                       </span>
                                       <span className="px-2 py-0.5 rounded text-[10px] font-extrabold bg-slate-100 dark:bg-navy-800 text-slate-700 dark:text-slate-300">
-                                        {imp.department_code} • {imp.year_level}{!imp.year_level.toLowerCase().includes('year') ? ' Year' : ''}
+                                        {imp.department_code} - {imp.year_level}{!imp.year_level.toLowerCase().includes('year') ? ' Year' : ''}
                                       </span>
                                     </div>
                                     <p className="text-xs text-slate-500 font-semibold">

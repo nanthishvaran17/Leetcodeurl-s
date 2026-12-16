@@ -132,7 +132,6 @@ export const CreateStaffModal: React.FC<CreateStaffModalProps> = ({
       const labelStr = d.code && d.name.endsWith(`(${d.code})`) 
         ? d.name.slice(0, -(d.code.length + 2)).trim() 
         : d.name;
-        
       opts.push({
         value: String(d.id),
         label: labelStr,
@@ -621,12 +620,11 @@ export const CreateStaffModal: React.FC<CreateStaffModalProps> = ({
                   Nandha Engineering College
                 </span>
                 <span className="inline-flex items-center gap-1 text-[9px] sm:text-[10px] font-black uppercase tracking-wider text-emerald-300 bg-emerald-500/20 px-2.5 py-0.5 rounded-lg border border-emerald-400/30 backdrop-blur-md whitespace-nowrap">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Secure Provisioning
+                   Secure Provisioning
                 </span>
               </div>
               <div className="sm:hidden flex items-center gap-1.5 mb-0.5">
                 <span className="text-[9px] font-black uppercase tracking-wider text-brand-300">Nandha Engg</span>
-                <span className="text-[9px] text-slate-500">•</span>
                 <span className="text-[9px] font-bold text-emerald-400">Step {activeStep} of 5</span>
               </div>
               <h2 className="text-sm sm:text-xl font-black text-white tracking-tight leading-snug">
@@ -1462,7 +1460,7 @@ export const CreateStaffModal: React.FC<CreateStaffModalProps> = ({
                                 <p className="text-xs font-extrabold text-slate-900 dark:text-slate-100">
                                   <span className="text-brand-600 dark:text-brand-400 underline">Upload Verification Document</span> or drag and drop
                                 </p>
-                                <p className="text-[10px] text-slate-700 dark:text-slate-300 mt-1 font-bold">PDF, JPG, PNG • Max 5 MB</p>
+                                <p className="text-[10px] text-slate-700 dark:text-slate-300 mt-1 font-bold">PDF, JPG, PNG - Max 5 MB</p>
                               </>
                             )}
                           </div>

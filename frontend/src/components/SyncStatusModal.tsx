@@ -231,7 +231,6 @@ export const SyncStatusModal: React.FC<SyncStatusModalProps> = ({ isOpen, onClos
       <div className="modal-container-responsive max-w-lg bg-white dark:bg-navy-950 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-lg animate-modal-content">
         {/* Mobile Top Swipe Bar */}
         <SwipeHandle onClose={onClose} className="pt-2 pb-0 block sm:hidden shrink-0" />
-        
         {/* Modal Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-navy-800 bg-slate-50/50 dark:bg-navy-950/50 shrink-0 safe-area-pt">
           <div className="flex items-center space-x-3">
@@ -260,7 +259,6 @@ export const SyncStatusModal: React.FC<SyncStatusModalProps> = ({ isOpen, onClos
 
         {/* Modal Body */}
         <div className="overflow-y-auto flex-1 min-h-0 p-5 sm:p-6 flex flex-col gap-5 sm:gap-6 text-xs">
-          
           {loading ? (
             <div className="py-12 text-center space-y-3">
               <RefreshCw className="w-8 h-8 text-brand-500 animate-spin mx-auto" />
@@ -291,7 +289,6 @@ export const SyncStatusModal: React.FC<SyncStatusModalProps> = ({ isOpen, onClos
               <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 dark:bg-navy-950/80 border border-slate-200/80 dark:border-navy-800 shadow-sm flex flex-col gap-3.5">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-black">
                   <div className={`px-3 py-1.5 rounded-xl border flex items-center space-x-2 shrink-0 ${workerBadge.color}`}>
-                    <span className={`w-2 h-2 rounded-full ${isRunning ? 'bg-amber-500 animate-ping' : 'bg-emerald-500'}`} />
                     <span className="font-black tracking-tight">{workerBadge.text}</span>
                   </div>
                   <div className="font-mono text-xs sm:text-sm text-slate-900 dark:text-white shrink-0 ml-auto bg-white dark:bg-navy-900 px-3 py-1 rounded-xl border border-slate-200/60 dark:border-navy-800 shadow-2xs">
@@ -372,7 +369,6 @@ export const SyncStatusModal: React.FC<SyncStatusModalProps> = ({ isOpen, onClos
                   <span className="tracking-wider text-[10.5px]">RECENTLY SYNCHRONIZED PROFILES</span>
                   <span className="text-[10px] font-mono bg-slate-100 dark:bg-navy-900 px-2 py-0.5 rounded-md border border-slate-200/60 dark:border-navy-800">{recentCompleted.length} recorded</span>
                 </div>
-                
                 <div className="p-3.5 sm:p-4 rounded-2xl bg-slate-900 text-slate-200 font-mono text-[11px] max-h-40 overflow-y-auto space-y-2 border border-slate-800 shadow-inner">
                   {recentCompleted.length > 0 ? (
                     recentCompleted.map((rec: any, idx: number) => {

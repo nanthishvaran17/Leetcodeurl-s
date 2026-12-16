@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
-// removed react-router-dom
-import { Shield, Key, Mail, ArrowRight, Loader2, AlertCircle } from 'lucide-react';
+import { Shield, Key, Mail, Eye, EyeOff, Loader2, AlertCircle } from 'lucide-react';
 import api from '../services/api';
 import { setAdminOtpVerified } from '../utils/adminOtpAuth';
 import { useAuth } from '../context/AuthContext';
@@ -8,14 +7,32 @@ import { useAuth } from '../context/AuthContext';
 export const AdminLoginPage = () => {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [otp, setOtp] = useState('');
+  const [otpFocused, setOtpFocused] = useState(false);
   const [step, setStep] = useState<'CREDENTIALS' | 'OTP'>('CREDENTIALS');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [targetEmail, setTargetEmail] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
   const { login } = useAuth();
-  // const navigate = useNavigate();
+
+  const completeAdminAuth = (payload: any) => {
+    const token = payload.access_token;
+    if (payload.refresh_token) {
+      localStorage.setItem('refresh_token', payload.refresh_token);
+    }
+    setAdminOtpVerified(true);
+    sessionStorage.setItem('admin_login_portal', 'true');
+    localStorage.setItem('admin_login_portal', 'true');
+    const userWithOtp = {
+      ...(payload.user || { username, role: 'super admin' }),
+      admin_otp_verified: true,
+    };
+    login(token, userWithOtp);
+    window.location.hash = '#/dev-studio';
+    window.location.pathname = '/';
+  };
 
   const handleCredentialSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -23,26 +40,9 @@ export const AdminLoginPage = () => {
     setLoading(true);
 
     try {
-      const res = await api.post('/auth/admin-login', { username, password });
+      const res = await api.post('/auth/admin-login', { username: username.trim(), password });
       if (res.data?.success && res.data?.access_token) {
-        // Direct login without OTP
-        const token = res.data.access_token;
-        localStorage.setItem('token', token);
-        localStorage.setItem('access_token', token);
-        if (res.data.refresh_token) {
-          localStorage.setItem('refresh_token', res.data.refresh_token);
-        }
-        setAdminOtpVerified(true);
-        sessionStorage.setItem('admin_login_portal', 'true');
-        localStorage.setItem('admin_login_portal', 'true');
-        if (res.data.user) {
-          const userWithOtp = {
-            ...res.data.user,
-            admin_otp_verified: true,
-          };
-          localStorage.setItem('user', JSON.stringify(userWithOtp));
-        }
-        window.location.href = '/#/dev-studio';
+        completeAdminAuth(res.data);
         return;
       } else if (res.data?.success && res.data?.otp_required) {
         setStep('OTP');
@@ -63,31 +63,9 @@ export const AdminLoginPage = () => {
     setLoading(true);
 
     try {
-      const res = await api.post('/auth/admin-verify-otp', { username, password, otp });
+      const res = await api.post('/auth/admin-verify-otp', { username: username.trim(), password, otp });
       if (res.data?.success && res.data?.access_token) {
-        // Authenticated successfully with 2FA OTP
-        const token = res.data.access_token;
-        localStorage.setItem('token', token);
-        localStorage.setItem('access_token', token);
-        if (res.data.refresh_token) {
-          localStorage.setItem('refresh_token', res.data.refresh_token);
-        }
-        
-        // Mark session as 2FA OTP verified
-        setAdminOtpVerified(true);
-        sessionStorage.setItem('admin_login_portal', 'true');
-        localStorage.setItem('admin_login_portal', 'true');
-        
-        if (res.data.user) {
-          const userWithOtp = {
-            ...res.data.user,
-            admin_otp_verified: true,
-          };
-          localStorage.setItem('user', JSON.stringify(userWithOtp));
-        }
-
-        // Navigate directly to Developer Studio with fully verified 2FA session
-        window.location.href = '/#/dev-studio';
+        completeAdminAuth(res.data);
       }
     } catch (err: any) {
       setError(err.response?.data?.detail || 'Invalid OTP code. Please check and try again.');
@@ -97,121 +75,126 @@ export const AdminLoginPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#0f172a] text-slate-200 flex items-center justify-center p-4 relative overflow-hidden">
-      {/* Background Effects */}
-      <div className="absolute top-[-20%] left-[-10%] w-[50%] h-[50%] bg-blue-600/20 blur-[120px] rounded-full pointer-events-none" />
-      <div className="absolute bottom-[-20%] right-[-10%] w-[50%] h-[50%] bg-purple-600/20 blur-[120px] rounded-full pointer-events-none" />
-
-      <div className="w-full max-w-md relative z-10">
-        <div className="bg-slate-900/60 backdrop-blur-xl border border-slate-700/50 rounded-2xl shadow-2xl p-8 overflow-hidden relative">
-          
-          {/* Accent Line */}
-          <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-blue-500 via-indigo-500 to-purple-500" />
-
-          <div className="text-center mb-8">
-            <div className="w-16 h-16 bg-slate-800/80 rounded-2xl border border-slate-700 flex items-center justify-center mx-auto mb-4 shadow-inner">
-              <Shield className="w-8 h-8 text-indigo-400" />
+    <div className="min-h-screen bg-[#090D16] text-slate-200 flex items-center justify-center p-4">
+      <div className="w-full max-w-md">
+        <div className="bg-[#111827] border border-slate-800 rounded-xl shadow-sm p-6 sm:p-8 relative">
+          <div className="text-center mb-6">
+            <div className="w-12 h-12 bg-slate-900 rounded-xl border border-slate-800 flex items-center justify-center mx-auto mb-3">
+              <Shield className="w-6 h-6 text-brand-400" />
             </div>
-            <h1 className="text-2xl font-bold text-white tracking-tight">Admin Portal</h1>
-            <p className="text-slate-400 text-sm mt-2">Secure access for authorized personnel only</p>
+            <h1 className="text-2xl font-semibold text-white tracking-tight">Admin Portal</h1>
+            <p className="text-slate-400 text-sm mt-1">Secure access for authorized administrators</p>
           </div>
 
           {error && (
-            <div className="mb-6 p-3 bg-red-500/10 border border-red-500/20 rounded-xl flex items-start gap-3 text-red-400 text-sm">
-              <AlertCircle className="w-5 h-5 shrink-0" />
+            <div role="alert" className="mb-5 p-3 bg-rose-950/50 border border-rose-800/60 rounded-lg flex items-start gap-2.5 text-rose-200 text-sm">
+              <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
               <p>{error}</p>
             </div>
           )}
           {successMsg && (
-            <div className="mb-6 p-3 bg-emerald-500/10 border border-emerald-500/20 rounded-xl flex items-start gap-3 text-emerald-400 text-sm">
-              <Mail className="w-5 h-5 shrink-0" />
+            <div role="status" className="mb-5 p-3 bg-emerald-950/50 border border-emerald-800/60 rounded-lg flex items-start gap-2.5 text-emerald-200 text-sm">
+              <Mail className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
               <p>{successMsg}</p>
             </div>
           )}
 
           {step === 'CREDENTIALS' ? (
-            <form onSubmit={handleCredentialSubmit} className="space-y-5">
-              <div className="space-y-2">
-                <label className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Username or Email</label>
+            <form onSubmit={handleCredentialSubmit} className="space-y-4">
+              <div className="space-y-1.5">
+                <label htmlFor="admin-username" className="text-xs font-semibold text-slate-300 block">
+                  Username or Email
+                </label>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
-                    <Mail className="w-5 h-5" />
+                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                    <Mail className="w-4 h-4" />
                   </div>
                   <input
+                    id="admin-username"
                     type="text"
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
+                    autoComplete="username"
                     required
-                    className="w-full bg-slate-950/50 border border-slate-700/50 rounded-xl py-3 pl-10 pr-4 text-white placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition-all"
-                    placeholder="admin@example.com"
+                    className="w-full h-10 bg-slate-900 border border-slate-700 rounded-lg pl-9 pr-3 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-brand-500"
+                    placeholder="Admin username or email"
                   />
                 </div>
               </div>
 
-              <div className="space-y-2">
-                <label className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Password</label>
+              <div className="space-y-1.5">
+                <label htmlFor="admin-password" className="text-xs font-semibold text-slate-300 block">
+                  Password
+                </label>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
-                    <Key className="w-5 h-5" />
+                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                    <Key className="w-4 h-4" />
                   </div>
                   <input
-                    type="password"
+                    id="admin-password"
+                    type={showPassword ? 'text' : 'password'}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
+                    autoComplete="current-password"
                     required
-                    className="w-full bg-slate-950/50 border border-slate-700/50 rounded-xl py-3 pl-10 pr-4 text-white placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition-all"
-                    placeholder="••••••••"
+                    className="w-full h-10 bg-slate-900 border border-slate-700 rounded-lg pl-9 pr-10 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-brand-500"
+                    placeholder="Enter password"
                   />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    className="absolute inset-y-0 right-0 px-3 flex items-center text-slate-400 hover:text-white cursor-pointer"
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
                 </div>
               </div>
 
               <button
                 type="submit"
-                disabled={loading || !username || !password}
-                className="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-medium py-3 rounded-xl shadow-lg shadow-indigo-600/20 transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer min-h-[48px] touch-manipulation active:scale-[0.98]"
+                disabled={loading || !username.trim() || !password}
+                className="w-full h-10 bg-brand-600 hover:bg-brand-700 text-white font-medium text-sm rounded-lg transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
               >
-                {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : (
-                  <>
-                    <span>Continue to verification</span>
-                    <ArrowRight className="w-5 h-5" />
-                  </>
-                )}
+                {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <span>Continue</span>}
               </button>
             </form>
           ) : (
-            <form onSubmit={handleOtpSubmit} className="space-y-5 animate-in fade-in slide-in-from-right-4 duration-300">
-              <div className="p-3 bg-indigo-500/10 border border-indigo-500/20 rounded-xl flex items-start gap-2.5 text-xs text-indigo-300">
-                <Mail className="w-4 h-4 shrink-0 text-indigo-400 mt-0.5" />
+            <form onSubmit={handleOtpSubmit} className="space-y-4">
+              <div className="p-3 bg-slate-900 border border-slate-800 rounded-lg flex items-start gap-2.5 text-xs text-slate-300">
+                <Mail className="w-4 h-4 shrink-0 text-brand-400 mt-0.5" />
                 <div>
                   <p className="font-semibold text-white">Enter 6-Digit Verification Code</p>
                   <p className="mt-0.5 text-slate-300">
-                    A code has been sent to <span className="text-indigo-400 font-mono font-bold">{targetEmail || 'your email'}</span>
+                    Sent to <span className="text-white font-mono font-semibold">{targetEmail || 'your email'}</span>
                   </p>
                 </div>
               </div>
 
-              <div className="space-y-3">
-                <label className="text-xs font-semibold text-slate-400 uppercase tracking-wider block text-center">
+              <div className="space-y-2">
+                <label htmlFor="admin-otp-input" className="text-xs font-semibold text-slate-300 block text-center">
                   Verification Code
                 </label>
                 <div className="relative">
-                  {/* Invisible real input for mobile keyboard, autofill, and paste */}
                   <input
+                    id="admin-otp-input"
+                    aria-label="6-digit verification code"
                     type="text"
                     inputMode="numeric"
                     autoComplete="one-time-code"
                     pattern="[0-9]*"
                     maxLength={6}
                     value={otp}
+                    onFocus={() => setOtpFocused(true)}
+                    onBlur={() => setOtpFocused(false)}
                     onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
                     required
                     autoFocus
-                    className="absolute inset-0 w-full h-full opacity-0 z-20 cursor-text touch-manipulation"
+                    className="absolute inset-0 w-full h-full opacity-0 z-20 cursor-text"
                     placeholder="000000"
                   />
 
-                  {/* 6 Animated Digit Slot Boxes */}
-                  <div className="grid grid-cols-6 gap-1.5 sm:gap-3 py-1">
+                  <div className={`grid grid-cols-6 gap-2 py-1 rounded-lg ${otpFocused ? 'ring-2 ring-brand-500/40' : ''}`}>
                     {[0, 1, 2, 3, 4, 5].map((index) => {
                       const char = otp[index] || '';
                       const isCurrent = otp.length === index;
@@ -220,24 +203,15 @@ export const AdminLoginPage = () => {
                       return (
                         <div
                           key={index}
-                          style={{ animationDelay: `${index * 70}ms` }}
-                          className={`h-14 sm:h-16 flex flex-col items-center justify-center rounded-xl font-mono text-2xl font-bold transition-all duration-200 select-none border animate-in fade-in zoom-in-50 slide-in-from-bottom-2 fill-mode-both ${
-                            isCurrent
-                              ? 'border-cyan-400 bg-cyan-500/10 shadow-[0_0_18px_rgba(56,189,248,0.4)] scale-105 ring-2 ring-cyan-400/40'
+                          className={`h-12 flex items-center justify-center rounded-lg font-mono text-xl font-semibold select-none border ${
+                            isCurrent && otpFocused
+                              ? 'border-brand-500 bg-slate-900 text-white'
                               : isFilled
-                              ? 'border-indigo-500/60 bg-slate-900/90 text-cyan-300 shadow-[0_0_10px_rgba(99,102,241,0.25)]'
-                              : 'border-slate-700/60 bg-slate-950/60 text-slate-600'
+                                ? 'border-slate-600 bg-slate-900 text-white'
+                                : 'border-slate-800 bg-slate-950 text-slate-500'
                           }`}
                         >
-                          {char ? (
-                            <span className="animate-in zoom-in-75 duration-150 text-white font-black drop-shadow-[0_0_10px_rgba(56,189,248,0.6)]">
-                              {char}
-                            </span>
-                          ) : isCurrent ? (
-                            <span className="w-2.5 h-0.5 bg-cyan-400 rounded-full animate-pulse shadow-[0_0_8px_#38bdf8]" />
-                          ) : (
-                            <span className="text-slate-700 text-sm font-sans">&bull;</span>
-                          )}
+                          {char || ' | '}
                         </div>
                       );
                     })}
@@ -248,9 +222,9 @@ export const AdminLoginPage = () => {
               <button
                 type="submit"
                 disabled={loading || otp.length < 6}
-                className="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-medium py-3 rounded-xl shadow-lg shadow-indigo-600/20 transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer min-h-[48px] touch-manipulation active:scale-[0.98]"
+                className="w-full h-10 bg-brand-600 hover:bg-brand-700 text-white font-medium text-sm rounded-lg transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
               >
-                {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : <span>Verify & Open Developer Studio</span>}
+                {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <span>Verify and Open Developer Studio</span>}
               </button>
 
               <button
@@ -258,6 +232,7 @@ export const AdminLoginPage = () => {
                 onClick={() => {
                   setStep('CREDENTIALS');
                   setOtp('');
+                  setError('');
                   setSuccessMsg('');
                 }}
                 className="w-full text-slate-400 hover:text-white text-sm transition-colors py-2 cursor-pointer"
@@ -267,12 +242,12 @@ export const AdminLoginPage = () => {
             </form>
           )}
 
-          <div className="pt-4 text-center border-t border-slate-800 mt-4">
+          <div className="pt-4 text-center border-t border-slate-800 mt-5">
             <a
-              href="/"
-              className="text-xs font-semibold text-slate-400 hover:text-white transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+              href="/#/dashboard"
+              className="text-xs font-medium text-slate-400 hover:text-white transition-colors inline-flex items-center gap-1.5 cursor-pointer"
             >
-              <span>&larr; Return to Dashboard</span>
+              Return to Portal
             </a>
           </div>
         </div>

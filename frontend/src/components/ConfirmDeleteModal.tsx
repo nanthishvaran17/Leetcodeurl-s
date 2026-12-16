@@ -94,7 +94,7 @@ export const ConfirmDeleteModal: React.FC<ConfirmDeleteModalProps> = ({
           {/* Micro Status Label & Title */}
           <div className="space-y-1">
             <span className="text-[9px] font-black uppercase tracking-widest text-rose-400 inline-block px-2.5 py-0.5 rounded-full bg-rose-500/10 border border-rose-500/20">
-              DESTRUCTIVE ACTION • ADMIN CONTROL
+              DESTRUCTIVE ACTION - ADMIN CONTROL
             </span>
             <h3 id="confirm-delete-title" className="text-base sm:text-xl font-black text-white tracking-tight">
               {item.type ? `Delete ${item.type}?` : (item.title?.includes('Snapshot') ? 'Delete Snapshot?' : 'Confirm Deletion?')}

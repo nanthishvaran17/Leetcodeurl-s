@@ -78,7 +78,7 @@ export const StudentShareCardModal: React.FC<StudentShareCardModalProps> = ({
   const regNo = student.reg_no || student.username || 'Student';
   const cleanReg = regNo.replace(/[^A-Za-z0-9_-]+/g, '_');
 
-  const shareText = `Nandha LeetCode Tracker — Student Achievement Pass\nStudent: ${student.name || 'Student'} (${deptName} • ${regNo})\nCollege Rank: ${rankDisplay} | Rating: ${contestRating}\nTotal Solved: ${totalSolved} Problems (Easy: ${easy} | Medium: ${medium} | Hard: ${hard})\nActive Streak: ${streak} Days Active\n\nOfficial Verified Pass • Nandha Engineering College Autonomous (25 Years)`;
+  const shareText = `Nandha LeetCode Tracker — Student Achievement Pass\nStudent: ${student.name || 'Student'} (${deptName} | ${regNo})\nCollege Rank: ${rankDisplay} | Rating: ${contestRating}\nTotal Solved: ${totalSolved} Problems (Easy: ${easy} | Medium: ${medium} | Hard: ${hard})\nActive Streak: ${streak} Days Active\n\nOfficial Verified Pass - Nandha Engineering College Autonomous (25 Years)`;
 
   // High-Resolution 2D Canvas Generator for Gallery Download
   const generateCardBlob = async (): Promise<Blob | null> => {
@@ -124,7 +124,7 @@ export const StudentShareCardModal: React.FC<StudentShareCardModalProps> = ({
 
     ctx.fillStyle = '#94a3b8';
     ctx.font = '600 16px system-ui, -apple-system, sans-serif';
-    ctx.fillText('25 YEARS OF EXCELLENCE • LEETCODE INTELLIGENCE', 60, 115);
+    ctx.fillText('25 YEARS OF EXCELLENCE - LEETCODE INTELLIGENCE', 60, 115);
 
     // Separator line
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
@@ -180,7 +180,7 @@ export const StudentShareCardModal: React.FC<StudentShareCardModalProps> = ({
 
     ctx.fillStyle = '#cbd5e1';
     ctx.font = '600 18px system-ui, -apple-system, sans-serif';
-    ctx.fillText(student.year_level ? `${deptName} • Year ${student.year_level}` : deptName, 195, 262);
+    ctx.fillText(student.year_level ? `${deptName} - Year ${student.year_level}` : deptName, 195, 262);
 
     // College Rank Badge (Top Right)
     const rankBadgeWidth = 170;
@@ -318,12 +318,12 @@ export const StudentShareCardModal: React.FC<StudentShareCardModalProps> = ({
 
     ctx.fillStyle = '#10b981';
     ctx.font = 'bold 18px system-ui, -apple-system, sans-serif';
-    ctx.fillText('✓ VERIFIED STUDENT PROFILE • OFFICIAL CAMPUS CREDENTIAL', 60, footerY + 45);
+    ctx.fillText('✓ VERIFIED STUDENT PROFILE - OFFICIAL CAMPUS CREDENTIAL', 60, footerY + 45);
 
     ctx.fillStyle = '#64748b';
     ctx.font = '500 15px system-ui, -apple-system, sans-serif';
     const dateStr = new Date().toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' });
-    ctx.fillText(`Issued: ${dateStr} • Nandha Engineering College, Erode`, 60, footerY + 75);
+    ctx.fillText(`Issued: ${dateStr} - Nandha Engineering College, Erode`, 60, footerY + 75);
 
     return new Promise<Blob | null>((resolve) => {
       canvas.toBlob((blob) => resolve(blob), 'image/png', 1.0);
@@ -530,13 +530,13 @@ export const StudentShareCardModal: React.FC<StudentShareCardModalProps> = ({
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0 flex-1">
                 <span className="text-[10px] font-bold text-amber-400 tracking-wider uppercase block">
-                  NEC 25 YEARS • AUTONOMOUS
+                  NEC 25 YEARS - AUTONOMOUS
                 </span>
                 <h3 className="text-lg sm:text-xl font-black text-white tracking-tight mt-0.5 truncate">
                   {student.name || 'Student'}
                 </h3>
                 <p className="text-xs text-slate-400 font-mono truncate">
-                  {regNo} • {deptName}
+                  {regNo} - {deptName}
                 </p>
               </div>
               <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-300 font-black text-xs shrink-0 shadow-xs">

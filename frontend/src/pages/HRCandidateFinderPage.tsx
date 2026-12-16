@@ -3,6 +3,7 @@ import React, { useState, useEffect, useLayoutEffect, useCallback, useMemo, useR
 import { createPortal } from "react-dom";
 import { Search, RefreshCw, Filter, ChevronUp, ChevronDown, ChevronLeft, ChevronRight, TrendingUp, TrendingDown, Minus, FileSpreadsheet, FileText, AlertTriangle, CheckCircle2, Brain, Award, Users, Download, ExternalLink, BarChart2, Target, Code2, Shield, X, Check, Info, UserCheck, HelpCircle, Eye, Printer, LayoutGrid, List, SlidersHorizontal, ArrowUpDown, Activity } from 'lucide-react';
 import api from "../services/api";
+import { useNotification } from "../context/NotificationContext";
 import { triggerDownload } from "../utils/mobileDownload";
 import { useKeyboardContext } from "../context/KeyboardContext";
 const StudentIntelligenceProfileModal = React.lazy(() => import("../components/StudentIntelligenceProfileModal").then(m => ({ default: m.StudentIntelligenceProfileModal })));
@@ -214,7 +215,7 @@ const BadgeCard = ({ badge }: { badge: any }) => {
           className="w-10 h-10 rounded-xl object-contain bg-slate-50 dark:bg-navy-800 p-1 flex-shrink-0 border border-slate-200/50 dark:border-navy-700"
         />
       ) : (
-        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500 via-purple-600 to-indigo-600 text-white flex items-center justify-center font-black text-xs shadow-xs flex-shrink-0 border border-white/20">
+        <div className="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center font-bold text-xs shrink-0">
           {displayName.slice(0, 2).toUpperCase()}
         </div>
       )}
@@ -587,6 +588,7 @@ const CustomSelectPopover: React.FC<CustomSelectProps> = ({
 };
 
 export const HRCandidateFinderPage: React.FC = () => {
+  const { notify } = useNotification();
   const [departments, setDepartments] = useState<any[]>([]);
   const [filters, setFilters] = useState<AdvancedFilters>(defaultFilters);
   const [allCandidates, setAllCandidates] = useState<Candidate[]>([]);
@@ -611,7 +613,7 @@ export const HRCandidateFinderPage: React.FC = () => {
     results: false,
   });
 
-  const [desktopActiveTab, setDesktopActiveTab] = useState<'academic' | 'identity' | 'coding' | 'contest' | 'results'>('academic');
+  const [desktopActiveTab, setDesktopActiveTab] = useState<'academic' | 'identity' | 'coding' | 'contest' | 'readiness' | 'results'>('academic');
   const [desktopShowAllGrid, setDesktopShowAllGrid] = useState<boolean>(false);
 
   const showSectionFilter = useMemo(() => {
@@ -1275,8 +1277,8 @@ export const HRCandidateFinderPage: React.FC = () => {
     try {
       const res = await api.post('/reports/generate', {
         report_type: 'MANAGEMENT_EXECUTIVE_SUMMARY',
-        department: filters.department === 'ALL' ? 'ALL' : filters.department,
-        year: filters.year_level === 'ALL' ? 'ALL' : filters.year_level,
+        department: (filters.department || 'all').toLowerCase() === 'all' ? 'ALL' : filters.department,
+        year: (filters.year_level || 'all').toLowerCase() === 'all' ? 'ALL' : filters.year_level,
         output_scope: 'COLLEGE'
       });
       if (res.data) {
@@ -1284,7 +1286,7 @@ export const HRCandidateFinderPage: React.FC = () => {
         setPreviewReportId(res.data.reportId || res.data.report_id || `mgmt_${Date.now()}`);
       }
     } catch (err: any) {
-      alert(err.response?.data?.detail || "Failed to load Management Report preview.");
+      notify.error("Preview Failed", err.response?.data?.detail || "Failed to load Management Report preview.");
     } finally {
       setIsLoadingReport(false);
     }
@@ -1310,7 +1312,7 @@ export const HRCandidateFinderPage: React.FC = () => {
       await triggerDownload(blob, filename, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
     } catch (err: any) {
       console.error("Backend Excel export failed:", err);
-      alert(err.message || "Failed to export Excel report. Please ensure server is reachable and try again.");
+      notify.error("Excel Export Failed", err.message || "Failed to export Excel report. Please ensure server is reachable and try again.");
     }
   };
 
@@ -1370,13 +1372,20 @@ export const HRCandidateFinderPage: React.FC = () => {
 
     const origin = window.location.origin;
     const logoUrl = `${origin}/nandha_emblem.png`;
+    const escapeHtml = (val: unknown): string =>
+      String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
 
     const html = `
       <!DOCTYPE html>
       <html>
       <head>
         <meta charset="utf-8">
-        <title>Candidate_Report_${c.name.replace(/\\s+/g, "_")}</title>
+        <title>Candidate_Report_${escapeHtml(c.name.replace(/\s+/g, "_"))}</title>
         <style>
           @page { size: A4 portrait; margin: 10mm 12mm; }
           * { box-sizing: border-box; }
@@ -1417,7 +1426,6 @@ export const HRCandidateFinderPage: React.FC = () => {
           .info-row { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid #f1f5f9; font-size: 10px; }
           .info-key { color: #64748b; font-weight: 700; text-transform: uppercase; font-size: 8px; letter-spacing: 0.5px; }
           .info-val { font-weight: 800; color: #0f172a; }
-          
           .section-title {
             font-size: 9.5px;
             font-weight: 900;
@@ -1444,7 +1452,6 @@ export const HRCandidateFinderPage: React.FC = () => {
           table { width: 100%; border-collapse: collapse; margin-top: 4px; font-size: 9.5px; }
           th { background: #f1f5f9; text-align: left; padding: 4px 6px; font-weight: 800; color: #334155; border-bottom: 1.5px solid #cbd5e1; }
           td { padding: 4px 6px; border-bottom: 1px solid #e2e8f0; }
-          
           .footer {
             margin-top: 12px;
             padding-top: 6px;
@@ -1485,29 +1492,29 @@ export const HRCandidateFinderPage: React.FC = () => {
       <body>
         <div class="top-bar-nav">
           <button onclick="if(window.history.length>1){window.history.back()}else{window.close()}" style="background:#334155;color:#fff;border:none;padding:6px 14px;border-radius:6px;font-weight:bold;cursor:pointer;">← Back to App</button>
-          <span style="font-weight:800;font-size:12px;">Candidate Executive Report • ${c.name}</span>
-          <button onclick="window.print()" style="background:#4f46e5;color:#fff;border:none;padding:6px 14px;border-radius:6px;font-weight:bold;cursor:pointer;">Print / Save as PDF</button>
+          <span style="font-weight:800;font-size:12px;">Candidate Executive Report | ${escapeHtml(c.name)}</span>
+          <button onclick="window.print()" style="background:#1D4ED8;color:#fff;border:none;padding:6px 14px;border-radius:6px;font-weight:bold;cursor:pointer;">Print / Save as PDF</button>
         </div>
         <div class="page-border">
         <div class="header">
-          <div class="badge-ready">${readiness}</div>
-          <img src="${logoUrl}" alt="Logo" style="height: 48px; object-fit: contain; margin-bottom: 5px; opacity: 0.9;" onerror="this.style.display='none'" />
+          <div class="badge-ready">${escapeHtml(readiness)}</div>
+          <img src="${escapeHtml(logoUrl)}" alt="Logo" style="height: 48px; object-fit: contain; margin-bottom: 5px; opacity: 0.9;" onerror="this.style.display='none'" />
           <div class="title">NANDHA ENGINEERING COLLEGE (AUTONOMOUS)</div>
-          <div class="subtitle">Recruitment Intelligence • Executive Candidate Report</div>
+          <div class="subtitle">Recruitment Intelligence - Executive Candidate Report</div>
         </div>
 
         <div class="info-grid">
           <div class="info-card">
-            <div class="info-row"><span class="info-key">Candidate Name</span><span class="info-val">${c.name}</span></div>
-            <div class="info-row"><span class="info-key">Register Number</span><span class="info-val">${c.reg_no}</span></div>
-            <div class="info-row"><span class="info-key">Roll Number</span><span class="info-val">${c.roll_no}</span></div>
-            <div class="info-row"><span class="info-key">LeetCode Username</span><span class="info-val">@${c.username}</span></div>
+            <div class="info-row"><span class="info-key">Candidate Name</span><span class="info-val">${escapeHtml(c.name)}</span></div>
+            <div class="info-row"><span class="info-key">Register Number</span><span class="info-val">${escapeHtml(c.reg_no)}</span></div>
+            <div class="info-row"><span class="info-key">Roll Number</span><span class="info-val">${escapeHtml(c.roll_no)}</span></div>
+            <div class="info-row"><span class="info-key">LeetCode Username</span><span class="info-val">@${escapeHtml(c.username)}</span></div>
           </div>
           <div class="info-card">
-            <div class="info-row"><span class="info-key">Department</span><span class="info-val">${c.department} (${c.dept_code})</span></div>
-            <div class="info-row"><span class="info-key">Degree & Batch</span><span class="info-val">${c.degree} • ${c.batch}</span></div>
-            <div class="info-row"><span class="info-key">Year & Section</span><span class="info-val">${c.year_level} — Sec ${c.section}</span></div>
-            <div class="info-row"><span class="info-key">Primary Language</span><span class="info-val">${c.primary_language}</span></div>
+            <div class="info-row"><span class="info-key">Department</span><span class="info-val">${escapeHtml(c.department)} (${escapeHtml(c.dept_code)})</span></div>
+            <div class="info-row"><span class="info-key">Degree & Batch</span><span class="info-val">${escapeHtml(c.degree)} | ${escapeHtml(c.batch)}</span></div>
+            <div class="info-row"><span class="info-key">Year & Section</span><span class="info-val">${escapeHtml(c.year_level)} — Sec ${escapeHtml(c.section)}</span></div>
+            <div class="info-row"><span class="info-key">Primary Language</span><span class="info-val">${escapeHtml(c.primary_language)}</span></div>
           </div>
         </div>
 
@@ -1572,7 +1579,7 @@ export const HRCandidateFinderPage: React.FC = () => {
             <span style="font-weight: 800; font-size: 9px; text-transform: uppercase; color: #475569;">Top Languages: </span>
             ${languages.slice(0, 5).map((l: any) => `
               <span style="background: #f1f5f9; padding: 2px 6px; border-radius: 4px; font-weight: 700; margin-right: 4px; font-size: 8.5px;">
-                ${l.language}: <strong>${l.solved} solved</strong>
+                ${escapeHtml(l.language)}: <strong>${escapeHtml(l.solved)} solved</strong>
               </span>
             `).join('')}
           </div>
@@ -1593,11 +1600,11 @@ export const HRCandidateFinderPage: React.FC = () => {
             <tbody>
               ${submissions.slice(0, 5).map((s: any) => `
                 <tr>
-                  <td><strong>${s.title}</strong></td>
-                  <td>${s.language}</td>
-                  <td style="color: #16a34a; font-weight: 800;">${s.status}</td>
-                  <td>${s.runtime && s.runtime !== 'N/A' ? s.runtime : '—'}${s.memory && s.memory !== 'N/A' ? ' • ' + s.memory : ''}</td>
-                  <td>${s.timestamp}</td>
+                  <td><strong>${escapeHtml(s.title)}</strong></td>
+                  <td>${escapeHtml(s.language)}</td>
+                  <td style="color: #16a34a; font-weight: 800;">${escapeHtml(s.status)}</td>
+                  <td>${s.runtime && s.runtime !== 'N/A' ? escapeHtml(s.runtime) : '—'}${s.memory && s.memory !== 'N/A' ? ' | ' + escapeHtml(s.memory) : ''}</td>
+                  <td>${escapeHtml(s.timestamp)}</td>
                 </tr>
               `).join('')}
             </tbody>
@@ -1619,11 +1626,11 @@ export const HRCandidateFinderPage: React.FC = () => {
             <tbody>
               ${contestHist.slice(0, 3).map((h: any) => `
                 <tr>
-                  <td><strong>${h.contest_name}</strong></td>
-                  <td>${h.date}</td>
-                  <td>${h.contest_rank}</td>
-                  <td>${h.problems_solved} / ${h.total_problems}</td>
-                  <td style="font-weight: 800; color: #2563eb;">${h.rating_after}</td>
+                  <td><strong>${escapeHtml(h.contest_name)}</strong></td>
+                  <td>${escapeHtml(h.date)}</td>
+                  <td>${escapeHtml(h.contest_rank)}</td>
+                  <td>${escapeHtml(h.problems_solved)} / ${escapeHtml(h.total_problems)}</td>
+                  <td style="font-weight: 800; color: #2563eb;">${escapeHtml(h.rating_after)}</td>
                 </tr>
               `).join('')}
             </tbody>
@@ -1631,7 +1638,7 @@ export const HRCandidateFinderPage: React.FC = () => {
         ` : ''}
 
         <div class="footer">
-          <span>Nandha Engineering College • LeetCode Intelligence Engine</span>
+          <span>Nandha Engineering College - LeetCode Intelligence Engine</span>
           <span>Generated: ${new Date().toLocaleDateString()} ${new Date().toLocaleTimeString()}</span>
           <span>Confidential — Placement & Training Cell</span>
         </div>
@@ -1658,14 +1665,14 @@ export const HRCandidateFinderPage: React.FC = () => {
 
   // PDF Export
   const exportToPDF = () => {
-    alert("To save this report as a PDF, please select 'Save as PDF' in the Destination dropdown of the print dialog that opens.");
+    notify.info("Save as PDF", "Select 'Save as PDF' in the Destination dropdown of the print dialog.");
     setTimeout(() => {
       window.print();
     }, 200);
   };
 
-  const selectClass = "w-full h-10 px-3.5 rounded-2xl border border-slate-200/90 dark:border-navy-700 bg-white/90 dark:bg-navy-950/90 text-xs font-semibold text-slate-800 dark:text-slate-200 hover:border-blue-400 dark:hover:border-navy-500 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 focus:outline-none transition-all cursor-pointer shadow-2xs backdrop-blur-sm";
-  const inpClass = "w-full h-10 px-3.5 rounded-2xl border border-slate-300 dark:border-navy-700 bg-white dark:bg-navy-950 text-xs font-semibold text-slate-800 dark:text-slate-100 hover:border-purple-400 dark:hover:border-purple-500 focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 focus:outline-none transition-all shadow-xs";
+  const selectClass = "w-full h-10 px-3.5 rounded-lg border border-slate-300 dark:border-navy-700 bg-white dark:bg-navy-950 text-xs font-semibold text-slate-800 dark:text-slate-200 hover:border-brand-400 dark:hover:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600 focus:outline-none transition-colors cursor-pointer";
+  const inpClass = "w-full h-10 px-3.5 rounded-lg border border-slate-300 dark:border-navy-700 bg-white dark:bg-navy-950 text-xs font-semibold text-slate-800 dark:text-slate-100 hover:border-brand-400 dark:hover:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600 focus:outline-none transition-colors";
 
   const renderRelationalFilter = (label: string, key: keyof AdvancedFilters) => {
     const nf = (filters[key] as NumericFilter) || defaultNumeric(0);
@@ -1674,7 +1681,6 @@ export const HRCandidateFinderPage: React.FC = () => {
       <div>
         <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5 flex items-center justify-between">
           <span>{label}</span>
-          {isActive && <span className="w-2.5 h-2.5 rounded-full bg-blue-500 shadow-xs shadow-blue-500/50 animate-pulse" title="Active Filter" />}
         </label>
         <div className={`flex items-center rounded-2xl border ${isActive ? "border-purple-500 dark:border-purple-500 ring-4 ring-purple-500/20 bg-purple-50/40 dark:bg-purple-950/40 shadow-md shadow-purple-500/10" : "border-slate-300 dark:border-navy-700 bg-white dark:bg-navy-950 hover:border-purple-400 dark:hover:border-purple-500"} overflow-hidden shadow-xs focus-within:ring-2 focus-within:ring-purple-500/25 focus-within:border-purple-500 transition-all`}>
           <select
@@ -1779,9 +1785,6 @@ export const HRCandidateFinderPage: React.FC = () => {
             <Users className="w-3.5 h-3.5 text-purple-500" />
             Student Name
           </span>
-          {filters.name_search.trim() && (
-            <span className="w-2.5 h-2.5 rounded-full bg-purple-500 shadow-xs shadow-purple-500/50 animate-pulse" title="Active Filter" />
-          )}
         </label>
         <div className="relative group">
           <input
@@ -1815,9 +1818,6 @@ export const HRCandidateFinderPage: React.FC = () => {
             <FileText className="w-3.5 h-3.5 text-purple-500" />
             Register Number
           </span>
-          {filters.reg_no_search.trim() && (
-            <span className="w-2.5 h-2.5 rounded-full bg-purple-500 shadow-xs shadow-purple-500/50 animate-pulse" title="Active Filter" />
-          )}
         </label>
         <div className="relative group">
           <input
@@ -1851,9 +1851,6 @@ export const HRCandidateFinderPage: React.FC = () => {
             <Target className="w-3.5 h-3.5 text-purple-500" />
             Roll Number
           </span>
-          {filters.roll_no_search.trim() && (
-            <span className="w-2.5 h-2.5 rounded-full bg-purple-500 shadow-xs shadow-purple-500/50 animate-pulse" title="Active Filter" />
-          )}
         </label>
         <div className="relative group">
           <input
@@ -1887,9 +1884,6 @@ export const HRCandidateFinderPage: React.FC = () => {
             <Code2 className="w-3.5 h-3.5 text-purple-500" />
             LeetCode Username
           </span>
-          {filters.username_search.trim() && (
-            <span className="w-2.5 h-2.5 rounded-full bg-purple-500 shadow-xs shadow-purple-500/50 animate-pulse" title="Active Filter" />
-          )}
         </label>
         <div className="relative group">
           <input
@@ -2083,6 +2077,21 @@ export const HRCandidateFinderPage: React.FC = () => {
         filters.contest_top_pct.active,
       ].filter(Boolean).length,
       render: renderContestSection,
+    },
+    {
+      id: "readiness",
+      title: "Placement & Readiness",
+      icon: <UserCheck className="w-4 h-4 text-brand-600 dark:text-brand-400" />,
+      badgeColor: "text-brand-700 dark:text-brand-300 bg-brand-50 dark:bg-brand-950/40 border-brand-200 dark:border-brand-800",
+      activeCount: [
+        filters.placement_readiness !== "all",
+        filters.risk_level !== "all",
+        filters.improvement_priority !== "all",
+        filters.trend !== "all",
+        filters.performance_score.active,
+        filters.interview_readiness.active,
+      ].filter(Boolean).length,
+      render: renderReadinessSection,
     },
     {
       id: "results",
@@ -2426,7 +2435,7 @@ export const HRCandidateFinderPage: React.FC = () => {
                 </span>
               )}
               <span className="text-[11px] font-semibold text-slate-400 hidden xl:inline">
-                &bull; Switch category tabs or view full grid
+                | Switch category tabs or view full grid
               </span>
             </div>
           </div>
@@ -2435,11 +2444,10 @@ export const HRCandidateFinderPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setDesktopShowAllGrid((v) => !v)}
-              className={`px-3 py-1.5 rounded-xl font-bold text-xs transition-all cursor-pointer flex items-center gap-1.5 border ${
-                desktopShowAllGrid
+              className={`px-3 py-1.5 rounded-xl font-bold text-xs transition-all cursor-pointer flex items-center gap-1.5 border ${desktopShowAllGrid
                   ? 'bg-indigo-50 dark:bg-indigo-950/60 border-indigo-400 text-indigo-700 dark:text-indigo-300'
                   : 'bg-slate-100 dark:bg-navy-800 hover:bg-slate-200 dark:hover:bg-navy-700 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-navy-700'
-              }`}
+                }`}
             >
               <SlidersHorizontal className="w-3.5 h-3.5" />
               <span>{desktopShowAllGrid ? "Compact Tabs" : "Show All Grid"}</span>
@@ -2458,13 +2466,13 @@ export const HRCandidateFinderPage: React.FC = () => {
         {/* COMPACT HORIZONTAL TAB MODE (Default: Ultra-Short Ergonomic Height) */}
         {!desktopShowAllGrid ? (
           <div className="space-y-3">
-            {/* 5 Horizontal Category Tabs in ONE Compact Row */}
-            <div className="grid grid-cols-5 gap-2">
+            {/* 6 Horizontal Category Tabs in ONE Compact Row */}
+            <div className="grid grid-cols-3 lg:grid-cols-6 gap-2">
               {[
                 {
                   id: 'academic' as const,
                   label: 'Academic Criteria',
-                  shortSummary: `${filters.department} • ${filters.batch === 'all' ? 'All Batch' : filters.batch}`,
+                  shortSummary: `${filters.department} | ${filters.batch === 'all' ? 'All Batch' : filters.batch}`,
                   count: accordionSections[0].activeCount,
                   icon: <Users className="w-3.5 h-3.5" />,
                   accent: 'blue',
@@ -2475,12 +2483,12 @@ export const HRCandidateFinderPage: React.FC = () => {
                   shortSummary: filters.name_search || filters.reg_no_search || filters.username_search || 'Name, Reg, Handle',
                   count: accordionSections[1].activeCount,
                   icon: <Search className="w-3.5 h-3.5" />,
-                  accent: 'purple',
+                  accent: 'blue',
                 },
                 {
                   id: 'coding' as const,
                   label: 'Coding Metrics',
-                  shortSummary: `${filters.primary_language === 'all' ? 'All Lang' : filters.primary_language} • ${filters.total_solved.active ? `Solved ≥${filters.total_solved.val1}` : 'All Solved'}`,
+                  shortSummary: `${filters.primary_language === 'all' ? 'All Lang' : filters.primary_language} | ${filters.total_solved.active ? `Solved ≥${filters.total_solved.val1}` : 'All Solved'}`,
                   count: accordionSections[2].activeCount,
                   icon: <Code2 className="w-3.5 h-3.5" />,
                   accent: 'emerald',
@@ -2494,10 +2502,18 @@ export const HRCandidateFinderPage: React.FC = () => {
                   accent: 'amber',
                 },
                 {
+                  id: 'readiness' as const,
+                  label: 'Readiness & Risk',
+                  shortSummary: filters.placement_readiness !== 'all' ? filters.placement_readiness : (filters.risk_level !== 'all' ? filters.risk_level : 'Readiness, Risk, Trend'),
+                  count: accordionSections[4].activeCount,
+                  icon: <UserCheck className="w-3.5 h-3.5" />,
+                  accent: 'blue',
+                },
+                {
                   id: 'results' as const,
                   label: 'Results & Sort',
-                  shortSummary: `Top ${filters.top_n} • ${sortField}`,
-                  count: accordionSections[4].activeCount,
+                  shortSummary: `Top ${filters.top_n} | ${sortField}`,
+                  count: accordionSections[5].activeCount,
                   icon: <BarChart2 className="w-3.5 h-3.5" />,
                   accent: 'cyan',
                 },
@@ -2508,16 +2524,14 @@ export const HRCandidateFinderPage: React.FC = () => {
                     key={tab.id}
                     type="button"
                     onClick={() => setDesktopActiveTab(tab.id)}
-                    className={`px-3 py-2 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between gap-1 min-w-0 ${
-                      active
+                    className={`px-3 py-2 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between gap-1 min-w-0 ${active
                         ? 'bg-indigo-50/90 dark:bg-indigo-950/50 border-indigo-500 ring-1 ring-indigo-500/30 shadow-xs'
                         : 'bg-slate-50/70 dark:bg-[#111622] border-slate-200/90 dark:border-white/[0.08] hover:border-indigo-300 dark:hover:border-indigo-500/40'
-                    }`}
+                      }`}
                   >
                     <div className="flex items-center justify-between gap-1.5 min-w-0">
-                      <span className={`flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider truncate ${
-                        active ? 'text-indigo-700 dark:text-indigo-300' : 'text-slate-700 dark:text-slate-200'
-                      }`}>
+                      <span className={`flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider truncate ${active ? 'text-indigo-700 dark:text-indigo-300' : 'text-slate-700 dark:text-slate-200'
+                        }`}>
                         <span className="shrink-0">{tab.icon}</span>
                         <span className="truncate">{tab.label}</span>
                       </span>
@@ -2536,43 +2550,50 @@ export const HRCandidateFinderPage: React.FC = () => {
             </div>
 
             {/* Active Filter Section Body */}
-            <div className="p-3.5 rounded-2xl bg-slate-50/80 dark:bg-[#141B29] border border-slate-200/80 dark:border-white/[0.07]">
+            <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#141B29] border border-slate-200 dark:border-white/[0.07]">
               {desktopActiveTab === 'academic' && renderAcademicSection()}
               {desktopActiveTab === 'identity' && renderIdentitySection()}
               {desktopActiveTab === 'coding' && renderCodingSection()}
               {desktopActiveTab === 'contest' && renderContestSection()}
+              {desktopActiveTab === 'readiness' && renderReadinessSection()}
               {desktopActiveTab === 'results' && renderResultsSection()}
             </div>
           </div>
         ) : (
           /* COMPACT 2-COLUMN BENTO GRID WHEN EXPANDED */
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-3">
-            <div className="p-3.5 rounded-2xl bg-slate-50/80 dark:bg-[#141B29] border border-slate-200/80 dark:border-white/[0.07] space-y-2">
-              <div className="text-[11px] font-black uppercase tracking-wider text-blue-600 dark:text-blue-400 flex items-center gap-1.5">
+            <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#141B29] border border-slate-200 dark:border-white/[0.07] space-y-2">
+              <div className="text-xs font-bold uppercase tracking-wider text-brand-700 dark:text-brand-400 flex items-center gap-1.5">
                 <Users className="w-3.5 h-3.5" /> Academic Criteria
               </div>
               {renderAcademicSection()}
             </div>
-            <div className="p-3.5 rounded-2xl bg-slate-50/80 dark:bg-[#141B29] border border-slate-200/80 dark:border-white/[0.07] space-y-2">
-              <div className="text-[11px] font-black uppercase tracking-wider text-purple-600 dark:text-purple-400 flex items-center gap-1.5">
+            <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#141B29] border border-slate-200 dark:border-white/[0.07] space-y-2">
+              <div className="text-xs font-bold uppercase tracking-wider text-brand-700 dark:text-brand-400 flex items-center gap-1.5">
                 <Search className="w-3.5 h-3.5" /> Student Identity
               </div>
               {renderIdentitySection()}
             </div>
-            <div className="xl:col-span-2 p-3.5 rounded-2xl bg-slate-50/80 dark:bg-[#141B29] border border-slate-200/80 dark:border-white/[0.07] space-y-2">
-              <div className="text-[11px] font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
+            <div className="xl:col-span-2 p-3.5 rounded-xl bg-slate-50 dark:bg-[#141B29] border border-slate-200 dark:border-white/[0.07] space-y-2">
+              <div className="text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
                 <Code2 className="w-3.5 h-3.5" /> Coding Performance
               </div>
               {renderCodingSection()}
             </div>
-            <div className="p-3.5 rounded-2xl bg-slate-50/80 dark:bg-[#141B29] border border-slate-200/80 dark:border-white/[0.07] space-y-2">
-              <div className="text-[11px] font-black uppercase tracking-wider text-amber-600 dark:text-amber-400 flex items-center gap-1.5">
+            <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#141B29] border border-slate-200 dark:border-white/[0.07] space-y-2">
+              <div className="text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400 flex items-center gap-1.5">
                 <Award className="w-3.5 h-3.5" /> Contest Performance
               </div>
               {renderContestSection()}
             </div>
-            <div className="p-3.5 rounded-2xl bg-slate-50/80 dark:bg-[#141B29] border border-slate-200/80 dark:border-white/[0.07] space-y-2">
-              <div className="text-[11px] font-black uppercase tracking-wider text-cyan-600 dark:text-cyan-400 flex items-center gap-1.5">
+            <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#141B29] border border-slate-200 dark:border-white/[0.07] space-y-2">
+              <div className="text-xs font-bold uppercase tracking-wider text-brand-700 dark:text-brand-400 flex items-center gap-1.5">
+                <UserCheck className="w-3.5 h-3.5" /> Placement &amp; Readiness
+              </div>
+              {renderReadinessSection()}
+            </div>
+            <div className="xl:col-span-2 p-3.5 rounded-xl bg-slate-50 dark:bg-[#141B29] border border-slate-200 dark:border-white/[0.07] space-y-2">
+              <div className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
                 <BarChart2 className="w-3.5 h-3.5" /> Results &amp; Sorting Options
               </div>
               {renderResultsSection()}
@@ -2584,9 +2605,10 @@ export const HRCandidateFinderPage: React.FC = () => {
         <div className="pt-2.5 border-t border-slate-200/80 dark:border-navy-800 flex items-center justify-between gap-3 flex-wrap">
           <div className="flex items-center gap-2.5">
             <button
+              type="button"
               onClick={handleFind}
               disabled={loading}
-              className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 hover:from-blue-500 hover:to-indigo-600 active:scale-95 text-white font-extrabold text-xs shadow-md shadow-blue-600/25 disabled:opacity-60 transition-all cursor-pointer"
+              className="flex items-center gap-2 px-5 h-10 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs disabled:opacity-60 transition-colors cursor-pointer"
             >
               {loading ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Search className="w-3.5 h-3.5" />}
               <span>{loading ? "Searching Candidates..." : "Find Candidates"}</span>
@@ -2649,18 +2671,20 @@ export const HRCandidateFinderPage: React.FC = () => {
           {/* Export Actions — Stacked One-by-One on Mobile, Flex Row on Desktop */}
           <div className="w-full sm:w-auto flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-2 shrink-0">
             <button
+              type="button"
               onClick={openManagementReportPreview}
               disabled={isLoadingReport}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 h-11 sm:h-7 px-4 rounded-xl sm:rounded-lg bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 active:scale-98 text-white font-bold sm:font-semibold text-xs sm:text-[11px] tracking-tight shadow-xs shadow-purple-600/20 transition-all cursor-pointer disabled:opacity-50"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 h-10 px-4 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs transition-colors cursor-pointer disabled:opacity-50"
             >
-              <Eye className={`w-4 h-4 sm:w-3.5 sm:h-3.5 shrink-0 ${isLoadingReport ? 'animate-spin' : ''}`} />
+              <Eye className={`w-4 h-4 shrink-0 ${isLoadingReport ? 'animate-spin' : ''}`} />
               <span>{isLoadingReport ? 'Opening Report...' : 'Open Management Report'}</span>
             </button>
             <button
+              type="button"
               onClick={exportToExcel}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 h-11 sm:h-7 px-4 rounded-xl sm:rounded-lg bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 active:scale-98 text-white font-bold sm:font-semibold text-xs sm:text-[11px] tracking-tight shadow-xs shadow-emerald-600/20 transition-all cursor-pointer"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 h-10 px-4 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition-colors cursor-pointer"
             >
-              <FileSpreadsheet className="w-4 h-4 sm:w-3.5 sm:h-3.5 shrink-0" />
+              <FileSpreadsheet className="w-4 h-4 shrink-0" />
               <span>Export Candidates (Excel)</span>
             </button>
           </div>
@@ -2859,7 +2883,7 @@ export const HRCandidateFinderPage: React.FC = () => {
                         <td className="py-3.5 px-2 text-center font-bold text-amber-600 dark:text-amber-400 text-xs font-mono w-[5%]">{c.medium_solved}</td>
                         <td className="py-3.5 px-2 text-center font-bold text-rose-600 dark:text-rose-400 text-xs font-mono w-[5%]">{c.hard_solved}</td>
                         <td
-                          className="py-3.5 px-2 text-center font-extrabold text-purple-600 dark:text-purple-400 text-xs font-mono w-[8%] cursor-pointer"
+                          className="py-3.5 px-2 text-center font-bold text-brand-700 dark:text-brand-400 text-xs font-mono w-[8%] cursor-pointer"
                           title={c.contest_rating != null && c.contest_rating > 0 ? `Exact Rating: ${Number(c.contest_rating).toFixed(3)}` : undefined}
                         >
                           {c.contest_rating != null && c.contest_rating > 0 ? Math.round(c.contest_rating).toLocaleString() : "—"}
@@ -2869,10 +2893,10 @@ export const HRCandidateFinderPage: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => setSelectedCandidate(c)}
-                              className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 text-white font-extrabold text-[11px] shadow-xs shadow-blue-500/20 flex items-center gap-1.5 transition-all hover:scale-105 active:scale-95 cursor-pointer shrink-0"
+                              className="px-3 h-9 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
                               title="View Detailed Student Analytics"
                             >
-                              <Eye className="w-3.5 h-3.5 text-blue-100" />
+                              <Eye className="w-3.5 h-3.5" />
                               <span>View Profile</span>
                             </button>
                             <a
@@ -2908,9 +2932,9 @@ export const HRCandidateFinderPage: React.FC = () => {
                         >
                           {/* Avatar & Core Student Identity */}
                           <div className="flex items-start gap-2.5 min-w-0 flex-1">
-                            <div className={`w-9 h-9 rounded-full flex items-center justify-center font-black text-xs text-white shrink-0 shadow-2xs mt-0.5 ${isHighRated
-                              ? 'bg-gradient-to-br from-amber-500 via-purple-600 to-indigo-600 ring-2 ring-purple-400/40'
-                              : 'bg-gradient-to-br from-blue-600 to-indigo-600 ring-1 ring-blue-400/30'
+                            <div className={`w-9 h-9 rounded-full flex items-center justify-center font-bold text-xs text-white shrink-0 mt-0.5 ${isHighRated
+                              ? 'bg-brand-700 ring-2 ring-amber-400/50'
+                              : 'bg-brand-600'
                               }`}>
                               {c.name.charAt(0)}
                             </div>
@@ -2928,11 +2952,9 @@ export const HRCandidateFinderPage: React.FC = () => {
                               </div>
                               <div className="flex items-center flex-wrap gap-1.5 text-[10px] text-slate-500 dark:text-slate-400 font-mono mt-0.5">
                                 <span className="font-bold text-blue-600 dark:text-blue-400">{c.dept_code}</span>
-                                <span>•</span>
                                 <span>{c.batch}</span>
                                 {c.twelfth_cutoff && (
                                   <>
-                                    <span>•</span>
                                     <span className="text-cyan-600 dark:text-cyan-400 font-bold">{Number(c.twelfth_cutoff).toFixed(1)}</span>
                                   </>
                                 )}
@@ -3021,7 +3043,6 @@ export const HRCandidateFinderPage: React.FC = () => {
                                   )}
                                   {c.reg_no && (
                                     <>
-                                      <span className="text-slate-300 dark:text-navy-700 hidden sm:inline">•</span>
                                       <span className="text-slate-600 dark:text-slate-300 font-bold tracking-tight">{c.reg_no}</span>
                                     </>
                                   )}
@@ -3125,15 +3146,12 @@ export const HRCandidateFinderPage: React.FC = () => {
 
                             <div className="flex items-center justify-between text-[10px] font-mono font-semibold px-0.5">
                               <span className="text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
-                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block" />
                                 {c.easy_solved} Easy
                               </span>
                               <span className="text-amber-600 dark:text-amber-400 flex items-center gap-1">
-                                <span className="w-1.5 h-1.5 rounded-full bg-amber-500 inline-block" />
                                 {c.medium_solved} Med
                               </span>
                               <span className="text-rose-600 dark:text-rose-400 flex items-center gap-1">
-                                <span className="w-1.5 h-1.5 rounded-full bg-rose-500 inline-block" />
                                 {c.hard_solved} Hard
                               </span>
                             </div>

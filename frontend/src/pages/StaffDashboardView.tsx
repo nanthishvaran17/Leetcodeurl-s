@@ -83,6 +83,18 @@ export const StaffDashboardView: React.FC = () => {
     }
   }, [isMobile, isStudentSelectOpen, isFilterOpen]);
 
+  useEffect(() => {
+    if (!isStudentSelectOpen && !isFilterOpen) return;
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (isStudentSelectOpen) setIsStudentSelectOpen(false);
+        if (isFilterOpen) setIsFilterOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, [isStudentSelectOpen, isFilterOpen]);
+
   const handleTouchStart = (e: React.TouchEvent) => {
     touchStartY.current = e.touches[0].clientY;
   };
@@ -268,7 +280,7 @@ export const StaffDashboardView: React.FC = () => {
         const nowFormatted = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
 
         setLastSyncTime(`Just now (${nowFormatted} IST)`);
-        setSyncStatusMsg(`LIVE SYNC COMPLETED • ${totalChecked} Students Checked (${successCnt} Updated, ${unavailCnt} Unavailable, ${failedCnt} Failed)`);
+        setSyncStatusMsg(`LIVE SYNC COMPLETED | ${totalChecked} Students Checked (${successCnt} Updated, ${unavailCnt} Unavailable, ${failedCnt} Failed)`);
         notify.success('Live Sync Complete', `Updated ${successCnt} profiles successfully.`);
         // Clear GET cache so fresh data loads immediately — not 60s stale data
         clearApiCache();
@@ -581,9 +593,8 @@ NEC LeetCode Intelligence Portal`;
             />
             <p className="text-sm md:text-base text-slate-200 font-normal pt-0.5">Faculty mentoring & student portfolio intelligence deck.</p>
             <div className="text-xs text-slate-200 flex flex-wrap items-center gap-2 pt-0.5">
-              <span>Restricted Portfolio • Monitoring {totalAssignedCount === 0 ? '0' : totalAssignedCount} Assigned Students</span>
+              <span>Restricted Portfolio - Monitoring {totalAssignedCount === 0 ? '0' : totalAssignedCount} Assigned Students</span>
               <span className="font-mono text-emerald-400 font-bold bg-emerald-500/10 px-2.5 py-0.5 rounded border border-emerald-500/20 inline-flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
                 <span>Last Live Sync: {lastSyncTime || 'Just now'}</span>
               </span>
             </div>
@@ -674,29 +685,32 @@ NEC LeetCode Intelligence Portal`;
 
         {/* 3. Completed (Target Achieved) */}
         <div
+          role="button"
+          tabIndex={0}
           onClick={() => handleCardFilterClick('COMPLETED')}
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleCardFilterClick('COMPLETED'); } }}
           title="Click to filter students with 100+ solved"
-          className={`p-2.5 sm:p-5 rounded-xl sm:rounded-3xl border transition-all duration-200 cursor-pointer shadow-2xs hover:shadow-md hover:-translate-y-0.5 active:scale-[0.98] ${filterStatus === 'COMPLETED'
-            ? 'bg-slate-50 dark:bg-[#171E2E] border-purple-500/80 dark:border-purple-400/60 ring-1 ring-purple-500/30'
-            : 'bg-white dark:bg-[#111622] border-slate-200/90 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.16]'
+          className={`p-3 sm:p-5 rounded-xl border transition-colors cursor-pointer ${filterStatus === 'COMPLETED'
+            ? 'bg-emerald-50/60 dark:bg-[#171E2E] border-emerald-600 dark:border-emerald-400 ring-1 ring-emerald-500/30'
+            : 'bg-white dark:bg-[#111622] border-slate-200 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.16]'
             }`}
         >
           <div className="flex items-center justify-between gap-1 mb-2">
-            <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">
+            <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">
               Completed
             </span>
-            <div className="p-1.5 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 shrink-0">
+            <div className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 shrink-0">
               <Award className="w-4 h-4" />
             </div>
           </div>
           <div className="flex items-baseline gap-1.5 flex-wrap">
-            <h3 className="text-2xl sm:text-3xl font-extrabold text-purple-600 dark:text-purple-400 tracking-tight font-display">
+            <h3 className="text-2xl sm:text-3xl font-extrabold text-emerald-600 dark:text-emerald-400 tracking-tight font-display">
               {completedCount}
             </h3>
           </div>
-          <p className="mt-2.5 text-xs font-semibold text-purple-600 dark:text-purple-400 flex items-center gap-1">
+          <p className="mt-2.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400 flex items-center gap-1">
             <span>Target Achieved</span>
-            {filterStatus === 'COMPLETED' && <span className="text-[10px] font-bold">(Filtered)</span>}
+            {filterStatus === 'COMPLETED' && <span className="text-xs font-bold">(Filtered)</span>}
           </p>
         </div>
 
@@ -827,19 +841,19 @@ NEC LeetCode Intelligence Portal`;
 
       {/* POST-9:30 AM ACTIVITY NOTIFICATION BANNER FOR STAFF */}
       {summary?.post_930_solvers_count > 0 && (
-        <div className="glass-card p-3 sm:p-5 rounded-2xl sm:rounded-3xl border border-amber-500/40 bg-gradient-to-r from-amber-500/10 via-slate-900/40 to-indigo-950/40 flex items-center justify-between flex-wrap gap-3 sm:gap-4 shadow-xl">
+        <div className="p-4 sm:p-5 rounded-xl border border-amber-300 dark:border-amber-500/40 bg-amber-50 dark:bg-slate-900 flex items-center justify-between flex-wrap gap-3 sm:gap-4">
           <div className="flex items-center space-x-3">
-            <div className="p-3 rounded-2xl bg-amber-500/20 text-amber-400 border border-amber-500/30">
-              <Clock className="w-6 h-6 animate-pulse" />
+            <div className="p-2.5 rounded-lg bg-amber-500/20 text-amber-700 dark:text-amber-400 border border-amber-500/30">
+              <Clock className="w-5 h-5" />
             </div>
             <div>
-              <h4 className="text-sm font-black text-white flex items-center space-x-2">
+              <h4 className="text-sm font-bold text-slate-900 dark:text-white flex items-center space-x-2">
                 <span>Post-Session Activity Detected</span>
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-amber-500 text-slate-950">
+                <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500 text-slate-950">
                   {summary.post_930_solvers_count} Students
                 </span>
               </h4>
-              <p className="text-xs text-slate-300">
+              <p className="text-xs text-slate-700 dark:text-slate-300 mt-0.5">
                 {summary.post_930_solvers_count} of your assigned students solved +{summary.post_930_total_solves} problems after 09:30 AM IST lock time.
               </p>
             </div>
@@ -849,11 +863,11 @@ NEC LeetCode Intelligence Portal`;
 
       {/* TODAY'S PRIORITY SECTION (Hidden when viewing an individual student to keep view strictly isolated) */}
       {priorityStudents.length > 0 && selectedStudentFilter === 'ALL' && (
-        <div className="bg-amber-50/40 dark:bg-amber-950/20 p-3 sm:p-6 rounded-2xl sm:rounded-3xl border border-amber-300/80 dark:border-amber-700/40 space-y-3 sm:space-y-4 shadow-sm">
+        <div className="bg-amber-50/40 dark:bg-amber-950/20 p-3 sm:p-6 rounded-xl border border-amber-300 dark:border-amber-700/40 space-y-3 sm:space-y-4">
           <div className="flex items-center justify-between flex-wrap gap-2">
             <div className="flex items-center space-x-2.5">
-              <div className="p-1.5 rounded-xl bg-amber-500/15 text-amber-700 dark:text-amber-400">
-                <AlertCircle className="w-5 h-5 animate-pulse" />
+              <div className="p-1.5 rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-400">
+                <AlertCircle className="w-5 h-5" />
               </div>
               <div className="flex items-center gap-2 flex-wrap">
                 <h3 className="text-base font-black text-slate-900 dark:text-white">
@@ -885,19 +899,17 @@ NEC LeetCode Intelligence Portal`;
                     </span>
                   </div>
                   <p className="text-xs font-semibold text-slate-800 dark:text-slate-200">
-                    <span className="font-mono font-bold text-slate-900 dark:text-white">Reg: {st.reg_no}</span> • <span className="font-bold text-slate-900 dark:text-white">{st.department || 'CSE'}</span> ({(st.year_level || '').replace(/year/gi, '').trim() || 'III'} Year)
+                    <span className="font-mono font-bold text-slate-900 dark:text-white">Reg: {st.reg_no}</span> - <span className="font-bold text-slate-900 dark:text-white">{st.department || 'CSE'}</span> ({(st.year_level || '').replace(/year/gi, '').trim() || 'III'} Year)
                   </p>
                   <div className="space-y-1.5 pt-1 min-h-[44px]">
                     {st.priority_reasons && st.priority_reasons.length > 0 ? (
                       st.priority_reasons.map((r: string, idx: number) => (
                         <p key={idx} className="text-[11px] text-amber-800 dark:text-amber-300 font-medium flex items-center space-x-1.5">
-                          <span className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0" />
                           <span className="truncate">{r}</span>
                         </p>
                       ))
                     ) : (
                       <p className="text-[11px] text-amber-800 dark:text-amber-300 font-medium flex items-center space-x-1.5">
-                        <span className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0" />
                         <span>Low activity / Needs review</span>
                       </p>
                     )}
@@ -1007,14 +1019,22 @@ NEC LeetCode Intelligence Portal`;
                         <span
                           role="button"
                           tabIndex={0}
+                          aria-label="Clear Student Filter"
                           onClick={(e) => {
                             e.stopPropagation();
                             setSelectedStudentFilter('ALL');
                           }}
-                          className="p-1 rounded-full text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-navy-800 transition cursor-pointer"
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              setSelectedStudentFilter('ALL');
+                            }
+                          }}
+                          className="p-1 rounded-full text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-navy-800 transition-colors cursor-pointer"
                           title="Clear Student Filter"
                         >
-
+                          <X className="w-3.5 h-3.5" />
                         </span>
                       )}
                       <ChevronDown
@@ -1026,7 +1046,7 @@ NEC LeetCode Intelligence Portal`;
 
                   {/* Desktop Dropdown Popover */}
                   {isStudentSelectOpen && !isMobile && (
-                    <div className="absolute z-50 top-full left-0 mt-2 w-full sm:w-80 bg-white dark:bg-navy-950 border border-slate-200 dark:border-navy-700 rounded-2xl shadow-2xl overflow-hidden p-2 space-y-2 animate-in fade-in zoom-in-95">
+                    <div className="absolute z-50 top-full left-0 mt-2 w-full sm:w-80 bg-white dark:bg-navy-950 border border-slate-200 dark:border-navy-700 rounded-xl shadow-lg overflow-hidden p-2 space-y-2">
                       {/* Search Bar inside Dropdown */}
                       <div className="relative flex items-center">
                         <input
@@ -1038,7 +1058,7 @@ NEC LeetCode Intelligence Portal`;
                           onChange={(e) => setStudentSelectSearch(e.target.value)}
                           onMouseDown={(e) => e.stopPropagation()}
                           placeholder="Search student or reg no..."
-                          className="w-full h-10 min-h-[40px] pl-9 pr-8 py-2 rounded-xl bg-white dark:bg-navy-900 border border-purple-200/90 hover:border-purple-400 dark:border-purple-800/80 text-xs font-semibold text-slate-900 dark:text-white outline-none focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 placeholder:text-slate-400 text-left shadow-xs"
+                          className="w-full h-10 min-h-[40px] pl-9 pr-8 py-2 rounded-lg bg-white dark:bg-navy-900 border border-slate-300 hover:border-brand-400 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 placeholder:text-slate-400 text-left"
                         />
                         <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 z-10 text-slate-500 dark:text-slate-400">
                           <Search className="w-3.5 h-3.5" />
@@ -1136,7 +1156,7 @@ NEC LeetCode Intelligence Portal`;
                                       {st.name}
                                     </p>
                                     <p className="text-[10px] text-slate-400 font-mono font-medium truncate">
-                                      {st.reg_no} • {solved} solved
+                                      {st.reg_no} - {solved} solved
                                     </p>
                                   </div>
                                 </div>
@@ -1267,7 +1287,7 @@ NEC LeetCode Intelligence Portal`;
                                   <div className="min-w-0 text-left">
                                     <p className="break-words font-extrabold text-xs">{st.name}</p>
                                     <p className={`text-[10px] font-mono ${isSelected ? 'text-indigo-100' : 'text-slate-400'}`}>
-                                      {st.reg_no} • {solved} solved
+                                      {st.reg_no} - {solved} solved
                                     </p>
                                   </div>
                                 </div>
@@ -1539,7 +1559,7 @@ NEC LeetCode Intelligence Portal`;
                         {st.reg_no}
                       </span>
                       <span className="truncate text-[11px] font-black text-indigo-950 dark:text-indigo-100 bg-indigo-100/80 dark:bg-indigo-950/80 px-2 py-0.5 rounded-lg border border-indigo-300/80 dark:border-indigo-700/80">
-                        {st.department || '—'}{cleanYr ? ` • ${cleanYr} Yr` : ''}
+                        {st.department || '—'}{cleanYr ? ` | ${cleanYr} Yr` : ''}
                       </span>
                     </div>
 

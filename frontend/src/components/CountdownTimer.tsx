@@ -103,7 +103,7 @@ export function getIstSessionTiming(userName: string = 'User', customMotivation?
           secondsRemaining: Math.max(0, endSec - secondsToday),
           phase: 'LIVE_NOW',
           headerTitle: `${userName}'s Today Session`,
-          subTitle: `Ready to code, ${userName}? 08:00 AM – 09:30 AM IST (Session Active • Remaining)`
+          subTitle: `Ready to code, ${userName}? 08:00 AM – 09:30 AM IST (Session Active - Remaining)`
         };
       } else {
         // After 9:30 AM today -> Next Sunday
@@ -113,7 +113,7 @@ export function getIstSessionTiming(userName: string = 'User', customMotivation?
           secondsRemaining: Math.max(0, secondsRemaining),
           phase: 'NEXT_WEEK',
           headerTitle: `${userName}'s Next Sunday Session`,
-          subTitle: `Great work today, ${userName}! • Next: Sunday 08:00 AM IST`
+          subTitle: `Great work today, ${userName}! - Next: Sunday 08:00 AM IST`
         };
       }
     } else {
@@ -126,7 +126,7 @@ export function getIstSessionTiming(userName: string = 'User', customMotivation?
         secondsRemaining: Math.max(0, secondsRemaining),
         phase: 'NEXT_WEEK',
         headerTitle: `${userName}'s Next Sunday Session`,
-        subTitle: `${motivation} • Next Window: 08:00 AM – 09:30 AM IST`
+        subTitle: `${motivation} - Next Window: 08:00 AM – 09:30 AM IST`
       };
     }
   } catch (_e) {
@@ -232,20 +232,14 @@ export const CountdownTimer: React.FC<CountdownTimerProps> = ({ targetSeconds: _
               <div className="flex items-center gap-1.5 shrink-0">
                 {isSessionLive ? (
                   <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/25">
-                    <span className="relative flex h-1.5 w-1.5">
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-500 opacity-75" />
-                      <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-amber-600 dark:bg-amber-400" />
-                    </span>
                     Live Now
                   </span>
                 ) : timing.phase === 'COUNTDOWN_TODAY' ? (
                   <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/25">
-                    <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
                     Today
                   </span>
                 ) : (
                   <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-400/25">
-                    <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 animate-pulse" />
                     Upcoming
                   </span>
                 )}
@@ -273,7 +267,7 @@ export const CountdownTimer: React.FC<CountdownTimerProps> = ({ targetSeconds: _
 
             <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400 pt-0.5">
               <Calendar className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400 shrink-0" />
-              <span>Every Sunday • 08:00 – 09:30 AM IST</span>
+              <span>Every Sunday - 08:00 – 09:30 AM IST</span>
             </div>
           </div>
         </div>
@@ -310,8 +304,7 @@ export const CountdownTimer: React.FC<CountdownTimerProps> = ({ targetSeconds: _
 
                 {idx < timeUnits.length - 1 && (
                   <div aria-hidden="true" className="flex flex-col items-center justify-center gap-1 px-0.5">
-                    <span className="w-1 h-1 rounded-full bg-slate-300 dark:bg-slate-600" />
-                    <span className="w-1 h-1 rounded-full bg-slate-300 dark:bg-slate-600" />
+                    
                   </div>
                 )}
               </React.Fragment>

@@ -170,8 +170,8 @@ export const ServerTelemetryPanel: React.FC<ServerTelemetryPanelProps> = ({
               )}
             </h3>
             <p className="text-[11px] font-mono text-slate-500 dark:text-slate-400 truncate mt-0.5">
-              {host.hostname || 'Host'} • {host.os || 'OS'} ({host.arch || 'arch'}) • Python {host.python_version || '—'}
-              {host.uptime_display ? ` • Uptime ${host.uptime_display}` : ''}
+              {host.hostname || 'Host'} - {host.os || 'OS'} ({host.arch || 'arch'}) - Python {host.python_version || '—'}
+              {host.uptime_display ? ` - Uptime ${host.uptime_display}` : ''}
             </p>
           </div>
         </div>
@@ -247,7 +247,7 @@ export const ServerTelemetryPanel: React.FC<ServerTelemetryPanelProps> = ({
             <div className={`h-full rounded-full ${getBarColor(mem.used_pct)}`} style={{ width: `${Math.min(100, mem.used_pct || 0)}%` }} />
           </div>
           <p className="text-[10px] font-mono text-slate-500 dark:text-slate-400">
-            Avail: {mem.available_mb != null ? `${mem.available_mb} MB` : '—'} • API RSS: {host.backend_rss_mb != null ? `${host.backend_rss_mb} MB` : '—'}
+            Avail: {mem.available_mb != null ? `${mem.available_mb} MB` : '—'} - API RSS: {host.backend_rss_mb != null ? `${host.backend_rss_mb} MB` : '—'}
           </p>
         </div>
 
@@ -292,7 +292,7 @@ export const ServerTelemetryPanel: React.FC<ServerTelemetryPanelProps> = ({
           </div>
           <p className="text-[10px] font-mono text-slate-500 dark:text-slate-400">
             {cpu.load_1m != null
-              ? `1m: ${cpu.load_1m} • 5m: ${cpu.load_5m} • 15m: ${cpu.load_15m}`
+              ? `1m: ${cpu.load_1m} - 5m: ${cpu.load_5m} - 15m: ${cpu.load_15m}`
               : (cpu.cpu_pct != null ? `Live Utilization: ${cpu.cpu_pct}%` : 'Live OS telemetry')}
           </p>
         </div>

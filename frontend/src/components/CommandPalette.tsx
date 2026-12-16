@@ -235,7 +235,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         id: `st_${st.id}`,
         type: 'student',
         label: `${stName} (${regNo})`,
-        sublabel: `Department: ${deptCode} • LeetCode: @${username || 'N/A'}`,
+        sublabel: `Department: ${deptCode} - LeetCode: @${username || 'N/A'}`,
         icon: GraduationCap,
         category: 'Students',
         badge: isExactRegNo ? 'Exact Profile Match' : 'Student Record',

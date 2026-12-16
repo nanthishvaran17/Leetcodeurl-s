@@ -26,16 +26,6 @@ export const PrivacyPolicyPage: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [isCopied, setIsCopied] = useState(false);
   const [readingProgress, setReadingProgress] = useState(0);
-  const [mousePos, setMousePos] = useState({ x: -500, y: -500 });
-
-  // Mouse move listener for smooth ambient cursor aura
-  useEffect(() => {
-    const handleMouseMove = (e: MouseEvent) => {
-      setMousePos({ x: e.clientX, y: e.clientY });
-    };
-    window.addEventListener('mousemove', handleMouseMove, { passive: true });
-    return () => window.removeEventListener('mousemove', handleMouseMove);
-  }, []);
 
   // Scroll & reading progress calculation
   useEffect(() => {
@@ -172,7 +162,7 @@ export const PrivacyPolicyPage: React.FC = () => {
       shortTitle: 'Processing Purpose',
       icon: Eye,
       badge: 'Academic Directive',
-      badgeGradient: 'from-purple-600 via-indigo-600 to-pink-500 text-white shadow-purple-500/25',
+      badgeGradient: 'bg-brand-600 text-white',
       summary: 'Strict educational skill indexing, institutional accreditation, and placement readiness profiling.',
       content: (
         <div className="space-y-6">
@@ -287,19 +277,15 @@ export const PrivacyPolicyPage: React.FC = () => {
             </div>
             <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs text-slate-300">
               <li className="flex items-center gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
                 Short-lived JWT authentication with automatic session expiration
               </li>
               <li className="flex items-center gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
                 Origin validation and CORS restrictions on all API surfaces
               </li>
               <li className="flex items-center gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
                 Forensic tamper-evident contest submission hash logs
               </li>
               <li className="flex items-center gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
                 Daily encrypted database snapshot backups with instant recovery
               </li>
             </ul>
@@ -509,7 +495,7 @@ export const PrivacyPolicyPage: React.FC = () => {
       shortTitle: 'Governance & Team',
       icon: Cpu,
       badge: 'Institutional Council',
-      badgeGradient: 'from-amber-500 via-indigo-600 to-purple-600 text-white shadow-indigo-500/25',
+      badgeGradient: 'bg-brand-600 text-white',
       summary: 'Executive cybersecurity council, forensic anti-cheat leadership, full-stack platform architecture, and institutional oversight.',
       content: (
         <div className="space-y-8">
@@ -541,7 +527,7 @@ export const PrivacyPolicyPage: React.FC = () => {
             className="relative overflow-hidden p-6 sm:p-8 rounded-3xl bg-white dark:bg-navy-900/95 border border-slate-200 dark:border-navy-800 shadow-sm hover:shadow-xl transition-all"
           >
             {/* Subtle Executive Top Accent */}
-            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-amber-500 via-indigo-600 to-purple-600" />
+            <div className="absolute top-0 left-0 right-0 h-1 bg-brand-600" />
 
             <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center gap-6">
               <div className="relative shrink-0">
@@ -567,7 +553,7 @@ export const PrivacyPolicyPage: React.FC = () => {
                     {teamMembers[0].name}
                   </h3>
                   <p className="text-xs sm:text-sm font-bold text-indigo-600 dark:text-indigo-400 mt-0.5">
-                    {teamMembers[0].role} • Department of CSE (Cyber Security & IoT)
+                    {teamMembers[0].role} - Department of CSE (Cyber Security & IoT)
                   </p>
                 </div>
 
@@ -613,131 +599,125 @@ export const PrivacyPolicyPage: React.FC = () => {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
 
               {/* Member 1: Lead Developer (Mr. S. Nanthish) - First! */}
-                <div className="p-5 rounded-2xl bg-white dark:bg-[#111622] border border-slate-200/90 dark:border-white/[0.1] shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between gap-4 relative overflow-hidden group">
+              <div className="p-5 rounded-xl bg-white dark:bg-[#111622] border border-slate-200 dark:border-slate-800 flex flex-col justify-between gap-4">
 
-                <div className="space-y-3 relative z-10">
+                <div className="space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <TeamAvatar member={teamMembers[2]} size="sm" />
-                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 text-white shadow-sm">
+                    <span className="px-2.5 py-0.5 rounded-md text-xs font-bold uppercase tracking-wider bg-brand-600 text-white">
                       Lead Developer
                     </span>
                   </div>
 
                   <div>
-                    <h5 className="font-black text-slate-900 dark:text-white text-base group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+                    <h5 className="font-bold text-slate-900 dark:text-white text-base">
                       {teamMembers[2].name}
                     </h5>
-                    <p className="text-xs font-bold text-indigo-600 dark:text-indigo-400 mt-0.5">
-                      Lead Platform Engineer & Full-Stack Architect
+                    <p className="text-xs font-semibold text-brand-600 dark:text-brand-400 mt-0.5">
+                      Lead Platform Engineer &amp; Full-Stack Architect
                     </p>
                   </div>
 
-                  <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed font-medium">
-                    Core Platform Architecture, Real-Time Telemetry Engine, Neon Lakebase synchronization, and zero-trust data pipeline.
+                  <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                    Core Platform Architecture, Real-Time Telemetry Engine, Neon Lakebase synchronization, and data pipeline.
                   </p>
 
-                  <div className="space-y-1.5 pt-1 text-[11px] text-slate-600 dark:text-slate-300 font-medium">
+                  <div className="space-y-1.5 pt-1 text-xs text-slate-600 dark:text-slate-300 font-medium">
                     <div className="flex items-center gap-1.5">
-                      <span className="w-1.5 h-1.5 rounded-full bg-indigo-500" />
                       <span>Distributed Telemetry Engine</span>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <span className="w-1.5 h-1.5 rounded-full bg-indigo-500" />
                       <span>Neon PostgreSQL Architecture</span>
                     </div>
                   </div>
                 </div>
 
-                <div className="pt-3 border-t border-slate-100 dark:border-navy-800 flex items-center justify-between text-[11px] font-semibold text-slate-500 dark:text-slate-400 relative z-10">
+                <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
                   <span>{teamMembers[2].department}</span>
                   <a
                     href="mailto:nanthishvaran17@gmail.com"
-                    className="text-indigo-600 dark:text-indigo-400 font-black hover:underline inline-flex items-center gap-1"
+                    className="text-brand-600 dark:text-brand-400 font-semibold hover:underline inline-flex items-center gap-1"
                   >
-                    <Mail className="w-3 h-3" />
-                    <span>Contact</span>
+                    <Mail className="w-3.5 h-3.5" />
+                    <span>Contact Desk</span>
                   </a>
                 </div>
               </div>
 
               {/* Member 2: Security Head (Mr. Mohammed Affan J A) - Second! */}
-              <div className="p-5 rounded-2xl bg-white dark:bg-[#111622] border border-slate-200/90 dark:border-white/[0.08] shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between gap-4 relative overflow-hidden group">
+              <div className="p-5 rounded-xl bg-white dark:bg-[#111622] border border-slate-200 dark:border-slate-800 flex flex-col justify-between gap-4">
 
-                <div className="space-y-3 relative z-10">
+                <div className="space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <TeamAvatar member={teamMembers[1]} size="sm" />
-                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-gradient-to-r from-cyan-600 to-blue-600 text-white shadow-sm">
+                    <span className="px-2.5 py-0.5 rounded-md text-xs font-bold uppercase tracking-wider bg-slate-800 text-white dark:bg-slate-700">
                       Security Head
                     </span>
                   </div>
 
                   <div>
-                    <h5 className="font-black text-slate-900 dark:text-white text-base group-hover:text-cyan-600 dark:group-hover:text-cyan-400 transition-colors">
+                    <h5 className="font-bold text-slate-900 dark:text-white text-base">
                       {teamMembers[1].name}
                     </h5>
-                    <p className="text-xs font-bold text-cyan-600 dark:text-cyan-400 mt-0.5">
-                      Security & Forensic Anti-Cheat Lead
+                    <p className="text-xs font-semibold text-brand-600 dark:text-brand-400 mt-0.5">
+                      Security &amp; Forensic Anti-Cheat Lead
                     </p>
                   </div>
 
-                  <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed font-medium">
+                  <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
                     Architect of Sentinel Guard, forensic anti-cheat verification, and OAuth token security protocols protecting contest integrity.
                   </p>
 
-                  <div className="space-y-1.5 pt-1 text-[11px] text-slate-600 dark:text-slate-300 font-medium">
+                  <div className="space-y-1.5 pt-1 text-xs text-slate-600 dark:text-slate-300 font-medium">
                     <div className="flex items-center gap-1.5">
-                      <span className="w-1.5 h-1.5 rounded-full bg-cyan-500" />
                       <span>Sentinel Anti-Cheat Engine</span>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <span className="w-1.5 h-1.5 rounded-full bg-cyan-500" />
                       <span>Forensic Solve Hashing</span>
                     </div>
                   </div>
                 </div>
 
-                <div className="pt-3 border-t border-slate-100 dark:border-navy-800 text-[11px] font-semibold text-slate-500 dark:text-slate-400 relative z-10">
+                <div className="pt-3 border-t border-slate-100 dark:border-slate-800 text-xs font-semibold text-slate-500 dark:text-slate-400">
                   {teamMembers[1].department}
                 </div>
               </div>
 
               {/* Member 3: Testing Head (Mr. B. Kavin) - Third! */}
-              <div className="p-5 rounded-2xl bg-white dark:bg-[#111622] border border-slate-200/90 dark:border-white/[0.08] shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between gap-4 relative overflow-hidden group">
+              <div className="p-5 rounded-xl bg-white dark:bg-[#111622] border border-slate-200 dark:border-slate-800 flex flex-col justify-between gap-4">
 
-                <div className="space-y-3 relative z-10">
+                <div className="space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <TeamAvatar member={teamMembers[3]} size="sm" />
-                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-gradient-to-r from-purple-600 to-pink-600 text-white shadow-sm">
+                    <span className="px-2.5 py-0.5 rounded-md text-xs font-bold uppercase tracking-wider bg-slate-800 text-white dark:bg-slate-700">
                       Testing Head
                     </span>
                   </div>
 
                   <div>
-                    <h5 className="font-black text-slate-900 dark:text-white text-base group-hover:text-purple-600 dark:group-hover:text-purple-400 transition-colors">
+                    <h5 className="font-bold text-slate-900 dark:text-white text-base">
                       {teamMembers[3].name}
                     </h5>
-                    <p className="text-xs font-bold text-purple-600 dark:text-purple-400 mt-0.5">
-                      Quality Assurance & Testing Lead
+                    <p className="text-xs font-semibold text-brand-600 dark:text-brand-400 mt-0.5">
+                      Quality Assurance &amp; Testing Lead
                     </p>
                   </div>
 
-                  <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed font-medium">
+                  <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
                     End-to-End System Testing, contest stress benchmarking, load reconciliation, and automated regression validation suites.
                   </p>
 
-                  <div className="space-y-1.5 pt-1 text-[11px] text-slate-600 dark:text-slate-300 font-medium">
+                  <div className="space-y-1.5 pt-1 text-xs text-slate-600 dark:text-slate-300 font-medium">
                     <div className="flex items-center gap-1.5">
-                      <span className="w-1.5 h-1.5 rounded-full bg-purple-500" />
                       <span>Contest Stress Benchmarking</span>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <span className="w-1.5 h-1.5 rounded-full bg-purple-500" />
                       <span>End-to-End Regression Audits</span>
                     </div>
                   </div>
                 </div>
 
-                <div className="pt-3 border-t border-slate-100 dark:border-navy-800 text-[11px] font-semibold text-slate-500 dark:text-slate-400 relative z-10">
+                <div className="pt-3 border-t border-slate-100 dark:border-slate-800 text-xs font-semibold text-slate-500 dark:text-slate-400">
                   {teamMembers[3].department}
                 </div>
               </div>
@@ -745,26 +725,26 @@ export const PrivacyPolicyPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Three Dedicated Enterprise Escalation Desks (AWS & Google Cloud Standard) */}
+          {/* Escalation Desks */}
           <div className="space-y-3">
-            <h4 className="text-xs font-black uppercase tracking-widest text-slate-700 dark:text-slate-300">
-              Institutional Contact & Rapid Escalation Desks
+            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+              Institutional Contact &amp; Rapid Escalation Desks
             </h4>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
 
               {/* Technical Desk */}
-              <div className="p-6 rounded-3xl bg-gradient-to-br from-slate-900 via-navy-950 to-indigo-950 text-white border border-slate-800 shadow-xl flex flex-col justify-between gap-5">
+              <div className="p-6 rounded-xl bg-slate-900 text-white border border-slate-800 flex flex-col justify-between gap-5">
                 <div className="space-y-3">
                   <div className="flex items-center gap-3">
-                    <div className="p-2.5 rounded-xl bg-indigo-500/20 text-indigo-400 border border-indigo-500/30">
+                    <div className="p-2.5 rounded-lg bg-brand-600/20 text-brand-400 border border-brand-500/30">
                       <Code className="w-5 h-5" />
                     </div>
                     <div>
-                      <span className="text-[10px] font-black uppercase tracking-wider text-indigo-400">
+                      <span className="text-xs font-bold uppercase tracking-wider text-brand-400">
                         Primary Engineering Desk
                       </span>
-                      <h5 className="font-black text-white text-base">Technical & Platform Architecture</h5>
+                      <h5 className="font-bold text-white text-base">Technical &amp; Platform Architecture</h5>
                     </div>
                   </div>
 
@@ -772,19 +752,19 @@ export const PrivacyPolicyPage: React.FC = () => {
                     Direct technical escalation for data export requests, account deletion execution, Neon database verification, and platform telemetry audits.
                   </p>
 
-                  <div className="p-3 rounded-xl bg-white/5 border border-white/10 text-xs space-y-1">
+                  <div className="p-3 rounded-lg bg-slate-950 border border-slate-800 text-xs space-y-1">
                     <div className="text-slate-400">Lead Platform Engineer:</div>
                     <div className="font-bold text-white">Mr. S. Nanthish (Lead Platform Architect)</div>
-                    <div className="text-[11px] text-emerald-400">SLA Response Window: Within 24 Hours</div>
+                    <div className="text-xs text-emerald-400">SLA Response Window: Within 24 Hours</div>
                   </div>
                 </div>
 
                 <a
                   href="mailto:nanthishvaran17@gmail.com?subject=[Data%20Privacy%20Directive%20Escalation]"
-                  className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 text-white font-black text-xs rounded-xl shadow-lg shadow-indigo-600/30 transition-all border border-white/10"
+                  className="w-full h-10 inline-flex items-center justify-center gap-2 px-4 bg-brand-600 hover:bg-brand-700 text-white font-semibold text-xs rounded-lg transition-colors"
                 >
                   <Mail className="w-4 h-4" />
-                  <span>Dispatch Technical Escalation • nanthishvaran17@gmail.com</span>
+                  <span>Contact Engineering Support Desk - nanthishvaran17@gmail.com</span>
                 </a>
               </div>
 
@@ -842,7 +822,6 @@ export const PrivacyPolicyPage: React.FC = () => {
 
             <div className="pt-2 flex flex-wrap items-center justify-between gap-3 text-[11px] text-slate-400">
               <div className="flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
                 <span>Digitally Sealed & Active for Academic Session 2026</span>
               </div>
               <div className="font-semibold text-slate-300">
@@ -878,26 +857,18 @@ export const PrivacyPolicyPage: React.FC = () => {
   const ActiveIcon = activeData.icon;
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] dark:bg-[#070a12] text-slate-900 dark:text-slate-100 font-sans selection:bg-indigo-500 selection:text-white transition-colors duration-300 pb-20 relative overflow-hidden">
-
-      {/* Dynamic Cursor Ambient Glow */}
-      <div
-        className="fixed w-[600px] h-[600px] rounded-full pointer-events-none z-0 blur-[140px] opacity-25 dark:opacity-20 bg-gradient-to-tr from-indigo-600 via-blue-500 to-purple-600 transition-transform duration-700 ease-out hidden lg:block"
-        style={{
-          transform: `translate(${mousePos.x - 300}px, ${mousePos.y - 300}px)`
-        }}
-      />
+    <div className="min-h-screen bg-[#f8fafc] dark:bg-[#070a12] text-slate-900 dark:text-slate-100 font-sans selection:bg-brand-600 selection:text-white transition-colors duration-200 pb-20 relative overflow-x-clip">
 
       {/* Reading Progress Top Bar */}
-      <div className="fixed top-0 left-0 right-0 h-1 bg-slate-200/50 dark:bg-navy-900/60 z-50">
+      <div className="fixed top-0 left-0 right-0 h-1 bg-slate-200 dark:bg-slate-900 z-50">
         <div
-          className="h-full bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 transition-all duration-150"
+          className="h-full bg-brand-600 transition-all duration-150"
           style={{ width: `${readingProgress}%` }}
         />
       </div>
 
-      {/* Enterprise Executive Top Navigation Header */}
-      <header className="sticky top-0 z-40 bg-white/80 dark:bg-navy-900/80 backdrop-blur-xl border-b border-slate-200/80 dark:border-navy-800">
+      {/* Institutional Top Navigation Header */}
+      <header className="sticky top-0 z-40 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-4">
 
           {/* Left: Brand Identity & Breadcrumb */}
@@ -914,7 +885,6 @@ export const PrivacyPolicyPage: React.FC = () => {
                 <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
                   Nandha Engineering College (Autonomous)
                 </span>
-                <span className="hidden sm:inline-block w-1 h-1 rounded-full bg-slate-300 dark:bg-navy-700" />
                 <span className="hidden sm:inline-block text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                   Trust Center
                 </span>
@@ -967,10 +937,6 @@ export const PrivacyPolicyPage: React.FC = () => {
                 transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
                 className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shadow-sm"
               >
-                <span className="relative flex h-2 w-2">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-                </span>
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
                 Google Play Data Safety Certified
               </motion.span>
@@ -994,10 +960,10 @@ export const PrivacyPolicyPage: React.FC = () => {
             </p>
 
             {/* Quick Metadata Bar */}
-            <div className="pt-2 flex flex-wrap items-center gap-y-2 gap-x-6 text-xs text-slate-400 font-medium">
+            <div className="pt-2 flex flex-wrap items-center gap-y-2 gap-x-6 text-xs text-slate-300 font-medium">
               <div className="flex items-center gap-2">
-                <Clock className="w-4 h-4 text-slate-500" />
-                <span>Effective Date: <strong>Current Academic Year</strong></span>
+                <Clock className="w-4 h-4 text-slate-400" />
+                <span>Effective Date: <strong>Academic Session 2026–27</strong></span>
               </div>
               <div className="flex items-center gap-2">
                 <Building className="w-4 h-4 text-slate-500" />
@@ -1075,18 +1041,21 @@ export const PrivacyPolicyPage: React.FC = () => {
         {/* Live Filter / Search Bar */}
         <div className="mb-8 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
           <div className="relative flex-1 max-w-lg">
+            <label htmlFor="privacySearch" className="sr-only">Search privacy topics</label>
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
+              id="privacySearch"
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search privacy topics (e.g., 'deletion', 'OAuth', 'retention', 'Neon')..."
-              className="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-800 text-xs sm:text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 shadow-sm"
+              className="w-full h-10 pl-10 pr-16 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs sm:text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500"
             />
             {searchQuery && (
               <button
+                type="button"
                 onClick={() => setSearchQuery('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 font-bold"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 font-semibold cursor-pointer"
               >
                 Clear
               </button>
@@ -1123,36 +1092,28 @@ export const PrivacyPolicyPage: React.FC = () => {
                   const Icon = s.icon;
                   const isActive = activeSection === s.id;
                   return (
-                    <motion.button
+                    <button
+                      type="button"
                       key={s.id}
                       onClick={() => setActiveSection(s.id)}
-                      whileHover={{ x: 4 }}
-                      whileTap={{ scale: 0.98 }}
-                      className={`relative w-full text-left px-3.5 py-3 rounded-2xl transition-colors duration-200 flex items-center justify-between group overflow-hidden ${isActive
-                        ? 'text-white'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-navy-800/60'
+                      className={`relative w-full text-left px-3.5 py-3 rounded-lg transition-colors duration-150 flex items-center justify-between cursor-pointer ${isActive
+                        ? 'bg-brand-600 text-white'
+                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
                         }`}
                     >
-                      {isActive && (
-                        <motion.div
-                          layoutId="activeSidebarIndicator"
-                          className="absolute inset-0 bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 rounded-2xl shadow-lg shadow-indigo-600/25"
-                          transition={{ type: "spring", stiffness: 350, damping: 30 }}
-                        />
-                      )}
-                      <div className="relative z-10 flex items-center gap-3 min-w-0">
-                        <span className={`text-[11px] font-mono font-bold shrink-0 ${isActive ? 'text-indigo-200' : 'text-slate-400'}`}>
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span className={`text-xs font-mono font-bold shrink-0 ${isActive ? 'text-white/80' : 'text-slate-400'}`}>
                           {s.number}
                         </span>
-                        <div className={`p-1.5 rounded-lg shrink-0 transition-colors ${isActive ? 'bg-white/20 text-white' : 'bg-slate-100 dark:bg-navy-800 text-slate-500 dark:text-slate-400 group-hover:text-indigo-500'}`}>
+                        <div className={`p-1.5 rounded-lg shrink-0 transition-colors ${isActive ? 'bg-white/20 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'}`}>
                           <Icon className="w-3.5 h-3.5" />
                         </div>
-                        <span className="font-bold text-xs sm:text-sm truncate">
+                        <span className="font-semibold text-xs sm:text-sm truncate">
                           {s.shortTitle}
                         </span>
                       </div>
-                      <ChevronRight className={`relative z-10 w-3.5 h-3.5 shrink-0 transition-transform ${isActive ? 'text-white translate-x-0.5' : 'opacity-0 group-hover:opacity-60'}`} />
-                    </motion.button>
+                      <ChevronRight className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-white' : 'opacity-40'}`} />
+                    </button>
                   );
                 })}
               </div>
@@ -1172,69 +1133,62 @@ export const PrivacyPolicyPage: React.FC = () => {
 
           {/* Right Main Content Area */}
           <section className="lg:col-span-8">
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={activeData.id}
-                initial={{ opacity: 0, y: 16, filter: 'blur(6px)' }}
-                animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-                exit={{ opacity: 0, y: -16, filter: 'blur(6px)' }}
-                transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-                className="bg-white dark:bg-navy-900/90 rounded-3xl border border-slate-200 dark:border-navy-800 p-6 sm:p-10 shadow-sm space-y-6"
-              >
-                {/* Section Header */}
-                <div className="pb-6 border-b border-slate-100 dark:border-navy-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  <div className="flex items-start gap-4">
-                    <div className={`p-3.5 rounded-2xl bg-gradient-to-br ${activeData.badgeGradient} shrink-0 shadow-md`}>
-                      <ActiveIcon className="w-6 h-6 text-white" />
+            <div
+              key={activeData.id}
+              className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 space-y-6"
+            >
+              {/* Section Header */}
+              <div className="pb-6 border-b border-slate-100 dark:border-navy-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-start gap-4">
+                  <div className={`p-3.5 rounded-2xl bg-gradient-to-br ${activeData.badgeGradient} shrink-0 shadow-md`}>
+                    <ActiveIcon className="w-6 h-6 text-white" />
+                  </div>
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-mono font-bold text-indigo-600 dark:text-indigo-400">
+                        SECTION {activeData.number}
+                      </span>
+                      <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
+                        {activeData.badge}
+                      </span>
                     </div>
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-mono font-bold text-indigo-600 dark:text-indigo-400">
-                          SECTION {activeData.number}
-                        </span>
-                        <span className="w-1 h-1 rounded-full bg-slate-300 dark:bg-navy-700" />
-                        <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
-                          {activeData.badge}
-                        </span>
-                      </div>
-                      <h3 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
-                        {activeData.title}
-                      </h3>
-                      <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium">
-                        {activeData.summary}
-                      </p>
-                    </div>
+                    <h3 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
+                      {activeData.title}
+                    </h3>
+                    <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium">
+                      {activeData.summary}
+                    </p>
                   </div>
                 </div>
+              </div>
 
-                {/* Section Content */}
-                <div className="pt-2">
-                  {activeData.content}
+              {/* Section Content */}
+              <div className="pt-2">
+                {activeData.content}
+              </div>
+
+              {/* Section Footer Navigation */}
+              <div className="pt-6 border-t border-slate-100 dark:border-navy-800 flex items-center justify-between">
+                <div className="text-xs text-slate-500 dark:text-slate-400 font-medium">
+                  Nandha Engineering College Directive - Section {activeData.number} of {sections.length}
                 </div>
+                <motion.button
+                  whileHover={{ x: 4 }}
+                  whileTap={{ scale: 0.97 }}
+                  onClick={() => {
+                    const currentIndex = sections.findIndex(s => s.id === activeData.id);
+                    const nextIndex = (currentIndex + 1) % sections.length;
+                    setActiveSection(sections[nextIndex].id);
+                    window.scrollTo({ top: 400, behavior: 'smooth' });
+                  }}
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 transition-colors"
+                >
+                  <span>Next Section</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </motion.button>
+              </div>
 
-                {/* Section Footer Navigation */}
-                <div className="pt-6 border-t border-slate-100 dark:border-navy-800 flex items-center justify-between">
-                  <div className="text-xs text-slate-500 dark:text-slate-400 font-medium">
-                    Nandha Engineering College Directive • Section {activeData.number} of {sections.length}
-                  </div>
-                  <motion.button
-                    whileHover={{ x: 4 }}
-                    whileTap={{ scale: 0.97 }}
-                    onClick={() => {
-                      const currentIndex = sections.findIndex(s => s.id === activeData.id);
-                      const nextIndex = (currentIndex + 1) % sections.length;
-                      setActiveSection(sections[nextIndex].id);
-                      window.scrollTo({ top: 400, behavior: 'smooth' });
-                    }}
-                    className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 transition-colors"
-                  >
-                    <span>Next Section</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </motion.button>
-                </div>
-
-              </motion.div>
-            </AnimatePresence>
+            </div>
           </section>
 
         </div>
@@ -1259,17 +1213,14 @@ export const PrivacyPolicyPage: React.FC = () => {
               Nandha Engineering College (Autonomous)
             </h4>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-xl mx-auto leading-relaxed">
-              Affiliated to Anna University • Accredited by NAAC with &apos;A&apos; Grade & NBA • Erode - 638 052, Tamil Nadu, India.
+              Affiliated to Anna University - Accredited by NAAC with &apos;A&apos; Grade & NBA - Erode - 638 052, Tamil Nadu, India.
               Governed under the Department of Computer Science and Engineering (Cyber Security & IoT).
             </p>
           </div>
           <div className="pt-2 flex flex-wrap items-center justify-center gap-4 text-xs font-bold text-slate-600 dark:text-slate-400">
             <span>Faculty Advisor: <strong>Dr. S. Prabhu</strong></span>
-            <span>•</span>
             <span>Lead Architect: <strong>Mr. S. Nanthish</strong></span>
-            <span>•</span>
             <span>Security Lead: <strong>Mr. Mohammed Affan J A</strong></span>
-            <span>•</span>
             <span>QA & Testing Lead: <strong>Mr. B. Kavin</strong></span>
           </div>
         </motion.div>

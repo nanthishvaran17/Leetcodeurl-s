@@ -154,9 +154,6 @@ const NotificationItem = ({ n, handleNotificationClick, confirmDeleteNotificatio
           {/* Header Row: Title, Dot, Timestamp, Delete */}
           <div className="flex items-center justify-between gap-1.5">
             <div className="flex items-center gap-1.5 min-w-0 flex-1">
-              {!n.isRead && (
-                <span className="w-2 h-2 rounded-full bg-brand-500 shrink-0 shadow-xs" title="Unread" />
-              )}
               <h4 className={`text-xs sm:text-[13px] leading-snug truncate ${!n.isRead ? 'text-slate-900 dark:text-white font-extrabold' : 'text-slate-600 dark:text-slate-300 font-bold'}`}>
                 {cleanTitle}
               </h4>
@@ -396,7 +393,6 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({ isOpen, on
       if (Capacitor.isNativePlatform()) {
         try {
           const permStatus = await PushNotifications.checkPermissions();
-          console.log('[Push] Capacitor initial perm status:', permStatus.receive);
           setPushPermState(permStatus.receive);
         } catch (err) {
           console.warn('[Push] Error checking Capacitor permissions:', err);
@@ -404,7 +400,6 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({ isOpen, on
         }
       } else if (typeof window !== 'undefined' && 'Notification' in window) {
         const perm = (window as any).Notification?.permission || 'default';
-        console.log('[Push] Web initial perm status:', perm);
         setPushPermState(perm);
       } else {
         setPushPermState('unsupported');
@@ -426,28 +421,20 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({ isOpen, on
     setPushErrorMessage(null);
     setTestPushStatus(null);
 
-    console.log('[Push] Enable Push clicked');
-
     try {
       if (Capacitor.isNativePlatform()) {
-        console.log('[Push] Platform: Capacitor Native', Capacitor.getPlatform());
         let permStatus = await PushNotifications.checkPermissions();
-        console.log('[Push] Permission state before request:', permStatus.receive);
 
         if (permStatus.receive !== 'granted') {
           permStatus = await PushNotifications.requestPermissions();
-          console.log('[Push] Permission state after request:', permStatus.receive);
         }
 
         if (permStatus.receive !== 'granted') {
           setPushPermState('denied');
           setPushErrorMessage('Notifications are blocked. Enable notifications in your device settings.');
-          console.log('[Push] ERROR: Permission denied by user');
           setIsEnablingPush(false);
           return;
         }
-
-        console.log('[Push] Permission granted, starting native push registration...');
 
         const tokenPromise = new Promise<string>((resolve, reject) => {
           let regListener: any;
@@ -474,28 +461,20 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({ isOpen, on
         });
 
         await PushNotifications.register();
-        console.log('[Push] PushNotifications.register() called, waiting for FCM device token...');
 
         const nativeToken = await tokenPromise;
-        console.log('[Push] Token: received (len ' + nativeToken.length + ')');
-
-        console.log('[Push] Backend registration: started');
         const isBackendSaved = await registerFCMDeviceToken(nativeToken, Capacitor.getPlatform());
 
         if (isBackendSaved) {
-          console.log('[Push] Backend registration: success');
-          console.log('[Push] Push status: ENABLED');
           setPushPermState('granted');
           setTestPushStatus(' Device registered for System Push Notifications');
           setTimeout(() => setTestPushStatus(null), 5000);
         } else {
-          console.log('[Push] ERROR: Backend registration failed');
           setPushPermState('denied');
           setPushErrorMessage('Device registration failed on server. Please try again.');
         }
       } else {
         // Web / PWA Flow
-        console.log('[Push] Platform: Web / PWA');
         if (typeof window === 'undefined' || !('Notification' in window)) {
           setPushErrorMessage('Push notifications are not supported in this browser environment.');
           setPushPermState('unsupported');
@@ -504,39 +483,30 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({ isOpen, on
         }
 
         const currentPerm = Notification.permission;
-        console.log('[Push] Permission current state:', currentPerm);
 
         if (currentPerm === 'denied') {
           setPushPermState('denied');
           setPushErrorMessage('Notifications are blocked. Enable notifications in your browser settings.');
-          console.log('[Push] ERROR: Browser permission blocked');
           setIsEnablingPush(false);
           return;
         }
 
-        console.log('[Push] Service Worker / FCM Token registration starting...');
         const { requestPushPermissionAndGetToken } = await import('../services/firebasePush');
         const fcmToken = await requestPushPermissionAndGetToken();
 
         if (fcmToken) {
-          console.log('[Push] Token: received');
-          console.log('[Push] Backend registration: started');
           const isBackendSaved = await registerFCMDeviceToken(fcmToken, 'web');
 
           if (isBackendSaved) {
-            console.log('[Push] Backend registration: success');
-            console.log('[Push] Push status: ENABLED');
             setPushPermState('granted');
             setTestPushStatus(' Device registered for System Push Notifications');
             setTimeout(() => setTestPushStatus(null), 5000);
           } else {
-            console.log('[Push] ERROR: Backend token save failed');
             setPushPermState('denied');
             setPushErrorMessage('Device registration failed on server. Please try again.');
           }
         } else {
           const updatedPerm = Notification.permission;
-          console.log('[Push] ERROR: Token generation failed. Permission status:', updatedPerm);
           if (updatedPerm === 'denied') {
             setPushPermState('denied');
             setPushErrorMessage('Notifications are blocked. Enable notifications in your browser settings.');

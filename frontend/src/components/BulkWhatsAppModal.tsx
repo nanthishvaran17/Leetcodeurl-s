@@ -299,11 +299,11 @@ export const BulkWhatsAppModal: React.FC<BulkWhatsAppModalProps> = ({
 
 --------------------------------------------------
 மாணவர் விவரக் குறிப்பு (Student Dossier):
-• பதிவு எண் (Reg No): ${currentStudent.reg_no || 'N/A'}
-• துறை (Department): ${currentStudent.department_code || 'N/A'}
-• கல்வி ஆண்டு (Year): ${currentStudent.year_level || 'N/A'}
-• தீர்க்கப்பட்ட கணக்குகள் (Problems Solved): ${currentStudent.total_solved || 0}
-• கண்காணிப்பு தளம்: Nandha Intelligence Continuous Evaluation
+- பதிவு எண் (Reg No): ${currentStudent.reg_no || 'N/A'}
+- துறை (Department): ${currentStudent.department_code || 'N/A'}
+- கல்வி ஆண்டு (Year): ${currentStudent.year_level || 'N/A'}
+- தீர்க்கப்பட்ட கணக்குகள் (Problems Solved): ${currentStudent.total_solved || 0}
+- கண்காணிப்பு தளம்: Nandha Intelligence Continuous Evaluation
 
 வேலைவாய்ப்புப் பயிற்சி மற்றும் துறை அளவிலான தரவரிசைக்காக தினசரி லீட்கோட் பயிற்சி மற்றும் ஞாயிறு Weekly Contest-ல் தவறாமல் பங்கேற்க அறிவுறுத்தப்படுகிறீர்கள்.
 
@@ -318,11 +318,11 @@ ${staffDesignation} | நந்தா பொறியியல் கல்ல�
 
 --------------------------------------------------
 STUDENT ACADEMIC & LEETCODE DOSSIER:
-• Register Number: ${currentStudent.reg_no || 'N/A'}
-• Department: ${currentStudent.department_code || 'N/A'}
-• Academic Year: ${currentStudent.year_level || 'N/A'}
-• Verified Solved Problems: ${currentStudent.total_solved || 0}
-• Institutional Monitoring: Nandha Intelligence Continuous Assessment
+- Register Number: ${currentStudent.reg_no || 'N/A'}
+- Department: ${currentStudent.department_code || 'N/A'}
+- Academic Year: ${currentStudent.year_level || 'N/A'}
+- Verified Solved Problems: ${currentStudent.total_solved || 0}
+- Institutional Monitoring: Nandha Intelligence Continuous Assessment
 
 Consistent problem-solving and weekly contest participation are integral components of our institutional placement readiness program.
 
@@ -527,7 +527,6 @@ Portal: https://nandha-leetcode.duckdns.org/`;
                   {/* Queue Counter & Progress Header */}
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping" />
                       <span className="text-xs font-black text-emerald-800 dark:text-emerald-300 font-mono tracking-tight">
                         QUEUE POSITION: {currentIndex + 1} OF {totalStudents}
                       </span>
@@ -595,7 +594,7 @@ Portal: https://nandha-leetcode.duckdns.org/`;
                         </h4>
                       </div>
                       <p className="text-xs font-mono font-bold text-slate-500 truncate">
-                        {currentStudent.reg_no} &bull; {currentStudent.department_code} &bull; {currentStudent.year_level}
+                        {currentStudent.reg_no} | {currentStudent.department_code} | {currentStudent.year_level}
                       </p>
                       <div className="mt-1 space-y-1">
                         {!isEditingCurrentPhone && hasValidPhone ? (
@@ -946,7 +945,7 @@ Portal: https://nandha-leetcode.duckdns.org/`;
                               )}
                             </div>
                             <p className="text-[11px] font-mono text-slate-400">
-                              {s.reg_no} &bull; {s.department_code} &bull; Solved: {s.total_solved || 0}
+                              {s.reg_no} | {s.department_code} | Solved: {s.total_solved || 0}
                             </p>
                           </div>
 

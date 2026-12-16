@@ -498,12 +498,6 @@ export const StaffManagement: React.FC = () => {
           {initials}
         </div>
       )}
-      <span
-        className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-white dark:border-slate-900 ${
-          staff.is_active ? 'bg-emerald-500' : 'bg-rose-500'
-        }`}
-        title={staff.is_active ? 'Active' : 'Suspended'}
-      />
     </div>
   );
 
@@ -714,9 +708,6 @@ export const StaffManagement: React.FC = () => {
             >
               <Filter className="w-3.5 h-3.5" />
               <span>Dept &amp; Sort</span>
-              {(deptFilter !== 'ALL' || statusFilter !== 'ALL' || sortMode !== 'NAME_ASC') && (
-                <span className="w-1.5 h-1.5 rounded-full bg-indigo-500" />
-              )}
             </button>
 
             {/* Mobile View Mode Switcher (Directory List vs Cards) */}
@@ -1382,7 +1373,7 @@ export const StaffManagement: React.FC = () => {
                                           onClick={(e) => e.stopPropagation()}
                                           className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 hover:underline inline-flex items-center gap-1"
                                         >
-                                          &bull; {phoneDisplay}
+ | {phoneDisplay}
                                         </a>
                                       )}
                                     </div>
@@ -1912,7 +1903,7 @@ export const StaffManagement: React.FC = () => {
                       <h2 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">{previewingPhoto.name}</h2>
                       <div className="inline-flex items-center justify-center px-3 py-1 bg-indigo-50 dark:bg-indigo-500/10 border border-indigo-100 dark:border-indigo-500/20 rounded-full">
                         <span className="text-xs font-black uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
-                          {previewingPhoto.id} &bull; {previewingPhoto.role}
+                          {previewingPhoto.id} | {previewingPhoto.role}
                         </span>
                       </div>
                     </div>

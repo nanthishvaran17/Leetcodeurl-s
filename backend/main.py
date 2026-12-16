@@ -1213,19 +1213,16 @@ def _cleanup_expired_cache_entries(now: float):
 
 
 def _add_cors_headers_to_response(request, response_headers) -> None:
-    """Attaches origin-specific CORS headers to response headers dict or MutableHeaders."""
+    """Attaches allowlisted CORS headers to response headers dict or MutableHeaders."""
+    from backend.csrf_middleware import is_allowed_origin
+
     origin = request.headers.get("origin")
-    if origin and origin != "null":
-        response_headers["Access-Control-Allow-Origin"] = origin
+    app_origin = request.headers.get("x-app-origin")
+    chosen_origin = origin if is_allowed_origin(origin) else (app_origin if is_allowed_origin(app_origin) else None)
+    if chosen_origin:
+        response_headers["Access-Control-Allow-Origin"] = chosen_origin
         response_headers["Access-Control-Allow-Credentials"] = "true"
-    else:
-        app_origin = request.headers.get("x-app-origin")
-        if app_origin and app_origin != "null":
-            response_headers["Access-Control-Allow-Origin"] = app_origin
-            response_headers["Access-Control-Allow-Credentials"] = "true"
-        elif origin:
-            response_headers["Access-Control-Allow-Origin"] = origin
-            response_headers["Access-Control-Allow-Credentials"] = "true"
+        response_headers["Vary"] = "Origin"
 
     response_headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, DELETE, OPTIONS, PATCH, HEAD"
 
@@ -1240,19 +1237,16 @@ def _add_cors_headers_to_response(request, response_headers) -> None:
 
 
 def _build_cors_asgi_headers(hdrs: dict) -> list:
+    from backend.csrf_middleware import is_allowed_origin
+
     out = []
     origin = hdrs.get("origin")
-    if origin and origin != "null":
-        out.append((b"access-control-allow-origin", origin.encode("latin1")))
+    app_origin = hdrs.get("x-app-origin")
+    chosen_origin = origin if is_allowed_origin(origin) else (app_origin if is_allowed_origin(app_origin) else None)
+    if chosen_origin:
+        out.append((b"access-control-allow-origin", chosen_origin.encode("latin1")))
         out.append((b"access-control-allow-credentials", b"true"))
-    else:
-        app_origin = hdrs.get("x-app-origin")
-        if app_origin and app_origin != "null":
-            out.append((b"access-control-allow-origin", app_origin.encode("latin1")))
-            out.append((b"access-control-allow-credentials", b"true"))
-        elif origin:
-            out.append((b"access-control-allow-origin", origin.encode("latin1")))
-            out.append((b"access-control-allow-credentials", b"true"))
+        out.append((b"vary", b"Origin"))
 
     out.append((b"access-control-allow-methods", b"GET, POST, PUT, DELETE, OPTIONS, PATCH, HEAD"))
     req_headers = hdrs.get("access-control-request-headers")

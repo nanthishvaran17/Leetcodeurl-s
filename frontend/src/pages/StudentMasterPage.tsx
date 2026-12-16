@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  Users, Trash2, Edit2, ShieldAlert, BadgeInfo, CheckCircle,
+  Users, Edit2, ShieldAlert, BadgeInfo, CheckCircle,
   X, Check, AlertCircle, Building2, LayoutList, Calendar,
   Search, Plus, UploadCloud, RefreshCw, UserPlus, List, LayoutGrid, XCircle, Loader2, AlertTriangle, WifiOff, ChevronLeft, ChevronRight, Mail, User,
   SlidersHorizontal, Filter, RotateCcw, School, GraduationCap
@@ -25,7 +25,6 @@ const MobileFilterDrawer = React.lazy(() => import('../components/MobileFilterDr
 import { normalizeDepartment, normalizeAcademicYear, formatDepartmentCode, formatStudentYearBadge } from '../utils/filterUtils';
 import { isGlobalAccessRole } from '../services/auth/authTypes';
 import { ModernSearchInput } from '../components/ui/ModernSearchInput';
-import { BatchDeleteModal } from '../components/BatchDeleteModal';
 
 // Validation state machine 
 type LcValidationState =
@@ -61,7 +60,7 @@ function LcValidationChip({ state }: { state: LcValidationState }) {
         {(state.total_solved != null || getValidContestRating(state.contest_rating) !== null) && (
           <div className="text-xs text-slate-600 dark:text-slate-300 pl-5">
             {state.total_solved != null && <span>{state.total_solved} solved</span>}
-            {state.total_solved != null && getValidContestRating(state.contest_rating) !== null && <span> · </span>}
+            {state.total_solved != null && getValidContestRating(state.contest_rating) !== null && <span> | </span>}
             {getValidContestRating(state.contest_rating) !== null && <span>Rating {formatContestRating(state.contest_rating)}</span>}
           </div>
         )}
@@ -98,7 +97,7 @@ function LcValidationChip({ state }: { state: LcValidationState }) {
 
   if (state.status === 'rate_limited') {
     return (
-      <div className="flex items-center gap-1.5 text-xs text-purple-500 dark:text-purple-400 mt-1.5">
+      <div className="flex items-center gap-1.5 text-xs text-amber-600 dark:text-amber-400 mt-1.5">
         <AlertTriangle className="w-3.5 h-3.5" />
         <span className="font-semibold">LeetCode rate-limited — wait a moment and try again</span>
       </div>
@@ -171,7 +170,6 @@ export const StudentMasterPage: React.FC<StudentMasterPageProps> = ({
   // Removed useFilteredStudents client-side filtering
   const [viewMode, setViewMode] = useState<'table' | 'cards'>('table');
   const [showAddModal, setShowAddModal] = useState(false);
-  const [showBatchDeleteModal, setShowBatchDeleteModal] = useState(false);
   const [showMobileFilters, setShowMobileFilters] = useState(false);
   const [loading, setLoading] = useState(false);
 
@@ -350,8 +348,8 @@ export const StudentMasterPage: React.FC<StudentMasterPageProps> = ({
             authIds.forEach((id) => authKeys.add(normalizeDepartment(id)));
 
             if (authKeys.size > 0) {
-              const scopedList = mapped.filter((d: any) => 
-                authKeys.has(normalizeDepartment(d.code)) || 
+              const scopedList = mapped.filter((d: any) =>
+                authKeys.has(normalizeDepartment(d.code)) ||
                 (d.id && authKeys.has(normalizeDepartment(d.id)))
               );
               if (scopedList.length > 0) {
@@ -359,7 +357,7 @@ export const StudentMasterPage: React.FC<StudentMasterPageProps> = ({
               }
             }
           }
-        } catch (_) {}
+        } catch (_) { }
       }
 
       setDepartments(mapped);
@@ -489,19 +487,6 @@ export const StudentMasterPage: React.FC<StudentMasterPageProps> = ({
 
   useScrollLock(showAddModal);
   useEscapeKey(handleCloseAddModal, showAddModal);
-
-  useEffect(() => {
-    if (!showAddModal) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        handleCloseAddModal();
-      }
-    };
-    document.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [showAddModal]);
 
   const handleCreateStudent = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -650,8 +635,8 @@ export const StudentMasterPage: React.FC<StudentMasterPageProps> = ({
               <button
                 onClick={() => setViewMode('table')}
                 className={`flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-black uppercase tracking-wider transition-all duration-200 cursor-pointer min-h-[36px] ${viewMode === 'table'
-                    ? 'bg-gradient-to-r from-white to-slate-100 text-navy-950 shadow-md scale-[1.02]'
-                    : 'text-slate-300 hover:text-white hover:bg-white/10'
+                  ? 'bg-gradient-to-r from-white to-slate-100 text-navy-950 shadow-md scale-[1.02]'
+                  : 'text-slate-300 hover:text-white hover:bg-white/10'
                   }`}
               >
                 <List className="w-3.5 h-3.5 shrink-0" />
@@ -660,8 +645,8 @@ export const StudentMasterPage: React.FC<StudentMasterPageProps> = ({
               <button
                 onClick={() => setViewMode('cards')}
                 className={`flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-black uppercase tracking-wider transition-all duration-200 cursor-pointer min-h-[36px] ${viewMode === 'cards'
-                    ? 'bg-gradient-to-r from-white to-slate-100 text-navy-950 shadow-md scale-[1.02]'
-                    : 'text-slate-300 hover:text-white hover:bg-white/10'
+                  ? 'bg-gradient-to-r from-white to-slate-100 text-navy-950 shadow-md scale-[1.02]'
+                  : 'text-slate-300 hover:text-white hover:bg-white/10'
                   }`}
               >
                 <LayoutGrid className="w-3.5 h-3.5 shrink-0" />
@@ -670,15 +655,6 @@ export const StudentMasterPage: React.FC<StudentMasterPageProps> = ({
             </div>
 
             <div className="grid grid-cols-2 sm:flex items-center gap-2 sm:gap-3 w-full sm:w-auto">
-              <button
-                onClick={() => setShowBatchDeleteModal(true)}
-                className="col-span-2 sm:col-span-1 min-h-[38px] sm:min-h-[42px] px-3.5 sm:px-4 py-2 rounded-xl bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 active:from-rose-700 text-white font-black text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-lg shadow-rose-600/30 border border-rose-400/40 transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer"
-                title="Delete Students by Department and Academic Year"
-              >
-                <Trash2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white shrink-0" />
-                <span className="truncate">Delete by Department & Year</span>
-              </button>
-
               <button
                 onClick={onOpenImport}
                 className="min-h-[38px] sm:min-h-[42px] px-3 sm:px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white font-black text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-sm transition-all duration-200 active:scale-95 cursor-pointer backdrop-blur-md"
@@ -744,12 +720,12 @@ export const StudentMasterPage: React.FC<StudentMasterPageProps> = ({
                     type="button"
                     onClick={() => filters.setCollege(col)}
                     className={`px-2.5 py-1 text-xs font-black rounded-lg transition-all cursor-pointer ${isSelected
-                        ? col === 'NCT'
-                          ? 'bg-teal-600 text-white shadow-xs'
-                          : col === 'NEC'
-                            ? 'bg-indigo-600 text-white shadow-xs'
-                            : 'bg-brand-600 text-white shadow-xs'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                      ? col === 'NCT'
+                        ? 'bg-teal-600 text-white shadow-xs'
+                        : col === 'NEC'
+                          ? 'bg-indigo-600 text-white shadow-xs'
+                          : 'bg-brand-600 text-white shadow-xs'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                       }`}
                   >
                     {col}
@@ -791,7 +767,6 @@ export const StudentMasterPage: React.FC<StudentMasterPageProps> = ({
           {/* Top Line: Showing count & Slim Pill Reset */}
           <div className="flex items-center justify-between gap-2 px-0.5">
             <div className="min-w-0 flex items-center gap-2 text-xs">
-              <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${filters.isFilteringActive ? 'bg-brand-500' : 'bg-emerald-500'}`} />
               {filters.isFilteringActive ? (
                 <span className="text-slate-600 dark:text-slate-300">
                   Showing <span className="text-slate-900 dark:text-white font-extrabold tabular-nums">{displayedStudents.length}</span> of <span className="text-slate-900 dark:text-white font-extrabold tabular-nums">{serverTotalCount}</span> students
@@ -1038,18 +1013,18 @@ export const StudentMasterPage: React.FC<StudentMasterPageProps> = ({
           className="modal-overlay-responsive animate-modal-backdrop select-none"
           onClick={(e) => { if (e.target === e.currentTarget) handleCloseAddModal(); }}
         >
-          <div className="w-full h-full sm:h-auto max-h-[100dvh] sm:max-h-[88vh] max-w-lg my-auto bg-white dark:bg-navy-950 sm:rounded-3xl shadow-2xl border-0 sm:border border-slate-200 dark:border-navy-700 text-slate-900 dark:text-slate-100 antialiased flex flex-col relative overflow-hidden mobile-responsive-modal animate-modal-content">
+          <div className="w-full h-full sm:h-auto max-h-[100dvh] sm:max-h-[90vh] max-w-2xl my-auto bg-white dark:bg-navy-950 sm:rounded-3xl shadow-2xl border-0 sm:border border-slate-200 dark:border-navy-800 text-slate-900 dark:text-slate-100 antialiased flex flex-col relative overflow-hidden mobile-responsive-modal animate-modal-content">
 
             {/* Fixed Header */}
-            <div className="px-4 py-3.5 sm:px-6 sm:py-4 bg-gradient-to-r from-navy-950 via-slate-900 to-indigo-950 text-white flex items-center justify-between border-b border-slate-800 shrink-0 z-20 shadow-md safe-area-pt">
+            <div className="px-4 py-3.5 sm:px-6 sm:py-4 bg-slate-50 dark:bg-navy-900 text-slate-900 dark:text-white flex items-center justify-between border-b border-slate-200 dark:border-navy-800 shrink-0 z-20 safe-area-pt">
               <div className="flex items-center space-x-2.5 sm:space-x-3 min-w-0">
-                <div className="p-2 rounded-xl bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 shrink-0">
+                <div className="p-2 rounded-xl bg-indigo-500/10 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 dark:border-indigo-500/30 shrink-0">
                   <UserPlus className="w-4 h-4 sm:w-5 sm:h-5" />
                 </div>
                 <div className="min-w-0">
-                  <h3 id="add-student-dialog-title" className="text-sm sm:text-base font-black text-white tracking-tight truncate uppercase">ADD STUDENT RECORD</h3>
-                  <p className="text-[11px] sm:text-xs text-slate-300 font-mono font-medium truncate">
-                    <span>Enroll student into institutional intelligence directory</span>
+                  <h3 id="add-student-dialog-title" className="text-sm sm:text-base font-black text-slate-900 dark:text-white tracking-tight truncate uppercase">ADD STUDENT RECORD</h3>
+                  <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 font-medium truncate">
+                    <span>Enroll student into institutional directory</span>
                   </p>
                 </div>
               </div>
@@ -1057,26 +1032,26 @@ export const StudentMasterPage: React.FC<StudentMasterPageProps> = ({
                 type="button"
                 onClick={handleCloseAddModal}
                 title="Close"
-                className="p-2 rounded-xl bg-white/10 hover:bg-rose-500/80 active:scale-95 transition-all cursor-pointer min-h-[44px] min-w-[44px] flex items-center justify-center shrink-0 ml-2"
+                className="p-2 rounded-xl bg-white dark:bg-white/10 text-slate-500 dark:text-slate-300 border border-slate-200 dark:border-white/10 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 dark:hover:bg-rose-500/80 dark:hover:text-white active:scale-95 transition-all cursor-pointer min-h-[40px] min-w-[40px] flex items-center justify-center shrink-0 ml-2"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <form onSubmit={handleCreateStudent} className="flex flex-col flex-1 min-h-0 relative">
-              <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-5 bg-white dark:bg-slate-900 custom-scrollbar">
+              <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-4 sm:space-y-5 bg-white dark:bg-slate-950 custom-scrollbar">
 
                 {/* Section 1: Primary Identification */}
                 <div className="space-y-3">
-                  <span className="text-[10px] sm:text-[11px] font-black uppercase text-indigo-500 bg-indigo-50 dark:bg-indigo-500/10 px-2 py-0.5 rounded flex items-center gap-1.5 border border-indigo-100 dark:border-indigo-500/20 w-fit">
-                    <span className="bg-indigo-500 text-white w-4 h-4 rounded flex items-center justify-center text-[9px] shrink-0">1</span>
+                  <span className="text-[10px] sm:text-[11px] font-black uppercase text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-500/10 px-2.5 py-0.5 rounded-md flex items-center gap-1.5 border border-indigo-100 dark:border-indigo-500/20 w-fit">
+                    <span className="bg-indigo-600 text-white w-4 h-4 rounded flex items-center justify-center text-[9px] shrink-0">1</span>
                     <User className="w-3.5 h-3.5" />
-                    IDENTITY & ROSTER INFO
+                    IDENTITY &amp; ROSTER INFO
                   </span>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs font-black text-slate-900 dark:text-slate-100 mb-1.5">
+                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">
                         Register Number <span className="text-rose-500 font-black">*</span>
                       </label>
                       <input
@@ -1085,12 +1060,12 @@ export const StudentMasterPage: React.FC<StudentMasterPageProps> = ({
                         onChange={(e) => setRegNo(e.target.value)}
                         placeholder="e.g. 732224CC001"
                         required
-                        className="w-full h-11 px-4 rounded-xl border-2 border-slate-300 hover:border-slate-400 dark:border-slate-700 dark:hover:border-slate-600 bg-white dark:bg-slate-900 text-sm font-bold text-slate-900 dark:text-white placeholder-slate-500 focus:outline-none focus:bg-white dark:focus:bg-slate-900 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 transition-all shadow-sm"
+                        className="w-full h-11 px-3.5 rounded-xl border border-slate-300 hover:border-brand-500/40 dark:border-slate-700 dark:hover:border-slate-600 bg-white dark:bg-navy-900 text-xs sm:text-sm font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 placeholder:font-normal focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 transition-all shadow-2xs"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-xs font-black text-slate-900 dark:text-slate-100 mb-1.5">
+                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">
                         Student Name <span className="text-rose-500 font-black">*</span>
                       </label>
                       <input
@@ -1099,7 +1074,7 @@ export const StudentMasterPage: React.FC<StudentMasterPageProps> = ({
                         onChange={(e) => setName(e.target.value)}
                         placeholder="e.g. AJAY A"
                         required
-                        className="w-full h-11 px-4 rounded-xl border-2 border-slate-300 hover:border-slate-400 dark:border-slate-700 dark:hover:border-slate-600 bg-white dark:bg-slate-900 text-sm font-bold text-slate-900 dark:text-white placeholder-slate-500 focus:outline-none focus:bg-white dark:focus:bg-slate-900 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 transition-all shadow-sm"
+                        className="w-full h-11 px-3.5 rounded-xl border border-slate-300 hover:border-brand-500/40 dark:border-slate-700 dark:hover:border-slate-600 bg-white dark:bg-navy-900 text-xs sm:text-sm font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 placeholder:font-normal focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 transition-all shadow-2xs"
                       />
                     </div>
                   </div>
@@ -1107,68 +1082,70 @@ export const StudentMasterPage: React.FC<StudentMasterPageProps> = ({
 
                 {/* Section 2: Department & Academic Year */}
                 <div className="space-y-3 pt-1">
-                  <span className="text-[10px] sm:text-[11px] font-black uppercase text-indigo-500 bg-indigo-50 dark:bg-indigo-500/10 px-2 py-0.5 rounded flex items-center gap-1.5 border border-indigo-100 dark:border-indigo-500/20 w-fit">
-                    <span className="bg-indigo-500 text-white w-4 h-4 rounded flex items-center justify-center text-[9px] shrink-0">2</span>
+                  <span className="text-[10px] sm:text-[11px] font-black uppercase text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-500/10 px-2.5 py-0.5 rounded-md flex items-center gap-1.5 border border-indigo-100 dark:border-indigo-500/20 w-fit">
+                    <span className="bg-indigo-600 text-white w-4 h-4 rounded flex items-center justify-center text-[9px] shrink-0">2</span>
                     ACADEMIC PLACEMENT
                   </span>
 
                   {/* College Selection */}
                   <div>
-                    <label className="block text-xs font-black text-slate-900 dark:text-slate-100 mb-1.5">
+                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">
                       College Campus <span className="text-rose-500 font-black">*</span>
                     </label>
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-2 gap-2.5">
                       <button
                         type="button"
                         onClick={() => setCollegeType('NEC')}
-                        className={`h-11 px-3 rounded-xl border text-xs font-black flex items-center justify-center gap-2 transition-all cursor-pointer ${collegeType === 'NEC'
-                            ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
-                            : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 hover:bg-slate-50'
+                        className={`h-11 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer ${collegeType === 'NEC'
+                          ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+                          : 'bg-white dark:bg-navy-900 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-navy-800'
                           }`}
                       >
-                        <School className="w-3.5 h-3.5" />
-                        <span>NEC (Nandha Engg)</span>
+                        <School className="w-3.5 h-3.5 shrink-0" />
+                        <span className="truncate">NEC (Nandha Engg)</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => setCollegeType('NCT')}
-                        className={`h-11 px-3 rounded-xl border text-xs font-black flex items-center justify-center gap-2 transition-all cursor-pointer ${collegeType === 'NCT'
-                            ? 'bg-teal-600 text-white border-teal-600 shadow-xs'
-                            : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 hover:bg-slate-50'
+                        className={`h-11 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer ${collegeType === 'NCT'
+                          ? 'bg-teal-600 text-white border-teal-600 shadow-xs'
+                          : 'bg-white dark:bg-navy-900 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-navy-800'
                           }`}
                       >
-                        <School className="w-3.5 h-3.5" />
-                        <span>NCT (Nandha Tech)</span>
+                        <School className="w-3.5 h-3.5 shrink-0" />
+                        <span className="truncate">NCT (Nandha Tech)</span>
                       </button>
                     </div>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs font-black text-slate-900 dark:text-slate-100 mb-1.5">Department</label>
+                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">Department</label>
                       <GlobalFilter
                         value={deptId?.toString() || ""}
                         onChange={(val) => setDeptId(Number(val))}
                         dropdownWidth="w-full"
-                        options={departments.map((d: any) => ({ value: String(d.id), label: d.name, pillText: d.code }))}
+                        className="!rounded-xl !border-slate-300 dark:!border-slate-700 !bg-white dark:!bg-navy-900 !shadow-2xs"
+                        options={departments.map((d: any) => ({ value: String(d.id), label: d.code ? `${d.code} - ${d.name}` : d.name, hidePill: true }))}
                         icon={<Building2 className="w-4 h-4 text-brand-500" />}
                         placeholder="Select Department"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-xs font-black text-slate-900 dark:text-slate-100 mb-1.5">Year Level</label>
+                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">Year Level</label>
                       <GlobalFilter
                         value={yearLevel}
                         onChange={(val) => setYearLevel(val)}
                         dropdownWidth="w-full"
+                        className="!rounded-xl !border-slate-300 dark:!border-slate-700 !bg-white dark:!bg-navy-900 !shadow-2xs"
                         options={[
                           { value: "1", label: "1st Year", pillText: "1ST" },
                           { value: "2", label: "2nd Year", pillText: "2ND" },
                           { value: "3", label: "3rd Year", pillText: "3RD" },
                           { value: "4", label: "4th Year", pillText: "4TH" }
                         ]}
-                        icon={<Calendar className="w-4 h-4 text-amber-400" />}
+                        icon={<Calendar className="w-4 h-4 text-amber-500" />}
                         placeholder="Select Academic Year"
                       />
                     </div>
@@ -1177,73 +1154,75 @@ export const StudentMasterPage: React.FC<StudentMasterPageProps> = ({
 
                 {/* Section 3: Contact & Accommodation */}
                 <div className="space-y-3 pt-1">
-                  <span className="text-[10px] sm:text-[11px] font-black uppercase text-indigo-500 bg-indigo-50 dark:bg-indigo-500/10 px-2 py-0.5 rounded flex items-center gap-1.5 border border-indigo-100 dark:border-indigo-500/20 w-fit">
-                    <span className="bg-indigo-500 text-white w-4 h-4 rounded flex items-center justify-center text-[9px] shrink-0">3</span>
-                    CONTACT & ACCOMMODATION
+                  <span className="text-[10px] sm:text-[11px] font-black uppercase text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-500/10 px-2.5 py-0.5 rounded-md flex items-center gap-1.5 border border-indigo-100 dark:border-indigo-500/20 w-fit">
+                    <span className="bg-indigo-600 text-white w-4 h-4 rounded flex items-center justify-center text-[9px] shrink-0">3</span>
+                    CONTACT &amp; ACCOMMODATION
                   </span>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs font-black text-slate-900 dark:text-slate-100 mb-1.5">Personal Email</label>
+                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">Personal Email</label>
                       <input
                         type="email"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="e.g. ajay@gmail.com"
-                        className="w-full h-11 px-4 rounded-xl border-2 border-slate-300 hover:border-slate-400 dark:border-slate-700 dark:hover:border-slate-600 bg-white dark:bg-slate-900 text-sm font-bold text-slate-900 dark:text-white placeholder-slate-500 focus:outline-none focus:bg-white dark:focus:bg-slate-900 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 transition-all shadow-sm"
+                        className="w-full h-11 px-3.5 rounded-xl border border-slate-300 hover:border-brand-500/40 dark:border-slate-700 dark:hover:border-slate-600 bg-white dark:bg-navy-900 text-xs sm:text-sm font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 placeholder:font-normal focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 transition-all shadow-2xs"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-xs font-black text-slate-900 dark:text-slate-100 mb-1.5">Institutional Email</label>
+                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">Institutional Email</label>
                       <input
                         type="email"
                         value={institutionalEmail}
                         onChange={(e) => setInstitutionalEmail(e.target.value)}
-                        placeholder="732224CC001@nandhaengg.org"
-                        className="w-full h-11 px-4 rounded-xl border-2 border-slate-300 hover:border-slate-400 dark:border-slate-700 dark:hover:border-slate-600 bg-white dark:bg-slate-900 text-sm font-bold text-slate-900 dark:text-white placeholder-slate-500 focus:outline-none focus:bg-white dark:focus:bg-slate-900 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 transition-all shadow-sm"
+                        placeholder="e.g. rollno@nandhaengg.org"
+                        className="w-full h-11 px-3.5 rounded-xl border border-slate-300 hover:border-brand-500/40 dark:border-slate-700 dark:hover:border-slate-600 bg-white dark:bg-navy-900 text-xs sm:text-sm font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 placeholder:font-normal focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 transition-all shadow-2xs"
                       />
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div>
-                      <label className="block text-xs font-black text-slate-900 dark:text-slate-100 mb-1.5">12th Cut-off Score</label>
+                  <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                    <div className="sm:col-span-4">
+                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">12th Cut-off Score</label>
                       <input
                         type="number"
                         step="0.01"
                         value={cutOffScore}
                         onChange={(e) => setCutOffScore(e.target.value)}
                         placeholder="e.g. 185.50"
-                        className="w-full h-11 px-4 rounded-xl border-2 border-slate-300 hover:border-slate-400 dark:border-slate-700 dark:hover:border-slate-600 bg-white dark:bg-slate-900 text-sm font-bold text-slate-900 dark:text-white placeholder-slate-500 focus:outline-none focus:bg-white dark:focus:bg-slate-900 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 transition-all shadow-sm"
+                        className="w-full h-11 px-3.5 rounded-xl border border-slate-300 hover:border-brand-500/40 dark:border-slate-700 dark:hover:border-slate-600 bg-white dark:bg-navy-900 text-xs sm:text-sm font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 placeholder:font-normal focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 transition-all shadow-2xs"
                       />
                     </div>
-                    <div>
-                      <label className="block text-xs font-black text-slate-900 dark:text-slate-100 mb-1.5">Gender</label>
+                    <div className="sm:col-span-3">
+                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">Gender</label>
                       <GlobalFilter
                         value={gender}
                         onChange={(val) => setGender(val)}
                         dropdownWidth="w-full"
+                        className="!rounded-xl !border-slate-300 dark:!border-slate-700 !bg-white dark:!bg-navy-900 !shadow-2xs"
                         options={[
-                          { value: "Male", label: "Male", pillText: "MALE" },
-                          { value: "Female", label: "Female", pillText: "FEMALE" }
+                          { value: "Male", label: "Male", hidePill: true },
+                          { value: "Female", label: "Female", hidePill: true }
                         ]}
-                        icon={<User className="w-4 h-4 text-blue-400" />}
-                        placeholder="Select Gender"
+                        icon={<User className="w-4 h-4 text-blue-500" />}
+                        placeholder="Gender"
                       />
                     </div>
-                    <div>
-                      <label className="block text-xs font-black text-slate-900 dark:text-slate-100 mb-1.5">Accommodation</label>
+                    <div className="sm:col-span-5">
+                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">Accommodation</label>
                       <GlobalFilter
                         value={accommodationType}
                         onChange={(val) => setAccommodationType(val)}
                         dropdownWidth="w-full"
+                        className="!rounded-xl !border-slate-300 dark:!border-slate-700 !bg-white dark:!bg-navy-900 !shadow-2xs"
                         options={[
-                          { value: "DAY SCHOLAR", label: "Day Scholar", pillText: "DAY" },
-                          { value: "HOSTEL", label: "Hosteler", pillText: "HOSTEL" }
+                          { value: "DAY SCHOLAR", label: "Day Scholar", hidePill: true },
+                          { value: "HOSTEL", label: "Hosteler", hidePill: true }
                         ]}
-                        icon={<Building2 className="w-4 h-4 text-emerald-400" />}
-                        placeholder="Select Type"
+                        icon={<Building2 className="w-4 h-4 text-emerald-500" />}
+                        placeholder="Accommodation"
                       />
                     </div>
                   </div>
@@ -1251,12 +1230,12 @@ export const StudentMasterPage: React.FC<StudentMasterPageProps> = ({
 
                 {/* Section 4: LeetCode Verification Link */}
                 <div className="space-y-2 pt-2 border-t border-slate-200 dark:border-slate-800">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] sm:text-[11px] font-black uppercase text-indigo-500 bg-indigo-50 dark:bg-indigo-500/10 px-2 py-0.5 rounded flex items-center gap-1.5 border border-indigo-100 dark:border-indigo-500/20 w-fit">
-                      <span className="bg-indigo-500 text-white w-4 h-4 rounded flex items-center justify-center text-[9px] shrink-0">4</span>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[10px] sm:text-[11px] font-black uppercase text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-500/10 px-2.5 py-0.5 rounded-md flex items-center gap-1.5 border border-indigo-100 dark:border-indigo-500/20 w-fit">
+                      <span className="bg-indigo-600 text-white w-4 h-4 rounded flex items-center justify-center text-[9px] shrink-0">4</span>
                       LEETCODE LIVE SYNC INTEGRATION
                     </span>
-                    <span className="text-[10px] font-bold text-slate-600 dark:text-slate-300">AUTOMATIC VERIFICATION</span>
+                    <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 shrink-0">AUTOMATIC VERIFICATION</span>
                   </div>
 
                   <div className="relative">
@@ -1266,11 +1245,11 @@ export const StudentMasterPage: React.FC<StudentMasterPageProps> = ({
                       value={leetcodeUrl}
                       onChange={(e) => handleLcUrlChange(e.target.value)}
                       placeholder="leetcode.com/u/ajay_a"
-                      className={`w-full h-11 px-4 pr-10 rounded-xl border-2 bg-white dark:bg-slate-900 text-sm font-bold text-slate-900 dark:text-white placeholder-slate-500 focus:bg-white dark:focus:bg-slate-900 transition-all shadow-sm ${lcValidation.status === 'valid'
-                          ? 'border-emerald-500 focus:ring-4 focus:ring-emerald-500/10'
-                          : lcValidation.status === 'not_found' || lcValidation.status === 'identity_mismatch' || lcValidation.status === 'invalid_format'
-                            ? 'border-rose-500 focus:ring-4 focus:ring-rose-500/10'
-                            : 'border-slate-300 hover:border-slate-400 dark:border-slate-700 dark:hover:border-slate-600 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10'
+                      className={`w-full h-11 px-3.5 pr-10 rounded-xl border bg-white dark:bg-navy-900 text-xs sm:text-sm font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 placeholder:font-normal transition-all shadow-2xs ${lcValidation.status === 'valid'
+                        ? 'border-emerald-500 focus:ring-2 focus:ring-emerald-500/20'
+                        : lcValidation.status === 'not_found' || lcValidation.status === 'identity_mismatch' || lcValidation.status === 'invalid_format'
+                          ? 'border-rose-500 focus:ring-2 focus:ring-rose-500/20'
+                          : 'border-slate-300 hover:border-brand-500/40 dark:border-slate-700 dark:hover:border-slate-600 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20'
                         } focus:outline-none`}
                     />
                     {/* Inline status icon */}
@@ -1335,23 +1314,6 @@ export const StudentMasterPage: React.FC<StudentMasterPageProps> = ({
           </div>
         </div>,
         document.body
-      )}
-
-      {/* Batch Delete by Department and Academic Year Modal */}
-      {showBatchDeleteModal && (
-        <BatchDeleteModal
-          isOpen={showBatchDeleteModal}
-          onClose={() => setShowBatchDeleteModal(false)}
-          onSuccess={() => {
-            queryClient.invalidateQueries({ queryKey: ['students-master'] });
-            queryClient.invalidateQueries({ queryKey: ['students'] });
-            refetchStudents();
-          }}
-          departments={departments}
-          initialDepartment={filters.department}
-          initialAcademicYear={filters.academicYear}
-          initialCollege={filters.college}
-        />
       )}
 
     </div>

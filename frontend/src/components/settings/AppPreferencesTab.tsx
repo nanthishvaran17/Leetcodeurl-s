@@ -163,7 +163,7 @@ const IdentityTimezoneHeader: React.FC<{
             .map((tz) => ({
               id: tz,
               label: tz,
-              region: `${getTimeZoneShortLabel(tz)} • ${getTimeZoneOffsetLabel(tz)}`,
+              region: `${getTimeZoneShortLabel(tz)} | ${getTimeZoneOffsetLabel(tz)}`,
               shortHint: getTimeZoneShortLabel(tz),
             })),
         ];
@@ -231,7 +231,7 @@ const IdentityTimezoneHeader: React.FC<{
               Nandha LeetCode Tracker
             </h3>
             <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-              v4.7.4 • Live
+              v4.7.4 - Live
             </span>
           </div>
           <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
@@ -539,15 +539,12 @@ const AppearanceThemeCard: React.FC<{
           <div className="h-12 sm:h-14 rounded-xl bg-slate-100 border border-slate-200/90 p-1.5 flex flex-col justify-between overflow-hidden mb-2 shadow-2xs">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-rose-400" />
-                <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                
               </div>
               <span className="w-5 h-1.5 rounded-full bg-brand-500/80" />
             </div>
             <div className="bg-white rounded-md p-1 border border-slate-200/80 space-y-1">
               <div className="w-3/4 h-1 rounded-full bg-slate-300" />
-              <div className="w-1/2 h-1 rounded-full bg-brand-500/40" />
             </div>
           </div>
           <div className="flex items-center justify-between gap-1 px-0.5">
@@ -575,15 +572,12 @@ const AppearanceThemeCard: React.FC<{
           <div className="h-12 sm:h-14 rounded-xl bg-[#070a12] border border-slate-800 p-1.5 flex flex-col justify-between overflow-hidden mb-2 shadow-2xs">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-rose-500/80" />
-                <span className="w-1.5 h-1.5 rounded-full bg-amber-500/80" />
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500/80" />
+                
               </div>
               <span className="w-5 h-1.5 rounded-full bg-brand-400" />
             </div>
             <div className="bg-[#0f172a] rounded-md p-1 border border-slate-800/90 space-y-1">
               <div className="w-3/4 h-1 rounded-full bg-slate-600" />
-              <div className="w-1/2 h-1 rounded-full bg-brand-400/70" />
             </div>
           </div>
           <div className="flex items-center justify-between gap-1 px-0.5">
@@ -1643,7 +1637,7 @@ const DEFAULT_PLANNER_TASKS: PlannerTask[] = [
 ];
 
 const DEFAULT_NOTES =
-  '• Review Weekly Contest solving roster\n• Prepare Data Structures lab problem set\n• Follow up on pending mentees submissions';
+  '-  Review Weekly Contest solving roster\n- Prepare Data Structures lab problem set\n- Follow up on pending mentees submissions';
 
 const ChecklistNotesCard: React.FC = React.memo(() => {
   const { notify } = useNotification();
@@ -1895,7 +1889,6 @@ const ChecklistNotesCard: React.FC = React.memo(() => {
             <FileText className={`w-3.5 h-3.5 ${checklistNotesTab === 'notes' ? 'text-violet-600 dark:text-violet-400' : ''}`} />
             <span>Quick Notes</span>
             <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 tabular-nums">
-              <span className={`w-1.5 h-1.5 rounded-full ${notesSaveStatus === 'saving' ? 'bg-amber-500 animate-pulse' : 'bg-emerald-500'}`} />
               {notesSaveStatus === 'saving' ? 'Saving' : `${noteLines || 0}L`}
             </span>
           </button>
@@ -1935,7 +1928,6 @@ const ChecklistNotesCard: React.FC = React.memo(() => {
                           : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
                       }`}
                     >
-                      <span className={`w-2 h-2 rounded-full ${p.dot}`} />
                       <span className="hidden xs:inline">{p.label}</span>
                     </button>
                   ))}
@@ -2113,12 +2105,8 @@ const ChecklistNotesCard: React.FC = React.memo(() => {
                           <div className="flex items-center gap-1.5 shrink-0">
                             {!task.completed && priorityMeta.label && (
                               <span className={`hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${priorityMeta.pill}`}>
-                                <span className={`w-1.5 h-1.5 rounded-full ${priorityMeta.dot}`} />
                                 {priorityMeta.label}
                               </span>
-                            )}
-                            {!task.completed && !priorityMeta.label && (
-                              <span className={`w-2 h-2 rounded-full ${priorityMeta.dot} mr-1 hidden sm:inline-block`} />
                             )}
                             <button
                               type="button"
@@ -2175,11 +2163,9 @@ const ChecklistNotesCard: React.FC = React.memo(() => {
             <div className="flex items-center justify-between gap-2 flex-wrap px-1">
               <div className="flex items-center gap-2 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
                 <span className="inline-flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400 font-bold">
-                  <span className={`w-2 h-2 rounded-full ${notesSaveStatus === 'saving' ? 'bg-amber-500 animate-pulse' : 'bg-emerald-500'}`} />
                   {notesSaveStatus === 'saving' ? 'Saving...' : 'Saved locally'}
                 </span>
-                <span className="text-slate-400">•</span>
-                <span className="tabular-nums">{noteLines} lines · {noteChars} chars</span>
+                <span className="tabular-nums">{noteLines} lines | {noteChars} chars</span>
               </div>
 
               <div className="flex items-center gap-1.5">
@@ -2187,7 +2173,7 @@ const ChecklistNotesCard: React.FC = React.memo(() => {
                   type="button"
                   onClick={() =>
                     handleInsertNoteTemplate(
-                      `• [${new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })}] `
+                      `-  [${new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })}] `
                     )
                   }
                   className="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-slate-50 dark:bg-navy-950 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-navy-800 hover:border-brand-400 flex items-center gap-1 cursor-pointer active:scale-95"
@@ -2229,9 +2215,9 @@ const ChecklistNotesCard: React.FC = React.memo(() => {
                 Quick add:
               </span>
               {[
-                '• Weekly Contest review: ',
-                '• Mentee follow-up: ',
-                '• Lab preparation: ',
+                '- Weekly Contest review: ',
+                '- Mentee follow-up: ',
+                '- Lab preparation: ',
               ].map((snippet) => (
                 <button
                   key={snippet}
@@ -2239,7 +2225,7 @@ const ChecklistNotesCard: React.FC = React.memo(() => {
                   onClick={() => handleInsertNoteTemplate(snippet)}
                   className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-navy-950 dark:hover:bg-navy-800 text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-navy-800 cursor-pointer active:scale-95"
                 >
-                  {snippet.replace('• ', '+ ').replace(': ', '')}
+                  {snippet.replace('- ', '+ ').replace(': ', '')}
                 </button>
               ))}
             </div>

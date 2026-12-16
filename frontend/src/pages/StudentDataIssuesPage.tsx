@@ -738,13 +738,6 @@ export const StudentDataIssuesPage: React.FC = () => {
 
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="space-y-2.5 max-w-2xl">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full bg-brand-500/20 border border-brand-400/30 text-brand-300 text-xs font-black">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-                <span>CANONICAL URL VALIDATOR ACTIVE</span>
-              </span>
-            </div>
-
             <h1 className="text-2xl sm:text-3xl md:text-4xl font-black tracking-tight text-white">
               Student Data Issues & <span className="text-slate-300 font-bold">Recovery Center</span>
             </h1>
@@ -786,9 +779,6 @@ export const StudentDataIssuesPage: React.FC = () => {
             <h3 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white uppercase tracking-wider truncate">
               Filter &amp; Search Ledger
             </h3>
-            {(selectedCollege !== 'all' || selectedDept !== 'all' || selectedYear !== 'all' || selectedIssue !== 'all' || searchQuery) && (
-              <span className="w-2 h-2 rounded-full bg-brand-500 animate-pulse shrink-0" />
-            )}
           </div>
 
           <button
@@ -811,12 +801,12 @@ export const StudentDataIssuesPage: React.FC = () => {
           {/* COLLEGE PILLS */}
           {/* College Selector — Admin & Management only */}
           {isGlobalAccess && (
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 text-xs select-none scroll-smooth">
+            <div className="flex flex-wrap items-center gap-1.5 py-0.5 text-xs select-none">
               <span className="text-[10px] font-black uppercase text-slate-400 shrink-0 mr-0.5">College:</span>
               {[
-                { id: 'all', label: 'All Colleges' },
-                { id: 'NEC', label: 'NEC (Nandha Engineering)' },
-                { id: 'NCT', label: 'NCT (Nandha Tech)' }
+                { id: 'all', label: 'All Colleges', shortLabel: 'All' },
+                { id: 'NEC', label: 'NEC (Nandha Engineering)', shortLabel: 'NEC' },
+                { id: 'NCT', label: 'NCT (Nandha Tech)', shortLabel: 'NCT' }
               ].map(c => {
                 const isSelected = selectedCollege.toLowerCase() === c.id.toLowerCase();
                 return (
@@ -824,7 +814,9 @@ export const StudentDataIssuesPage: React.FC = () => {
                     key={c.id}
                     type="button"
                     onClick={() => setSelectedCollege(c.id)}
-                    className={`px-3 py-1 rounded-full font-extrabold text-[11px] uppercase tracking-wide whitespace-nowrap transition-all cursor-pointer active:scale-95 ${isSelected
+                    aria-label={`Filter by ${c.label}`}
+                    title={c.label}
+                    className={`shrink-0 px-3 py-1 rounded-full font-extrabold text-[11px] uppercase tracking-wide whitespace-nowrap transition-all cursor-pointer active:scale-95 ${isSelected
                       ? c.id === 'NCT'
                         ? 'bg-teal-600 text-white shadow-xs'
                         : c.id === 'NEC'
@@ -833,7 +825,8 @@ export const StudentDataIssuesPage: React.FC = () => {
                       : 'bg-slate-100 dark:bg-navy-800 text-slate-700 dark:text-slate-300 border border-slate-200/60 dark:border-navy-700 hover:bg-slate-200 dark:hover:bg-navy-700'
                       }`}
                   >
-                    {c.label}
+                    <span className="sm:hidden">{c.shortLabel}</span>
+                    <span className="hidden sm:inline">{c.label}</span>
                   </button>
                 );
               })}
@@ -841,7 +834,7 @@ export const StudentDataIssuesPage: React.FC = () => {
           )}
 
           {/* DEPT PILLS */}
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 text-xs select-none scroll-smooth">
+          <div className="flex flex-wrap items-center gap-1.5 py-0.5 text-xs select-none">
             <span className="text-[10px] font-black uppercase text-slate-400 shrink-0 mr-0.5">Dept:</span>
             {[
               ...(isSingleDeptScoped ? [] : [{ id: 'all', label: 'All Depts' }]),
@@ -855,7 +848,7 @@ export const StudentDataIssuesPage: React.FC = () => {
                   onClick={() => {
                     if (!isSingleDeptScoped) setSelectedDept(d.id);
                   }}
-                  className={`px-3 py-1 rounded-full font-extrabold text-[11px] uppercase tracking-wide whitespace-nowrap transition-all cursor-pointer active:scale-95 ${isSelected
+                  className={`shrink-0 px-3 py-1 rounded-full font-extrabold text-[11px] uppercase tracking-wide whitespace-nowrap transition-all cursor-pointer active:scale-95 ${isSelected
                     ? 'bg-brand-600 text-white shadow-xs'
                     : 'bg-slate-100 dark:bg-navy-800 text-slate-700 dark:text-slate-300 border border-slate-200/60 dark:border-navy-700 hover:bg-slate-200 dark:hover:bg-navy-700'
                     }`}
@@ -867,14 +860,14 @@ export const StudentDataIssuesPage: React.FC = () => {
           </div>
 
           {/* YEAR PILLS */}
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 text-xs select-none scroll-smooth">
+          <div className="flex flex-wrap items-center gap-1.5 py-0.5 text-xs select-none">
             <span className="text-[10px] font-black uppercase text-slate-400 shrink-0 mr-0.5">Year:</span>
             {[
-              { value: 'all', label: 'All Years' },
-              { value: '1', label: '1st Year' },
-              { value: '2', label: '2nd Year' },
-              { value: '3', label: '3rd Year' },
-              { value: '4', label: '4th Year' }
+              { value: 'all', label: 'All Years', shortLabel: 'All' },
+              { value: '1', label: '1st Year', shortLabel: '1st' },
+              { value: '2', label: '2nd Year', shortLabel: '2nd' },
+              { value: '3', label: '3rd Year', shortLabel: '3rd' },
+              { value: '4', label: '4th Year', shortLabel: '4th' }
             ].map(y => {
               const isSelected = normalizeAcademicYear(selectedYear) === y.value || (y.value === 'all' && normalizeAcademicYear(selectedYear) === 'all');
               return (
@@ -882,12 +875,13 @@ export const StudentDataIssuesPage: React.FC = () => {
                   key={y.value}
                   type="button"
                   onClick={() => setSelectedYear(y.value)}
-                  className={`px-3 py-1 rounded-full font-extrabold text-[11px] uppercase tracking-wide whitespace-nowrap transition-all cursor-pointer active:scale-95 ${isSelected
+                  className={`shrink-0 px-3 py-1 rounded-full font-extrabold text-[11px] uppercase tracking-wide whitespace-nowrap transition-all cursor-pointer active:scale-95 ${isSelected
                     ? 'bg-indigo-600 text-white shadow-xs'
                     : 'bg-slate-100 dark:bg-navy-800 text-slate-700 dark:text-slate-300 border border-slate-200/60 dark:border-navy-700 hover:bg-slate-200 dark:hover:bg-navy-700'
                     }`}
                 >
-                  {y.label}
+                  <span className="sm:hidden">{y.shortLabel}</span>
+                  <span className="hidden sm:inline">{y.label}</span>
                 </button>
               );
             })}
@@ -903,6 +897,7 @@ export const StudentDataIssuesPage: React.FC = () => {
               <span className="truncate">Search Student</span>
             </label>
             <ModernSearchInput
+              ref={searchInputRef}
               value={searchQuery}
               onChange={(val) => setSearchQuery(val)}
               placeholder="Search name, reg no, or handle..."
@@ -998,7 +993,7 @@ export const StudentDataIssuesPage: React.FC = () => {
                 {deptBreakdown.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="py-4 px-3 text-center text-[11px] font-medium text-slate-400 dark:text-slate-500">
-                      No students in active filter scope ({selectedCollege.toUpperCase()} · {selectedDept.toUpperCase()} · {selectedYear === 'all' ? 'All Years' : selectedYear}).
+                      No students in active filter scope ({selectedCollege.toUpperCase()} | {selectedDept.toUpperCase()} | {selectedYear === 'all' ? 'All Years' : selectedYear}).
                     </td>
                   </tr>
                 ) : (
@@ -1054,7 +1049,7 @@ export const StudentDataIssuesPage: React.FC = () => {
                 {yearBreakdown.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="py-4 px-3 text-center text-[11px] font-medium text-slate-400 dark:text-slate-500">
-                      No students in active filter scope ({selectedCollege.toUpperCase()} · {selectedDept.toUpperCase()} · {selectedYear === 'all' ? 'All Years' : selectedYear}).
+                      No students in active filter scope ({selectedCollege.toUpperCase()} | {selectedDept.toUpperCase()} | {selectedYear === 'all' ? 'All Years' : selectedYear}).
                     </td>
                   </tr>
                 ) : (
@@ -1063,7 +1058,7 @@ export const StudentDataIssuesPage: React.FC = () => {
                       key={idx}
                       onClick={() => {
                         const norm = normalizeAcademicYear(row.year);
-                        setSelectedYear(norm === 'all' ? 'ALL' : norm);
+                        setSelectedYear(norm.toLowerCase() === 'all' ? 'all' : norm);
                       }}
                       className="hover:bg-slate-50 dark:hover:bg-navy-800/60 transition-colors cursor-pointer"
                     >
@@ -1171,7 +1166,6 @@ export const StudentDataIssuesPage: React.FC = () => {
         <div className="px-3.5 py-3 sm:px-6 sm:py-4 bg-slate-50 dark:bg-navy-950 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between flex-wrap gap-2.5 sm:gap-4">
           <div className="flex items-center space-x-2 sm:space-x-3">
             <span className="text-[11px] sm:text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center space-x-1.5 sm:space-x-2 min-w-0">
-              <span className="w-2 h-2 shrink-0 rounded-full bg-amber-500 animate-pulse"></span>
               <span className="break-words whitespace-normal text-left min-w-0">Matched Students Requiring Attention ({students.length})</span>
             </span>
           </div>
@@ -1230,7 +1224,7 @@ export const StudentDataIssuesPage: React.FC = () => {
             <div className="flex items-center gap-2 text-indigo-800 dark:text-indigo-200 font-semibold min-w-0">
               <Search className="w-3.5 h-3.5 shrink-0 text-indigo-600 dark:text-indigo-400" />
               <span className="leading-snug">
-                No match in active filter ({selectedCollege.toUpperCase()} · {selectedDept.toUpperCase()} · {selectedYear === 'all' ? 'All Years' : selectedYear}) — showing {students.length} roster match{students.length > 1 ? 'es' : ''} across {searchFallbackScope === 'dept' ? 'all years & categories in this dept' : searchFallbackScope === 'college' ? 'all depts & years in this college' : 'the full roster'}.
+                No match in active filter ({selectedCollege.toUpperCase()} | {selectedDept.toUpperCase()} | {selectedYear === 'all' ? 'All Years' : selectedYear}) — showing {students.length} roster match{students.length > 1 ? 'es' : ''} across {searchFallbackScope === 'dept' ? 'all years & categories in this dept' : searchFallbackScope === 'college' ? 'all depts & years in this college' : 'the full roster'}.
               </span>
             </div>
             <button
@@ -1269,7 +1263,7 @@ export const StudentDataIssuesPage: React.FC = () => {
                 {searchQuery.trim()
                   ? 'Try checking the spelling, register number, or resetting filters.'
                   : (summary?.total_students ?? 0) === 0
-                    ? `Current selection (${selectedCollege.toUpperCase()} · ${selectedDept.toUpperCase()} · ${selectedYear === 'all' ? 'All Years' : selectedYear}) contains 0 student records.`
+                    ? `Current selection (${selectedCollege.toUpperCase()} | ${selectedDept.toUpperCase()} | ${selectedYear === 'all' ? 'All Years' : selectedYear}) contains 0 student records.`
                     : 'All records within this selection meet verification standards.'}
               </p>
               {(selectedCollege !== (isGlobalAccess ? 'all' : userCollege) || selectedDept !== (isSingleDeptScoped ? userDeptCode : 'all') || selectedYear !== 'all' || selectedIssue !== 'all' || searchQuery) && (
@@ -1340,9 +1334,7 @@ export const StudentDataIssuesPage: React.FC = () => {
                           </h4>
                           <div className="flex items-center gap-1.5 flex-wrap text-[11px] font-mono text-slate-500 dark:text-slate-400 mt-0.5">
                             <span className="font-semibold text-slate-700 dark:text-slate-300">{student.reg_no}</span>
-                            <span className="opacity-40">·</span>
                             <span>{student.department_short}</span>
-                            <span className="opacity-40">·</span>
                             <span>{student.year_level}</span>
                           </div>
                         </div>
@@ -1357,9 +1349,6 @@ export const StudentDataIssuesPage: React.FC = () => {
                               ? 'bg-sky-500/10 text-sky-700 dark:text-sky-300 border-sky-500/20'
                               : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/20'
                       }`}>
-                        <span className={`w-1.5 h-1.5 rounded-full ${
-                          isCritical ? 'bg-rose-500' : isWarning ? 'bg-amber-500' : isInfo ? 'bg-sky-500' : 'bg-emerald-500'
-                        }`} />
                         <span>{student.issue_label}</span>
                       </span>
                     </div>
@@ -1520,7 +1509,7 @@ export const StudentDataIssuesPage: React.FC = () => {
                 {searchQuery.trim()
                   ? 'Try checking the spelling, register number, or resetting active filters.'
                   : (summary?.total_students ?? 0) === 0
-                    ? `Current selection (${selectedCollege.toUpperCase()} · ${selectedDept.toUpperCase()} · ${selectedYear === 'all' ? 'All Years' : selectedYear}) contains 0 student records.`
+                    ? `Current selection (${selectedCollege.toUpperCase()} | ${selectedDept.toUpperCase()} | ${selectedYear === 'all' ? 'All Years' : selectedYear}) contains 0 student records.`
                     : 'All records within this selection meet verification and synchronization standards.'}
               </p>
               {(selectedCollege !== (isGlobalAccess ? 'all' : userCollege) || selectedDept !== (isSingleDeptScoped ? userDeptCode : 'all') || selectedYear !== 'all' || selectedIssue !== 'all' || searchQuery) && (
@@ -1944,7 +1933,7 @@ export const StudentDataIssuesPage: React.FC = () => {
                 <div className="p-3 rounded-xl bg-slate-50 dark:bg-navy-900 border border-slate-200 dark:border-navy-800 space-y-1">
                   <div className="text-slate-500 dark:text-slate-400">Active Preset Configuration:</div>
                   <div className="font-bold text-slate-900 dark:text-white">
-                    College: {selectedCollege.toUpperCase()} • Dept: {getPresetFilterLabel(selectedDept, deptFilterOptions, 'All Departments')} • Year: {getPresetFilterLabel(selectedYear, yearFilterOptions, 'All Academic Years')} • Issue: {getPresetFilterLabel(selectedIssue, issueFilterOptions, 'All Categories')}
+                    College: {selectedCollege.toUpperCase()} - Dept: {getPresetFilterLabel(selectedDept, deptFilterOptions, 'All Departments')} - Year: {getPresetFilterLabel(selectedYear, yearFilterOptions, 'All Academic Years')} - Issue: {getPresetFilterLabel(selectedIssue, issueFilterOptions, 'All Categories')}
                   </div>
                 </div>
 

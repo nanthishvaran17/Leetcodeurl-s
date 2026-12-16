@@ -267,9 +267,8 @@ const StudentFlipCardComponent: React.FC<StudentFlipCardProps> = ({ student: ini
                 <p className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 font-mono tracking-wider truncate">
                   {student.reg_no}
                 </p>
-                <span className="w-1 h-1 rounded-full bg-slate-300 dark:bg-slate-600"></span>
                 <p className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 font-semibold truncate">
-                  {formatStudentYearBadge(student)}{student.section ? ` • ${student.section?.name || student.section}` : ''}
+                  {formatStudentYearBadge(student)}{student.section ? ` | ${student.section?.name || student.section}` : ''}
                 </p>
               </div>
             </div>

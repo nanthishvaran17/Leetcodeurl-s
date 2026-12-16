@@ -524,7 +524,7 @@ export const StaffVerificationSection: React.FC = () => {
           <div className="space-y-2.5 pt-2">
             <div className="flex items-center justify-between flex-wrap gap-1">
               <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                Employee ID Proof / Document <span className="text-slate-400 font-normal lowercase">(optional • PDF, JPG, PNG up to 5 MB)</span>
+                Employee ID Proof / Document <span className="text-slate-400 font-normal lowercase">(optional - PDF, JPG, PNG up to 5 MB)</span>
               </label>
               {(selectedFile || verificationState?.has_document) && (
                 <span className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 flex items-center space-x-1">
@@ -578,7 +578,7 @@ export const StaffVerificationSection: React.FC = () => {
                       </span>
                     </div>
                     <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium mt-0.5">
-                      {(selectedFile.size / (1024 * 1024)).toFixed(2)} MB • {selectedFile.type || 'Document'}
+                      {(selectedFile.size / (1024 * 1024)).toFixed(2)} MB - {selectedFile.type || 'Document'}
                     </p>
                   </div>
                 </div>
@@ -820,7 +820,7 @@ export const StaffVerificationSection: React.FC = () => {
                       <div className="grid grid-cols-2 gap-2 text-xs pt-1 border-t border-slate-200/60 dark:border-slate-800">
                         <div>
                           <span className="text-[10px] text-slate-600 dark:text-slate-300 font-bold block uppercase">Dept / Role</span>
-                          <span className="font-semibold text-slate-800 dark:text-slate-200">{row.department_code || row.department_name} • {row.designation}</span>
+                          <span className="font-semibold text-slate-800 dark:text-slate-200">{row.department_code || row.department_name} - {row.designation}</span>
                         </div>
                         <div>
                           <span className="text-[10px] text-slate-600 dark:text-slate-300 font-bold block uppercase">Email</span>

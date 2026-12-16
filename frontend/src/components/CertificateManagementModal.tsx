@@ -95,37 +95,37 @@ const CREDENTIAL_TYPES = [
   {
     id: 'Certificate of Excellence',
     title: 'Certificate of Excellence',
-    badge: 'TOP PERFORMER • WEEKLY LEETCODE PROGRAM',
+    badge: 'TOP PERFORMER - WEEKLY LEETCODE PROGRAM',
     desc: 'For exceptional algorithmic problem-solving competence, consistent participation, and achieving Top Performer distinction in the Institutional LeetCode Continuous Performance Tracking System.'
   },
   {
     id: 'Top Performer',
     title: 'Top Performer Distinction',
-    badge: 'ELITE CODER • RANK 1ST TIER',
+    badge: 'ELITE CODER - RANK 1ST TIER',
     desc: 'For securing top-tier ranking in the institutional continuous DSA evaluation and demonstrating exemplary competitive programming mastery.'
   },
   {
     id: 'Contest Achievement',
     title: 'Contest Achievement Award',
-    badge: 'SUNDAY CONTEST • EXCELLENCE AWARD',
+    badge: 'SUNDAY CONTEST - EXCELLENCE AWARD',
     desc: 'For stellar performance, verified speed, and high-accuracy code submissions during official Sunday Institutional LeetCode contest sessions.'
   },
   {
     id: 'Outstanding Problem Solver',
     title: 'Outstanding Problem Solver',
-    badge: 'HIGH SOLVER • ADVANCED ALGORITHMS',
+    badge: 'HIGH SOLVER - ADVANCED ALGORITHMS',
     desc: 'For demonstrating outstanding persistence, rigorous analytical thinking, and solving advanced algorithmic challenges across diverse difficulty tiers.'
   },
   {
     id: 'Department Excellence',
     title: 'Department Excellence Recognition',
-    badge: 'DEPARTMENT TOPPER • SPECIALIZATION',
+    badge: 'DEPARTMENT TOPPER - SPECIALIZATION',
     desc: 'For leading academic department performance in technical coding benchmarks and inspiring peer engagement in algorithmic problem solving.'
   },
   {
     id: 'Special Recognition',
     title: 'Special Institutional Recognition',
-    badge: 'INSTITUTIONAL MERIT • DISTINGUISHED CODER',
+    badge: 'INSTITUTIONAL MERIT - DISTINGUISHED CODER',
     desc: 'For remarkable commitment to self-directed coding growth, high streak consistency, and distinguished contributions to college coding excellence.'
   }
 ];
@@ -137,23 +137,11 @@ export const CertificateManagementModal: React.FC<{
 }> = ({ isOpen, onClose, preselectedStudent }) => {
   const { notify, confirmAction } = useNotification();
   const { departments } = useDepartments();
-  
   // Stepper State: 1 = Recipient, 2 = Design, 3 = Signatures, 4 = Issue, 5 = Verify & Registry
   const [currentStep, setCurrentStep] = useState<number>(1);
   const [activeMainTab, setActiveMainTab] = useState<'studio' | 'signatures' | 'registry'>('studio');
   const [mobileStudioView, setMobileStudioView] = useState<'form' | 'preview'>('form');
   const [downloadState, setDownloadState] = useState<DownloadState | null>(null);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
 
   // Student selection
   const [students, setStudents] = useState<StudentOption[]>([]);
@@ -252,7 +240,6 @@ export const CertificateManagementModal: React.FC<{
         s.name.toLowerCase().includes(q) ||
         s.reg_no.toLowerCase().includes(q) ||
         (s.username && s.username.toLowerCase().includes(q));
-      
       const deptCode = (s.department?.code || '').toUpperCase();
       const matchesDept = studentDeptFilter === 'all' || deptCode === studentDeptFilter.toUpperCase();
 
@@ -262,7 +249,6 @@ export const CertificateManagementModal: React.FC<{
 
   // Signatures mapped
   const principalSig = useMemo(() => signatures.find(s => s.signature_type === 'PRINCIPAL' && s.is_active), [signatures]);
-  
   const currentHodSig = useMemo(() => {
     const code = (selectedStudent?.department?.code || '').toUpperCase();
     return signatures.find(s => s.signature_type === `HOD_${code}` && s.is_active);
@@ -468,7 +454,6 @@ export const CertificateManagementModal: React.FC<{
         item.student_name?.toLowerCase().includes(registrySearch.toLowerCase()) ||
         item.register_no?.toLowerCase().includes(registrySearch.toLowerCase()) ||
         item.verification_id?.toLowerCase().includes(registrySearch.toLowerCase());
-      
       const matchDept = registryDeptFilter === 'all' || item.department?.toLowerCase() === registryDeptFilter.toLowerCase();
       const matchStatus = registryStatusFilter === 'all' || item.status?.toUpperCase() === registryStatusFilter.toUpperCase();
 
@@ -517,14 +502,12 @@ export const CertificateManagementModal: React.FC<{
                   INSTITUTIONAL <span className="bg-clip-text text-transparent bg-gradient-to-r from-brand-400 via-teal-300 to-indigo-300">CREDENTIAL ISSUANCE HUB</span>
                 </h2>
                 <span className="px-2 py-0.5 rounded-full text-[9px] sm:text-xs font-black bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center space-x-1 shadow-sm shrink-0">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
                   <span className="hidden sm:inline"> CREDENTIAL SYSTEM OPERATIONAL</span>
                   <span className="sm:hidden">OPERATIONAL</span>
                 </span>
               </div>
-              
               <p className="text-[11px] sm:text-xs text-slate-300 font-extrabold tracking-wide uppercase hidden md:block">
-                Create • Sign • Issue • Verify • Audit
+                Create - Sign - Issue - Verify - Audit
               </p>
             </div>
           </div>
@@ -1055,7 +1038,7 @@ export const CertificateManagementModal: React.FC<{
                         {/* HOD Signature Card */}
                         <div className="p-4 rounded-2xl bg-slate-50 dark:bg-navy-900 border border-slate-200 dark:border-navy-700 space-y-2.5 shadow-sm">
                           <div className="flex items-center justify-between">
-                            <span className="text-xs sm:text-sm font-black text-slate-950 dark:text-white">2. HOD SIGNATURE ({selectedStudent?.department?.code?.includes('IOT') ? 'IoT' : 'Cyber Security'})</span>
+                            <span className="text-xs sm:text-sm font-bold text-slate-950 dark:text-white">2. HOD SIGNATURE ({selectedStudent?.department?.name || selectedStudent?.department?.code || 'Department'})</span>
                             {currentHodSig?.image_preview ? (
                               <span className="px-2.5 py-1 rounded-full text-xs font-black bg-emerald-100 dark:bg-emerald-500/20 text-emerald-900 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-500/40">
                                 CONFIGURED ({currentHodSig.version})
@@ -1343,7 +1326,7 @@ export const CertificateManagementModal: React.FC<{
                       </h2>
                       <p className="text-[8px] sm:text-xs font-black text-slate-900 tracking-widest">(AUTONOMOUS)</p>
                       <p className="text-[7px] sm:text-[10.5px] md:text-[11.5px] text-slate-800 font-extrabold leading-tight px-1">
-                        Approved by AICTE, New Delhi • Affiliated to Anna University, Chennai • Accredited by NAAC with 'A+' Grade
+                        Approved by AICTE, New Delhi - Affiliated to Anna University, Chennai - Accredited by NAAC with 'A+' Grade
                       </p>
                     </div>
 
@@ -1614,7 +1597,6 @@ export const CertificateManagementModal: React.FC<{
                       const codeMatch = uploadType.replace('HOD_', '');
                       const deptMatch = departments.find(d => d.code.toUpperCase() === codeMatch);
                       const deptLabel = deptMatch ? deptMatch.name : codeMatch;
-                      
                       return (
                         <div className="min-h-28 rounded-2xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 flex flex-col items-center justify-center p-3.5 relative overflow-hidden">
                           {activeHod?.image_preview ? (
@@ -1622,7 +1604,7 @@ export const CertificateManagementModal: React.FC<{
                               <img src={activeHod.image_preview} alt="HOD Signature" className="max-h-16 max-w-[200px] object-contain mx-auto drop-shadow-sm" />
                               <span className="text-[11px] font-mono text-slate-800 dark:text-slate-200 font-bold inline-flex items-center space-x-1 bg-white dark:bg-navy-900 px-3 py-1 rounded-lg border border-slate-200 dark:border-navy-700 shadow-xs">
                                 <Clock className="w-3.5 h-3.5 text-emerald-500" />
-                                <span>{deptLabel} • {activeHod.version} • Uploaded: {activeHod.uploaded_at || 'Active'}</span>
+                                <span>{deptLabel} - {activeHod.version} - Uploaded: {activeHod.uploaded_at || 'Active'}</span>
                               </span>
                             </div>
                           ) : (
@@ -1641,7 +1623,6 @@ export const CertificateManagementModal: React.FC<{
                     const codeMatch = uploadType.replace('HOD_', '');
                     const deptMatch = departments.find(d => d.code.toUpperCase() === codeMatch);
                     const deptLabel = deptMatch ? deptMatch.name : codeMatch;
-                    
                     return (
                       <div className="space-y-3 pt-1">
                         <label className="block text-xs font-black text-slate-900 dark:text-slate-200 uppercase">
@@ -1877,7 +1858,7 @@ export const CertificateManagementModal: React.FC<{
                           <div className="flex items-start justify-between gap-2">
                             <div>
                               <h4 className="font-black text-sm text-slate-950 dark:text-white">{rec.student_name}</h4>
-                              <p className="text-xs font-mono text-amber-600 dark:text-amber-400 font-bold">{rec.register_no} • {rec.department}</p>
+                              <p className="text-xs font-mono text-amber-600 dark:text-amber-400 font-bold">{rec.register_no} - {rec.department}</p>
                             </div>
                             <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black shrink-0 ${
                               rec.status === 'VALID'

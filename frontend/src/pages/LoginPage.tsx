@@ -2,11 +2,11 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import '../styles/login.css';
 import '../styles/login-updates.css';
 import {
-  Lock, Mail, User, Eye, EyeOff, CheckCircle2, AlertCircle,
-  ArrowRight, ArrowLeft, RefreshCw, HelpCircle, ShieldCheck,
-  KeyRound, X, Check, Calendar, Building2, Shield,
-  Cpu, Layers, CheckCircle, ChevronRight, Loader2,
-  Download, Smartphone, Monitor, Fingerprint
+  Lock, Mail, Eye, EyeOff, AlertCircle,
+  ArrowRight, ArrowLeft, RefreshCw, HelpCircle,
+  X, Calendar, ChevronRight, Loader2,
+  Fingerprint,
+  CheckCircle2, ShieldCheck, User, Check
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
@@ -24,24 +24,13 @@ interface LoginPageProps {
 }
 
 export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
-  const { user, isAuthenticated, authState, login, authError, clearAuthError } = useAuth();
+  const { user, isAuthenticated, login, authError, clearAuthError } = useAuth();
 
   useEffect(() => {
     if (isAuthenticated || user) {
       onSuccess();
     }
   }, [isAuthenticated, user, onSuccess]);
-
-  useEffect(() => {
-    if (!onClose) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onClose]);
 
   // Responsive Hero Gate (matched to login.css @media 900px)
   const [isDesktopViewport, setIsDesktopViewport] = useState<boolean>(() =>
@@ -112,10 +101,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
   // Forgot Password Real Flow States
   const [forgotStep, setForgotStep] = useState<'dob' | 'send_otp' | 'verify_otp' | 'reset_password' | 'success'>('dob');
   const [forgotIdentifier, setForgotIdentifier] = useState('');
-  const [forgotInstId, setForgotInstId] = useState('');
-  const [forgotEmail, setForgotEmail] = useState('');
   const [forgotDob, setForgotDob] = useState('');
-  const [forgotRequestId, setForgotRequestId] = useState('');
   const [forgotResetToken, setForgotResetToken] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -130,6 +116,17 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
   // Institutional Support Contact Modal States
   const [isSupportModalOpen, setIsSupportModalOpen] = useState(false);
   const [supportModalCategory, setSupportModalCategory] = useState<'otp' | 'credentials' | 'general'>('otp');
+
+  useEffect(() => {
+    if (!onClose) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !isSupportModalOpen) {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [onClose, isSupportModalOpen]);
 
   // Sanitizes technical raw socket/proxy exceptions (e.g. ECONNREFUSED) into friendly actionable alerts
   const extractCleanErrorMessage = (err: any, fallback: string): string => {
@@ -265,11 +262,11 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
       }
     } catch { }
 
-    // 2. Persist for local quick autofill & Android Hardware Biometric Keystore
+    // 2. Persist identifier locally; store passwords only in Capacitor native hardware keystore (never plaintext in localStorage)
     if (rememberMe) {
       try {
         localStorage.setItem('nec_remembered_username', cleanUser);
-        localStorage.setItem('nec_remembered_password', cleanPass);
+        localStorage.removeItem('nec_remembered_password');
         localStorage.setItem('nec_biometric_saved_user', cleanUser);
       } catch { }
 
@@ -339,7 +336,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
       // Fallback: retrieve saved credentials from Android Hardware Keystore
       const creds = await NativeBiometric.getCredentials({ server: 'org.nandhaengg.leetcodesync' }).catch(() => null);
       const fallbackUser = creds?.username || localStorage.getItem('nec_remembered_username') || '';
-      const fallbackPass = creds?.password || localStorage.getItem('nec_remembered_password') || '';
+      const fallbackPass = creds?.password || '';
       if (fallbackUser && fallbackPass) {
         setAuthStatusText('Signing in with saved credentials...');
         const loginRes = await api.post('/auth/login', {
@@ -405,16 +402,15 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
     }
   };
 
-  // Load remembered username/credentials and initialize native biometric quick unlock on mount
+  // Load remembered username (and purge any legacy plaintext password key) on mount
   useEffect(() => {
     try {
+      localStorage.removeItem('nec_remembered_password');
       const savedUser = localStorage.getItem('nec_remembered_username') || localStorage.getItem('nec_biometric_saved_user') || '';
-      const savedPass = localStorage.getItem('nec_remembered_password') || '';
       if (savedUser) {
         setUsername(savedUser);
         setSavedBioUser(savedUser);
       }
-      if (savedPass) setPassword(savedPass);
     } catch { }
 
     if (isCapacitorNative()) {
@@ -577,7 +573,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
       }, { timeout: 35000 });
 
       if (res.data && res.data.access_token) {
-        setAuthStatusText('Authentication verified • Directing to workspace...');
+        setAuthStatusText('Authentication verified - Directing to workspace...');
         setSuccessMsg('OTP verified successfully!');
         login(res.data.access_token, res.data.user);
         setTimeout(() => { onSuccess(); }, 480);
@@ -649,7 +645,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
         code
       });
       if (res.data?.access_token) {
-        setAuthStatusText('Authentication verified • Directing to workspace...');
+        setAuthStatusText('Authentication verified - Directing to workspace...');
         setSuccessMsg('2FA verified successfully!');
         await persistCredentialsForSaveAndBiometric(username.trim(), password, res.data.user?.full_name);
         login(res.data.access_token, res.data.user);
@@ -845,14 +841,19 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
   }, [currentView, forgotStep]);
 
   return (
-    <div className={`login-page-container ${isCapacitorNative() ? 'is-capacitor' : ''}`}>
+    <div
+      className={`login-page-container ${isCapacitorNative() ? 'is-capacitor' : ''}`}
+      role={onClose ? 'dialog' : undefined}
+      aria-modal={onClose ? true : undefined}
+      aria-label={onClose ? 'Sign in to workspace' : undefined}
+    >
 
       {onClose && (
         <button
           type="button"
           onClick={onClose}
           aria-label="Close login modal"
-          className="fixed top-4 right-4 z-[99999] p-2.5 rounded-full bg-slate-900/80 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-700/60 shadow-xl backdrop-blur-md cursor-pointer transition-all active:scale-95 flex items-center justify-center"
+          className="fixed top-4 right-4 z-[99999] p-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-200 hover:text-white border border-slate-700 cursor-pointer transition-colors flex items-center justify-center"
         >
           <X className="w-5 h-5" />
         </button>
@@ -898,7 +899,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
             </div>
             <span className="mobile-eyebrow">INSTITUTIONAL PORTAL</span>
             <h1 className="mobile-title">Nandha LeetCode Tracker</h1>
-            <p className="mobile-subtitle">Nandha Engineering College (Autonomous) · Erode</p>
+            <p className="mobile-subtitle">Nandha Engineering College (Autonomous), Erode</p>
           </div>
         </>
       )}
@@ -925,7 +926,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
               <circle cx="100" cy="100" r="95" fill="none" stroke="#eae7de" strokeWidth="1" />
               <circle cx="100" cy="100" r="80" fill="none" stroke="#eae7de" strokeWidth="1" />
               <circle cx="100" cy="100" r="80" fill="none" stroke="#eae7de" strokeWidth="0.5" strokeDasharray="2 4" />
-              <text x="100" y="30" fill="#eae7de" fontSize="9" fontFamily="Inter, sans-serif" textAnchor="middle">VERIFIED · AUDITED · TRACKED</text>
+              <text x="100" y="30" fill="#eae7de" fontSize="9" fontFamily="Inter, sans-serif" textAnchor="middle">VERIFIED | AUDITED | TRACKED</text>
               <text x="100" y="178" fill="#eae7de" fontSize="9" fontFamily="Inter, sans-serif" textAnchor="middle">NANDHA ENGINEERING COLLEGE</text>
             </svg>
 
@@ -937,14 +938,14 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
                 <div className="brand-text">
                   <p className="eyebrow">INSTITUTIONAL PORTAL</p>
                   <p className="name">Nandha LeetCode Tracker</p>
-                  <p className="sub">Nandha Engineering College (Autonomous) · Erode</p>
+                  <p className="sub">Nandha Engineering College (Autonomous), Erode</p>
                 </div>
               </div>
 
               <div className="headline">
                 <span className="kicker">
                   <span className="kicker-dot" aria-hidden="true" />
-                  LIVE CONTEST SYNC · REAL-TIME TELEMETRY
+                  Live Contest Sync | Telemetry
                 </span>
                 <h1>
                   <span className="block">Every submission,</span>
@@ -959,7 +960,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
                 <div className="audit-row audit-row--blue">
                   <span className="label">Engineers tracked<span className="desc">Live rating & contest sync</span></span>
                   <span className="value value--blue" style={{ minWidth: '3.2ch', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
-                    {liveStats ? liveStats.totalStudents.toLocaleString('en-IN') : '...'}
+                    {liveStats && liveStats.totalStudents > 0 ? liveStats.totalStudents.toLocaleString('en-IN') : '...'}
                   </span>
                 </div>
                 <div className="audit-row audit-row--green">
@@ -968,7 +969,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
                 </div>
                 <div className="audit-row audit-row--amber">
                   <span className="label">Institutional Roster<span className="desc">
-                    {liveStats ? `${liveStats.verifiedStudents.toLocaleString('en-IN')} verified profiles` : '100% Verified Profiles'}
+                    {liveStats && liveStats.verifiedStudents > 0 ? `${liveStats.verifiedStudents.toLocaleString('en-IN')} verified profiles` : 'Loading verified profiles...'}
                   </span></span>
                   <span className="value value--amber">{liveStats ? liveStats.integrityStatus : 'PASS'}</span>
                 </div>
@@ -1035,12 +1036,23 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
                         disabled={loading}
                         onClick={(e) => {
                           e.stopPropagation();
-                          handlePasswordLogin(e);
+                          if (currentView === 'forgot_password') {
+                            if (forgotStep === 'dob') handleForgotVerifyDob(e as any);
+                            else if (forgotStep === 'verify_otp') handleForgotVerifyOtp(e as any);
+                            else if (forgotStep === 'reset_password') handleForgotResetPassword(e as any);
+                          } else if (authMode === 'otp') {
+                            if (otpStep === 'email') handleSendOtp(e as any);
+                            else handleVerifyOtp(e as any);
+                          } else if (twoFactorPending) {
+                            handleTwoFactorChallengeSubmit();
+                          } else {
+                            handlePasswordLogin(e);
+                          }
                         }}
-                        className="inline-flex items-center space-x-1.5 text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 active:bg-rose-800 dark:bg-rose-600 dark:hover:bg-rose-500 px-3 py-1.5 rounded-lg shadow-sm transition-all cursor-pointer select-none active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed mt-1 touch-manipulation"
+                        className="inline-flex items-center space-x-1.5 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 px-3 py-1.5 rounded-lg transition-colors cursor-pointer select-none disabled:opacity-60 disabled:cursor-not-allowed mt-1 touch-manipulation"
                       >
                         <RefreshCw className={`w-3.5 h-3.5 text-white ${loading ? 'animate-spin' : ''}`} />
-                        <span className="text-white font-semibold">{loading ? 'Retrying sign-in...' : 'Tap to retry sign-in now'}</span>
+                        <span className="text-white font-semibold">{loading ? 'Retrying...' : 'Tap to retry now'}</span>
                       </button>
                     )}
                 </div>
@@ -1126,6 +1138,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
                             <input
                               key={index}
                               ref={twoFactorDigitRefs[index]}
+                              aria-label={`Authenticator digit ${index + 1} of 6`}
                               type="text"
                               inputMode="numeric"
                               autoComplete="one-time-code"
@@ -1134,6 +1147,16 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
                               className="otp-box"
                               value={digit}
                               onChange={(e) => handleTwoFactorDigitChange(index, e.target.value)}
+                              onPaste={(e) => {
+                                const pasted = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6);
+                                if (pasted.length > 1) {
+                                  e.preventDefault();
+                                  const next = ['', '', '', '', '', ''];
+                                  pasted.split('').forEach((c, idx) => { next[idx] = c; });
+                                  setTwoFactorDigits(next);
+                                  twoFactorDigitRefs[Math.min(5, pasted.length - 1)].current?.focus();
+                                }
+                              }}
                               onKeyDown={(e) => {
                                 if (e.key === 'Backspace' && !digit && index > 0) {
                                   twoFactorDigitRefs[index - 1].current?.focus();
@@ -1186,7 +1209,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
                             <div className="min-w-0 flex items-center gap-1.5">
                               <span className="text-[12px] font-bold text-slate-900 dark:text-white truncate">{biometricLabel}</span>
                               {savedBioUser && (
-                                <span className="text-[11px] text-slate-500 dark:text-slate-400 truncate hidden sm:inline">· {savedBioUser}</span>
+                                <span className="text-[11px] text-slate-500 dark:text-slate-400 truncate hidden sm:inline"> |  {savedBioUser}</span>
                               )}
                             </div>
                           </div>
@@ -1327,6 +1350,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
                             <input
                               key={index}
                               ref={digitRefs[index]}
+                              aria-label={`OTP digit ${index + 1} of 6`}
                               type="text"
                               inputMode="numeric"
                               autoComplete="one-time-code"
@@ -1335,6 +1359,16 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
                               className="otp-box"
                               value={digit}
                               onChange={(e) => handleDigitChange(index, e.target.value)}
+                              onPaste={(e) => {
+                                const pasted = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6);
+                                if (pasted.length > 1) {
+                                  e.preventDefault();
+                                  const next = ['', '', '', '', '', ''];
+                                  pasted.split('').forEach((c, idx) => { next[idx] = c; });
+                                  setOtpDigits(next);
+                                  digitRefs[Math.min(5, pasted.length - 1)].current?.focus();
+                                }
+                              }}
                               onKeyDown={(e) => {
                                 if (e.key === 'Backspace' && !digit && index > 0) {
                                   digitRefs[index - 1].current?.focus();
@@ -1696,23 +1730,22 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
                   >
                     {/* Top Header Row: Title & Action Pill */}
                     <div className="flex items-center justify-between gap-2 mb-1.5">
-                      <span className="font-bold text-[13px] sm:text-[14px] text-blue-950 dark:text-blue-100 tracking-tight leading-snug">
+                      <span className="font-semibold text-sm text-slate-900 dark:text-white tracking-tight leading-snug">
                         Institution Support Desk
                       </span>
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-blue-200/90 dark:bg-blue-800/80 text-blue-900 dark:text-blue-100 text-[10px] font-black uppercase tracking-wider shrink-0 whitespace-nowrap shadow-2xs group-hover:bg-blue-300/90 dark:group-hover:bg-blue-700/90 transition-colors">
-                        <span>Tap to compose</span>
-                        <ChevronRight size={12} className="text-blue-700 dark:text-blue-200 group-hover:translate-x-0.5 transition-transform shrink-0" />
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-blue-100 dark:bg-blue-900/60 text-brand-700 dark:text-blue-200 text-xs font-medium shrink-0 whitespace-nowrap">
+                        <span>Compose</span>
+                        <ChevronRight size={12} className="shrink-0" />
                       </span>
                     </div>
 
-                    <div className="text-xs text-blue-950/85 dark:text-blue-100/90 leading-relaxed font-medium">
-                      Email: <strong className="font-bold text-blue-900 dark:text-blue-200">nanthishvaran17@gmail.com</strong>
-                      <span className="text-blue-900/70 dark:text-blue-300/70"> · Nandha Engineering College (Autonomous)</span>
+                    <div className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed font-medium">
+                      IT Administration | Nandha Engineering College (Autonomous)
                     </div>
 
-                    <div className="text-[11px] font-semibold text-blue-700 dark:text-blue-300 mt-2 flex items-center gap-1.5">
-                      <Mail size={13} className="shrink-0 text-blue-600 dark:text-blue-400" />
-                      <span>Click to open editable email draft for OTP or login issues</span>
+                    <div className="text-xs font-medium text-brand-700 dark:text-brand-300 mt-1.5 flex items-center gap-1.5">
+                      <Mail size={13} className="shrink-0" />
+                      <span>Open editable email draft for OTP or login issues</span>
                     </div>
                   </div>
                 </div>
@@ -1723,61 +1756,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
                 >
                   <span>Return to Sign In</span>
                 </button>
-              </div>
-            )}
-
-            {/* Direct App Downloads (Android APK & Windows EXE) */}
-            {!isCapacitorNative && (
-              <div className="w-full mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                {/* Android App Download */}
-                <a
-                  href="/nandha-leetcode.apk"
-                  download="Nandha_LeetCode_Intelligence_v4.7.4_latest.apk"
-                  className="p-2.5 rounded-2xl bg-gradient-to-r from-indigo-500/10 via-purple-500/10 to-pink-500/10 hover:from-indigo-500/20 hover:to-purple-500/20 border border-indigo-500/25 flex items-center justify-between text-left transition-all active:scale-[0.98] group cursor-pointer shadow-xs"
-                  title="Download Nandha LeetCode Android App (APK)"
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="w-8 h-8 rounded-xl bg-indigo-600 dark:bg-indigo-500 text-white flex items-center justify-center shrink-0 shadow-md shadow-indigo-500/20 group-hover:scale-105 transition-transform">
-                      <Smartphone className="w-4 h-4" />
-                    </div>
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1">
-                        <span className="text-[11.5px] font-black text-slate-900 dark:text-white truncate">Android (.APK)</span>
-                        <span className="text-[8.5px] font-black px-1 py-0.1 rounded bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30">v4.7.4</span>
-                      </div>
-                      <p className="text-[10px] text-slate-500 dark:text-slate-400 font-medium truncate">Direct APK • 15 MB</p>
-                    </div>
-                  </div>
-                  <div className="p-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-400 group-hover:translate-x-0.5 transition-transform shrink-0">
-                    <Download className="w-3.5 h-3.5" />
-                  </div>
-                </a>
-
-                {/* Windows Desktop App (.EXE) */}
-                <a
-                  href="https://github.com/nanthishvaran17/Leetcodeurl-s/releases/download/v4.7.3/Nandha_LeetCode_Intelligence_v4.7.3_Setup.exe"
-                  download="Nandha_LeetCode_Intelligence_v4.7.3_Setup.exe"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="p-2.5 rounded-2xl bg-gradient-to-r from-blue-500/10 via-cyan-500/10 to-emerald-500/10 hover:from-blue-500/20 hover:to-cyan-500/20 border border-blue-500/25 flex items-center justify-between text-left transition-all active:scale-[0.98] group cursor-pointer shadow-xs"
-                  title="Download Nandha LeetCode Windows Desktop App (EXE Setup)"
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="w-8 h-8 rounded-xl bg-blue-600 dark:bg-blue-500 text-white flex items-center justify-center shrink-0 shadow-md shadow-blue-500/20 group-hover:scale-105 transition-transform">
-                      <Monitor className="w-4 h-4" />
-                    </div>
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1">
-                        <span className="text-[11.5px] font-black text-slate-900 dark:text-white truncate">Windows (.EXE)</span>
-                        <span className="text-[8.5px] font-black px-1 py-0.1 rounded bg-blue-500/20 text-blue-700 dark:text-blue-300 border border-blue-500/30">v4.7.3</span>
-                      </div>
-                      <p className="text-[10px] text-slate-500 dark:text-slate-400 font-medium truncate">Windows Setup • 64-bit</p>
-                    </div>
-                  </div>
-                  <div className="p-1.5 rounded-lg bg-blue-50 dark:bg-blue-950/80 text-blue-600 dark:text-blue-400 group-hover:translate-x-0.5 transition-transform shrink-0">
-                    <Download className="w-3.5 h-3.5" />
-                  </div>
-                </a>
               </div>
             )}
 

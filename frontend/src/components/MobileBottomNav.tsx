@@ -1,12 +1,13 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { 
-  LayoutDashboard, 
-  Trophy, 
-  GraduationCap, 
-  UserCheck, 
+import React, { useState, useEffect, useRef } from 'react';
+import {
+  LayoutDashboard,
+  Trophy,
+  GraduationCap,
+  UserCheck,
   Users,
-  UserCircle, 
-  FileSpreadsheet 
+  UserCircle,
+  FileSpreadsheet,
+  MessageSquare,
 } from 'lucide-react';
 import { prefetchRoute } from '../utils/pagePrefetch';
 import { triggerHaptic } from '../utils/haptics';
@@ -191,13 +192,21 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
     ? { id: 'faculty-action-center', label: 'Faculty', icon: UserCheck }
     : { id: 'students', label: 'Roster', icon: Users };
 
-  const tabs = [
-    { id: 'dashboard', label: 'Home', icon: LayoutDashboard },
-    { id: 'weekly-contest', label: 'Contest', icon: Trophy },
-    middleTab,
-    { id: 'reports', label: 'Reports', icon: FileSpreadsheet },
-    { id: 'account-settings', label: 'Profile', icon: UserCircle }
-  ];
+  const isStudent = role === 'student';
+  const tabs = isStudent
+    ? [
+        { id: 'dashboard', label: 'Home', icon: LayoutDashboard },
+        { id: 'messages', label: 'Messages', icon: MessageSquare },
+        { id: 'public', label: 'Rankings', icon: Trophy },
+        { id: 'account-settings', label: 'Profile', icon: UserCircle },
+      ]
+    : [
+        { id: 'dashboard', label: 'Home', icon: LayoutDashboard },
+        { id: 'weekly-contest', label: 'Contest', icon: Trophy },
+        middleTab,
+        { id: 'reports', label: 'Reports', icon: FileSpreadsheet },
+        { id: 'account-settings', label: 'Profile', icon: UserCircle },
+      ];
 
   const handleTabClick = (tabId: string) => {
     triggerHaptic('selection');
@@ -219,7 +228,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
         shouldShow ? 'translate-y-0 opacity-100' : 'translate-y-24 opacity-0 pointer-events-none'
       }`}
     >
-      <div className="mobile-bottom-nav-island relative h-[64px] rounded-full bg-white/95 dark:bg-[#12141A]/95 backdrop-blur-xl transform-gpu will-change-transform border border-slate-200/95 dark:border-white/[0.1] shadow-[0_12px_36px_rgba(15,23,42,0.14)] dark:shadow-[0_18px_48px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.08)] px-2.5 py-1.5 flex items-center justify-around ring-1 ring-slate-900/5 dark:ring-white/[0.06]">
+      <div className="mobile-bottom-nav-island relative h-[64px] rounded-xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 shadow-sm px-2.5 py-1.5 flex items-center justify-around">
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const isActive = 
@@ -235,34 +244,35 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
             <button
               key={tab.id}
               type="button"
+              aria-current={isActive ? 'page' : undefined}
               onMouseEnter={() => prefetchRoute(tab.id)}
               onTouchStart={() => prefetchRoute(tab.id)}
               onClick={() => handleTabClick(tab.id)}
-              className={`relative flex flex-col items-center justify-center flex-1 h-full py-1 px-1 rounded-full transition-all duration-200 active:scale-90 active-spring select-none cursor-pointer touch-manipulation ${
-                isActive 
-                  ? 'text-brand-600 dark:text-brand-300 font-black' 
-                  : 'text-slate-600 dark:text-slate-400 hover:text-brand-600 dark:hover:text-slate-100'
+              className={`relative flex flex-col items-center justify-center flex-1 h-full py-1 px-1 rounded-lg transition-colors select-none cursor-pointer touch-manipulation ${
+                isActive
+                  ? 'text-brand-600 dark:text-brand-400 font-semibold'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               <div
-                className={`relative px-3.5 py-1 rounded-full transition-all duration-200 flex items-center justify-center ${
+                className={`relative px-3 py-1 rounded-lg transition-colors flex items-center justify-center ${
                   isActive
-                    ? 'bg-brand-500/15 dark:bg-white/[0.12] text-brand-600 dark:text-white ring-1 ring-brand-500/20 dark:ring-white/[0.16] shadow-[0_2px_10px_rgba(99,102,241,0.16)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]'
+                    ? 'bg-blue-50 dark:bg-blue-950/60 text-brand-700 dark:text-blue-300'
                     : 'bg-transparent'
                 }`}
               >
                 <Icon
-                  className={`w-[19px] h-[19px] transition-transform duration-200 ${
-                    isActive ? 'stroke-[2.4px] scale-105' : 'stroke-[1.8px]'
+                  className={`w-[19px] h-[19px] ${
+                    isActive ? 'stroke-[2.2px]' : 'stroke-[1.8px]'
                   }`}
                 />
               </div>
 
               <span
-                className={`text-[10px] tracking-tight mt-1 leading-none transition-all ${
+                className={`text-[11px] tracking-tight mt-0.5 leading-none ${
                   isActive
-                    ? 'font-black text-brand-700 dark:text-white'
-                    : 'font-bold text-slate-600 dark:text-slate-400'
+                    ? 'font-semibold text-brand-700 dark:text-blue-300'
+                    : 'font-medium text-slate-600 dark:text-slate-300'
                 }`}
               >
                 {tab.label}

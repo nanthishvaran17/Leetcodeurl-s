@@ -147,7 +147,7 @@ export const AllocationConfirmationModal: React.FC<AllocationConfirmationModalPr
                       {targetStaff.username}
                     </h4>
                     <p className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 break-words">
-                      {roleDisplay} {targetStaff.department ? `• ${targetStaff.department}` : ''}
+                      {roleDisplay} {targetStaff.department ? `-  ${targetStaff.department}` : ''}
                     </p>
                   </div>
                 </div>

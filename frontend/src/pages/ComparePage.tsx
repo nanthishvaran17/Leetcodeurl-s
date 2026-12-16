@@ -331,9 +331,9 @@ export const ComparePage: React.FC = () => {
           if (count > 0) {
             list.push({
               key: `${deptKey}__${yr}`,
-              label: `${d.code} • ${yearLabels[yr]} (${count} Students)`,
-              pillText: `${d.code} • ${yr}`,
-              cleanLabel: `${d.code} • ${yearLabels[yr]} (${d.name})`,
+              label: `${d.code} | ${yearLabels[yr]} (${count} Students)`,
+              pillText: `${d.code} | ${yr}`,
+              cleanLabel: `${d.code} | ${yearLabels[yr]} (${d.name})`,
               studentCount: count
             });
           }
@@ -372,8 +372,8 @@ export const ComparePage: React.FC = () => {
         } else {
           secMap.set(key, {
             label: `${dCode} - ${yr} Year (${secName})`,
-            pillText: `${dCode} • ${yr} ${secName}`,
-            cleanLabel: `${dCode} • ${yr} Year • Sec ${secName} (${dName})`,
+            pillText: `${dCode} | ${yr} ${secName}`,
+            cleanLabel: `${dCode} | ${yr} Year - Sec ${secName} (${dName})`,
             studentCount: 1
           });
         }
@@ -611,7 +611,7 @@ export const ComparePage: React.FC = () => {
                 ? 'Loading candidates...'
                 : compareMode === 'STUDENT'
                   ? `${students.length} Candidates Available`
-                  : `${groupCohort.length} Students • ${groupOptions.length} Groups`}
+                  : `${groupCohort.length} Students | ${groupOptions.length} Groups`}
             </span>
           </div>
         </div>
@@ -700,7 +700,6 @@ export const ComparePage: React.FC = () => {
             <div className="p-4 sm:p-5 rounded-2xl sm:rounded-3xl border border-brand-500/40 bg-gradient-to-br from-brand-50/40 via-white to-indigo-50/30 dark:from-navy-950 dark:via-navy-900/60 dark:to-indigo-950/30 space-y-3 shadow-lg">
               <div className="flex items-center justify-between text-xs font-black text-brand-600 dark:text-brand-400 uppercase tracking-wider">
                 <span className="flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-brand-500 animate-pulse" />
                   Select Fighter 1 (Student A)
                 </span>
                 <span className="bg-brand-500/20 text-brand-600 dark:text-brand-300 px-2.5 py-0.5 rounded-full border border-brand-500/30 font-black text-[10px]">
@@ -792,7 +791,7 @@ export const ComparePage: React.FC = () => {
                                 {s.name}
                               </p>
                               <p className="text-[10px] text-slate-400 font-mono truncate">
-                                {s.reg_no} • {s.department?.code || 'DEPT'}
+                                {s.reg_no} - {s.department?.code || 'DEPT'}
                               </p>
                             </div>
                           </div>
@@ -893,7 +892,7 @@ export const ComparePage: React.FC = () => {
                                   <div className="min-w-0 text-left">
                                     <p className="break-words font-extrabold text-xs">{s.name}</p>
                                     <p className={`text-[10px] font-mono ${isSelected ? 'text-brand-100' : 'text-slate-400'}`}>
-                                      {s.reg_no} • {s.department?.code || 'DEPT'}
+                                      {s.reg_no} - {s.department?.code || 'DEPT'}
                                     </p>
                                   </div>
                                 </div>
@@ -935,7 +934,6 @@ export const ComparePage: React.FC = () => {
             <div className="p-4 sm:p-5 rounded-2xl sm:rounded-3xl border border-indigo-500/40 bg-gradient-to-br from-indigo-50/40 via-white to-purple-50/30 dark:from-navy-950 dark:via-navy-900/60 dark:to-purple-950/30 space-y-3 shadow-lg">
               <div className="flex items-center justify-between text-xs font-black text-indigo-600 dark:text-indigo-400 uppercase tracking-wider">
                 <span className="flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-indigo-500 animate-pulse" />
                   Select Fighter 2 (Student B)
                 </span>
                 <span className="bg-indigo-500/20 text-indigo-600 dark:text-indigo-300 px-2.5 py-0.5 rounded-full border border-indigo-500/30 font-black text-[10px]">
@@ -1027,7 +1025,7 @@ export const ComparePage: React.FC = () => {
                                 {s.name}
                               </p>
                               <p className="text-[10px] text-slate-400 font-mono truncate">
-                                {s.reg_no} • {s.department?.code || 'DEPT'}
+                                {s.reg_no} - {s.department?.code || 'DEPT'}
                               </p>
                             </div>
                           </div>
@@ -1128,7 +1126,7 @@ export const ComparePage: React.FC = () => {
                                   <div className="min-w-0 text-left">
                                     <p className="break-words font-extrabold text-xs">{s.name}</p>
                                     <p className={`text-[10px] font-mono ${isSelected ? 'text-indigo-100' : 'text-slate-400'}`}>
-                                      {s.reg_no} • {s.department?.code || 'DEPT'}
+                                      {s.reg_no} - {s.department?.code || 'DEPT'}
                                     </p>
                                   </div>
                                 </div>
@@ -1205,7 +1203,7 @@ export const ComparePage: React.FC = () => {
                       </div>
                       <div className="min-w-0 flex-1">
                         <p className="font-extrabold text-xs text-slate-900 dark:text-white break-words leading-snug">{studentA.name}</p>
-                        <span className="text-[10px] text-slate-600 dark:text-slate-300 font-mono block truncate">#{studentA.college_rank || '—'} · {studentA.department?.code}</span>
+                        <span className="text-[10px] text-slate-600 dark:text-slate-300 font-mono block truncate">#{studentA.college_rank || '—'} | {studentA.department?.code}</span>
                       </div>
                     </div>
 
@@ -1221,7 +1219,7 @@ export const ComparePage: React.FC = () => {
                       }`}>
                       <div className="min-w-0 flex-1 text-right">
                         <p className="font-extrabold text-xs text-slate-900 dark:text-white break-words leading-snug">{studentB.name}</p>
-                        <span className="text-[10px] text-slate-600 dark:text-slate-300 font-mono block truncate">#{studentB.college_rank || '—'} · {studentB.department?.code}</span>
+                        <span className="text-[10px] text-slate-600 dark:text-slate-300 font-mono block truncate">#{studentB.college_rank || '—'} | {studentB.department?.code}</span>
                       </div>
                       <div className={`w-8 h-8 rounded-lg flex items-center justify-center font-black text-xs text-white shrink-0 shadow-xs ${battleResult?.winner === 'B' ? 'bg-gradient-to-tr from-amber-500 to-orange-500' : 'bg-indigo-600'
                         }`}>
@@ -1387,7 +1385,7 @@ export const ComparePage: React.FC = () => {
                           Rank #{studentA.college_rank || '—'}
                         </span>
                         <span className="px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300 font-mono font-bold text-xs border border-slate-200 dark:border-white/10">
-                          {studentA.department?.code} • {String(studentA.year_level || '').replace(/\s*Year$/i, '')} Year
+                          {studentA.department?.code} - {String(studentA.year_level || '').replace(/\s*Year$/i, '')} Year
                         </span>
                       </div>
 
@@ -1443,7 +1441,7 @@ export const ComparePage: React.FC = () => {
                           Rank #{studentB.college_rank || '—'}
                         </span>
                         <span className="px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300 font-mono font-bold text-xs border border-slate-200 dark:border-white/10">
-                          {studentB.department?.code} • {String(studentB.year_level || '').replace(/\s*Year$/i, '')} Year
+                          {studentB.department?.code} - {String(studentB.year_level || '').replace(/\s*Year$/i, '')} Year
                         </span>
                       </div>
 
@@ -1510,7 +1508,7 @@ export const ComparePage: React.FC = () => {
                         Rank #{studentA.college_rank || '—'}
                       </span>
                       <span className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300 font-mono font-bold text-xs border border-slate-200 dark:border-white/10 backdrop-blur-md">
-                        {studentA.department?.code} • {String(studentA.year_level || '').replace(/\s*Year$/i, '')} Year
+                        {studentA.department?.code} - {String(studentA.year_level || '').replace(/\s*Year$/i, '')} Year
                       </span>
                     </div>
 
@@ -1630,7 +1628,7 @@ export const ComparePage: React.FC = () => {
                         Rank #{studentB.college_rank || '—'}
                       </span>
                       <span className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300 font-mono font-bold text-xs border border-slate-200 dark:border-white/10 backdrop-blur-md">
-                        {studentB.department?.code} • {String(studentB.year_level || '').replace(/\s*Year$/i, '')} Year
+                        {studentB.department?.code} - {String(studentB.year_level || '').replace(/\s*Year$/i, '')} Year
                       </span>
                     </div>
 

@@ -588,7 +588,7 @@ export const RecycleBinSection: React.FC = () => {
                           <div className="text-[10.5px] font-bold text-slate-600 dark:text-slate-300 flex items-center gap-1 flex-wrap">
                             <Clock className="w-3 h-3 text-slate-500 dark:text-slate-400" />
                             <span>Deleted {formatBinDate(item.deleted_at)}</span>
-                            {item.deleted_by && <span>&bull; by {item.deleted_by}</span>}
+                            {item.deleted_by && <span> |  by {item.deleted_by}</span>}
                           </div>
                         </div>
                       </div>
@@ -713,7 +713,7 @@ export const RecycleBinSection: React.FC = () => {
                               Student
                             </span>
                             <span className="px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-slate-100 dark:bg-navy-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-navy-700">
-                              {st.year_level} &bull; {st.department}
+                              {st.year_level} | {st.department}
                             </span>
                             <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
                               {st.total_solved ?? 0} Solved

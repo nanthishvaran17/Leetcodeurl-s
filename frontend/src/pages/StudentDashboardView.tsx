@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Award, Star, ExternalLink, CheckCircle2, TrendingUp, AlertCircle, Shield, User, Clock, Layers, BookOpen, BarChart2, Activity } from 'lucide-react';
+import { Award, Star, ExternalLink, TrendingUp, AlertCircle, Shield, Layers, Activity, RefreshCw } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { AnimatedWelcomeHeading } from '../components/AnimatedWelcomeHeading';
 import { StudentData } from '../components/LeaderboardTable';
@@ -79,33 +79,33 @@ export const StudentDashboardView: React.FC = () => {
     <div className="space-y-5 sm:space-y-8 pt-0 pb-32 sm:pb-16 w-full max-w-full overflow-x-hidden animate-fade-in">
 
       {/* Student Welcome Banner */}
-      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-r from-navy-950 via-slate-900 to-brand-950 text-white p-4 sm:p-6 md:p-8 shadow-lg border border-brand-500/30">
+      <div className="rounded-xl bg-[#111622] text-white p-5 sm:p-7 border border-slate-800">
 
-        <div className="relative z-10 flex items-center justify-between flex-wrap gap-4 sm:gap-6">
+        <div className="flex items-center justify-between flex-wrap gap-4 sm:gap-6">
           <div className="flex items-center space-x-3.5 sm:space-x-5 flex-1 min-w-0 max-w-full">
             {user?.photoURL ? (
               <img
                 src={user.photoURL}
                 alt={user.name}
-                className="w-14 h-14 sm:w-20 sm:h-20 rounded-2xl sm:rounded-3xl border-2 sm:border-4 border-brand-400 shadow-xl object-cover shrink-0"
+                className="w-14 h-14 sm:w-20 sm:h-20 rounded-xl border-2 border-brand-500 object-cover shrink-0"
               />
             ) : (
-              <div className="w-14 h-14 sm:w-20 sm:h-20 rounded-2xl sm:rounded-3xl bg-gradient-to-tr from-brand-600 to-brand-700 font-black text-xl sm:text-2xl flex items-center justify-center shadow-xl border-2 border-white/20 shrink-0">
+              <div className="w-14 h-14 sm:w-20 sm:h-20 rounded-xl bg-brand-600 font-bold text-xl sm:text-2xl flex items-center justify-center border border-brand-500 shrink-0">
                 {user?.name ? user.name[0] : 'S'}
               </div>
             )}
 
             <div className="space-y-1 flex-1 min-w-0 max-w-full">
-              <div className="inline-flex items-center space-x-1.5 sm:space-x-2 px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full bg-brand-500/20 text-brand-300 text-[10px] sm:text-xs font-black border border-brand-400/30">
-                <Shield className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-amber-400 shrink-0" />
+              <div className="inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-md bg-brand-600/20 text-brand-300 text-xs font-bold border border-brand-500/30">
+                <Shield className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                 <span className="truncate">STUDENT DASHBOARD</span>
               </div>
               <AnimatedWelcomeHeading
                 className="text-white uppercase max-w-full"
                 nameClassName="text-brand-300 font-extrabold"
               />
-              <p className="text-xs sm:text-sm md:text-base text-slate-300 font-medium pb-0.5 sm:pb-1">Track your LeetCode progress, contests, and learning activity.</p>
-              <p className="text-[11px] sm:text-xs text-slate-300 font-mono font-bold truncate">
+              <p className="text-xs sm:text-sm text-slate-300 font-medium pb-0.5">Track your LeetCode progress, contests, and learning activity.</p>
+              <p className="text-xs text-slate-300 font-mono font-semibold truncate">
                 {user?.registerNo ? `Reg No: ${user.registerNo}` : user?.email} • {user?.department || 'Department'} {user?.year ? `• ${user.year} Year` : ''}
               </p>
             </div>
@@ -116,7 +116,7 @@ export const StudentDashboardView: React.FC = () => {
               href={studentData.leetcode_url}
               target="_blank"
               rel="noopener noreferrer"
-              className="w-full sm:w-auto justify-center min-h-[44px] px-5 py-2.5 rounded-2xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-black shadow-lg shadow-brand-500/30 flex items-center space-x-2 transition-all touch-manipulation active:scale-95 cursor-pointer"
+              className="w-full sm:w-auto justify-center h-10 px-4 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold flex items-center space-x-2 transition-colors cursor-pointer"
             >
               <span>LeetCode Profile</span>
               <ExternalLink className="w-4 h-4" />
@@ -126,13 +126,23 @@ export const StudentDashboardView: React.FC = () => {
       </div>
 
       {error && !studentData && (
-        <div className="p-5 rounded-3xl bg-amber-50 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-800 text-amber-800 dark:text-amber-200 text-xs space-y-2">
-          <div className="flex items-center space-x-2 font-bold text-sm">
-            <AlertCircle className="w-5 h-5 text-amber-500 shrink-0" />
-            <span>Profile Linking Note</span>
+        <div role="alert" className="p-5 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-800 text-amber-900 dark:text-amber-200 text-xs space-y-3">
+          <div className="flex items-center justify-between gap-3 flex-wrap">
+            <div className="flex items-center space-x-2 font-bold text-sm">
+              <AlertCircle className="w-5 h-5 text-amber-500 shrink-0" />
+              <span>Profile Linking Note</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => fetchStudentProfile(true)}
+              className="h-9 px-3 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold text-xs inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span>Retry</span>
+            </button>
           </div>
           <p className="leading-relaxed">{error}</p>
-          <p className="text-[11px] text-slate-500 dark:text-slate-400">
+          <p className="text-xs text-slate-600 dark:text-slate-400">
             If your Google account email is not matched with your student record, please contact your department admin.
           </p>
         </div>
@@ -260,17 +270,17 @@ export const StudentDashboardView: React.FC = () => {
 
           {/* Badges Shelf */}
           {studentData.badge_list && studentData.badge_list.length > 0 && (
-            <div className="glass-card p-3.5 sm:p-6 rounded-2xl sm:rounded-3xl border space-y-4 shadow-xl">
-              <h3 className="text-base font-black text-slate-900 dark:text-white flex items-center space-x-2">
+            <div className="bg-white dark:bg-[#111622] p-4 sm:p-6 rounded-xl border border-slate-200 dark:border-white/[0.08] space-y-4">
+              <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center space-x-2">
                 <Award className="w-5 h-5 text-amber-500" />
-                <span>Earned Achievements & Badges</span>
+                <span>Earned Achievements &amp; Badges</span>
               </h3>
 
               <div className="flex flex-wrap gap-2">
                 {studentData.badge_list.map((badge, idx) => (
                   <span
                     key={idx}
-                    className="px-3.5 py-1.5 rounded-2xl bg-gradient-to-r from-brand-500/10 to-brand-500/20 border border-brand-500/30 text-brand-700 dark:text-brand-300 text-xs font-black shadow-sm"
+                    className="px-3 py-1 rounded-lg bg-brand-500/10 border border-brand-500/25 text-brand-700 dark:text-brand-300 text-xs font-bold"
                   >
                     {badge}
                   </span>

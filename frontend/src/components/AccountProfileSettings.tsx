@@ -328,7 +328,7 @@ const parseUserAgentDetails = (ua: string = ''): ParsedUA => {
     browser,
     os,
     isMobile,
-    deviceName: `${browser} • ${os}`,
+    deviceName: `${browser} | ${os}`,
     type
   };
 };
@@ -847,7 +847,7 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
     }
     playTone(tone);
     const meta = getNotificationToneMeta(tone);
-    notify.info(`${meta.label} (${meta.badge || 'Studio'}) Selected`, `${meta.sublabel} • Applied to all alerts & downloads.`, { category: 'AUDIO', duration: 3000 });
+    notify.info(`${meta.label} (${meta.badge || 'Studio'}) Selected`, `${meta.sublabel} - Applied to all alerts & downloads.`, { category: 'AUDIO', duration: 3000 });
   };
 
   useEffect(() => {
@@ -933,7 +933,7 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
   // One-time cleanup: remove old hardcoded mock defaults from localStorage
   const OLD_DEFAULTS: Record<string, string> = {
     'nec_user_blood_group': 'O+',
-    'nec_user_office_loc': 'Main Campus • Academic Block B-204',
+    'nec_user_office_loc': 'Main Campus - Academic Block B-204',
     'nec_user_specialization': 'Data Structures, Algorithms & Cloud Systems',
     'nec_user_degree': 'M.E. Computer Science & Engineering',
     'nec_user_exp_years': '8 Years',
@@ -1279,8 +1279,8 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
     }
 
     const displayTitle = deviceType === 'Mobile' || deviceType === 'iPhone' || deviceType === 'Tablet'
-      ? `${deviceName || 'Mobile'} • ${os}`
-      : `${browserLabel} • ${os}`;
+      ? `${deviceName || 'Mobile'} | ${os}`
+      : `${browserLabel} | ${os}`;
 
     return {
       browser: browserLabel,
@@ -1288,7 +1288,7 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
       deviceType,
       deviceName,
       displayTitle,
-      fullDevice: `${deviceName ? deviceName + ' · ' : ''}${browserLabel} · ${os} / ${deviceType}`,
+      fullDevice: `${deviceName ? deviceName + ' | ' : ''}${browserLabel} | ${os} / ${deviceType}`,
       timezone: resolveEffectiveTimeZone(),
       timeStr: formatTimeInUserTimeZone(new Date(), { hour: '2-digit', minute: '2-digit', second: '2-digit' }, 'en-US')
     };
@@ -1306,8 +1306,8 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
             setClientInfo((prev: any) => ({
               ...prev,
               os: detectedOS,
-              displayTitle: `${prev.browser} • ${detectedOS}`,
-              fullDevice: `${prev.browser} · ${detectedOS} / ${prev.deviceType}`
+              displayTitle: `${prev.browser} | ${detectedOS}`,
+              fullDevice: `${prev.browser} | ${detectedOS} / ${prev.deviceType}`
             }));
           } else if (uaData?.model) {
             // Android mobile model from Client Hints API (e.g., "Pixel 8", "SM-S928B", "OnePlus 12")
@@ -1320,8 +1320,8 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
             setClientInfo((prev: any) => ({
               ...prev,
               deviceName: modelName,
-              displayTitle: `${modelName} • ${prev.os}`,
-              fullDevice: `${modelName} · ${prev.browser} · ${prev.os} / ${prev.deviceType}`
+              displayTitle: `${modelName} | ${prev.os}`,
+              fullDevice: `${modelName} | ${prev.browser} | ${prev.os} / ${prev.deviceType}`
             }));
           }
         })
@@ -1681,8 +1681,8 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
     if (val) playChimeSound();
     notify.success(
       val
-        ? 'In-App Sound Chimes Enabled • Audio feedback active for portal alerts.'
-        : 'In-App Sound Chimes Muted • Alerts will show silently.',
+        ? 'In-App Sound Chimes Enabled - Audio feedback active for portal alerts.'
+        : 'In-App Sound Chimes Muted - Alerts will show silently.',
       '',
       { category: 'AUDIO' }
     );
@@ -1706,8 +1706,8 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
     localStorage.setItem('pref_show_phone_students', String(val));
     notify.success(
       val
-        ? 'Mobile Shared with Mentees • Assigned student batch can now view your WhatsApp contact.'
-        : 'Mobile Kept Private • Contact hidden from student view.',
+        ? 'Mobile Shared with Mentees - Assigned student batch can now view your WhatsApp contact.'
+        : 'Mobile Kept Private - Contact hidden from student view.',
       '',
       { category: 'ADMIN' }
     );
@@ -1718,8 +1718,8 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
     localStorage.setItem('pref_show_cabin_dir', String(val));
     notify.success(
       val
-        ? 'Cabin Location Visible • Room location shown in campus internal directory.'
-        : 'Cabin Hidden from Directory • Location kept confidential.',
+        ? 'Cabin Location Visible - Room location shown in campus internal directory.'
+        : 'Cabin Hidden from Directory - Location kept confidential.',
       '',
       { category: 'ADMIN' }
     );
@@ -2401,7 +2401,7 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
       role: roleName,
       designation: designation || 'Staff Member',
       department: departmentName,
-      email: user?.email || 'nanthishvaran17@gmail.com',
+      email: user?.email || '',
       phone_number: phoneNumber,
       date_of_birth: dateOfBirth,
       blood_group: bloodGroup,
@@ -2566,11 +2566,11 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
     const vcard = [
       'BEGIN:VCARD',
       'VERSION:3.0',
-      `FN:${fullName || 'Nanthishvaran S'}`,
+      `FN:${fullName || user?.username || 'Staff Member'}`,
       `TITLE:${designation || 'Staff'}`,
-      `ORG:Nandha Engineering College (Autonomous);${departmentName && departmentName !== 'INSTITUTIONAL' ? departmentName : 'Computer Science & Engineering'}`,
+      `ORG:Nandha Engineering College (Autonomous);${departmentName && departmentName !== 'INSTITUTIONAL' ? departmentName : 'Academic Department'}`,
       `EMAIL;TYPE=INTERNET,WORK:${user?.email || 'nanthishvaran17@gmail.com'}`,
-      `TEL;TYPE=WORK,VOICE:${phoneNumber || '+91 90420 20879'}`,
+      `TEL;TYPE=WORK,VOICE:${phoneNumber || '04294-225585'}`,
       `ADR;TYPE=WORK:;;${officeLocation || 'Main Campus, Academic Block B-204'};Erode;Tamil Nadu;638052;India`,
       `URL:${linkedinUrl || 'https://nandhaengg.org'}`,
       `NOTE:Institutional ID: ${institutionalId} | Blood Group: ${bloodGroup || 'O+'}`,
@@ -2629,7 +2629,7 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
 
       ctx.fillStyle = '#94a3b8';
       ctx.font = 'bold 17px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-      ctx.fillText('Official Institutional Identity Card • High-Resolution CR80 PVC Print Ready', 800, 92);
+      ctx.fillText('Official Institutional Identity Card - High-Resolution CR80 PVC Print Ready', 800, 92);
 
       const drawRoundRect = (x: number, y: number, w: number, h: number, r: number) => {
         ctx.beginPath();
@@ -2678,7 +2678,7 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
 
       ctx.fillStyle = '#cbd5e1';
       ctx.font = 'bold 13.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-      ctx.fillText('Autonomous • Anna University • NBA & NAAC A+', fx + 40, fy + 90);
+      ctx.fillText('Autonomous - Anna University - NBA & NAAC A+', fx + 40, fy + 90);
 
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
       ctx.lineWidth = 1.5;
@@ -2813,7 +2813,7 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
       ctx.font = 'bold 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
       ctx.fillText('Dr. U. S. Ragupathy, M.E., Ph.D.', fx + cw - 40, fy + 795);
       ctx.fillStyle = '#94a3b8';
-      ctx.fillText('Principal • Authorized Signatory', fx + cw - 40, fy + 815);
+      ctx.fillText('Principal - Authorized Signatory', fx + cw - 40, fy + 815);
 
       // ==========================================
       // BACK CARD (X: 840, Y: 125, W: 640, H: 910)
@@ -2884,10 +2884,10 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
 
       ctx.fillStyle = '#94a3b8';
       ctx.font = '14px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-      ctx.fillText('• This card is institutional property and strictly non-transferable.', bx + 45, by + 465);
-      ctx.fillText('• 25 Years of Institutional Excellence (1999 - 2025).', bx + 45, by + 495);
-      ctx.fillText('• Loss must be reported immediately to College Office / IT Admin.', bx + 45, by + 525);
-      ctx.fillText('• If found, kindly deposit at Campus Security Gate or Principal\'s Office.', bx + 45, by + 555);
+      ctx.fillText('-  This card is institutional property and strictly non-transferable.', bx + 45, by + 465);
+      ctx.fillText('-  25 Years of Institutional Excellence (1999 - 2025).', bx + 45, by + 495);
+      ctx.fillText('-  Loss must be reported immediately to College Office / IT Admin.', bx + 45, by + 525);
+      ctx.fillText('-  If found, kindly deposit at Campus Security Gate or Principal\'s Office.', bx + 45, by + 555);
 
       // Cryptographic Seal & Verification
       drawRoundRect(bx + 40, by + 680, cw - 80, 140, 20);
@@ -3059,7 +3059,7 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
   </div>
   <div class="header-banner">
     <h1>NANDHA ENGINEERING COLLEGE (AUTONOMOUS)</h1>
-    <p>Official Institutional Identity Card • Front & Back Side-by-Side Ready for PVC Card Printing</p>
+    <p>Official Institutional Identity Card - Front & Back Side-by-Side Ready for PVC Card Printing</p>
   </div>
   <div class="cards-container">
     <!-- Front Card -->
@@ -3069,7 +3069,7 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
           <img class="emblem-img" src="${origin}/nandha_emblem.png" alt="NEC" />
           <div class="inst-titles">
             <h3>NANDHA ENGINEERING COLLEGE</h3>
-            <p>Autonomous • Anna University • NBA &amp; NAAC A+</p>
+            <p>Autonomous - Anna University - NBA &amp; NAAC A+</p>
           </div>
         </div>
         <img style="height: 38px; width: auto; object-fit: contain;" src="${origin}/nec_25_years_logo_transparent.png" alt="25 Years" />
@@ -3092,7 +3092,7 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
       <div class="specs-grid">
         <div><span class="lbl">DOB (Verified)</span><span class="val">${effectiveDob}</span></div>
         <div><span class="lbl">Blood Group</span><span class="val" style="color:#fca5a5;">${effectiveBlood}</span></div>
-        <div><span class="lbl">Mobile / Contact</span><span class="val">${phoneNumber || '+91 90420 20879'}</span></div>
+        <div><span class="lbl">Mobile / Contact</span><span class="val">${phoneNumber || '04294-225585'}</span></div>
         <div><span class="lbl">Cabin / Room</span><span class="val">${effectiveCabin}</span></div>
       </div>
       <div class="barcode-section">
@@ -3107,7 +3107,7 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
         <div style="text-align:right;">
           <div class="sig-cursive">Dr. U. S. Ragupathy</div>
           <span style="display:block;font-size:7.5px;color:#cbd5e1;font-weight:900;">Dr. U. S. Ragupathy, M.E., Ph.D.</span>
-          <span>Principal • Authorized Signatory</span>
+          <span>Principal - Authorized Signatory</span>
         </div>
       </div>
     </div>
@@ -3136,8 +3136,8 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
       </div>
       <div style="display:flex;align-items:center;justify-content:space-between;border-top:1px solid rgba(255,255,255,0.15);padding-top:8px;">
         <div>
-          <span style="font-size:8.5px;font-weight:900;color:#6ee7b7;display:block;">CRYPTOGRAPHIC SEAL</span>
-          <span style="font-size:7.5px;font-family:monospace;color:#cbd5e1;">SHA256-${institutionalId.toLowerCase()}-verified</span>
+          <span style="font-size:8.5px;font-weight:900;color:#6ee7b7;display:block;">INSTITUTIONAL VERIFICATION</span>
+          <span style="font-size:7.5px;font-family:monospace;color:#cbd5e1;">ID: ${institutionalId}</span>
         </div>
         <div style="background:#ffffff;padding:6px;border-radius:10px;box-shadow:0 2px 8px rgba(0,0,0,0.3);display:flex;flex-direction:column;align-items:center;justify-content:center;">
           ${qrDataUrl ? `<img src="${qrDataUrl}" style="width:84px;height:84px;display:block;" alt="Verified QR" />` : `<div style="width:84px;height:84px;background:#fff;color:#000;font-size:9px;font-weight:900;display:flex;align-items:center;justify-content:center;text-align:center;">SCAN TO<br/>VERIFY</div>`}
@@ -3515,7 +3515,7 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
   <div class="action-bar">
     <div>
       <div class="bar-left-title">NEC Official ${reportCfg.personRoleLabel} Security Audit Report</div>
-      <div class="bar-left-sub">${institutionalId} &bull; ${fullName || user?.username} (${reportCfg.personRoleLabel}) &bull; ${nowShort} IST</div>
+      <div class="bar-left-sub">${institutionalId} | ${fullName || user?.username} (${reportCfg.personRoleLabel}) | ${nowShort} IST</div>
     </div>
     <div class="bar-btns">
       <button id="btnPrintReport" type="button" class="btn-print" onclick="window.print()">
@@ -3539,8 +3539,8 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
                alt="Nandha Engineering College Logo" />
           <div>
             <div class="hdr-h1">Nandha Engineering College</div>
-            <div class="hdr-sub">Autonomous Institution &bull; Approved by AICTE &bull; NBA &amp; NAAC A+ Grade Accredited</div>
-            <div class="hdr-aff">Affiliated to Anna University Chennai &bull; Erode–Perundurai Road, Tamil Nadu &ndash; 638 052</div>
+            <div class="hdr-sub">Autonomous Institution | Approved by AICTE | NBA &amp; NAAC A+ Grade Accredited</div>
+            <div class="hdr-aff">Affiliated to Anna University Chennai | Erode–Perundurai Road, Tamil Nadu &ndash; 638 052</div>
           </div>
         </div>
         <div class="hdr-tag">
@@ -3561,7 +3561,7 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
         </div>
         <div class="meta-cell">
           <div class="meta-lbl">${reportCfg.scopeLabel} &amp; Role</div>
-          <div class="meta-val">${departmentName} &bull; ${roleName}</div>
+          <div class="meta-val">${departmentName} | ${roleName}</div>
         </div>
         <div class="meta-cell">
           <div class="meta-lbl">Report Generated (IST)</div>
@@ -3609,7 +3609,7 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
         <div class="footer-text">
           <p><strong>Nandha Intelligence Security Dispatcher</strong> &mdash; Official Institutional System Record</p>
           <p>Cryptographic Hash: <span class="hash">SHA256-${institutionalId.toLowerCase()}-verified-2026</span></p>
-          <p>Confidential &bull; Authorized Administrative Use Only &bull; &copy; Nandha Engineering College ${new Date().getFullYear()}</p>
+          <p>Confidential | Authorized Administrative Use Only | &copy; Nandha Engineering College ${new Date().getFullYear()}</p>
         </div>
         <div class="seal">
           <div class="seal-lbl">Institutional Cyber Audit</div>
@@ -3789,8 +3789,8 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                 {profilePhoto ? (
                   <img
                     src={profilePhoto}
-                    alt={fullName || user?.username || 'nanthishvaran17'}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
+                    alt={fullName || user?.username || 'Staff Member'}
+                    className="w-full h-full object-cover"
                   />
                 ) : (
                   <div className="w-full h-full bg-gradient-to-tr from-brand-600 to-brand-700 text-white font-black text-xl sm:text-3xl flex items-center justify-center">
@@ -3809,13 +3809,13 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
               <div className="flex items-center gap-1.5 min-w-0 flex-nowrap">
                 <h2
                   className="text-[15px] sm:text-lg font-black text-slate-900 dark:text-white tracking-tight truncate min-w-0 select-text"
-                  title={fullName || user?.username || 'nanthishvaran17'}
+                  title={fullName || user?.username || 'Staff Member'}
                 >
-                  {fullName || user?.username || 'nanthishvaran17'}
+                  {fullName || user?.username || 'Staff Member'}
                 </h2>
                 <button
                   type="button"
-                  onClick={(e) => handleCopyField(fullName || user?.username || 'nanthishvaran17', 'Full Name', e)}
+                  onClick={(e) => handleCopyField(fullName || user?.username || 'Staff Member', 'Full Name', e)}
                   className="p-1 rounded-md text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-navy-800 transition-all cursor-pointer inline-flex items-center active:scale-95 shrink-0"
                   title="Copy Name"
                 >
@@ -3832,17 +3832,16 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
 
               <div
                 className="flex items-center gap-1.5 text-xs font-bold text-slate-600 dark:text-slate-300 min-w-0"
-                title={`${designation || roleName || 'Staff'} • ${institutionalId}`}
+                title={`${designation || roleName || 'Staff'} | ${institutionalId}`}
               >
                 <User className="w-3.5 h-3.5 text-amber-500 shrink-0" />
                 <span className="truncate min-w-0">{designation || roleName || 'Staff'}</span>
-                <span className="text-slate-300 dark:text-slate-600 shrink-0">&bull;</span>
                 <span className="shrink-0 font-mono text-[11px] text-slate-500 dark:text-slate-400 whitespace-nowrap">{institutionalId}</span>
               </div>
 
               <div
                 className="text-xs text-slate-600 dark:text-slate-300 font-medium truncate"
-                title={user?.email || 'nanthishvaran17@gmail.com'}
+                title={user?.email || 'No email configured'}
               >
                 {user?.email || '—'}
               </div>
@@ -4156,7 +4155,6 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                       Settings &amp; Preferences
                     </h1>
                     <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-purple-100 text-purple-700 dark:bg-purple-950/70 dark:text-purple-300 border border-purple-200/80 dark:border-purple-800/80 shadow-2xs flex items-center gap-1.5 whitespace-nowrap">
-                      <span className="w-1.5 h-1.5 rounded-full bg-purple-500 animate-pulse" />
                       <span>{compactRoleBadge}</span>
                     </span>
                   </div>
@@ -4204,8 +4202,8 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                         {profilePhoto ? (
                           <img
                             src={profilePhoto}
-                            alt={fullName || user?.username || 'nanthishvaran17'}
-                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
+                            alt={fullName || user?.username || 'Staff Member'}
+                            className="w-full h-full object-cover"
                           />
                         ) : (
                           <div className="w-full h-full bg-gradient-to-tr from-brand-600 to-brand-700 text-white font-black text-2xl flex items-center justify-center">
@@ -4222,13 +4220,13 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                       <div className="flex items-center gap-1.5 min-w-0 flex-nowrap">
                         <h2
                           className="text-base font-black text-slate-900 dark:text-white tracking-tight truncate min-w-0 select-text"
-                          title={fullName || user?.username || 'nanthishvaran17'}
+                          title={fullName || user?.username || 'Staff Member'}
                         >
-                          {fullName || user?.username || 'nanthishvaran17'}
+                          {fullName || user?.username || 'Staff Member'}
                         </h2>
                         <button
                           type="button"
-                          onClick={(e) => handleCopyField(fullName || user?.username || 'nanthishvaran17', 'Full Name', e)}
+                          onClick={(e) => handleCopyField(fullName || user?.username || 'Staff Member', 'Full Name', e)}
                           className="p-1 rounded-md text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-navy-800 transition-all cursor-pointer inline-flex items-center active:scale-95 shrink-0"
                           title="Copy Name"
                         >
@@ -4243,11 +4241,10 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                         <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider bg-purple-100 dark:bg-purple-950/70 text-purple-700 dark:text-purple-300 border border-purple-200/70 dark:border-purple-800/70 whitespace-nowrap shrink-0">
                           {compactRoleBadge}
                         </span>
-                        <span className="text-slate-400 shrink-0">&bull;</span>
                         <span className="text-slate-500 dark:text-slate-400 font-mono text-[11px] truncate min-w-0">{institutionalId}</span>
                       </div>
-                      <div className="text-[11px] text-slate-600 dark:text-slate-300 font-mono truncate mt-1" title={user?.email || 'nanthishvaran17@gmail.com'}>
-                        {user?.email || 'nanthishvaran17@gmail.com'}
+                      <div className="text-[11px] text-slate-600 dark:text-slate-300 font-mono truncate mt-1" title={user?.email || 'No email configured'}>
+                        {user?.email || '—'}
                       </div>
                     </div>
                   </div>
@@ -4347,7 +4344,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                     Nandha Engineering College (Autonomous)
                   </div>
                   <p className="text-[11px] text-slate-600 dark:text-slate-300 font-medium">
-                    Academic Year 2025-2026 &bull; Silver Jubilee Edition
+                    Academic Year 2025-2026 | Silver Jubilee Edition
                   </p>
                   <div className="pt-1 flex items-center justify-center gap-2">
                     <button
@@ -4490,7 +4487,6 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                               ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
                               : 'bg-amber-500/12 text-amber-700 dark:text-amber-300 border-amber-500/30'
                               }`}>
-                              <span className={`w-1.5 h-1.5 rounded-full ${is2FAEnabled ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'}`} />
                               <span>{is2FAEnabled ? '2FA On' : '2FA Off'}</span>
                             </span>
                           ) : effectiveTab === 'id_card' ? (
@@ -4523,7 +4519,6 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                               ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
                               : 'bg-amber-500/12 text-amber-700 dark:text-amber-300 border-amber-500/30'
                               }`}>
-                              <span className={`w-2 h-2 rounded-full ${is2FAEnabled ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'}`} />
                               <span>{is2FAEnabled ? '2FA Protected' : 'Action Recommended'}</span>
                             </span>
                           )}
@@ -4595,7 +4590,6 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                           <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(129,140,248,0.28),transparent_60%)]" />
                           <div className="absolute top-3 right-3.5 flex items-center gap-1.5">
                             <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-200 border border-emerald-400/30 backdrop-blur-xs">
-                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
                               <span>Active Record</span>
                             </span>
                           </div>
@@ -4640,7 +4634,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                                 </h2>
                                 <p className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 truncate mt-0.5">
                                   {designation || 'Director & Chief Administrator'}
-                                  {institutionalId ? <span className="text-slate-400 dark:text-slate-500 font-mono"> • {institutionalId}</span> : null}
+                                  {institutionalId ? <span className="text-slate-400 dark:text-slate-500 font-mono"> - {institutionalId}</span> : null}
                                 </p>
                               </div>
                             </div>
@@ -4769,8 +4763,8 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                                 >
                                   {copiedField === 'Name' ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
                                 </button>
-                                {phoneNumber && <span className="font-mono">• {phoneNumber}</span>}
-                                {officeLocation && <span>• {officeLocation}</span>}
+                                {phoneNumber && <span className="font-mono">-  {phoneNumber}</span>}
+                                {officeLocation && <span>-  {officeLocation}</span>}
                               </div>
                               <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
                             </div>
@@ -5016,8 +5010,8 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                             >
                               <div className="truncate text-xs font-semibold text-slate-600 dark:text-slate-300">
                                 <span className="font-bold text-slate-900 dark:text-white">{highestDegree || 'Degree not specified'}</span>
-                                {specialization && <span> • {specialization}</span>}
-                                {experienceYears && <span> • {experienceYears}</span>}
+                                {specialization && <span> - {specialization}</span>}
+                                {experienceYears && <span> - {experienceYears}</span>}
                               </div>
                               <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
                             </div>
@@ -5033,7 +5027,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                                     type="text"
                                     value={highestDegree}
                                     onChange={e => setHighestDegree(e.target.value)}
-                                    placeholder="e.g. M.E. CSE • Anna University"
+                                    placeholder="e.g. M.E. CSE - Anna University"
                                     className="w-full bg-transparent text-sm font-bold text-slate-900 dark:text-white placeholder-slate-400 outline-none pt-0.5"
                                   />
                                 </div>
@@ -5119,7 +5113,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                             >
                               <div className="truncate text-xs font-semibold text-slate-600 dark:text-slate-300">
                                 <span className="font-mono text-indigo-600 dark:text-indigo-400 font-bold">{institutionalId}</span>
-                                <span> • {departmentName} • {roleName}</span>
+                                <span> - {departmentName} - {roleName}</span>
                               </div>
                               <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
                             </div>
@@ -5184,7 +5178,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                               <div className="truncate text-xs font-semibold text-slate-600 dark:text-slate-300">
                                 {linkedinUrl || githubUrl || leetcodeHandle ? (
                                   <span className="text-indigo-600 dark:text-indigo-400">
-                                    {[linkedinUrl && 'LinkedIn', githubUrl && 'GitHub', leetcodeHandle && 'LeetCode'].filter(Boolean).join(' • ')}
+                                    {[linkedinUrl && 'LinkedIn', githubUrl && 'GitHub', leetcodeHandle && 'LeetCode'].filter(Boolean).join(' | ')}
                                   </span>
                                 ) : (
                                   <span>No public profiles configured yet</span>
@@ -5367,7 +5361,6 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                                     ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/60'
                                     : 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800/60'
                                     }`}>
-                                    <span className={`w-1.5 h-1.5 rounded-full ${is2FAEnabled ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'}`} />
                                     <span>{is2FAEnabled ? '2FA Protected' : 'Action Recommended'}</span>
                                   </span>
                                 </div>
@@ -5669,7 +5662,6 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                             </div>
                           </div>
                           <span className="text-[10px] font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 px-3 py-1 rounded-full border border-emerald-200 dark:border-emerald-800/60 flex items-center gap-1.5 font-mono">
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                             <span>Vault Active</span>
                           </span>
                         </div>
@@ -5888,16 +5880,13 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                                       </span>
                                       {isCurrentSession && (
                                         <span className="inline-flex items-center gap-1 text-[10px] font-black bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 px-2.5 py-0.5 rounded-full border border-emerald-500/30">
-                                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                                           This Device
                                         </span>
                                       )}
                                     </div>
                                     <p className="text-[11px] font-mono text-slate-600 dark:text-slate-300 font-bold flex items-center gap-2 flex-wrap">
                                       <span>{s.ip === '127.0.0.1' ? '127.0.0.1 (Localhost)' : s.ip}</span>
-                                      <span className="text-slate-400">•</span>
                                       <span className="text-emerald-600 dark:text-emerald-400 flex items-center gap-1 font-bold">
-                                        <span className="w-1 h-1 rounded-full bg-emerald-500" />
                                         Active Now
                                       </span>
                                     </p>
@@ -5950,7 +5939,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                                 <p className="text-[10px] text-slate-600 dark:text-slate-300 font-bold truncate">
                                   {isAuditLogExpanded
                                     ? 'Click header to collapse access ledger'
-                                    : 'Tamper-evident chronological access ledger • Tap to view all sessions'}
+                                    : 'Tamper-evident chronological access ledger - Tap to view all sessions'}
                                 </p>
                               </div>
                             </div>
@@ -6036,7 +6025,6 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                                     <span className="font-semibold text-slate-600 dark:text-slate-400">
                                       {loginHistory[0]?.date} at {loginHistory[0]?.time}
                                     </span>
-                                    <span className="text-slate-400">•</span>
                                     <span className="font-mono text-[11px] text-slate-600 dark:text-slate-400 truncate">
                                       {loginHistory[0]?.ip === '127.0.0.1' ? 'Localhost (127.0.0.1)' : loginHistory[0]?.ip}
                                     </span>
@@ -6102,7 +6090,6 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                                           </p>
                                           <div className="text-[10px] text-slate-600 dark:text-slate-300 font-bold flex items-center gap-1.5 flex-wrap">
                                             <span>{lh.date} at {lh.time}</span>
-                                            <span>•</span>
                                             <span className="font-mono">{lh.ip === '127.0.0.1' ? 'Localhost (127.0.0.1)' : lh.ip}</span>
                                           </div>
                                         </div>
@@ -6307,7 +6294,6 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                             Automated Portal Alerts
                           </span>
                           <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800">
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                             Live Sync
                           </span>
                         </div>
@@ -6670,10 +6656,10 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                                       NANDHA ENGINEERING COLLEGE
                                     </h4>
                                     <p className="text-[9px] sm:text-[10px] text-amber-200/90 font-bold truncate">
-                                      (Autonomous) • Anna University, Chennai
+                                      (Autonomous) - Anna University, Chennai
                                     </p>
                                     <p className="text-[8px] sm:text-[8.5px] text-slate-300 font-semibold truncate">
-                                      Approved by AICTE • NBA &amp; NAAC A+ Grade
+                                      Approved by AICTE - NBA &amp; NAAC A+ Grade
                                     </p>
                                   </div>
                                 </div>
@@ -6709,7 +6695,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
 
                                 {/* Contactless RFID / NFC Wave Icon */}
                                 <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-[10px] font-mono text-amber-300">
-                                  <span className="text-xs">(((•)))</span>
+                                  <span className="text-xs">(((- )))</span>
                                   <span className="text-[9px] font-black uppercase tracking-wider">RFID / NFC</span>
                                 </div>
                               </div>
@@ -6780,7 +6766,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                                 <div className="col-span-2 pt-1 border-t border-white/10 flex items-center justify-between">
                                   <div className="min-w-0 flex-1 pr-2">
                                     <span className="text-[9px] uppercase font-black text-slate-300 block tracking-wider">Office Cabin / Room</span>
-                                    <span className="text-white text-xs truncate block">{officeLocation || 'Main Campus • Academic Block B-204'}</span>
+                                    <span className="text-white text-xs truncate block">{officeLocation || 'Main Campus - Academic Block B-204'}</span>
                                   </div>
                                   <div className="text-right shrink-0">
                                     <span className="text-[9px] uppercase font-black text-slate-300 block tracking-wider">Mobile</span>
@@ -6815,7 +6801,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                                   <div className="font-serif italic font-black text-amber-300 text-sm tracking-wide">
                                     Dr. U. S. Ragupathy
                                   </div>
-                                  <span className="text-[8px] uppercase tracking-wider block text-slate-200 font-extrabold">Principal • Authorized Signatory</span>
+                                  <span className="text-[8px] uppercase tracking-wider block text-slate-200 font-extrabold">Principal - Authorized Signatory</span>
                                 </div>
                               </div>
 
@@ -6925,8 +6911,8 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
 
                               {/* Terms & Return Instructions */}
                               <div className="pt-1 text-[8px] text-slate-300 space-y-0.5 border-t border-white/15 relative z-10">
-                                <p className="font-bold text-slate-200">• Property of Nandha Engineering College (25 Years of Academic Excellence • Estd. 2001).</p>
-                                <p>• If found, return to Campus Security Desk or Principal's Office (Dr. U. S. Ragupathy, Ph: 04294-225585).</p>
+                                <p className="font-bold text-slate-200">-  Property of Nandha Engineering College (25 Years of Academic Excellence - Estd. 2001).</p>
+                                <p>-  If found, return to Campus Security Desk or Principal's Office (Dr. U. S. Ragupathy, Ph: 04294-225585).</p>
                               </div>
 
                               {/* Flip Trigger on single card mode */}
@@ -6973,7 +6959,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
 
                           <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-800 space-y-0.5">
                             <span className="text-[10px] uppercase font-black text-slate-700 dark:text-slate-300 block">Affiliation</span>
-                            <span className="font-black text-slate-950 dark:text-white">Autonomous • Anna Univ</span>
+                            <span className="font-black text-slate-950 dark:text-white">Autonomous - Anna Univ</span>
                           </div>
 
                           <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-800 space-y-0.5">
@@ -7264,10 +7250,6 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                       {/* 2. Desktop-only in-form bottom save banner */}
                       <div className="hidden lg:flex sticky bottom-3 z-30 flex-col sm:flex-row items-stretch sm:items-center justify-between p-3.5 sm:p-4 bg-white/95 dark:bg-navy-900/95 backdrop-blur-sm rounded-2xl sm:rounded-3xl border border-slate-200/90 dark:border-navy-800 shadow-2xl shadow-slate-900/15 dark:shadow-black/50 gap-3">
                         <div className="flex items-center gap-2.5 text-xs font-bold text-slate-600 dark:text-slate-300">
-                          <span className="relative flex h-2.5 w-2.5 shrink-0">
-                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                            <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
-                          </span>
                           <span className="text-[11px] sm:text-xs">Live Sync: Updates apply across institutional sessions immediately.</span>
                         </div>
                         <div className="flex items-center gap-2 sm:gap-3 justify-end">
@@ -7390,7 +7372,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                 <h2 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">{fullName || user?.username}</h2>
                 <div className="inline-flex items-center justify-center px-3 py-1 bg-indigo-50 dark:bg-indigo-500/10 border border-indigo-100 dark:border-indigo-500/20 rounded-full">
                   <span className="text-xs font-black uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
-                    {institutionalId} &bull; {designation || roleName}
+                    {institutionalId} | {designation || roleName}
                   </span>
                 </div>
               </div>
@@ -7698,7 +7680,6 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
               <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-navy-950 border border-slate-200/80 dark:border-navy-800">
                 <span className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1">Verification Status</span>
                 <span className="font-black text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block" />
                   {selectedLoginEvent.status}
                 </span>
               </div>
@@ -7820,7 +7801,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                     </span>
                   </h3>
                   <p className="text-[10px] text-slate-400 font-mono truncate">
-                    {institutionalId} • Nandha Engineering College
+                    {institutionalId} - Nandha Engineering College
                   </p>
                 </div>
               </div>
@@ -7928,7 +7909,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                             NANDHA ENGINEERING COLLEGE
                           </h4>
                           <p className="text-[9px] text-amber-200/90 font-bold truncate">
-                            (Autonomous) • Anna University, Chennai
+                            (Autonomous) - Anna University, Chennai
                           </p>
                           <p className="text-[8px] text-slate-300 font-semibold truncate">
                             NBA &amp; NAAC A+ Grade Accredited
@@ -7947,7 +7928,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                         <div className="w-full h-px bg-amber-700/40" />
                       </div>
                       <span className="text-[10px] font-mono text-amber-300 bg-white/10 px-2 py-0.5 rounded-full">
-                        RFID • NFC
+                        RFID - NFC
                       </span>
                     </div>
 
@@ -7989,7 +7970,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                       <div className="col-span-2 pt-1 border-t border-white/10 flex items-center justify-between">
                         <div className="min-w-0 flex-1 pr-2">
                           <span className="text-[8px] uppercase font-black text-slate-300 block">Office / Cabin</span>
-                          <span className="text-white text-[11px] truncate block">{officeLocation || 'Main Campus • Block B-204'}</span>
+                          <span className="text-white text-[11px] truncate block">{officeLocation || 'Main Campus - Block B-204'}</span>
                         </div>
                         <div className="text-right shrink-0">
                           <span className="text-[8px] uppercase font-black text-slate-300 block">Mobile</span>
@@ -8023,7 +8004,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                         <div className="font-serif italic font-black text-amber-300 text-xs">
                           Dr. U. S. Ragupathy
                         </div>
-                        <span className="text-[8px] uppercase block text-slate-200 font-extrabold">Principal • Authorized Signatory</span>
+                        <span className="text-[8px] uppercase block text-slate-200 font-extrabold">Principal - Authorized Signatory</span>
                       </div>
                     </div>
                   </div>
@@ -8035,7 +8016,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                     {/* Magnetic Stripe */}
                     <div className="-mx-5 -mt-5 h-8 bg-black border-b border-white/20 flex items-center justify-center">
                       <span className="text-[8px] font-mono tracking-widest text-slate-500 uppercase">
-                        HI-CO MAGNETIC SECURITY STRIPE • 25TH YEAR
+                        HI-CO MAGNETIC SECURITY STRIPE - 25TH YEAR
                       </span>
                     </div>
 
@@ -8045,13 +8026,13 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                         NANDHA ENGINEERING COLLEGE (AUTONOMOUS)
                       </h5>
                       <p className="text-[8.5px] text-slate-300 font-medium">
-                        Approved by AICTE • Affiliated to Anna University, Chennai
+                        Approved by AICTE - Affiliated to Anna University, Chennai
                       </p>
                       <p className="text-[8px] text-slate-400">
                         Erode - Perundurai Road, Vaikkaalmedu, Erode - 638 052, Tamil Nadu
                       </p>
                       <p className="text-[8px] text-amber-300 font-mono">
-                        Phone: 04294-225585 • Email: info@nandhaengg.org
+                        Phone: 04294-225585 - Email: info@nandhaengg.org
                       </p>
                     </div>
 
@@ -8103,8 +8084,8 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
 
                     {/* Instructions */}
                     <div className="pt-1 text-[7.5px] text-slate-400 space-y-0.5 border-t border-white/15">
-                      <p className="font-bold text-slate-300">• Property of Nandha Engineering College (Autonomous).</p>
-                      <p>• If found, return to Campus Security Gate or Principal's Office (04294-225585).</p>
+                      <p className="font-bold text-slate-300">-  Property of Nandha Engineering College (Autonomous).</p>
+                      <p>-  If found, return to Campus Security Gate or Principal's Office (04294-225585).</p>
                     </div>
                   </div>
                 )}
@@ -8212,12 +8193,12 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                 Sign Out of Portal?
               </h3>
               <p className="text-[13px] text-slate-500 dark:text-slate-400 font-normal">
-                Signed in as <span className="font-semibold text-slate-900 dark:text-slate-100">{fullName || user?.username || 'Nanthishvaran S'}</span>
+                Signed in as <span className="font-semibold text-slate-900 dark:text-slate-100">{fullName || user?.username || 'User'}</span>
               </p>
               <div className="pt-1">
                 <div className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-full bg-black/[0.04] dark:bg-white/[0.08] border border-black/[0.04] dark:border-white/[0.08] text-[12px] font-medium text-slate-700 dark:text-slate-300 shadow-2xs">
                   <Mail className="w-3.5 h-3.5 text-slate-400 dark:text-slate-400 shrink-0" />
-                  <span className="font-mono text-[11.5px] tracking-tight">{user?.email || 'nanthishvaran17@gmail.com'}</span>
+                  <span className="font-mono text-[11.5px] tracking-tight">{user?.email || '—'}</span>
                 </div>
               </div>
             </div>
@@ -8457,7 +8438,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                 </div>
                 <div className="text-[11px] text-slate-700 dark:text-slate-300 font-medium space-y-0.5 pl-6">
                   <p><span className="font-bold text-slate-900 dark:text-white">Name:</span> {parsedBackupPreview.full_name || 'N/A'}</p>
-                  <p><span className="font-bold text-slate-900 dark:text-white">Role &amp; Dept:</span> {parsedBackupPreview.role || 'Staff'} • {parsedBackupPreview.department || 'N/A'}</p>
+                  <p><span className="font-bold text-slate-900 dark:text-white">Role &amp; Dept:</span> {parsedBackupPreview.role || 'Staff'} - {parsedBackupPreview.department || 'N/A'}</p>
                   {parsedBackupPreview.email && <p><span className="font-bold text-slate-900 dark:text-white">Email:</span> {parsedBackupPreview.email}</p>}
                 </div>
               </div>

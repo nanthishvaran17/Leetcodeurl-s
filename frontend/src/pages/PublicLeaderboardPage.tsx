@@ -1,17 +1,13 @@
 import React, { useState, useEffect, useMemo, useDeferredValue } from 'react';
-import { Globe, Shield, Users, TrendingUp, Search, Award, ChevronLeft, ChevronRight, BarChart3, Filter, ExternalLink, Calendar, Building2, LayoutList, RotateCcw } from 'lucide-react';
+import { Shield, Users, TrendingUp, Award, ChevronLeft, ChevronRight, ExternalLink, Calendar, Building2, RotateCcw } from 'lucide-react';
 import { GlobalFilter } from '../components/GlobalFilter';
 import { ModernSearchInput } from '../components/ui/ModernSearchInput';
 import { LeaderboardTable, StudentData } from '../components/LeaderboardTable';
-import { useLiveLeaderboard } from '../hooks/useLiveLeaderboard';
-import { studentLiveStore, useStudentListIds } from '../stores/studentLiveStore';
 import { useStudentsQuery } from '../hooks/useStudentsQuery';
-import { sortStudents, normalizeAcademicYear, deriveYearLevelFromRegNo, matchesDepartment, matchesAcademicYear, matchesNameSearch } from '../utils/filterUtils';
-import { useFilters, useFilteredStudents } from '../context/FilterContext';
+import { deriveYearLevelFromRegNo, matchesDepartment, matchesAcademicYear, matchesNameSearch } from '../utils/filterUtils';
+import { useFilters } from '../context/FilterContext';
 import { useGlobalData } from '../context/GlobalDataContext';
 import { useDepartments } from '../contexts/DepartmentContext';
-import { XCircle } from 'lucide-react';
-import { motion } from 'framer-motion';
 
 import { clearAllStudentCaches } from '../utils/rosterCache';
 
@@ -34,11 +30,11 @@ const getDeptBadgeStyle = (deptCode: string) => {
   } else if (code.includes('EEE')) {
     return 'bg-orange-500/15 text-orange-600 dark:text-orange-400 border-orange-500/30';
   } else if (code.includes('ECE')) {
-    return 'bg-fuchsia-500/15 text-fuchsia-600 dark:text-fuchsia-400 border-fuchsia-500/30';
+    return 'bg-sky-500/15 text-sky-600 dark:text-sky-400 border-sky-500/30';
   } else if (code.includes('CSE')) {
-    return 'bg-purple-500/15 text-purple-600 dark:text-purple-400 border-purple-500/30';
+    return 'bg-brand-500/15 text-brand-600 dark:text-brand-400 border-brand-500/30';
   } else {
-    return 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border-indigo-500/30';
+    return 'bg-slate-500/15 text-slate-600 dark:text-slate-300 border-slate-500/30';
   }
 };
 
@@ -122,51 +118,50 @@ export const PublicLeaderboardPage: React.FC<PublicLeaderboardPageProps> = ({ on
 
   const totalSolved = students.reduce((acc, s) => acc + (s.stats?.total_solved || 0), 0);
   const avgSolved = students.length ? Math.round(totalSolved / students.length) : 0;
-  const uniqueYears = [...new Set(students.map(s => s.year_level).filter(Boolean))];
 
   const MEDAL_CONFIGS = [
-    { rank: 2, color: 'from-slate-400 to-slate-600', borderColor: 'border-slate-300 dark:border-slate-600', textColor: 'text-slate-800 dark:text-slate-100 bg-slate-100 dark:bg-slate-800/80 px-2 py-0.5 rounded-md border border-slate-300 dark:border-slate-700 shadow-2xs', emoji: '', label: 'SILVER', size: 'scale-95', order: 'order-1' },
-    { rank: 1, color: 'from-amber-400 via-amber-500 to-yellow-500', borderColor: 'border-amber-400 dark:border-amber-500', textColor: 'text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/80 px-2.5 py-0.5 rounded-md border border-amber-300 dark:border-amber-800 shadow-2xs', emoji: '', label: 'GOLD', size: 'scale-110', order: 'order-2' },
-    { rank: 3, color: 'from-amber-600 to-orange-600', borderColor: 'border-amber-500 dark:border-orange-500', textColor: 'text-orange-800 dark:text-orange-300 bg-orange-50 dark:bg-orange-950/80 px-2 py-0.5 rounded-md border border-orange-300 dark:border-orange-800 shadow-2xs', emoji: '', label: 'BRONZE', size: 'scale-95', order: 'order-3' },
+    { rank: 2, color: 'from-slate-500 to-slate-600', borderColor: 'border-slate-300 dark:border-slate-600', textColor: 'text-slate-800 dark:text-slate-100 bg-slate-100 dark:bg-slate-800 px-2.5 py-0.5 rounded-md border border-slate-300 dark:border-slate-700', label: 'SILVER', order: 'order-1' },
+    { rank: 1, color: 'from-amber-400 to-amber-500', borderColor: 'border-amber-400 dark:border-amber-500', textColor: 'text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/80 px-2.5 py-0.5 rounded-md border border-amber-300 dark:border-amber-800', label: 'GOLD', order: 'order-2' },
+    { rank: 3, color: 'from-amber-700 to-orange-700', borderColor: 'border-orange-400 dark:border-orange-600', textColor: 'text-orange-800 dark:text-orange-300 bg-orange-50 dark:bg-orange-950/80 px-2.5 py-0.5 rounded-md border border-orange-300 dark:border-orange-800', label: 'BRONZE', order: 'order-3' },
   ];
 
   return (
-    <div className="space-y-6 sm:space-y-8 pb-36 sm:pb-16 animate-slide-right">
+    <div className="space-y-6 pb-36 sm:pb-16">
 
       {/* HERO BANNER */}
-      <div className="relative overflow-hidden rounded-3xl bg-[#111622] text-white p-5 sm:p-8 md:p-10 shadow-sm border border-white/[0.08]">
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-3">
-            <div className="inline-flex items-center space-x-2 px-4 py-1.5 rounded-full bg-brand-500/20 border border-brand-400/30 text-amber-300 text-xs font-black animate-pulse">
-              <span>LIVE PUBLIC LEADERBOARD • NANDHA ENGINEERING COLLEGE</span>
+      <div className="rounded-xl bg-[#111622] text-white p-5 sm:p-8 border border-slate-800">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="space-y-2.5">
+            <div className="inline-flex items-center px-3 py-1 rounded-full bg-brand-600/20 border border-brand-500/30 text-brand-300 text-xs font-bold">
+              <span>PUBLIC LEADERBOARD</span>
             </div>
-            <h1 className="text-3xl md:text-4xl font-black tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
               LeetCode Performance <span className="text-brand-400">Leaderboard</span>
             </h1>
-            <p className="text-sm text-slate-300 font-semibold">
-              Real-time institutional performance rankings — Academic Departments
+            <p className="text-sm text-slate-300 font-medium">
+              Live institutional performance rankings across academic departments
             </p>
-            <div className="flex items-center space-x-2 text-[11px] text-slate-400 font-mono">
-              <Shield className="w-3.5 h-3.5 text-emerald-400" />
-              <span>Read-only public view • Suitable for college displays, LinkedIn & placement showcases</span>
+            <div className="flex items-center space-x-2 text-xs text-slate-400 font-mono">
+              <Shield className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+              <span>Read-only public view for college displays and placement showcases</span>
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-2 sm:gap-3 w-full md:w-auto shrink-0">
-            <div className="p-2.5 sm:p-4 rounded-2xl bg-white/10 backdrop-blur border border-white/15 text-center min-w-0 flex flex-col items-center justify-center shadow-xs">
+          <div className="grid grid-cols-3 gap-2.5 sm:gap-3 w-full md:w-auto shrink-0">
+            <div className="p-3 sm:p-4 rounded-xl bg-slate-900 border border-slate-800 text-center min-w-0 flex flex-col items-center justify-center">
               <Users className="w-4 h-4 sm:w-5 sm:h-5 text-brand-400 mx-auto mb-1" />
-              <div className="text-base xs:text-lg sm:text-2xl font-black text-white font-mono tracking-tight truncate w-full">{students.length}</div>
-              <div className="text-[9px] sm:text-[10px] text-slate-300 font-extrabold uppercase tracking-wider truncate w-full mt-0.5">Students</div>
+              <div className="text-lg sm:text-2xl font-bold text-white font-mono tracking-tight truncate w-full">{students.length}</div>
+              <div className="text-xs text-slate-400 font-semibold truncate w-full mt-0.5">Students</div>
             </div>
-            <div className="p-2.5 sm:p-4 rounded-2xl bg-white/10 backdrop-blur border border-white/15 text-center min-w-0 flex flex-col items-center justify-center shadow-xs">
+            <div className="p-3 sm:p-4 rounded-xl bg-slate-900 border border-slate-800 text-center min-w-0 flex flex-col items-center justify-center">
               <Award className="w-4 h-4 sm:w-5 sm:h-5 text-amber-400 mx-auto mb-1" />
-              <div className="text-base xs:text-lg sm:text-2xl font-black text-emerald-400 font-mono tracking-tight truncate w-full" title={totalSolved.toLocaleString()}>{totalSolved.toLocaleString()}</div>
-              <div className="text-[9px] sm:text-[10px] text-slate-300 font-extrabold uppercase tracking-wider truncate w-full mt-0.5">Total Solved</div>
+              <div className="text-lg sm:text-2xl font-bold text-emerald-400 font-mono tracking-tight truncate w-full" title={totalSolved.toLocaleString()}>{totalSolved.toLocaleString()}</div>
+              <div className="text-xs text-slate-400 font-semibold truncate w-full mt-0.5">Total Solved</div>
             </div>
-            <div className="p-2.5 sm:p-4 rounded-2xl bg-white/10 backdrop-blur border border-white/15 text-center min-w-0 flex flex-col items-center justify-center shadow-xs">
-              <TrendingUp className="w-4 h-4 sm:w-5 sm:h-5 text-indigo-400 mx-auto mb-1" />
-              <div className="text-base xs:text-lg sm:text-2xl font-black text-indigo-400 font-mono tracking-tight truncate w-full">{avgSolved}</div>
-              <div className="text-[9px] sm:text-[10px] text-slate-300 font-extrabold uppercase tracking-wider truncate w-full mt-0.5">Avg / Student</div>
+            <div className="p-3 sm:p-4 rounded-xl bg-slate-900 border border-slate-800 text-center min-w-0 flex flex-col items-center justify-center">
+              <TrendingUp className="w-4 h-4 sm:w-5 sm:h-5 text-brand-400 mx-auto mb-1" />
+              <div className="text-lg sm:text-2xl font-bold text-brand-400 font-mono tracking-tight truncate w-full">{avgSolved}</div>
+              <div className="text-xs text-slate-400 font-semibold truncate w-full mt-0.5">Avg / Student</div>
             </div>
           </div>
         </div>
@@ -174,49 +169,57 @@ export const PublicLeaderboardPage: React.FC<PublicLeaderboardPageProps> = ({ on
 
       {/* TOP 3 PODIUM */}
       {top3.length >= 3 && (
-        <div className="glass-card p-4 sm:p-8 rounded-3xl border border-amber-500/25 bg-gradient-to-b from-amber-500/10 via-amber-500/5 to-transparent shadow-xl space-y-4 sm:space-y-6">
-          <h2 className="text-center font-black text-xs sm:text-base text-slate-900 dark:text-white flex items-center justify-center space-x-2">
-            <Award className="w-4 h-4 sm:w-6 sm:h-6 text-amber-500 fill-amber-500 shrink-0" />
-            <span className="truncate tracking-wider uppercase font-black">INSTITUTION TOP 3 RANKERS</span>
-            <Award className="w-4 h-4 sm:w-6 sm:h-6 text-amber-500 fill-amber-500 shrink-0" />
+        <div className="p-4 sm:p-6 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-5">
+          <h2 className="text-center font-bold text-sm sm:text-base text-slate-900 dark:text-white flex items-center justify-center space-x-2">
+            <Award className="w-4 h-4 sm:w-5 sm:h-5 text-amber-500 shrink-0" />
+            <span className="truncate tracking-wider uppercase">Institution Top 3 Rankers</span>
           </h2>
 
           {/* Desktop & Tablet Podium (sm and up) */}
-          <div className="hidden sm:grid grid-cols-3 items-end justify-items-center max-w-2xl mx-auto gap-3 sm:gap-6">
+          <div className="hidden sm:grid grid-cols-3 items-end justify-items-center max-w-2xl mx-auto gap-4">
             {MEDAL_CONFIGS.map(cfg => {
               const s = top3[cfg.rank - 1];
               if (!s) return null;
               return (
                 <div
                   key={`podium-desk-${s.id}`}
-                  className={`${cfg.order} w-full flex flex-col items-center space-y-2 sm:space-y-3 cursor-pointer group bg-white/70 dark:bg-navy-900/70 backdrop-blur-md p-3 sm:p-5 rounded-3xl border border-slate-200/80 dark:border-navy-700/80 shadow-lg hover:shadow-2xl hover:-translate-y-1 transition-all duration-200`}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`View profile for rank ${cfg.rank} ${s.name}`}
                   onClick={() => onSelectStudent?.(s)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      onSelectStudent?.(s);
+                    }
+                  }}
+                  className={`${cfg.order} w-full flex flex-col items-center space-y-2.5 cursor-pointer bg-slate-50 dark:bg-slate-950 p-4 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-brand-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 transition-colors`}
                 >
                   {/* Medal Label Pill */}
-                  <div className={`text-xs font-black inline-block tracking-wider uppercase ${cfg.textColor}`}>{cfg.label}</div>
+                  <div className={`text-xs font-bold inline-block tracking-wider uppercase ${cfg.textColor}`}>{cfg.label}</div>
 
                   {/* Avatar */}
-                  <div className={`w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-br ${cfg.color} flex items-center justify-center text-white font-black text-xl sm:text-2xl shadow-xl border-2 ${cfg.borderColor} group-hover:scale-105 transition-transform`}>
+                  <div className={`w-16 h-16 rounded-xl bg-gradient-to-br ${cfg.color} flex items-center justify-center text-white font-bold text-xl border-2 ${cfg.borderColor}`}>
                     {s.name.split(' ').map((n: string) => n[0]).join('').slice(0, 2)}
                   </div>
 
                   {/* Info */}
                   <div className="text-center space-y-1 w-full px-1">
-                    <div className="text-sm sm:text-base font-black text-slate-900 dark:text-white break-words leading-snug w-full mx-auto" title={s.name}>{s.name}</div>
-                    <div className="text-xs text-slate-600 dark:text-slate-300 font-mono font-bold break-all">{s.reg_no}</div>
+                    <div className="text-sm font-bold text-slate-900 dark:text-white break-words leading-snug w-full mx-auto" title={s.name}>{s.name}</div>
+                    <div className="text-xs text-slate-600 dark:text-slate-300 font-mono font-semibold break-all">{s.reg_no}</div>
                     <div className="pt-1 flex justify-center w-full">
                       {(() => {
                         const derivedYear = deriveYearLevelFromRegNo(s.reg_no, s.year_level);
                         const deptCode = s.department?.code || s.department?.name || 'DEPT';
                         return (
-                          <span className={`inline-flex justify-center items-center px-2.5 py-0.5 rounded-lg text-xs font-black border max-w-full truncate ${getDeptBadgeStyle(deptCode)}`}>
-                            {deptCode} • {derivedYear} Yr
+                          <span className={`inline-flex justify-center items-center px-2.5 py-0.5 rounded-md text-xs font-bold border max-w-full truncate ${getDeptBadgeStyle(deptCode)}`}>
+                            {deptCode} - {derivedYear} Yr
                           </span>
                         );
                       })()}
                     </div>
                     <div className="pt-1 flex justify-center w-full">
-                      <span className="px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-black text-xs border border-emerald-500/20 inline-block whitespace-nowrap shadow-2xs max-w-full">
+                      <span className="px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-bold text-xs border border-emerald-500/20 inline-block whitespace-nowrap">
                         {s.stats?.total_solved || 0} Solved
                       </span>
                     </div>
@@ -226,7 +229,7 @@ export const PublicLeaderboardPage: React.FC<PublicLeaderboardPageProps> = ({ on
                           href={`https://leetcode.com/u/${s.username}/`}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center space-x-1 text-xs text-brand-500 hover:text-brand-600 font-mono max-w-full font-bold"
+                          className="inline-flex items-center space-x-1 text-xs text-brand-600 dark:text-brand-400 hover:underline font-mono max-w-full font-semibold"
                           onClick={e => e.stopPropagation()}
                         >
                           <span className="break-all">@{s.username}</span>
@@ -237,7 +240,7 @@ export const PublicLeaderboardPage: React.FC<PublicLeaderboardPageProps> = ({ on
                   </div>
 
                   {/* Podium Stand */}
-                  <div className={`w-full max-w-[110px] rounded-2xl ${cfg.rank === 1 ? 'h-12 sm:h-14 bg-gradient-to-b from-amber-400 to-amber-500' : cfg.rank === 2 ? 'h-9 sm:h-10 bg-gradient-to-b from-slate-400 to-slate-500' : 'h-7 sm:h-8 bg-gradient-to-b from-orange-500 to-amber-600'} flex items-center justify-center text-white font-black text-sm shadow-md mt-2`}>
+                  <div className={`w-full max-w-[110px] rounded-lg ${cfg.rank === 1 ? 'h-12 bg-amber-500' : cfg.rank === 2 ? 'h-9 bg-slate-500' : 'h-7 bg-orange-600'} flex items-center justify-center text-white font-bold text-sm mt-1`}>
                     #{cfg.rank}
                   </div>
                 </div>
@@ -245,7 +248,7 @@ export const PublicLeaderboardPage: React.FC<PublicLeaderboardPageProps> = ({ on
             })}
           </div>
 
-          {/* Mobile Dedicated Stacked Cards View (Clean, comfortable, no squishing) */}
+          {/* Mobile Dedicated Stacked Cards View */}
           <div className="sm:hidden space-y-2.5">
             {[1, 2, 3].map(rankNum => {
               const cfg = MEDAL_CONFIGS.find(c => c.rank === rankNum) || MEDAL_CONFIGS[0];
@@ -255,60 +258,61 @@ export const PublicLeaderboardPage: React.FC<PublicLeaderboardPageProps> = ({ on
               const deptCode = s.department?.code || s.department?.name || 'DEPT';
 
               return (
-                <div
+                <button
+                  type="button"
                   key={`podium-mob-${s.id}`}
                   onClick={() => onSelectStudent?.(s)}
-                  className={`p-3.5 rounded-2xl bg-white dark:bg-navy-900 border ${rankNum === 1
-                    ? 'border-amber-400/80 shadow-md shadow-amber-500/10 ring-1 ring-amber-400/30'
+                  className={`w-full text-left p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border ${rankNum === 1
+                    ? 'border-amber-400'
                     : rankNum === 2
-                      ? 'border-slate-300 dark:border-slate-700 shadow-xs'
-                      : 'border-orange-300/80 dark:border-orange-800 shadow-xs'
-                    } transition-all active:scale-[0.98] touch-manipulation cursor-pointer flex items-center justify-between gap-3`}
+                      ? 'border-slate-300 dark:border-slate-700'
+                      : 'border-orange-300 dark:border-orange-800'
+                    } cursor-pointer flex items-center justify-between gap-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500`}
                 >
                   {/* Left: Rank Badge + Avatar */}
                   <div className="flex items-center space-x-3 min-w-0">
                     <div className="relative shrink-0">
-                      <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${cfg.color} flex items-center justify-center text-white font-black text-base shadow-md border ${cfg.borderColor}`}>
+                      <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${cfg.color} flex items-center justify-center text-white font-bold text-base border ${cfg.borderColor}`}>
                         {s.name.split(' ').map((n: string) => n[0]).join('').slice(0, 2)}
                       </div>
-                      <span className={`absolute -bottom-1 -right-1 w-5 h-5 rounded-full ${rankNum === 1 ? 'bg-amber-500 text-white' : rankNum === 2 ? 'bg-slate-500 text-white' : 'bg-orange-500 text-white'} text-[10px] font-black flex items-center justify-center shadow-xs border border-white dark:border-navy-900`}>
-                        #{rankNum}
+                      <span className={`absolute -bottom-1 -right-1 w-5 h-5 rounded-full ${rankNum === 1 ? 'bg-amber-500 text-white' : rankNum === 2 ? 'bg-slate-500 text-white' : 'bg-orange-600 text-white'} text-xs font-bold flex items-center justify-center border border-white dark:border-slate-900`}>
+                        {rankNum}
                       </span>
                     </div>
 
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className={`text-[9px] font-black px-1.5 py-0.2 rounded uppercase ${cfg.textColor}`}>
+                        <span className={`text-xs font-bold px-2 py-0.5 rounded uppercase ${cfg.textColor}`}>
                           {cfg.label}
                         </span>
-                        <span className={`px-1.5 py-0.2 rounded text-[9px] font-black border ${getDeptBadgeStyle(deptCode)}`}>
-                          {deptCode} • {derivedYear} Yr
+                        <span className={`px-2 py-0.5 rounded text-xs font-bold border ${getDeptBadgeStyle(deptCode)}`}>
+                          {deptCode} - {derivedYear} Yr
                         </span>
                       </div>
-                      <h4 className="font-extrabold text-sm text-slate-900 dark:text-white break-words leading-snug mt-0.5" title={s.name}>
+                      <div className="font-bold text-sm text-slate-900 dark:text-white break-words leading-snug mt-0.5" title={s.name}>
                         {s.name}
-                      </h4>
-                      <p className="text-[11px] font-mono text-slate-500 dark:text-slate-400 font-bold break-all">
+                      </div>
+                      <div className="text-xs font-mono text-slate-500 dark:text-slate-400 font-semibold break-all">
                         {s.reg_no}
-                      </p>
+                      </div>
                     </div>
                   </div>
 
                   {/* Right: Solved Count & LeetCode Handle */}
                   <div className="text-right shrink-0 flex flex-col items-end justify-center">
-                    <span className="text-base font-black text-emerald-600 dark:text-emerald-400 font-mono tracking-tight bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-lg border border-emerald-200 dark:border-emerald-800">
+                    <span className="text-base font-bold text-emerald-700 dark:text-emerald-400 font-mono tracking-tight bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-lg border border-emerald-200 dark:border-emerald-800">
                       {s.stats?.total_solved || 0}
                     </span>
-                    <span className="text-[9px] font-black uppercase text-slate-400 tracking-wider mt-0.5">
+                    <span className="text-xs font-semibold uppercase text-slate-500 dark:text-slate-400 mt-0.5">
                       Solved
                     </span>
                     {s.username && (
-                      <span className="text-[10px] font-mono font-bold text-brand-500 break-all block mt-0.5">
+                      <span className="text-xs font-mono font-semibold text-brand-600 dark:text-brand-400 break-all block mt-0.5">
                         @{s.username}
                       </span>
                     )}
                   </div>
-                </div>
+                </button>
               );
             })}
           </div>
@@ -316,7 +320,7 @@ export const PublicLeaderboardPage: React.FC<PublicLeaderboardPageProps> = ({ on
       )}
 
       {/* FILTER & SEARCH BAR */}
-      <div className="glass-card p-4 sm:p-5 rounded-3xl border border-slate-200 dark:border-navy-700 shadow-xl space-y-4">
+      <div className="p-4 sm:p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
         <div className="flex flex-col md:flex-row md:items-center gap-3">
           {/* Search */}
           <div className="flex-1 w-full min-w-0">
@@ -361,8 +365,8 @@ export const PublicLeaderboardPage: React.FC<PublicLeaderboardPageProps> = ({ on
             />
           </div>
 
-          {/* Sort By Animated Tabs */}
-          <div className="flex items-center space-x-1.5 bg-slate-100 dark:bg-navy-950 p-1.5 rounded-2xl border border-slate-200 dark:border-navy-700 overflow-x-auto max-w-full custom-scrollbar shrink-0 shadow-inner">
+          {/* Sort By Tabs */}
+          <div className="flex items-center space-x-1 bg-slate-100 dark:bg-slate-950 p-1 rounded-lg border border-slate-200 dark:border-slate-800 overflow-x-auto max-w-full custom-scrollbar shrink-0">
             {(['rank', 'easy', 'medium', 'hard'] as const).map(s => {
               const isActive = sortBy === s;
               const label = s === 'rank' ? 'Overall Rank' : `Most ${s.charAt(0).toUpperCase() + s.slice(1)}`;
@@ -371,27 +375,22 @@ export const PublicLeaderboardPage: React.FC<PublicLeaderboardPageProps> = ({ on
                   key={s}
                   type="button"
                   onClick={() => setSortBy(s)}
-                  className={`relative px-4 py-2 min-h-[40px] rounded-xl text-xs font-black transition-colors duration-200 cursor-pointer whitespace-nowrap outline-none flex items-center justify-center ${isActive
-                    ? 'text-white'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-brand-600 dark:hover:text-brand-300'
+                  className={`h-9 px-3.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap flex items-center justify-center ${isActive
+                    ? 'bg-brand-600 text-white'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                     }`}
                 >
-                  {isActive && (
-                    <motion.div
-                      layoutId="activeLeaderboardSortPill"
-                      className="absolute inset-0 rounded-xl bg-gradient-to-r from-brand-600 via-indigo-600 to-blue-600 shadow-md shadow-brand-500/30"
-                      transition={{ type: 'spring', stiffness: 450, damping: 35 }}
-                    />
-                  )}
-                  <span className="relative z-10 font-black tracking-tight">{label}</span>
+                  {label}
                 </button>
               );
             })}
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400 font-bold">
-          <span className="min-w-0 break-words">Showing {total} {total === 1 ? 'student' : 'students'} {total !== students.length ? `(filtered from ${students.length} total)` : ''}</span>
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400 font-semibold">
+          <span className="min-w-0 break-words">
+            Showing {filtered.length} of {total} {total === 1 ? 'student' : 'students'} {total !== students.length ? `(filtered from ${students.length} total)` : ''}
+          </span>
           {(effectiveDepartment !== 'ALL' || (filters.academicYear && filters.academicYear !== 'ALL') || filters.searchQuery) && (
             <button
               type="button"
@@ -400,7 +399,7 @@ export const PublicLeaderboardPage: React.FC<PublicLeaderboardPageProps> = ({ on
                 filters.setAcademicYear('ALL');
                 filters.setSearchQuery('');
               }}
-              className="shrink-0 text-brand-500 hover:text-brand-600 dark:text-brand-400 text-xs font-bold hover:underline cursor-pointer flex items-center gap-1"
+              className="shrink-0 text-brand-600 hover:text-brand-700 dark:text-brand-400 text-xs font-semibold hover:underline cursor-pointer flex items-center gap-1"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Reset Filters</span>
@@ -410,7 +409,61 @@ export const PublicLeaderboardPage: React.FC<PublicLeaderboardPageProps> = ({ on
       </div>
 
       {/* FULL LEADERBOARD TABLE */}
-      <LeaderboardTable students={filteredAndSorted} onSelectStudent={onSelectStudent} />
+      {loading && students.length === 0 ? (
+        <div className="p-10 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-center space-y-3">
+          <div className="w-8 h-8 border-2 border-brand-500/30 border-t-brand-600 rounded-full animate-spin mx-auto" />
+          <p className="text-sm font-medium text-slate-500 dark:text-slate-400">Loading public leaderboard rankings...</p>
+        </div>
+      ) : (
+        <>
+          <LeaderboardTable students={filtered} onSelectStudent={onSelectStudent} />
+
+          {/* Pagination Controls */}
+          {total > 0 && (
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+              <div className="flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300">
+                <label htmlFor="pubLbLimit">Rows per page:</label>
+                <select
+                  id="pubLbLimit"
+                  value={limit}
+                  onChange={(e) => {
+                    setLimit(Number(e.target.value));
+                    setPage(1);
+                  }}
+                  className="h-9 px-2.5 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-800 dark:text-slate-200 cursor-pointer"
+                >
+                  <option value={25}>25</option>
+                  <option value={50}>50</option>
+                  <option value={100}>100</option>
+                  <option value={250}>250</option>
+                </select>
+                <span>Page {page} of {totalPages}</span>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPage(p => Math.max(1, p - 1))}
+                  disabled={page <= 1}
+                  className="h-9 px-3 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                  <span>Previous</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+                  disabled={page >= totalPages}
+                  className="h-9 px-3 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  <span>Next</span>
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          )}
+        </>
+      )}
 
     </div>
   );

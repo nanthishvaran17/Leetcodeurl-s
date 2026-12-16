@@ -14,7 +14,7 @@ import api from '../../services/api';
 
 
 
-import { 
+import {
 
 
 
@@ -22,7 +22,7 @@ import {
 
 
 
-  Loader2, 
+  Loader2,
 
 
 
@@ -30,7 +30,7 @@ import {
 
 
 
-  Activity, 
+  Activity,
 
 
 
@@ -38,7 +38,7 @@ import {
 
 
 
-  Users, 
+  Users,
 
 
 
@@ -46,7 +46,7 @@ import {
 
 
 
-  Percent, 
+  Percent,
 
 
 
@@ -54,17 +54,9 @@ import {
 
 
 
-  AlertCircle, 
+  AlertCircle,
 
-  Code2, 
-
-
-
-
-
-
-
-  Clock, 
+  Code2,
 
 
 
@@ -72,7 +64,7 @@ import {
 
 
 
-  CheckCircle2, 
+  Clock,
 
 
 
@@ -80,7 +72,15 @@ import {
 
 
 
-  ExternalLink, 
+  CheckCircle2,
+
+
+
+
+
+
+
+  ExternalLink,
 
 
 
@@ -552,7 +552,7 @@ const LANGUAGE_COLORS: Record<string, { bg: string; text: string; bar: string }>
 
 
 
-  'C#': { bg: 'bg-purple-500/10 dark:bg-purple-500/20', text: 'text-purple-600 dark:text-purple-400', bar: 'bg-purple-500' },
+  'C#': { bg: 'bg-brand-500/10 dark:bg-brand-500/20', text: 'text-brand-600 dark:text-brand-400', bar: 'bg-brand-600' },
 
 
 
@@ -720,7 +720,7 @@ const formatDateTick = (dateStr: string) => {
 
 
 
-  } catch {}
+  } catch { }
 
 
 
@@ -832,7 +832,7 @@ const formatTooltipDate = (dateStr: string) => {
 
 
 
-  } catch {}
+  } catch { }
 
 
 
@@ -1464,7 +1464,7 @@ const getHeatmapColor = (count: number, palette: HeatmapPaletteKey = 'purple') =
 
 
 
-export const ActivityAnalyticsView: React.FC<ActivityAnalyticsProps> = ({ 
+export const ActivityAnalyticsView: React.FC<ActivityAnalyticsProps> = ({
 
 
 
@@ -1472,7 +1472,7 @@ export const ActivityAnalyticsView: React.FC<ActivityAnalyticsProps> = ({
 
 
 
-  studentId, 
+  studentId,
 
 
 
@@ -1480,7 +1480,7 @@ export const ActivityAnalyticsView: React.FC<ActivityAnalyticsProps> = ({
 
 
 
-  period = '30d', 
+  period = '30d',
 
 
 
@@ -1488,7 +1488,7 @@ export const ActivityAnalyticsView: React.FC<ActivityAnalyticsProps> = ({
 
 
 
-  deptId, 
+  deptId,
 
 
 
@@ -1496,7 +1496,7 @@ export const ActivityAnalyticsView: React.FC<ActivityAnalyticsProps> = ({
 
 
 
-  yearLevel 
+  yearLevel
 
 
 
@@ -2116,7 +2116,7 @@ export const ActivityAnalyticsView: React.FC<ActivityAnalyticsProps> = ({
 
 
 
-        <button 
+        <button
 
 
 
@@ -2124,7 +2124,7 @@ export const ActivityAnalyticsView: React.FC<ActivityAnalyticsProps> = ({
 
 
 
-          onClick={() => setSelectedPeriod('30d')} 
+          onClick={() => setSelectedPeriod('30d')}
 
 
 
@@ -3260,15 +3260,7 @@ export const ActivityAnalyticsView: React.FC<ActivityAnalyticsProps> = ({
 
 
 
-              className={`flex-1 sm:flex-initial px-2.5 sm:px-3 py-1.5 text-xs font-bold rounded-lg transition-all text-center ${
-
-
-
-
-
-
-
-                selectedPeriod === opt.key
+              className={`flex-1 sm:flex-initial px-2.5 sm:px-3 py-1.5 text-xs font-bold rounded-lg transition-all text-center ${selectedPeriod === opt.key
 
 
 
@@ -3292,7 +3284,7 @@ export const ActivityAnalyticsView: React.FC<ActivityAnalyticsProps> = ({
 
 
 
-              }`}
+                }`}
 
 
 
@@ -3383,7 +3375,6 @@ export const ActivityAnalyticsView: React.FC<ActivityAnalyticsProps> = ({
               sub: (
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center justify-center gap-1 flex-wrap font-medium">
                   <span>{selectedPeriod === 'all' ? 'All recorded submissions' : `${(summary?.total_submissions || 0).toLocaleString()} all-time`}</span>
-                  <span className="text-slate-300 dark:text-navy-600">&bull;</span>
                   <span className="text-violet-600 dark:text-violet-400 font-bold">{avgDailySolves}/day avg</span>
                 </p>
               ),
@@ -3848,7 +3839,7 @@ export const ActivityAnalyticsView: React.FC<ActivityAnalyticsProps> = ({
 
 
 
-              <div 
+              <div
 
 
 
@@ -3896,7 +3887,7 @@ export const ActivityAnalyticsView: React.FC<ActivityAnalyticsProps> = ({
 
 
 
-                    <img 
+                    <img
 
 
 
@@ -3904,7 +3895,7 @@ export const ActivityAnalyticsView: React.FC<ActivityAnalyticsProps> = ({
 
 
 
-                      src={formatBadgeUrl(b.icon_url)} 
+                      src={formatBadgeUrl(b.icon_url)}
 
 
 
@@ -3912,7 +3903,7 @@ export const ActivityAnalyticsView: React.FC<ActivityAnalyticsProps> = ({
 
 
 
-                      alt={b.name} 
+                      alt={b.name}
 
 
 
@@ -4176,7 +4167,6 @@ export const ActivityAnalyticsView: React.FC<ActivityAnalyticsProps> = ({
 
 
 
-              
 
 
 
@@ -4224,15 +4214,7 @@ export const ActivityAnalyticsView: React.FC<ActivityAnalyticsProps> = ({
 
 
 
-                  className={`flex items-center gap-1 px-2 py-0.5 text-xs font-semibold rounded-md transition-all ${
-
-
-
-
-
-
-
-                    chartMode === 'trend'
+                  className={`flex items-center gap-1 px-2 py-0.5 text-xs font-semibold rounded-md transition-all ${chartMode === 'trend'
 
 
 
@@ -4256,7 +4238,7 @@ export const ActivityAnalyticsView: React.FC<ActivityAnalyticsProps> = ({
 
 
 
-                  }`}
+                    }`}
 
 
 
@@ -4328,15 +4310,7 @@ export const ActivityAnalyticsView: React.FC<ActivityAnalyticsProps> = ({
 
 
 
-                  className={`flex items-center gap-1 px-2 py-0.5 text-xs font-semibold rounded-md transition-all ${
-
-
-
-
-
-
-
-                    chartMode === 'heatmap'
+                  className={`flex items-center gap-1 px-2 py-0.5 text-xs font-semibold rounded-md transition-all ${chartMode === 'heatmap'
 
 
 
@@ -4360,7 +4334,7 @@ export const ActivityAnalyticsView: React.FC<ActivityAnalyticsProps> = ({
 
 
 
-                  }`}
+                    }`}
 
 
 
@@ -4432,7 +4406,7 @@ export const ActivityAnalyticsView: React.FC<ActivityAnalyticsProps> = ({
 
 
 
-              <span className="font-semibold text-slate-700 dark:text-slate-200">{totalPeriodSubs.toLocaleString()}</span> submissions logged in {activePeriodLabel} • <span className="font-semibold text-brand-600 dark:text-brand-400">{avgDailySolves}</span> solves/day avg
+              <span className="font-semibold text-slate-700 dark:text-slate-200">{totalPeriodSubs.toLocaleString()}</span> submissions logged in {activePeriodLabel} - <span className="font-semibold text-brand-600 dark:text-brand-400">{avgDailySolves}</span> solves/day avg
 
 
 
@@ -4512,15 +4486,7 @@ export const ActivityAnalyticsView: React.FC<ActivityAnalyticsProps> = ({
 
 
 
-                className={`flex-1 sm:flex-initial px-2.5 sm:px-3 py-1 text-xs font-bold rounded-lg transition-all text-center ${
-
-
-
-
-
-
-
-                  selectedPeriod === opt.key
+                className={`flex-1 sm:flex-initial px-2.5 sm:px-3 py-1 text-xs font-bold rounded-lg transition-all text-center ${selectedPeriod === opt.key
 
 
 
@@ -4544,7 +4510,7 @@ export const ActivityAnalyticsView: React.FC<ActivityAnalyticsProps> = ({
 
 
 
-                }`}
+                  }`}
 
 
 
@@ -4664,7 +4630,7 @@ export const ActivityAnalyticsView: React.FC<ActivityAnalyticsProps> = ({
 
 
 
-                      <stop offset="5%" stopColor="#8b5cf6" stopOpacity={0.35}/>
+                      <stop offset="5%" stopColor="#8b5cf6" stopOpacity={0.35} />
 
 
 
@@ -4672,7 +4638,7 @@ export const ActivityAnalyticsView: React.FC<ActivityAnalyticsProps> = ({
 
 
 
-                      <stop offset="95%" stopColor="#8b5cf6" stopOpacity={0.0}/>
+                      <stop offset="95%" stopColor="#8b5cf6" stopOpacity={0.0} />
 
 
 
@@ -4704,7 +4670,7 @@ export const ActivityAnalyticsView: React.FC<ActivityAnalyticsProps> = ({
 
 
 
-                  <XAxis 
+                  <XAxis
 
 
 
@@ -4712,7 +4678,7 @@ export const ActivityAnalyticsView: React.FC<ActivityAnalyticsProps> = ({
 
 
 
-                    dataKey="date" 
+                    dataKey="date"
 
 
 
@@ -4720,7 +4686,7 @@ export const ActivityAnalyticsView: React.FC<ActivityAnalyticsProps> = ({
 
 
 
-                    axisLine={false} 
+                    axisLine={false}
 
 
 
@@ -4728,7 +4694,7 @@ export const ActivityAnalyticsView: React.FC<ActivityAnalyticsProps> = ({
 
 
 
-                    tickLine={false} 
+                    tickLine={false}
 
 
 
@@ -4736,7 +4702,7 @@ export const ActivityAnalyticsView: React.FC<ActivityAnalyticsProps> = ({
 
 
 
-                    tick={{ fill: '#94a3b8', fontSize: 11 }} 
+                    tick={{ fill: '#94a3b8', fontSize: 11 }}
 
 
 
@@ -4744,7 +4710,7 @@ export const ActivityAnalyticsView: React.FC<ActivityAnalyticsProps> = ({
 
 
 
-                    dy={8} 
+                    dy={8}
 
 
 
@@ -4776,7 +4742,7 @@ export const ActivityAnalyticsView: React.FC<ActivityAnalyticsProps> = ({
 
 
 
-                  <YAxis 
+                  <YAxis
 
 
 
@@ -4784,7 +4750,7 @@ export const ActivityAnalyticsView: React.FC<ActivityAnalyticsProps> = ({
 
 
 
-                    axisLine={false} 
+                    axisLine={false}
 
 
 
@@ -4792,7 +4758,7 @@ export const ActivityAnalyticsView: React.FC<ActivityAnalyticsProps> = ({
 
 
 
-                    tickLine={false} 
+                    tickLine={false}
 
 
 
@@ -4800,7 +4766,7 @@ export const ActivityAnalyticsView: React.FC<ActivityAnalyticsProps> = ({
 
 
 
-                    tick={{ fill: '#94a3b8', fontSize: 11 }} 
+                    tick={{ fill: '#94a3b8', fontSize: 11 }}
 
 
 
@@ -4824,7 +4790,7 @@ export const ActivityAnalyticsView: React.FC<ActivityAnalyticsProps> = ({
 
 
 
-                  <Tooltip 
+                  <Tooltip
 
 
 
@@ -4864,7 +4830,7 @@ export const ActivityAnalyticsView: React.FC<ActivityAnalyticsProps> = ({
 
 
 
-                  <Area 
+                  <Area
 
 
 
@@ -4872,7 +4838,7 @@ export const ActivityAnalyticsView: React.FC<ActivityAnalyticsProps> = ({
 
 
 
-                    type="monotone" 
+                    type="monotone"
 
 
 
@@ -4880,7 +4846,7 @@ export const ActivityAnalyticsView: React.FC<ActivityAnalyticsProps> = ({
 
 
 
-                    dataKey="submissions" 
+                    dataKey="submissions"
 
 
 
@@ -4888,7 +4854,7 @@ export const ActivityAnalyticsView: React.FC<ActivityAnalyticsProps> = ({
 
 
 
-                    name="Submissions" 
+                    name="Submissions"
 
 
 
@@ -4896,7 +4862,7 @@ export const ActivityAnalyticsView: React.FC<ActivityAnalyticsProps> = ({
 
 
 
-                    stroke="#8b5cf6" 
+                    stroke="#8b5cf6"
 
 
 
@@ -4904,7 +4870,7 @@ export const ActivityAnalyticsView: React.FC<ActivityAnalyticsProps> = ({
 
 
 
-                    strokeWidth={2.5} 
+                    strokeWidth={2.5}
 
 
 
@@ -4912,7 +4878,7 @@ export const ActivityAnalyticsView: React.FC<ActivityAnalyticsProps> = ({
 
 
 
-                    fillOpacity={1} 
+                    fillOpacity={1}
 
 
 
@@ -4920,7 +4886,7 @@ export const ActivityAnalyticsView: React.FC<ActivityAnalyticsProps> = ({
 
 
 
-                    fill="url(#activityGradient)" 
+                    fill="url(#activityGradient)"
 
 
 
@@ -5020,7 +4986,6 @@ export const ActivityAnalyticsView: React.FC<ActivityAnalyticsProps> = ({
 
                 <div className="flex items-center gap-2 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-navy-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-navy-700 animate-fade-in shadow-2xs">
 
-                  <span className="w-2 h-2 rounded-full bg-brand-500 animate-pulse" />
 
                   <span className="font-bold text-brand-600 dark:text-brand-400">
 
@@ -5028,19 +4993,18 @@ export const ActivityAnalyticsView: React.FC<ActivityAnalyticsProps> = ({
 
                   </span>
 
-                  <span className="text-slate-400">•</span>
 
                   <span className="font-medium">
 
-                    {new Date(hoveredDay.date + 'T00:00:00').toLocaleDateString(undefined, { 
+                    {new Date(hoveredDay.date + 'T00:00:00').toLocaleDateString(undefined, {
 
-                      weekday: 'short', 
+                      weekday: 'short',
 
-                      month: 'short', 
+                      month: 'short',
 
-                      day: 'numeric', 
+                      day: 'numeric',
 
-                      year: 'numeric' 
+                      year: 'numeric'
 
                     })}
 
@@ -5052,7 +5016,7 @@ export const ActivityAnalyticsView: React.FC<ActivityAnalyticsProps> = ({
 
                 <span className="text-slate-400 dark:text-slate-500 text-[11px] font-medium">
 
-                  Daily submission count is shown inside each box • Hover or tap for date details
+                  Daily submission count is shown inside each box - Hover or tap for date details
 
                 </span>
 
@@ -5114,15 +5078,15 @@ export const ActivityAnalyticsView: React.FC<ActivityAnalyticsProps> = ({
 
                           const isHovered = hoveredDay?.date === day.date;
 
-                          const textColor = !isFilled 
+                          const textColor = !isFilled
 
-                            ? 'text-transparent' 
+                            ? 'text-transparent'
 
-                            : day.count <= 2 
+                            : day.count <= 2
 
-                            ? 'text-slate-800 dark:text-slate-100 font-bold' 
+                              ? 'text-slate-800 dark:text-slate-100 font-bold'
 
-                            : 'text-white font-black';
+                              : 'text-white font-black';
 
 
 
@@ -5140,11 +5104,9 @@ export const ActivityAnalyticsView: React.FC<ActivityAnalyticsProps> = ({
 
                               title={`${day.count} submissions on ${day.date}`}
 
-                              className={`w-5 h-5 sm:w-6 sm:h-6 rounded-[4px] sm:rounded-md flex items-center justify-center text-[9px] sm:text-[10px] font-mono transition-transform hover:scale-125 hover:z-20 cursor-pointer shadow-2xs select-none ${textColor} ${getHeatmapColor(day.count, heatmapPalette)} ${
+                              className={`w-5 h-5 sm:w-6 sm:h-6 rounded-[4px] sm:rounded-md flex items-center justify-center text-[9px] sm:text-[10px] font-mono transition-transform hover:scale-125 hover:z-20 cursor-pointer shadow-2xs select-none ${textColor} ${getHeatmapColor(day.count, heatmapPalette)} ${isHovered ? 'ring-2 ring-brand-500 ring-offset-1 ring-offset-white dark:ring-offset-navy-900 scale-110 z-10' : ''
 
-                                isHovered ? 'ring-2 ring-brand-500 ring-offset-1 ring-offset-white dark:ring-offset-navy-900 scale-110 z-10' : ''
-
-                              }`}
+                                }`}
 
                             >
 
@@ -5182,7 +5144,6 @@ export const ActivityAnalyticsView: React.FC<ActivityAnalyticsProps> = ({
 
                 </span>
 
-                
 
                 {/* Theme / Palette selector */}
 
@@ -5210,15 +5171,13 @@ export const ActivityAnalyticsView: React.FC<ActivityAnalyticsProps> = ({
 
                           onClick={() => handleSetPalette(key)}
 
-                          className={`w-3.5 h-3.5 min-w-[14px] min-h-[14px] max-w-[14px] max-h-[14px] p-0 shrink-0 aspect-square rounded-full ${pal.dotColor} transition-transform ${
+                          className={`w-3.5 h-3.5 min-w-[14px] min-h-[14px] max-w-[14px] max-h-[14px] p-0 shrink-0 aspect-square rounded-full ${pal.dotColor} transition-transform ${isSelected
 
-                            isSelected 
-
-                              ? 'ring-2 ring-offset-1 ring-offset-white dark:ring-offset-navy-900 ring-slate-800 dark:ring-white scale-110 shadow-xs' 
+                              ? 'ring-2 ring-offset-1 ring-offset-white dark:ring-offset-navy-900 ring-slate-800 dark:ring-white scale-110 shadow-xs'
 
                               : 'opacity-60 hover:opacity-100 hover:scale-105'
 
-                          }`}
+                            }`}
 
                           title={`${pal.label} theme`}
 
@@ -5570,7 +5529,7 @@ export const ActivityAnalyticsView: React.FC<ActivityAnalyticsProps> = ({
 
 
 
-                    <div 
+                    <div
 
 
 
@@ -5578,7 +5537,7 @@ export const ActivityAnalyticsView: React.FC<ActivityAnalyticsProps> = ({
 
 
 
-                      key={l.language} 
+                      key={l.language}
 
 
 
@@ -5586,7 +5545,7 @@ export const ActivityAnalyticsView: React.FC<ActivityAnalyticsProps> = ({
 
 
 
-                      className={`group p-2 rounded-xl transition-colors ${
+                      className={`group p-2 rounded-xl transition-colors ${isPrimary ? 'bg-amber-50/50 dark:bg-amber-950/20 border border-amber-200/60 dark:border-amber-800/40' : ''
 
 
 
@@ -5594,15 +5553,7 @@ export const ActivityAnalyticsView: React.FC<ActivityAnalyticsProps> = ({
 
 
 
-                        isPrimary ? 'bg-amber-50/50 dark:bg-amber-950/20 border border-amber-200/60 dark:border-amber-800/40' : ''
-
-
-
-
-
-
-
-                      }`}
+                        }`}
 
 
 
@@ -5770,7 +5721,7 @@ export const ActivityAnalyticsView: React.FC<ActivityAnalyticsProps> = ({
 
 
 
-                        <div 
+                        <div
 
 
 
@@ -5778,7 +5729,7 @@ export const ActivityAnalyticsView: React.FC<ActivityAnalyticsProps> = ({
 
 
 
-                          className={`h-full rounded-full transition-all duration-500 ${style.bar}`} 
+                          className={`h-full rounded-full transition-all duration-500 ${style.bar}`}
 
 
 
@@ -6130,15 +6081,7 @@ export const ActivityAnalyticsView: React.FC<ActivityAnalyticsProps> = ({
 
 
 
-                      className={`px-2.5 py-0.5 rounded-md text-[10px] font-bold uppercase transition-all ${
-
-
-
-
-
-
-
-                        submissionLangFilter === lang
+                      className={`px-2.5 py-0.5 rounded-md text-[10px] font-bold uppercase transition-all ${submissionLangFilter === lang
 
 
 
@@ -6162,7 +6105,7 @@ export const ActivityAnalyticsView: React.FC<ActivityAnalyticsProps> = ({
 
 
 
-                      }`}
+                        }`}
 
 
 
@@ -6258,7 +6201,7 @@ export const ActivityAnalyticsView: React.FC<ActivityAnalyticsProps> = ({
 
 
 
-                  <div 
+                  <div
 
 
 
@@ -6266,7 +6209,7 @@ export const ActivityAnalyticsView: React.FC<ActivityAnalyticsProps> = ({
 
 
 
-                    key={s.id} 
+                    key={s.id}
 
 
 
@@ -6322,7 +6265,7 @@ export const ActivityAnalyticsView: React.FC<ActivityAnalyticsProps> = ({
 
 
 
-                          <a 
+                          <a
 
 
 

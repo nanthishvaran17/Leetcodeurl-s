@@ -435,7 +435,6 @@ export const MobileFilterDrawer: React.FC<MobileFilterDrawerProps> = ({
                     }`}
                   >
                     <span className="flex items-center gap-1.5 min-w-0">
-                      <span className={`w-2 h-2 rounded-full shrink-0 ${s.dot}`} />
                       <span className="truncate">{s.label}</span>
                     </span>
                     {isSelected && <Check className="w-3.5 h-3.5 shrink-0 stroke-[2.5] text-brand-600 dark:text-brand-400" />}

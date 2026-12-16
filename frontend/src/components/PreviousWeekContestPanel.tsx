@@ -274,12 +274,10 @@ export const getStartTimeInfo = (contestTitle?: string) => {
   const isBiweekly = title.includes('biweekly');
   const startHour = isBiweekly ? 20 : 8; // 8 PM for Biweekly, 8 AM for Weekly
   const startMinute = 0;
-  
   const displayHour = startHour > 12 ? startHour - 12 : startHour;
   const ampm = startHour >= 12 ? 'PM' : 'AM';
   const padHour = displayHour.toString().padStart(2, '0');
   const padMinute = startMinute.toString().padStart(2, '0');
-  
   return {
     hour24: startHour,
     minute: startMinute,
@@ -616,11 +614,9 @@ export const PreviousWeekContestPanel: React.FC<PreviousWeekContestPanelProps> =
       setRecords(prev => {
         let changed = false;
         const updated = [...prev];
-        
         const byStudentId = new Map<number, number>();
         const byRegNo = new Map<string, number>();
         const byUsername = new Map<string, number>();
-        
         for (let i = 0; i < updated.length; i++) {
           const r = updated[i];
           if (r.student_id != null) byStudentId.set(r.student_id, i);
@@ -630,14 +626,11 @@ export const PreviousWeekContestPanel: React.FC<PreviousWeekContestPanelProps> =
 
         for (const event of events) {
           if (!event) continue;
-          
           let idx = -1;
           if (event.studentId != null && byStudentId.has(event.studentId)) idx = byStudentId.get(event.studentId)!;
           else if (event.regNo && byRegNo.has(event.regNo.toLowerCase())) idx = byRegNo.get(event.regNo.toLowerCase())!;
           else if (event.username && byUsername.has(event.username.toLowerCase())) idx = byUsername.get(event.username.toLowerCase())!;
-          
           if (idx === -1) continue;
-          
           changed = true;
           const newPType = event.participationStatus;
           const currentRec = updated[idx];
@@ -662,7 +655,6 @@ export const PreviousWeekContestPanel: React.FC<PreviousWeekContestPanelProps> =
             recently_updated: true,
           };
         }
-        
         return changed ? updated : prev;
       });
     },
@@ -708,7 +700,6 @@ export const PreviousWeekContestPanel: React.FC<PreviousWeekContestPanelProps> =
 
   const fetchPreviousWeekData = async (forceSync: boolean = false, silent: boolean = false) => {
     let latestSessionId = sessionId;
-    
     // Auto-resolve current active session if not provided via props
     if (!latestSessionId) {
       try {
@@ -725,7 +716,6 @@ export const PreviousWeekContestPanel: React.FC<PreviousWeekContestPanelProps> =
       setLoading(false);
       return;
     }
-    
     try {
       if (forceSync) {
         setSyncing(true);
@@ -810,7 +800,6 @@ export const PreviousWeekContestPanel: React.FC<PreviousWeekContestPanelProps> =
       api.get(`/contests/sessions/${latestSessionId}/metadata`)
         .then(r => {
           let slugs = r.data?.problemSlugs;
-          
           // Hardcode fallback for Recent Contests if the backend cache is stuck returning an empty array due to Cloudflare blocks
           const fallbackMap: Record<string, string[]> = {
             'weekly-contest-523': [
@@ -1239,7 +1228,7 @@ export const PreviousWeekContestPanel: React.FC<PreviousWeekContestPanelProps> =
 
   const collegeOptions = useMemo(() => [
     { value: 'ALL' as const, label: 'All Campus Colleges', shortLabel: 'All Colleges', code: 'ALL', color: 'text-brand-700 bg-brand-50 dark:bg-brand-950 dark:text-brand-300 border-brand-200 dark:border-brand-800', desc: 'All affiliated institutions (NEC & NCT)' },
-    { value: 'NEC' as const, label: 'Nandha Engineering College (Autonomous)', shortLabel: 'NEC Campus', code: 'NEC', color: 'text-indigo-700 bg-indigo-50 dark:bg-indigo-950 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800', desc: 'Main Campus • Autonomous' },
+    { value: 'NEC' as const, label: 'Nandha Engineering College (Autonomous)', shortLabel: 'NEC Campus', code: 'NEC', color: 'text-indigo-700 bg-indigo-50 dark:bg-indigo-950 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800', desc: 'Main Campus - Autonomous' },
     { value: 'NCT' as const, label: 'Nandha College of Technology', shortLabel: 'NCT Campus', code: 'NCT', color: 'text-teal-700 bg-teal-50 dark:bg-teal-950 dark:text-teal-300 border-teal-200 dark:border-teal-800', desc: 'Technology Campus' },
   ], []);
 
@@ -1367,7 +1356,6 @@ export const PreviousWeekContestPanel: React.FC<PreviousWeekContestPanelProps> =
         if (r.reg_no.toLowerCase().includes(query)) return true;
         if ((r.leetcode_username || '').toLowerCase().includes(query)) return true;
         if ((r.department_name || '').toLowerCase().includes(query)) return true;
-        
         if (cleanQuery) {
           const cleanReg = r._clean_reg || r.reg_no.toLowerCase().replace(/[^a-z0-9]/g, '');
           if (cleanReg.includes(cleanQuery)) return true;
@@ -1443,8 +1431,7 @@ export const PreviousWeekContestPanel: React.FC<PreviousWeekContestPanelProps> =
       <div className="flex items-center justify-between gap-2.5 p-2.5 sm:p-3 rounded-2xl bg-white/90 dark:bg-navy-950/90 backdrop-blur-md border border-slate-200/80 dark:border-navy-800 shadow-xs mb-3">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="relative flex items-center justify-center shrink-0">
-            <span className={`w-2.5 h-2.5 rounded-full ${wsStatus === 'LIVE' ? 'bg-emerald-500' : 'bg-indigo-500'} shrink-0`} />
-            <span className={`absolute w-2.5 h-2.5 rounded-full ${wsStatus === 'LIVE' ? 'bg-emerald-500' : 'bg-indigo-500'} animate-ping opacity-75`} />
+            
           </div>
           <div className="min-w-0 flex flex-col justify-center">
             <div className="flex items-center gap-2">
@@ -1461,9 +1448,7 @@ export const PreviousWeekContestPanel: React.FC<PreviousWeekContestPanelProps> =
                 <Calendar className="w-2.5 h-2.5 text-indigo-500 shrink-0" />
                 <span>{summary?.target_date_ist || 'Live'}</span>
               </span>
-              <span className="sm:hidden text-slate-300 dark:text-slate-600">•</span>
               <span className="hidden sm:inline">Real-time Ingestion</span>
-              <span className="hidden sm:inline text-slate-300 dark:text-slate-600">•</span>
               <span className="font-mono text-slate-600 dark:text-slate-300 font-semibold truncate">
                 {lastSyncAt ? `Synced ${lastSyncAt}` : 'Live Auto-Sync'}
               </span>
@@ -1487,7 +1472,7 @@ export const PreviousWeekContestPanel: React.FC<PreviousWeekContestPanelProps> =
                   <span className="sm:hidden">Syncing...</span>
                   <span className="hidden sm:inline">
                     {selectedDeptFilter !== 'ALL' || selectedYearFilter !== 'ALL'
-                      ? `Re-Syncing (${selectedDeptFilter !== 'ALL' ? selectedDeptFilter : 'All'} • ${selectedYearFilter !== 'ALL' ? `${selectedYearFilter} Yr` : 'All'})...`
+                      ? `Re-Syncing (${selectedDeptFilter !== 'ALL' ? selectedDeptFilter : 'All'} | ${selectedYearFilter !== 'ALL' ? `${selectedYearFilter} Yr` : 'All'})...`
                       : 'Re-Syncing Live...'}
                   </span>
                 </>
@@ -1496,7 +1481,7 @@ export const PreviousWeekContestPanel: React.FC<PreviousWeekContestPanelProps> =
                   <span className="sm:hidden">Force Sync</span>
                   <span className="hidden sm:inline">
                     {selectedDeptFilter !== 'ALL' || selectedYearFilter !== 'ALL'
-                      ? `Force Sync (${selectedDeptFilter !== 'ALL' ? selectedDeptFilter : 'All'} • ${selectedYearFilter !== 'ALL' ? `${selectedYearFilter} Yr` : 'All'})`
+                      ? `Force Sync (${selectedDeptFilter !== 'ALL' ? selectedDeptFilter : 'All'} | ${selectedYearFilter !== 'ALL' ? `${selectedYearFilter} Yr` : 'All'})`
                       : 'Force Live Re-Sync'}
                   </span>
                 </>
@@ -1570,7 +1555,6 @@ export const PreviousWeekContestPanel: React.FC<PreviousWeekContestPanelProps> =
                   <span className="text-[10px] sm:text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 tracking-wider truncate">
                     {card.label}
                   </span>
-                  <span className={`w-2 h-2 rounded-full shrink-0 ${card.dotClass}`} />
                 </div>
                 <div className="mt-2.5 flex items-baseline justify-between gap-2 w-full">
                   <p className={`text-2xl sm:text-[26px] font-display font-bold tabular-nums leading-none ${card.valueClass}`}>
@@ -1601,7 +1585,6 @@ export const PreviousWeekContestPanel: React.FC<PreviousWeekContestPanelProps> =
                 <span className="text-[10px] sm:text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 tracking-wider block">No LeetCode Handle</span>
                 <span className="text-[10px] text-slate-400 dark:text-slate-500 font-medium sm:hidden">Unlinked Profiles</span>
               </div>
-              <span className="hidden sm:inline-block w-2 h-2 rounded-full bg-slate-400 dark:bg-slate-500 shrink-0" />
             </div>
             <div className="mt-0 sm:mt-2.5 flex items-baseline justify-between gap-2">
               <p className="text-2xl sm:text-[26px] font-display font-bold tabular-nums leading-none text-slate-900 dark:text-white">
@@ -1879,7 +1862,6 @@ export const PreviousWeekContestPanel: React.FC<PreviousWeekContestPanelProps> =
             })()}
           </div>
 
-          
           {/* ========================================================================= */}
           {/* NATIVE MOBILE UI: College Campus Bottom Sheet Drawer (Portaled to document.body) */}
           {/* ========================================================================= */}
@@ -2452,7 +2434,7 @@ export const PreviousWeekContestPanel: React.FC<PreviousWeekContestPanelProps> =
                       </h4>
                       <div className="flex items-center flex-wrap gap-x-1.5 gap-y-0.5 text-[11px] text-slate-500 dark:text-slate-400 font-mono font-bold mt-0.5">
                         <span className="whitespace-nowrap">{r.reg_no}</span>
-                        {cleanYear && <span className="text-slate-600 dark:text-slate-300 whitespace-nowrap">• {cleanYear}</span>}
+                        {cleanYear && <span className="text-slate-600 dark:text-slate-300 whitespace-nowrap">-  {cleanYear}</span>}
                       </div>
                     </div>
                   </div>
@@ -2460,13 +2442,11 @@ export const PreviousWeekContestPanel: React.FC<PreviousWeekContestPanelProps> =
                   <div className="shrink-0">
                     {isPublic && (
                       <span className="px-2 py-0.5 rounded-full text-[9.5px] font-black uppercase tracking-wider bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-500/30 shadow-2xs whitespace-nowrap flex items-center gap-1">
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                         LIVE
                       </span>
                     )}
                     {isVirtual && (
                       <span className="px-2 py-0.5 rounded-full text-[9.5px] font-black uppercase tracking-wider bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300 border border-purple-500/30 shadow-2xs whitespace-nowrap flex items-center gap-1">
-                        <span className="w-1.5 h-1.5 rounded-full bg-purple-500" />
                         VIRTUAL
                       </span>
                     )}
@@ -2522,7 +2502,6 @@ export const PreviousWeekContestPanel: React.FC<PreviousWeekContestPanelProps> =
                 <div className="p-3 rounded-2xl bg-slate-50 dark:bg-navy-950/80 border border-slate-200/80 dark:border-navy-800 space-y-2">
                   <div className="flex items-center justify-between text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white">
                     <span className="flex items-center gap-1.5 text-[11px] text-slate-700 dark:text-slate-300">
-                      <span className="w-2 h-2 rounded-full bg-brand-500 inline-block animate-pulse"></span>
                       SOLVE MATRIX
                     </span>
                     <span className={`text-[10px] font-mono font-black px-2 py-0.5 rounded-full border ${
@@ -2624,7 +2603,7 @@ export const PreviousWeekContestPanel: React.FC<PreviousWeekContestPanelProps> =
                           {r.student_name}
                         </p>
                         <p className="text-[10px] font-mono font-bold text-slate-500 dark:text-slate-400">
-                          {r.reg_no} {cleanYear && `• ${cleanYear}`}
+                          {r.reg_no} {cleanYear && `-  ${cleanYear}`}
                         </p>
                       </div>
                     </td>
@@ -2904,7 +2883,6 @@ export const PreviousWeekContestPanel: React.FC<PreviousWeekContestPanelProps> =
                   {/* Live Target Count Banner */}
                   <div className="p-3.5 rounded-2xl bg-gradient-to-r from-rose-500/10 via-amber-500/10 to-indigo-500/10 border border-rose-500/25 flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <span className="w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping shrink-0" />
                       <span className="text-xs font-bold text-rose-700 dark:text-rose-300">
                         Target Students Identified:
                       </span>

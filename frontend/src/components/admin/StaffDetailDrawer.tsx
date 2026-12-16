@@ -213,9 +213,6 @@ export const StaffDetailDrawer: React.FC<StaffDetailDrawerProps> = ({
                   {initials}
                 </div>
               )}
-              {staff.is_active && (
-                <span className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-emerald-400 border-2 border-[#0a101d] shadow" />
-              )}
             </div>
 
             <div className="min-w-0 flex-1">
@@ -254,7 +251,7 @@ export const StaffDetailDrawer: React.FC<StaffDetailDrawerProps> = ({
                 ))}
                 {staff.is_active ? (
                   <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/35 text-[10.5px] font-semibold flex items-center gap-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" /> Active
+                     Active
                   </span>
                 ) : (
                   <span className="px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/35 text-[10.5px] font-semibold">
@@ -497,12 +494,10 @@ export const StaffDetailDrawer: React.FC<StaffDetailDrawerProps> = ({
                               <div className="flex items-center gap-1.5 shrink-0">
                                 {isStudentActive ? (
                                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 text-[10px] font-extrabold border border-emerald-200/80 dark:border-emerald-800/80 shadow-2xs">
-                                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
                                     <span>Active</span>
                                   </span>
                                 ) : (
                                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 dark:bg-navy-800 text-slate-700 dark:text-slate-300 text-[10px] font-bold border border-slate-200 dark:border-navy-700">
-                                    <span className="w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0" />
                                     <span>Inactive</span>
                                   </span>
                                 )}
@@ -651,12 +646,10 @@ export const StaffDetailDrawer: React.FC<StaffDetailDrawerProps> = ({
                                 <td className="py-2.5 px-2.5 text-center whitespace-nowrap">
                                   {isStudentActive ? (
                                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 text-[9.5px] font-extrabold border border-emerald-200/80 dark:border-emerald-800/80 shadow-2xs">
-                                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
                                       <span>Active</span>
                                     </span>
                                   ) : (
                                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 dark:bg-navy-800 text-slate-700 dark:text-slate-300 text-[9.5px] font-bold border border-slate-200 dark:border-navy-700">
-                                      <span className="w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0" />
                                       <span>Inactive</span>
                                     </span>
                                   )}
@@ -751,7 +744,7 @@ export const StaffDetailDrawer: React.FC<StaffDetailDrawerProps> = ({
             <div className="w-full flex items-center justify-between pb-2 border-b border-slate-800">
               <div className="min-w-0 flex-1 pr-2">
                 <h4 className="text-sm font-black text-white break-words leading-snug">{displayName}</h4>
-                <p className="text-[10px] text-slate-400 font-mono">{scopeLabel} • {staff.role || 'Faculty'}</p>
+                <p className="text-[10px] text-slate-400 font-mono">{scopeLabel} - {staff.role || 'Faculty'}</p>
               </div>
               <button
                 type="button"

@@ -255,7 +255,6 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
           {ratingVal !== null && ratingVal !== undefined && (
             <div className="flex items-center justify-between gap-3">
               <span className="text-slate-400 flex items-center gap-1.5 font-sans">
-                <span className="w-2.5 h-2.5 rounded-full bg-blue-500 shadow-xs"></span>
                 Rating:
               </span>
               <span className="font-black text-blue-400 text-xs">
@@ -266,7 +265,6 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
           {rankVal !== null && rankVal !== undefined && (
             <div className="flex items-center justify-between gap-3">
               <span className="text-slate-400 flex items-center gap-1.5 font-sans">
-                <span className="w-2.5 h-2.5 rounded-full bg-amber-500 shadow-xs"></span>
                 Rank:
               </span>
               <span className="font-black text-amber-400 text-xs">
@@ -277,7 +275,6 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
           {solved !== undefined && solved !== null && (
             <div className="flex items-center justify-between gap-3">
               <span className="text-slate-400 flex items-center gap-1.5 font-sans">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 shadow-xs"></span>
                 Solved:
               </span>
               <span className="font-black text-emerald-400 text-xs">
@@ -319,7 +316,7 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
             </div>
             <p className="text-[10.5px] sm:text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug truncate">
               {selectedContest
-                ? `${selectedContest.formatted_date || selectedContest.date}${selectedContest.finish_time ? ` • Finish: ${selectedContest.finish_time}` : ''}`
+                ? `${selectedContest.formatted_date || selectedContest.date}${selectedContest.finish_time ? ` - Finish: ${selectedContest.finish_time}` : ''}`
                 : `Aggregated stats across all ${rawContests.length} attended contests`}
             </p>
           </div>
@@ -336,7 +333,6 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
               <div className="flex items-center gap-1.5 truncate min-w-0">
                 {selectedContest ? (
                   <>
-                    <span className={`w-2 h-2 rounded-full shrink-0 ${selectedContest.contest_type === 'Biweekly' ? 'bg-purple-500' : 'bg-blue-500'}`}></span>
                     <span className="truncate">{selectedContest.contest_name}</span>
                     <span className="text-[10px] text-purple-600 dark:text-purple-400 font-mono font-extrabold shrink-0">
                       ({selectedContest.score ?? (selectedContest.problems_solved * 4)})
@@ -424,7 +420,6 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
                           }`}
                       >
                         <div className="flex items-center gap-2 min-w-0">
-                          <span className={`w-2 h-2 rounded-full shrink-0 ${c.contest_type === 'Biweekly' ? 'bg-purple-500' : 'bg-blue-500'}`}></span>
                           <div className="min-w-0">
                             <p className="font-bold text-slate-900 dark:text-white truncate">{c.contest_name}</p>
                             <p className="text-[10px] text-slate-400 font-normal">{c.formatted_date || c.date || 'Contest'}</p>
@@ -543,7 +538,6 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
                             }`}
                         >
                           <div className="flex items-center gap-3 min-w-0">
-                            <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${c.contest_type === 'Biweekly' ? 'bg-purple-500' : 'bg-blue-500'}`}></span>
                             <div className="min-w-0 text-left">
                               <p className="truncate font-extrabold text-xs">{c.contest_name}</p>
                               <p className={`text-[10px] ${isSelected ? 'text-brand-100' : 'text-slate-400'}`}>
@@ -1250,7 +1244,7 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
                             ].map((q) => (
                               <div
                                 key={q.num}
-                                title={`Q${q.num} (${q.diff} • ${q.pts} pts): ${q.isSolved ? 'Solved' : 'Unsolved'}`}
+                                title={`Q${q.num} (${q.diff} | ${q.pts} pts): ${q.isSolved ? 'Solved' : 'Unsolved'}`}
                                 className={`w-3.5 h-3.5 rounded-full flex items-center justify-center text-[8px] font-black ${q.isSolved
                                   ? 'bg-emerald-500 text-white shadow-2xs'
                                   : 'bg-slate-200 dark:bg-navy-700 text-slate-400 dark:text-slate-500'
@@ -1378,7 +1372,7 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
                                     return (
                                       <div
                                         key={q.num}
-                                        title={`Q${q.num} (${q.diff} • ${q.pts} pts): ${q.isSolved ? 'Solved' : 'Unsolved'}`}
+                                        title={`Q${q.num} (${q.diff} | ${q.pts} pts): ${q.isSolved ? 'Solved' : 'Unsolved'}`}
                                         className={`w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full flex items-center justify-center text-[8px] sm:text-[9px] font-black transition-all ${q.isSolved
                                           ? 'bg-emerald-500 text-white shadow-2xs'
                                           : 'bg-slate-200 dark:bg-navy-700 text-slate-400 dark:text-slate-500'

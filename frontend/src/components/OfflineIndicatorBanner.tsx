@@ -148,18 +148,6 @@ export const OfflineIndicatorBanner: React.FC = () => {
               {/* Ambient Pulse Dot / Icon */}
               <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
                 {showReconnected ? (
-                  <span className="relative flex h-2 w-2">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-60" />
-                    <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]" />
-                  </span>
-                ) : (
-                  <span className="relative flex h-2 w-2">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-60" />
-                    <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.9)]" />
-                  </span>
-                )}
-
-                {showReconnected ? (
                   <Check className="w-3.5 h-3.5 text-emerald-400 stroke-[2.8px]" />
                 ) : (
                   <WifiOff className="w-3.5 h-3.5 text-amber-400 stroke-[2.2px]" />
@@ -171,13 +159,11 @@ export const OfflineIndicatorBanner: React.FC = () => {
                 {showReconnected ? (
                   <>
                     <span className="font-extrabold text-white text-[11px] sm:text-xs">Back Online</span>
-                    <span className="text-white/40 font-normal">•</span>
                     <span className="text-[10.5px] sm:text-[11px] font-semibold text-emerald-300">Syncing live records</span>
                   </>
                 ) : (
                   <>
                     <span className="font-extrabold text-white text-[11px] sm:text-xs">Offline</span>
-                    <span className="text-white/40 font-normal">•</span>
                     <span className="text-[10.5px] sm:text-[11px] font-semibold text-amber-300">Using Saved Cache</span>
                   </>
                 )}

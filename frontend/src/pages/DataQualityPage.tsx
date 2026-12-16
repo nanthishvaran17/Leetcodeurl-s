@@ -78,6 +78,7 @@ export const DataQualityPage: React.FC<DataQualityPageProps> = ({ onNavigateTab,
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [refreshing, setRefreshing] = useState<boolean>(false);
+  const [fetchError, setFetchError] = useState<string | null>(null);
   const [lastAuditTime, setLastAuditTime] = useState<string>('');
   const [filterCategory, setFilterCategory] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -175,6 +176,7 @@ export const DataQualityPage: React.FC<DataQualityPageProps> = ({ onNavigateTab,
       setLoading(true);
     }
 
+    setFetchError(null);
     try {
       const res = await api.get('/analytics/data-quality', {
         params: {
@@ -192,7 +194,7 @@ export const DataQualityPage: React.FC<DataQualityPageProps> = ({ onNavigateTab,
         notify.success('Audit Complete', `Roster Accuracy Score: ${res.data.health_score_percentage}% (${res.data.valid_profiles} valid, ${res.data.issues_count} action items).`, { category: 'DATA AUDITOR' });
       }
     } catch (err: any) {
-      console.error("Failed to fetch quality data", err);
+      setFetchError(err?.response?.data?.detail || 'Failed to calculate database quality telemetry.');
       notify.error('Audit Failure', 'Failed to calculate database quality telemetry.', { category: 'DATA AUDITOR' });
     } finally {
       setLoading(false);
@@ -204,7 +206,25 @@ export const DataQualityPage: React.FC<DataQualityPageProps> = ({ onNavigateTab,
     return (
       <div className="p-12 flex flex-col items-center justify-center space-y-4">
         <RefreshCw className="w-8 h-8 animate-spin text-brand-500" />
-        <p className="font-bold text-slate-700 dark:text-slate-300">Auditing Data Quality & Student Roster Health...</p>
+        <p className="font-bold text-slate-700 dark:text-slate-300">Auditing Data Quality &amp; Student Roster Health...</p>
+      </div>
+    );
+  }
+
+  if (fetchError && !data) {
+    return (
+      <div role="alert" className="p-8 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-500/30 text-center space-y-4 max-w-lg mx-auto my-8">
+        <AlertCircle className="w-8 h-8 text-rose-500 mx-auto" />
+        <h3 className="text-base font-bold text-slate-900 dark:text-white">Data Quality Audit Unavailable</h3>
+        <p className="text-xs text-rose-700 dark:text-rose-300">{fetchError}</p>
+        <button
+          type="button"
+          onClick={() => fetchQualityData(true)}
+          className="h-10 px-4 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold inline-flex items-center gap-2 cursor-pointer"
+        >
+          <RefreshCw className="w-3.5 h-3.5" />
+          <span>Retry Audit</span>
+        </button>
       </div>
     );
   }
@@ -255,7 +275,6 @@ export const DataQualityPage: React.FC<DataQualityPageProps> = ({ onNavigateTab,
 
   return (
     <div className="w-full max-w-full min-w-0 overflow-x-hidden space-y-5 sm:space-y-6 animate-fade-in pb-32 sm:pb-20 font-sans">
-      
       {/* Hero Banner with Rich Styling */}
       <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-[#111622] text-white p-4 sm:p-7 md:p-8 shadow-sm border border-white/[0.08] w-full min-w-0">
 
@@ -264,7 +283,7 @@ export const DataQualityPage: React.FC<DataQualityPageProps> = ({ onNavigateTab,
             {/* Mobile Top Strip: Badge + Audit Time */}
             <div className="flex items-center justify-between gap-2 flex-wrap min-w-0">
               <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-brand-500/20 border border-brand-400/30 text-brand-300 text-[10px] sm:text-xs font-black tracking-wider leading-none">
-                <span>DATA INTEGRITY • REALTIME AUDIT</span>
+                <span>DATA INTEGRITY - REALTIME AUDIT</span>
               </div>
               {lastAuditTime && (
                 <div className="flex sm:hidden items-center space-x-1.5 px-2.5 py-1 rounded-xl bg-white/10 border border-white/15 text-slate-200 text-[10px] font-mono font-bold shadow-xs shrink-0">
@@ -603,14 +622,21 @@ export const DataQualityPage: React.FC<DataQualityPageProps> = ({ onNavigateTab,
               <button
                 type="button"
                 onClick={() => { setFilterCategory('NOT_FOUND'); setPage(1); }}
-                className={`px-2.5 sm:px-3 py-1 sm:py-1.5 min-h-[32px] sm:min-h-[36px] rounded-lg sm:rounded-xl transition-all shrink-0 cursor-pointer touch-manipulation active:scale-95 ${filterCategory === 'NOT_FOUND' ? 'bg-rose-600 text-white shadow-sm font-black' : 'text-slate-600 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400'}`}
+                className={`px-3 h-9 rounded-lg transition-colors shrink-0 cursor-pointer ${filterCategory === 'NOT_FOUND' ? 'bg-rose-600 text-white font-bold' : 'text-slate-600 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400'}`}
               >
                 Not Found ({data?.profile_not_found || 0})
               </button>
               <button
                 type="button"
+                onClick={() => { setFilterCategory('INVALID'); setPage(1); }}
+                className={`px-3 h-9 rounded-lg transition-colors shrink-0 cursor-pointer ${filterCategory === 'INVALID' ? 'bg-rose-600 text-white font-bold' : 'text-slate-600 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400'}`}
+              >
+                Invalid URL ({issuesList.filter((i: any) => i.status === 'INVALID_PROFILE_URL').length})
+              </button>
+              <button
+                type="button"
                 onClick={() => { setFilterCategory('NETWORK'); setPage(1); }}
-                className={`px-2.5 sm:px-3 py-1 sm:py-1.5 min-h-[32px] sm:min-h-[36px] rounded-lg sm:rounded-xl transition-all shrink-0 cursor-pointer touch-manipulation active:scale-95 ${filterCategory === 'NETWORK' ? 'bg-cyan-600 text-white shadow-sm font-black' : 'text-slate-600 dark:text-slate-400 hover:text-cyan-600 dark:hover:text-cyan-400'}`}
+                className={`px-3 h-9 rounded-lg transition-colors shrink-0 cursor-pointer ${filterCategory === 'NETWORK' ? 'bg-brand-600 text-white font-bold' : 'text-slate-600 dark:text-slate-400 hover:text-brand-600 dark:hover:text-brand-400'}`}
               >
                 Network ({data?.network_errors || 0})
               </button>
@@ -657,7 +683,6 @@ export const DataQualityPage: React.FC<DataQualityPageProps> = ({ onNavigateTab,
                                 : `Year ${rawYear}`;
                               return (
                                 <>
-                                  <span>•</span>
                                   <span>{formattedYear}</span>
                                 </>
                               );
@@ -679,7 +704,6 @@ export const DataQualityPage: React.FC<DataQualityPageProps> = ({ onNavigateTab,
                           Audit Status
                         </span>
                         <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full font-black text-[10px] border ${statusCfg.bg}`}>
-                          <span className={`w-1.5 h-1.5 rounded-full ${statusCfg.dot}`} />
                           <span className="truncate">{statusCfg.label}</span>
                         </span>
                       </div>
@@ -774,7 +798,6 @@ export const DataQualityPage: React.FC<DataQualityPageProps> = ({ onNavigateTab,
                         </td>
                         <td className="px-4 py-3 text-center">
                           <span className={`inline-flex items-center justify-center gap-1.5 px-2.5 py-0.5 rounded-full font-black text-[10px] border ${statusCfg.bg}`}>
-                            <span className={`w-1.5 h-1.5 rounded-full ${statusCfg.dot}`} />
                             <span>{statusCfg.label}</span>
                           </span>
                         </td>

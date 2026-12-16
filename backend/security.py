@@ -645,8 +645,8 @@ def require_security_access(
         session_id = request.path_params.get("session_id") or request.query_params.get("session_id")
         contest_info = f"Session {session_id}" if session_id else None
 
-        # Verified WhatsApp / Public Share Token bypass for report downloads
-        if not user:
+        # Verified WhatsApp / Public Share Token scoped strictly to read-only GET /api/reports/*
+        if not user and request.method == "GET" and str(request.url.path or "").startswith("/api/reports/"):
             share_token = request.query_params.get("share_token")
             report_or_session = (
                 request.path_params.get("report_id")
@@ -674,7 +674,7 @@ def require_security_access(
                     user = User(
                         id=999999,
                         username="whatsapp_share_viewer",
-                        role="admin"
+                        role="share_viewer"
                     )
 
         # 1. AUTHENTICATION CHECK
@@ -717,6 +717,25 @@ def require_security_access(
         effective_role = role_alias_map.get(user_role_clean, user_role_clean)
         if "hod" in user_role_clean or "head of department" in user_role_clean:
             effective_role = "hod"
+
+        # Read-only scoped allowance exclusively for verified report share links
+        if effective_role == "share_viewer":
+            allowed_share_resources = {
+                "View Report Preview",
+                "Download Session Report",
+                "Download Report",
+                "Report Export",
+            }
+            if request.method == "GET" and str(request.url.path or "").startswith("/api/reports/") and target_resource in allowed_share_resources:
+                log_security_access_event(
+                    db, request, user, action="ACCESS_RESOURCE",
+                    resource=target_resource, result="SUCCESS", session_id=session_id
+                )
+                return user
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Access restricted: Share token is valid only for read-only report viewing."
+            )
 
         # 2. ROLE & PERMISSION CHECK
         # System administrator roles get universal bypass

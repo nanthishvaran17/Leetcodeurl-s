@@ -375,7 +375,7 @@ export const DeveloperStudio: React.FC<DeveloperStudioProps> = ({ onClose }) => 
               Project Files
             </span>
             <div className="flex items-center gap-2">
-              <button onClick={() => fetchFiles('')} className="p-1 hover:bg-slate-800 rounded text-slate-400" title="Refresh files">
+              <button type="button" onClick={() => fetchFiles(currentPath)} className="p-1 hover:bg-slate-800 rounded text-slate-400" title="Refresh files">
                 <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
               </button>
               <button 
@@ -430,12 +430,13 @@ export const DeveloperStudio: React.FC<DeveloperStudioProps> = ({ onClose }) => 
                   if (isBinary) return;
                   if (e.key === 'Tab') {
                     e.preventDefault();
-                    const start = e.currentTarget.selectionStart;
-                    const end = e.currentTarget.selectionEnd;
-                    const value = e.currentTarget.value;
+                    const targetEl = e.currentTarget;
+                    const start = targetEl.selectionStart;
+                    const end = targetEl.selectionEnd;
+                    const value = targetEl.value;
                     setFileContent(value.substring(0, start) + '  ' + value.substring(end));
                     setTimeout(() => {
-                      e.currentTarget.selectionStart = e.currentTarget.selectionEnd = start + 2;
+                      targetEl.selectionStart = targetEl.selectionEnd = start + 2;
                     }, 0);
                   }
                   if ((e.ctrlKey || e.metaKey) && e.key === 's') {

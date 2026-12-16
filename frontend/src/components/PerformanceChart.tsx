@@ -231,7 +231,6 @@ export const PerformanceChart: React.FC<PerformanceChartProps> = ({
             {payload.map((entry: any, index: number) => (
               <div key={index} className="flex items-center justify-between space-x-3 text-xs">
                 <div className="flex items-center space-x-2">
-                  <div className="w-2.5 h-2.5 rounded-full shadow-sm ring-2 ring-white dark:ring-navy-900" style={{ backgroundColor: entry.color }} />
                   <span className="font-semibold text-slate-600 dark:text-slate-300">
                     {entry.name}
                   </span>
@@ -250,7 +249,6 @@ export const PerformanceChart: React.FC<PerformanceChartProps> = ({
 
   return (
     <div className={`relative overflow-hidden rounded-3xl bg-white dark:bg-navy-950 p-5 sm:p-7 shadow-sm border-2 border-slate-200/80 dark:border-navy-800 transition-all ${className}`}>
-      
       {/* Top Header Bar */}
       <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 mb-6">
         <div>
@@ -264,7 +262,6 @@ export const PerformanceChart: React.FC<PerformanceChartProps> = ({
                   Real-Time Performance Trajectory
                 </h3>
                 <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-extrabold border border-emerald-500/20 tracking-wider uppercase">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse mr-1.5 shadow-sm"></span>
                   LIVE TELEMETRY
                 </span>
               </div>
@@ -277,7 +274,6 @@ export const PerformanceChart: React.FC<PerformanceChartProps> = ({
 
         {/* View Switches & Timeframe Controls */}
         <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto justify-start lg:justify-end">
-          
           {/* Metric Filter Tabs */}
           <div className="flex items-center p-1 rounded-xl bg-slate-100 dark:bg-navy-900 border border-slate-200/60 dark:border-navy-800 text-xs font-bold">
             <button
@@ -334,14 +330,12 @@ export const PerformanceChart: React.FC<PerformanceChartProps> = ({
       {/* KPI Section */}
       {!error && (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
-          
           <div className="p-4 rounded-2xl bg-gradient-to-br from-blue-50/70 to-indigo-50/40 dark:from-navy-900/50 dark:to-navy-900/20 border border-blue-200/50 dark:border-blue-900/30">
             <div className="flex items-center justify-between mb-2">
               <span className="text-[10px] uppercase font-black text-blue-600 dark:text-blue-400 tracking-wider flex items-center gap-1.5">
                 <Trophy className="w-3.5 h-3.5" />
                 Peak Solved
               </span>
-              <span className="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
             </div>
             <div className="font-mono text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
               {loading ? '—' : peakSolved.toLocaleString()}
@@ -355,7 +349,6 @@ export const PerformanceChart: React.FC<PerformanceChartProps> = ({
                 <Users className="w-3.5 h-3.5" />
                 Peak Active
               </span>
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
             </div>
             <div className="font-mono text-xl sm:text-2xl font-black text-emerald-600 dark:text-emerald-400">
               {loading ? '—' : peakActive.toLocaleString()}
@@ -369,7 +362,6 @@ export const PerformanceChart: React.FC<PerformanceChartProps> = ({
                 <Calendar className="w-3.5 h-3.5" />
                 Most Active Date
               </span>
-              <span className="w-1.5 h-1.5 rounded-full bg-purple-500"></span>
             </div>
             <div className="text-sm sm:text-base font-black text-slate-900 dark:text-white truncate">
               {loading ? '—' : formattedMostActiveDate}
@@ -383,7 +375,6 @@ export const PerformanceChart: React.FC<PerformanceChartProps> = ({
                 <TrendingUp className="w-3.5 h-3.5" />
                 Period Velocity
               </span>
-              <span className="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
             </div>
             <div>
               {loading ? (
@@ -411,10 +402,8 @@ export const PerformanceChart: React.FC<PerformanceChartProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-2.5 mb-3 px-0.5">
           {latestPoint && (
             <div className="inline-flex items-center space-x-2 text-[10.5px] font-extrabold text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-navy-900 px-3.5 py-1.5 rounded-full border border-slate-200 dark:border-navy-800 shadow-2xs">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
               <span className="text-slate-600 dark:text-slate-300 uppercase tracking-wider text-[9.5px] font-bold">Scope Live:</span>
               <span className="text-blue-600 dark:text-blue-400 font-mono font-black">{latestPoint.problemsSolved.toLocaleString()} Solved</span>
-              <span className="text-slate-300 dark:text-navy-700">•</span>
               <span className="text-emerald-600 dark:text-emerald-400 font-mono font-black">{latestPoint.activeStudents.toLocaleString()} Active</span>
             </div>
           )}
@@ -597,11 +586,9 @@ export const PerformanceChart: React.FC<PerformanceChartProps> = ({
       <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 mt-2 border-t border-slate-100 dark:border-navy-800 text-xs text-slate-500 dark:text-slate-400">
         <div className="flex items-center gap-4">
           <div className="flex items-center gap-1.5">
-            <span className="w-3 h-3 rounded-full bg-blue-600 shadow-xs"></span>
             <span className="font-bold text-slate-700 dark:text-slate-300">Total Solved Throughput</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="w-3 h-3 rounded-full bg-emerald-500 shadow-xs"></span>
             <span className="font-bold text-slate-700 dark:text-slate-300">Active Daily Solvers</span>
           </div>
         </div>
@@ -610,7 +597,6 @@ export const PerformanceChart: React.FC<PerformanceChartProps> = ({
           <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-navy-900 font-bold text-slate-600 dark:text-slate-400">
             Smart Dual-Axis Engine
           </span>
-          <span>•</span>
           <span className="text-emerald-600 dark:text-emerald-400 font-bold">Auto-Harmonized</span>
         </div>
       </div>

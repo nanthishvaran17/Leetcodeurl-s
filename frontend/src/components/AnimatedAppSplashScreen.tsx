@@ -163,7 +163,6 @@ export const AnimatedAppSplashScreen: React.FC<AnimatedAppSplashScreenProps> = (
           className="space-y-1.5"
         >
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-50/80 border border-sky-200/60 shadow-2xs">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#006A94]" />
             <span className="text-[10.5px] font-bold text-[#006A94] tracking-wider uppercase">
               Nandha Engineering College
             </span>

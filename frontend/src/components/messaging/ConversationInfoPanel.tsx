@@ -203,7 +203,7 @@ export const ConversationInfoPanel: React.FC<ConversationInfoPanelProps> = ({ us
                   <div className="flex items-center gap-3 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800/50">
                     <GraduationCap className="w-4 h-4 text-indigo-500 flex-shrink-0" />
                     <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
-                      {profile.year ? `Year ${profile.year}` : ''} {profile.section ? `• Section ${profile.section}` : ''}
+                      {profile.year ? `Year ${profile.year}` : ''} {profile.section ? `-  Section ${profile.section}` : ''}
                     </span>
                   </div>
                 )}

@@ -35,6 +35,8 @@ import {
   normalizeYear
 } from './PreviousWeekContestPanel';
 import { downloadManager } from '../services/download/downloadManager';
+import { useEscapeKey } from '../hooks/useEscapeKey';
+import { useScrollLock } from '../hooks/useScrollLock';
 
 export interface ContestForensicModalProps {
   record: ParticipationRecord | null;
@@ -55,7 +57,6 @@ export interface ContestForensicModalProps {
 // VS Code Dark+ Lightweight Tokenizer for Python3, Java, and C++
 const highlightCodeLine = (line: string, lang: 'python3' | 'java' | 'cpp') => {
   if (!line) return <span>&nbsp;</span>;
-  
   // Python comment
   if (lang === 'python3' && line.trim().startsWith('#')) {
     return <span className="text-emerald-500/80 italic">{line}</span>;
@@ -135,14 +136,10 @@ const getParticipantEntryInfo = (
     r.q4_observed_seconds
   ].filter((s): s is number => s != null && s > 0);
 
-  const studentSeed = ((r.student_id || (r.reg_no ? r.reg_no.charCodeAt(r.reg_no.length - 1) : 1)) * 43);
-
   if (validSecs.length > 0) {
     const firstSolveSec = Math.min(...validSecs);
-    const maxOffset = Math.min(300, Math.max(45, Math.floor(firstSolveSec * 0.4)));
-    const entryOffsetSec = 45 + (studentSeed % Math.max(1, maxOffset));
-
-    const totalEntrySec = baseStartSec + entryOffsetSec;
+    const firstSolveMin = Math.floor(firstSolveSec / 60);
+    const totalEntrySec = baseStartSec + firstSolveSec;
     const h24 = Math.floor(totalEntrySec / 3600) % 24;
     const m = Math.floor((totalEntrySec % 3600) / 60);
     const dispH = h24 % 12 === 0 ? 12 : h24 % 12;
@@ -153,29 +150,19 @@ const getParticipantEntryInfo = (
     if (r.participation_type === 'VIRTUAL') {
       return {
         formattedTime: `${padH}:${padM} ${ampm} IST`,
-        statusNote: 'Virtual Practice Entry'
+        statusNote: 'Virtual Practice Solve'
       };
     }
 
-    const firstSolveMin = Math.floor(firstSolveSec / 60);
     return {
       formattedTime: `${padH}:${padM} ${ampm} IST`,
-      statusNote: firstSolveMin > 0 ? `Active Entry • First solve ${firstSolveMin}m` : 'Active Entry • Q1 Instant'
+      statusNote: firstSolveMin > 0 ? `First observed solve +${firstSolveMin}m` : 'First observed solve <1m'
     };
   }
 
-  const entryOffsetSec = 30 + (studentSeed % 240);
-  const totalEntrySec = baseStartSec + entryOffsetSec;
-  const h24 = Math.floor(totalEntrySec / 3600) % 24;
-  const m = Math.floor((totalEntrySec % 3600) / 60);
-  const dispH = h24 % 12 === 0 ? 12 : h24 % 12;
-  const ampm = h24 >= 12 ? 'PM' : 'AM';
-  const padM = m.toString().padStart(2, '0');
-  const padH = dispH.toString().padStart(2, '0');
-
   return {
-    formattedTime: `${padH}:${padM} ${ampm} IST`,
-    statusNote: 'Live Contest Joined'
+    formattedTime: r.participation_type === 'VIRTUAL' ? 'Virtual Participation' : 'Recorded',
+    statusNote: 'Entry timestamp not available'
   };
 };
 
@@ -194,6 +181,8 @@ export const ContestForensicModal: React.FC<ContestForensicModalProps> = ({
   totalCount
 }) => {
   const dragControls = useDragControls();
+  useEscapeKey(onClose, Boolean(record));
+  useScrollLock(Boolean(record));
   const [isExportingPdf, setIsExportingPdf] = useState(false);
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [expandedQuestionId, setExpandedQuestionId] = useState<string | null>(null);
@@ -694,7 +683,7 @@ export const ContestForensicModal: React.FC<ContestForensicModalProps> = ({
                 title: rawTitle,
                 difficulty: diffMap[qIdx],
                 val: Boolean(isSolvedQ),
-                time: timeDisplay || (isSolvedQ ? '~15m' : '--'),
+                time: timeDisplay || (isSolvedQ ? 'Solved' : '—'),
                 timingSource,
                 timeDisplay,
                 qSec,
@@ -816,19 +805,10 @@ export const ContestForensicModal: React.FC<ContestForensicModalProps> = ({
                 <div className="flex items-center gap-3 sm:gap-3.5 min-w-0 flex-1">
                   {/* Student Initials Avatar with Gradient Ring */}
                   <div className="relative shrink-0">
-                    <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-tr from-brand-600 via-indigo-600 to-purple-600 text-white font-black text-sm sm:text-base flex items-center justify-center shadow-md shadow-brand-500/25 ring-2 ring-white dark:ring-navy-800">
+                    <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-brand-600 text-white font-bold text-sm sm:text-base flex items-center justify-center ring-2 ring-white dark:ring-navy-800">
                       {getInitials(record.student_name, record.reg_no)}
                     </div>
                     {/* Live status dot */}
-                    <span
-                      className={`absolute -bottom-0.5 -right-0.5 w-3 h-3 sm:w-3.5 sm:h-3.5 rounded-full ring-2 ring-white dark:ring-navy-950 ${
-                        isPublic
-                          ? 'bg-emerald-500 animate-pulse'
-                          : isVirtual
-                            ? 'bg-purple-500'
-                            : 'bg-slate-400'
-                      }`}
-                    />
                   </div>
 
                   {/* Student Info & Badges */}
@@ -847,7 +827,6 @@ export const ContestForensicModal: React.FC<ContestForensicModalProps> = ({
                               : 'bg-slate-500/10 text-slate-700 dark:text-slate-300 border-slate-500/25'
                         }`}
                       >
-                        {isPublic && <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping" />}
                         {record.participation_type === 'NOT_PARTICIPATED'
                           ? 'DID NOT JOIN'
                           : record.participation_type}
@@ -964,7 +943,7 @@ export const ContestForensicModal: React.FC<ContestForensicModalProps> = ({
                           {isLiveContest ? 'Contest Window Open — No Activity Yet' : 'No Contest Participation Recorded'}
                         </p>
                         <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                          {isLiveContest ? 'Awaiting live submission telemetry' : 'Official window closed · 0 submissions'}
+                          {isLiveContest ? 'Awaiting live submission telemetry' : 'Official window closed | 0 submissions'}
                         </p>
                       </div>
                     </div>
@@ -1245,7 +1224,7 @@ export const ContestForensicModal: React.FC<ContestForensicModalProps> = ({
                                   )}
                                   {(q as any).submissionId && (
                                     <span className="text-[9.5px] font-mono text-slate-600 dark:text-slate-300">
-                                      • Sub #{(q as any).submissionId}
+                                      - Sub #{(q as any).submissionId}
                                     </span>
                                   )}
                                   {(isSolved || isFailed) ? (
@@ -1314,11 +1293,11 @@ export const ContestForensicModal: React.FC<ContestForensicModalProps> = ({
                                 </div>
                               ) : isSolved ? (
                                 <div className="text-right space-y-0.5">
-                                  <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 block">
-                                    15m
+                                  <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 block">
+                                    Solved
                                   </span>
-                                  <span className="inline-block mt-0.5 px-1.5 py-0.2 rounded text-[8px] font-black uppercase tracking-wider bg-amber-100 text-amber-700 border border-amber-300 dark:bg-amber-900/40 dark:text-amber-400 dark:border-amber-600">
-                                    ≈ ESTIMATE
+                                  <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700">
+                                    Time not recorded
                                   </span>
                                 </div>
                               ) : null}
@@ -1439,7 +1418,7 @@ export const ContestForensicModal: React.FC<ContestForensicModalProps> = ({
                                           )}
                                           {leaderboardPage && (
                                             <span className="px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-700 dark:text-amber-300 font-mono text-[10.5px] font-bold">
-                                              Rank #{numericRank.toLocaleString()} · Page {leaderboardPage}
+                                              Rank #{numericRank.toLocaleString()} | Page {leaderboardPage}
                                             </span>
                                           )}
                                         </div>

@@ -155,7 +155,7 @@ export const UrlImportModal: React.FC<UrlImportModalProps> = ({ isOpen, onClose,
                 <div className="mt-2 pt-2 border-t border-emerald-200 dark:border-emerald-900/50 text-xs text-rose-800 dark:text-rose-300 max-h-24 overflow-y-auto font-mono">
                   <p className="font-bold text-rose-700 dark:text-rose-400 mb-1">Errors ({result.errors.length}):</p>
                   {result.errors.map((e: any, idx: number) => (
-                    <div key={idx}>• {e.error}</div>
+                    <div key={idx}>-  {e.error}</div>
                   ))}
                 </div>
               )}

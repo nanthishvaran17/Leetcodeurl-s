@@ -306,11 +306,9 @@ export const StaffMentoringDetailModal: React.FC<StudentMentoringDetailProps> = 
 
                 <div className="flex items-center flex-wrap gap-x-1.5 gap-y-0.5 text-[11px] sm:text-xs font-mono text-slate-300">
                   {displayRegNo && <span className="font-semibold text-white whitespace-nowrap">{displayRegNo}</span>}
-                  {displayRegNo && displayDept && <span className="opacity-40">•</span>}
                   {displayDept && <span className="whitespace-nowrap text-slate-300">{displayDept}</span>}
                   {cleanDisplayYear && (
                     <>
-                      <span className="opacity-40">•</span>
                       <span className="whitespace-nowrap text-slate-300">{cleanDisplayYear} Year</span>
                     </>
                   )}
@@ -441,7 +439,6 @@ export const StaffMentoringDetailModal: React.FC<StudentMentoringDetailProps> = 
                     className="p-3.5 rounded-xl bg-slate-50/80 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/[0.08] space-y-1.5"
                   >
                     <div className="flex items-center gap-1.5">
-                      <span className={`w-2 h-2 rounded-full ${stat.dot}`} />
                       <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                         {stat.label}
                       </span>

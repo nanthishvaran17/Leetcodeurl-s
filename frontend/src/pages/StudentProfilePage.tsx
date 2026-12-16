@@ -143,7 +143,7 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ student,
     if (targetId) {
       fetchStudentDetail();
     }
-    
+
     const handleStudentUpdated = (e: any) => {
       const updated = e.detail;
       const tId = resolveTargetId();
@@ -179,7 +179,7 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ student,
       if (stRes.data) {
         setDetail(stRes.data);
       }
-      
+
       // 2. Fetch heavy AI insights in the background without blocking the modal
       api.get(`/analytics/compare-students?ids=${encodeURIComponent(targetId)}`)
         .then(insRes => {
@@ -208,7 +208,7 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ student,
   const handleDeleteStudent = async () => {
     const targetId = resolveTargetId();
     if (!targetId) return;
-    
+
     const confirmed = await confirmAction({
       title: 'Delete Student',
       message: `Are you sure you want to permanently delete this student record? This action cannot be undone.`,
@@ -425,7 +425,7 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ student,
 
   return (
     <div className="h-full min-h-0 flex-1 flex flex-col overflow-hidden bg-white dark:bg-navy-950 rounded-none sm:rounded-3xl isolate">
-      
+
       {/* Header Bar — Clean Studio Mobile App Header */}
       <div className="relative px-3.5 py-3 sm:p-4 md:p-5 bg-[#111622] text-white border-b border-white/[0.08] shrink-0 shadow-sm overflow-hidden">
 
@@ -441,9 +441,9 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ student,
               <ArrowLeft className="w-4 h-4 text-white shrink-0" />
               <span className="font-bold text-white">Back</span>
             </button>
-            
+
             {/* Student Avatar */}
-            <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-indigo-500 via-brand-600 to-purple-600 text-white font-black text-sm sm:text-base flex items-center justify-center shadow-lg shadow-indigo-600/25 shrink-0 border border-white/20 font-display">
+            <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-brand-600 text-white font-bold text-sm sm:text-base flex items-center justify-center shrink-0 border border-brand-500 font-display">
               {(detail?.name || student?.name || 'S').charAt(0).toUpperCase()}
             </div>
 
@@ -460,103 +460,102 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ student,
 
           {/* Right: Action Buttons Group */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 relative z-20">
-          {/* SYNC LIVE (High-frequency primary action) */}
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              e.preventDefault();
-              handleLiveFetch();
-            }}
-            disabled={isLiveFetching}
-            className={`min-h-[34px] sm:min-h-[40px] px-2 sm:px-3.5 py-1.5 sm:py-2 rounded-xl sm:rounded-2xl font-black text-[11px] sm:text-xs flex items-center justify-center space-x-1 sm:space-x-1.5 transition-all duration-200 active:scale-95 sm:hover:scale-105 min-w-0 disabled:opacity-50 cursor-pointer touch-manipulation select-none border backdrop-blur-xl ${
-              syncSuccess
-                ? 'bg-gradient-to-r from-emerald-600 to-teal-500 text-white border-emerald-400/40 shadow-md shadow-emerald-500/20'
-                : 'bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 text-white border-blue-400/30 shadow-md shadow-indigo-600/25'
-            }`}
-            title={syncSuccess ? 'Synced' : isLiveFetching ? 'Syncing...' : 'Sync Live'}
-          >
-            {syncSuccess ? (
-              <>
-                <CheckCircle2 className="w-3.5 h-3.5 text-white shrink-0" />
-                <span className="truncate tracking-wide font-sans">Synced</span>
-              </>
-            ) : (
-              <>
-                <RefreshCw className={`w-3.5 h-3.5 text-white shrink-0 ${isLiveFetching ? 'animate-spin' : ''}`} />
-                <span className="truncate tracking-wide font-sans">
-                  <span className="hidden sm:inline">{isLiveFetching ? 'Syncing...' : 'Sync Live'}</span>
-                  <span className="sm:hidden">{isLiveFetching ? '...' : 'Sync'}</span>
-                </span>
-              </>
-            )}
-          </button>
-
-          {/* EDIT (Desktop direct button) */}
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              e.preventDefault();
-              setShowEditOverlay(true);
-            }}
-            className="hidden lg:flex min-h-[40px] px-3.5 py-2 rounded-2xl bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 hover:from-amber-400 hover:to-orange-500 text-slate-950 font-black text-xs items-center justify-center space-x-1.5 shadow-md shadow-amber-500/20 transition-all duration-200 active:scale-95 hover:scale-105 cursor-pointer touch-manipulation select-none"
-            title="Edit Student Record"
-          >
-            <Edit3 className="w-4 h-4 text-slate-950 shrink-0" />
-            <span className="truncate tracking-wide font-sans font-black">Edit</span>
-          </button>
-
-          {/* CERTIFICATE (Desktop direct button) */}
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              e.preventDefault();
-              handleGenerateCert();
-            }}
-            disabled={downloadingCert}
-            className="hidden lg:flex min-h-[40px] px-3.5 py-2 rounded-2xl bg-gradient-to-r from-indigo-500 via-purple-500 to-indigo-600 hover:from-indigo-400 hover:to-purple-500 text-white border border-indigo-300/40 font-black text-xs items-center justify-center space-x-1.5 shadow-md shadow-indigo-500/20 transition-all duration-200 active:scale-95 hover:scale-105 disabled:opacity-50 cursor-pointer touch-manipulation select-none"
-          >
-            <Award className="w-4 h-4 text-white shrink-0" />
-            <span className="truncate tracking-wide font-sans">{downloadingCert ? 'Generating...' : 'Certificate'}</span>
-          </button>
-
-          {/* AUDIT (Desktop direct button) */}
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              e.preventDefault();
-              setShowAuditModal(true);
-            }}
-            className="hidden xl:flex min-h-[40px] px-3.5 py-2 rounded-2xl bg-gradient-to-r from-teal-500 via-emerald-600 to-emerald-700 hover:from-teal-400 hover:to-emerald-600 text-white border border-emerald-300/40 font-black text-xs items-center justify-center space-x-1.5 shadow-md shadow-emerald-600/20 transition-all duration-200 active:scale-95 hover:scale-105 cursor-pointer touch-manipulation select-none"
-          >
-            <FileText className="w-4 h-4 text-white shrink-0" />
-            <span className="truncate tracking-wide font-sans">Audit</span>
-          </button>
-
-          {/* MORE ACTIONS (3-Dots → Portaled Bottom Sheet, for screens where full direct buttons are hidden) */}
-          <div className="lg:hidden">
+            {/* SYNC LIVE (High-frequency primary action) */}
             <button
               type="button"
-              onClick={() => { triggerHaptic('light'); setShowMobileMenu(prev => !prev); }}
-              className="p-1.5 sm:p-2 min-w-[34px] min-h-[34px] sm:min-w-[40px] sm:min-h-[40px] rounded-xl bg-white/[0.08] active:bg-white/[0.20] hover:bg-white/[0.14] text-white border border-white/10 flex items-center justify-center cursor-pointer active:scale-90 transition-transform duration-100 touch-manipulation"
-              title="More Actions"
+              onClick={(e) => {
+                e.stopPropagation();
+                e.preventDefault();
+                handleLiveFetch();
+              }}
+              disabled={isLiveFetching}
+              className={`h-9 sm:h-10 px-3 sm:px-3.5 rounded-lg font-semibold text-xs flex items-center justify-center space-x-1.5 transition-colors min-w-0 disabled:opacity-50 cursor-pointer border ${syncSuccess
+                  ? 'bg-emerald-600 text-white border-emerald-500'
+                  : 'bg-brand-600 hover:bg-brand-700 text-white border-brand-500'
+                }`}
+              title={syncSuccess ? 'Synced' : isLiveFetching ? 'Syncing...' : 'Sync Live'}
             >
-              <MoreVertical className="w-4 h-4 text-white" />
+              {syncSuccess ? (
+                <>
+                  <CheckCircle2 className="w-3.5 h-3.5 text-white shrink-0" />
+                  <span className="truncate tracking-wide font-sans">Synced</span>
+                </>
+              ) : (
+                <>
+                  <RefreshCw className={`w-3.5 h-3.5 text-white shrink-0 ${isLiveFetching ? 'animate-spin' : ''}`} />
+                  <span className="truncate tracking-wide font-sans">
+                    <span className="hidden sm:inline">{isLiveFetching ? 'Syncing...' : 'Sync Live'}</span>
+                    <span className="sm:hidden">{isLiveFetching ? '...' : 'Sync'}</span>
+                  </span>
+                </>
+              )}
             </button>
-          </div>
 
-          {/* Close Modal Button */}
-          <button
-            type="button"
-            onClick={() => onBack()}
-            className="p-1.5 sm:p-2 min-w-[34px] min-h-[34px] sm:min-w-[40px] sm:min-h-[40px] flex items-center justify-center rounded-xl bg-white/[0.08] hover:bg-white/[0.16] text-slate-200 hover:text-white border border-white/10 shrink-0 cursor-pointer transition active:scale-95 touch-manipulation"
-            title="Close modal"
-          >
-            <X className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
-          </button>
+            {/* EDIT (Desktop direct button) */}
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                e.preventDefault();
+                setShowEditOverlay(true);
+              }}
+              className="hidden lg:flex min-h-[40px] px-3.5 py-2 rounded-2xl bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 hover:from-amber-400 hover:to-orange-500 text-slate-950 font-black text-xs items-center justify-center space-x-1.5 shadow-md shadow-amber-500/20 transition-all duration-200 active:scale-95 hover:scale-105 cursor-pointer touch-manipulation select-none"
+              title="Edit Student Record"
+            >
+              <Edit3 className="w-4 h-4 text-slate-950 shrink-0" />
+              <span className="truncate tracking-wide font-sans font-black">Edit</span>
+            </button>
+
+            {/* CERTIFICATE (Desktop direct button) */}
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                e.preventDefault();
+                handleGenerateCert();
+              }}
+              disabled={downloadingCert}
+              className="hidden lg:flex h-10 px-3.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 font-semibold text-xs items-center justify-center space-x-1.5 transition-colors disabled:opacity-50 cursor-pointer"
+            >
+              <Award className="w-4 h-4 text-white shrink-0" />
+              <span className="truncate tracking-wide font-sans">{downloadingCert ? 'Generating...' : 'Certificate'}</span>
+            </button>
+
+            {/* AUDIT (Desktop direct button) */}
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                e.preventDefault();
+                setShowAuditModal(true);
+              }}
+              className="hidden xl:flex min-h-[40px] px-3.5 py-2 rounded-2xl bg-gradient-to-r from-teal-500 via-emerald-600 to-emerald-700 hover:from-teal-400 hover:to-emerald-600 text-white border border-emerald-300/40 font-black text-xs items-center justify-center space-x-1.5 shadow-md shadow-emerald-600/20 transition-all duration-200 active:scale-95 hover:scale-105 cursor-pointer touch-manipulation select-none"
+            >
+              <FileText className="w-4 h-4 text-white shrink-0" />
+              <span className="truncate tracking-wide font-sans">Audit</span>
+            </button>
+
+            {/* MORE ACTIONS (3-Dots → Portaled Bottom Sheet, for screens where full direct buttons are hidden) */}
+            <div className="lg:hidden">
+              <button
+                type="button"
+                onClick={() => { triggerHaptic('light'); setShowMobileMenu(prev => !prev); }}
+                className="p-1.5 sm:p-2 min-w-[34px] min-h-[34px] sm:min-w-[40px] sm:min-h-[40px] rounded-xl bg-white/[0.08] active:bg-white/[0.20] hover:bg-white/[0.14] text-white border border-white/10 flex items-center justify-center cursor-pointer active:scale-90 transition-transform duration-100 touch-manipulation"
+                title="More Actions"
+              >
+                <MoreVertical className="w-4 h-4 text-white" />
+              </button>
+            </div>
+
+            {/* Close Modal Button */}
+            <button
+              type="button"
+              onClick={() => onBack()}
+              className="p-1.5 sm:p-2 min-w-[34px] min-h-[34px] sm:min-w-[40px] sm:min-h-[40px] flex items-center justify-center rounded-xl bg-white/[0.08] hover:bg-white/[0.16] text-slate-200 hover:text-white border border-white/10 shrink-0 cursor-pointer transition active:scale-95 touch-manipulation"
+              title="Close modal"
+            >
+              <X className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
+            </button>
           </div>
         </div>
 
@@ -565,111 +564,111 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ student,
           {identityBadges}
         </div>
 
-          {/* Portaled Bottom Sheet — renders outside clipping overflow-hidden header */}
-          {showMobileMenu && createPortal(
-            <AnimatePresence>
+        {/* Portaled Bottom Sheet — renders outside clipping overflow-hidden header */}
+        {showMobileMenu && createPortal(
+          <AnimatePresence>
+            <motion.div
+              key="mobile-more-backdrop"
+              className="fixed inset-0 z-[1000000] flex flex-col justify-end"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.15 }}
+              onClick={() => { triggerHaptic('light'); setShowMobileMenu(false); }}
+            >
+              <div className="absolute inset-0 bg-black/55 backdrop-blur-sm" />
               <motion.div
-                key="mobile-more-backdrop"
-                className="fixed inset-0 z-[1000000] flex flex-col justify-end"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.15 }}
-                onClick={() => { triggerHaptic('light'); setShowMobileMenu(false); }}
+                key="mobile-more-sheet"
+                initial={{ y: '100%' }}
+                animate={{ y: 0 }}
+                exit={{ y: '100%' }}
+                transition={{ type: 'spring', stiffness: 380, damping: 38, mass: 0.8 }}
+                onClick={e => e.stopPropagation()}
+                className="relative w-full bg-white dark:bg-navy-950 rounded-t-3xl border-t border-slate-200 dark:border-white/10 shadow-2xl px-4 pt-3 pb-[max(2rem,env(safe-area-inset-bottom,2rem))] space-y-1.5"
               >
-                <div className="absolute inset-0 bg-black/55 backdrop-blur-sm" />
-                <motion.div
-                  key="mobile-more-sheet"
-                  initial={{ y: '100%' }}
-                  animate={{ y: 0 }}
-                  exit={{ y: '100%' }}
-                  transition={{ type: 'spring', stiffness: 380, damping: 38, mass: 0.8 }}
-                  onClick={e => e.stopPropagation()}
-                  className="relative w-full bg-white dark:bg-navy-950 rounded-t-3xl border-t border-slate-200 dark:border-white/10 shadow-2xl px-4 pt-3 pb-[max(2rem,env(safe-area-inset-bottom,2rem))] space-y-1.5"
+                {/* Drag Handle */}
+                <div className="w-10 h-1 rounded-full bg-slate-300 dark:bg-white/20 mx-auto mb-3" />
+
+                {/* Header: High-Contrast Brand Styled for Eye-Catching Visibility */}
+                <div className="flex items-center justify-between px-3 pb-2 pt-0.5 border-b border-slate-100 dark:border-white/[0.08] mb-1">
+                  <div className="flex items-center gap-2">
+                    <span className="w-1.5 h-3.5 rounded-full bg-brand-600 dark:bg-brand-400 shadow-xs" />
+                    <p className="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white">
+                      More Actions
+                    </p>
+                  </div>
+                  <span className="text-[9.5px] font-extrabold uppercase tracking-widest px-2 py-0.5 rounded-md bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-300 border border-brand-200/60 dark:border-brand-500/20">
+                    Options
+                  </span>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => { triggerHaptic('light'); setShowMobileMenu(false); setShowEditOverlay(true); }}
+                  className="w-full flex items-center justify-between p-3 rounded-2xl bg-slate-50/80 hover:bg-slate-100/90 dark:bg-white/[0.04] dark:hover:bg-white/[0.08] border border-slate-200/70 dark:border-white/[0.08] active:scale-[0.98] transition-all cursor-pointer touch-manipulation min-h-[56px] group"
                 >
-                  {/* Drag Handle */}
-                  <div className="w-10 h-1 rounded-full bg-slate-300 dark:bg-white/20 mx-auto mb-3" />
-                  
-                  {/* Header: High-Contrast Brand Styled for Eye-Catching Visibility */}
-                  <div className="flex items-center justify-between px-3 pb-2 pt-0.5 border-b border-slate-100 dark:border-white/[0.08] mb-1">
-                    <div className="flex items-center gap-2">
-                      <span className="w-1.5 h-3.5 rounded-full bg-brand-600 dark:bg-brand-400 shadow-xs" />
-                      <p className="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white">
-                        More Actions
-                      </p>
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500 to-amber-600 text-white shadow-xs shadow-amber-500/25 flex items-center justify-center shrink-0">
+                      <Edit3 className="w-5 h-5 text-white" />
                     </div>
-                    <span className="text-[9.5px] font-extrabold uppercase tracking-widest px-2 py-0.5 rounded-md bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-300 border border-brand-200/60 dark:border-brand-500/20">
-                      Options
-                    </span>
+                    <div className="min-w-0 text-left">
+                      <p className="text-sm font-extrabold text-slate-900 dark:text-white leading-tight">Edit Profile</p>
+                      <p className="text-xs font-semibold text-slate-600 dark:text-slate-300 leading-normal mt-0.5">Modify student details</p>
+                    </div>
                   </div>
+                  <ChevronRight className="w-4 h-4 text-slate-500 group-hover:text-slate-700 dark:text-slate-400 dark:group-hover:text-slate-200 transition-colors shrink-0 ml-2" />
+                </button>
 
-                  <button
-                    type="button"
-                    onClick={() => { triggerHaptic('light'); setShowMobileMenu(false); setShowEditOverlay(true); }}
-                    className="w-full flex items-center justify-between p-3 rounded-2xl bg-slate-50/80 hover:bg-slate-100/90 dark:bg-white/[0.04] dark:hover:bg-white/[0.08] border border-slate-200/70 dark:border-white/[0.08] active:scale-[0.98] transition-all cursor-pointer touch-manipulation min-h-[56px] group"
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500 to-amber-600 text-white shadow-xs shadow-amber-500/25 flex items-center justify-center shrink-0">
-                        <Edit3 className="w-5 h-5 text-white" />
-                      </div>
-                      <div className="min-w-0 text-left">
-                        <p className="text-sm font-extrabold text-slate-900 dark:text-white leading-tight">Edit Profile</p>
-                        <p className="text-xs font-semibold text-slate-600 dark:text-slate-300 leading-normal mt-0.5">Modify student details</p>
-                      </div>
+                <button
+                  type="button"
+                  onClick={() => { triggerHaptic('light'); setShowMobileMenu(false); handleGenerateCert(); }}
+                  className="w-full flex items-center justify-between p-3 rounded-2xl bg-slate-50/80 hover:bg-slate-100/90 dark:bg-white/[0.04] dark:hover:bg-white/[0.08] border border-slate-200/70 dark:border-white/[0.08] active:scale-[0.98] transition-all cursor-pointer touch-manipulation min-h-[56px] group"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center shrink-0">
+                      <Award className="w-5 h-5 text-white" />
                     </div>
-                    <ChevronRight className="w-4 h-4 text-slate-500 group-hover:text-slate-700 dark:text-slate-400 dark:group-hover:text-slate-200 transition-colors shrink-0 ml-2" />
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => { triggerHaptic('light'); setShowMobileMenu(false); handleGenerateCert(); }}
-                    className="w-full flex items-center justify-between p-3 rounded-2xl bg-slate-50/80 hover:bg-slate-100/90 dark:bg-white/[0.04] dark:hover:bg-white/[0.08] border border-slate-200/70 dark:border-white/[0.08] active:scale-[0.98] transition-all cursor-pointer touch-manipulation min-h-[56px] group"
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-purple-500 to-indigo-600 text-white shadow-xs shadow-purple-500/25 flex items-center justify-center shrink-0">
-                        <Award className="w-5 h-5 text-white" />
-                      </div>
-                      <div className="min-w-0 text-left">
-                        <p className="text-sm font-extrabold text-slate-900 dark:text-white leading-tight">Get Certificate</p>
-                        <p className="text-xs font-semibold text-slate-600 dark:text-slate-300 leading-normal mt-0.5">Download performance PDF</p>
-                      </div>
+                    <div className="min-w-0 text-left">
+                      <p className="text-sm font-extrabold text-slate-900 dark:text-white leading-tight">Get Certificate</p>
+                      <p className="text-xs font-semibold text-slate-600 dark:text-slate-300 leading-normal mt-0.5">Download performance PDF</p>
                     </div>
-                    <ChevronRight className="w-4 h-4 text-slate-500 group-hover:text-slate-700 dark:text-slate-400 dark:group-hover:text-slate-200 transition-colors shrink-0 ml-2" />
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => { triggerHaptic('light'); setShowMobileMenu(false); setShowAuditModal(true); }}
-                    className="w-full flex items-center justify-between p-3 rounded-2xl bg-slate-50/80 hover:bg-slate-100/90 dark:bg-white/[0.04] dark:hover:bg-white/[0.08] border border-slate-200/70 dark:border-white/[0.08] active:scale-[0.98] transition-all cursor-pointer touch-manipulation min-h-[56px] group"
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-xs shadow-emerald-500/25 flex items-center justify-center shrink-0">
-                        <FileText className="w-5 h-5 text-white" />
-                      </div>
-                      <div className="min-w-0 text-left">
-                        <p className="text-sm font-extrabold text-slate-900 dark:text-white leading-tight">Audit Log</p>
-                        <p className="text-xs font-semibold text-slate-600 dark:text-slate-300 leading-normal mt-0.5">View sync & activity history</p>
-                      </div>
-                    </div>
-                    <ChevronRight className="w-4 h-4 text-slate-500 group-hover:text-slate-700 dark:text-slate-400 dark:group-hover:text-slate-200 transition-colors shrink-0 ml-2" />
-                  </button>
-
-                  <div className="pt-2">
-                    <button
-                      type="button"
-                      onClick={() => { triggerHaptic('light'); setShowMobileMenu(false); }}
-                      className="w-full py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200/80 dark:bg-white/[0.06] dark:hover:bg-white/[0.1] text-slate-800 dark:text-white font-extrabold text-sm active:scale-[0.98] transition-all cursor-pointer touch-manipulation border border-slate-200/60 dark:border-white/[0.06]"
-                    >
-                      Cancel
-                    </button>
                   </div>
-                </motion.div>
+                  <ChevronRight className="w-4 h-4 text-slate-500 group-hover:text-slate-700 dark:text-slate-400 dark:group-hover:text-slate-200 transition-colors shrink-0 ml-2" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => { triggerHaptic('light'); setShowMobileMenu(false); setShowAuditModal(true); }}
+                  className="w-full flex items-center justify-between p-3 rounded-2xl bg-slate-50/80 hover:bg-slate-100/90 dark:bg-white/[0.04] dark:hover:bg-white/[0.08] border border-slate-200/70 dark:border-white/[0.08] active:scale-[0.98] transition-all cursor-pointer touch-manipulation min-h-[56px] group"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-xs shadow-emerald-500/25 flex items-center justify-center shrink-0">
+                      <FileText className="w-5 h-5 text-white" />
+                    </div>
+                    <div className="min-w-0 text-left">
+                      <p className="text-sm font-extrabold text-slate-900 dark:text-white leading-tight">Audit Log</p>
+                      <p className="text-xs font-semibold text-slate-600 dark:text-slate-300 leading-normal mt-0.5">View sync & activity history</p>
+                    </div>
+                  </div>
+                  <ChevronRight className="w-4 h-4 text-slate-500 group-hover:text-slate-700 dark:text-slate-400 dark:group-hover:text-slate-200 transition-colors shrink-0 ml-2" />
+                </button>
+
+                <div className="pt-2">
+                  <button
+                    type="button"
+                    onClick={() => { triggerHaptic('light'); setShowMobileMenu(false); }}
+                    className="w-full py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200/80 dark:bg-white/[0.06] dark:hover:bg-white/[0.1] text-slate-800 dark:text-white font-extrabold text-sm active:scale-[0.98] transition-all cursor-pointer touch-manipulation border border-slate-200/60 dark:border-white/[0.06]"
+                  >
+                    Cancel
+                  </button>
+                </div>
               </motion.div>
-            </AnimatePresence>,
-            document.body
-          )}
+            </motion.div>
+          </AnimatePresence>,
+          document.body
+        )}
       </div>
-      
+
       {liveFetchError && (
         <div className="mx-5 sm:mx-6 mt-4 text-xs font-bold text-rose-500 bg-rose-50 dark:bg-rose-950/50 p-3 rounded-xl border border-rose-200 dark:border-rose-800 animate-fade-in shadow-sm">
           {liveFetchError}
@@ -692,11 +691,10 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ student,
                 key={tab.id}
                 type="button"
                 onClick={() => startTransition(() => setActiveTab(tab.id as TabId))}
-                className={`flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 px-1 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[10px] sm:text-xs font-extrabold transition-all outline-none text-center cursor-pointer min-w-0 min-h-[42px] sm:min-h-[38px] touch-manipulation active:scale-95 select-none ${
-                  isActive
+                className={`flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 px-1 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[10px] sm:text-xs font-extrabold transition-all outline-none text-center cursor-pointer min-w-0 min-h-[42px] sm:min-h-[38px] touch-manipulation active:scale-95 select-none ${isActive
                     ? 'bg-white dark:bg-indigo-600 text-indigo-700 dark:text-white shadow-[0_2px_8px_-2px_rgba(79,70,229,0.22)] dark:shadow-[0_2px_12px_-2px_rgba(99,102,241,0.45)] ring-1 ring-slate-900/[0.05] dark:ring-indigo-400/50'
                     : 'text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white hover:bg-white/60 dark:hover:bg-white/[0.06]'
-                }`}
+                  }`}
               >
                 {tab.icon}
                 <span className="truncate max-w-full tracking-tight leading-none sm:leading-normal">{tab.label}</span>
@@ -704,10 +702,10 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ student,
             );
           })}
         </div>
-        
-        <ExportStatus 
-          state={downloadState} 
-          onClose={() => setDownloadState(null)} 
+
+        <ExportStatus
+          state={downloadState}
+          onClose={() => setDownloadState(null)}
         />
       </div>
 
@@ -722,355 +720,354 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ student,
             transition={{ duration: 0.15, ease: 'easeOut' }}
             className="space-y-6 w-full"
           >
-      {activeTab === 'overview' && (
-        <>
-          {(() => {
-            const syncStatus = (detail?.stats?.sync_status || detail?.stats?.status || detail?.sync_state || '').toLowerCase();
-            const is404 = syncStatus.includes('invalid') || syncStatus.includes('404') || syncStatus.includes('not_found');
-            if (!is404) return null;
-            return (
-              <div className="bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800/80 rounded-2xl p-4 flex items-center justify-between text-rose-800 dark:text-rose-200 font-bold text-xs mb-5 shadow-sm">
-                <div className="flex items-center space-x-3">
-                  <div className="p-2 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 shrink-0">
-                    <AlertCircle className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <p className="font-black text-sm text-rose-900 dark:text-rose-100">LeetCode Profile Not Found (404 Error)</p>
-                    <p className="font-medium text-rose-700 dark:text-rose-300 text-xs mt-0.5">
-                      The handle <span className="font-mono font-bold">@{detail?.username || 'unknown'}</span> was not found on LeetCode. No static/fake counts are generated; only genuine verified solved counts are displayed.
-                    </p>
-                  </div>
-                </div>
-              </div>
-            );
-          })()}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-5">
-        
-        {/* Left Section: Rankings & Activity (7 columns) */}
-        <div className="lg:col-span-7 bg-white dark:bg-[#111622] rounded-2xl sm:rounded-3xl border border-slate-200/90 dark:border-white/[0.08] p-4 sm:p-6 shadow-sm relative overflow-hidden transition-all duration-300">
-          
-          <div className="flex items-center justify-between mb-5 relative z-10">
-            <div className="flex items-center space-x-2.5">
-              <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center text-white shadow-md shadow-amber-500/20">
-                <Award className="w-4 h-4" />
-              </div>
-              <div>
-                <h4 className="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white">Rankings & Activity</h4>
-                <p className="text-[10px] font-bold text-slate-600 dark:text-slate-300">Institutional standing & cadence</p>
-              </div>
-            </div>
-            <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-white/5 text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-white/10">
-              LIVE
-            </span>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3 sm:gap-3.5 relative z-10">
-            {[
-              {
-                key: 'college_rank',
-                label: 'College Rank',
-                value: detail?.college_rank || '—',
-                cardClass: 'border-amber-200/70 dark:border-amber-900/50 hover:border-amber-300 dark:hover:border-amber-700/70',
-                labelClass: 'text-amber-600 dark:text-amber-400',
-                valueClass: 'text-slate-900 dark:text-white',
-              },
-              {
-                key: 'dept_rank',
-                label: 'Dept Rank',
-                value: detail?.dept_rank || '—',
-                cardClass: 'border-indigo-200/70 dark:border-indigo-900/50 hover:border-indigo-300 dark:hover:border-indigo-700/70',
-                labelClass: 'text-indigo-600 dark:text-indigo-400',
-                valueClass: 'text-slate-900 dark:text-white',
-              },
-              {
-                key: 'weekly_progress',
-                label: 'Weekly Progress',
-                value: `+${detail?.weekly_progress || 0}`,
-                unit: 'solved',
-                cardClass: 'border-emerald-200/70 dark:border-emerald-900/50 hover:border-emerald-300 dark:hover:border-emerald-700/70',
-                labelClass: 'text-emerald-600 dark:text-emerald-400',
-                valueClass: 'text-emerald-600 dark:text-emerald-400',
-              },
-              {
-                key: 'active_streak',
-                label: 'Active Streak',
-                value: detail?.lc_activity?.current_streak || detail?.streak_count || 0,
-                unit: 'Days',
-                cardClass: 'border-orange-200/70 dark:border-orange-900/50 hover:border-orange-300 dark:hover:border-orange-700/70',
-                labelClass: 'text-orange-600 dark:text-orange-400',
-                valueClass: 'text-orange-600 dark:text-orange-400',
-              },
-            ].map((card) => (
-              <div
-                key={card.key}
-                className={`bg-gradient-to-b from-white to-slate-50/70 dark:from-navy-900 dark:to-navy-950/60 px-3.5 py-4 sm:px-4 sm:py-5 rounded-2xl border shadow-[0_2px_10px_-3px_rgba(15,23,42,0.06)] dark:shadow-none hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 flex flex-col items-center justify-center text-center gap-2 ${card.cardClass}`}
-              >
-                <p className={`text-[10px] sm:text-[11px] font-extrabold uppercase tracking-widest truncate max-w-full ${card.labelClass}`}>
-                  {card.label}
-                </p>
-                <div className="flex items-baseline justify-center gap-1.5 whitespace-nowrap">
-                  <span className={`text-2xl sm:text-[26px] font-display font-extrabold tracking-tight tabular-nums leading-none ${card.valueClass}`}>
-                    {card.value}
-                  </span>
-                  {card.unit && (
-                    <span className="text-xs sm:text-sm font-semibold text-slate-400 dark:text-slate-500">
-                      {card.unit}
-                    </span>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Right Section: Contest Metrics (5 columns) */}
-        <div className="lg:col-span-5 bg-white dark:bg-[#111622] rounded-2xl sm:rounded-3xl border border-slate-200/90 dark:border-white/[0.08] p-4 sm:p-6 shadow-sm relative overflow-hidden flex flex-col justify-between transition-all duration-300">
-          
-          <div className="flex items-center justify-between mb-4 relative z-10">
-            <div className="flex items-center space-x-2.5">
-              <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white shadow-md shadow-indigo-500/20">
-                <Target className="w-4 h-4" />
-              </div>
-              <div>
-                <h4 className="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white">Contest Arena</h4>
-                <p className="text-[10px] font-bold text-slate-600 dark:text-slate-300">Global competitive index</p>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex-1 flex flex-col justify-center space-y-3.5 relative z-10">
-            {/* Rating Highlight */}
-            <div className="relative overflow-hidden bg-gradient-to-br from-indigo-600 via-indigo-700 to-purple-800 rounded-2xl p-5 text-white shadow-xl shadow-indigo-600/25 border border-indigo-400/30 group">
-              <div className="absolute -right-8 -bottom-8 w-32 h-32 bg-white/10 rounded-full blur-2xl group-hover:scale-125 transition-transform duration-500 pointer-events-none"></div>
-              <div className="flex items-center justify-between mb-1.5 relative z-10">
-                <span className="text-[10px] font-black uppercase tracking-widest text-indigo-200">Global Contest Rating</span>
-                <div className="p-1.5 rounded-lg bg-white/15 backdrop-blur-md">
-                  <Award className="w-4 h-4 text-white" />
-                </div>
-              </div>
-              <h3 
-                className="text-3xl sm:text-4xl font-black text-white tracking-tight cursor-pointer font-sans" 
-                title={(() => {
-                  const r = detail?.stats?.contest_rating ?? detail?.lc_contest_standing?.contest_rating ?? (detail as any)?.contest_rating;
-                  return r != null && !isNaN(Number(r)) ? `Exact Rating: ${Number(r).toFixed(3)}` : undefined;
-                })()}
-              >
+            {activeTab === 'overview' && (
+              <>
                 {(() => {
-                  const r = detail?.stats?.contest_rating ?? detail?.lc_contest_standing?.contest_rating ?? (detail as any)?.contest_rating;
-                  const attended = detail?.lc_contest_standing?.attended_count ?? detail?.stats?.official_contests ?? 0;
-                  return formatContestRating(r, 'Unrated', attended);
+                  const syncStatus = (detail?.stats?.sync_status || detail?.stats?.status || detail?.sync_state || '').toLowerCase();
+                  const is404 = syncStatus.includes('invalid') || syncStatus.includes('404') || syncStatus.includes('not_found');
+                  if (!is404) return null;
+                  return (
+                    <div className="bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800/80 rounded-2xl p-4 flex items-center justify-between text-rose-800 dark:text-rose-200 font-bold text-xs mb-5 shadow-sm">
+                      <div className="flex items-center space-x-3">
+                        <div className="p-2 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 shrink-0">
+                          <AlertCircle className="w-5 h-5" />
+                        </div>
+                        <div>
+                          <p className="font-black text-sm text-rose-900 dark:text-rose-100">LeetCode Profile Not Found (404 Error)</p>
+                          <p className="font-medium text-rose-700 dark:text-rose-300 text-xs mt-0.5">
+                            The handle <span className="font-mono font-bold">@{detail?.username || 'unknown'}</span> was not found on LeetCode. No static/fake counts are generated; only genuine verified solved counts are displayed.
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  );
                 })()}
-              </h3>
-            </div>
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-5">
 
-            {/* Official / Virtual Split */}
-            <div className="grid grid-cols-2 gap-3.5">
-              <div className="relative bg-slate-50/80 dark:bg-white/[0.03] rounded-2xl p-3.5 border border-slate-200/80 dark:border-white/5 transition-all duration-200 hover:-translate-y-0.5">
-                <span className="text-[10px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300 block mb-1">Official Contests</span>
-                <h3 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
-                  {detail?.lc_contest_standing?.attended_count || detail?.stats?.official_contests || 0}
-                </h3>
-              </div>
-              <div className="relative bg-slate-50/80 dark:bg-white/[0.03] rounded-2xl p-3.5 border border-slate-200/80 dark:border-white/5 transition-all duration-200 hover:-translate-y-0.5">
-                <span className="text-[10px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300 block mb-1">Virtual Contests</span>
-                <h3 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
-                  {detail?.stats?.virtual_contests || 0}
-                </h3>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+                  {/* Left Section: Rankings & Activity (7 columns) */}
+                  <div className="lg:col-span-7 bg-white dark:bg-[#111622] rounded-2xl sm:rounded-3xl border border-slate-200/90 dark:border-white/[0.08] p-4 sm:p-6 shadow-sm relative overflow-hidden transition-all duration-300">
 
-      {/* Skill Radar & Digital Student Pass */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {isChartsReady ? (
-          <SkillRadarChart skills={detail?.dsa_skills} totalSolved={detail?.stats?.total_solved || 0} />
-        ) : (
-          <div className="h-[350px] bg-slate-100/50 dark:bg-navy-900/50 rounded-3xl animate-pulse flex items-center justify-center">
-            <span className="text-slate-600 dark:text-slate-300 font-bold text-xs">Loading Radar...</span>
-          </div>
-        )}
-        <IDCardGenerator
-          studentName={detail?.name || ''}
-          regNo={detail?.reg_no || ''}
-          deptName={detail?.department?.name || ''}
-          yearLevel={detail?.year_level || ''}
-          totalSolved={detail?.stats?.total_solved || 0}
-          collegeRank={detail?.college_rank || 0}
-          streakCount={detail?.lc_activity?.current_streak ?? detail?.streak_count ?? 0}
-          leetcodeUsername={detail?.username || detail?.leetcode_username || ''}
-          contestRating={detail?.stats?.contest_rating || 0}
-          easySolved={detail?.stats?.easy_solved || 0}
-          mediumSolved={detail?.stats?.medium_solved || 0}
-          hardSolved={detail?.stats?.hard_solved || 0}
-          lastVerifiedAt={detail?.stats?.last_verified_at || detail?.last_verified_at || null}
-          officialContests={detail?.lc_contest_standing?.attended_count ?? detail?.stats?.official_contests ?? 0}
-          virtualContests={detail?.stats?.virtual_contests ?? 0}
-          verificationSource={(detail?.username || detail?.leetcode_username) && detail?.stats?.status !== 'PENDING_USERNAME' && detail?.stats?.status !== 'INVALID_USERNAME' ? 'LEETCODE API' : 'PENDING'}
-          credentialStatus={(detail?.username || detail?.leetcode_username) && detail?.stats?.status !== 'PENDING_USERNAME' && detail?.stats?.status !== 'INVALID_USERNAME' ? 'VERIFIED' : 'PENDING AUTHORIZATION'}
-        />
-      </div>
-
-      {/* Achievement Badge Shelf */}
-      <BadgeShelf
-        solvedCount={detail?.stats?.total_solved || 0}
-        streakCount={detail?.lc_activity?.current_streak ?? detail?.streak_count ?? 0}
-        rating={detail?.stats?.contest_rating || 0}
-      />
-
-      {/* Problem Distribution & AI Insights */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        
-        {/* Pie Chart / Difficulty Architecture */}
-        <div className="bg-white dark:bg-[#111622] p-3.5 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200/90 dark:border-white/[0.08] shadow-sm flex flex-col justify-between relative overflow-hidden">
-
-          <div className="flex items-center justify-between mb-4 relative z-10">
-            <div className="flex items-center space-x-2.5">
-              <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white shadow-md shadow-emerald-500/20">
-                <LucidePieChart className="w-4 h-4" />
-              </div>
-              <div>
-                <h3 className="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white">Difficulty Breakdown</h3>
-                <p className="text-[10px] font-bold text-slate-600 dark:text-slate-300">Problem composition spectrum</p>
-              </div>
-            </div>
-            <span className="text-[11px] font-mono font-black text-slate-900 dark:text-white px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-white/5 border border-slate-200/80 dark:border-white/10">
-              {(easy + medium + hard)} Solved
-            </span>
-          </div>
-
-          <div className="h-60 w-full min-w-0 relative z-10">
-            {isChartsReady ? (
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={pieData}
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={55}
-                    outerRadius={75}
-                    paddingAngle={4}
-                    dataKey="value"
-                    isAnimationActive={false}
-                  >
-                    {pieData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.color} />
-                    ))}
-                  </Pie>
-                  <Tooltip />
-                  <Legend />
-                </PieChart>
-              </ResponsiveContainer>
-            ) : (
-              <div className="w-full h-full bg-slate-100/50 dark:bg-navy-900/50 rounded-full animate-pulse flex items-center justify-center scale-75">
-                <span className="text-slate-600 dark:text-slate-300 font-bold text-xs">Loading Breakdown...</span>
-              </div>
-            )}
-          </div>
-
-          <div className="grid grid-cols-3 gap-2.5 text-center text-xs relative z-10 pt-2">
-            <div className="p-3 rounded-2xl bg-gradient-to-b from-emerald-500/10 to-transparent border border-emerald-500/20">
-              <p className="text-[10px] font-black uppercase tracking-widest text-emerald-600 dark:text-emerald-400">Easy</p>
-              <p className="text-xl font-black text-slate-900 dark:text-white mt-0.5">{easy}</p>
-            </div>
-            <div className="p-3 rounded-2xl bg-gradient-to-b from-amber-500/10 to-transparent border border-amber-500/20">
-              <p className="text-[10px] font-black uppercase tracking-widest text-amber-600 dark:text-amber-400">Medium</p>
-              <p className="text-xl font-black text-slate-900 dark:text-white mt-0.5">{medium}</p>
-            </div>
-            <div className="p-3 rounded-2xl bg-gradient-to-b from-rose-500/10 to-transparent border border-rose-500/20">
-              <p className="text-[10px] font-black uppercase tracking-widest text-rose-600 dark:text-rose-400">Hard</p>
-              <p className="text-xl font-black text-slate-900 dark:text-white mt-0.5">{hard}</p>
-            </div>
-          </div>
-        </div>
-
-        {/* Weak Topic AI Insights */}
-        <div className="bg-white dark:bg-[#111622] p-3.5 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200/90 dark:border-white/[0.08] shadow-sm flex flex-col justify-between relative overflow-hidden">
-
-          <div className="flex items-center justify-between mb-4 relative z-10">
-            <div className="flex items-center space-x-2.5">
-              <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center text-white shadow-md shadow-amber-500/20">
-                <Lightbulb className="w-4 h-4" />
-              </div>
-              <div>
-                <h3 className="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white">AI Focus Recommendation</h3>
-                <p className="text-[10px] font-bold text-slate-600 dark:text-slate-300">Personalized algorithmic guidance</p>
-              </div>
-            </div>
-            {insights && (
-              <span className="text-[10px] font-mono font-bold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25">
-                {insights.trajectory}
-              </span>
-            )}
-          </div>
-
-          {insights ? (
-            <div className="space-y-3.5 text-xs relative z-10">
-              {Array.isArray(insights.focus_areas) && insights.focus_areas.length > 0 && (
-                <div>
-                  <span className="text-[10px] font-black text-slate-600 dark:text-slate-300 uppercase tracking-widest">Recommended Focus Topics</span>
-                  <div className="flex flex-wrap gap-1.5 mt-2">
-                    {insights.focus_areas.map((area: string, i: number) => (
-                      <span key={i} className="px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-bold border border-indigo-200 dark:border-indigo-800/80 shadow-2xs">
-                        {area}
+                    <div className="flex items-center justify-between mb-5 relative z-10">
+                      <div className="flex items-center space-x-2.5">
+                        <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center text-white shadow-md shadow-amber-500/20">
+                          <Award className="w-4 h-4" />
+                        </div>
+                        <div>
+                          <h4 className="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white">Rankings & Activity</h4>
+                          <p className="text-[10px] font-bold text-slate-600 dark:text-slate-300">Institutional standing & cadence</p>
+                        </div>
+                      </div>
+                      <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-white/5 text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-white/10">
+                        LIVE
                       </span>
-                    ))}
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3 sm:gap-3.5 relative z-10">
+                      {[
+                        {
+                          key: 'college_rank',
+                          label: 'College Rank',
+                          value: detail?.college_rank || '—',
+                          cardClass: 'border-amber-200/70 dark:border-amber-900/50 hover:border-amber-300 dark:hover:border-amber-700/70',
+                          labelClass: 'text-amber-600 dark:text-amber-400',
+                          valueClass: 'text-slate-900 dark:text-white',
+                        },
+                        {
+                          key: 'dept_rank',
+                          label: 'Dept Rank',
+                          value: detail?.dept_rank || '—',
+                          cardClass: 'border-indigo-200/70 dark:border-indigo-900/50 hover:border-indigo-300 dark:hover:border-indigo-700/70',
+                          labelClass: 'text-indigo-600 dark:text-indigo-400',
+                          valueClass: 'text-slate-900 dark:text-white',
+                        },
+                        {
+                          key: 'weekly_progress',
+                          label: 'Weekly Progress',
+                          value: `+${detail?.weekly_progress || 0}`,
+                          unit: 'solved',
+                          cardClass: 'border-emerald-200/70 dark:border-emerald-900/50 hover:border-emerald-300 dark:hover:border-emerald-700/70',
+                          labelClass: 'text-emerald-600 dark:text-emerald-400',
+                          valueClass: 'text-emerald-600 dark:text-emerald-400',
+                        },
+                        {
+                          key: 'active_streak',
+                          label: 'Active Streak',
+                          value: detail?.lc_activity?.current_streak || detail?.streak_count || 0,
+                          unit: 'Days',
+                          cardClass: 'border-orange-200/70 dark:border-orange-900/50 hover:border-orange-300 dark:hover:border-orange-700/70',
+                          labelClass: 'text-orange-600 dark:text-orange-400',
+                          valueClass: 'text-orange-600 dark:text-orange-400',
+                        },
+                      ].map((card) => (
+                        <div
+                          key={card.key}
+                          className={`bg-gradient-to-b from-white to-slate-50/70 dark:from-navy-900 dark:to-navy-950/60 px-3.5 py-4 sm:px-4 sm:py-5 rounded-2xl border shadow-[0_2px_10px_-3px_rgba(15,23,42,0.06)] dark:shadow-none hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 flex flex-col items-center justify-center text-center gap-2 ${card.cardClass}`}
+                        >
+                          <p className={`text-[10px] sm:text-[11px] font-extrabold uppercase tracking-widest truncate max-w-full ${card.labelClass}`}>
+                            {card.label}
+                          </p>
+                          <div className="flex items-baseline justify-center gap-1.5 whitespace-nowrap">
+                            <span className={`text-2xl sm:text-[26px] font-display font-extrabold tracking-tight tabular-nums leading-none ${card.valueClass}`}>
+                              {card.value}
+                            </span>
+                            {card.unit && (
+                              <span className="text-xs sm:text-sm font-semibold text-slate-400 dark:text-slate-500">
+                                {card.unit}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Right Section: Contest Metrics (5 columns) */}
+                  <div className="lg:col-span-5 bg-white dark:bg-[#111622] rounded-2xl sm:rounded-3xl border border-slate-200/90 dark:border-white/[0.08] p-4 sm:p-6 shadow-sm relative overflow-hidden flex flex-col justify-between transition-all duration-300">
+
+                    <div className="flex items-center justify-between mb-4 relative z-10">
+                      <div className="flex items-center space-x-2.5">
+                        <div className="w-8 h-8 rounded-lg bg-brand-600 flex items-center justify-center text-white">
+                          <Target className="w-4 h-4" />
+                        </div>
+                        <div>
+                          <h4 className="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white">Contest Arena</h4>
+                          <p className="text-xs text-slate-600 dark:text-slate-300">Global competitive index</p>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex-1 flex flex-col justify-center space-y-3.5">
+                      {/* Rating Highlight */}
+                      <div className="bg-brand-600 rounded-xl p-5 text-white border border-brand-500">
+                        <div className="flex items-center justify-between mb-1.5">
+                          <span className="text-xs font-bold uppercase tracking-wider text-white/90">Global Contest Rating</span>
+                          <div className="p-1.5 rounded-lg bg-white/15">
+                            <Award className="w-4 h-4 text-white" />
+                          </div>
+                        </div>
+                        <h3
+                          className="text-3xl sm:text-4xl font-black text-white tracking-tight cursor-pointer font-sans"
+                          title={(() => {
+                            const r = detail?.stats?.contest_rating ?? detail?.lc_contest_standing?.contest_rating ?? (detail as any)?.contest_rating;
+                            return r != null && !isNaN(Number(r)) ? `Exact Rating: ${Number(r).toFixed(3)}` : undefined;
+                          })()}
+                        >
+                          {(() => {
+                            const r = detail?.stats?.contest_rating ?? detail?.lc_contest_standing?.contest_rating ?? (detail as any)?.contest_rating;
+                            const attended = detail?.lc_contest_standing?.attended_count ?? detail?.stats?.official_contests ?? 0;
+                            return formatContestRating(r, 'Unrated', attended);
+                          })()}
+                        </h3>
+                      </div>
+
+                      {/* Official / Virtual Split */}
+                      <div className="grid grid-cols-2 gap-3.5">
+                        <div className="relative bg-slate-50/80 dark:bg-white/[0.03] rounded-2xl p-3.5 border border-slate-200/80 dark:border-white/5 transition-all duration-200 hover:-translate-y-0.5">
+                          <span className="text-[10px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300 block mb-1">Official Contests</span>
+                          <h3 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
+                            {detail?.lc_contest_standing?.attended_count || detail?.stats?.official_contests || 0}
+                          </h3>
+                        </div>
+                        <div className="relative bg-slate-50/80 dark:bg-white/[0.03] rounded-2xl p-3.5 border border-slate-200/80 dark:border-white/5 transition-all duration-200 hover:-translate-y-0.5">
+                          <span className="text-[10px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300 block mb-1">Virtual Contests</span>
+                          <h3 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
+                            {detail?.stats?.virtual_contests || 0}
+                          </h3>
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 </div>
+
+                {/* Skill Radar & Digital Student Pass */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {isChartsReady ? (
+                    <SkillRadarChart skills={detail?.dsa_skills} totalSolved={detail?.stats?.total_solved || 0} />
+                  ) : (
+                    <div className="h-[350px] bg-slate-100/50 dark:bg-navy-900/50 rounded-3xl animate-pulse flex items-center justify-center">
+                      <span className="text-slate-600 dark:text-slate-300 font-bold text-xs">Loading Radar...</span>
+                    </div>
+                  )}
+                  <IDCardGenerator
+                    studentName={detail?.name || ''}
+                    regNo={detail?.reg_no || ''}
+                    deptName={detail?.department?.name || ''}
+                    yearLevel={detail?.year_level || ''}
+                    totalSolved={detail?.stats?.total_solved || 0}
+                    collegeRank={detail?.college_rank || 0}
+                    streakCount={detail?.lc_activity?.current_streak ?? detail?.streak_count ?? 0}
+                    leetcodeUsername={detail?.username || detail?.leetcode_username || ''}
+                    contestRating={detail?.stats?.contest_rating || 0}
+                    easySolved={detail?.stats?.easy_solved || 0}
+                    mediumSolved={detail?.stats?.medium_solved || 0}
+                    hardSolved={detail?.stats?.hard_solved || 0}
+                    lastVerifiedAt={detail?.stats?.last_verified_at || detail?.last_verified_at || null}
+                    officialContests={detail?.lc_contest_standing?.attended_count ?? detail?.stats?.official_contests ?? 0}
+                    virtualContests={detail?.stats?.virtual_contests ?? 0}
+                    verificationSource={(detail?.username || detail?.leetcode_username) && detail?.stats?.status !== 'PENDING_USERNAME' && detail?.stats?.status !== 'INVALID_USERNAME' ? 'LEETCODE API' : 'PENDING'}
+                    credentialStatus={(detail?.username || detail?.leetcode_username) && detail?.stats?.status !== 'PENDING_USERNAME' && detail?.stats?.status !== 'INVALID_USERNAME' ? 'VERIFIED' : 'PENDING AUTHORIZATION'}
+                  />
+                </div>
+
+                {/* Achievement Badge Shelf */}
+                <BadgeShelf
+                  solvedCount={detail?.stats?.total_solved || 0}
+                  streakCount={detail?.lc_activity?.current_streak ?? detail?.streak_count ?? 0}
+                  rating={detail?.stats?.contest_rating || 0}
+                />
+
+                {/* Problem Distribution & AI Insights */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+                  {/* Pie Chart / Difficulty Architecture */}
+                  <div className="bg-white dark:bg-[#111622] p-3.5 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200/90 dark:border-white/[0.08] shadow-sm flex flex-col justify-between relative overflow-hidden">
+
+                    <div className="flex items-center justify-between mb-4 relative z-10">
+                      <div className="flex items-center space-x-2.5">
+                        <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white shadow-md shadow-emerald-500/20">
+                          <LucidePieChart className="w-4 h-4" />
+                        </div>
+                        <div>
+                          <h3 className="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white">Difficulty Breakdown</h3>
+                          <p className="text-[10px] font-bold text-slate-600 dark:text-slate-300">Problem composition spectrum</p>
+                        </div>
+                      </div>
+                      <span className="text-[11px] font-mono font-black text-slate-900 dark:text-white px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-white/5 border border-slate-200/80 dark:border-white/10">
+                        {(easy + medium + hard)} Solved
+                      </span>
+                    </div>
+
+                    <div className="h-60 w-full min-w-0 relative z-10">
+                      {isChartsReady ? (
+                        <ResponsiveContainer width="100%" height="100%">
+                          <PieChart>
+                            <Pie
+                              data={pieData}
+                              cx="50%"
+                              cy="50%"
+                              innerRadius={55}
+                              outerRadius={75}
+                              paddingAngle={4}
+                              dataKey="value"
+                              isAnimationActive={false}
+                            >
+                              {pieData.map((entry, index) => (
+                                <Cell key={`cell-${index}`} fill={entry.color} />
+                              ))}
+                            </Pie>
+                            <Tooltip />
+                            <Legend />
+                          </PieChart>
+                        </ResponsiveContainer>
+                      ) : (
+                        <div className="w-full h-full bg-slate-100/50 dark:bg-navy-900/50 rounded-full animate-pulse flex items-center justify-center scale-75">
+                          <span className="text-slate-600 dark:text-slate-300 font-bold text-xs">Loading Breakdown...</span>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-2.5 text-center text-xs relative z-10 pt-2">
+                      <div className="p-3 rounded-2xl bg-gradient-to-b from-emerald-500/10 to-transparent border border-emerald-500/20">
+                        <p className="text-[10px] font-black uppercase tracking-widest text-emerald-600 dark:text-emerald-400">Easy</p>
+                        <p className="text-xl font-black text-slate-900 dark:text-white mt-0.5">{easy}</p>
+                      </div>
+                      <div className="p-3 rounded-2xl bg-gradient-to-b from-amber-500/10 to-transparent border border-amber-500/20">
+                        <p className="text-[10px] font-black uppercase tracking-widest text-amber-600 dark:text-amber-400">Medium</p>
+                        <p className="text-xl font-black text-slate-900 dark:text-white mt-0.5">{medium}</p>
+                      </div>
+                      <div className="p-3 rounded-2xl bg-gradient-to-b from-rose-500/10 to-transparent border border-rose-500/20">
+                        <p className="text-[10px] font-black uppercase tracking-widest text-rose-600 dark:text-rose-400">Hard</p>
+                        <p className="text-xl font-black text-slate-900 dark:text-white mt-0.5">{hard}</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Weak Topic AI Insights */}
+                  <div className="bg-white dark:bg-[#111622] p-3.5 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200/90 dark:border-white/[0.08] shadow-sm flex flex-col justify-between relative overflow-hidden">
+
+                    <div className="flex items-center justify-between mb-4 relative z-10">
+                      <div className="flex items-center space-x-2.5">
+                        <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center text-white shadow-md shadow-amber-500/20">
+                          <Lightbulb className="w-4 h-4" />
+                        </div>
+                        <div>
+                          <h3 className="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white">AI Focus Recommendation</h3>
+                          <p className="text-[10px] font-bold text-slate-600 dark:text-slate-300">Personalized algorithmic guidance</p>
+                        </div>
+                      </div>
+                      {insights && (
+                        <span className="text-[10px] font-mono font-bold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25">
+                          {insights.trajectory}
+                        </span>
+                      )}
+                    </div>
+
+                    {insights ? (
+                      <div className="space-y-3.5 text-xs relative z-10">
+                        {Array.isArray(insights.focus_areas) && insights.focus_areas.length > 0 && (
+                          <div>
+                            <span className="text-[10px] font-black text-slate-600 dark:text-slate-300 uppercase tracking-widest">Recommended Focus Topics</span>
+                            <div className="flex flex-wrap gap-1.5 mt-2">
+                              {insights.focus_areas.map((area: string, i: number) => (
+                                <span key={i} className="px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-bold border border-indigo-200 dark:border-indigo-800/80 shadow-2xs">
+                                  {area}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        <div className="p-4 rounded-2xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/5 text-slate-700 dark:text-slate-300 leading-relaxed font-medium">
+                          {insights.recommendation}
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="p-8 text-center text-xs font-medium text-slate-600 dark:text-slate-300">
+                        {insightsLoaded ? 'Topic insights unavailable until LeetCode topic telemetry is synced.' : 'Loading topic insights...'}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Recent Submissions */}
+                <StudentPlacementAndContestOverview
+                  totalSolved={(easy + medium + hard) || detail?.stats?.total_solved || 0}
+                  easySolved={easy}
+                  mediumSolved={medium}
+                  hardSolved={hard}
+                  contestRating={detail?.stats?.contest_rating || detail?.lc_contest_standing?.contest_rating}
+                  recentSubmissions={detail?.recent_submissions || []}
+                  studentName={detail?.name || student?.name}
+                />
+              </>
+            )}
+
+            <React.Suspense fallback={<div className="p-8 text-center text-xs font-bold text-slate-600 dark:text-slate-300 animate-pulse">Loading view module...</div>}>
+              {activeTab === 'analytics' && (
+                <IndividualAnalyticsDashboard studentId={resolveTargetId()} />
               )}
 
-              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/5 text-slate-700 dark:text-slate-300 leading-relaxed font-medium">
-                {insights.recommendation}
-              </div>
-            </div>
-          ) : (
-            <div className="p-8 text-center text-xs font-medium text-slate-600 dark:text-slate-300">
-              {insightsLoaded ? 'Topic insights unavailable until LeetCode topic telemetry is synced.' : 'Loading topic insights...'}
-            </div>
-          )}
-        </div>
-      </div>
+              {activeTab === 'contests' && (
+                <ContestAnalyticsView studentId={resolveTargetId()} />
+              )}
 
-      {/* Recent Submissions */}
-      <StudentPlacementAndContestOverview
-        totalSolved={(easy + medium + hard) || detail?.stats?.total_solved || 0}
-        easySolved={easy}
-        mediumSolved={medium}
-        hardSolved={hard}
-        contestRating={detail?.stats?.contest_rating || detail?.lc_contest_standing?.contest_rating}
-        recentSubmissions={detail?.recent_submissions || []}
-        studentName={detail?.name || student?.name}
-      />
-      </>
-    )}
+              {activeTab === 'activity' && (
+                <ActivityAnalyticsView studentId={resolveTargetId()} />
+              )}
 
-      <React.Suspense fallback={<div className="p-8 text-center text-xs font-bold text-slate-600 dark:text-slate-300 animate-pulse">Loading view module...</div>}>
-        {activeTab === 'analytics' && (
-          <IndividualAnalyticsDashboard studentId={resolveTargetId()} />
-        )}
-
-        {activeTab === 'contests' && (
-          <ContestAnalyticsView studentId={resolveTargetId()} />
-        )}
-
-        {activeTab === 'activity' && (
-          <ActivityAnalyticsView studentId={resolveTargetId()} />
-        )}
-
-        {activeTab === 'reports' && (
-          <ReportsAnalyticsView 
-            studentId={resolveTargetId()} 
-            studentName={detail?.name || student?.name}
-            regNo={detail?.reg_no || student?.reg_no || student?.register_number}
-            deptName={
-              formatDepartmentCode(detail?.department?.code || detail?.department?.name || student?.department?.code || student?.department?.name || student?.department || student?.dept) ||
-              deriveDepartmentFromRegNo(detail?.reg_no || student?.reg_no) ||
-              '—'
-            }
-          />
-        )}
-      </React.Suspense>
+              {activeTab === 'reports' && (
+                <ReportsAnalyticsView
+                  studentId={resolveTargetId()}
+                  studentName={detail?.name || student?.name}
+                  regNo={detail?.reg_no || student?.reg_no || student?.register_number}
+                  deptName={
+                    formatDepartmentCode(detail?.department?.code || detail?.department?.name || student?.department?.code || student?.department?.name || student?.department || student?.dept) ||
+                    deriveDepartmentFromRegNo(detail?.reg_no || student?.reg_no) ||
+                    '—'
+                  }
+                />
+              )}
+            </React.Suspense>
           </motion.div>
         </AnimatePresence>
       </div>

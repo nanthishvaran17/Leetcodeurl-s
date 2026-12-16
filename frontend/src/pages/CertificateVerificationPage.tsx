@@ -15,22 +15,12 @@ import {
   ExternalLink,
   CheckCircle2,
   AlertTriangle,
-  QrCode,
   ArrowLeft,
-  FileCode2,
-  CheckCircle,
-  Hash,
-  Database,
-  User,
   Mail,
   Phone,
   MapPin,
   Heart,
-  Shield,
   Printer,
-  Sparkles,
-  Building,
-  Briefcase,
   Copy,
   Check,
   Trophy,
@@ -41,7 +31,6 @@ import {
 import api from '../services/api';
 import { useTheme } from '../context/ThemeContext';
 import { fetchCertificateFromFirestoreWeb } from '../services/firebaseSync';
-import { triggerDownload } from '../utils/mobileDownload';
 import { downloadManager } from '../services/download/downloadManager';
 
 interface CertificateVerificationData {
@@ -158,17 +147,20 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
     if (e) e.preventDefault();
     const clean = searchInput.trim();
     if (!clean) return;
-    setVerificationId(clean);
-    fetchVerification(clean);
-    if (typeof window !== 'undefined' && window.history?.pushState) {
-      window.history.pushState(null, '', `/verify/${encodeURIComponent(clean)}`);
+    if (clean === verificationId) {
+      fetchVerification(clean);
+    } else {
+      setVerificationId(clean);
+    }
+    if (typeof window !== 'undefined') {
+      window.location.hash = `#/verify/${encodeURIComponent(clean)}`;
     }
   };
 
   useEffect(() => {
     const handlePull = () => {
       if (verificationId) {
-        fetchVerification();
+        fetchVerification(verificationId);
       }
     };
     window.addEventListener('pull_to_refresh', handlePull);
@@ -185,9 +177,9 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
     setLoading(true);
     setError(null);
     const searchParams = getSearchParams();
+    let backendNetworkOrServerFailed = false;
 
     try {
-      // 1. Primary: Authoritative Backend API (forwarding all QR query params for zero-loss resolution)
       const allParams = searchParams.toString();
       const queryStr = allParams ? `?${allParams}` : '';
       const res = await api.get(`/certificates/verify/${encodeURIComponent(activeId)}${queryStr}`);
@@ -196,7 +188,6 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
         const requestedId = activeId.trim().toLowerCase();
         const isIdentityDoc = res.data.document_type === 'INSTITUTIONAL_ID_CARD' || res.data.document_type === 'STUDENT_DIGITAL_PASS';
         if (!isIdentityDoc && returnedId && requestedId && !requestedId.includes(returnedId) && !returnedId.includes(requestedId)) {
-          console.error("Verification ID mismatch:", returnedId, "expected:", requestedId);
           setError('VERIFICATION INTEGRITY ERROR');
           setData({
             status: 'NOT_VERIFIED',
@@ -212,11 +203,13 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
         return;
       }
     } catch (err: any) {
-      console.debug("Backend lookup note, checking secondary resolvers:", err);
+      const status = err?.response?.status;
+      if (!status || status >= 500) {
+        backendNetworkOrServerFailed = true;
+      }
     }
 
     try {
-      // 2. Secondary High-Availability Fallback: Cloud Firestore
       const firestoreCert = await fetchCertificateFromFirestoreWeb(activeId);
       if (firestoreCert) {
         setData(firestoreCert as CertificateVerificationData);
@@ -224,10 +217,21 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
         return;
       }
     } catch (firestoreErr) {
-      console.debug("Firestore lookup error:", firestoreErr);
+      if (backendNetworkOrServerFailed) {
+        setError('SERVER_ERROR');
+        setData(null);
+        setLoading(false);
+        return;
+      }
     }
 
-    // 3. No client-side fabrication: if backend and Firestore both did not confirm, mark NOT_VERIFIED
+    if (backendNetworkOrServerFailed) {
+      setError('SERVER_ERROR');
+      setData(null);
+      setLoading(false);
+      return;
+    }
+
     setData({
       status: 'NOT_VERIFIED',
       is_valid: false,
@@ -353,32 +357,31 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
     <div className="min-h-screen bg-slate-50 dark:bg-[#090C12] text-slate-800 dark:text-slate-100 flex flex-col justify-between selection:bg-emerald-500 selection:text-white font-sans transition-colors duration-200">
 
       {/* Top Navbar */}
-      <header className="relative z-10 border-b border-slate-200/80 dark:border-slate-800/80 bg-white/80 dark:bg-slate-900/60 backdrop-blur-md px-4 sm:px-8 py-3.5 flex items-center justify-between max-w-6xl mx-auto w-full transition-colors">
+      <header className="relative z-10 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 sm:px-8 py-3.5 flex items-center justify-between max-w-6xl mx-auto w-full transition-colors">
         <div className="flex items-center space-x-3">
           <img
             src="/nandha_emblem.png"
             alt="Nandha Engineering College Logo"
-            className="w-10 h-10 object-contain drop-shadow-md"
+            className="w-10 h-10 object-contain"
             onError={(e) => {
               (e.target as HTMLElement).style.display = 'none';
             }}
           />
           <div>
-            <h1 className="text-sm font-black tracking-tight text-slate-900 dark:text-white uppercase font-display">
+            <h1 className="text-sm font-bold tracking-tight text-slate-900 dark:text-white uppercase">
               Nandha Engineering College
             </h1>
-            <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
-              Autonomous Institutional Credential Verification Gateway
+            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+              Institutional Credential Verification Gateway
             </p>
           </div>
         </div>
 
         <div className="flex items-center space-x-2">
-          {/* Theme Toggle Button */}
           <button
             type="button"
             onClick={toggleTheme}
-            className="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white bg-slate-100 hover:bg-slate-200/70 dark:bg-slate-800/60 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80 transition-all cursor-pointer active:scale-95 shadow-2xs"
+            className="h-9 w-9 rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 flex items-center justify-center transition-colors cursor-pointer"
             title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
             aria-label="Toggle Theme"
           >
@@ -386,8 +389,8 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
           </button>
 
           <a
-            href="/"
-            className="text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white flex items-center space-x-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200/70 dark:bg-slate-800/60 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 transition-all active:scale-95 shadow-2xs"
+            href="#/"
+            className="h-9 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white flex items-center space-x-1.5 px-3 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Home</span>
@@ -403,75 +406,80 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
           {(verificationId || data) && (
             <form onSubmit={handleSearchSubmit} className="mb-6 flex gap-2 w-full max-w-xl mx-auto">
               <div className="relative flex-1">
+                <label htmlFor="verifyTopInput" className="sr-only">Student Reg No, Staff ID, or Certificate Code</label>
                 <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
                 <input
+                  id="verifyTopInput"
                   type="text"
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}
                   placeholder="Enter Student Reg No, Staff ID, or Certificate Code..."
-                  className="w-full pl-10 pr-9 py-2.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:border-emerald-500 dark:focus:border-emerald-500 rounded-xl text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none transition-all shadow-xs font-mono"
+                  className="w-full h-10 pl-10 pr-9 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:border-brand-500 rounded-lg text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none transition-colors font-mono"
                 />
                 {searchInput && (
                   <button
                     type="button"
                     onClick={() => { setSearchInput(''); setVerificationId(''); setData(null); setError(null); }}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-white p-1"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-white p-1 cursor-pointer"
+                    aria-label="Clear search"
                     title="Clear"
                   >
-                    <X className="w-3 h-3" />
+                    <X className="w-3.5 h-3.5" />
                   </button>
                 )}
               </div>
               <button
                 type="submit"
-                className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl shadow-md transition-all active:scale-95 shrink-0 flex items-center gap-1.5 cursor-pointer"
+                className="h-10 px-5 bg-brand-600 hover:bg-brand-700 text-white font-semibold text-xs rounded-lg transition-colors shrink-0 flex items-center gap-1.5 cursor-pointer"
               >
-                <ShieldCheck className="w-3.5 h-3.5" />
+                <ShieldCheck className="w-4 h-4" />
                 <span>Verify</span>
               </button>
             </form>
           )}
 
-          {/* 1A. EMPTY / DIRECT PORTAL WELCOME STATE - Human-Crafted Hero & Integrated Verification Bar */}
+          {/* 1A. EMPTY / DIRECT PORTAL WELCOME STATE */}
           {!loading && !verificationId && !data && (
-            <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-xl shadow-slate-200/40 dark:shadow-2xl dark:shadow-black/60 p-6 sm:p-10 space-y-7 text-center transition-all">
+            <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 sm:p-10 space-y-6 text-center">
               
               {/* Crest / Shield Icon */}
-              <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-3xl bg-emerald-500/10 dark:bg-emerald-500/15 border border-emerald-500/25 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto shadow-inner transform transition-transform hover:scale-105">
-                <ShieldCheck className="w-8 h-8 sm:w-10 sm:h-10" />
+              <div className="w-16 h-16 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto">
+                <ShieldCheck className="w-8 h-8" />
               </div>
 
               {/* Title & Badge */}
-              <div className="space-y-2.5">
-                <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-[11px] font-black bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-300/80 dark:border-emerald-500/30 uppercase tracking-wider shadow-2xs">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"></span>
-                  <span>Autonomous Institutional Credential Registry</span>
+              <div className="space-y-2">
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30 uppercase tracking-wider">
+                  <span>Institutional Credential Registry</span>
                 </div>
-                <h2 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight leading-tight">
+                <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">
                   Institutional Credential Verification Portal
                 </h2>
-                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 max-w-lg mx-auto leading-relaxed">
-                  Enter any official Student Register Number, Faculty Institutional ID, or Certificate Verification Code to authenticate institutional records in real-time.
+                <p className="text-sm text-slate-600 dark:text-slate-400 max-w-lg mx-auto leading-relaxed">
+                  Enter an official Student Register Number, Faculty Institutional ID, or Certificate Verification Code to verify records against the institutional registry.
                 </p>
               </div>
 
-              {/* Seamless Integrated Search Form */}
+              {/* Search Form */}
               <form onSubmit={handleSearchSubmit} className="w-full max-w-lg mx-auto pt-1">
-                <div className="flex flex-col sm:flex-row items-stretch gap-2.5 p-1.5 bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-inner focus-within:border-emerald-500 dark:focus-within:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-500/20 transition-all">
+                <div className="flex flex-col sm:flex-row items-stretch gap-2">
                   <div className="relative flex-1 flex items-center">
+                    <label htmlFor="verifyHeroInput" className="sr-only">Student Reg No, Staff ID, or Certificate Code</label>
                     <Search className="w-4 h-4 absolute left-3.5 text-slate-400 dark:text-slate-500 shrink-0 pointer-events-none" />
                     <input
+                      id="verifyHeroInput"
                       type="text"
                       value={searchInput}
                       onChange={(e) => setSearchInput(e.target.value)}
                       placeholder="Enter Reg No, Staff ID, or Certificate..."
-                      className="w-full pl-10 pr-8 py-3 bg-transparent text-xs sm:text-sm font-semibold text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none"
+                      className="w-full h-10 pl-10 pr-8 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg text-sm font-medium text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none focus:border-brand-500"
                     />
                     {searchInput && (
                       <button
                         type="button"
                         onClick={() => setSearchInput('')}
-                        className="absolute right-2.5 p-1 text-slate-400 hover:text-slate-600 dark:hover:text-white rounded-lg transition-colors"
+                        className="absolute right-2.5 p-1 text-slate-400 hover:text-slate-600 dark:hover:text-white rounded-lg transition-colors cursor-pointer"
+                        aria-label="Clear input"
                         title="Clear"
                       >
                         <X className="w-3.5 h-3.5" />
@@ -480,7 +488,7 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
                   </div>
                   <button
                     type="submit"
-                    className="px-6 py-3 bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-bold text-xs sm:text-sm rounded-xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer shrink-0"
+                    className="h-10 px-5 bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm rounded-lg transition-colors flex items-center justify-center gap-2 cursor-pointer shrink-0"
                   >
                     <ShieldCheck className="w-4 h-4 shrink-0" />
                     <span>Verify Credential</span>
@@ -488,61 +496,61 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
                 </div>
               </form>
 
-              {/* Supported Credential Types - Guide Only (No hardcoded fake lookups) */}
+              {/* Supported Credential Types */}
               <div className="space-y-2 text-left pt-2">
                 <div className="flex items-center justify-between px-1">
-                  <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                    Supported Verification Formats:
+                  <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                    Supported Verification Formats
                   </span>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/90 dark:border-slate-700/60 shadow-2xs">
-                    <span className="text-[10px] font-black uppercase text-amber-600 dark:text-amber-400 block tracking-wide">
+                  <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+                    <span className="text-xs font-bold uppercase text-amber-600 dark:text-amber-400 block">
                       Student DSA Pass
                     </span>
-                    <p className="text-xs font-bold text-slate-800 dark:text-white mt-1">
+                    <p className="text-xs font-semibold text-slate-800 dark:text-white mt-1">
                       Enter Register Number
                     </p>
-                    <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400 block mt-0.5">
+                    <span className="text-xs font-mono text-slate-500 dark:text-slate-400 block mt-0.5">
                       Scan Student ID Pass QR
                     </span>
                   </div>
 
-                  <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/90 dark:border-slate-700/60 shadow-2xs">
-                    <span className="text-[10px] font-black uppercase text-sky-600 dark:text-cyan-400 block tracking-wide">
+                  <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+                    <span className="text-xs font-bold uppercase text-brand-600 dark:text-brand-400 block">
                       Faculty / Staff ID
                     </span>
-                    <p className="text-xs font-bold text-slate-800 dark:text-white mt-1">
+                    <p className="text-xs font-semibold text-slate-800 dark:text-white mt-1">
                       Enter Institutional Staff ID
                     </p>
-                    <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400 block mt-0.5">
+                    <span className="text-xs font-mono text-slate-500 dark:text-slate-400 block mt-0.5">
                       Scan Faculty Card QR
                     </span>
                   </div>
 
-                  <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/90 dark:border-slate-700/60 shadow-2xs">
-                    <span className="text-[10px] font-black uppercase text-purple-600 dark:text-purple-400 block tracking-wide">
+                  <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+                    <span className="text-xs font-bold uppercase text-emerald-600 dark:text-emerald-400 block">
                       Certificate
                     </span>
-                    <p className="text-xs font-bold text-slate-800 dark:text-white mt-1">
+                    <p className="text-xs font-semibold text-slate-800 dark:text-white mt-1">
                       Enter Certificate ID
                     </p>
-                    <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400 block mt-0.5">
+                    <span className="text-xs font-mono text-slate-500 dark:text-slate-400 block mt-0.5">
                       Scan Official Audit QR
                     </span>
                   </div>
                 </div>
               </div>
 
-              {/* Instructions on how records are issued */}
-              <div className="pt-2 text-left bg-slate-50/80 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800/80 rounded-2xl p-4 text-[11px] text-slate-600 dark:text-slate-400 space-y-1.5 shadow-2xs">
+              {/* Instructions */}
+              <div className="pt-2 text-left bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl p-4 text-xs text-slate-600 dark:text-slate-400 space-y-1.5">
                 <span className="text-xs font-bold text-slate-800 dark:text-slate-200 block">
                   How are credentials authenticated on this gateway?
                 </span>
-                <p>• <strong>Faculty &amp; Staff:</strong> Official Institutional ID Cards cryptographically validated via college personnel records.</p>
-                <p>• <strong>Student DSA Passes:</strong> Real-time automated verification of solved DSA metrics and institutional rankings.</p>
-                <p>• <strong>Certificates of Excellence:</strong> Tamper-proof digital credentials verified with cryptographic SHA-256 seals.</p>
+                <p>-  <strong>Faculty &amp; Staff:</strong> Official Institutional ID Cards validated against college personnel records.</p>
+                <p>-  <strong>Student DSA Passes:</strong> Real-time verification of solved DSA metrics and institutional rankings.</p>
+                <p>-  <strong>Certificates of Excellence:</strong> Digital credentials verified with cryptographic SHA-256 seals.</p>
               </div>
 
             </div>
@@ -550,64 +558,58 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
 
           {/* Loading State */}
           {loading && (
-            <div className="p-12 text-center rounded-3xl bg-white dark:bg-slate-900/80 border border-slate-200/90 dark:border-slate-800 shadow-lg backdrop-blur-xl space-y-4">
-              <div className={`w-12 h-12 border-4 ${isForensicDoc ? 'border-brand-500/30 border-t-blue-500' : 'border-emerald-500/30 border-t-emerald-500'} rounded-full animate-spin mx-auto`}></div>
-              <h3 className="text-base font-black text-slate-900 dark:text-white">Cryptographically Verifying Institutional Credential...</h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400 font-mono">Querying authoritative registry for {verificationId}</p>
+            <div className="p-12 text-center rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
+              <div className={`w-10 h-10 border-4 ${isForensicDoc ? 'border-brand-500/30 border-t-brand-600' : 'border-emerald-500/30 border-t-emerald-500'} rounded-full animate-spin mx-auto`}></div>
+              <h3 className="text-base font-bold text-slate-900 dark:text-white">Verifying Institutional Credential...</h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400 font-mono">Querying registry for {verificationId}</p>
             </div>
           )}
 
           {/* 1D. VERIFIED STUDENT DIGITAL PASS STATE */}
           {!loading && data && data.status === 'VERIFIED' && isStudentPass && (
-            <div className="rounded-3xl bg-white dark:bg-gradient-to-b dark:from-slate-900 dark:via-slate-900 dark:to-slate-950 border border-emerald-500/30 dark:border-emerald-500/40 shadow-xl shadow-slate-200/50 dark:shadow-2xl dark:shadow-emerald-500/10 p-5 sm:p-8 space-y-6 backdrop-blur-xl relative overflow-hidden transition-all">
-              
-              {/* Premium Gold, Emerald & Cyan Top Ribbon */}
-              <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-amber-400 via-emerald-400 to-cyan-400"></div>
+            <div className="rounded-xl bg-white dark:bg-slate-900 border border-emerald-500/40 p-5 sm:p-8 space-y-6">
 
               {/* Status Header */}
               <div className="text-center space-y-2.5">
-                <div className="inline-flex items-center space-x-2 px-4 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-500/30 shadow-xs text-xs font-black uppercase tracking-wider">
+                <div className="inline-flex items-center space-x-2 px-4 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30 text-xs font-bold uppercase tracking-wider">
                   <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                  <span>OFFICIALLY VERIFIED STUDENT DSA PASS</span>
+                  <span>Verified Student DSA Pass</span>
                 </div>
                 
-                <h2 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
+                <h2 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
                   Student Digital DSA Identity &amp; Metrics Pass
                 </h2>
                 
                 <p className="text-xs text-slate-600 dark:text-slate-400 max-w-lg mx-auto leading-relaxed">
-                  Real-time cryptographic verification authenticated against the official DSA ledger of <strong>Nandha Engineering College (Autonomous)</strong>.
+                  Verified against the official DSA ledger of <strong>Nandha Engineering College (Autonomous)</strong>.
                 </p>
               </div>
 
               {/* Student Identity Card Banner */}
-              <div className="rounded-2xl bg-slate-50 dark:bg-gradient-to-br dark:from-slate-800/90 dark:via-slate-900 dark:to-slate-950 border border-slate-200 dark:border-slate-700/80 p-5 sm:p-6 shadow-sm dark:shadow-xl space-y-5 relative overflow-hidden">
-                <div className="absolute top-0 right-0 -mr-10 -mt-10 w-36 h-36 bg-amber-500/10 rounded-full blur-2xl pointer-events-none"></div>
+              <div className="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-5">
 
                 {/* Profile Header */}
-                <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4 text-center sm:text-left border-b border-slate-200 dark:border-white/10 pb-5">
+                <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4 text-center sm:text-left border-b border-slate-200 dark:border-slate-800 pb-5">
                   <div className="relative shrink-0">
-                    <div className="w-20 h-20 rounded-full bg-gradient-to-br from-indigo-500 via-purple-600 to-amber-400 p-0.5 shadow-lg aspect-square flex items-center justify-center">
-                      <div className="w-full h-full rounded-full bg-white dark:bg-slate-950 flex items-center justify-center text-3xl font-black text-amber-600 dark:text-amber-300">
-                        {studentName.charAt(0).toUpperCase()}
-                      </div>
+                    <div className="w-16 h-16 rounded-full bg-brand-600 flex items-center justify-center text-2xl font-bold text-white">
+                      {studentName.charAt(0).toUpperCase()}
                     </div>
-                    <span className="absolute -bottom-1 -right-1 bg-emerald-500 text-white dark:text-slate-950 p-1 rounded-full shadow-md" title="Verified Active Student">
-                      <CheckCircle2 className="w-4 h-4" />
+                    <span className="absolute -bottom-1 -right-1 bg-emerald-500 text-white p-1 rounded-full" title="Verified Active Student">
+                      <CheckCircle2 className="w-3.5 h-3.5" />
                     </span>
                   </div>
 
                   <div className="flex-1 min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
-                      <span className="px-2.5 py-0.5 rounded-md bg-indigo-500/15 dark:bg-indigo-500/20 border border-indigo-500/30 text-indigo-700 dark:text-indigo-300 font-black text-[10px] tracking-wider uppercase">
-                        STUDENT PASS
+                      <span className="px-2.5 py-0.5 rounded-md bg-brand-500/15 border border-brand-500/30 text-brand-700 dark:text-brand-300 font-bold text-xs uppercase">
+                        Student Pass
                       </span>
-                      <span className="px-2.5 py-0.5 rounded-md bg-emerald-500/15 dark:bg-emerald-500/20 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 font-black text-[10px] tracking-wider">
+                      <span className="px-2.5 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 font-bold text-xs">
                         {studentYear}
                       </span>
                     </div>
 
-                    <h3 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
+                    <h3 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
                       {studentName}
                     </h3>
 
@@ -616,19 +618,19 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
                     </p>
 
                     <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 pt-1 font-mono text-xs">
-                      <span className="bg-white dark:bg-slate-800 text-amber-700 dark:text-amber-300 px-2.5 py-0.5 rounded border border-amber-500/30 font-black shadow-2xs">
-                        REG: {studentReg}
+                      <span className="bg-white dark:bg-slate-900 text-amber-700 dark:text-amber-300 px-2.5 py-0.5 rounded border border-amber-500/30 font-bold">
+                        REG: {studentReg || '—'}
                       </span>
                       {studentUsername && (
                         <a
                           href={studentLcUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-400 px-2.5 py-0.5 rounded border border-amber-500/30 font-bold flex items-center gap-1 transition-colors"
+                          className="bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-400 px-2.5 py-0.5 rounded border border-amber-500/30 font-semibold flex items-center gap-1 transition-colors"
                         >
                           <Code className="w-3 h-3" />
                           <span>@{studentUsername}</span>
-                          <ExternalLink className="w-2.5 h-2.5 opacity-70" />
+                          <ExternalLink className="w-3 h-3 opacity-70" />
                         </a>
                       )}
                     </div>
@@ -637,77 +639,79 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
 
                 {/* Core KPI Metrics Grid (4 items) */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
-                  <div className="p-3 rounded-xl bg-white dark:bg-slate-900/90 border border-amber-500/30 space-y-1 shadow-2xs">
-                    <div className="flex items-center justify-center gap-1 text-[10px] font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider">
+                  <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-1">
+                    <div className="flex items-center justify-center gap-1 text-xs font-semibold text-amber-600 dark:text-amber-400">
                       <Trophy className="w-3.5 h-3.5" />
                       <span>College Rank</span>
                     </div>
-                    <div className="text-2xl font-black text-amber-600 dark:text-amber-300 font-mono">
-                      #{studentRank}
+                    <div className="text-xl font-bold text-amber-600 dark:text-amber-300 font-mono">
+                      {studentRank !== null && studentRank !== undefined && String(studentRank).trim() !== '' ? `#${studentRank}` : '—'}
                     </div>
-                    <div className="text-[9px] text-slate-500 dark:text-slate-400 font-medium">Institutional Standing</div>
+                    <div className="text-xs text-slate-500 dark:text-slate-400">Standing</div>
                   </div>
 
-                  <div className="p-3 rounded-xl bg-white dark:bg-slate-900/90 border border-emerald-500/30 space-y-1 shadow-2xs">
-                    <div className="flex items-center justify-center gap-1 text-[10px] font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">
+                  <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-1">
+                    <div className="flex items-center justify-center gap-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
                       <CheckCircle2 className="w-3.5 h-3.5" />
                       <span>Total Solved</span>
                     </div>
-                    <div className="text-2xl font-black text-emerald-600 dark:text-emerald-300 font-mono">
+                    <div className="text-xl font-bold text-emerald-600 dark:text-emerald-300 font-mono">
                       {studentSolved}
                     </div>
-                    <div className="text-[9px] text-slate-500 dark:text-slate-400 font-medium">Problems Verified</div>
+                    <div className="text-xs text-slate-500 dark:text-slate-400">Verified</div>
                   </div>
 
-                  <div className="p-3 rounded-xl bg-white dark:bg-slate-900/90 border border-indigo-500/30 space-y-1 shadow-2xs">
-                    <div className="flex items-center justify-center gap-1 text-[10px] font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider">
+                  <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-1">
+                    <div className="flex items-center justify-center gap-1 text-xs font-semibold text-brand-600 dark:text-brand-400">
                       <Flame className="w-3.5 h-3.5" />
                       <span>Active Streak</span>
                     </div>
-                    <div className="text-2xl font-black text-indigo-600 dark:text-indigo-300 font-mono">
+                    <div className="text-xl font-bold text-brand-600 dark:text-brand-300 font-mono">
                       {studentStreak} Days
                     </div>
-                    <div className="text-[9px] text-slate-500 dark:text-slate-400 font-medium">Daily Consistency</div>
+                    <div className="text-xs text-slate-500 dark:text-slate-400">Consistency</div>
                   </div>
 
-                  <div className="p-3 rounded-xl bg-white dark:bg-slate-900/90 border border-purple-500/30 space-y-1 shadow-2xs">
-                    <div className="flex items-center justify-center gap-1 text-[10px] font-bold text-purple-600 dark:text-purple-400 uppercase tracking-wider">
-                      <Zap className="w-3.5 h-3.5" />
-                      <span>Skill Level</span>
+                  <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-1">
+                    <div className="flex items-center justify-center gap-1 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                      <Zap className="w-3.5 h-3.5 text-amber-500" />
+                      <span>Skill Tier</span>
                     </div>
-                    <div className="text-2xl font-black text-purple-600 dark:text-purple-300">
+                    <div className="text-xl font-bold text-slate-900 dark:text-white">
                       {studentSkill}
                     </div>
-                    <div className="text-[9px] text-slate-500 dark:text-slate-400 font-medium">DSA Mastery</div>
+                    <div className="text-xs text-slate-500 dark:text-slate-400">DSA Level</div>
                   </div>
                 </div>
 
                 {/* Detailed Breakdown & Contest Rating */}
-                <div className="p-4 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 space-y-3">
+                <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
                   <div className="flex items-center justify-between text-xs font-bold text-slate-700 dark:text-slate-300">
-                    <span className="uppercase text-[10px] text-slate-500 dark:text-slate-400 tracking-wider">Topic Difficulty Breakdown</span>
-                    <span className="font-mono text-cyan-600 dark:text-cyan-300">Contest Rating: {studentRating}</span>
+                    <span className="uppercase text-xs text-slate-500 dark:text-slate-400 tracking-wider">Difficulty Breakdown</span>
+                    <span className="font-mono text-brand-600 dark:text-brand-400">
+                      Contest Rating: {studentRating !== null && studentRating !== undefined && String(studentRating).trim() !== '' ? studentRating : 'Unrated'}
+                    </span>
                   </div>
 
                   <div className="grid grid-cols-3 gap-2 text-center text-xs">
                     <div className="p-2 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-500/30">
-                      <div className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400 uppercase">Easy</div>
-                      <div className="text-lg font-black text-emerald-600 dark:text-emerald-300 font-mono">{studentEasy}</div>
+                      <div className="text-xs font-bold text-emerald-700 dark:text-emerald-400 uppercase">Easy</div>
+                      <div className="text-lg font-bold text-emerald-600 dark:text-emerald-300 font-mono">{studentEasy}</div>
                     </div>
                     <div className="p-2 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-500/30">
-                      <div className="text-[10px] font-bold text-amber-700 dark:text-amber-400 uppercase">Medium</div>
-                      <div className="text-lg font-black text-amber-600 dark:text-amber-300 font-mono">{studentMed}</div>
+                      <div className="text-xs font-bold text-amber-700 dark:text-amber-400 uppercase">Medium</div>
+                      <div className="text-lg font-bold text-amber-600 dark:text-amber-300 font-mono">{studentMed}</div>
                     </div>
                     <div className="p-2 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-500/30">
-                      <div className="text-[10px] font-bold text-rose-700 dark:text-rose-400 uppercase">Hard</div>
-                      <div className="text-lg font-black text-rose-600 dark:text-rose-300 font-mono">{studentHard}</div>
+                      <div className="text-xs font-bold text-rose-700 dark:text-rose-400 uppercase">Hard</div>
+                      <div className="text-lg font-bold text-rose-600 dark:text-rose-300 font-mono">{studentHard}</div>
                     </div>
                   </div>
                 </div>
 
                 {/* Institutional Accreditation Checklist */}
-                <div className="border-t border-slate-200 dark:border-slate-700/60 pt-4 space-y-2">
-                  <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400 mb-2">
+                <div className="border-t border-slate-200 dark:border-slate-800 pt-4 space-y-2">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
                     Official Accreditation &amp; Digital Authorization
                   </h4>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs font-medium text-slate-700 dark:text-slate-300">
@@ -717,7 +721,7 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
                     </div>
                     <div className="flex items-center space-x-2">
                       <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
-                      <span>Nandha Autonomous Session 2025–26</span>
+                      <span>Nandha Autonomous Session 2026–27</span>
                     </div>
                     <div className="flex items-center space-x-2">
                       <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
@@ -731,25 +735,27 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
                 </div>
 
                 {/* Cryptographic Trace & SHA-256 Hash */}
-                <div className="p-3.5 rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-1.5 text-xs font-mono">
+                <div className="p-3.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-1.5 text-xs font-mono">
                   <div className="flex items-center justify-between flex-wrap gap-2">
-                    <span className="text-[10px] text-emerald-700 dark:text-emerald-400 font-bold uppercase tracking-wider">
-                      CRYPTOGRAPHIC SEAL &amp; DIGITAL AUDIT TRAIL
+                    <span className="text-xs text-emerald-700 dark:text-emerald-400 font-bold uppercase tracking-wider">
+                      Cryptographic Seal &amp; Audit Trail
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => handleCopyHash(data.sha_hash || `SHA256-${studentReg.toLowerCase()}-verified`)}
-                      className="inline-flex items-center gap-1 text-[10px] text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer"
-                    >
-                      {copiedHash ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
-                      <span>{copiedHash ? 'Copied' : 'Copy Hash'}</span>
-                    </button>
+                    {data.sha_hash && (
+                      <button
+                        type="button"
+                        onClick={() => handleCopyHash(data.sha_hash!)}
+                        className="inline-flex items-center gap-1 text-xs text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white cursor-pointer"
+                      >
+                        {copiedHash ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+                        <span>{copiedHash ? 'Copied' : 'Copy Hash'}</span>
+                      </button>
+                    )}
                   </div>
-                  <p className="text-[11px] text-cyan-700 dark:text-cyan-300 break-all font-semibold">
-                    {data.sha_hash || `SHA256-${studentReg.toLowerCase()}-verified`}
+                  <p className="text-xs text-slate-700 dark:text-slate-300 break-all font-semibold">
+                    {data.sha_hash || '—'}
                   </p>
-                  <p className="text-[10px] text-slate-500 dark:text-slate-400">
-                    ID: {data.verification_id || verificationId} • Nandha Engineering College Autonomous Cell, Erode - 638 052
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    ID: {data.verification_id || verificationId} - Nandha Engineering College Autonomous Cell, Erode - 638 052
                   </p>
                 </div>
 
@@ -762,7 +768,7 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
                     href={studentLcUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="w-full sm:w-auto px-6 py-3 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-black text-xs rounded-xl shadow-lg shadow-amber-500/20 flex items-center justify-center space-x-2 transition-all transform hover:scale-105 cursor-pointer active:scale-95"
+                    className="w-full sm:w-auto h-10 px-5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-semibold text-xs rounded-lg flex items-center justify-center space-x-2 transition-colors cursor-pointer"
                   >
                     <ExternalLink className="w-4 h-4" />
                     <span>View Public LeetCode Profile</span>
@@ -771,7 +777,7 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
                 <button
                   type="button"
                   onClick={() => window.print()}
-                  className="w-full sm:w-auto px-6 py-3 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-black text-xs rounded-xl shadow-lg shadow-emerald-600/20 flex items-center justify-center space-x-2 transition-all transform hover:scale-105 cursor-pointer active:scale-95"
+                  className="w-full sm:w-auto h-10 px-5 bg-brand-600 hover:bg-brand-700 text-white font-semibold text-xs rounded-lg flex items-center justify-center space-x-2 transition-colors cursor-pointer"
                 >
                   <Printer className="w-4 h-4" />
                   <span>Print Official Verification Slip</span>
@@ -783,59 +789,53 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
 
           {/* 1C. VERIFIED INSTITUTIONAL IDENTITY CARD STATE */}
           {!loading && data && data.status === 'VERIFIED' && isStaffIdCard && (
-            <div className="rounded-3xl bg-white dark:bg-gradient-to-b dark:from-slate-900 dark:via-slate-900 dark:to-slate-950 border border-emerald-500/30 dark:border-emerald-500/40 shadow-xl shadow-slate-200/50 dark:shadow-2xl dark:shadow-emerald-500/10 p-6 sm:p-10 space-y-8 backdrop-blur-xl relative overflow-hidden transition-all">
-              
-              {/* Premium Gold & Emerald Top Ribbon */}
-              <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-amber-500 via-emerald-400 to-indigo-500"></div>
+            <div className="rounded-xl bg-white dark:bg-slate-900 border border-emerald-500/40 p-6 sm:p-10 space-y-6">
 
               {/* Status Header */}
-              <div className="text-center space-y-3">
-                <div className="inline-flex items-center space-x-2 px-4 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-500/30 shadow-xs text-xs font-black uppercase tracking-wider">
+              <div className="text-center space-y-2.5">
+                <div className="inline-flex items-center space-x-2 px-4 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30 text-xs font-bold uppercase tracking-wider">
                   <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                  <span>OFFICIALLY VERIFIED ACTIVE IDENTITY</span>
+                  <span>Verified Active Identity</span>
                 </div>
                 
-                <h2 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
+                <h2 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
                   Official Institutional Digital Identity Card
                 </h2>
                 
                 <p className="text-xs text-slate-600 dark:text-slate-400 max-w-md mx-auto leading-relaxed">
-                  This identity credential has been authenticated in real-time against the authoritative personnel ledger of <strong>Nandha Engineering College (Autonomous)</strong>.
+                  Authenticated against the personnel ledger of <strong>Nandha Engineering College (Autonomous)</strong>.
                 </p>
               </div>
 
               {/* Main ID Card Visual Component */}
-              <div className="rounded-2xl bg-slate-50 dark:bg-gradient-to-br dark:from-slate-800/80 dark:via-slate-900 dark:to-slate-950 border border-slate-200 dark:border-slate-700/80 p-6 shadow-sm dark:shadow-xl space-y-6 relative overflow-hidden">
-                <div className="absolute top-0 right-0 -mr-8 -mt-8 w-32 h-32 bg-amber-500/10 rounded-full blur-2xl pointer-events-none"></div>
+              <div className="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-6 space-y-6">
 
                 {/* Profile Banner */}
-                <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5 border-b border-slate-200 dark:border-white/10 pb-6 text-center sm:text-left">
+                <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5 border-b border-slate-200 dark:border-slate-800 pb-6 text-center sm:text-left">
                   <div className="relative shrink-0">
-                    <div className="w-24 h-24 rounded-2xl bg-gradient-to-br from-amber-400 via-amber-600 to-yellow-500 p-0.5 shadow-lg">
-                      <div className="w-full h-full rounded-2xl bg-white dark:bg-slate-900 flex items-center justify-center text-3xl font-black text-amber-600 dark:text-amber-300">
-                        {((data.full_name || data.student_name || 'U').charAt(0)).toUpperCase()}
-                      </div>
+                    <div className="w-20 h-20 rounded-xl bg-brand-600 flex items-center justify-center text-2xl font-bold text-white">
+                      {((data.full_name || data.student_name || 'U').charAt(0)).toUpperCase()}
                     </div>
-                    <span className="absolute -bottom-1 -right-1 bg-emerald-500 text-white dark:text-slate-950 p-1 rounded-full shadow-md" title="Active & Verified">
-                      <CheckCircle2 className="w-4 h-4" />
+                    <span className="absolute -bottom-1 -right-1 bg-emerald-500 text-white p-1 rounded-full" title="Active & Verified">
+                      <CheckCircle2 className="w-3.5 h-3.5" />
                     </span>
                   </div>
 
                   <div className="flex-1 min-w-0 space-y-1.5">
-                    <div className="inline-block px-2.5 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/30 text-amber-700 dark:text-amber-300 font-black text-[10px] tracking-wider uppercase">
+                    <div className="inline-block px-2.5 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/30 text-amber-700 dark:text-amber-300 font-bold text-xs uppercase">
                       {data.role || 'FACULTY'}
                     </div>
-                    <h3 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">
+                    <h3 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
                       {data.full_name || data.student_name || 'Staff Member'}
                     </h3>
-                    <div className="text-sm font-bold text-slate-600 dark:text-slate-300">
+                    <div className="text-sm font-semibold text-slate-600 dark:text-slate-300">
                       {data.designation || data.role || 'Faculty Member'}
                     </div>
                     <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 pt-1 font-mono text-xs">
-                      <span className="bg-white dark:bg-slate-800 text-cyan-700 dark:text-cyan-300 px-2.5 py-0.5 rounded border border-cyan-500/30 font-black shadow-2xs">
+                      <span className="bg-white dark:bg-slate-900 text-brand-700 dark:text-brand-300 px-2.5 py-0.5 rounded border border-brand-500/30 font-bold">
                         ID: {data.institutional_id || data.verification_id}
                       </span>
-                      <span className="bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 px-2.5 py-0.5 rounded border border-slate-300 dark:border-slate-700 font-bold shadow-2xs">
+                      <span className="bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 px-2.5 py-0.5 rounded border border-slate-300 dark:border-slate-700 font-semibold">
                         {data.department || data.department_name || 'Academic Department'}
                       </span>
                     </div>
@@ -844,8 +844,8 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
 
                 {/* Details Grid */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                  <div className="p-3 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 space-y-1">
-                    <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+                  <div className="p-3 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-1">
+                    <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
                       <Calendar className="w-3.5 h-3.5 text-amber-500" />
                       <span>DOB (Verified)</span>
                     </span>
@@ -854,23 +854,23 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
                     </strong>
                   </div>
 
-                  <div className="p-3 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 space-y-1">
-                    <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+                  <div className="p-3 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-1">
+                    <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
                       <Heart className="w-3.5 h-3.5 text-rose-500" />
                       <span>Blood Group</span>
                     </span>
-                    <strong className="text-rose-600 dark:text-rose-400 block font-mono text-sm font-black">
+                    <strong className="text-rose-600 dark:text-rose-400 block font-mono text-sm font-bold">
                       {data.blood_group || '—'}
                     </strong>
                   </div>
 
-                  <div className="p-3 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 space-y-1">
-                    <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+                  <div className="p-3 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-1">
+                    <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
                       <Phone className="w-3.5 h-3.5 text-emerald-500" />
                       <span>Official Mobile</span>
                     </span>
                     {data.phone ? (
-                      <a href={`tel:${data.phone}`} className="text-emerald-600 dark:text-emerald-400 hover:underline block font-mono text-sm font-black">
+                      <a href={`tel:${data.phone}`} className="text-emerald-600 dark:text-emerald-400 hover:underline block font-mono text-sm font-bold">
                         {data.phone}
                       </a>
                     ) : (
@@ -878,13 +878,13 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
                     )}
                   </div>
 
-                  <div className="p-3 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 space-y-1">
-                    <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
-                      <Mail className="w-3.5 h-3.5 text-cyan-500" />
+                  <div className="p-3 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-1">
+                    <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+                      <Mail className="w-3.5 h-3.5 text-brand-500" />
                       <span>Official Email</span>
                     </span>
                     {data.email ? (
-                      <a href={`mailto:${data.email}`} className="text-cyan-700 dark:text-cyan-300 hover:underline block font-mono text-xs truncate">
+                      <a href={`mailto:${data.email}`} className="text-brand-600 dark:text-brand-300 hover:underline block font-mono text-xs truncate">
                         {data.email}
                       </a>
                     ) : (
@@ -892,9 +892,9 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
                     )}
                   </div>
 
-                  <div className="p-3 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 space-y-1 sm:col-span-2">
-                    <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
-                      <MapPin className="w-3.5 h-3.5 text-purple-500" />
+                  <div className="p-3 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-1 sm:col-span-2">
+                    <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+                      <MapPin className="w-3.5 h-3.5 text-brand-500" />
                       <span>Campus Location / Cabin</span>
                     </span>
                     <strong className="text-slate-800 dark:text-slate-200 block text-xs font-semibold">
@@ -902,8 +902,8 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
                     </strong>
                   </div>
 
-                  <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-500/30 space-y-1 sm:col-span-2">
-                    <span className="text-[10px] font-black text-rose-700 dark:text-rose-300 uppercase tracking-wider flex items-center gap-1.5">
+                  <div className="p-3 rounded-lg bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-500/30 space-y-1 sm:col-span-2">
+                    <span className="text-xs font-bold text-rose-700 dark:text-rose-300 uppercase tracking-wider flex items-center gap-1.5">
                       <Heart className="w-3.5 h-3.5 text-rose-500" />
                       <span>Emergency &amp; Medical Contact</span>
                     </span>
@@ -917,8 +917,8 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
                 </div>
 
                 {/* Institutional Verification Checklist */}
-                <div className="border-t border-slate-200 dark:border-slate-700/60 pt-4 space-y-2.5">
-                  <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400 mb-2">
+                <div className="border-t border-slate-200 dark:border-slate-800 pt-4 space-y-2.5">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
                     Official Accreditation &amp; Signatures
                   </h4>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs font-medium text-slate-700 dark:text-slate-300">
@@ -942,25 +942,27 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
                 </div>
 
                 {/* Cryptographic Trace & SHA-256 Hash */}
-                <div className="p-3.5 rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-1.5 text-xs font-mono">
+                <div className="p-3.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-1.5 text-xs font-mono">
                   <div className="flex items-center justify-between flex-wrap gap-2">
-                    <span className="text-[10px] text-emerald-700 dark:text-emerald-400 font-bold uppercase tracking-wider">
-                      CRYPTOGRAPHIC SEAL &amp; DIGITAL AUDIT TRAIL
+                    <span className="text-xs text-emerald-700 dark:text-emerald-400 font-bold uppercase tracking-wider">
+                      Cryptographic Seal &amp; Audit Trail
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => handleCopyHash(data.sha_hash || `SHA256-${(data.institutional_id || data.verification_id || '').toLowerCase()}-verified`)}
-                      className="inline-flex items-center gap-1 text-[10px] text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer"
-                    >
-                      {copiedHash ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
-                      <span>{copiedHash ? 'Copied' : 'Copy Hash'}</span>
-                    </button>
+                    {data.sha_hash && (
+                      <button
+                        type="button"
+                        onClick={() => handleCopyHash(data.sha_hash!)}
+                        className="inline-flex items-center gap-1 text-xs text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white cursor-pointer"
+                      >
+                        {copiedHash ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+                        <span>{copiedHash ? 'Copied' : 'Copy Hash'}</span>
+                      </button>
+                    )}
                   </div>
-                  <p className="text-[11px] text-cyan-700 dark:text-cyan-300 break-all font-semibold">
-                    {data.sha_hash || `SHA256-${(data.institutional_id || data.verification_id || '').toLowerCase()}-verified`}
+                  <p className="text-xs text-slate-700 dark:text-slate-300 break-all font-semibold">
+                    {data.sha_hash || '—'}
                   </p>
-                  <p className="text-[10px] text-slate-500 dark:text-slate-400">
-                    ID: {data.verification_id || verificationId} • Nandha Engineering College Personnel Cell, Erode - 638 052
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    ID: {data.verification_id || verificationId} - Nandha Engineering College Personnel Cell, Erode - 638 052
                   </p>
                 </div>
 
@@ -970,8 +972,16 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
               <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
                 <button
                   type="button"
+                  onClick={handleExportVCard}
+                  className="w-full sm:w-auto h-10 px-5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-white font-semibold text-xs rounded-lg flex items-center justify-center space-x-2 transition-colors cursor-pointer"
+                >
+                  <Download className="w-4 h-4" />
+                  <span>Export Contact (.vcf)</span>
+                </button>
+                <button
+                  type="button"
                   onClick={() => window.print()}
-                  className="w-full sm:w-auto px-6 py-3 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-black text-xs rounded-xl shadow-lg shadow-emerald-600/20 flex items-center justify-center space-x-2 transition-all transform hover:scale-105 cursor-pointer active:scale-95"
+                  className="w-full sm:w-auto h-10 px-5 bg-brand-600 hover:bg-brand-700 text-white font-semibold text-xs rounded-lg flex items-center justify-center space-x-2 transition-colors cursor-pointer"
                 >
                   <Printer className="w-4 h-4" />
                   <span>Print Institutional Verification Slip</span>
@@ -983,34 +993,32 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
 
           {/* 1E. VERIFIED FORENSIC AUDIT REPORT STATE */}
           {!loading && data && data.status === 'VERIFIED' && isForensicDoc && (
-            <div className="rounded-3xl bg-white dark:bg-gradient-to-b dark:from-slate-900 dark:via-slate-900 dark:to-slate-950 border border-brand-500/30 dark:border-brand-500/40 shadow-xl shadow-slate-200/50 dark:shadow-2xl dark:shadow-brand-500/10 p-6 sm:p-10 space-y-8 backdrop-blur-xl relative overflow-hidden transition-all">
-              
-              <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-brand-600 via-cyan-400 to-indigo-500"></div>
+            <div className="rounded-xl bg-white dark:bg-slate-900 border border-brand-500/40 p-6 sm:p-10 space-y-6">
 
-              <div className="text-center space-y-3">
-                <div className="inline-flex items-center space-x-2 px-4 py-1.5 rounded-full bg-brand-50 dark:bg-brand-500/20 text-brand-700 dark:text-brand-300 border border-brand-300 dark:border-brand-500/30 shadow-xs text-xs font-black uppercase tracking-wider">
+              <div className="text-center space-y-2.5">
+                <div className="inline-flex items-center space-x-2 px-4 py-1.5 rounded-full bg-brand-50 dark:bg-brand-500/15 text-brand-700 dark:text-brand-300 border border-brand-200 dark:border-brand-500/30 text-xs font-bold uppercase tracking-wider">
                   <ShieldCheck className="w-4 h-4 text-brand-600 dark:text-brand-400" />
-                  <span>FORENSIC CONTEST AUDIT VERIFIED</span>
+                  <span>Forensic Contest Audit Verified</span>
                 </div>
                 
-                <h2 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
+                <h2 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
                   Official Contest Forensic Verification Report
                 </h2>
                 
                 <p className="text-xs text-slate-600 dark:text-slate-400 max-w-md mx-auto leading-relaxed">
-                  Cryptographically audited contest performance record for official institutional compliance.
+                  Audited contest performance record for institutional verification.
                 </p>
               </div>
 
-              <div className="p-6 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/80 space-y-6">
+              <div className="p-6 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-6">
                 
-                <div className="border-b border-slate-200 dark:border-slate-700/60 pb-4 text-center">
-                  <span className="text-[10px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400">Contest Candidate</span>
-                  <h3 className="text-2xl font-black text-slate-900 dark:text-white tracking-wide mt-0.5">
+                <div className="border-b border-slate-200 dark:border-slate-800 pb-4 text-center">
+                  <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Contest Candidate</span>
+                  <h3 className="text-2xl font-bold text-slate-900 dark:text-white tracking-wide mt-0.5">
                     {data.student_name}
                   </h3>
                   <div className="flex items-center justify-center space-x-2 mt-1">
-                    <span className="font-mono text-xs font-bold text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 px-2.5 py-0.5 rounded border border-slate-200 dark:border-slate-700 shadow-2xs">
+                    <span className="font-mono text-xs font-bold text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 px-2.5 py-0.5 rounded border border-slate-200 dark:border-slate-700">
                       Reg No: {data.register_no}
                     </span>
                   </div>
@@ -1018,7 +1026,7 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
                   <div className="space-y-1">
-                    <span className="text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider text-[10px] flex items-center space-x-1">
+                    <span className="text-slate-500 dark:text-slate-400 font-semibold uppercase tracking-wider text-xs flex items-center space-x-1">
                       <Trophy className="w-3.5 h-3.5 text-amber-500" />
                       <span>Contest Name</span>
                     </span>
@@ -1028,8 +1036,8 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
                   </div>
 
                   <div className="space-y-1">
-                    <span className="text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider text-[10px] flex items-center space-x-1">
-                      <Calendar className="w-3.5 h-3.5 text-purple-500" />
+                    <span className="text-slate-500 dark:text-slate-400 font-semibold uppercase tracking-wider text-xs flex items-center space-x-1">
+                      <Calendar className="w-3.5 h-3.5 text-brand-500" />
                       <span>Contest Date</span>
                     </span>
                     <strong className="text-slate-900 dark:text-slate-200 block font-mono">
@@ -1038,7 +1046,7 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
                   </div>
 
                   <div className="space-y-1">
-                    <span className="text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider text-[10px] flex items-center space-x-1">
+                    <span className="text-slate-500 dark:text-slate-400 font-semibold uppercase tracking-wider text-xs flex items-center space-x-1">
                       <Zap className="w-3.5 h-3.5 text-emerald-500" />
                       <span>Problems Solved</span>
                     </span>
@@ -1048,11 +1056,11 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
                   </div>
 
                   <div className="space-y-1">
-                    <span className="text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider text-[10px] flex items-center space-x-1">
-                      <Award className="w-3.5 h-3.5 text-sky-500" />
+                    <span className="text-slate-500 dark:text-slate-400 font-semibold uppercase tracking-wider text-xs flex items-center space-x-1">
+                      <Award className="w-3.5 h-3.5 text-brand-500" />
                       <span>Contest Score</span>
                     </span>
-                    <strong className="text-sky-700 dark:text-cyan-400 block font-bold font-mono">
+                    <strong className="text-brand-700 dark:text-brand-400 block font-bold font-mono">
                       {data.contest_score || '0'} Points
                     </strong>
                   </div>
@@ -1060,60 +1068,41 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
 
                 {/* Score Breakdown */}
                 <div className="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2">
-                  <div className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                    Question Breakdown &amp; Forensic Scores
+                  <div className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    Question Breakdown
                   </div>
                   <div className="grid grid-cols-2 gap-2 text-xs font-mono">
-                    <div className="flex justify-between items-center p-2 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/60">
-                      <span className="text-slate-600 dark:text-slate-400">Q1</span>
-                      <span className={data.q1_score > 0 ? "text-emerald-600 dark:text-emerald-400 font-bold" : "text-slate-400"}>
-                        {data.q1_score > 0 ? `${data.q1_score} Pts` : '0 Pts'}
-                      </span>
-                    </div>
-                    <div className="flex justify-between items-center p-2 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/60">
-                      <span className="text-slate-600 dark:text-slate-400">Q2</span>
-                      <span className={data.q2_score > 0 ? "text-emerald-600 dark:text-emerald-400 font-bold" : "text-slate-400"}>
-                        {data.q2_score > 0 ? `${data.q2_score} Pts` : '0 Pts'}
-                      </span>
-                    </div>
-                    <div className="flex justify-between items-center p-2 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/60">
-                      <span className="text-slate-600 dark:text-slate-400">Q3</span>
-                      <span className={data.q3_score > 0 ? "text-emerald-600 dark:text-emerald-400 font-bold" : "text-slate-400"}>
-                        {data.q3_score > 0 ? `${data.q3_score} Pts` : '0 Pts'}
-                      </span>
-                    </div>
-                    <div className="flex justify-between items-center p-2 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/60">
-                      <span className="text-slate-600 dark:text-slate-400">Q4</span>
-                      <span className={data.q4_score > 0 ? "text-emerald-600 dark:text-emerald-400 font-bold" : "text-slate-400"}>
-                        {data.q4_score > 0 ? `${data.q4_score} Pts` : '0 Pts'}
-                      </span>
-                    </div>
+                    {([['Q1', data.q1_score], ['Q2', data.q2_score], ['Q3', data.q3_score], ['Q4', data.q4_score]] as const).map(([label, pts]) => (
+                      <div key={label} className="flex justify-between items-center p-2 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                        <span className="text-slate-600 dark:text-slate-400">{label}</span>
+                        <span className={(pts || 0) > 0 ? "text-emerald-600 dark:text-emerald-400 font-bold" : "text-slate-400"}>
+                          {(pts || 0) > 0 ? `${pts} Pts` : '0 Pts'}
+                        </span>
+                      </div>
+                    ))}
                   </div>
                 </div>
 
               </div>
 
               {/* Cryptographic Trace & SHA-256 Audit Trail */}
-              <div className="p-4 rounded-2xl bg-slate-100 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 space-y-2 text-xs font-mono">
+              <div className="p-4 rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2 text-xs font-mono">
                 <div className="flex items-center justify-between flex-wrap gap-2">
                   <div>
-                    <span className="text-slate-500 text-[10px] block">FORENSIC TRACE ID</span>
-                    <strong className="text-brand-600 dark:text-brand-400 text-sm font-black">{data.verification_id}</strong>
+                    <span className="text-slate-500 text-xs block">FORENSIC TRACE ID</span>
+                    <strong className="text-brand-600 dark:text-brand-400 text-sm font-bold">{data.verification_id}</strong>
                   </div>
                   <div className="flex items-center space-x-2">
-                    <span className={`px-2.5 py-1 rounded-md text-[10px] font-black border ${data.integrity_status === 'FAILED' ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20' : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20'}`}>
+                    <span className={`px-2.5 py-1 rounded-md text-xs font-bold border ${data.integrity_status === 'FAILED' ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20' : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20'}`}>
                       {data.integrity_status === 'FAILED' ? 'INTEGRITY MISMATCH' : 'AUTHENTIC & SEALED'}
-                    </span>
-                    <span className="px-2.5 py-1 rounded-md bg-brand-500/10 text-brand-700 dark:text-brand-400 border border-brand-500/20 text-[10px] font-black">
-                      ENGINE v2.0
                     </span>
                   </div>
                 </div>
 
                 {data.sha_hash && (
-                  <div className="pt-2 border-t border-slate-200 dark:border-slate-800/80 text-[10px] text-slate-500 dark:text-slate-400 break-all">
+                  <div className="pt-2 border-t border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400 break-all">
                     <span>SHA-256: </span>
-                    <code className="text-cyan-700 dark:text-cyan-400 font-mono font-semibold">{data.sha_hash}</code>
+                    <code className="text-brand-700 dark:text-brand-400 font-mono font-semibold">{data.sha_hash}</code>
                   </div>
                 )}
               </div>
@@ -1121,14 +1110,15 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
               {/* Actions */}
               <div className="flex flex-col items-center justify-center space-y-2 pt-2">
                 <button
+                  type="button"
                   onClick={handleDownloadPdf}
                   disabled={downloading}
-                  className={`px-6 py-3 bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-500 hover:to-brand-600 text-white font-black text-xs rounded-xl shadow-lg shadow-brand-600/20 flex items-center space-x-2 transition-all transform hover:scale-105 cursor-pointer ${downloading ? 'opacity-75 cursor-not-allowed' : ''}`}
+                  className="h-10 px-5 bg-brand-600 hover:bg-brand-700 text-white font-semibold text-xs rounded-lg flex items-center space-x-2 transition-colors cursor-pointer disabled:opacity-60"
                 >
                   {downloading ? (
                     <>
                       <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
-                      <span>Generating &amp; Downloading Forensic Report...</span>
+                      <span>Generating Forensic Report...</span>
                     </>
                   ) : (
                     <>
@@ -1138,7 +1128,7 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
                   )}
                 </button>
                 {downloadError && (
-                  <p className="text-[11px] text-rose-500 font-medium">{downloadError}</p>
+                  <p className="text-xs text-rose-500 font-medium">{downloadError}</p>
                 )}
               </div>
 
@@ -1147,48 +1137,40 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
 
           {/* 1B. VERIFIED CERTIFICATE OF EXCELLENCE STATE */}
           {!loading && data && data.status === 'VERIFIED' && !isStudentPass && !isStaffIdCard && !isForensicDoc && (
-            <div className="rounded-3xl bg-white dark:bg-gradient-to-b dark:from-slate-900 dark:via-slate-900 dark:to-slate-950 border border-emerald-500/30 dark:border-emerald-500/40 shadow-xl shadow-slate-200/50 dark:shadow-lg dark:shadow-emerald-500/10 p-6 sm:p-10 space-y-8 backdrop-blur-xl relative overflow-hidden transition-all">
-              
-              {/* Ornate Gold Top Ribbon */}
-              <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-amber-600 via-amber-400 to-emerald-500"></div>
+            <div className="rounded-xl bg-white dark:bg-slate-900 border border-emerald-500/40 p-6 sm:p-10 space-y-6">
 
-              {/* Status Header */}
-              <div className="text-center space-y-3">
-                <div className="inline-flex items-center space-x-2 px-4 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 border border-emerald-300 dark:border-emerald-500/30 shadow-xs text-xs font-black uppercase tracking-wider">
+              <div className="text-center space-y-2.5">
+                <div className="inline-flex items-center space-x-2 px-4 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/30 text-xs font-bold uppercase tracking-wider">
                   <ShieldCheck className="w-4 h-4" />
-                  <span>OFFICIAL CERTIFICATE VERIFIED</span>
+                  <span>Official Certificate Verified</span>
                 </div>
                 
-                <h2 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
+                <h2 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
                   Certificate of Excellence
                 </h2>
                 
                 <p className="text-xs text-slate-600 dark:text-slate-400 max-w-md mx-auto leading-relaxed">
-                  This academic credential has been authenticated against the official institutional ledger of Nandha Engineering College (Autonomous).
+                  Authenticated against the official institutional ledger of Nandha Engineering College (Autonomous).
                 </p>
               </div>
 
-              {/* Student Credential Card */}
-              <div className="p-6 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/80 space-y-6">
+              <div className="p-6 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-6">
                 
-                {/* Student Name */}
-                <div className="border-b border-slate-200 dark:border-slate-700/60 pb-4 text-center">
-                  <span className="text-[10px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400">Awarded To</span>
-                  <h3 className="text-2xl font-black text-emerald-700 dark:text-emerald-400 tracking-wide mt-0.5">
+                <div className="border-b border-slate-200 dark:border-slate-800 pb-4 text-center">
+                  <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Awarded To</span>
+                  <h3 className="text-2xl font-bold text-emerald-700 dark:text-emerald-400 tracking-wide mt-0.5">
                     {data.student_name}
                   </h3>
                   <div className="flex items-center justify-center space-x-2 mt-1">
-                    <span className="font-mono text-xs font-bold text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 px-2.5 py-0.5 rounded border border-slate-200 dark:border-slate-700 shadow-2xs">
+                    <span className="font-mono text-xs font-bold text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 px-2.5 py-0.5 rounded border border-slate-200 dark:border-slate-700">
                       Reg No: {data.register_no}
                     </span>
                   </div>
                 </div>
 
-                {/* Grid Details */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                  
                   <div className="space-y-1">
-                    <span className="text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider text-[10px] flex items-center space-x-1">
+                    <span className="text-slate-500 dark:text-slate-400 font-semibold uppercase tracking-wider text-xs flex items-center space-x-1">
                       <Building2 className="w-3.5 h-3.5 text-amber-500" />
                       <span>Department</span>
                     </span>
@@ -1198,7 +1180,7 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
                   </div>
 
                   <div className="space-y-1">
-                    <span className="text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider text-[10px] flex items-center space-x-1">
+                    <span className="text-slate-500 dark:text-slate-400 font-semibold uppercase tracking-wider text-xs flex items-center space-x-1">
                       <Award className="w-3.5 h-3.5 text-emerald-500" />
                       <span>Recognition Distinction</span>
                     </span>
@@ -1208,8 +1190,8 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
                   </div>
 
                   <div className="space-y-1">
-                    <span className="text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider text-[10px] flex items-center space-x-1">
-                      <FileCheck2 className="w-3.5 h-3.5 text-sky-500" />
+                    <span className="text-slate-500 dark:text-slate-400 font-semibold uppercase tracking-wider text-xs flex items-center space-x-1">
+                      <FileCheck2 className="w-3.5 h-3.5 text-brand-500" />
                       <span>Tracking Program</span>
                     </span>
                     <span className="text-slate-700 dark:text-slate-300 block font-medium">
@@ -1218,32 +1200,30 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
                   </div>
 
                   <div className="space-y-1">
-                    <span className="text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider text-[10px] flex items-center space-x-1">
-                      <Calendar className="w-3.5 h-3.5 text-purple-500" />
+                    <span className="text-slate-500 dark:text-slate-400 font-semibold uppercase tracking-wider text-xs flex items-center space-x-1">
+                      <Calendar className="w-3.5 h-3.5 text-brand-500" />
                       <span>Issue Date</span>
                     </span>
                     <strong className="text-slate-900 dark:text-slate-200 block font-mono">
                       {data.issue_date}
                     </strong>
                   </div>
-
                 </div>
 
               </div>
 
-              {/* Cryptographic ID & Verification Evidence */}
-              <div className="p-4 rounded-2xl bg-slate-100 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 flex items-center justify-between flex-wrap gap-4 text-xs font-mono">
+              <div className="p-4 rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex items-center justify-between flex-wrap gap-4 text-xs font-mono">
                 <div>
-                  <span className="text-slate-500 text-[10px] block">VERIFICATION IDENTIFIER</span>
-                  <strong className="text-emerald-700 dark:text-emerald-400 text-sm font-black">{data.verification_id}</strong>
+                  <span className="text-slate-500 text-xs block">VERIFICATION IDENTIFIER</span>
+                  <strong className="text-emerald-700 dark:text-emerald-400 text-sm font-bold">{data.verification_id}</strong>
                 </div>
 
                 <div className="flex items-center space-x-2">
-                  <span className="px-2.5 py-1 rounded-md bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 text-[10px] font-black">
+                  <span className="px-2.5 py-1 rounded-md bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 text-xs font-bold">
                     STATUS: ACTIVE
                   </span>
-                  <span className="px-2.5 py-1 rounded-md bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20 text-[10px] font-black">
-                    NAAC 'A+'
+                  <span className="px-2.5 py-1 rounded-md bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20 text-xs font-bold">
+                    NAAC &apos;A&apos;
                   </span>
                 </div>
               </div>
@@ -1251,14 +1231,15 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
               {/* Actions */}
               <div className="flex flex-col items-center justify-center space-y-2 pt-2">
                 <button
+                  type="button"
                   onClick={handleDownloadPdf}
                   disabled={downloading}
-                  className={`px-6 py-3 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-black text-xs rounded-xl shadow-lg shadow-emerald-600/20 flex items-center space-x-2 transition-all transform hover:scale-105 cursor-pointer ${downloading ? 'opacity-75 cursor-not-allowed' : ''}`}
+                  className="h-10 px-5 bg-brand-600 hover:bg-brand-700 text-white font-semibold text-xs rounded-lg flex items-center space-x-2 transition-colors cursor-pointer disabled:opacity-60"
                 >
                   {downloading ? (
                     <>
                       <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
-                      <span>Generating &amp; Downloading PDF...</span>
+                      <span>Generating PDF...</span>
                     </>
                   ) : (
                     <>
@@ -1268,7 +1249,7 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
                   )}
                 </button>
                 {downloadError && (
-                  <p className="text-[11px] text-rose-500 font-medium">{downloadError}</p>
+                  <p className="text-xs text-rose-500 font-medium">{downloadError}</p>
                 )}
               </div>
 
@@ -1277,22 +1258,22 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
 
           {/* 2. REVOKED CERTIFICATE STATE */}
           {!loading && data && data.status === 'REVOKED' && (
-            <div className="rounded-3xl bg-white dark:bg-slate-900 border border-rose-300 dark:border-rose-500/40 shadow-xl p-8 space-y-6 text-center">
+            <div className="rounded-xl bg-white dark:bg-slate-900 border border-rose-300 dark:border-rose-500/40 p-8 space-y-6 text-center">
               <div className="w-16 h-16 rounded-full bg-rose-500/10 border border-rose-500/30 text-rose-500 flex items-center justify-center mx-auto">
                 <ShieldAlert className="w-8 h-8" />
               </div>
 
               <div className="space-y-2">
-                <span className="px-3.5 py-1 rounded-full text-xs font-black bg-rose-500/10 dark:bg-rose-500/20 text-rose-700 dark:text-rose-400 border border-rose-300 dark:border-rose-500/30">
+                <span className="px-3.5 py-1 rounded-full text-xs font-bold bg-rose-500/10 text-rose-700 dark:text-rose-400 border border-rose-300 dark:border-rose-500/30">
                   CERTIFICATE REVOKED
                 </span>
-                <h3 className="text-xl font-black text-slate-900 dark:text-white">This Credential Has Been Officially Revoked</h3>
+                <h3 className="text-xl font-bold text-slate-900 dark:text-white">This Credential Has Been Officially Revoked</h3>
                 <p className="text-xs text-rose-600 dark:text-rose-300 max-w-md mx-auto">
                   {data.revocation_reason || "The issuing authority has invalidated this certificate ID."}
                 </p>
               </div>
 
-              <div className="p-4 rounded-2xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-mono text-slate-600 dark:text-slate-400 space-y-1">
+              <div className="p-4 rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-mono text-slate-600 dark:text-slate-400 space-y-1">
                 <div>Verification ID: <strong className="text-rose-600 dark:text-rose-400">{data.verification_id}</strong></div>
                 {data.student_name && <div>Original Recipient: {data.student_name} ({data.register_no})</div>}
               </div>
@@ -1301,25 +1282,26 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
 
           {/* 3. SERVER ERROR / SERVICE UNAVAILABLE STATE */}
           {!loading && error === 'SERVER_ERROR' && (
-            <div className="rounded-3xl bg-white dark:bg-slate-900 border border-red-300 dark:border-red-500/40 shadow-xl p-8 space-y-6 text-center">
-              <div className="w-16 h-16 rounded-full bg-red-500/10 border border-red-500/30 text-red-500 flex items-center justify-center mx-auto">
+            <div className="rounded-xl bg-white dark:bg-slate-900 border border-rose-300 dark:border-rose-500/40 p-8 space-y-6 text-center">
+              <div className="w-16 h-16 rounded-full bg-rose-500/10 border border-rose-500/30 text-rose-500 flex items-center justify-center mx-auto">
                 <AlertTriangle className="w-8 h-8" />
               </div>
 
               <div className="space-y-2">
-                <span className="px-3.5 py-1 rounded-full text-xs font-black bg-red-500/10 dark:bg-red-500/20 text-red-700 dark:text-red-400 border border-red-300 dark:border-red-500/30">
+                <span className="px-3.5 py-1 rounded-full text-xs font-bold bg-rose-500/10 text-rose-700 dark:text-rose-400 border border-rose-300 dark:border-rose-500/30">
                   SERVICE TEMPORARILY UNAVAILABLE
                 </span>
-                <h3 className="text-xl font-black text-slate-900 dark:text-white">Verification Service Temporarily Unavailable</h3>
+                <h3 className="text-xl font-bold text-slate-900 dark:text-white">Verification Service Temporarily Unavailable</h3>
                 <p className="text-xs text-slate-600 dark:text-slate-400 max-w-md mx-auto">
-                  Unable to connect to the institutional certificate database. Please verify your connection or try again in a few moments.
+                  Unable to reach the institutional certificate database. Please check your connection and try again.
                 </p>
               </div>
 
               <div className="pt-2">
                 <button
-                  onClick={() => fetchVerification()}
-                  className="px-6 py-2.5 bg-brand-600 hover:bg-brand-500 text-white font-bold text-xs rounded-xl inline-flex items-center space-x-2 shadow-lg shadow-brand-600/30 transition-all cursor-pointer active:scale-95"
+                  type="button"
+                  onClick={() => fetchVerification(verificationId)}
+                  className="h-10 px-5 bg-brand-600 hover:bg-brand-700 text-white font-semibold text-xs rounded-lg inline-flex items-center space-x-2 transition-colors cursor-pointer"
                 >
                   <span>Retry Verification</span>
                 </button>
@@ -1329,25 +1311,25 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
 
           {/* 4. NOT VERIFIED / NOT FOUND STATE */}
           {!loading && error !== 'SERVER_ERROR' && (!data || data.status === 'NOT_VERIFIED' || error) && (
-            <div className="rounded-3xl bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-500/40 shadow-xl p-8 space-y-6 text-center">
+            <div className="rounded-xl bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-500/40 p-8 space-y-6 text-center">
               <div className="w-16 h-16 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-500 flex items-center justify-center mx-auto">
                 <XCircle className="w-8 h-8" />
               </div>
 
               <div className="space-y-2">
-                <span className="px-3.5 py-1 rounded-full text-xs font-black bg-amber-500/10 dark:bg-amber-500/20 text-amber-700 dark:text-amber-400 border border-amber-300 dark:border-amber-500/30">
+                <span className="px-3.5 py-1 rounded-full text-xs font-bold bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-300 dark:border-amber-500/30">
                   CERTIFICATE NOT VERIFIED
                 </span>
-                <h3 className="text-xl font-black text-slate-900 dark:text-white">Certificate Not Found</h3>
+                <h3 className="text-xl font-bold text-slate-900 dark:text-white">Credential Not Found</h3>
                 <p className="text-xs text-slate-600 dark:text-slate-400 max-w-md mx-auto">
-                  The requested certificate identifier <code className="bg-slate-100 dark:bg-slate-950 px-2 py-0.5 rounded text-amber-700 dark:text-amber-300 font-mono border border-slate-200 dark:border-slate-800">{verificationId || 'N/A'}</code> does not exist in the institutional certificate registry.
+                  The identifier <code className="bg-slate-100 dark:bg-slate-950 px-2 py-0.5 rounded text-amber-700 dark:text-amber-300 font-mono border border-slate-200 dark:border-slate-800">{verificationId || 'N/A'}</code> was not found in the institutional registry.
                 </p>
               </div>
 
               <div className="pt-2">
                 <a
-                  href="/"
-                  className="px-6 py-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-white font-bold text-xs rounded-xl inline-flex items-center space-x-2 border border-slate-200 dark:border-slate-700 transition-all"
+                  href="#/"
+                  className="h-10 px-5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-white font-semibold text-xs rounded-lg inline-flex items-center space-x-2 border border-slate-200 dark:border-slate-700 transition-colors"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />
                   <span>Return to Institutional Portal</span>
@@ -1360,7 +1342,7 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
       </main>
 
       {/* Footer */}
-      <footer className="relative z-10 border-t border-slate-200/80 dark:border-slate-900 py-4 px-6 text-center text-[11px] text-slate-500 dark:text-slate-500 transition-colors">
+      <footer className="relative z-10 border-t border-slate-200 dark:border-slate-900 py-4 px-6 text-center text-xs text-slate-500 dark:text-slate-400">
         <p>
           © {new Date().getFullYear()} Nandha Engineering College (Autonomous), Erode — 638 052. All Rights Reserved.
         </p>

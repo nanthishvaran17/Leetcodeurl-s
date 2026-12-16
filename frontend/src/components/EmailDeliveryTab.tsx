@@ -353,7 +353,6 @@ export const EmailDeliveryTab: React.FC<{ defaultSection?: 'manual' | 'automated
       ]);
 
       let recs: EmailRecipient[] = Array.isArray(rRes.data) ? rRes.data : (rRes.data?.recipients || []);
-      
       if (isStaff || isHod) {
         api.get('/students', { params: { paginated: true, limit: 1 } })
           .then(res => setAssignedStudentCount(res.data?.total ?? res.data?.total_count ?? null))
@@ -865,7 +864,6 @@ export const EmailDeliveryTab: React.FC<{ defaultSection?: 'manual' | 'automated
 
   return (
     <div className="space-y-6 sm:space-y-8 pt-2 sm:pt-4 pb-36 sm:pb-16 animate-fade-in">
-      
       {/* 1. PROVIDER STATUS BAR (Global Executives / Admins Only) */}
       {canManageAdminEmailEngine && (
         <div className="p-3.5 sm:p-4 rounded-2xl sm:rounded-3xl bg-white dark:bg-navy-900 border border-slate-200/90 dark:border-navy-800 shadow-xs mb-6 sm:mb-8 transition-all">
@@ -880,12 +878,11 @@ export const EmailDeliveryTab: React.FC<{ defaultSection?: 'manual' | 'automated
                     Brevo Official Email Service
                   </h2>
                   <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 font-bold tracking-wide shrink-0">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                     Live &amp; Operational
                   </span>
                 </div>
                 <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5 truncate">
-                  Institutional Delivery Engine &bull; {lastRefreshedAt ? `Synced ${lastRefreshedAt}` : 'Ready for Dispatch'}
+                  Institutional Delivery Engine | {lastRefreshedAt ? `Synced ${lastRefreshedAt}` : 'Ready for Dispatch'}
                 </p>
               </div>
             </div>
@@ -919,7 +916,6 @@ export const EmailDeliveryTab: React.FC<{ defaultSection?: 'manual' | 'automated
                     Department HOD Delivery Desk ({userDeptLabel})
                   </h4>
                   <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 inline-flex items-center gap-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                     Department Scoped
                   </span>
                 </div>
@@ -955,8 +951,7 @@ export const EmailDeliveryTab: React.FC<{ defaultSection?: 'manual' | 'automated
                   Staff Mentoring Safe Delivery Desk
                 </h4>
                 <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 backdrop-blur-sm inline-flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                  {userDeptLabel} • Self-Scoped
+                  {userDeptLabel} - Self-Scoped
                 </span>
               </div>
               <p className="text-xs sm:text-sm text-slate-300 dark:text-slate-400 font-medium leading-relaxed">
@@ -1104,12 +1099,10 @@ export const EmailDeliveryTab: React.FC<{ defaultSection?: 'manual' | 'automated
             <div className="text-lg font-black text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5 my-1">
               {scheduleEnabled ? (
                 <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 text-xs font-black inline-flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                   ACTIVE
                 </span>
               ) : (
                 <span className="px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/25 text-xs font-black inline-flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
                   PAUSED
                 </span>
               )}
@@ -1305,25 +1298,18 @@ export const EmailDeliveryTab: React.FC<{ defaultSection?: 'manual' | 'automated
             </div>
 
             <div className="flex items-center gap-2.5 px-4 py-2 rounded-2xl bg-gradient-to-r from-emerald-500/10 via-teal-500/10 to-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 text-xs font-black shadow-xs shrink-0">
-              <span className="relative flex h-2.5 w-2.5">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500" />
-              </span>
               <span>Immediate Engine Ready</span>
             </div>
           </div>
 
           <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8">
-            
             {/* Left Column (5 Cols): Report Options, Session Target, Attachments & Admin Note */}
             <div className="lg:col-span-5 space-y-5 sm:space-y-6">
-              
               {/* Report Selection Bento Card */}
               <div className="p-4 sm:p-5 rounded-2xl bg-slate-50/80 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/[0.07] space-y-2.5 shadow-xs">
                 <label className="block text-[11px] font-black uppercase tracking-wider text-slate-700 dark:text-slate-300">
                   Select Institutional Report
                 </label>
-                
                 <div className="relative">
                   <button
                     type="button"
@@ -1439,7 +1425,7 @@ export const EmailDeliveryTab: React.FC<{ defaultSection?: 'manual' | 'automated
                     Generated Attachments (Dynamic Bundle)
                   </span>
                   <span className="inline-flex shrink-0 items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-[10px] font-black">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" /> Live Sync
+                     Live Sync
                   </span>
                 </div>
 
@@ -1458,7 +1444,7 @@ export const EmailDeliveryTab: React.FC<{ defaultSection?: 'manual' | 'automated
                           Performance_Report.xlsx
                         </div>
                         <div className="text-[10px] font-bold text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                          {isStaff ? 'Excel Multi-Sheet • Your Scoped Students' : isHod ? `Excel Multi-Sheet • ${userDeptLabel} Report` : 'Excel Multi-Sheet • Master Performance'}
+                          {isStaff ? 'Excel Multi-Sheet - Your Scoped Students' : isHod ? `Excel Multi-Sheet | ${userDeptLabel} Report` : 'Excel Multi-Sheet - Master Performance'}
                         </div>
                       </div>
                     </div>
@@ -1495,7 +1481,7 @@ export const EmailDeliveryTab: React.FC<{ defaultSection?: 'manual' | 'automated
                           Executive_Summary.pdf
                         </div>
                         <div className="text-[10px] font-bold text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                          Printable PDF • Executive Management Summary
+                          Printable PDF - Executive Management Summary
                         </div>
                       </div>
                     </div>
@@ -1532,7 +1518,7 @@ export const EmailDeliveryTab: React.FC<{ defaultSection?: 'manual' | 'automated
                           Institutional_Summary.docx
                         </div>
                         <div className="text-[10px] font-bold text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                          Word Document • Official Word Report (.docx)
+                          Word Document - Official Word Report (.docx)
                         </div>
                       </div>
                     </div>
@@ -1574,9 +1560,7 @@ export const EmailDeliveryTab: React.FC<{ defaultSection?: 'manual' | 'automated
 
             {/* Right Column (7 Cols): Target Recipient Selector & Action Bar */}
             <div className="lg:col-span-7 flex flex-col justify-between space-y-4">
-              
               <div className="p-5 sm:p-6 rounded-3xl bg-slate-50/90 dark:bg-[#09101d]/90 border border-slate-200/90 dark:border-white/10 space-y-5 flex-1 flex flex-col shadow-inner backdrop-blur-sm">
-                
                 {/* Recipients Header Toolbar */}
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pb-4 border-b border-slate-200/80 dark:border-white/[0.08]">
                   <div>
@@ -1692,7 +1676,7 @@ export const EmailDeliveryTab: React.FC<{ defaultSection?: 'manual' | 'automated
                     <div className="w-6 h-6 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-500/20">
                       <Lock className="w-3.5 h-3.5" />
                     </div>
-                    <span>Brevo Official API • HTTPS Port 443 (TLS 1.3 Verified)</span>
+                    <span>Brevo Official API - HTTPS Port 443 (TLS 1.3 Verified)</span>
                   </div>
 
                   <button
@@ -1738,7 +1722,6 @@ export const EmailDeliveryTab: React.FC<{ defaultSection?: 'manual' | 'automated
             <div className="flex items-center gap-2">
               {scheduleEnabled ? (
                 <span className="px-3 py-1.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-xs font-black flex items-center gap-1.5 shadow-sm">
-                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping" />
                   AUTOMATION ACTIVE
                 </span>
               ) : (
@@ -2116,7 +2099,6 @@ export const EmailDeliveryTab: React.FC<{ defaultSection?: 'manual' | 'automated
           </div>
 
           {/* Delivery Logs Container */}
-          
           {/* Mobile View: Cards layout without horizontal scroll */}
           <div className="block md:hidden space-y-3">
             {filteredLogs.length === 0 ? (

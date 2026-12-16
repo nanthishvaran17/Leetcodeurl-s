@@ -102,30 +102,30 @@ async function waitForMainStylesheet(): Promise<void> {
 waitForMainStylesheet().then(() => {
   ReactDOM.createRoot(document.getElementById('root')!).render(
     <React.StrictMode>
-      <QueryClientProvider client={queryClient}>
-        <ThemeProvider>
-          <AuthProvider>
-            <GlobalWebSocketProvider>
-              <DepartmentProvider>
-                <GlobalDataProvider>
-                  <FilterProvider>
-                    <NotificationProvider>
-                      <GlobalNotificationProvider>
-                        <KeyboardShortcutsProvider>
-                          <ErrorBoundary>
+      <ErrorBoundary>
+        <QueryClientProvider client={queryClient}>
+          <ThemeProvider>
+            <AuthProvider>
+              <GlobalWebSocketProvider>
+                <DepartmentProvider>
+                  <GlobalDataProvider>
+                    <FilterProvider>
+                      <NotificationProvider>
+                        <GlobalNotificationProvider>
+                          <KeyboardShortcutsProvider>
                             <App />
                             <ConditionalNotificationCenter />
-                          </ErrorBoundary>
-                        </KeyboardShortcutsProvider>
-                      </GlobalNotificationProvider>
-                    </NotificationProvider>
-                  </FilterProvider>
-                </GlobalDataProvider>
-              </DepartmentProvider>
-            </GlobalWebSocketProvider>
-          </AuthProvider>
-        </ThemeProvider>
-      </QueryClientProvider>
+                          </KeyboardShortcutsProvider>
+                        </GlobalNotificationProvider>
+                      </NotificationProvider>
+                    </FilterProvider>
+                  </GlobalDataProvider>
+                </DepartmentProvider>
+              </GlobalWebSocketProvider>
+            </AuthProvider>
+          </ThemeProvider>
+        </QueryClientProvider>
+      </ErrorBoundary>
     </React.StrictMode>,
   );
 });

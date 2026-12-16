@@ -339,7 +339,7 @@ export const StudentPerformanceSearch: React.FC<StudentPerformanceSearchProps> =
                 </span>
               </span>
               <span className="text-[10px] text-slate-500 dark:text-slate-400 hidden sm:inline">
-                Click to open profile • ↑↓ to navigate
+                Click to open profile | ↑↓ to navigate
               </span>
             </div>
 
@@ -412,7 +412,6 @@ export const StudentPerformanceSearch: React.FC<StudentPerformanceSearchProps> =
                             </span>
                             {academicYear && (
                               <>
-                                <span className="text-slate-300 dark:text-slate-600">•</span>
                                 <span className="font-semibold text-slate-600 dark:text-slate-400 whitespace-nowrap">
                                   {academicYear}
                                 </span>

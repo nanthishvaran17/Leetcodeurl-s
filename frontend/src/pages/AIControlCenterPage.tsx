@@ -125,15 +125,15 @@ export const AIControlCenterPage: React.FC<{ onNavigateTab?: (tab: string) => vo
   }[overallStatus as string] || { bg: 'bg-slate-500/10 border-slate-500/30 text-slate-300', badge: 'bg-slate-400 text-slate-950', title: overallStatus, text: 'Live telemetry state.' };
 
   const servicesMatrix = [
-    { key: 'database', name: 'DATABASE ENGINE', status: db.status || 'UNKNOWN', detail: `${db.roster_records ?? 0} Roster Records • ${db.latency_ms ?? '—'}ms`, icon: Database, color: 'text-indigo-400', data: db },
+    { key: 'database', name: 'DATABASE ENGINE', status: db.status || 'UNKNOWN', detail: `${db.roster_records ?? 0} Roster Records | ${db.latency_ms ?? '—'}ms`, icon: Database, color: 'text-indigo-400', data: db },
     { key: 'api_engine', name: 'API ENGINE', status: apiEng.status || 'UNKNOWN', detail: `REST Latency: ${apiEng.latency_ms ?? '—'}ms`, icon: Server, color: 'text-cyan-400', data: apiEng },
-    { key: 'sync_worker', name: 'SYNC WORKER', status: worker.status || 'UNKNOWN', detail: `Worker ${worker.worker_id || '—'} • ${worker.current_job || 'Idle'}`, icon: Cpu, color: 'text-amber-400', data: worker },
-    { key: 'sync_queue', name: 'SYNC QUEUE', status: queue.status || 'UNKNOWN', detail: `Queued: ${queue.queued ?? 0} • Completed: ${queue.completed ?? 0}`, icon: Layers, color: 'text-brand-400', data: queue },
-    { key: 'scheduler', name: 'SUNDAY SCHEDULER', status: sched.status || 'UNKNOWN', detail: `${sched.schedule || '—'} • ${sched.countdown_str || '—'}`, icon: Calendar, color: 'text-purple-400', data: sched },
-    { key: 'cache', name: 'LIVE CACHE', status: cache.status || 'UNKNOWN', detail: `Age: ${cache.cache_age_minutes ?? '—'}m • ${cache.entries_count ?? 0} Entries`, icon: RefreshCw, color: 'text-emerald-400', data: cache },
-    { key: 'email', name: 'EMAIL DISPATCH', status: email.status || 'UNKNOWN', detail: `${email.provider || '—'} (${email.transport || 'HTTPS'})${email.success_rate_pct != null ? ` • ${email.success_rate_pct}%` : ''}`, icon: Mail, color: 'text-teal-400', data: email },
-    { key: 'reports', name: 'REPORT CENTER', status: reports.executive_report_status || 'UNKNOWN', detail: `PDF & Excel Bundle • ${reports.records_included ?? 0} Records`, icon: FileText, color: 'text-rose-400', data: reports },
-    { key: 'backup', name: 'BACKUP SYSTEM', status: backup.status || 'UNKNOWN', detail: `${backup.backup_type || 'Snapshot'} • ${backup.size_mb ?? 0} MB`, icon: HardDrive, color: 'text-indigo-300', data: backup },
+    { key: 'sync_worker', name: 'SYNC WORKER', status: worker.status || 'UNKNOWN', detail: `Worker ${worker.worker_id || '—'} | ${worker.current_job || 'Idle'}`, icon: Cpu, color: 'text-amber-400', data: worker },
+    { key: 'sync_queue', name: 'SYNC QUEUE', status: queue.status || 'UNKNOWN', detail: `Queued: ${queue.queued ?? 0} - Completed: ${queue.completed ?? 0}`, icon: Layers, color: 'text-brand-400', data: queue },
+    { key: 'scheduler', name: 'SUNDAY SCHEDULER', status: sched.status || 'UNKNOWN', detail: `${sched.schedule || '—'} | ${sched.countdown_str || '—'}`, icon: Calendar, color: 'text-purple-400', data: sched },
+    { key: 'cache', name: 'LIVE CACHE', status: cache.status || 'UNKNOWN', detail: `Age: ${cache.cache_age_minutes ?? '—'}m | ${cache.entries_count ?? 0} Entries`, icon: RefreshCw, color: 'text-emerald-400', data: cache },
+    { key: 'email', name: 'EMAIL DISPATCH', status: email.status || 'UNKNOWN', detail: `${email.provider || '—'} (${email.transport || 'HTTPS'})${email.success_rate_pct != null ? ` | ${email.success_rate_pct}%` : ''}`, icon: Mail, color: 'text-teal-400', data: email },
+    { key: 'reports', name: 'REPORT CENTER', status: reports.executive_report_status || 'UNKNOWN', detail: `PDF & Excel Bundle | ${reports.records_included ?? 0} Records`, icon: FileText, color: 'text-rose-400', data: reports },
+    { key: 'backup', name: 'BACKUP SYSTEM', status: backup.status || 'UNKNOWN', detail: `${backup.backup_type || 'Snapshot'} | ${backup.size_mb ?? 0} MB`, icon: HardDrive, color: 'text-indigo-300', data: backup },
     { key: 'freshness', name: 'DATA FRESHNESS', status: freshness.status || 'UNKNOWN', detail: `Data Age: ${freshness.age_minutes ?? '—'}m (${freshness.status || 'UNKNOWN'})`, icon: Clock, color: freshness.color === 'emerald' ? 'text-emerald-400' : freshness.color === 'amber' ? 'text-amber-400' : 'text-rose-400', data: freshness }
   ];
 
@@ -147,12 +147,11 @@ export const AIControlCenterPage: React.FC<{ onNavigateTab?: (tab: string) => vo
           <div className="space-y-2.5 max-w-3xl">
             <div className="flex flex-wrap items-center gap-2">
               <span className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider ${overallCfg.badge}`}>
-                <span className="w-2 h-2 rounded-full bg-slate-950 animate-pulse"></span>
                 {overallCfg.title}
               </span>
               <span className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full bg-brand-500/20 border border-brand-400/30 text-brand-300 text-xs font-black">
                 <Cpu className="w-3.5 h-3.5 text-amber-400" />
-                <span>NANDHA ENGINEERING COLLEGE • OPERATIONS CENTER</span>
+                <span>NANDHA ENGINEERING COLLEGE - OPERATIONS CENTER</span>
               </span>
             </div>
 
@@ -199,16 +198,10 @@ export const AIControlCenterPage: React.FC<{ onNavigateTab?: (tab: string) => vo
         <div className="mt-6 pt-4 border-t border-white/10 flex flex-wrap items-center justify-between text-xs gap-3">
           <div className="flex items-center space-x-4 flex-wrap">
             <span className="flex items-center space-x-1.5 font-extrabold text-emerald-400">
-              <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-              </span>
               <span>DATABASE: {db.status || 'HEALTHY'} ({db.roster_records || 0} Roster Records)</span>
             </span>
 
-            <span className="text-slate-400">•</span>
             <span className="text-slate-300 font-medium">Last Checked (IST): <strong className="text-white">{timestampIst}</strong></span>
-            <span className="text-slate-400">•</span>
             <span className="text-indigo-300 font-medium">Email Transport: <strong className="text-amber-400">{email.provider || 'Brevo v3 API (Port 443)'}</strong></span>
           </div>
 
@@ -269,7 +262,7 @@ export const AIControlCenterPage: React.FC<{ onNavigateTab?: (tab: string) => vo
         <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-bold flex items-center justify-between">
           <span className="flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-            <span>No Active Incidents • All monitored institutional services are operating normally.</span>
+            <span>No Active Incidents - All monitored institutional services are operating normally.</span>
           </span>
           <span className="text-[10px] font-mono text-emerald-400/70">
             {servicesMatrix.filter(s => ['HEALTHY', 'OPERATIONAL', 'RUNNING', 'ACTIVE', 'CONNECTED', 'READY', 'VERIFIED', 'FRESH'].includes(s.status)).length} / {servicesMatrix.length} SERVICES HEALTHY
@@ -435,7 +428,7 @@ export const AIControlCenterPage: React.FC<{ onNavigateTab?: (tab: string) => vo
             </div>
             <div className="flex justify-between text-slate-500 font-bold">
               <span>Timezone Policy:</span>
-              <span className="text-slate-900 dark:text-white font-mono">Asia/Kolkata (IST • UTC+5:30)</span>
+              <span className="text-slate-900 dark:text-white font-mono">Asia/Kolkata (IST - UTC+5:30)</span>
             </div>
           </div>
         </div>
@@ -459,7 +452,6 @@ export const AIControlCenterPage: React.FC<{ onNavigateTab?: (tab: string) => vo
             (Array.isArray(events) ? events : []).map((ev: any, idx: number) => (
               <div key={idx} className="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-navy-950/60 border border-slate-200/60 dark:border-navy-800 text-xs gap-3">
                 <div className="flex items-center space-x-3 min-w-0">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
                   <div className="min-w-0">
                     <span className="font-black text-slate-900 dark:text-white block truncate">{ev.action}</span>
                     <span className="text-[11px] text-slate-500 truncate block">{ev.description}</span>
@@ -548,7 +540,10 @@ export const AIControlCenterPage: React.FC<{ onNavigateTab?: (tab: string) => vo
           </div>
 
           <div
-            onClick={() => launchCommandInUnifiedAI("mail panu low solvers-ukku")}
+            role="button"
+            tabIndex={0}
+            onClick={() => launchCommandInUnifiedAI("Draft warning email for low solvers")}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); launchCommandInUnifiedAI("Draft warning email for low solvers"); } }}
             className="p-4 rounded-2xl bg-white dark:bg-navy-950 border border-slate-200 dark:border-navy-800 hover:border-brand-500/40 transition-all cursor-pointer group shadow-sm"
           >
             <div className="flex items-center space-x-3">

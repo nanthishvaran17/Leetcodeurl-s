@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useKeyboardContext } from '../context/KeyboardContext';
+import { useAuth } from '../context/AuthContext';
 import {
   X,
   Send,
@@ -272,7 +273,6 @@ const RichMessageText: React.FC<{ text: string; isUser?: boolean }> = ({ text, i
         <ul key={bIdx} className="space-y-1.5 my-1.5 pl-0">
           {lines.filter(l => l.trim()).map((l, li) => (
             <li key={li} className="flex items-start gap-2 text-[12px] leading-relaxed text-slate-700 dark:text-slate-200">
-              <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-brand-500 dark:bg-brand-400 shrink-0" />
               <span>{renderInline(l.replace(/^[-\u2022*]\s+/, '').trim(), li)}</span>
             </li>
           ))}
@@ -388,7 +388,7 @@ const EmptyStateSuggestions: React.FC<{
     suggestions = mode === 'operations'
       ? [
         { icon: Activity, label: 'Database Audit', desc: 'Run deep bug & duplicate scan', query: 'Check the entire database for bugs, duplicate usernames, and unverified profiles', color: 'text-rose-500' },
-        { icon: Mail, label: 'Draft Warning Email', desc: 'Compose alert for low solvers', query: 'mail panu low solvers-ukku', color: 'text-purple-500' },
+        { icon: Mail, label: 'Draft Warning Email', desc: 'Compose alert for low solvers', query: 'Draft warning email for low solvers', color: 'text-brand-600' },
         { icon: Trophy, label: 'Top 10 Solvers', desc: 'College-wide leaderboard', query: 'Who are the top 10 college solvers overall?', color: 'text-amber-500' },
         { icon: AlertOctagon, label: 'Absentee Scan', desc: 'Find contest absentees', query: 'Find absent students in the latest Weekly Contest', color: 'text-orange-500' },
       ]
@@ -447,6 +447,8 @@ export const AIAssistantWidget: React.FC<AIAssistantWidgetProps> = ({
   initialQuery,
   onClearInitialQuery,
 }) => {
+  const { user } = useAuth();
+  const resolvedRole = (user?.role || 'guest').toString();
   const [isOpen, setIsOpen] = useState(true);
   const [isExpanded, setIsExpanded] = useState(false);
   const [showLaunchers, setShowLaunchers] = useState(false);
@@ -667,7 +669,7 @@ export const AIAssistantWidget: React.FC<AIAssistantWidgetProps> = ({
 
   const quickActionsOps = [
     { label: 'DB Audit', query: 'Check the entire database for bugs, duplicate usernames, and unverified profiles' },
-    { label: 'Warning Email', query: 'mail panu low solvers-ukku' },
+    { label: 'Warning Email', query: 'Draft warning email for low solvers' },
     { label: '514 vs 515', query: 'Compare Contest 514 and Contest 515 performance' },
     { label: 'Absentees', query: 'Find absent students in the latest Weekly Contest' },
     { label: 'Top 10', query: 'Who are the top 10 college solvers overall?' },
@@ -696,7 +698,7 @@ export const AIAssistantWidget: React.FC<AIAssistantWidgetProps> = ({
       actions: [
         { label: 'Overall College Top Solvers', query: 'Who are the top 10 college solvers overall?' },
         { label: 'Low Solvers (< 50 solved)', query: 'Find low solvers with less than 50 problems' },
-        { label: 'Check Last Fetch Time', query: 'last fetch kaatu' },
+        { label: 'Check Last Fetch Time', query: 'Show the last sync timestamp' },
       ],
     },
     {
@@ -709,7 +711,7 @@ export const AIAssistantWidget: React.FC<AIAssistantWidgetProps> = ({
     {
       title: 'Email Actions & Safety', icon: Mail, color: 'text-purple-500',
       actions: [
-        { label: 'Draft Warning Email', query: 'mail panu low solvers-ukku' },
+        { label: 'Draft Warning Email', query: 'Draft warning email for low solvers' },
         { label: 'Prepare Absentee Notification', query: 'prepare an email for absent students' },
       ],
     },
@@ -758,7 +760,7 @@ export const AIAssistantWidget: React.FC<AIAssistantWidgetProps> = ({
           message: queryText,
           conversation_id: conversationIdRef.current,
           history: newHistory.slice(-4),
-          context: { page: window.location.pathname, role: 'admin', activeContext, conversation_id: conversationIdRef.current }
+          context: { page: window.location.pathname, role: resolvedRole, activeContext, conversation_id: conversationIdRef.current }
         };
         const res = await api.post('/ai/control/request', payload, { timeout: 20000 });
         const aiMsg: ChatMessage = {
@@ -811,7 +813,7 @@ export const AIAssistantWidget: React.FC<AIAssistantWidgetProps> = ({
         mode: currentMode,
         conversation_id: conversationIdRef.current,
         history: newHistory.slice(-6),
-        context: { page: window.location.pathname, role: 'admin', activeContext, conversation_id: conversationIdRef.current }
+        context: { page: window.location.pathname, role: resolvedRole, activeContext, conversation_id: conversationIdRef.current }
       };
       const token = localStorage.getItem('token');
       const streamUrl = getApiUrl('/ai/assistant/stream');
@@ -1015,7 +1017,6 @@ export const AIAssistantWidget: React.FC<AIAssistantWidgetProps> = ({
             {activeContext && (
               <div className="px-3 py-1.5 bg-gradient-to-r from-brand-950 via-slate-900 to-navy-950 text-white border-b border-brand-800 flex items-center justify-between text-[11px] shrink-0">
                 <div className="flex items-center gap-2 min-w-0 font-medium">
-                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
                   <span className="font-bold text-emerald-300 uppercase tracking-wider text-[10px]">Context:</span>
                   <span className="truncate font-semibold text-slate-100">
                     {activeContext.type} {activeContext.id ? `#${activeContext.id}` : ''} {activeContext.title ? `— ${activeContext.title}` : ''}
@@ -1136,25 +1137,25 @@ export const AIAssistantWidget: React.FC<AIAssistantWidgetProps> = ({
                         >
                           <AlertTriangle className="w-4 h-4 text-rose-500 mb-1.5 group-hover:scale-110 transition-transform" />
                           <span className="text-[11.5px] font-bold text-slate-800 dark:text-white group-hover:text-rose-600 dark:group-hover:text-rose-400">Zero Solvers</span>
-                          <span className="text-[10px] text-slate-400">21 students alert</span>
+                          <span className="text-xs text-slate-500 dark:text-slate-400">Check zero-problem solvers</span>
                         </button>
                         <button
                           type="button"
-                          onClick={() => handleSend("mail panu low solvers-ukku")}
-                          className="p-3 rounded-xl bg-slate-50 dark:bg-navy-900 hover:bg-purple-50/60 dark:hover:bg-navy-800 border border-slate-200 dark:border-navy-700 hover:border-purple-300 dark:hover:border-purple-700 transition-all text-left flex flex-col group cursor-pointer shadow-xs active:scale-98"
+                          onClick={() => handleSend("Draft warning email for low solvers")}
+                          className="p-3 rounded-xl bg-slate-50 dark:bg-navy-900 hover:bg-brand-50 dark:hover:bg-navy-800 border border-slate-200 dark:border-navy-700 hover:border-brand-300 dark:hover:border-brand-700 transition-colors text-left flex flex-col group cursor-pointer"
                         >
-                          <Mail className="w-4 h-4 text-purple-500 mb-1.5 group-hover:scale-110 transition-transform" />
-                          <span className="text-[11.5px] font-bold text-slate-800 dark:text-white group-hover:text-purple-600 dark:group-hover:text-purple-400">Warning Email</span>
-                          <span className="text-[10px] text-slate-400">Draft warning notice</span>
+                          <Mail className="w-4 h-4 text-brand-600 mb-1.5" />
+                          <span className="text-[11.5px] font-bold text-slate-800 dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-400">Warning Email</span>
+                          <span className="text-xs text-slate-500 dark:text-slate-400">Draft warning notice</span>
                         </button>
                         <button
                           type="button"
                           onClick={() => handleSend("Check the entire database for bugs, duplicate usernames, and unverified profiles")}
                           className="p-3 rounded-xl bg-slate-50 dark:bg-navy-900 hover:bg-emerald-50/60 dark:hover:bg-navy-800 border border-slate-200 dark:border-navy-700 hover:border-emerald-300 dark:hover:border-emerald-700 transition-all text-left flex flex-col group cursor-pointer shadow-xs active:scale-98"
                         >
-                          <Activity className="w-4 h-4 text-emerald-500 mb-1.5 group-hover:scale-110 transition-transform" />
+                          <Activity className="w-4 h-4 text-emerald-500 mb-1.5" />
                           <span className="text-[11.5px] font-bold text-slate-800 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400">Database Audit</span>
-                          <span className="text-[10px] text-slate-400">563 active records</span>
+                          <span className="text-xs text-slate-500 dark:text-slate-400">Scan live records</span>
                         </button>
                       </motion.div>
                     </div>
@@ -1230,7 +1231,7 @@ export const AIAssistantWidget: React.FC<AIAssistantWidgetProps> = ({
                                     <ul className="space-y-0.5">
                                       {msg.task_plan.subtasks.map((st, idx) => (
                                         <li key={idx} className="flex items-start gap-1.5 text-[11px] text-slate-600 dark:text-slate-300">
-                                          <span className="mt-1.5 w-1 h-1 rounded-full bg-indigo-400 shrink-0" />{st}
+                                          {st}
                                         </li>
                                       ))}
                                     </ul>

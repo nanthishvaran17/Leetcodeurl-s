@@ -67,27 +67,26 @@ export const teamMembers: TeamMember[] = [
     name: "Mr. S. Nanthish",
     role: "Lead Platform Engineer & Full-Stack Architect",
     badge: "Lead Developer",
-    badgeGradient: "from-blue-600 via-indigo-600 to-purple-600 text-white shadow-indigo-500/40",
+    badgeGradient: "from-brand-600 to-brand-700 text-white",
     image: "/team/lead_dev_nanthish_s.jpg",
     initials: "NS",
     desc: "Core Platform Architecture, Real-Time Telemetry Engine & Contest Engine",
-    email: "nanthishvaran17@gmail.com",
     department: "CSE (Cyber Security)",
     isLead: true,
-    borderColor: "border-indigo-500/60 dark:border-indigo-400/60",
-    glowColor: "shadow-indigo-500/30"
+    borderColor: "border-brand-500/60 dark:border-brand-400/60",
+    glowColor: ""
   },
   {
     name: "Mr. B. Kavin",
     role: "Quality Assurance & Testing Lead",
     badge: "Testing Head",
-    badgeGradient: "from-purple-600 via-fuchsia-500 to-pink-600 text-white shadow-purple-500/30",
+    badgeGradient: "from-slate-700 to-slate-800 text-white",
     image: "/team/testing_head_kavin_b.png",
     initials: "KB",
     desc: "End-to-End System Testing, Contest Reconciliation & Stress Benchmarking",
     department: "CSE (Cyber Security)",
-    borderColor: "border-purple-500/40 dark:border-purple-400/40",
-    glowColor: "shadow-purple-500/20"
+    borderColor: "border-slate-500/40 dark:border-slate-400/40",
+    glowColor: ""
   }
 ];
 
@@ -111,12 +110,12 @@ export const TeamAvatar: React.FC<{ member: TeamMember; size?: 'sm' | 'md' | 'lg
         />
       ) : (
         <div className={`w-full h-full flex flex-col items-center justify-center bg-gradient-to-br ${member.isAdvisor
-            ? 'from-amber-600 to-yellow-800'
-            : member.isLead
-              ? 'from-blue-600 to-indigo-900'
-              : member.badge.includes('Security')
-                ? 'from-cyan-700 to-slate-900'
-                : 'from-purple-700 to-slate-900'
+          ? 'from-amber-600 to-yellow-800'
+          : member.isLead
+            ? 'from-blue-600 to-indigo-900'
+            : member.badge.includes('Security')
+              ? 'from-cyan-700 to-slate-900'
+              : 'from-brand-700 to-slate-900'
           } font-black text-white tracking-wider`}>
           <span>{member.initials}</span>
         </div>
@@ -130,16 +129,6 @@ export const TermsOfServicePage: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [isCopied, setIsCopied] = useState(false);
   const [readingProgress, setReadingProgress] = useState(0);
-  const [mousePos, setMousePos] = useState({ x: -500, y: -500 });
-
-  // Mouse move listener for smooth ambient cursor aura
-  useEffect(() => {
-    const handleMouseMove = (e: MouseEvent) => {
-      setMousePos({ x: e.clientX, y: e.clientY });
-    };
-    window.addEventListener('mousemove', handleMouseMove, { passive: true });
-    return () => window.removeEventListener('mousemove', handleMouseMove);
-  }, []);
 
   // Scroll & reading progress calculation
   useEffect(() => {
@@ -231,7 +220,7 @@ export const TermsOfServicePage: React.FC = () => {
       shortTitle: 'Scope & Usage',
       icon: BookOpen,
       badge: 'Academic Hub',
-      badgeGradient: 'from-indigo-600 via-purple-600 to-pink-500 text-white shadow-indigo-500/25',
+      badgeGradient: 'bg-brand-600 text-white',
       summary: 'Educational skill benchmarking, placement evaluation, and strict non-commercialization.',
       content: (
         <div className="space-y-6">
@@ -311,7 +300,6 @@ export const TermsOfServicePage: React.FC = () => {
               <div key={idx} className="p-4 rounded-2xl bg-white dark:bg-navy-900/80 border border-slate-200 dark:border-navy-700 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
-                    <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
                     <h4 className="font-bold text-slate-900 dark:text-white text-sm">{item.rule}</h4>
                   </div>
                   <p className="text-xs text-slate-600 dark:text-slate-400 pl-3.5 leading-relaxed">{item.desc}</p>
@@ -339,7 +327,7 @@ export const TermsOfServicePage: React.FC = () => {
       shortTitle: 'Service Availability',
       icon: RefreshCw,
       badge: 'Infrastructure Operations',
-      badgeGradient: 'from-purple-600 via-indigo-600 to-blue-500 text-white shadow-purple-500/25',
+      badgeGradient: 'bg-brand-600 text-white',
       summary: 'Dynamic synchronization frequency, rate limit handling, and scheduled maintenance.',
       content: (
         <div className="space-y-6">
@@ -349,7 +337,7 @@ export const TermsOfServicePage: React.FC = () => {
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="p-4 rounded-2xl bg-white dark:bg-navy-900/80 border border-slate-200 dark:border-navy-700 shadow-sm space-y-1.5">
-              <div className="p-2 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 w-fit">
+              <div className="p-2 rounded-xl bg-brand-500/10 text-brand-600 dark:text-brand-400 w-fit">
                 <Activity className="w-4 h-4" />
               </div>
               <h4 className="font-bold text-slate-900 dark:text-white text-sm">Dynamic Sync Cycles</h4>
@@ -388,7 +376,7 @@ export const TermsOfServicePage: React.FC = () => {
       shortTitle: 'Governance & Team',
       icon: Cpu,
       badge: 'Institutional Council',
-      badgeGradient: 'from-amber-500 via-indigo-600 to-purple-600 text-white shadow-indigo-500/25',
+      badgeGradient: 'bg-brand-600 text-white',
       summary: 'Institutional ownership, faculty leadership, and core engineering authorship.',
       content: (
         <div className="space-y-8">
@@ -420,7 +408,7 @@ export const TermsOfServicePage: React.FC = () => {
             className="relative overflow-hidden p-6 sm:p-8 rounded-3xl bg-white dark:bg-navy-900/95 border border-slate-200 dark:border-navy-800 shadow-sm hover:shadow-xl transition-all"
           >
             {/* Subtle Executive Top Accent */}
-            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-amber-500 via-indigo-600 to-purple-600" />
+            <div className="absolute top-0 left-0 right-0 h-1 bg-brand-600" />
 
             <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center gap-6">
               <div className="relative shrink-0">
@@ -446,7 +434,7 @@ export const TermsOfServicePage: React.FC = () => {
                     {teamMembers[0].name}
                   </h3>
                   <p className="text-xs sm:text-sm font-bold text-indigo-600 dark:text-indigo-400 mt-0.5">
-                    {teamMembers[0].role} • Department of CSE (Cyber Security & IoT)
+                    {teamMembers[0].role} - Department of CSE (Cyber Security & IoT)
                   </p>
                 </div>
 
@@ -497,7 +485,7 @@ export const TermsOfServicePage: React.FC = () => {
                 <div className="space-y-3 relative z-10">
                   <div className="flex items-center justify-between gap-2">
                     <TeamAvatar member={teamMembers[2]} size="sm" />
-                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 text-white shadow-sm">
+                    <span className="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-brand-600 text-white">
                       Lead Developer
                     </span>
                   </div>
@@ -517,11 +505,9 @@ export const TermsOfServicePage: React.FC = () => {
 
                   <div className="space-y-1.5 pt-1 text-[11px] text-slate-600 dark:text-slate-300 font-medium">
                     <div className="flex items-center gap-1.5">
-                      <span className="w-1.5 h-1.5 rounded-full bg-indigo-500" />
                       <span>Distributed Telemetry Engine</span>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <span className="w-1.5 h-1.5 rounded-full bg-indigo-500" />
                       <span>Neon PostgreSQL Architecture</span>
                     </div>
                   </div>
@@ -531,7 +517,7 @@ export const TermsOfServicePage: React.FC = () => {
                   <span>{teamMembers[2].department}</span>
                   <a
                     href="mailto:nanthishvaran17@gmail.com"
-                    className="text-indigo-600 dark:text-indigo-400 font-black hover:underline inline-flex items-center gap-1"
+                    className="text-brand-600 dark:text-brand-400 font-bold hover:underline inline-flex items-center gap-1"
                   >
                     <Mail className="w-3 h-3" />
                     <span>Contact</span>
@@ -565,11 +551,9 @@ export const TermsOfServicePage: React.FC = () => {
 
                   <div className="space-y-1.5 pt-1 text-[11px] text-slate-600 dark:text-slate-300 font-medium">
                     <div className="flex items-center gap-1.5">
-                      <span className="w-1.5 h-1.5 rounded-full bg-cyan-500" />
                       <span>Sentinel Anti-Cheat Engine</span>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <span className="w-1.5 h-1.5 rounded-full bg-cyan-500" />
                       <span>Forensic Solve Hashing</span>
                     </div>
                   </div>
@@ -586,16 +570,16 @@ export const TermsOfServicePage: React.FC = () => {
                 <div className="space-y-3 relative z-10">
                   <div className="flex items-center justify-between gap-2">
                     <TeamAvatar member={teamMembers[3]} size="sm" />
-                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-gradient-to-r from-purple-600 to-pink-600 text-white shadow-sm">
+                    <span className="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-slate-700 text-white">
                       Testing Head
                     </span>
                   </div>
 
                   <div>
-                    <h5 className="font-black text-slate-900 dark:text-white text-base group-hover:text-purple-600 dark:group-hover:text-purple-400 transition-colors">
+                    <h5 className="font-bold text-slate-900 dark:text-white text-base">
                       {teamMembers[3].name}
                     </h5>
-                    <p className="text-xs font-bold text-purple-600 dark:text-purple-400 mt-0.5">
+                    <p className="text-xs font-bold text-brand-600 dark:text-brand-400 mt-0.5">
                       Quality Assurance & Testing Lead
                     </p>
                   </div>
@@ -606,11 +590,9 @@ export const TermsOfServicePage: React.FC = () => {
 
                   <div className="space-y-1.5 pt-1 text-[11px] text-slate-600 dark:text-slate-300 font-medium">
                     <div className="flex items-center gap-1.5">
-                      <span className="w-1.5 h-1.5 rounded-full bg-purple-500" />
                       <span>Contest Stress Benchmarking</span>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <span className="w-1.5 h-1.5 rounded-full bg-purple-500" />
                       <span>End-to-End Regression Audits</span>
                     </div>
                   </div>
@@ -671,10 +653,10 @@ export const TermsOfServicePage: React.FC = () => {
 
               <a
                 href="mailto:nanthishvaran17@gmail.com?subject=[Terms%20Operational%20Escalation]"
-                className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 text-white font-black text-xs rounded-xl shadow-lg shadow-indigo-600/30 transition-all border border-white/10"
+                className="w-full h-10 inline-flex items-center justify-center gap-2 px-4 bg-brand-600 hover:bg-brand-700 text-white font-semibold text-xs rounded-lg transition-colors"
               >
                 <Mail className="w-4 h-4" />
-                <span>Dispatch Technical Escalation • nanthishvaran17@gmail.com</span>
+                <span>Contact Engineering Support Desk - nanthishvaran17@gmail.com</span>
               </a>
             </div>
 
@@ -737,26 +719,18 @@ export const TermsOfServicePage: React.FC = () => {
   const ActiveIcon = activeData.icon;
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] dark:bg-[#070a12] text-slate-900 dark:text-slate-100 font-sans selection:bg-indigo-500 selection:text-white transition-colors duration-300 pb-20 relative overflow-hidden">
-
-      {/* Dynamic Cursor Ambient Glow */}
-      <div
-        className="fixed w-[600px] h-[600px] rounded-full pointer-events-none z-0 blur-[140px] opacity-25 dark:opacity-20 bg-gradient-to-tr from-indigo-600 via-blue-500 to-purple-600 transition-transform duration-700 ease-out hidden lg:block"
-        style={{
-          transform: `translate(${mousePos.x - 300}px, ${mousePos.y - 300}px)`
-        }}
-      />
+    <div className="min-h-screen bg-[#f8fafc] dark:bg-[#070a12] text-slate-900 dark:text-slate-100 font-sans selection:bg-brand-600 selection:text-white transition-colors duration-200 pb-20 relative overflow-x-clip">
 
       {/* Reading Progress Top Bar */}
-      <div className="fixed top-0 left-0 right-0 h-1 bg-slate-200/50 dark:bg-navy-900/60 z-50">
+      <div className="fixed top-0 left-0 right-0 h-1 bg-slate-200 dark:bg-slate-900 z-50">
         <div
-          className="h-full bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 transition-all duration-150"
+          className="h-full bg-brand-600 transition-all duration-150"
           style={{ width: `${readingProgress}%` }}
         />
       </div>
 
-      {/* Enterprise Executive Top Navigation Header */}
-      <header className="sticky top-0 z-40 bg-white/80 dark:bg-navy-900/80 backdrop-blur-xl border-b border-slate-200/80 dark:border-navy-800">
+      {/* Institutional Top Navigation Header */}
+      <header className="sticky top-0 z-40 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-4">
 
           {/* Left: Brand Identity & Breadcrumb */}
@@ -773,7 +747,6 @@ export const TermsOfServicePage: React.FC = () => {
                 <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
                   Nandha Engineering College (Autonomous)
                 </span>
-                <span className="hidden sm:inline-block w-1 h-1 rounded-full bg-slate-300 dark:bg-navy-700" />
                 <span className="hidden sm:inline-block text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                   Trust Center
                 </span>
@@ -826,10 +799,6 @@ export const TermsOfServicePage: React.FC = () => {
                 transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
                 className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shadow-sm"
               >
-                <span className="relative flex h-2 w-2">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-                </span>
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
                 Institutional Code of Conduct Enforced
               </motion.span>
@@ -856,7 +825,7 @@ export const TermsOfServicePage: React.FC = () => {
             <div className="pt-2 flex flex-wrap items-center gap-y-2 gap-x-6 text-xs text-slate-400 font-medium">
               <div className="flex items-center gap-2">
                 <Clock className="w-4 h-4 text-slate-500" />
-                <span>Effective Date: <strong>Current Academic Year</strong></span>
+                <span>Effective Date: <strong>Academic Session 2026–27</strong></span>
               </div>
               <div className="flex items-center gap-2">
                 <Building className="w-4 h-4 text-slate-500" />
@@ -934,18 +903,21 @@ export const TermsOfServicePage: React.FC = () => {
         {/* Live Filter / Search Bar */}
         <div className="mb-8 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
           <div className="relative flex-1 max-w-lg">
+            <label htmlFor="termsSearch" className="sr-only">Search terms clauses</label>
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
+              id="termsSearch"
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search terms clauses (e.g., 'anti-cheat', 'OAuth', 'HOD', 'plagiarism')..."
-              className="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-800 text-xs sm:text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 shadow-sm"
+              className="w-full h-10 pl-10 pr-16 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs sm:text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500"
             />
             {searchQuery && (
               <button
+                type="button"
                 onClick={() => setSearchQuery('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 font-bold"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 font-semibold cursor-pointer"
               >
                 Clear
               </button>
@@ -982,36 +954,28 @@ export const TermsOfServicePage: React.FC = () => {
                   const Icon = s.icon;
                   const isActive = activeSection === s.id;
                   return (
-                    <motion.button
+                    <button
+                      type="button"
                       key={s.id}
                       onClick={() => setActiveSection(s.id)}
-                      whileHover={{ x: 4 }}
-                      whileTap={{ scale: 0.98 }}
-                      className={`relative w-full text-left px-3.5 py-3 rounded-2xl transition-colors duration-200 flex items-center justify-between group overflow-hidden ${isActive
-                          ? 'text-white'
-                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-navy-800/60'
+                      className={`relative w-full text-left px-3.5 py-3 rounded-lg transition-colors duration-150 flex items-center justify-between cursor-pointer ${isActive
+                        ? 'bg-brand-600 text-white'
+                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
                         }`}
                     >
-                      {isActive && (
-                        <motion.div
-                          layoutId="activeTermsSidebarIndicator"
-                          className="absolute inset-0 bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 rounded-2xl shadow-lg shadow-indigo-600/25"
-                          transition={{ type: "spring", stiffness: 350, damping: 30 }}
-                        />
-                      )}
-                      <div className="relative z-10 flex items-center gap-3 min-w-0">
-                        <span className={`text-[11px] font-mono font-bold shrink-0 ${isActive ? 'text-indigo-200' : 'text-slate-400'}`}>
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span className={`text-xs font-mono font-bold shrink-0 ${isActive ? 'text-white/80' : 'text-slate-400'}`}>
                           {s.number}
                         </span>
-                        <div className={`p-1.5 rounded-lg shrink-0 transition-colors ${isActive ? 'bg-white/20 text-white' : 'bg-slate-100 dark:bg-navy-800 text-slate-500 dark:text-slate-400 group-hover:text-indigo-500'}`}>
+                        <div className={`p-1.5 rounded-lg shrink-0 transition-colors ${isActive ? 'bg-white/20 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'}`}>
                           <Icon className="w-3.5 h-3.5" />
                         </div>
-                        <span className="font-bold text-xs sm:text-sm truncate">
+                        <span className="font-semibold text-xs sm:text-sm truncate">
                           {s.shortTitle}
                         </span>
                       </div>
-                      <ChevronRight className={`relative z-10 w-3.5 h-3.5 shrink-0 transition-transform ${isActive ? 'text-white translate-x-0.5' : 'opacity-0 group-hover:opacity-60'}`} />
-                    </motion.button>
+                      <ChevronRight className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-white' : 'opacity-40'}`} />
+                    </button>
                   );
                 })}
               </div>
@@ -1031,69 +995,62 @@ export const TermsOfServicePage: React.FC = () => {
 
           {/* Right Main Content Area */}
           <section className="lg:col-span-8">
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={activeData.id}
-                initial={{ opacity: 0, y: 16, filter: 'blur(6px)' }}
-                animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-                exit={{ opacity: 0, y: -16, filter: 'blur(6px)' }}
-                transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-                className="bg-white dark:bg-navy-900/90 rounded-3xl border border-slate-200 dark:border-navy-800 p-6 sm:p-10 shadow-sm space-y-6"
-              >
-                {/* Section Header */}
-                <div className="pb-6 border-b border-slate-100 dark:border-navy-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  <div className="flex items-start gap-4">
-                    <div className={`p-3.5 rounded-2xl bg-gradient-to-br ${activeData.badgeGradient} shrink-0 shadow-md`}>
-                      <ActiveIcon className="w-6 h-6 text-white" />
+            <div
+              key={activeData.id}
+              className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 space-y-6"
+            >
+              {/* Section Header */}
+              <div className="pb-6 border-b border-slate-100 dark:border-navy-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-start gap-4">
+                  <div className={`p-3.5 rounded-2xl bg-gradient-to-br ${activeData.badgeGradient} shrink-0 shadow-md`}>
+                    <ActiveIcon className="w-6 h-6 text-white" />
+                  </div>
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-mono font-bold text-indigo-600 dark:text-indigo-400">
+                        SECTION {activeData.number}
+                      </span>
+                      <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
+                        {activeData.badge}
+                      </span>
                     </div>
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-mono font-bold text-indigo-600 dark:text-indigo-400">
-                          SECTION {activeData.number}
-                        </span>
-                        <span className="w-1 h-1 rounded-full bg-slate-300 dark:bg-navy-700" />
-                        <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
-                          {activeData.badge}
-                        </span>
-                      </div>
-                      <h3 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
-                        {activeData.title}
-                      </h3>
-                      <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium">
-                        {activeData.summary}
-                      </p>
-                    </div>
+                    <h3 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
+                      {activeData.title}
+                    </h3>
+                    <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium">
+                      {activeData.summary}
+                    </p>
                   </div>
                 </div>
+              </div>
 
-                {/* Section Content */}
-                <div className="pt-2">
-                  {activeData.content}
+              {/* Section Content */}
+              <div className="pt-2">
+                {activeData.content}
+              </div>
+
+              {/* Section Footer Navigation */}
+              <div className="pt-6 border-t border-slate-100 dark:border-navy-800 flex items-center justify-between">
+                <div className="text-xs text-slate-500 dark:text-slate-400 font-medium">
+                  Nandha Engineering College Directive - Section {activeData.number} of {sections.length}
                 </div>
+                <motion.button
+                  whileHover={{ x: 4 }}
+                  whileTap={{ scale: 0.97 }}
+                  onClick={() => {
+                    const currentIndex = sections.findIndex(s => s.id === activeData.id);
+                    const nextIndex = (currentIndex + 1) % sections.length;
+                    setActiveSection(sections[nextIndex].id);
+                    window.scrollTo({ top: 400, behavior: 'smooth' });
+                  }}
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 transition-colors"
+                >
+                  <span>Next Section</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </motion.button>
+              </div>
 
-                {/* Section Footer Navigation */}
-                <div className="pt-6 border-t border-slate-100 dark:border-navy-800 flex items-center justify-between">
-                  <div className="text-xs text-slate-500 dark:text-slate-400 font-medium">
-                    Nandha Engineering College Directive • Section {activeData.number} of {sections.length}
-                  </div>
-                  <motion.button
-                    whileHover={{ x: 4 }}
-                    whileTap={{ scale: 0.97 }}
-                    onClick={() => {
-                      const currentIndex = sections.findIndex(s => s.id === activeData.id);
-                      const nextIndex = (currentIndex + 1) % sections.length;
-                      setActiveSection(sections[nextIndex].id);
-                      window.scrollTo({ top: 400, behavior: 'smooth' });
-                    }}
-                    className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 transition-colors"
-                  >
-                    <span>Next Section</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </motion.button>
-                </div>
-
-              </motion.div>
-            </AnimatePresence>
+            </div>
           </section>
 
         </div>
@@ -1118,17 +1075,14 @@ export const TermsOfServicePage: React.FC = () => {
               Nandha Engineering College (Autonomous)
             </h4>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-xl mx-auto leading-relaxed">
-              Affiliated to Anna University • Accredited by NAAC with &apos;A&apos; Grade & NBA • Erode - 638 052, Tamil Nadu, India.
+              Affiliated to Anna University - Accredited by NAAC with &apos;A&apos; Grade & NBA - Erode - 638 052, Tamil Nadu, India.
               Governed under the Department of Computer Science and Engineering (Cyber Security & IoT).
             </p>
           </div>
           <div className="pt-2 flex flex-wrap items-center justify-center gap-4 text-xs font-bold text-slate-600 dark:text-slate-400">
             <span>Faculty Advisor: <strong>Dr. S. Prabhu</strong></span>
-            <span>•</span>
             <span>Lead Architect: <strong>Mr. S. Nanthish</strong></span>
-            <span>•</span>
             <span>Security Lead: <strong>Mr. Mohammed Affan J A</strong></span>
-            <span>•</span>
             <span>QA & Testing Lead: <strong>Mr. B. Kavin</strong></span>
           </div>
         </motion.div>

@@ -3712,7 +3712,7 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
 
           : resolvedContestName;
 
-      const cleanTitleSingle = titleLines.map(l => l.replace(/^\*|\*$/g, '')).join(' • ');
+      const cleanTitleSingle = titleLines.map(l => l.replace(/^\*|\*$/g, '')).join(' | ');
 
 
 
@@ -4208,12 +4208,12 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
             </span>
             {isContestReport && (
               <span className="text-[11px] sm:text-xs font-semibold text-slate-600 dark:text-slate-300 shrink-0">
-                • Attended: <span className="font-bold text-slate-900 dark:text-white">{actualParticipantCount}</span> ({turnoutPercentage})
+                - Attended: <span className="font-bold text-slate-900 dark:text-white">{actualParticipantCount}</span> ({turnoutPercentage})
               </span>
             )}
             {isContestReport && actualNotAttendedCount > 0 && (
               <span className="text-[11px] sm:text-xs font-semibold text-slate-600 dark:text-slate-300 shrink-0">
-                • Absent: <span className="font-bold text-slate-900 dark:text-white">{actualNotAttendedCount}</span>
+                - Absent: <span className="font-bold text-slate-900 dark:text-white">{actualNotAttendedCount}</span>
               </span>
             )}
             {activeFilter && (
@@ -4550,7 +4550,7 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
 
                       <span className="text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-300">
 
-                        Difficulty Solve Distribution (Easy • Medium • Hard)
+                        Difficulty Solve Distribution (Easy - Medium - Hard)
 
                       </span>
 
@@ -4585,7 +4585,7 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
 
                       <div className="text-slate-700 dark:text-slate-300 font-bold">
 
-                        Evaluation Standards: 4/4 (100% Complete) • 3/4 (Advanced) • 2/4 (Intermediate) • 1/4 (Developing) • 0/4 (Participation)
+                        Evaluation Standards: 4/4 (100% Complete) - 3/4 (Advanced) - 2/4 (Intermediate) - 1/4 (Developing) - 0/4 (Participation)
 
                       </div>
 
@@ -4659,7 +4659,6 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
                           <span className="text-xs font-black text-slate-900 dark:text-white">{q.question}</span>
                           <div className="text-[10.5px] text-slate-500 dark:text-slate-400 font-bold mt-0.5 space-x-1.5">
                             <span className="text-emerald-700 dark:text-emerald-300 font-bold">{q.solved} Solved</span>
-                            <span>•</span>
                             <span className="text-rose-600 dark:text-rose-400 font-bold">{q.not_solved} Unsolved</span>
                           </div>
                         </div>
@@ -4843,7 +4842,7 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
 
                                 <h4 className="text-xs font-bold text-slate-900 truncate">{formatStudentName(lb.student_name || lb.student)}</h4>
 
-                                <p className="text-[10px] text-slate-500 font-mono leading-tight">{lb.reg_no} • {lb.dept} ({lb.year})</p>
+                                <p className="text-[10px] text-slate-500 font-mono leading-tight">{lb.reg_no} - {lb.dept} ({lb.year})</p>
 
                               </div>
 
@@ -5140,12 +5139,12 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
                     <div className="p-3 sm:p-4 rounded-xl bg-white dark:bg-[#0c1427] border border-slate-200/90 dark:border-white/10 text-left">
                       <p className="text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400 tracking-wider">This Week</p>
                       <p className="text-xl sm:text-2xl font-black font-mono text-slate-900 dark:text-white mt-0.5">{report.wowSummary.currAttendance}</p>
-                      <p className="text-[10px] text-slate-500 dark:text-slate-400 font-semibold truncate mt-0.5">{report.currContest} · {report.currDate}</p>
+                      <p className="text-[10px] text-slate-500 dark:text-slate-400 font-semibold truncate mt-0.5">{report.currContest} | {report.currDate}</p>
                     </div>
                     <div className="p-3 sm:p-4 rounded-xl bg-white dark:bg-[#0c1427] border border-slate-200/90 dark:border-white/10 text-left">
                       <p className="text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400 tracking-wider">Last Week</p>
                       <p className="text-xl sm:text-2xl font-black font-mono text-slate-900 dark:text-white mt-0.5">{report.wowSummary.prevAttendance}</p>
-                      <p className="text-[10px] text-slate-500 dark:text-slate-400 font-semibold truncate mt-0.5">{report.prevContest} · {report.prevDate}</p>
+                      <p className="text-[10px] text-slate-500 dark:text-slate-400 font-semibold truncate mt-0.5">{report.prevContest} | {report.prevDate}</p>
                     </div>
                     <div className="p-3 sm:p-4 rounded-xl bg-white dark:bg-[#0c1427] border border-slate-200/90 dark:border-white/10 text-left">
                       <p className="text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400 tracking-wider">Attendance Δ</p>
@@ -5153,7 +5152,7 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
                         {(report.wowSummary.attendanceDelta || 0) >= 0 ? '+' : ''}{report.wowSummary.attendanceDelta}
                       </p>
                       <p className="text-[10px] text-slate-500 dark:text-slate-400 font-semibold truncate mt-0.5">
-                        ↑{report.wowSummary.improved} · ↓{report.wowSummary.declined} · →{report.wowSummary.stable}
+                        ↑{report.wowSummary.improved} | ↓{report.wowSummary.declined} | →{report.wowSummary.stable}
                       </p>
                     </div>
                   </div>
@@ -5170,7 +5169,7 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
                             <span className="px-1.5 py-0.5 rounded-md text-[10px] font-mono font-bold bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-200 shrink-0">#{r.s_no || idx + 1}</span>
                             <div className="min-w-0">
                               <h4 className="text-xs font-black text-slate-900 dark:text-white truncate">{formatStudentName(r.name)}</h4>
-                              <p className="text-[10px] text-slate-500 dark:text-slate-400 font-mono truncate">{r.reg_no} • {r.dept} ({r.year})</p>
+                              <p className="text-[10px] text-slate-500 dark:text-slate-400 font-mono truncate">{r.reg_no} - {r.dept} ({r.year})</p>
                             </div>
                           </div>
                           <div className="text-right shrink-0">
@@ -5338,7 +5337,7 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
 
                   <h3 className="text-xs font-black uppercase text-slate-900 dark:text-white tracking-wider">
 
-                    Historical Performance per Student ({report.rows?.length || 0} Students · {report.histSummary?.numSessions || 0} Contests)
+                    Historical Performance per Student ({report.rows?.length || 0} Students | {report.histSummary?.numSessions || 0} Contests)
 
                   </h3>
 
@@ -5353,7 +5352,7 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
                             </span>
                             <div className="min-w-0">
                               <h4 className="text-xs font-black text-slate-900 dark:text-white truncate">{formatStudentName(r.name || r.student_name)}</h4>
-                              <p className="text-[10px] text-slate-500 dark:text-slate-400 font-mono leading-tight">{r.reg_no} • {r.dept} ({r.year})</p>
+                              <p className="text-[10px] text-slate-500 dark:text-slate-400 font-mono leading-tight">{r.reg_no} - {r.dept} ({r.year})</p>
                             </div>
                           </div>
                           <div className="text-right shrink-0">
@@ -5639,7 +5638,7 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
 
                       <span>
 
-                        {isFridayOfficial ? 'Official Student Result Roster' : isSundayLive ? 'Sunday Live Attendance & Solve Detail Table' : 'Student Contest Detail Table'} ({displayedStudents.length} Students {activeFilter ? `• Filter: ${activeFilter}` : ''})
+                        {isFridayOfficial ? 'Official Student Result Roster' : isSundayLive ? 'Sunday Live Attendance & Solve Detail Table' : 'Student Contest Detail Table'} ({displayedStudents.length} Students {activeFilter ? `-  Filter: ${activeFilter}` : ''})
 
                       </span>
 
@@ -5707,7 +5706,7 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
 
                                 <h4 className="text-xs font-bold text-slate-900 truncate">{formatStudentName(s.name || s.student_name)}</h4>
 
-                                <p className="text-[10px] text-slate-500 font-mono leading-tight">{s.reg_no} • {s.dept} ({s.year})</p>
+                                <p className="text-[10px] text-slate-500 font-mono leading-tight">{s.reg_no} - {s.dept} ({s.year})</p>
 
                               </div>
 
@@ -6619,7 +6618,6 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
                               </p>
                               <div className="flex flex-wrap items-center sm:justify-center gap-x-2 gap-y-0.5 text-[10.5px] sm:text-xs font-bold text-slate-600 dark:text-slate-300">
                                 <span>Leetcode Performance - Weekly Report</span>
-                                <span className="text-slate-400">•</span>
                                 <span>{report.session_date || report.contest_date || report.report_date || report.currentWeek?.date || '—'}</span>
                               </div>
                               <p className="text-[10.5px] sm:text-xs font-bold text-slate-700 dark:text-slate-300 truncate">
@@ -7009,7 +7007,6 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
                                 </p>
                                 <div className="flex flex-wrap items-center sm:justify-center gap-x-2 gap-y-0.5 text-[10.5px] sm:text-xs font-bold text-slate-600 dark:text-slate-300">
                                   <span>Leetcode Contest Performance</span>
-                                  <span className="text-slate-400">•</span>
                                   <span>{report.session_date || report.contest_date || report.report_date || report.currentWeek?.date || '—'}</span>
                                 </div>
                                 <p className="text-[10.5px] sm:text-xs font-bold text-slate-700 dark:text-slate-300 truncate">
@@ -7067,7 +7064,7 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
 
                                     <span className="text-xs font-black px-2 py-0.5 rounded bg-brand-50 text-brand-700 dark:bg-brand-950 dark:text-brand-300 border border-brand-200">
 
-                                      {totStudents} Students • {cDate}
+                                      {totStudents} Students - {cDate}
 
                                     </span>
 
@@ -7322,7 +7319,7 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
                                     </span>
                                     <div className="min-w-0">
                                       <h4 className="text-xs font-black text-slate-900 dark:text-white truncate">{formatStudentName(s.name || s.student_name)}</h4>
-                                      <p className="text-[10px] text-slate-500 dark:text-slate-400 font-mono leading-tight">{s.reg_no} • {s.dept} ({s.year})</p>
+                                      <p className="text-[10px] text-slate-500 dark:text-slate-400 font-mono leading-tight">{s.reg_no} - {s.dept} ({s.year})</p>
                                     </div>
                                   </div>
                                   <div className="text-right shrink-0">
@@ -8073,7 +8070,7 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
                                 {formatStudentName(s.name || s.student_name)}
                               </h4>
                               <p className="text-[10px] text-slate-500 dark:text-slate-400 font-mono leading-tight">
-                                {s.reg_no} • {s.dept} ({s.year})
+                                {s.reg_no} - {s.dept} ({s.year})
                               </p>
                             </div>
                           </div>
@@ -8229,7 +8226,7 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
                                   {formatStudentName(s.name || s.student_name)}
                                 </h4>
                                 <p className="text-[10px] text-slate-500 dark:text-slate-400 font-mono leading-tight">
-                                  {s.reg_no} • {s.dept} ({deriveYearLevelFromRegNo(s.reg_no, s.year)})
+                                  {s.reg_no} - {s.dept} ({deriveYearLevelFromRegNo(s.reg_no, s.year)})
                                 </p>
                               </div>
                             </div>
@@ -8481,7 +8478,7 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
                                     {formatStudentName(s.name || s.student_name)}
                                   </h4>
                                   <p className="text-[10px] text-slate-500 dark:text-slate-400 font-mono leading-tight">
-                                    {s.reg_no} • {s.dept} ({deriveYearLevelFromRegNo(s.reg_no, s.year)})
+                                    {s.reg_no} - {s.dept} ({deriveYearLevelFromRegNo(s.reg_no, s.year)})
                                   </p>
                                 </div>
                               </div>
@@ -8918,7 +8915,7 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
 
                   <span className="text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-300">
 
-                    Difficulty Solve Distribution (Easy • Medium • Hard)
+                    Difficulty Solve Distribution (Easy - Medium - Hard)
 
                   </span>
 
@@ -9024,7 +9021,7 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
 
                   <div className="text-slate-700 dark:text-slate-300 font-bold">
 
-                    Evaluation Standards: 4/4 (100% Complete) • 3/4 (Advanced) • 2/4 (Intermediate) • 1/4 (Developing) • 0/4 (Participation)
+                    Evaluation Standards: 4/4 (100% Complete) - 3/4 (Advanced) - 2/4 (Intermediate) - 1/4 (Developing) - 0/4 (Participation)
 
                   </div>
 
@@ -9601,7 +9598,7 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
 
                         <span className="truncate">WhatsApp ({(WHATSAPP_REPORT_PRESETS.find(p => p.id === shareFormat) || WHATSAPP_REPORT_PRESETS[0]).shortLabel})</span>
 
-                        <span className="text-[10px] text-slate-400 font-normal truncate">Tap to share · change format below</span>
+                        <span className="text-[10px] text-slate-400 font-normal truncate">Tap to share | change format below</span>
 
                       </div>
 

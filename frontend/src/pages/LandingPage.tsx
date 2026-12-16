@@ -1045,7 +1045,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 key={tag.full}
                 className="inline-flex items-center justify-start px-2 py-1.5 sm:px-2.5 sm:py-1.5 rounded-xl text-[10px] min-[380px]:text-[11px] sm:text-xs font-semibold tracking-tight sm:tracking-wide bg-white/[0.06] border border-white/10 text-slate-200 backdrop-blur-sm shadow-2xs hover:border-white/20 transition-colors min-w-0"
               >
-                <span className="w-1.5 h-1.5 rounded-full bg-indigo-400 mr-1.5 sm:mr-2 shrink-0" />
                 <span className="truncate">
                   <span className="hidden min-[380px]:inline">{tag.full}</span>
                   <span className="min-[380px]:hidden">{tag.short}</span>
@@ -1109,7 +1108,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   <CheckCircle2 className={`w-3.5 h-3.5 ${verifiedCount > 0 ? 'text-emerald-400' : 'text-amber-400'}`} />
                   <span className="whitespace-nowrap">
                     {totalStudents !== null
-                      ? (verifiedCount > 0 ? `${verifiedCount}/${totalStudents} Verified • ${formattedLastFetched}` : `${verifiedCount}/${totalStudents} Verified • Pending Sync`)
+                      ? (verifiedCount > 0 ? `${verifiedCount}/${totalStudents} Verified | ${formattedLastFetched}` : `${verifiedCount}/${totalStudents} Verified - Pending Sync`)
                       : 'Loading status...'}
                   </span>
                 </div>
@@ -1660,10 +1659,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     {syncProgress.is_running
                       ? `Processing Profile (${displayProcessed} / ${displayTotal}): ${syncProgress.current_student || syncProgress.current_username || 'Initializing...'}`
                       : isFacultyRole
-                        ? `All ${displayTotal} allocated student statistics are up to date${syncProgress.last_sync_time ? ` • Last synced: ${syncProgress.last_sync_time}` : ''}${syncProgress.triggered_by ? ` • Initiated by: ${syncProgress.triggered_by}` : ''}`
+                        ? `All ${displayTotal} allocated student statistics are up to date${syncProgress.last_sync_time ? ` - Last synced: ${syncProgress.last_sync_time}` : ''}${syncProgress.triggered_by ? ` - Initiated by: ${syncProgress.triggered_by}` : ''}`
                         : isFiltered
-                          ? `All ${displayTotal} filtered student statistics are up to date${syncProgress.last_sync_time ? ` • Last synced: ${syncProgress.last_sync_time}` : ''}${syncProgress.triggered_by ? ` • Initiated by: ${syncProgress.triggered_by}` : ''}`
-                          : `Student statistics are up to date${syncProgress.last_sync_time ? ` • Last synced: ${syncProgress.last_sync_time}` : ''}${syncProgress.triggered_by ? ` • Initiated by: ${syncProgress.triggered_by}` : ''}`
+                          ? `All ${displayTotal} filtered student statistics are up to date${syncProgress.last_sync_time ? ` - Last synced: ${syncProgress.last_sync_time}` : ''}${syncProgress.triggered_by ? ` - Initiated by: ${syncProgress.triggered_by}` : ''}`
+                          : `Student statistics are up to date${syncProgress.last_sync_time ? ` - Last synced: ${syncProgress.last_sync_time}` : ''}${syncProgress.triggered_by ? ` - Initiated by: ${syncProgress.triggered_by}` : ''}`
                     }
                   </p>
                 </div>

@@ -28,7 +28,7 @@ const formatAuditDate = (dateString: string) => {
         timeZone: tz,
       })
         .format(d)
-        .replace(',', ' •') + ` ${getTimeZoneShortLabel(tz, d)}`
+        .replace(',', ' |') + ` ${getTimeZoneShortLabel(tz, d)}`
     );
   } catch {
     return dateString;

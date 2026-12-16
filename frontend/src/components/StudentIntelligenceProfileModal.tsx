@@ -48,6 +48,7 @@ export const StudentIntelligenceProfileModal: React.FC<StudentIntelligenceProfil
   const [activeTab, setActiveTab] = useState<
     'overview' | 'dsa' | 'contests' | 'activity' | 'submissions' | 'badges' | 'languages' | 'topics' | 'telemetry'
   >('overview');
+  const [failedBadges, setFailedBadges] = useState<Record<number, boolean>>({});
 
   const fetchProfile = async (silent = false) => {
     if (!silent) setLoading(true);
@@ -590,7 +591,6 @@ export const StudentIntelligenceProfileModal: React.FC<StudentIntelligenceProfil
 
                         return metaParts.map((part, idx) => (
                           <React.Fragment key={idx}>
-                            {idx > 0 && <span className="hidden sm:inline-block w-1.5 h-1.5 rounded-full bg-slate-400 align-middle mx-0.5 shrink-0" />}
                             {part}
                           </React.Fragment>
                         ));
@@ -718,9 +718,7 @@ export const StudentIntelligenceProfileModal: React.FC<StudentIntelligenceProfil
                           </div>
                           <div className="flex justify-center items-center gap-1 text-[11px] font-extrabold font-sans tracking-tight pt-1">
                             <span className="text-emerald-600 dark:text-emerald-400">{easySolved}E</span>
-                            <span className="text-slate-400">•</span>
                             <span className="text-amber-600 dark:text-amber-400">{mediumSolved}M</span>
-                            <span className="text-slate-400">•</span>
                             <span className="text-rose-600 dark:text-rose-400">{hardSolved}H</span>
                           </div>
                         </div>
@@ -1048,7 +1046,6 @@ export const StudentIntelligenceProfileModal: React.FC<StudentIntelligenceProfil
                                       Rank: {h.contest_rank}
                                     </span>
                                   </div>
-                                  
                                   <div className="grid grid-cols-2 gap-2 text-xs">
                                     <div>
                                       <span className="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase block">Date</span>
@@ -1240,7 +1237,7 @@ export const StudentIntelligenceProfileModal: React.FC<StudentIntelligenceProfil
                                         </span>
                                       </td>
                                       <td className="py-3 px-3.5 text-center font-mono font-bold text-slate-700 dark:text-slate-300">
-                                        {s.runtime && s.runtime !== 'N/A' ? s.runtime : '—'} {s.memory && s.memory !== 'N/A' ? `• ${s.memory}` : ''}
+                                        {s.runtime && s.runtime !== 'N/A' ? s.runtime : '—'} {s.memory && s.memory !== 'N/A' ? `-  ${s.memory}` : ''}
                                       </td>
                                       <td className="py-3 px-3.5 text-right font-mono font-bold text-slate-600 dark:text-slate-400">{s.timestamp}</td>
                                     </tr>
@@ -1279,7 +1276,6 @@ export const StudentIntelligenceProfileModal: React.FC<StudentIntelligenceProfil
                                       {s.status}
                                     </span>
                                   </div>
-                                  
                                   <div className="grid grid-cols-2 gap-2 text-xs">
                                     <div>
                                       <span className="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase block">Language</span>
@@ -1292,7 +1288,7 @@ export const StudentIntelligenceProfileModal: React.FC<StudentIntelligenceProfil
                                     <div className="col-span-2 pt-2 border-t border-slate-100 dark:border-white/10 mt-1">
                                       <span className="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase block">Runtime / Memory</span>
                                       <span className="font-mono font-bold text-slate-700 dark:text-slate-300 mt-0.5 inline-block">
-                                        {s.runtime && s.runtime !== 'N/A' ? s.runtime : '—'} {s.memory && s.memory !== 'N/A' ? `• ${s.memory}` : ''}
+                                        {s.runtime && s.runtime !== 'N/A' ? s.runtime : '—'} {s.memory && s.memory !== 'N/A' ? `-  ${s.memory}` : ''}
                                       </span>
                                     </div>
                                   </div>
@@ -1334,17 +1330,12 @@ export const StudentIntelligenceProfileModal: React.FC<StudentIntelligenceProfil
                                 className="p-4 rounded-2xl bg-slate-50/80 dark:bg-white/5 border border-slate-200 dark:border-white/10 flex flex-col items-center text-center space-y-2.5 hover:border-amber-400/60 hover:shadow-md transition-all group"
                               >
                                 <div className="w-16 h-16 rounded-2xl flex items-center justify-center relative overflow-hidden shrink-0">
-                                  {b.icon_url ? (
+                                  {b.icon_url && !failedBadges[idx] ? (
                                     <img
                                       src={b.icon_url}
                                       alt={b.display_name}
-                                      className="w-14 h-14 object-contain group-hover:scale-110 transition-transform duration-300"
-                                      onError={(e) => {
-                                        const parent = (e.target as HTMLElement).parentElement;
-                                        if (parent) {
-                                          parent.innerHTML = badgeStyle.fallbackHtml;
-                                        }
-                                      }}
+                                      className="w-14 h-14 object-contain"
+                                      onError={() => setFailedBadges((prev) => ({ ...prev, [idx]: true }))}
                                     />
                                   ) : (
                                     badgeStyle.iconElement
@@ -1403,7 +1394,6 @@ export const StudentIntelligenceProfileModal: React.FC<StudentIntelligenceProfil
                               >
                                 <div className="flex items-center justify-between text-xs">
                                   <div className="flex items-center gap-2.5">
-                                    <span className={`w-3 h-3 rounded-full ${style.dotBg} shadow-xs shrink-0`} />
                                     <span className="font-black text-slate-950 dark:text-white text-base">
                                       {l.language}
                                     </span>
@@ -1514,7 +1504,6 @@ export const StudentIntelligenceProfileModal: React.FC<StudentIntelligenceProfil
                             ? 'text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-500/30'
                             : 'text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-500/30'
                         }`}>
-                          <span className={`w-2 h-2 rounded-full ${intelData?.data_quality?.profile_verified === false ? 'bg-amber-500' : 'bg-emerald-500 animate-pulse'}`} />
                           {intelData?.data_quality?.profile_verified === false ? 'Verification Pending' : 'Official LeetCode Synced Telemetry'}
                         </span>
                       </div>

@@ -490,30 +490,6 @@ def get_current_user_from_request(request: Request, db: Session) -> Optional[Use
             except Exception:
                 db.rollback()
 
-            # 3. Resilient Unverified Signature Fallback for Active DB User
-            try:
-                import time as _t
-                unver_payload = jwt.decode(raw_token, options={"verify_signature": False})
-                u_sub = unver_payload.get("sub") or unver_payload.get("user_id") or unver_payload.get("email")
-                u_email = unver_payload.get("email")
-                u_exp = unver_payload.get("exp")
-                if not u_exp or u_exp >= int(_t.time()):
-                    if u_email or u_sub:
-                        u_filter = []
-                        if u_email:
-                            u_filter.append(User.email.ilike(u_email))
-                        if u_sub:
-                            u_filter.append(User.username.ilike(u_sub))
-                        user = db.query(User).filter(or_(*u_filter), User.is_active == True).first()
-                        if user:
-                            r_claim = unver_payload.get("role")
-                            if r_claim:
-                                user.override_role = r_claim
-                            cache.set(cache_key, {"type": "User", "id": user.id, "username": user.username, "email": user.email, "role": user.role, "department_id": getattr(user, "department_id", None), "override_role": r_claim}, ttl_seconds=300, tags=[f"user_auth_{user.id}"])
-                            return user
-            except Exception:
-                pass
-
         # Check Server Session Table
         t_hash = hashlib.sha256(raw_token.encode('utf-8')).hexdigest()
         now = _utcnow()
@@ -599,12 +575,19 @@ def mask_email_str(email_str: str) -> str:
     return f"{user_part[0]}*****{user_part[-1]}@{domain_part}"
 
 
+def _require_admin_user(current_user: User) -> None:
+    role_clean = str(getattr(current_user, "override_role", None) or getattr(current_user, "role", "") or "").strip().lower()
+    if role_clean not in {"admin", "administrator", "super admin", "superadmin", "super_admin"}:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Administrator access required.")
+
+
 @router.get("/admin/email/diagnostics")
-def get_admin_email_diagnostics():
+def get_admin_email_diagnostics(current_user: User = Depends(get_current_user)):
     """
     Safely verifies SMTP transporter and returns masked runtime configuration diagnostics.
     Never exposes passwords or sensitive keys.
     """
+    _require_admin_user(current_user)
     from backend.services.email_service import verify_smtp_transporter
     ok, msg, diag = verify_smtp_transporter()
     
@@ -619,11 +602,12 @@ def get_admin_email_diagnostics():
 
 
 @router.post("/admin/email/test-admin-otp")
-async def test_admin_otp_delivery(db: Session = Depends(get_db)):
+async def test_admin_otp_delivery(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     """
     Diagnostic capability: Sends a REAL verification OTP email to the authoritative administrator Gmail.
     Captures the real SMTP provider acceptance and returns message ID & timestamp without exposing the OTP.
     """
+    _require_admin_user(current_user)
     auth_email = get_authoritative_admin_email()
     masked_target = mask_email_str(auth_email)
     
@@ -879,21 +863,16 @@ def verify_otp(req: VerifyOtpRequest, request: Request, response: Response, db: 
     
     auth_admin = get_authoritative_admin_email()
     if not user and (clean_email in AUTHORIZED_ADMIN_EMAILS or clean_email == auth_admin):
-        user = db.query(User).filter(User.role.ilike("admin"), User.is_active == True).first()
-        if user:
-            setattr(user, "email", clean_email)
-            db.commit()
-        else:
-            user = User(
-                username=clean_email.split('@')[0],
-                email=clean_email,
-                hashed_password=get_password_hash(secrets.token_urlsafe(16)),
-                role="Admin",
-                is_active=True
-            )
-            db.add(user)
-            db.commit()
-            db.refresh(user)
+        user = User(
+            username=clean_email.split('@')[0],
+            email=clean_email,
+            hashed_password=get_password_hash(secrets.token_urlsafe(16)),
+            role="Admin",
+            is_active=True
+        )
+        db.add(user)
+        db.commit()
+        db.refresh(user)
 
     if not user:
         student = db.query(Student).filter(Student.email.ilike(clean_email)).first()
@@ -1813,8 +1792,7 @@ def test_admin_email_delivery(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    if current_user.role not in ["Admin", "SuperAdmin"]:
-        raise HTTPException(status_code=403, detail="Unauthorized")
+    _require_admin_user(current_user)
     """
     Diagnostic capability for development only (authenticated administrators).
     Sends a test verification email to the configured administrator address.
@@ -1913,17 +1891,11 @@ def _resolve_and_verify_dob(clean_ident: str, dob_clean: str, db: Session):
             entity_dob = entity_dob.date()
         if str(entity_dob)[:10] != str(dob_parsed)[:10]:
             raise HTTPException(status_code=400, detail="Date of Birth does not match our records for this account.")
-    elif is_admin_or_privileged:
-        # Security hardening: Administrative and privileged accounts cannot self-seed arbitrary DOB values.
-        # They must have a valid pre-recorded DOB in the database or be managed via server credentials.
+    else:
         raise HTTPException(
             status_code=403,
-            detail="Self-service DOB reset is not available for this administrative account. Please contact system operations."
+            detail="Date of Birth is not registered for this account. Please contact your administrator or use Email OTP verification."
         )
-    else:
-        # Legacy/seeded student account with no DOB recorded: populate it now with the verified DOB
-        setattr(entity, "date_of_birth", dob_parsed)
-        db.commit()
 
     # 4. If student, ensure linked User record exists for password authentication
     if not user and student:
@@ -2080,7 +2052,10 @@ def forgot_password_verify(req: ForgotPasswordVerifyRequest, db: Session = Depen
     try:
         payload = jwt.decode(raw_otp, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
         if payload.get("purpose") == "password_reset":
-            return {"success": True, "message": "Identity verified.", "reset_token": raw_otp}
+            tok_email = str(payload.get("email") or "").strip().lower()
+            tok_user = str(payload.get("username") or "").strip().lower()
+            if (email_clean and tok_email == email_clean) or (inst_id_clean and tok_user == inst_id_clean):
+                return {"success": True, "message": "Identity verified.", "reset_token": raw_otp}
     except Exception:
         pass
 
@@ -2248,8 +2223,7 @@ class AdminResetStaffPasswordRequest(BaseModel):
 
 @router.post("/admin/reset-staff-password")
 def admin_reset_staff_password(req: AdminResetStaffPasswordRequest, background_tasks: BackgroundTasks, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    if current_user.role not in ["Admin", "SuperAdmin"]:
-        raise HTTPException(status_code=403, detail="Not authorized to reset staff passwords.")
+    _require_admin_user(current_user)
     """
     POST /api/auth/admin/reset-staff-password
     Generates or assigns a temporary password for staff account, logs audit action, and dispatches notification.
@@ -2257,16 +2231,18 @@ def admin_reset_staff_password(req: AdminResetStaffPasswordRequest, background_t
     staff_user = db.query(User).filter(User.id == req.staff_id).first()
     if not staff_user:
         raise HTTPException(status_code=404, detail="Staff account not found.")
+    assert_not_protected_super_admin(staff_user, "have their password reset")
 
-    temp_pass = req.temp_password or f"NEC@Temp{random.randint(1000, 9999)}"
+    temp_pass = req.temp_password or f"NEC@{secrets.token_urlsafe(9)}"
     setattr(staff_user, "hashed_password", get_password_hash(temp_pass))
+    setattr(staff_user, "require_password_change", True)
     db.commit()
 
     from backend.services.audit_service import log_admin_action
     log_admin_action(
         db, action="STAFF_PASSWORD_RESET_ADMIN", action_type="SECURITY",
         description=f"Admin reset password for staff user {staff_user.username}",
-        current_user=None, target_type="User", target_id=str(staff_user.id)
+        current_user=current_user, target_type="User", target_id=str(staff_user.id)
     )
 
     if staff_user.email:
@@ -2294,9 +2270,8 @@ def admin_reset_staff_password(req: AdminResetStaffPasswordRequest, background_t
 
     return {
         "status": "success",
-        "message": f"Temporary password successfully generated and set for {staff_user.username}",
-        "temp_password": temp_pass,
-        "email": staff_user.email,
+        "message": f"Temporary password generated and dispatched to {mask_email_str(str(staff_user.email or ''))}",
+        "email_dispatched": bool(staff_user.email),
         "username": staff_user.username
     }
 
@@ -3655,14 +3630,19 @@ def delete_my_account(
         deletion_timestamp = _utcnow()
         anonymized_name = f"[DELETED_USER_{user_id}]"
         anonymized_email = f"deleted_{user_id}@deleted.invalid"
+        anonymized_username = f"deleted_user_{user_id}_{secrets.token_hex(4)}"
 
-        current_user.name = anonymized_name  # type: ignore
+        current_user.full_name = anonymized_name  # type: ignore
+        current_user.username = anonymized_username  # type: ignore
         current_user.email = anonymized_email  # type: ignore
         current_user.is_active = False  # type: ignore
-        current_user.password_hash = ""  # type: ignore
-        
+        current_user.hashed_password = ""  # type: ignore
+        current_user.phone_number = None  # type: ignore
+        current_user.profile_photo = None  # type: ignore
+        current_user.date_of_birth = None  # type: ignore
+
         # Clear optional personal fields if they exist on the model
-        for field in ["phone", "avatar_url", "last_login_ip", "last_login_device", "google_id", "oauth_token"]:
+        for field in ["name", "phone", "avatar_url", "last_login_ip", "last_login_device", "google_id", "oauth_token"]:
             if hasattr(current_user, field):
                 try:
                     setattr(current_user, field, None)

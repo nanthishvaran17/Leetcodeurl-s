@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Clock, Download, RefreshCw, Search, Users, AlertCircle, ExternalLink, Eye, ArrowUpDown, ChevronRight, X, ShieldAlert, CheckCircle2, FileSpreadsheet, Filter, TrendingUp, ChevronDown, SlidersHorizontal, ArrowLeft, Activity } from 'lucide-react';
 import api from '../services/api';
@@ -7,6 +7,8 @@ import { useDepartments } from '../contexts/DepartmentContext';
 import { CustomDropdown, DropdownOption } from '../components/CustomDropdown';
 import { ModernSearchInput } from '../components/ui/ModernSearchInput';
 import { SwipeHandle } from '../components/SwipeHandle';
+import { useEscapeKey } from '../hooks/useEscapeKey';
+import { useScrollLock } from '../hooks/useScrollLock';
 
 const formatYear = (yr: any) => {
   if (!yr) return '—';
@@ -60,6 +62,16 @@ export const Post930SolversView: React.FC<Post930SolversViewProps> = ({ onSelect
 
   // Selected student evidence modal state
   const [selectedStudent, setSelectedStudent] = useState<any | null>(null);
+  const [debouncedSearch, setDebouncedSearch] = useState<string>('');
+  const abortControllerRef = useRef<AbortController | null>(null);
+
+  useEscapeKey(() => setSelectedStudent(null), Boolean(selectedStudent));
+  useScrollLock(Boolean(selectedStudent));
+
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(search), 250);
+    return () => clearTimeout(timer);
+  }, [search]);
 
   const getDeptBadgeStyle = (deptCode: string) => {
     const code = (deptCode || '').toUpperCase().trim();
@@ -91,29 +103,41 @@ export const Post930SolversView: React.FC<Post930SolversViewProps> = ({ onSelect
       fetchPost930Solvers();
     };
     window.addEventListener('pull_to_refresh', handlePull);
-    return () => window.removeEventListener('pull_to_refresh', handlePull);
-  }, [minSolves, sortBy, dept, yearLevel, section, search]);
+    return () => {
+      window.removeEventListener('pull_to_refresh', handlePull);
+      abortControllerRef.current?.abort();
+    };
+  }, [minSolves, sortBy, dept, yearLevel, section, debouncedSearch]);
 
   const fetchPost930Solvers = async () => {
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
     setLoading(true);
     setError(null);
     try {
       const res = await api.get('/contests/post-930-solvers', {
+        signal: controller.signal,
         params: {
           min_post_window_solves: minSolves,
           sort_by: sortBy,
           dept: dept || undefined,
           year_level: yearLevel || undefined,
           section: section || undefined,
-          search: search || undefined
+          search: debouncedSearch || undefined
         }
       });
-      setData(res.data);
+      if (!controller.signal.aborted) {
+        setData(res.data);
+      }
     } catch (err: any) {
+      if (err?.name === 'CanceledError' || err?.name === 'AbortError' || controller.signal.aborted) return;
       console.error('Error fetching post-9:30 solvers:', err);
       setError(err.response?.data?.detail || 'Failed to load post-9:30 solvers activity.');
     } finally {
-      setLoading(false);
+      if (!controller.signal.aborted) {
+        setLoading(false);
+      }
     }
   };
 
@@ -447,7 +471,7 @@ export const Post930SolversView: React.FC<Post930SolversViewProps> = ({ onSelect
                     </div>
                     <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-black border shrink-0 whitespace-nowrap shadow-2xs ${getDeptBadgeStyle(st.department)}`}>
                       <span>{st.department}</span>
-                      <span className="font-bold opacity-80">• {formatYear(st.year || st.year_level)}</span>
+                      <span className="font-bold opacity-80">-  {formatYear(st.year || st.year_level)}</span>
                     </span>
                   </div>
 
@@ -587,7 +611,7 @@ export const Post930SolversView: React.FC<Post930SolversViewProps> = ({ onSelect
                     <td className="px-4 py-3.5 whitespace-nowrap">
                       <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-black border whitespace-nowrap ${getDeptBadgeStyle(st.department)}`}>
                         <span>{st.department}</span>
-                        <span className="font-bold text-xs opacity-90">• {formatYear(st.year || st.year_level)}</span>
+                        <span className="font-bold text-xs opacity-90">-  {formatYear(st.year || st.year_level)}</span>
                       </span>
                     </td>
                     <td className="px-4 py-3.5 text-right font-black text-slate-800 dark:text-slate-200 whitespace-nowrap">
@@ -633,10 +657,14 @@ export const Post930SolversView: React.FC<Post930SolversViewProps> = ({ onSelect
 
       {/* Problem Evidence Modal */}
       {selectedStudent && createPortal(
-        <div className="fixed inset-0 z-[100000] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/85 backdrop-blur-md animate-fade-in"
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="post930-student-modal-title"
+          className="fixed inset-0 z-[100000] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/85"
           onClick={(e) => { if (e.target === e.currentTarget) setSelectedStudent(null); }}
         >
-          <div className="w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl bg-white dark:bg-navy-950 border-t sm:border border-slate-200 dark:border-navy-700 shadow-2xl overflow-hidden text-slate-900 dark:text-slate-100 space-y-4 p-5 sm:p-6 max-h-[90vh] overflow-y-auto animate-modal-content">
+          <div className="w-full sm:max-w-lg rounded-t-2xl sm:rounded-xl bg-white dark:bg-navy-950 border-t sm:border border-slate-200 dark:border-navy-700 shadow-lg overflow-hidden text-slate-900 dark:text-slate-100 space-y-4 p-5 sm:p-6 max-h-[90vh] overflow-y-auto">
             {/* Mobile drag handle */}
             <SwipeHandle
               onClose={() => setSelectedStudent(null)}
@@ -646,7 +674,7 @@ export const Post930SolversView: React.FC<Post930SolversViewProps> = ({ onSelect
 
             <div className="flex items-center justify-between border-b border-slate-200 dark:border-navy-800 pb-3">
               <div>
-                <h3 className="text-base font-black flex items-center space-x-2 text-slate-950 dark:text-white">
+                <h3 id="post930-student-modal-title" className="text-base font-bold flex items-center space-x-2 text-slate-950 dark:text-white">
                   <Clock className="w-5 h-5 text-amber-500 shrink-0" />
                   <span className="truncate">{selectedStudent.student_name}</span>
                 </h3>
@@ -655,7 +683,7 @@ export const Post930SolversView: React.FC<Post930SolversViewProps> = ({ onSelect
                     Reg: {selectedStudent.register_number || selectedStudent.reg_no}
                   </span>
                   <span className={`inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-black border ${getDeptBadgeStyle(selectedStudent.department)}`}>
-                    {selectedStudent.department} • {formatYear(selectedStudent.year || selectedStudent.year_level)}
+                    {selectedStudent.department} - {formatYear(selectedStudent.year || selectedStudent.year_level)}
                   </span>
                 </div>
               </div>

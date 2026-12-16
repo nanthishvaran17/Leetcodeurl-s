@@ -320,11 +320,11 @@ export const StudentWhatsAppModal: React.FC<StudentWhatsAppModalProps> = ({
 
 --------------------------------------------------
 மாணவர் விவரக் குறிப்பு (Student Dossier):
-• பதிவு எண் (Reg No): ${student.reg_no || 'N/A'}
-• துறை (Department): ${student.department_code || 'N/A'}
-• கல்வி ஆண்டு (Year): ${student.year_level || 'N/A'}
-• தீர்க்கப்பட்ட கணக்குகள் (Problems Solved): ${student.total_solved || 0}
-• கண்காணிப்பு தளம்: Nandha Intelligence Continuous Evaluation
+- பதிவு எண் (Reg No): ${student.reg_no || 'N/A'}
+- துறை (Department): ${student.department_code || 'N/A'}
+- கல்வி ஆண்டு (Year): ${student.year_level || 'N/A'}
+- தீர்க்கப்பட்ட கணக்குகள் (Problems Solved): ${student.total_solved || 0}
+- கண்காணிப்பு தளம்: Nandha Intelligence Continuous Evaluation
 
 வேலைவாய்ப்புப் பயிற்சி மற்றும் துறை அளவிலான தரவரிசைக்காக தினசரி லீட்கோட் பயிற்சி மற்றும் ஞாயிறு Weekly Contest-ல் தவறாமல் பங்கேற்க அறிவுறுத்தப்படுகிறீர்கள்.
 
@@ -339,11 +339,11 @@ ${staffDesignation} | நந்தா பொறியியல் கல்ல�
 
 --------------------------------------------------
 STUDENT ACADEMIC & LEETCODE DOSSIER:
-• Register Number: ${student.reg_no || 'N/A'}
-• Department: ${student.department_code || 'N/A'}
-• Academic Year: ${student.year_level || 'N/A'}
-• Verified Solved Problems: ${student.total_solved || 0}
-• Institutional Monitoring: Nandha Intelligence Continuous Assessment
+- Register Number: ${student.reg_no || 'N/A'}
+- Department: ${student.department_code || 'N/A'}
+- Academic Year: ${student.year_level || 'N/A'}
+- Verified Solved Problems: ${student.total_solved || 0}
+- Institutional Monitoring: Nandha Intelligence Continuous Assessment
 
 Consistent problem-solving and weekly contest participation are integral components of our institutional placement readiness program.
 
@@ -422,7 +422,7 @@ Portal: https://nandha-leetcode.duckdns.org/`;
                 {student.student_name}
               </h4>
               <p className="text-[11.5px] font-bold text-slate-500 dark:text-slate-400 font-mono mt-0.5 truncate">
-                {student.reg_no} &bull; {student.department_code} &bull; {student.year_level}
+                {student.reg_no} | {student.department_code} | {student.year_level}
               </p>
             </div>
             <div className="text-right shrink-0">

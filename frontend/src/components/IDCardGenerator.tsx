@@ -226,7 +226,7 @@ export const IDCardGenerator: React.FC<IDCardGeneratorProps> = ({
 
     ctx.fillStyle = '#D4AF37';
     ctx.font = '900 44px "Courier New", monospace';
-    ctx.fillText('OFFICIAL LEETCODE INTELLIGENCE PLATFORM • ACADEMIC CREDENTIAL', textLeft, headerY + 390);
+    ctx.fillText('OFFICIAL LEETCODE INTELLIGENCE PLATFORM - ACADEMIC CREDENTIAL', textLeft, headerY + 390);
 
     // Secondary institutional emblem balances the primary logo in the header.
     const rightMottoX = headerX + headerW - 100;
@@ -714,7 +714,7 @@ export const IDCardGenerator: React.FC<IDCardGeneratorProps> = ({
     ctx.textAlign = 'center';
     ctx.fillStyle = '#D4AF37';
     ctx.font = '900 44px "Courier New", monospace';
-    ctx.fillText('ACADEMIC YEAR MAPPING :   Year II : 2025 – 2029   |   Year III : 2024 – 2028   |   Year IV : 2023 – 2027', mapStripX + mapStripW / 2, mapStripY + 90);
+    ctx.fillText('ACADEMIC YEAR MAPPING :   Year II : 2025 – 2029 | Year III : 2024 – 2028 | Year IV : 2023 – 2027', mapStripX + mapStripW / 2, mapStripY + 90);
 
     // 7. FOOTER BAR & INSTITUTIONAL CREDIT
     const footerTextY = mapStripY + mapStripH + 84;
@@ -723,13 +723,13 @@ export const IDCardGenerator: React.FC<IDCardGeneratorProps> = ({
     ctx.textAlign = 'center';
     ctx.fillStyle = '#1B365D';
     ctx.font = '900 44px "Inter", sans-serif';
-    ctx.fillText('NANDHA ENGINEERING COLLEGE (AUTONOMOUS)  •  LEARN  |  SERVE  |  SUCCEED', W / 2, footerTextY);
+    ctx.fillText('NANDHA ENGINEERING COLLEGE (AUTONOMOUS)  - LEARN | SERVE | SUCCEED', W / 2, footerTextY);
 
     // Bottom-Right Institutional Location Credit
     ctx.textAlign = 'right';
     ctx.fillStyle = '#64748B';
     ctx.font = '900 40px "Inter", sans-serif';
-    ctx.fillText('Nandha Engineering College (Autonomous) • Erode', pad + innerW - 60, footerTextY);
+    ctx.fillText('Nandha Engineering College (Autonomous), Erode', pad + innerW - 60, footerTextY);
 
     ctx.restore();
   };
@@ -820,7 +820,6 @@ export const IDCardGenerator: React.FC<IDCardGeneratorProps> = ({
 
   return (
     <div className="bg-white dark:bg-navy-900 p-3 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-navy-700 shadow-md space-y-4 sm:space-y-6">
-      
       {/* Top Bar with Segment Switcher & Download */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-3 sm:pb-4">
         <div className="space-y-0.5">
@@ -876,7 +875,6 @@ export const IDCardGenerator: React.FC<IDCardGeneratorProps> = ({
         <div className="w-full flex justify-center py-1 sm:py-2">
           <div className="relative w-full max-w-sm rounded-[28px] p-0.5 bg-gradient-to-b from-amber-400/50 via-indigo-500/30 to-brand-500/40 shadow-2xl overflow-hidden transition-all duration-300">
             <div className="relative rounded-[26px] bg-gradient-to-b from-[#0B1528] via-[#101E38] to-[#080E1C] text-white p-4 sm:p-5 space-y-4 overflow-hidden">
-              
               {/* Background ambient lighting */}
               <div className="absolute -top-16 -right-16 w-44 h-44 rounded-full bg-amber-500/15 blur-2xl pointer-events-none" />
               <div className="absolute -bottom-16 -left-16 w-44 h-44 rounded-full bg-brand-500/15 blur-2xl pointer-events-none" />
@@ -894,11 +892,10 @@ export const IDCardGenerator: React.FC<IDCardGeneratorProps> = ({
                   </div>
                   <div className="min-w-0">
                     <div className="text-[11px] font-black tracking-wider text-amber-300 uppercase truncate">Nandha Engineering College</div>
-                    <div className="text-[9px] font-semibold text-slate-400 tracking-wide uppercase">Autonomous • Erode</div>
+                    <div className="text-[9px] font-semibold text-slate-400 tracking-wide uppercase">Autonomous, Erode</div>
                   </div>
                 </div>
                 <div className="shrink-0 px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-[9px] font-black text-emerald-300 flex items-center gap-1 shadow-sm">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
                   VERIFIED
                 </div>
               </div>
@@ -914,11 +911,9 @@ export const IDCardGenerator: React.FC<IDCardGeneratorProps> = ({
                   <h4 className="text-base sm:text-lg font-black text-white tracking-tight truncate leading-snug">{studentName}</h4>
                   <div className="flex items-center gap-1.5 flex-wrap text-xs text-slate-300 mt-0.5 font-mono">
                     <span className="font-bold text-amber-300">{regNo || '—'}</span>
-                    <span className="text-white/30">•</span>
                     <span className="text-slate-300">{deptName || '—'}</span>
                     {cleanYear && (
                       <>
-                        <span className="text-white/30">•</span>
                         <span className="text-emerald-400 font-bold">{cleanYear} Year</span>
                       </>
                     )}

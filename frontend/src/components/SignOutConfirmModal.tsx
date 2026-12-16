@@ -25,21 +25,17 @@ export const SignOutConfirmModal: React.FC<SignOutConfirmModalProps> = ({
   onConfirm,
   user
 }) => {
-  // Keyboard listeners: Escape to close, Enter to confirm
+  // Keyboard listener: Escape to close
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         onClose();
-      } else if (e.key === 'Enter') {
-        e.preventDefault();
-        onClose();
-        onConfirm();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose, onConfirm]);
+  }, [isOpen, onClose]);
 
   if (typeof document === 'undefined') return null;
 

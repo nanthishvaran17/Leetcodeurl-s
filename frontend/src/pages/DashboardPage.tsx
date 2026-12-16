@@ -8,7 +8,6 @@ import { LeaderboardTable, StudentData } from '../components/LeaderboardTable';
 const DepartmentDetailDrawer = React.lazy(() => import('../components/admin/DepartmentDetailDrawer').then(m => ({ default: m.DepartmentDetailDrawer })));
 import { getCommandCenterDepartments, DepartmentRecord, DeptBenchmark } from '../services/commandCenterService';
 const SyncHistoryModal = React.lazy(() => import('../components/SyncHistoryModal').then(m => ({ default: m.SyncHistoryModal })));
-const FailedSyncModal = React.lazy(() => import('../components/FailedSyncModal').then(m => ({ default: m.FailedSyncModal })));
 import api, { triggerSingleStudentSync, clearApiCache } from '../services/api';
 import { useNotification } from '../context/NotificationContext';
 import { useAuth } from '../context/AuthContext';
@@ -227,7 +226,6 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
       // Weekly Contest Average Problems Solved per participating/active student in department (0.0 to 4.0 range)
       const weeklyContestSolvedTotal = ds ? ds.totalContestSolved : 0;
       const calcBaseCount = Math.max(1, contestAttendedCount > 0 ? contestAttendedCount : activeStudents);
-      
       const rawAvg = ds && calcBaseCount > 0 
         ? (weeklyContestSolvedTotal / calcBaseCount)
         : (dept.avg_contest_solved ?? dept.weekly_avg_solved ?? (dept.avg_solved && dept.avg_solved <= 4 ? dept.avg_solved : 0));
@@ -264,10 +262,8 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
 
   // 24/7 Operations & Health Telemetry State
   const [relativeTimeStr, setRelativeTimeStr] = useState<string>('Just now');
-  
   // Modals state
   const [showSyncHistory, setShowSyncHistory] = useState(false);
-  const [showFailedModal, setShowFailedModal] = useState(false);
 
   const handleSingleStudentRefresh = async (studentId: number, studentName: string) => {
     setRefreshingStudentId(studentId);
@@ -351,7 +347,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
     }
     if (relativeTimeStr !== 'Pending initial fetch') {
       return {
-        label: `Live • ${relativeTimeStr}`,
+        label: `Live | ${relativeTimeStr}`,
         color: darkSurface
           ? 'bg-emerald-500/15 text-emerald-300 border-emerald-400/30 hover:bg-emerald-500/20'
           : 'bg-emerald-50 text-emerald-700 border-emerald-200/90 hover:bg-emerald-100/70',
@@ -510,7 +506,6 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
   // Backend-authoritative canonical total (used for institution-wide hero description only)
   // Falls back to filteredStudents.length if summary hasn't loaded yet
   const canonicalTotal: number | null = summary?.scope?.total_students ?? null;
-  
   let activeStudents = 0;
   let validProfiles = 0;
   let missingLinks = 0;
@@ -619,7 +614,6 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
 
   return (
     <div className="space-y-5 sm:space-y-6 pt-0 pb-32 sm:pb-28 md:pb-8 animate-page-enter w-full">
-      
       {/* 1. INSTITUTIONAL COMMAND HEADER — Precision Executive Architecture */}
       <section
         aria-label="Institutional workspace overview"
@@ -639,7 +633,6 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                 title="View live synchronization history"
                 className={`inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-[11px] font-semibold border backdrop-blur-sm shadow-2xs transition-colors cursor-pointer whitespace-nowrap shrink-0 ${liveStatus.color}`}
               >
-                <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${liveStatus.dot}`} />
                 <span>{liveStatus.label}</span>
               </button>
 
@@ -649,12 +642,11 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                   <span
                     style={heroPreset.scopePillStyle}
                     className={`inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-[11px] font-medium backdrop-blur-sm border shadow-2xs tabular-nums min-w-0 whitespace-nowrap ${heroPreset.scopePillClass}`}
-                    title={`${(canonicalTotal ?? totalStudents).toLocaleString()} Students${deptCount > 0 ? ` • ${deptCount} ${deptCount === 1 ? 'Department' : 'Departments'}` : ''}`}
+                    title={`${(canonicalTotal ?? totalStudents).toLocaleString()} Students${deptCount > 0 ? ` | ${deptCount} ${deptCount === 1 ? 'Department' : 'Departments'}` : ''}`}
                   >
                     <span className="shrink-0">{(canonicalTotal ?? totalStudents).toLocaleString()} Students</span>
                     {deptCount > 0 && (
                       <>
-                        <span className={`${heroPreset.scopeDividerClass} shrink-0`}>•</span>
                         <span className="truncate">
                           {deptCount}{' '}
                           <span className="sm:hidden">{deptCount === 1 ? 'Dept' : 'Depts'}</span>
@@ -784,16 +776,16 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
 
       {/* 2. EXECUTIVE KPI METRICS — Centered, Clean, Human-Crafted Architecture (2x2 on Mobile, 4 on Desktop) */}
       <div className="stagger-2 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        
         {/* Metric 1: Enrolled Roster */}
-        <div 
+        <button
+          type="button"
           onClick={() => onNavigateTab('students')}
-          className="group rounded-2xl p-4 sm:p-5 bg-white dark:bg-[#111622] border border-slate-200/90 dark:border-white/[0.08] shadow-xs hover:shadow-md hover:border-slate-300 dark:hover:border-white/[0.16] hover:-translate-y-0.5 transition-all duration-200 cursor-pointer active:scale-[0.98] flex flex-col items-center justify-between text-center select-none min-h-[144px] sm:min-h-[164px]"
+          className="group w-full text-center rounded-xl p-4 sm:p-5 bg-white dark:bg-[#111622] border border-slate-200 dark:border-white/[0.08] hover:border-brand-400 transition-colors cursor-pointer flex flex-col items-center justify-between min-h-[144px] sm:min-h-[164px]"
         >
           <div className="w-full flex flex-col items-center">
             <div className="flex items-center justify-center gap-1.5 mb-3 w-full">
-              <Users className="w-4 h-4 text-slate-400 dark:text-slate-500 group-hover:text-slate-600 dark:group-hover:text-slate-300 transition-colors shrink-0" />
-              <span className="text-[10.5px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">
+              <Users className="w-4 h-4 text-slate-400 dark:text-slate-500 shrink-0" />
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">
                 Enrolled Roster
               </span>
             </div>
@@ -802,31 +794,31 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
               <span className="text-2xl sm:text-3xl font-display font-bold text-slate-900 dark:text-white tracking-tight tabular-nums">
                 {fmtCount(canonicalTotal ?? totalStudents)}
               </span>
-              <span className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400">
+              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
                 students
               </span>
             </div>
           </div>
 
-          <div className="pt-2.5 mt-3 w-full border-t border-slate-100 dark:border-white/[0.06] flex items-center justify-center flex-wrap gap-2 text-[10.5px] sm:text-[11px] font-medium text-slate-500 dark:text-slate-400">
+          <div className="pt-2.5 mt-3 w-full border-t border-slate-100 dark:border-white/[0.06] flex items-center justify-center flex-wrap gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
             <span className="truncate">{departments.length > 0 ? `${departments.length} Depts Covered` : 'Verified Roster'}</span>
-            <span className="inline-flex items-center gap-0.5 font-semibold text-slate-700 dark:text-slate-300 group-hover:text-brand-600 dark:group-hover:text-white group-hover:translate-x-0.5 transition-all shrink-0">
+            <span className="inline-flex items-center gap-0.5 font-semibold text-brand-600 dark:text-brand-400 shrink-0">
               <span>Roster</span>
               <ArrowRight className="w-3 h-3" />
             </span>
           </div>
-        </div>
+        </button>
 
         {/* Metric 2: Active Profiles */}
-        <div 
+        <button
+          type="button"
           onClick={() => onNavigateTab('students')}
-          className="group rounded-2xl p-4 sm:p-5 bg-white dark:bg-[#111622] border border-slate-200/90 dark:border-white/[0.08] shadow-xs hover:shadow-md hover:border-slate-300 dark:hover:border-white/[0.16] hover:-translate-y-0.5 transition-all duration-200 cursor-pointer active:scale-[0.98] flex flex-col items-center justify-between text-center select-none min-h-[144px] sm:min-h-[164px]"
+          className="group w-full text-center rounded-xl p-4 sm:p-5 bg-white dark:bg-[#111622] border border-slate-200 dark:border-white/[0.08] hover:border-brand-400 transition-colors cursor-pointer flex flex-col items-center justify-between min-h-[144px] sm:min-h-[164px]"
         >
           <div className="w-full flex flex-col items-center">
             <div className="flex items-center justify-center gap-1.5 mb-3 w-full">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
-              <ShieldCheck className="w-4 h-4 text-emerald-600/80 dark:text-emerald-400/80 shrink-0" />
-              <span className="text-[10.5px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">
+              <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">
                 Active Profiles
               </span>
             </div>
@@ -846,25 +838,28 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
           <div className="pt-2.5 mt-3 w-full border-t border-slate-100 dark:border-white/[0.06] space-y-1.5">
             <div className="w-full bg-slate-100 dark:bg-white/[0.07] rounded-full h-1.5 overflow-hidden">
               <div 
-                className="h-full bg-emerald-500 rounded-full transition-all duration-700" 
+                className="h-full bg-emerald-500 rounded-full transition-all duration-500" 
                 style={{ width: `${Math.min(100, Math.round((activeStudents / (totalStudents || 1)) * 100))}%` }} 
               />
             </div>
-            <div className="flex items-center justify-center flex-wrap gap-1.5 text-[10px] sm:text-[11px] font-medium text-slate-500 dark:text-slate-400">
+            <div className="flex items-center justify-center flex-wrap gap-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">
               <span className="truncate">Synchronized</span>
               <span className="font-mono text-slate-700 dark:text-slate-300 font-semibold tabular-nums shrink-0">({activeStudents}/{totalStudents})</span>
             </div>
           </div>
-        </div>
+        </button>
 
         {/* Metric 3: Contest Solvers */}
-        <div 
+        <div
+          role="button"
+          tabIndex={0}
           onClick={() => onNavigateTab('weekly-contest')}
-          className="group rounded-2xl p-4 sm:p-5 bg-white dark:bg-[#111622] border border-slate-200/90 dark:border-white/[0.08] shadow-xs hover:shadow-md hover:border-slate-300 dark:hover:border-white/[0.16] hover:-translate-y-0.5 transition-all duration-200 cursor-pointer active:scale-[0.98] flex flex-col items-center justify-between text-center select-none min-h-[144px] sm:min-h-[164px]"
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onNavigateTab('weekly-contest'); } }}
+          className="group rounded-xl p-4 sm:p-5 bg-white dark:bg-[#111622] border border-slate-200 dark:border-white/[0.08] hover:border-brand-400 transition-colors cursor-pointer flex flex-col items-center justify-between text-center min-h-[144px] sm:min-h-[164px]"
         >
           <div className="w-full flex flex-col items-center">
             <div className="flex items-center justify-center gap-1.5 mb-3 w-full flex-wrap">
-              <span className="text-[10.5px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">
                 Contest Solvers
               </span>
 
@@ -874,7 +869,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                   e.stopPropagation();
                   setShowContestPicker(true);
                 }}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-100 dark:bg-white/[0.06] text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-white/[0.1] hover:bg-slate-200/80 dark:hover:bg-white/[0.12] transition-colors active:scale-95 cursor-pointer shrink-0"
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold bg-slate-100 dark:bg-white/[0.06] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-white/[0.1] hover:bg-slate-200 dark:hover:bg-white/[0.12] transition-colors cursor-pointer shrink-0"
                 aria-label="Select Weekly Contest session"
               >
                 <span className="truncate max-w-[68px] sm:max-w-[96px]">
@@ -888,17 +883,17 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
               <span className="text-2xl sm:text-3xl font-display font-bold text-slate-900 dark:text-white tracking-tight tabular-nums">
                 {fmtCount(actualContestSolvers)}
               </span>
-              <span className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 truncate">
+              <span className="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">
                 {activeContestSession?.contestName ? activeContestSession.contestName.replace('Weekly Contest', 'WC') : 'Contest'}
               </span>
             </div>
           </div>
 
-          <div className="pt-2.5 mt-3 w-full border-t border-slate-100 dark:border-white/[0.06] flex items-center justify-center flex-wrap gap-2 text-[10.5px] sm:text-[11px] font-medium text-slate-500 dark:text-slate-400">
+          <div className="pt-2.5 mt-3 w-full border-t border-slate-100 dark:border-white/[0.06] flex items-center justify-center flex-wrap gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
             <span className="truncate">
               {activeContestSession?.sessionDate ? `Sun ${activeContestSession.sessionDate}` : 'Sunday Contest'}
             </span>
-            <span className="inline-flex items-center gap-0.5 font-semibold text-slate-700 dark:text-slate-300 group-hover:text-brand-600 dark:group-hover:text-white group-hover:translate-x-0.5 transition-all shrink-0">
+            <span className="inline-flex items-center gap-0.5 font-semibold text-brand-600 dark:text-brand-400 shrink-0">
               <span>Solvers</span>
               <ArrowRight className="w-3 h-3" />
             </span>
@@ -906,21 +901,21 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
         </div>
 
         {/* Metric 4: Contest Rate */}
-        <div 
+        <button
+          type="button"
           onClick={() => onNavigateTab('weekly-contest')}
-          className="group rounded-2xl p-4 sm:p-5 bg-white dark:bg-[#111622] border border-slate-200/90 dark:border-white/[0.08] shadow-xs hover:shadow-md hover:border-slate-300 dark:hover:border-white/[0.16] hover:-translate-y-0.5 transition-all duration-200 cursor-pointer active:scale-[0.98] flex flex-col items-center justify-between text-center select-none min-h-[144px] sm:min-h-[164px]"
+          className="group w-full text-center rounded-xl p-4 sm:p-5 bg-white dark:bg-[#111622] border border-slate-200 dark:border-white/[0.08] hover:border-brand-400 transition-colors cursor-pointer flex flex-col items-center justify-between min-h-[144px] sm:min-h-[164px]"
         >
           <div className="w-full flex flex-col items-center">
             <div className="flex items-center justify-center gap-1.5 mb-3 w-full">
               {isSundayLive ? (
-                <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 shrink-0">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400 shrink-0">
                   <span>Live</span>
                 </span>
               ) : (
-                <Zap className="w-4 h-4 text-slate-400 dark:text-slate-500 group-hover:text-slate-600 dark:group-hover:text-slate-300 transition-colors shrink-0" />
+                <Zap className="w-4 h-4 text-slate-400 dark:text-slate-500 shrink-0" />
               )}
-              <span className="text-[10.5px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">
                 Contest Rate
               </span>
             </div>
@@ -938,16 +933,16 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
           <div className="pt-2.5 mt-3 w-full border-t border-slate-100 dark:border-white/[0.06] space-y-1.5">
             <div className="w-full bg-slate-100 dark:bg-white/[0.07] rounded-full h-1.5 overflow-hidden">
               <div 
-                className="h-full bg-indigo-500 rounded-full transition-all duration-700" 
+                className="h-full bg-brand-600 rounded-full transition-all duration-500" 
                 style={{ width: `${Math.min(100, Number(contestParticipationRate) || 0)}%` }} 
               />
             </div>
-            <div className="flex items-center justify-center flex-wrap gap-1.5 text-[10px] sm:text-[11px] font-medium text-slate-500 dark:text-slate-400">
+            <div className="flex items-center justify-center flex-wrap gap-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">
               <span className="truncate">{activeContestSession?.contestName || 'Weekly Contest'}</span>
               <span className="font-mono text-slate-700 dark:text-slate-300 font-semibold tabular-nums shrink-0">({contestParticipationRate}%)</span>
             </div>
           </div>
-        </div>
+        </button>
 
       </div>
 
@@ -976,7 +971,8 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
           {/* Department Cards Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
             {commandCenterDepts.map((d) => (
-              <div
+              <button
+                type="button"
                 key={d.id}
                 onClick={() => {
                   const rate = d.completion_rate || 0;
@@ -999,36 +995,34 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                     completion_rate: rate
                   });
                 }}
-                className="group relative p-4 sm:p-5 rounded-2xl bg-slate-50/80 dark:bg-navy-900/80 border border-slate-200 dark:border-navy-800 hover:border-indigo-500 dark:hover:border-indigo-400 hover:bg-white dark:hover:bg-navy-900 shadow-xs hover:shadow-xl hover:-translate-y-1 transition-all duration-200 cursor-pointer flex flex-col justify-between gap-4"
-                title={`Click to inspect ${d.name} HOD directives & staff completion`}
+                className="group w-full text-left p-4 sm:p-5 rounded-xl bg-slate-50 dark:bg-navy-900 border border-slate-200 dark:border-navy-800 hover:border-brand-500 transition-colors cursor-pointer flex flex-col justify-between gap-4"
+                title={`Inspect ${d.name} HOD directives & staff completion`}
               >
                 {/* Header: Dept Name & Code */}
                 <div>
                   <div className="flex items-start justify-between gap-2">
-                    <span className="px-2.5 py-0.5 rounded-lg text-xs font-black font-mono bg-indigo-100 text-indigo-800 dark:bg-indigo-950/80 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/80 shadow-2xs">
+                    <span className="px-2.5 py-0.5 rounded-md text-xs font-bold font-mono bg-brand-50 text-brand-700 dark:bg-brand-950/60 dark:text-brand-300 border border-brand-200 dark:border-brand-800">
                       {d.code}
                     </span>
-                    <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/60 shadow-2xs">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                    <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800">
                       <span>{d.completion_rate || 0}% Complete</span>
                     </div>
                   </div>
 
-                  <h3 className="font-display font-black text-base sm:text-lg text-slate-900 dark:text-white mt-2.5 leading-snug group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+                  <h3 className="font-display font-bold text-base text-slate-900 dark:text-white mt-2.5 leading-snug group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors">
                     {d.name}
                   </h3>
 
-                  {/* Executive HOD Designation Pill */}
-                  <div className="mt-2.5 inline-flex items-center gap-2 px-2.5 py-1 rounded-xl bg-gradient-to-r from-indigo-50/90 via-purple-50/50 to-indigo-50/30 dark:from-navy-950 dark:via-indigo-950/60 dark:to-navy-950 border border-indigo-100/90 dark:border-indigo-900/50 shadow-2xs max-w-full">
-                    <div className="w-5 h-5 rounded-lg bg-gradient-to-br from-indigo-500 to-purple-600 text-white flex items-center justify-center shrink-0 shadow-2xs">
+                  {/* HOD Designation Pill */}
+                  <div className="mt-2.5 inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-navy-950 border border-slate-200 dark:border-navy-800 max-w-full">
+                    <div className="w-5 h-5 rounded-md bg-brand-600 text-white flex items-center justify-center shrink-0">
                       <GraduationCap className="w-3 h-3" />
                     </div>
                     <div className="flex items-center gap-1.5 min-w-0">
-                      <span className="text-[10px] uppercase font-black tracking-wider text-indigo-700 dark:text-indigo-400 shrink-0">
+                      <span className="text-xs uppercase font-bold text-brand-700 dark:text-brand-400 shrink-0">
                         HOD
                       </span>
-                      <span className="text-slate-300 dark:text-navy-700 font-bold select-none">•</span>
-                      <span className="text-xs font-black text-slate-800 dark:text-slate-100 truncate">
+                      <span className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">
                         {resolveDepartmentHODName(d)}
                       </span>
                     </div>
@@ -1064,7 +1058,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                     <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1.5 transition-transform" />
                   </div>
                 </div>
-              </div>
+              </button>
             ))}
           </div>
         </div>
@@ -1078,7 +1072,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
               <TrendingUp className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-emerald-500 shrink-0" />
               <span className="truncate">
                 {summary?.scope?.total_students != null
-                  ? `${summary.scope.total_students.toLocaleString()} Students • ${summary.scope.total_departments ?? '—'} Departments`
+                  ? `${summary.scope.total_students.toLocaleString()} Students | ${summary.scope.total_departments ?? '—'} Departments`
                   : 'Analytics Engine'}
               </span>
             </div>
@@ -1111,7 +1105,6 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
 
       {/* 5 & 6. COLLEGE PARTICIPATION & DATA QUALITY */}
       <div className="stagger-5 grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
-        
         {/* Participation Analytics */}
         <div className="glass-card p-3.5 sm:p-6 rounded-2xl border border-slate-200 dark:border-navy-700 bg-white dark:bg-navy-950 shadow-sm space-y-5">
           <div className="flex items-center justify-between">
@@ -1146,7 +1139,6 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                 <span className="text-2xl font-display font-black text-indigo-600 dark:text-indigo-400">{participationRate}%</span>
               </div>
             </div>
-            
             <div className="flex flex-col space-y-1 text-center sm:text-left">
               <span className="text-sm font-extrabold text-slate-900 dark:text-white">Active Participation</span>
               <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
@@ -1499,7 +1491,6 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
             refreshAllData();
           }}
         />
-        
         <div className="text-center pt-2">
            <span className="text-[11px] font-bold text-slate-400 bg-slate-50 dark:bg-navy-950 px-3 py-1.5 rounded-full border border-slate-100 dark:border-slate-800">
              Showing Top {Math.min(filteredStudents.length, 10)} of{' '}
@@ -1521,38 +1512,32 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
         </React.Suspense>
       )}
 
-      {showFailedModal && (
-        <React.Suspense fallback={null}>
-          <FailedSyncModal
-            isOpen={showFailedModal}
-            onClose={() => setShowFailedModal(false)}
-          />
-        </React.Suspense>
-      )}
-
-      {/* MODERN MOBILE BOTTOM SHEET FOR CONTEST PICKER — Rendered via Portal above Mobile Navigation */}
+      {/* MOBILE BOTTOM SHEET FOR CONTEST PICKER */}
       {showContestPicker && typeof document !== 'undefined' && createPortal(
         <div 
-          className="fixed inset-0 z-[99999] flex items-end sm:items-center justify-center bg-slate-950/75 backdrop-blur-sm animate-fade-in p-0 sm:p-4"
+          className="fixed inset-0 z-[99999] flex items-end sm:items-center justify-center bg-slate-950/75 p-0 sm:p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="contest-picker-title"
           onClick={() => setShowContestPicker(false)}
         >
           <div 
-            className="w-full sm:max-w-md bg-white dark:bg-[#0c1424] rounded-t-[28px] sm:rounded-3xl shadow-2xl border-t sm:border border-slate-200/90 dark:border-white/[0.08] overflow-hidden max-h-[80vh] sm:max-h-[75vh] flex flex-col animate-slide-up"
+            className="w-full sm:max-w-md bg-white dark:bg-[#0c1424] rounded-t-2xl sm:rounded-xl border-t sm:border border-slate-200 dark:border-white/[0.08] overflow-hidden max-h-[80vh] sm:max-h-[75vh] flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* iOS style drag handle indicator */}
+            {/* Drag handle indicator */}
             <div className="pt-3 pb-1 flex justify-center sm:hidden shrink-0">
               <div className="w-12 h-1 bg-slate-300 dark:bg-slate-700 rounded-full" />
             </div>
 
-            {/* Bottom Sheet Header */}
+            {/* Header */}
             <div className="px-5 py-3.5 border-b border-slate-100 dark:border-white/[0.06] flex items-center justify-between shrink-0">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-amber-500/10 dark:bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center ring-1 ring-amber-500/20 shrink-0">
-                  <Award className="w-4.5 h-4.5" />
+                <div className="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                  <Award className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-sm sm:text-base font-display font-black text-slate-900 dark:text-white tracking-tight leading-tight">
+                  <h3 id="contest-picker-title" className="text-sm sm:text-base font-display font-bold text-slate-900 dark:text-white tracking-tight leading-tight">
                     Select Weekly Contest
                   </h3>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
@@ -1605,7 +1590,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                         </div>
                         <div className="text-[11px] font-medium text-slate-600 dark:text-slate-300">
                           {s.sessionDate ? `Sun ${s.sessionDate}` : 'Sunday Contest'}
-                          {s.status === 'LIVE' && <span className="ml-1.5 text-emerald-500 font-bold">• LIVE</span>}
+                          {s.status === 'LIVE' && <span className="ml-1.5 text-emerald-500 font-bold">-  LIVE</span>}
                         </div>
                       </div>
                     </div>

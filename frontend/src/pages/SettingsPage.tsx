@@ -64,13 +64,13 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ initialSection }) =>
     HISTORICAL_ARCHIVE_SYNC: 'true',
     FETCH_TIMEOUT: '30',
     RETRY_COUNT: '3',
-    REPORT_RECIPIENT_EMAILS: 'nanthishvaran17@gmail.com',
+    REPORT_RECIPIENT_EMAILS: '',
     SMTP_HOST: 'smtp.gmail.com',
     SMTP_PORT: '587',
-    SMTP_USERNAME: 'nanthishvaran17@gmail.com',
+    SMTP_USERNAME: '',
     SMTP_PASSWORD_MASKED: '••••••••',
     SMTP_ENCRYPTION: 'TLS',
-    SENDER_EMAIL: 'nanthishvaran17@gmail.com',
+    SENDER_EMAIL: '',
     SENDER_NAME: 'Nandha Engineering College Contest Engine',
     AUTO_EMAIL_AFTER_FINALIZE: 'true',
     SEND_ONLY_VALIDATED: 'true',
@@ -173,7 +173,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ initialSection }) =>
       setActiveSectionFilter('profile');
       return;
     }
-    if (currentUser && !isSettingsAllowed && !['profile', 'notifications', 'security'].includes(activeSectionFilter)) {
+    if (currentUser && !isSettingsAllowed && !['profile', 'notifications'].includes(activeSectionFilter)) {
       setActiveSectionFilter('profile');
     }
   }, [currentUser, isAdmin, isSettingsAllowed, activeSectionFilter]);
@@ -532,10 +532,14 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ initialSection }) =>
   };
 
   const handleTestEmail = async () => {
+    const target = (settings.REPORT_RECIPIENT_EMAILS || settings.SMTP_USERNAME || currentUser?.email || '').trim();
+    if (!target) {
+      notify.error('No Recipient Email', 'Please configure a recipient email before testing delivery.', { category: 'EMAIL TEST' });
+      return;
+    }
     setTestingEmail(true);
-    notify.info('Testing Email Service', 'Sending test notification to nanthishvaran17@gmail.com...', { category: 'EMAIL TEST' });
+    notify.info('Testing Email Service', `Sending test notification to ${target}...`, { category: 'EMAIL TEST' });
     try {
-      const target = 'nanthishvaran17@gmail.com';
       const res = await api.post('/settings/test-email', { recipient: target });
       notify.success('Test Email Sent', res.data.message || 'Email test successful.', { category: 'EMAIL TEST' });
       fetchAuditLogs();
@@ -578,9 +582,12 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ initialSection }) =>
     notify.success('CSV Exported', 'Audit logs exported to CSV file.', { category: 'AUDIT LOGS' });
   };
 
-  // Export Settings Config JSON
+  // Export Settings Config JSON (excluding secret fields)
   const handleExportConfigJson = () => {
-    const jsonStr = JSON.stringify(settings, null, 2);
+    const sanitized = Object.fromEntries(
+      Object.entries(settings || {}).filter(([k]) => !/password|secret|token|api_key/i.test(k))
+    );
+    const jsonStr = JSON.stringify(sanitized, null, 2);
     const blob = new Blob([jsonStr], { type: 'application/json' });
     const filename = `system_config_${new Date().toISOString().substring(0, 10)}.json`;
     triggerDownload(blob, filename, 'application/json');
@@ -867,7 +874,6 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
                         ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30'
                         : 'bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/30'
                   }`}>
-                    <span className={`w-1.5 h-1.5 rounded-full ${isProbing ? 'bg-amber-500' : 'bg-emerald-500'}`} />
                     <span>{isProbing ? 'Probing...' : `${healthyCount}/${HEALTH_ITEMS.length} Healthy`}</span>
                   </span>
                 </div>
@@ -977,8 +983,7 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
                                 ? 'bg-slate-500/15 text-slate-700 dark:text-slate-300 border border-slate-500/30'
                                 : 'bg-rose-500/15 text-rose-700 dark:text-rose-400 border border-rose-500/30'
                         }`}>
-                        {isChecking && <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping" />}
-                        {isHealthy && <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />}
+                        
                         {isChecking ? 'Checking' : isHealthy ? 'Healthy' : isDegraded ? 'Degraded' : isOffline ? 'Offline' : isUnknown ? 'Unknown' : isFailed ? 'Failed' : 'Healthy'}
                       </span>
                     </div>
@@ -1041,7 +1046,7 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
             { id: 'smtp', label: 'Email & SMTP', icon: Mail },
             { id: 'snapshots', label: 'Database Snapshots', icon: Database },
             { id: 'maintenance', label: 'Maintenance', icon: Server },
-            { id: 'security', label: 'Security Activity', icon: Lock }
+            ...(isSettingsAllowed ? [{ id: 'security', label: 'Security Activity', icon: Lock }] : [])
           ]
             .filter(tab => !settingsSearch.trim() || tab.label.toLowerCase().includes(settingsSearch.toLowerCase()))
             .map(tab => {
@@ -1138,7 +1143,6 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
                       Cron Daemon Active
                     </span>
                     <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 flex items-center gap-1">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
                       Live Timezone: {settings.TIMEZONE || 'Asia/Kolkata (IST)'}
                     </span>
                   </div>
@@ -1819,7 +1823,6 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
               <div className="space-y-1">
                 <div className="flex items-center space-x-2">
                   <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 border border-emerald-500/40 flex items-center gap-1.5">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                     INSTITUTIONAL INTEGRITY DAEMON
                   </span>
                   <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-black uppercase tracking-wider bg-slate-900/10 dark:bg-navy-950/40 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-navy-700">
@@ -2045,9 +2048,9 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
                 </label>
                 <input
                   type="text"
-                  value={settings.REPORT_RECIPIENT_EMAILS || 'nanthishvaran17@gmail.com'}
+                  value={settings.REPORT_RECIPIENT_EMAILS || ''}
                   onChange={(e) => setSettings({ ...settings, REPORT_RECIPIENT_EMAILS: e.target.value })}
-                  placeholder="nanthishvaran17@gmail.com"
+                  placeholder="alerts@nandhaengg.org"
                   className="w-full h-10 px-3.5 rounded-xl border border-slate-300 dark:border-navy-700 bg-white dark:bg-navy-950 font-mono text-slate-900 dark:text-white font-bold text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none transition-all shadow-xs"
                 />
               </div>
@@ -2162,7 +2165,6 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
                   </div>
                   <div className="flex items-center space-x-2">
                     <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800 flex items-center gap-1.5">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
                       <span>SMTP Transport: {emailDiag?.transportVerified ? 'VERIFIED' : 'ACTIVE'}</span>
                     </span>
                   </div>
@@ -2209,7 +2211,6 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
                       <span className="text-emerald-600 dark:text-emerald-400 text-[10px] uppercase font-sans font-black tracking-wider">Last SMTP Result</span>
                     </div>
                     <div className="font-mono font-black text-xs text-emerald-700 dark:text-emerald-300 break-words flex items-center gap-1.5">
-                      <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block animate-pulse"></span>
                       <span>{lastOtpTestResult?.status || 'ACCEPTED'}</span>
                     </div>
                   </div>
@@ -2246,10 +2247,10 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
                   type="button"
                   onClick={handleTestEmail}
                   disabled={testingEmail}
-                  className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-sm flex items-center space-x-1.5 cursor-pointer"
+                  className="px-4 h-10 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs flex items-center space-x-1.5 cursor-pointer"
                 >
                   <Send className="w-3.5 h-3.5" />
-                  <span>{testingEmail ? 'Dispatching Test Notification...' : 'Test Notification to nanthishvaran17@gmail.com'}</span>
+                  <span>{testingEmail ? 'Dispatching Test Notification...' : 'Send Test Email Notification'}</span>
                 </button>
 
                 <span className="text-[11px] font-mono text-emerald-600 dark:text-emerald-400 font-bold">
@@ -2267,7 +2268,6 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
               <div className="space-y-1">
                 <div className="flex items-center space-x-2">
                   <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 border border-emerald-500/40 flex items-center gap-1.5">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                     DATABASE BACKUP DAEMON
                   </span>
                   <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-black uppercase tracking-wider bg-slate-900/10 dark:bg-navy-950/40 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-navy-700">
@@ -2364,7 +2364,6 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
                         <Database className="w-4 h-4 text-brand-500 shrink-0 mt-0.5" />
                         <span className="font-mono font-bold text-slate-900 dark:text-white text-xs break-all leading-tight flex-1" title={b.filename}>{b.filename}</span>
                         <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-800 dark:text-emerald-300 font-black text-[9px] shrink-0 flex items-center gap-1">
-                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse inline-block" />
                           HEALTHY
                         </span>
                       </div>
@@ -2431,7 +2430,7 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
         )}
 
         {/* 10. SECTION VII — ADMIN SECURITY */}
-        {activeSectionFilter === 'security' && (
+        {isSettingsAllowed && activeSectionFilter === 'security' && (
           <div className="glass-card p-3.5 sm:p-5 rounded-2xl border border-slate-200 dark:border-navy-700 space-y-3.5 animate-fade-in">
             <div className="flex items-center justify-between border-b pb-2.5 dark:border-navy-700">
               <h2 className="font-extrabold text-sm text-slate-900 dark:text-white flex items-center space-x-2 uppercase tracking-wide">
@@ -2465,7 +2464,7 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
             </div>
 
             {/* EXECUTIVE & MANAGEMENT DELEGATED PERMISSIONS */}
-            <div className="mt-4 p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-indigo-500/5 via-purple-500/5 to-brand-500/5 border border-indigo-200/80 dark:border-indigo-800/60 space-y-4">
+            <div className="mt-4 p-4 sm:p-5 rounded-xl bg-slate-50 dark:bg-navy-900 border border-slate-200 dark:border-navy-700 space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-indigo-100 dark:border-indigo-900/40">
                 <div className="flex items-center gap-2.5">
                   <div className="w-8 h-8 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 border border-indigo-500/20">
@@ -2552,7 +2551,7 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
 
 
         {/* SINGLE SAVE CONFIGURATION BUTTON WITH CHANGE DETECTION */}
-        {['automation', 'contest', 'integrity', 'smtp', 'security'].includes(activeSectionFilter) && (
+        {['automation', 'contest', 'integrity', 'smtp', ...(isSettingsAllowed ? ['security'] : [])].includes(activeSectionFilter) && (
           <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
             <div className="text-xs font-bold">
               {changedKeys.length > 0 ? (
@@ -2926,7 +2925,6 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
                   </h3>
                   <div className="flex items-center gap-2 pt-1">
                     <span className="px-2.5 py-0.5 rounded-full bg-emerald-600 text-white font-mono text-[10px] font-black tracking-wider flex items-center gap-1">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-300 animate-pulse" />
                       STATUS: {selectedIntegrityRule.value} (100% VERIFIED)
                     </span>
                   </div>
@@ -3096,7 +3094,7 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
                   {selectedIntegrityRule.backendRule?.offending_records && selectedIntegrityRule.backendRule.offending_records.length > 0 ? (
                     <div className="p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-800 dark:text-rose-300 font-mono text-[11px] space-y-1">
                       {selectedIntegrityRule.backendRule.offending_records.map((rec: string, i: number) => (
-                        <div key={i}>• {rec}</div>
+                        <div key={i}>-  {rec}</div>
                       ))}
                     </div>
                   ) : (

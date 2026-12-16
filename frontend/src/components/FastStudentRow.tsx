@@ -14,26 +14,12 @@ function getRankBadge(rank?: number) {
   return <span className="inline-flex items-center justify-center h-5 px-2 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-navy-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-navy-700 shrink-0">#{rank}</span>;
 }
 
-function getMobileAvatarGradient(rank: number | undefined, deptCode: string, college?: string): string {
-  if (rank === 1) return 'from-amber-500 via-amber-400 to-yellow-600 shadow-amber-500/25';
-  if (rank === 2) return 'from-slate-500 via-slate-400 to-slate-600 shadow-slate-500/20';
-  if (rank === 3) return 'from-orange-600 via-amber-600 to-amber-700 shadow-orange-500/25';
-  if ((college || '').toUpperCase() === 'NCT') return 'from-teal-600 to-emerald-600 shadow-teal-500/20';
-  const d = deptCode.toUpperCase();
-  if (d.includes('AI') || d.includes('DS')) return 'from-violet-600 to-purple-600 shadow-violet-500/20';
-  if (d.includes('CS')) return 'from-brand-600 to-indigo-600 shadow-brand-500/20';
-  if (d.includes('EC') || d.includes('EE')) return 'from-sky-600 to-blue-600 shadow-sky-500/20';
-  if (d.includes('IT')) return 'from-cyan-600 to-teal-600 shadow-cyan-500/20';
-  if (d.includes('ME') || d.includes('CE')) return 'from-amber-600 to-orange-600 shadow-amber-500/20';
-  return 'from-indigo-600 to-slate-700 shadow-indigo-500/20';
+function getMobileAvatarGradient(): string {
+  return 'from-brand-600 to-indigo-600 shadow-brand-500/20';
 }
 
-function getMobileCardBorderAccent(rank?: number): string {
-  if (rank === 1) return 'border-amber-300/90 dark:border-amber-500/40 bg-gradient-to-b from-amber-50/40 via-white to-white dark:from-amber-950/15 dark:via-[#0c1424] dark:to-[#0c1424]';
-  if (rank === 2) return 'border-slate-300 dark:border-slate-500/40';
-  if (rank === 3) return 'border-orange-300/80 dark:border-orange-500/35';
-  if (rank && rank <= 10) return 'border-brand-200/80 dark:border-brand-500/25';
-  return 'border-slate-200/90 dark:border-white/10';
+function getMobileCardBorderAccent(): string {
+  return 'border-brand-200/80 dark:border-brand-500/25';
 }
 
 function getContestStatusPillMeta(status?: string) {
@@ -288,8 +274,8 @@ export const FastStudentRow = memo(({
   const rankInfo = getRankBadgeInfo(student);
   const ratingDisplay = getContestRatingDisplay(student);
   const contestMeta = getContestStatusPillMeta(student.contest_status);
-  const avatarGradient = getMobileAvatarGradient(isSolver ? effectiveCollegeRank : undefined, deptCode, student.college);
-  const tierCardClass = getMobileCardBorderAccent(isSolver ? effectiveCollegeRank : undefined);
+  const avatarGradient = getMobileAvatarGradient();
+  const tierCardClass = getMobileCardBorderAccent();
   const initials = (student.name || 'User')
     .split(' ')
     .filter(Boolean)
@@ -311,19 +297,6 @@ export const FastStudentRow = memo(({
             : tierCardClass
         }`}
       >
-        {/* Subtle Rank Accent Top Strip for Top 3 */}
-        {isSolver && effectiveCollegeRank && effectiveCollegeRank <= 3 && (
-          <div
-            className={`h-1 w-full ${
-              effectiveCollegeRank === 1
-                ? 'bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500'
-                : effectiveCollegeRank === 2
-                  ? 'bg-gradient-to-r from-slate-400 via-slate-300 to-slate-500'
-                  : 'bg-gradient-to-r from-orange-500 via-amber-600 to-orange-400'
-            }`}
-          />
-        )}
-
         {/* Compact Card Header - Tap to Expand/Collapse */}
         <div
           onClick={handleToggleExpand}
@@ -344,10 +317,6 @@ export const FastStudentRow = memo(({
             >
               {isSelected ? <Check size={17} strokeWidth={3} /> : initials}
             </div>
-            <span
-              className={`absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full border-2 border-white dark:border-[#0c1424] ${contestMeta.dot}`}
-              title={`Contest: ${contestMeta.label}`}
-            />
           </div>
 
           {/* Center Identity */}
@@ -367,9 +336,7 @@ export const FastStudentRow = memo(({
 
             <div className="flex items-center gap-1.5 text-[11px] text-slate-600 dark:text-slate-300 font-semibold mt-0.5 truncate">
               <span className="font-mono font-bold text-slate-800 dark:text-slate-200 shrink-0">{student.reg_no}</span>
-              <span className="text-slate-300 dark:text-slate-600">·</span>
               <span className="truncate">{deptCode} {formatStudentYearBadge(student)}</span>
-              <span className="text-slate-300 dark:text-slate-600">·</span>
               <span className={`font-bold shrink-0 ${
                 (student.college || 'NEC').toUpperCase() === 'NCT'
                   ? 'text-teal-700 dark:text-teal-300'

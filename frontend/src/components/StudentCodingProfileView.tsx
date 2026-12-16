@@ -89,7 +89,7 @@ export const StudentCodingProfileView: React.FC<StudentCodingProfileViewProps> =
                 {profile.reg_no}
               </p>
               <p className="text-xs font-semibold text-slate-400 mt-0.5">
-                {profile.department} • {deriveYearLevelFromRegNo(profile.reg_no, profile.year_level)} Year
+                {profile.department} - {deriveYearLevelFromRegNo(profile.reg_no, profile.year_level)} Year
               </p>
             </div>
           </div>
@@ -175,7 +175,6 @@ export const StudentCodingProfileView: React.FC<StudentCodingProfileViewProps> =
             <ul className="space-y-1.5 text-xs text-slate-800 dark:text-slate-200 font-medium">
               {risk_engine.evidence.map((ev, i) => (
                 <li key={i} className="flex items-start space-x-2">
-                  <span className="text-brand-500 font-black">•</span>
                   <span>{ev}</span>
                 </li>
               ))}
@@ -393,7 +392,7 @@ export const StudentCodingProfileView: React.FC<StudentCodingProfileViewProps> =
               <div className="pt-2 border-t border-slate-200 dark:border-navy-800 text-[11px] space-y-1">
                 <span className="font-black text-slate-900 dark:text-white block">Target Breakdown:</span>
                 <span className="text-slate-800 dark:text-slate-200 font-bold block">
-                  • {wk.target_problems.easy} Easy, {wk.target_problems.medium} Medium, {wk.target_problems.hard} Hard
+                  - {wk.target_problems.easy} Easy, {wk.target_problems.medium} Medium, {wk.target_problems.hard} Hard
                 </span>
               </div>
             </div>

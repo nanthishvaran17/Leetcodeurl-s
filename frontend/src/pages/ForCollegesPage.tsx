@@ -1,28 +1,18 @@
 import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import {
-  Building2,
   CheckCircle2,
   ShieldAlert,
-  FileText,
   Award,
-  Sparkles,
   ArrowRight,
   Send,
-  Phone,
-  Mail,
-  Users,
   Clock,
-  ChevronRight,
   ExternalLink,
   Copy,
   Check,
-  Zap,
-  BarChart3,
-  Flame,
   CheckCircle,
-  HelpCircle,
-  Download
+  Download,
+  RefreshCw,
+  AlertCircle
 } from 'lucide-react';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
@@ -54,6 +44,7 @@ export const ForCollegesPage: React.FC = () => {
   const [quickSendStatus, setQuickSendStatus] = useState<string | null>(null);
   const [leadsList, setLeadsList] = useState<any[]>([]);
   const [loadingLeads, setLoadingLeads] = useState(false);
+  const [leadsError, setLeadsError] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -84,7 +75,7 @@ export const ForCollegesPage: React.FC = () => {
         setErrorMessage(res.data?.detail || 'Failed to submit registration.');
       }
     } catch (err: any) {
-      setErrorMessage(err.response?.data?.detail || 'Network error occurred. Please contact +91-9488358488 directly.');
+      setErrorMessage(err.response?.data?.detail || 'Network error occurred while submitting. Please verify your connection and try again.');
     } finally {
       setSubmitting(false);
     }
@@ -92,11 +83,12 @@ export const ForCollegesPage: React.FC = () => {
 
   const loadLeads = async () => {
     setLoadingLeads(true);
+    setLeadsError(null);
     try {
       const res = await api.get('/leads/list');
       setLeadsList(res.data?.leads || []);
-    } catch (e) {
-      console.error(e);
+    } catch (e: any) {
+      setLeadsError(e?.response?.data?.detail || 'Failed to load registered leads. Please try again.');
     } finally {
       setLoadingLeads(false);
     }
@@ -146,7 +138,7 @@ Live Demo: https://nandha-leetcode.duckdns.org/#/for-colleges
 
 Warm regards,
 Institutional Partnerships Team
-Phone: +91-9488358488 | Email: nanthishvaran17@gmail.com`;
+Nandha Engineering College - placements@nandhaengg.org`;
 
   const tamilPitchText = `பொருள்: கல்லூரி மாணவர்களின் கேம்பஸ் பிளேஸ்மென்ட் தயார்நிலைக்கான தானியங்கி LeetCode அனலிட்டிக்ஸ் தளம்
 
@@ -167,7 +159,7 @@ Phone: +91-9488358488 | Email: nanthishvaran17@gmail.com`;
 
 நன்றியுடன்,
 LeetCode Intelligence Team
-தொடர்புக்கு: +91-9488358488 | nanthishvaran17@gmail.com`;
+Nandha Engineering College - placements@nandhaengg.org`;
 
   const copyToClipboard = (text: string, lang: 'en' | 'ta') => {
     navigator.clipboard.writeText(text);
@@ -176,193 +168,192 @@ LeetCode Intelligence Team
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 font-sans selection:bg-indigo-500 selection:text-white pb-24">
-      {/* Top Banner Glow */}
-      <div className="relative overflow-hidden pt-12 pb-20 sm:pt-16 sm:pb-28 border-b border-slate-800/80">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-6">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-300 text-xs font-bold uppercase tracking-wider">
-            <Sparkles className="w-4 h-4 text-indigo-400" />
-            Institutional SaaS Platform For Engineering Colleges
+    <div className="min-h-screen bg-slate-950 text-slate-100 font-sans selection:bg-brand-600 selection:text-white pb-24">
+      {/* Hero Banner */}
+      <div className="pt-12 pb-16 sm:pt-16 sm:pb-20 border-b border-slate-800 bg-slate-950">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-6">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-900 border border-slate-800 text-brand-300 text-xs font-bold uppercase tracking-wider">
+            <span>Institutional Portal For Engineering Colleges</span>
           </div>
 
-          <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight text-white max-w-4xl mx-auto leading-tight sm:leading-none">
-            Empower Your College With Autonomous <span className="text-indigo-300">LeetCode Intelligence</span>
+          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-white max-w-4xl mx-auto leading-tight">
+            Automated <span className="text-brand-400">LeetCode Tracking &amp; Contest Audit</span> for Engineering Colleges
           </h1>
 
-          <p className="text-sm sm:text-lg text-slate-400 max-w-2xl mx-auto font-medium leading-relaxed">
-            Eliminate 100% of faculty manual auditing. Real-time Sunday Weekly Contest tracking, forensic anti-plagiarism verification, and instant NBA/NAAC placement audit reports.
+          <p className="text-sm sm:text-base text-slate-400 max-w-2xl mx-auto font-medium leading-relaxed">
+            Replace manual contest spreadsheet audits with scheduled Sunday contest synchronization, timestamp verification, and NBA/NAAC placement readiness reports.
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
             <a
               href="#register-pilot"
-              className="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm shadow-lg shadow-indigo-600/30 transition-all flex items-center gap-2 cursor-pointer active:scale-95"
+              className="h-10 px-5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm transition-colors inline-flex items-center gap-2 cursor-pointer"
             >
-              <span>Activate 14-Day Free College Pilot</span>
+              <span>Request 14-Day Pilot</span>
               <ArrowRight className="w-4 h-4" />
+            </a>
+            <a
+              href="#/weekly-contest"
+              className="h-10 px-5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 font-semibold text-sm transition-colors inline-flex items-center gap-2 cursor-pointer"
+            >
+              <ExternalLink className="w-4 h-4 text-slate-400" />
+              <span>View Weekly Contest Tracker</span>
             </a>
             <a
               href="/api/leads/sample-audit-pdf"
               target="_blank"
               rel="noopener noreferrer"
               download="Sample_Institutional_Contest_Forensic_Report.pdf"
-              className="px-6 py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-sm shadow-lg shadow-emerald-600/30 transition-all flex items-center gap-2 cursor-pointer active:scale-95"
+              className="h-10 px-4 rounded-lg text-slate-300 hover:text-white hover:bg-slate-900 font-semibold text-sm transition-colors inline-flex items-center gap-2 cursor-pointer"
             >
-              <Download className="w-4 h-4 text-emerald-100" />
-              <span>Download Sample Principal PDF Report</span>
-            </a>
-            <a
-              href="#/weekly-contest"
-              className="px-6 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-slate-200 font-bold text-sm transition-all flex items-center gap-2 cursor-pointer active:scale-95"
-            >
-              <ExternalLink className="w-4 h-4 text-slate-400" />
-              <span>Explore Live Contest Sandbox</span>
+              <Download className="w-4 h-4 text-emerald-400" />
+              <span>Sample PDF Report</span>
             </a>
           </div>
 
-          {/* Institutional Trust Badges */}
-          <div className="pt-8 flex flex-wrap justify-center items-center gap-6 sm:gap-10 text-xs font-semibold text-slate-400 border-t border-slate-800/60 max-w-3xl mx-auto">
+          {/* Institutional Highlights */}
+          <div className="pt-8 flex flex-wrap justify-center items-center gap-6 sm:gap-10 text-xs font-semibold text-slate-400 border-t border-slate-800/80 max-w-3xl mx-auto">
             <div className="flex items-center gap-2">
               <CheckCircle className="w-4 h-4 text-emerald-400" />
-              <span>Zero Faculty Manual Work</span>
+              <span>Scheduled Contest Sync</span>
             </div>
             <div className="flex items-center gap-2">
-              <CheckCircle className="w-4 h-4 text-indigo-400" />
-              <span>NBA / NAAC Ready Reports</span>
+              <CheckCircle className="w-4 h-4 text-brand-400" />
+              <span>NBA / NAAC Audit Exports</span>
             </div>
             <div className="flex items-center gap-2">
-              <CheckCircle className="w-4 h-4 text-purple-400" />
-              <span>Patent-Grade Anti-Cheat Audits</span>
+              <CheckCircle className="w-4 h-4 text-amber-400" />
+              <span>Submission Timestamp Verification</span>
             </div>
           </div>
         </div>
       </div>
 
       {/* Main Content: Features & Institutional Value */}
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-16">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-12">
         {/* 3 Pillars Grid */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="p-6 rounded-2xl bg-slate-900/60 border border-slate-800 hover:border-indigo-500/40 transition-all space-y-3">
-            <div className="w-10 h-10 rounded-xl bg-indigo-500/10 text-indigo-400 flex items-center justify-center border border-indigo-500/20">
+          <div className="p-6 rounded-xl bg-slate-900 border border-slate-800 space-y-3">
+            <div className="w-10 h-10 rounded-lg bg-brand-600/15 text-brand-400 flex items-center justify-center border border-brand-500/20">
               <Clock className="w-5 h-5" />
             </div>
-            <h3 className="text-base font-bold text-white">Autonomous Sunday Contests</h3>
-            <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
-              Every Sunday 08:00–09:30 AM IST, student activity is ingested live. No student screenshots or manual Google Forms needed.
+            <h3 className="text-base font-bold text-white">Scheduled Sunday Contests</h3>
+            <p className="text-sm text-slate-400 leading-relaxed">
+              Every Sunday 08:00–09:30 AM IST, student contest participation is synchronized directly from LeetCode without manual screenshots.
             </p>
           </div>
 
-          <div className="p-6 rounded-2xl bg-slate-900/60 border border-slate-800 hover:border-purple-500/40 transition-all space-y-3">
-            <div className="w-10 h-10 rounded-xl bg-purple-500/10 text-purple-400 flex items-center justify-center border border-purple-500/20">
+          <div className="p-6 rounded-xl bg-slate-900 border border-slate-800 space-y-3">
+            <div className="w-10 h-10 rounded-lg bg-amber-500/15 text-amber-400 flex items-center justify-center border border-amber-500/20">
               <ShieldAlert className="w-5 h-5" />
             </div>
-            <h3 className="text-base font-bold text-white">Forensic Anti-Cheating Telemetry</h3>
-            <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
-              Calculates exact submission timestamps, detecting post-contest copy-pasting vs genuine live algorithmic solves.
+            <h3 className="text-base font-bold text-white">Submission Window Verification</h3>
+            <p className="text-sm text-slate-400 leading-relaxed">
+              Evaluates official contest timestamps to separate genuine 08:00–09:30 AM IST solves from post-contest upsolves.
             </p>
           </div>
 
-          <div className="p-6 rounded-2xl bg-slate-900/60 border border-slate-800 hover:border-emerald-500/40 transition-all space-y-3">
-            <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center border border-emerald-500/20">
+          <div className="p-6 rounded-xl bg-slate-900 border border-slate-800 space-y-3">
+            <div className="w-10 h-10 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center border border-emerald-500/20">
               <Award className="w-5 h-5" />
             </div>
-            <h3 className="text-base font-bold text-white">Executive PDF & Accreditation</h3>
-            <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
-              One-click comprehensive PDF and Excel exports formatted for Principal reviews and NBA Criteria 2 & 5 documentation.
+            <h3 className="text-base font-bold text-white">Executive PDF &amp; Accreditation</h3>
+            <p className="text-sm text-slate-400 leading-relaxed">
+              Download formatted PDF and Excel reports structured for Principal reviews and NBA Criteria 2 &amp; 5 records.
             </p>
           </div>
         </div>
 
         {/* Onboarding Registration Form */}
-        <div id="register-pilot" className="rounded-3xl bg-gradient-to-br from-slate-900 via-slate-900/90 to-indigo-950/40 border border-slate-800 p-6 sm:p-10 shadow-2xl relative overflow-hidden">
+        <div id="register-pilot" className="rounded-xl bg-slate-900 border border-slate-800 p-6 sm:p-10">
           <div className="max-w-2xl mx-auto space-y-6">
             <div className="text-center space-y-2">
-              <span className="text-xs font-bold text-indigo-400 uppercase tracking-wider">Institutional Pilot Program</span>
-              <h2 className="text-2xl sm:text-3xl font-black text-white">
+              <span className="text-xs font-bold text-brand-400 uppercase tracking-wider">Institutional Pilot Program</span>
+              <h2 className="text-2xl sm:text-3xl font-bold text-white">
                 Request 14-Day Free Pilot For Your Institution
               </h2>
-              <p className="text-xs sm:text-sm text-slate-400">
-                Provide your college details. Our academic engineering team will provision your institution's portal within 24 hours.
+              <p className="text-sm text-slate-400">
+                Provide your college details below to schedule portal provisioning.
               </p>
             </div>
 
             {submitSuccess ? (
-              <motion.div
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                className="p-8 rounded-2xl bg-emerald-950/40 border border-emerald-500/40 text-center space-y-4"
-              >
+              <div className="p-8 rounded-xl bg-emerald-950/40 border border-emerald-500/40 text-center space-y-4">
                 <div className="w-12 h-12 rounded-full bg-emerald-500/20 text-emerald-400 mx-auto flex items-center justify-center">
                   <CheckCircle2 className="w-6 h-6" />
                 </div>
-                <h3 className="text-lg font-bold text-emerald-300">Registration Successful!</h3>
-                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                  Thank you! An onboarding package with sample reports and demo credentials has been dispatched to <strong>{email}</strong>. Our team will contact you via WhatsApp / Phone shortly.
+                <h3 className="text-lg font-bold text-emerald-300">Registration Submitted</h3>
+                <p className="text-sm text-slate-300 leading-relaxed">
+                  Thank you. Your pilot request for <strong>{collegeName}</strong> has been recorded for <strong>{email}</strong>. Our engineering team will follow up with setup details.
                 </p>
                 <button
                   type="button"
                   onClick={() => setSubmitSuccess(false)}
-                  className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 transition cursor-pointer"
+                  className="h-10 px-4 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 transition-colors cursor-pointer"
                 >
                   Register Another Institution
                 </button>
-              </motion.div>
+              </div>
             ) : (
               <form onSubmit={handleSubmit} className="space-y-4 pt-2">
                 {errorMessage && (
-                  <div className="p-3 rounded-xl bg-rose-950/40 border border-rose-500/30 text-rose-400 text-xs font-semibold">
+                  <div role="alert" className="p-3 rounded-lg bg-rose-950/40 border border-rose-500/30 text-rose-300 text-xs font-semibold">
                     {errorMessage}
                   </div>
                 )}
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-1">
-                    <label className="text-xs font-bold text-slate-300">College / Institution Name *</label>
+                  <div className="space-y-1.5">
+                    <label htmlFor="collegeName" className="block text-xs font-semibold text-slate-300">College / Institution Name *</label>
                     <input
+                      id="collegeName"
                       type="text"
                       required
                       placeholder="e.g. Kongu Engineering College"
                       value={collegeName}
                       onChange={(e) => setCollegeName(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/80 border border-slate-700 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition"
+                      className="w-full h-10 px-3.5 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-brand-500 transition-colors"
                     />
                   </div>
 
-                  <div className="space-y-1">
-                    <label className="text-xs font-bold text-slate-300">College Code (Optional)</label>
+                  <div className="space-y-1.5">
+                    <label htmlFor="collegeCode" className="block text-xs font-semibold text-slate-300">College Code (Optional)</label>
                     <input
+                      id="collegeCode"
                       type="text"
                       placeholder="e.g. TNEA 7322"
                       value={collegeCode}
                       onChange={(e) => setCollegeCode(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/80 border border-slate-700 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition"
+                      className="w-full h-10 px-3.5 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-brand-500 transition-colors"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-1">
-                    <label className="text-xs font-bold text-slate-300">Contact Person Name *</label>
+                  <div className="space-y-1.5">
+                    <label htmlFor="contactPerson" className="block text-xs font-semibold text-slate-300">Contact Person Name *</label>
                     <input
+                      id="contactPerson"
                       type="text"
                       required
                       placeholder="e.g. Dr. K. Saravanan"
                       value={contactPerson}
                       onChange={(e) => setContactPerson(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/80 border border-slate-700 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition"
+                      className="w-full h-10 px-3.5 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-brand-500 transition-colors"
                     />
                   </div>
 
-                  <div className="space-y-1">
-                    <label className="text-xs font-bold text-slate-300">Designation *</label>
+                  <div className="space-y-1.5">
+                    <label htmlFor="designation" className="block text-xs font-semibold text-slate-300">Designation *</label>
                     <select
+                      id="designation"
                       value={designation}
                       onChange={(e) => setDesignation(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/80 border border-slate-700 text-xs sm:text-sm text-white focus:outline-none focus:border-indigo-500 transition cursor-pointer"
+                      className="w-full h-10 px-3.5 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-brand-500 transition-colors cursor-pointer"
                     >
                       <option value="Principal">Principal</option>
-                      <option value="Training & Placement Officer (TPO)">Training & Placement Officer (TPO)</option>
-                      <option value="HOD - Computer Science">HOD - Computer Science & Engg</option>
+                      <option value="Training & Placement Officer (TPO)">Training &amp; Placement Officer (TPO)</option>
+                      <option value="HOD - Computer Science">HOD - Computer Science &amp; Engg</option>
                       <option value="HOD - Information Technology">HOD - Information Technology</option>
                       <option value="Dean - Academic / Placements">Dean - Academic / Placements</option>
                       <option value="Director">Director / Management</option>
@@ -371,49 +362,53 @@ LeetCode Intelligence Team
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-1">
-                    <label className="text-xs font-bold text-slate-300">Official Email *</label>
+                  <div className="space-y-1.5">
+                    <label htmlFor="officialEmail" className="block text-xs font-semibold text-slate-300">Official Email *</label>
                     <input
+                      id="officialEmail"
                       type="email"
                       required
                       placeholder="e.g. principal@college.edu.in"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/80 border border-slate-700 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition"
+                      className="w-full h-10 px-3.5 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-brand-500 transition-colors"
                     />
                   </div>
 
-                  <div className="space-y-1">
-                    <label className="text-xs font-bold text-slate-300">Phone / WhatsApp *</label>
+                  <div className="space-y-1.5">
+                    <label htmlFor="contactPhone" className="block text-xs font-semibold text-slate-300">Phone / WhatsApp *</label>
                     <input
+                      id="contactPhone"
                       type="tel"
                       required
                       placeholder="e.g. +91 98765 43210"
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/80 border border-slate-700 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition"
+                      className="w-full h-10 px-3.5 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-brand-500 transition-colors"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-1">
-                    <label className="text-xs font-bold text-slate-300">District / Region</label>
+                  <div className="space-y-1.5">
+                    <label htmlFor="districtInput" className="block text-xs font-semibold text-slate-300">District / Region</label>
                     <input
+                      id="districtInput"
                       type="text"
                       placeholder="e.g. Coimbatore, Erode, Chennai"
                       value={district}
                       onChange={(e) => setDistrict(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/80 border border-slate-700 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition"
+                      className="w-full h-10 px-3.5 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-brand-500 transition-colors"
                     />
                   </div>
 
-                  <div className="space-y-1">
-                    <label className="text-xs font-bold text-slate-300">Approx. Students (Year II to IV)</label>
+                  <div className="space-y-1.5">
+                    <label htmlFor="approxStudents" className="block text-xs font-semibold text-slate-300">Approx. Students (Year II to IV)</label>
                     <select
+                      id="approxStudents"
                       value={approxStudents}
                       onChange={(e) => setApproxStudents(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/80 border border-slate-700 text-xs sm:text-sm text-white focus:outline-none focus:border-indigo-500 transition cursor-pointer"
+                      className="w-full h-10 px-3.5 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-brand-500 transition-colors cursor-pointer"
                     >
                       <option value="250">100 - 250 Students</option>
                       <option value="500">250 - 500 Students</option>
@@ -424,21 +419,22 @@ LeetCode Intelligence Team
                   </div>
                 </div>
 
-                <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-300">Special Requirements (Optional)</label>
+                <div className="space-y-1.5">
+                  <label htmlFor="specialNotes" className="block text-xs font-semibold text-slate-300">Special Requirements (Optional)</label>
                   <textarea
+                    id="specialNotes"
                     rows={2}
-                    placeholder="e.g. We want to track 3rd year CSE and IT departments for upcoming TCS Digital drives."
+                    placeholder="e.g. We want to track 3rd year CSE and IT departments."
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
-                    className="w-full px-3.5 py-2 rounded-xl bg-slate-950/80 border border-slate-700 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition"
+                    className="w-full px-3.5 py-2.5 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-brand-500 transition-colors"
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm shadow-xl shadow-indigo-600/30 transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98 disabled:opacity-50 mt-2"
+                  className="w-full h-10 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 mt-2"
                 >
                   <Send className="w-4 h-4" />
                   <span>{submitting ? 'Submitting Registration...' : 'Submit Institutional Pilot Request'}</span>
@@ -450,28 +446,28 @@ LeetCode Intelligence Team
 
         {/* ADMIN EXCLUSIVE: Principal Outreach Studio */}
         {isAdmin && (
-          <div className="rounded-3xl bg-slate-900 border border-indigo-500/40 p-6 sm:p-8 space-y-6">
+          <div className="rounded-xl bg-slate-900 border border-slate-800 p-6 sm:p-8 space-y-6">
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
               <div>
-                <span className="text-[10px] font-black uppercase tracking-wider text-indigo-400 bg-indigo-500/10 px-2 py-0.5 rounded border border-indigo-500/20">
-                  Admin Exclusive Tool
+                <span className="text-xs font-bold uppercase tracking-wider text-brand-400">
+                  Admin Tool
                 </span>
-                <h3 className="text-xl font-black text-white mt-1">
-                  Institutional Pitch & Outreach Studio
+                <h3 className="text-xl font-bold text-white mt-1">
+                  Institutional Pitch &amp; Outreach Studio
                 </h3>
-                <p className="text-xs text-slate-400">
-                  Manage registered college leads and dispatch cold outreach emails to Engineering College Principals.
+                <p className="text-xs text-slate-400 mt-0.5">
+                  Manage registered college leads and send onboarding proposals to Engineering College Principals.
                 </p>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setActiveAdminTab('pitch_copy')}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                  className={`h-9 px-3.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                     activeAdminTab === 'pitch_copy'
-                      ? 'bg-indigo-600 text-white'
-                      : 'bg-slate-800 text-slate-400 hover:text-white'
+                      ? 'bg-brand-600 text-white'
+                      : 'bg-slate-800 text-slate-300 hover:text-white'
                   }`}
                 >
                   Ready Pitches
@@ -482,10 +478,10 @@ LeetCode Intelligence Team
                     setActiveAdminTab('leads_list');
                     loadLeads();
                   }}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                  className={`h-9 px-3.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                     activeAdminTab === 'leads_list'
-                      ? 'bg-indigo-600 text-white'
-                      : 'bg-slate-800 text-slate-400 hover:text-white'
+                      ? 'bg-brand-600 text-white'
+                      : 'bg-slate-800 text-slate-300 hover:text-white'
                   }`}
                 >
                   Registered Leads
@@ -493,13 +489,13 @@ LeetCode Intelligence Team
                 <button
                   type="button"
                   onClick={() => setActiveAdminTab('quick_send')}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                  className={`h-9 px-3.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                     activeAdminTab === 'quick_send'
-                      ? 'bg-indigo-600 text-white'
-                      : 'bg-slate-800 text-slate-400 hover:text-white'
+                      ? 'bg-brand-600 text-white'
+                      : 'bg-slate-800 text-slate-300 hover:text-white'
                   }`}
                 >
-                  1-Click Emailer
+                  Email Proposal
                 </button>
               </div>
             </div>
@@ -507,36 +503,36 @@ LeetCode Intelligence Team
             {/* Sub-tab 1: Ready-to-copy Pitches */}
             {activeAdminTab === 'pitch_copy' && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-3">
+                <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-indigo-400">English Proposal Pitch</span>
+                    <span className="text-xs font-bold text-brand-400">English Proposal Pitch</span>
                     <button
                       type="button"
                       onClick={() => copyToClipboard(englishPitchText, 'en')}
-                      className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-600/20 text-indigo-300 hover:bg-indigo-600/30 text-xs font-bold transition cursor-pointer"
+                      className="h-8 flex items-center gap-1.5 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition-colors cursor-pointer"
                     >
                       {copiedLang === 'en' ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-                      <span>{copiedLang === 'en' ? 'Copied!' : 'Copy Pitch'}</span>
+                      <span>{copiedLang === 'en' ? 'Copied' : 'Copy Pitch'}</span>
                     </button>
                   </div>
-                  <pre className="text-[11px] text-slate-300 font-mono whitespace-pre-wrap max-h-72 overflow-y-auto bg-slate-900/60 p-3 rounded-xl border border-slate-800/80">
+                  <pre className="text-xs text-slate-300 font-mono whitespace-pre-wrap max-h-72 overflow-y-auto bg-slate-900 p-3 rounded-lg border border-slate-800">
                     {englishPitchText}
                   </pre>
                 </div>
 
-                <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-3">
+                <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-purple-400">Tamil Proposal Pitch</span>
+                    <span className="text-xs font-bold text-brand-400">Tamil Proposal Pitch</span>
                     <button
                       type="button"
                       onClick={() => copyToClipboard(tamilPitchText, 'ta')}
-                      className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-purple-600/20 text-purple-300 hover:bg-purple-600/30 text-xs font-bold transition cursor-pointer"
+                      className="h-8 flex items-center gap-1.5 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition-colors cursor-pointer"
                     >
                       {copiedLang === 'ta' ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-                      <span>{copiedLang === 'ta' ? 'Copied!' : 'Copy Pitch'}</span>
+                      <span>{copiedLang === 'ta' ? 'Copied' : 'Copy Pitch'}</span>
                     </button>
                   </div>
-                  <pre className="text-[11px] text-slate-300 font-mono whitespace-pre-wrap max-h-72 overflow-y-auto bg-slate-900/60 p-3 rounded-xl border border-slate-800/80">
+                  <pre className="text-xs text-slate-300 font-mono whitespace-pre-wrap max-h-72 overflow-y-auto bg-slate-900 p-3 rounded-lg border border-slate-800">
                     {tamilPitchText}
                   </pre>
                 </div>
@@ -548,41 +544,56 @@ LeetCode Intelligence Team
               <div className="space-y-3">
                 {loadingLeads ? (
                   <div className="text-center py-8 text-xs text-slate-400 font-medium">Loading leads...</div>
+                ) : leadsError ? (
+                  <div role="alert" className="p-4 rounded-xl bg-rose-950/40 border border-rose-500/30 flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2 text-xs text-rose-300 font-semibold">
+                      <AlertCircle className="w-4 h-4 shrink-0" />
+                      <span>{leadsError}</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={loadLeads}
+                      className="h-8 px-3 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                    >
+                      <RefreshCw className="w-3.5 h-3.5" />
+                      <span>Retry</span>
+                    </button>
+                  </div>
                 ) : leadsList.length === 0 ? (
-                  <div className="text-center py-8 text-xs text-slate-500 font-medium">
-                    No institutional leads registered yet. Share the link <span className="text-indigo-400">https://nandha-leetcode.duckdns.org/#/for-colleges</span> with college leadership.
+                  <div className="text-center py-8 text-xs text-slate-400 font-medium">
+                    No institutional leads registered yet. Share <span className="text-brand-400">https://nandha-leetcode.duckdns.org/#/for-colleges</span> with partner institutions.
                   </div>
                 ) : (
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-xs">
                       <thead>
                         <tr className="border-b border-slate-800 text-slate-400 font-bold uppercase tracking-wider">
-                          <th className="py-2.5 px-3">College</th>
-                          <th className="py-2.5 px-3">Contact Person</th>
-                          <th className="py-2.5 px-3">Email & Phone</th>
-                          <th className="py-2.5 px-3">Region</th>
-                          <th className="py-2.5 px-3">Students</th>
-                          <th className="py-2.5 px-3">Status</th>
+                          <th scope="col" className="py-2.5 px-3">College</th>
+                          <th scope="col" className="py-2.5 px-3">Contact Person</th>
+                          <th scope="col" className="py-2.5 px-3">Email &amp; Phone</th>
+                          <th scope="col" className="py-2.5 px-3">Region</th>
+                          <th scope="col" className="py-2.5 px-3">Students</th>
+                          <th scope="col" className="py-2.5 px-3">Status</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-800/60">
                         {leadsList.map((lead) => (
                           <tr key={lead.id} className="hover:bg-slate-800/30">
-                            <td className="py-3 px-3 font-bold text-white">
+                            <td className="py-3 px-3 font-semibold text-white">
                               {lead.college_name} {lead.college_code && `(${lead.college_code})`}
                             </td>
                             <td className="py-3 px-3 text-slate-300">
                               {lead.contact_person}
-                              <span className="block text-[10px] text-slate-400 font-medium">{lead.designation}</span>
+                              <span className="block text-xs text-slate-400 font-normal">{lead.designation}</span>
                             </td>
                             <td className="py-3 px-3 font-mono text-slate-300">
                               {lead.email}
-                              <span className="block text-[10px] text-slate-400">{lead.phone}</span>
+                              <span className="block text-xs text-slate-400">{lead.phone}</span>
                             </td>
                             <td className="py-3 px-3 text-slate-400">{lead.district || '—'}</td>
-                            <td className="py-3 px-3 font-bold text-indigo-400">{lead.approx_students}</td>
+                            <td className="py-3 px-3 font-semibold text-brand-400">{lead.approx_students}</td>
                             <td className="py-3 px-3">
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                              <span className="px-2 py-0.5 rounded-full text-xs font-semibold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
                                 {lead.status}
                               </span>
                             </td>
@@ -597,43 +608,45 @@ LeetCode Intelligence Team
 
             {/* Sub-tab 3: 1-Click Emailer */}
             {activeAdminTab === 'quick_send' && (
-              <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 max-w-xl mx-auto space-y-4">
-                <h4 className="text-sm font-bold text-white">Dispatch Institutional Pitch to Principal / TPO</h4>
+              <div className="p-5 rounded-xl bg-slate-950 border border-slate-800 max-w-xl mx-auto space-y-4">
+                <h4 className="text-sm font-bold text-white">Send Institutional Pitch to Principal / TPO</h4>
                 
                 {quickSendStatus && (
-                  <div className="p-3 rounded-xl bg-indigo-950/40 border border-indigo-500/30 text-xs font-bold text-indigo-300">
+                  <div className="p-3 rounded-lg bg-slate-900 border border-slate-700 text-xs font-semibold text-brand-300">
                     {quickSendStatus}
                   </div>
                 )}
 
-                <div className="space-y-1">
-                  <label className="text-xs font-semibold text-slate-300">Recipient Email (Principal / TPO)</label>
+                <div className="space-y-1.5">
+                  <label htmlFor="quickSendEmail" className="block text-xs font-semibold text-slate-300">Recipient Email (Principal / TPO)</label>
                   <input
+                    id="quickSendEmail"
                     type="email"
                     placeholder="e.g. principal@skcet.ac.in"
                     value={quickSendEmail}
                     onChange={(e) => setQuickSendEmail(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+                    className="w-full h-10 px-3.5 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-brand-500"
                   />
                 </div>
 
-                <div className="space-y-1">
-                  <label className="text-xs font-semibold text-slate-300">College Name</label>
+                <div className="space-y-1.5">
+                  <label htmlFor="quickSendCollege" className="block text-xs font-semibold text-slate-300">College Name</label>
                   <input
+                    id="quickSendCollege"
                     type="text"
                     placeholder="e.g. Sri Krishna College of Engineering and Technology"
                     value={quickSendCollege}
                     onChange={(e) => setQuickSendCollege(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+                    className="w-full h-10 px-3.5 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-brand-500"
                   />
                 </div>
 
                 <button
                   type="button"
                   onClick={handleQuickSend}
-                  className="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs transition cursor-pointer"
+                  className="w-full h-10 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-semibold text-xs transition-colors cursor-pointer"
                 >
-                  Send Official Institutional Proposal Now
+                  Send Institutional Proposal
                 </button>
               </div>
             )}

@@ -108,18 +108,26 @@ const PriorityBadge: React.FC<{ priority: string; score: number; reason: string 
   const cfg = PRIORITY_CONFIG[priority] || PRIORITY_CONFIG.Low;
   return (
     <div className="relative inline-block">
-      <span
+      <button
+        type="button"
         onMouseEnter={() => setShow(true)}
         onMouseLeave={() => setShow(false)}
-        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] leading-tight whitespace-nowrap cursor-default select-none ${cfg.tw}`}
+        onFocus={() => setShow(true)}
+        onBlur={() => setShow(false)}
+        onClick={() => setShow((prev) => !prev)}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') setShow(false);
+        }}
+        aria-label={`${priority} priority, score ${score} out of 100. ${reason}`}
+        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs leading-tight whitespace-nowrap cursor-pointer ${cfg.tw}`}
       >
         {cfg.icon}
         <span>{priority}</span>
-        <span className="opacity-70 font-mono text-[10px]">{score}</span>
-      </span>
+        <span className="opacity-80 font-mono text-xs">{score}</span>
+      </button>
       {show && (
-        <div className="absolute top-[110%] left-0 z-50 w-64 p-3 rounded-xl text-xs bg-slate-900 dark:bg-navy-950 text-white border border-slate-700 dark:border-navy-700 shadow-xl leading-relaxed pointer-events-none">
-          <div className="font-extrabold mb-1 text-amber-400">Score: {score}/100</div>
+        <div role="tooltip" className="absolute top-[110%] left-0 z-50 w-64 p-3 rounded-xl text-xs bg-slate-900 text-white border border-slate-700 shadow-lg leading-relaxed pointer-events-none">
+          <div className="font-bold mb-1 text-amber-400">Score: {score}/100</div>
           <div className="text-slate-300">{reason}</div>
         </div>
       )}
@@ -889,9 +897,7 @@ const StudentViewModal: React.FC<{
               </div>
               <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 font-mono mt-0.5 sm:mt-1">
                 <span className="font-bold text-slate-700 dark:text-slate-300">{item.reg_no}</span>
-                <span className="text-slate-300 dark:text-slate-600">•</span>
                 <span className="truncate">{item.department_code}</span>
-                <span className="text-slate-300 dark:text-slate-600">•</span>
                 <span className="text-brand-600 dark:text-brand-400 font-bold break-all">@{item.leetcode_username}</span>
               </div>
             </div>
@@ -1150,11 +1156,8 @@ const UpdateModal: React.FC<{
 
                   <p className="text-[11px] sm:text-xs text-slate-300 font-mono flex items-center gap-1.5 flex-wrap">
                     <span className="font-bold">{item.reg_no}</span>
-                    <span className="text-slate-500">•</span>
                     <span>{item.department_code}</span>
-                    <span className="text-slate-500">•</span>
                     <span className="px-1.5 py-0.5 rounded-md bg-white/10 text-white font-sans text-[10px] font-black">{item.year_level} Year</span>
-                    <span className="text-slate-500">•</span>
                     <span className="text-brand-300 font-bold break-all max-w-full" title={`@${item.leetcode_username}`}>@{item.leetcode_username}</span>
                   </p>
 
@@ -1803,13 +1806,12 @@ export const FacultyActionCenter: React.FC = () => {
             </h1>
 
             <p className="text-xs sm:text-sm text-slate-200/90 font-medium leading-relaxed">
-              {kpis?.subtitle || 'Real-time student intervention & mentoring management · Detect, Prioritize, Assign, Resolve'}
+              {kpis?.subtitle || 'Real-time student intervention & mentoring management | Detect, Prioritize, Assign, Resolve'}
             </p>
 
             {syncMsg && (
               <div className="pt-0.5">
                 <span className={`inline-flex items-center gap-1.5 text-[10.5px] sm:text-[11px] font-bold px-2.5 py-0.5 sm:py-1 rounded-xl bg-white/10 backdrop-blur-md border ${syncMsg.includes('failed') ? 'border-rose-400/40 text-rose-300' : 'border-emerald-400/40 text-emerald-300'}`}>
-                  <span className={`w-1.5 h-1.5 rounded-full ${syncMsg.includes('failed') ? 'bg-rose-400' : 'bg-emerald-400'} animate-pulse`} />
                   <span>{syncMsg}</span>
                 </span>
               </div>
@@ -1858,7 +1860,7 @@ export const FacultyActionCenter: React.FC = () => {
           <ActionKPICard
             label="Active Mentoring"
             value={kpis.in_progress_count + kpis.monitoring_count}
-            subtitle={`${kpis.in_progress_count} Active · ${kpis.monitoring_count} Watch`}
+            subtitle={`${kpis.in_progress_count} Active | ${kpis.monitoring_count} Watch`}
             tone="blue"
             icon={<Clock size={13} strokeWidth={2.5} className="shrink-0" />}
             active={kpiFilter === 'In Progress,Monitoring'}
@@ -2010,7 +2012,6 @@ export const FacultyActionCenter: React.FC = () => {
                     : 'bg-slate-50/80 dark:bg-white/[0.04] text-slate-600 dark:text-slate-300 border-slate-200/80 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.16]'
                   }`}
               >
-                <span className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0" />
                 <span>Medium</span>
                 <span className="font-mono tabular-nums opacity-70">{kpis.medium_count}</span>
               </button>
@@ -2024,7 +2025,6 @@ export const FacultyActionCenter: React.FC = () => {
                     : 'bg-slate-50/80 dark:bg-white/[0.04] text-slate-600 dark:text-slate-300 border-slate-200/80 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.16]'
                   }`}
               >
-                <span className="w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0" />
                 <span>Pending</span>
                 <span className="font-mono tabular-nums opacity-70">{kpis.pending_count}</span>
               </button>
@@ -2038,7 +2038,6 @@ export const FacultyActionCenter: React.FC = () => {
                     : 'bg-slate-50/80 dark:bg-white/[0.04] text-slate-600 dark:text-slate-300 border-slate-200/80 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.16]'
                   }`}
               >
-                <span className="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0" />
                 <span>Overdue</span>
                 <span className="font-mono tabular-nums opacity-70">{kpis.overdue_count}</span>
               </button>
@@ -2052,7 +2051,6 @@ export const FacultyActionCenter: React.FC = () => {
                     : 'bg-slate-50/80 dark:bg-white/[0.04] text-slate-600 dark:text-slate-300 border-slate-200/80 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.16]'
                   }`}
               >
-                <span className="w-1.5 h-1.5 rounded-full bg-purple-500 shrink-0" />
                 <span>Escalated</span>
                 <span className="font-mono tabular-nums opacity-70">{kpis.escalated_count}</span>
               </button>
@@ -2402,7 +2400,6 @@ export const FacultyActionCenter: React.FC = () => {
                       {/* Calm Initials Avatar with subtle Priority Dot */}
                       <div className="relative w-9 h-9 rounded-full bg-slate-100 dark:bg-white/[0.06] text-slate-800 dark:text-slate-100 border border-slate-200/80 dark:border-white/[0.1] font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">
                         <span>{initials}</span>
-                        <span className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full ring-2 ring-white dark:ring-[#12141A] ${priorityCfg.dot}`} />
                       </div>
 
                       {/* Name & Single-Line Metadata */}
@@ -2412,11 +2409,9 @@ export const FacultyActionCenter: React.FC = () => {
                         </h4>
                         <div className="flex items-center gap-1.5 text-[11.5px] font-medium text-slate-500 dark:text-slate-400 mt-0.5 whitespace-nowrap overflow-hidden text-ellipsis">
                           <span className="font-mono text-slate-700 dark:text-slate-300 shrink-0">{item.reg_no}</span>
-                          <span className="text-slate-300 dark:text-slate-600 shrink-0">·</span>
                           <span className="text-brand-600 dark:text-brand-400 font-semibold truncate">{item.department_code}</span>
                           {yearLabel && (
                             <>
-                              <span className="text-slate-300 dark:text-slate-600 shrink-0">·</span>
                               <span className="shrink-0">{yearLabel}</span>
                             </>
                           )}
@@ -2654,7 +2649,7 @@ export const FacultyActionCenter: React.FC = () => {
                         <td className={tdCls}>
                           <div className="font-bold text-sm text-slate-800 dark:text-white break-words leading-snug">{item.student_name}</div>
                           <div className="text-[11.5px] font-bold text-slate-600 dark:text-slate-400 break-words mt-0.5">
-                            <span className="font-mono text-slate-700 dark:text-slate-300">{item.reg_no}</span> · {item.department_code} · {formatYearLevel(item.year_level)}
+                            <span className="font-mono text-slate-700 dark:text-slate-300">{item.reg_no}</span> | {item.department_code} | {formatYearLevel(item.year_level)}
                           </div>
                           <div className="mt-1" onClick={e => e.stopPropagation()}>
                             {isValidWhatsAppPhone(item.phone_number) ? (
@@ -2728,9 +2723,7 @@ export const FacultyActionCenter: React.FC = () => {
                         <td className={tdCls}>
                           <div className="flex items-center gap-1 font-mono text-[11px] font-bold whitespace-nowrap">
                             <span className="text-emerald-500">E:{item.easy_solved || 0}</span>
-                            <span className="text-slate-400">·</span>
                             <span className="text-amber-500">M:{item.medium_solved || 0}</span>
-                            <span className="text-slate-400">·</span>
                             <span className="text-rose-500">H:{item.hard_solved || 0}</span>
                           </div>
                         </td>

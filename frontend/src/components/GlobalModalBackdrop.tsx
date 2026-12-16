@@ -9,6 +9,8 @@ interface GlobalModalBackdropProps {
   onClose?: () => void;
   className?: string; // Additional classes for the backdrop itself (e.g. flex alignments, padding)
   zIndex?: number; // Override z-index if needed (default 100000)
+  ariaLabel?: string;
+  ariaLabelledBy?: string;
 }
 
 export const GlobalModalBackdrop: React.FC<GlobalModalBackdropProps> = ({ 
@@ -16,7 +18,9 @@ export const GlobalModalBackdrop: React.FC<GlobalModalBackdropProps> = ({
   isOpen, 
   onClose,
   className,
-  zIndex = 100000 
+  zIndex = 100000,
+  ariaLabel,
+  ariaLabelledBy,
 }) => {
   const isMouseDownOnBackdrop = useRef(false);
 
@@ -49,7 +53,7 @@ export const GlobalModalBackdrop: React.FC<GlobalModalBackdropProps> = ({
   return createPortal(
     <div 
       className={twMerge(
-        "fixed inset-0 bg-slate-950/85 dark:bg-black/90 backdrop-blur-md transition-all select-auto",
+        "fixed inset-0 bg-slate-950/70 dark:bg-black/80 transition-opacity select-auto",
         className
       )}
       style={{ zIndex }}
@@ -67,6 +71,8 @@ export const GlobalModalBackdrop: React.FC<GlobalModalBackdropProps> = ({
       }}
       aria-modal="true"
       role="dialog"
+      aria-label={ariaLabel || (!ariaLabelledBy ? 'Dialog' : undefined)}
+      aria-labelledby={ariaLabelledBy}
     >
       {children}
     </div>,

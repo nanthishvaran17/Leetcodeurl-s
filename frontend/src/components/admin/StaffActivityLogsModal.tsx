@@ -92,7 +92,6 @@ export const StaffActivityLogsModal: React.FC<StaffActivityLogsModalProps> = ({
                   <Mail className="w-3.5 h-3.5 text-brand-400 shrink-0" />
                   <span className="break-all text-white font-semibold">{staff.email}</span>
                 </span>
-                <span className="text-slate-500 shrink-0">•</span>
                 <span className="text-brand-300 font-extrabold shrink-0 bg-brand-500/20 px-2 py-0.5 rounded-lg border border-brand-400/30">
                   {staff.institutional_id || `ID: ${staff.id}`}
                 </span>

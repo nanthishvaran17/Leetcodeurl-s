@@ -83,12 +83,12 @@ export const InstallAppPrompt: React.FC = () => {
 
     // Show prompt automatically after 4 seconds on mobile browsers
     const isMobileDevice = /android|iphone|ipad|ipod/.test(ua);
-    if (isMobileDevice && !isStandalone) {
-      const timer = setTimeout(() => setIsVisible(true), 4000);
-      return () => clearTimeout(timer);
-    }
+    const timer = (isMobileDevice && !isStandalone)
+      ? setTimeout(() => setIsVisible(true), 4000)
+      : null;
 
     return () => {
+      if (timer) clearTimeout(timer);
       window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
       window.removeEventListener('appinstalled', handleAppInstalled);
       window.removeEventListener('show-pwa-install', handleManualShow);
@@ -169,7 +169,7 @@ export const InstallAppPrompt: React.FC = () => {
             <ShieldCheck className="w-3.5 h-3.5" /> Verified Safe
           </span>
           <span className="flex items-center gap-1 text-indigo-300">
-            <Zap className="w-3.5 h-3.5" /> 15 MB • Instant Install
+            <Zap className="w-3.5 h-3.5" /> 15 MB - Instant Install
           </span>
         </div>
 

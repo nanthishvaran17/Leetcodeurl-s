@@ -493,6 +493,8 @@ const MainAppContent: React.FC = () => {
       if (t === 'contest' || t === 'contests') return 'weekly-contest';
       if (t === 'integrity') return 'integrity-monitor';
       if (t === 'issues' || t === 'student-data-issues') return 'data-issues';
+      if (t === 'audit-log') return 'audit';
+      if (t === 'ai-control-center') return 'ai-control';
       return t;
     };
 
@@ -1135,7 +1137,7 @@ const MainAppContent: React.FC = () => {
     coordinator: ALL_ACADEMIC_TABS,
     'academic coordinator': ALL_ACADEMIC_TABS,
     // Student: minimal access
-    student: ['dashboard', 'landing', 'public', 'profile', 'account-settings', 'post930', 'post-930'],
+    student: ['dashboard', 'landing', 'public', 'profile', 'account-settings', 'messages', 'post930', 'post-930'],
   }), [ALL_ACADEMIC_TABS]);
 
   const roleClean = useMemo(() => (user?.role || '').trim().toLowerCase(), [user?.role]);
@@ -1149,7 +1151,9 @@ const MainAppContent: React.FC = () => {
             : tab === 'faculty' ? 'faculty-action-center'
               : (tab === 'hr' || tab === 'candidate-finder') ? 'hr-candidate-finder'
                 : (tab === 'issues' || tab === 'student-data-issues') ? 'data-issues'
-                  : tab;
+                  : tab === 'audit-log' ? 'audit'
+                    : tab === 'ai-control-center' ? 'ai-control'
+                      : tab;
 
     if (tab === 'dev-studio' || normalized === 'dev-studio') {
       const isAdminRole = ['admin', 'administrator', 'super admin', 'super_admin'].includes(roleClean);
@@ -1182,6 +1186,42 @@ const MainAppContent: React.FC = () => {
   ), [isFacultyRole, isAuthenticated, handleTabChange]);
 
   const { logout } = useAuth();
+
+  // Sync dynamic document title per route
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const TAB_TITLES: Record<string, string> = {
+      landing: 'Overview',
+      dashboard: 'Dashboard',
+      public: 'Public Leaderboard',
+      profile: 'Student Profile',
+      compare: 'Compare',
+      students: 'Student Roster',
+      'weekly-contest': 'Weekly Contest',
+      post930: 'Post-9:30 Activity',
+      'post-930': 'Post-9:30 Activity',
+      departments: 'Departments',
+      growth: 'Growth Intelligence',
+      quality: 'Data Quality',
+      'data-issues': 'Student Data Issues',
+      'hod-command-center': 'Department Leadership',
+      'faculty-action-center': 'Faculty Portal',
+      'hr-candidate-finder': 'Placement Finder',
+      'integrity-monitor': 'Contest Integrity',
+      reports: 'Reports',
+      messages: 'Messages',
+      'account-settings': 'Account Settings',
+      settings: 'Admin Settings',
+      'system-health': 'System Operations',
+      audit: 'Audit Log',
+      'ai-control': 'AI Control Center',
+      'for-colleges': 'For Colleges',
+    };
+    const label = TAB_TITLES[activeTab];
+    const nextTitle = label ? `${label} | Nandha LeetCode Tracker` : 'Nandha LeetCode Tracker';
+    document.documentElement.dataset.pageTitle = nextTitle;
+    document.title = nextTitle;
+  }, [activeTab]);
 
   // Main view renderer with unified root splash screen
   return (
@@ -1286,8 +1326,8 @@ const MainAppContent: React.FC = () => {
             }`}>
             {/* Top Page Transition Progress Loader */}
             {isNavigating && (
-              <div className="fixed top-0 left-0 right-0 z-[100050] h-[3px] bg-brand-500/10 dark:bg-brand-400/10 pointer-events-none">
-                <div className="h-full bg-gradient-to-r from-brand-500 via-indigo-500 to-sky-400 shadow-[0_0_12px_rgba(59,130,246,0.9)] animate-top-loader" />
+              <div className="fixed top-0 left-0 right-0 z-[100050] h-[2px] bg-brand-100 dark:bg-brand-950 pointer-events-none">
+                <div className="h-full bg-brand-600 animate-top-loader" />
               </div>
             )}
 
@@ -1315,9 +1355,8 @@ const MainAppContent: React.FC = () => {
 
             {/* Floating Presentation Shield Active Pill */}
             {isPresentationShieldOn && (
-              <div className="fixed top-14 right-3.5 z-[100060] pointer-events-none animate-fade-in">
-                <div className="px-2.5 py-1 rounded-full bg-amber-500/95 text-navy-950 font-black text-[9.5px] tracking-wider uppercase shadow-md flex items-center gap-1.5 backdrop-blur-md border border-amber-300">
-                  <span className="w-2 h-2 rounded-full bg-navy-950 animate-ping" />
+              <div className="fixed top-14 right-3.5 z-[100060] pointer-events-none">
+                <div className="px-2.5 py-1 rounded-md bg-amber-500 text-slate-950 font-semibold text-xs flex items-center gap-1.5 border border-amber-600">
                   <span>Shield Active: Projector Mode</span>
                 </div>
               </div>
@@ -1531,7 +1570,35 @@ const MainAppContent: React.FC = () => {
                       {activeTab === 'dev-studio' && (
                         isTabAllowed('dev-studio')
                           ? <DeveloperStudio onClose={() => handleTabChange('dashboard')} />
-                          : renderAccessDenied('Developer Studio — Restricted (Requires 2FA OTP Authentication via /admin portal)')
+                          : renderAccessDenied('Developer Studio — Restricted')
+                      )}
+
+                      {![
+                        'landing', 'dashboard', 'hod-command-center', 'hod', 'command-center',
+                        'faculty-action-center', 'faculty', 'integrity-monitor', 'integrity',
+                        'growth', 'student-dashboard', 'staff-dashboard', 'departments', 'department',
+                        'weekly-contest', 'contest', 'contests', 'post930', 'post-930',
+                        'students', 'profile', 'compare', 'quality', 'data-quality',
+                        'data-issues', 'issues', 'student-data-issues', 'not-started-issues',
+                        'system-health', 'messages', 'reports',
+                        'hr-candidate-finder', 'candidate-requirements', 'placement-finder', 'hr-finder', 'hr',
+                        'public', 'for-colleges', 'colleges', 'partner', 'institutional-demo',
+                        'account-settings', 'account', 'profile-settings',
+                        'settings', 'audit', 'audit-log', 'ai-control', 'ai-control-center', 'dev-studio'
+                      ].includes(activeTab) && (
+                        <div className="max-w-lg mx-auto my-12 p-6 rounded-xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 text-center space-y-4">
+                          <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">Page Not Found (404)</h1>
+                          <p className="text-sm text-slate-600 dark:text-slate-300">
+                            The requested view ({activeTab || 'unknown'}) does not exist or has moved.
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => handleTabChange(isAuthenticated ? 'dashboard' : 'landing')}
+                            className="h-10 px-4 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium transition-colors"
+                          >
+                            Return to Dashboard
+                          </button>
+                        </div>
                       )}
                     </Suspense>
                   </ErrorBoundary>
@@ -1604,7 +1671,7 @@ const MainAppContent: React.FC = () => {
             {/* Viewport-Centered Student Profile Modal */}
             {selectedStudent && activeTab !== 'profile' && typeof document !== 'undefined' && (
               <div
-                className="fixed inset-0 z-[999999] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/90 sm:backdrop-blur-md animate-fade-in"
+                className="fixed inset-0 z-[999999] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/75"
                 style={{ zIndex: 999999 }}
                 onClick={(e) => { if (e.target === e.currentTarget) setSelectedStudent(null); }}
               >
@@ -1817,6 +1884,14 @@ export const App: React.FC = () => {
     return (
       <Suspense fallback={<PageSkeleton />}>
         <CertificateVerificationPage verificationId={certId} />
+      </Suspense>
+    );
+  }
+
+  if (pathname === '/setup-account' || pathname === '/setup-account/' || hashPath === '/setup-account') {
+    return (
+      <Suspense fallback={<PageSkeleton />}>
+        <SetupAccountPage />
       </Suspense>
     );
   }

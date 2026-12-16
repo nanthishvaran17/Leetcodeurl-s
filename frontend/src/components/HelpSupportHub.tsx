@@ -28,7 +28,7 @@ export interface HelpSupportHubProps {
 }
 
 const SUPPORT_EMAIL = 'nanthishvaran17@gmail.com';
-const SUPPORT_OFFICE = 'Main Campus · Administrative Block A-102';
+const SUPPORT_OFFICE = 'Main Campus | Administrative Block A-102';
 
 export const HelpSupportHub: React.FC<HelpSupportHubProps> = ({
   onNavigateTab,
@@ -192,7 +192,6 @@ export const HelpSupportHub: React.FC<HelpSupportHubProps> = ({
             </div>
 
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
               <span>IT Desk Active</span>
             </span>
           </div>

@@ -13,11 +13,11 @@ export interface TimezonePresetOption {
 
 export const TIMEZONE_PRESETS: TimezonePresetOption[] = [
   { id: 'auto', label: 'Auto (Device Timezone)', region: 'Automatic detection from browser/OS', shortHint: 'AUTO' },
-  { id: 'Asia/Kolkata', label: 'Asia/Kolkata', region: 'India Standard Time (Chennai / Erode)', shortHint: 'IST • UTC+05:30' },
-  { id: 'UTC', label: 'UTC', region: 'Coordinated Universal Time', shortHint: 'UTC • UTC+00:00' },
-  { id: 'Asia/Dubai', label: 'Asia/Dubai', region: 'Gulf Standard Time (UAE)', shortHint: 'GST • UTC+04:00' },
-  { id: 'Asia/Singapore', label: 'Asia/Singapore', region: 'Singapore / Malaysia Time', shortHint: 'SGT • UTC+08:00' },
-  { id: 'Asia/Tokyo', label: 'Asia/Tokyo', region: 'Japan Standard Time', shortHint: 'JST • UTC+09:00' },
+  { id: 'Asia/Kolkata', label: 'Asia/Kolkata', region: 'India Standard Time (Chennai / Erode)', shortHint: 'IST - UTC+05:30' },
+  { id: 'UTC', label: 'UTC', region: 'Coordinated Universal Time', shortHint: 'UTC - UTC+00:00' },
+  { id: 'Asia/Dubai', label: 'Asia/Dubai', region: 'Gulf Standard Time (UAE)', shortHint: 'GST - UTC+04:00' },
+  { id: 'Asia/Singapore', label: 'Asia/Singapore', region: 'Singapore / Malaysia Time', shortHint: 'SGT - UTC+08:00' },
+  { id: 'Asia/Tokyo', label: 'Asia/Tokyo', region: 'Japan Standard Time', shortHint: 'JST - UTC+09:00' },
   { id: 'Europe/London', label: 'Europe/London', region: 'United Kingdom (GMT / BST)', shortHint: 'UK' },
   { id: 'Europe/Berlin', label: 'Europe/Berlin', region: 'Central European Time', shortHint: 'CET' },
   { id: 'America/New_York', label: 'America/New_York', region: 'US Eastern Time', shortHint: 'ET' },
@@ -145,7 +145,7 @@ export const getTimeZoneBadgeText = (pref?: string): string => {
   const effective = resolveEffectiveTimeZone(activePref);
   const abbr = getTimeZoneShortLabel(effective);
   if (activePref === 'auto') {
-    return `Auto • ${effective} (${abbr})`;
+    return `Auto | ${effective} (${abbr})`;
   }
   return `${effective} (${abbr})`;
 };

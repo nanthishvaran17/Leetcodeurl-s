@@ -300,7 +300,7 @@ export const IndividualAnalyticsDashboard: React.FC<{ studentId: number }> = ({ 
                 +{solvedInPeriod} solved in period
               </span>
               <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-navy-900 text-slate-700 dark:text-slate-200 font-bold">
-                {submissionsInPeriod} submissions · {activeDaysInPeriod} active days
+                {submissionsInPeriod} submissions | {activeDaysInPeriod} active days
               </span>
             </div>
           </div>
@@ -333,7 +333,6 @@ export const IndividualAnalyticsDashboard: React.FC<{ studentId: number }> = ({ 
 
             <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 mb-3.5 sm:mb-4">
               <div className="flex items-center space-x-2">
-                <div className="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></div>
                 <h3 className="font-mono text-[10px] sm:text-[11px] font-black uppercase tracking-widest text-indigo-300">
                   Weekly Cadence Benchmark
                 </h3>
@@ -413,7 +412,6 @@ export const IndividualAnalyticsDashboard: React.FC<{ studentId: number }> = ({ 
               )}
               <div className="flex items-center justify-between gap-2 mb-4 flex-wrap">
                 <div className="flex items-center space-x-2">
-                  <div className="w-2.5 h-2.5 rounded-full bg-brand-500"></div>
                   <h3 className="font-bold text-sm tracking-wide text-slate-900 dark:text-white uppercase">Rating Trend</h3>
                 </div>
                 <div className="flex items-center gap-2">
@@ -475,7 +473,6 @@ export const IndividualAnalyticsDashboard: React.FC<{ studentId: number }> = ({ 
               )}
               <div className="flex items-center justify-between gap-2 mb-4 flex-wrap">
                 <div className="flex items-center space-x-2">
-                  <div className="w-2.5 h-2.5 rounded-full bg-emerald-500"></div>
                   <h3 className="font-bold text-xs sm:text-sm tracking-wide text-slate-900 dark:text-white uppercase">Problems Solved Trend</h3>
                 </div>
                 <div className="flex items-center gap-2">
@@ -519,7 +516,7 @@ export const IndividualAnalyticsDashboard: React.FC<{ studentId: number }> = ({ 
               <div className="flex items-center justify-between gap-2 mb-3 sm:mb-4 flex-wrap">
                 <h3 className="font-bold text-xs sm:text-sm text-slate-800 dark:text-white">Submission Activity (Submissions per Day)</h3>
                 <span className="text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-violet-500/10 text-violet-700 dark:text-violet-300 border border-violet-500/20">
-                  {submissionsInPeriod} Submissions · {activeDaysInPeriod} Active Days
+                  {submissionsInPeriod} Submissions | {activeDaysInPeriod} Active Days
                 </span>
               </div>
               {activityData.length > 0 && submissionsInPeriod > 0 ? (
@@ -590,7 +587,7 @@ export const IndividualAnalyticsDashboard: React.FC<{ studentId: number }> = ({ 
               <div className="flex items-center justify-between gap-2 mb-3 sm:mb-4 flex-wrap">
                 <h3 className="font-bold text-xs sm:text-sm text-slate-800 dark:text-white">Difficulty Progression</h3>
                 <span className="text-[10px] font-mono font-bold text-slate-600 dark:text-slate-300">
-                  +{validation?.easy_in_period ?? 0}E · +{validation?.medium_in_period ?? 0}M · +{validation?.hard_in_period ?? 0}H
+                  +{validation?.easy_in_period ?? 0}E | +{validation?.medium_in_period ?? 0}M | +{validation?.hard_in_period ?? 0}H
                 </span>
               </div>
               {trendData.length > 0 ? (

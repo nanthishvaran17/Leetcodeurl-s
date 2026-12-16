@@ -11,6 +11,57 @@ import { useNotification } from '../../context/NotificationContext';
 import { useAuth } from '../../context/AuthContext';
 import { useEscapeKey } from '../../hooks/useEscapeKey';
 
+const AuthenticatedMedia: React.FC<{
+  fileId?: string;
+  localUrl?: string;
+  isVideo?: boolean;
+  className?: string;
+}> = ({ fileId, localUrl, isVideo, className }) => {
+  const [blobSrc, setBlobSrc] = useState<string | undefined>(localUrl);
+
+  useEffect(() => {
+    if (localUrl) {
+      setBlobSrc(localUrl);
+      return;
+    }
+    if (!fileId) return;
+    let active = true;
+    let objectUrl: string | undefined;
+    const token = localStorage.getItem('token');
+    fetch(getApiUrl(`/messaging/attachments/${fileId}`), {
+      headers: token ? { Authorization: `Bearer ${token}` } : {}
+    })
+      .then((res) => (res.ok ? res.blob() : Promise.reject(new Error(`HTTP ${res.status}`))))
+      .then((blob) => {
+        if (!active) return;
+        objectUrl = URL.createObjectURL(blob);
+        setBlobSrc(objectUrl);
+      })
+      .catch(() => {
+        if (active) setBlobSrc(undefined);
+      });
+    return () => {
+      active = false;
+      if (objectUrl) {
+        try { URL.revokeObjectURL(objectUrl); } catch (_e) {}
+      }
+    };
+  }, [fileId, localUrl]);
+
+  if (!blobSrc) {
+    return (
+      <div className="w-full h-36 flex items-center justify-center bg-slate-100 dark:bg-navy-900 rounded-xl">
+        <Loader2 className="w-5 h-5 animate-spin text-slate-400" />
+      </div>
+    );
+  }
+  return isVideo ? (
+    <video src={blobSrc} controls className={className} />
+  ) : (
+    <img src={blobSrc} alt="Media attachment" className={className} />
+  );
+};
+
 export type ChatWallpaper = 'default' | 'emerald' | 'stealth' | 'cyber' | 'indigo' | 'doodle';
 
 interface WallpaperOption {
@@ -468,7 +519,7 @@ export const ChatWindow: React.FC<Props> = ({
     if (!fileId) return;
     try {
       const token = localStorage.getItem('token');
-      const url = `${getApiUrl(`/messaging/attachments/${fileId}`)}?token=${token}`;
+      const url = getApiUrl(`/messaging/attachments/${fileId}`);
 
       notify.info('Downloading File', 'Preparing file download...', { category: 'MESSAGING' });
 
@@ -504,10 +555,8 @@ export const ChatWindow: React.FC<Props> = ({
       }, 10000);
       notify.success('Download Complete', `${filename} saved successfully.`, { category: 'MESSAGING' });
     } catch (err) {
-      console.error('Blob download failed, fallback to direct link:', err);
-      const token = localStorage.getItem('token');
-      const directUrl = `${getApiUrl(`/messaging/attachments/${fileId}`)}?token=${token}`;
-      window.location.href = directUrl;
+      console.error('Blob download failed:', err);
+      notify.error('Download Failed', 'Could not download attachment. Please retry.', { category: 'MESSAGING' });
     }
   };
 
@@ -568,7 +617,7 @@ export const ChatWindow: React.FC<Props> = ({
             <span className="uppercase font-bold tracking-wider px-1 py-0.2 rounded text-[8px] bg-black/15 dark:bg-white/10 shrink-0">
               {typeLabel}
             </span>
-            {sizeFormatted && <span className="truncate">• {sizeFormatted}</span>}
+            {sizeFormatted && <span className="truncate">-  {sizeFormatted}</span>}
           </div>
         </div>
 
@@ -659,9 +708,6 @@ export const ChatWindow: React.FC<Props> = ({
                 {conversation.otherUser.name.charAt(0).toUpperCase()}
               </span>
             </div>
-            {conversation.otherUser.isOnline && (
-              <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 sm:w-3.5 sm:h-3.5 bg-emerald-500 border-2 border-white dark:border-navy-950 rounded-full" title="Online now" />
-            )}
           </div>
 
           <div className="min-w-0 flex-1">
@@ -684,9 +730,7 @@ export const ChatWindow: React.FC<Props> = ({
             ) : (
               <p className="text-[10.5px] sm:text-xs text-slate-400 font-medium flex items-center gap-1 sm:gap-1.5 truncate">
                 <span className="truncate">{conversation.otherUser.department}</span>
-                <span className="shrink-0">•</span>
                 <span className="flex items-center gap-1 shrink-0">
-                  {conversation.otherUser.isOnline && <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block" />}
                   {conversation.otherUser.isOnline ? 'Online' : 'Offline'}
                 </span>
               </p>
@@ -734,7 +778,6 @@ export const ChatWindow: React.FC<Props> = ({
                   )}
                 >
                   <div className="flex items-center gap-2.5">
-                    <span className={clsx("w-3 h-3 rounded-full shrink-0 shadow-xs", wp.swatchClass)} />
                     <span>{wp.name}</span>
                   </div>
                   {chatWallpaper === wp.id && (
@@ -925,11 +968,12 @@ export const ChatWindow: React.FC<Props> = ({
                       <div className={clsx("w-full", msg.content ? "mb-1.5" : "")}>
                         {isMediaAttachment ? (
                           <div className="relative group/media overflow-hidden rounded-xl border border-slate-200/50 bg-black/5 dark:bg-white/5">
-                            {msg.fileMimeType?.startsWith('video/') ? (
-                              <video src={msg.localMediaUrl || `${getApiUrl(`/messaging/attachments/${msg.attachmentFileId}`)}?token=${localStorage.getItem('token')}`} controls className="w-full max-h-64 object-contain rounded-xl" />
-                            ) : (
-                              <img src={msg.localMediaUrl || `${getApiUrl(`/messaging/attachments/${msg.attachmentFileId}`)}?token=${localStorage.getItem('token')}`} alt="Media" className="w-full max-h-64 object-cover rounded-xl" />
-                            )}
+                            <AuthenticatedMedia
+                              fileId={msg.attachmentFileId}
+                              localUrl={msg.localMediaUrl}
+                              isVideo={Boolean(msg.fileMimeType?.startsWith('video/'))}
+                              className={msg.fileMimeType?.startsWith('video/') ? 'w-full max-h-64 object-contain rounded-xl' : 'w-full max-h-64 object-cover rounded-xl'}
+                            />
 
                             {/* Uploading Overlay */}
                             {msg.isUploading && (
@@ -962,7 +1006,7 @@ export const ChatWindow: React.FC<Props> = ({
                           isMe ? "text-white/75" : "text-slate-400 dark:text-slate-400"
                         )}>
                           <span>{formatTime(msg.createdAt)}</span>
-                          {msg.isEdited && <span className="italic text-[9px]">• edited</span>}
+                          {msg.isEdited && <span className="italic text-[9px]">-  edited</span>}
                           {isMe && !msg.isDeletedEveryone && (
                             <span
                               className="inline-flex items-center ml-0.5 shrink-0 cursor-default"

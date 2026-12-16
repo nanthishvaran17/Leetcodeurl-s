@@ -103,7 +103,6 @@ export const FacultyMentorMatrixCard: React.FC<FacultyMentorMatrixCardProps> = (
                 <h3 className="font-display text-sm sm:text-lg font-bold tracking-tight text-slate-900 dark:text-white flex flex-wrap items-center gap-2 min-w-0">
                   <span className="break-words min-w-0">Faculty Mentors Performance &amp; Progress Matrix</span>
                   <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-medium bg-slate-100 text-slate-600 dark:bg-white/[0.06] dark:text-slate-300 border border-slate-200/80 dark:border-white/[0.08] shrink-0">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                     Live
                   </span>
                 </h3>
@@ -173,7 +172,6 @@ export const FacultyMentorMatrixCard: React.FC<FacultyMentorMatrixCardProps> = (
           >
             <div className="flex items-center justify-between">
               <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Allocated</span>
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
             </div>
             <div className="mt-1 flex items-baseline gap-1.5">
               <span className="text-base font-bold font-mono tabular-nums text-emerald-600 dark:text-emerald-400">{allocatedStaff}</span>
@@ -192,7 +190,6 @@ export const FacultyMentorMatrixCard: React.FC<FacultyMentorMatrixCardProps> = (
           >
             <div className="flex items-center justify-between">
               <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Unallocated</span>
-              <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
             </div>
             <div className="mt-1 flex items-baseline gap-1.5">
               <span className="text-base font-bold font-mono tabular-nums text-amber-600 dark:text-amber-400">{unallocatedStaff}</span>
@@ -209,7 +206,6 @@ export const FacultyMentorMatrixCard: React.FC<FacultyMentorMatrixCardProps> = (
               <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 Sunday Turnout
               </span>
-              <span className="w-1.5 h-1.5 rounded-full bg-brand-500" />
             </div>
             <div className="mt-1 flex items-baseline gap-1.5">
               <span className="text-base font-bold font-mono tabular-nums text-slate-900 dark:text-white">
@@ -693,7 +689,6 @@ export const FacultyMentorMatrixCard: React.FC<FacultyMentorMatrixCardProps> = (
       {/* 5. Matrix Status & Summary Footer Strip */}
       <div className="px-5 sm:px-7 py-3.5 border-t border-slate-100 dark:border-white/10 bg-slate-50/60 dark:bg-slate-900/40 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400 font-medium">
         <div className="flex items-center gap-2 font-mono text-[11px]">
-          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
           <span>
             Displaying <strong className="text-slate-800 dark:text-slate-200">{filteredStaff.length}</strong> of{' '}
             <strong className="text-slate-800 dark:text-slate-200">{staffList.length}</strong> faculty mentors
@@ -754,7 +749,6 @@ export const FacultyMentorMatrixCard: React.FC<FacultyMentorMatrixCardProps> = (
               <div className="p-3 sm:p-3.5 rounded-2xl bg-indigo-50/50 dark:bg-indigo-950/30 border border-indigo-200/60 dark:border-indigo-800/40">
                 <div className="text-[10px] font-mono uppercase font-bold text-indigo-600 dark:text-indigo-400 flex items-center justify-between">
                   <span>Active Solvers</span>
-                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                 </div>
                 <div className="text-xl sm:text-2xl font-black font-mono text-indigo-700 dark:text-indigo-300 mt-1">
                   {totalActiveSolvers}

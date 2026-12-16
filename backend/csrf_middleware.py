@@ -50,6 +50,30 @@ def _get_allowed_csrf_origins() -> list:
     return allowed
 
 
+def is_allowed_origin(raw_origin: Optional[str]) -> bool:
+    """Validate an HTTP/WebView origin against configured CORS & CSRF allowlists."""
+    if not raw_origin or raw_origin == "null":
+        return False
+    try:
+        parsed = urllib.parse.urlparse(raw_origin)
+        if parsed.scheme and parsed.netloc:
+            clean_origin = f"{parsed.scheme}://{parsed.netloc}".lower()
+        else:
+            clean_origin = raw_origin.rstrip("/").lower()
+    except Exception:
+        clean_origin = raw_origin.rstrip("/").lower()
+
+    if clean_origin in _get_allowed_csrf_origins():
+        return True
+    if _LOCAL_ORIGIN_RE.match(clean_origin):
+        return True
+    if any(clean_origin.startswith(s) for s in ("capacitor://", "ionic://", "app://", "file://")):
+        return True
+    if _TRUSTED_DOMAIN_RE.match(clean_origin):
+        return True
+    return False
+
+
 def check_csrf_violation(method: str, path: str, headers: Mapping[str, str]) -> Optional[str]:
     """
     Fast pure-Python CSRF check returning error detail string if blocked, else None.
@@ -66,63 +90,42 @@ def check_csrf_violation(method: str, path: str, headers: Mapping[str, str]) -> 
     if auth_header.startswith("Bearer "):
         return None
 
-    ua = (headers.get("user-agent") or headers.get("User-Agent") or "").lower()
-    if (
-        headers.get("x-capacitor-platform")
-        or headers.get("X-Capacitor-Platform")
-        or headers.get("x-app-origin")
-        or headers.get("X-App-Origin")
-        or "capacitor" in ua
-        or "ionic" in ua
-    ):
-        return None
-
     raw_origin = (
         headers.get("origin")
         or headers.get("Origin")
         or headers.get("referer")
         or headers.get("Referer")
-        or headers.get("x-app-origin")
-        or headers.get("X-App-Origin")
     )
-    if not raw_origin:
-        return "CSRF validation failed. Origin/Referer missing."
+    if raw_origin:
+        if is_allowed_origin(raw_origin):
+            return None
+        return f"CSRF validation failed. Unrecognized request origin: {raw_origin}"
 
-    try:
-        parsed = urllib.parse.urlparse(raw_origin)
-        if parsed.scheme and parsed.netloc:
-            clean_origin = f"{parsed.scheme}://{parsed.netloc}".lower()
-        else:
-            clean_origin = raw_origin.rstrip("/").lower()
-    except Exception:
-        clean_origin = raw_origin.rstrip("/").lower()
-
-    if clean_origin in _get_allowed_csrf_origins():
-        return None
-    if _LOCAL_ORIGIN_RE.match(clean_origin):
-        return None
-    if any(clean_origin.startswith(s) for s in ("capacitor://", "ionic://", "app://", "file://")):
-        return None
-    if _TRUSTED_DOMAIN_RE.match(clean_origin):
+    # Native mobile WebViews may omit Origin/Referer on same-app calls
+    ua = (headers.get("user-agent") or headers.get("User-Agent") or "").lower()
+    is_native_hint = bool(
+        headers.get("x-capacitor-platform")
+        or headers.get("X-Capacitor-Platform")
+        or (headers.get("x-app-origin") and is_allowed_origin(headers.get("x-app-origin")))
+        or (headers.get("X-App-Origin") and is_allowed_origin(headers.get("X-App-Origin")))
+        or "capacitor" in ua
+        or "ionic" in ua
+    )
+    if is_native_hint:
         return None
 
-    return f"CSRF validation failed. Unrecognized request origin: {raw_origin}"
+    return "CSRF validation failed. Origin/Referer missing."
 
 
 async def global_csrf_middleware(request: Request, call_next):
     def _add_cors_headers_to_response(req: Request, res_headers) -> None:
         origin = req.headers.get("origin")
-        if origin and origin != "null":
-            res_headers["Access-Control-Allow-Origin"] = origin
+        app_origin = req.headers.get("x-app-origin")
+        chosen_origin = origin if is_allowed_origin(origin) else (app_origin if is_allowed_origin(app_origin) else None)
+        if chosen_origin:
+            res_headers["Access-Control-Allow-Origin"] = chosen_origin
             res_headers["Access-Control-Allow-Credentials"] = "true"
-        else:
-            app_origin = req.headers.get("x-app-origin")
-            if app_origin and app_origin != "null":
-                res_headers["Access-Control-Allow-Origin"] = app_origin
-                res_headers["Access-Control-Allow-Credentials"] = "true"
-            elif origin:
-                res_headers["Access-Control-Allow-Origin"] = origin
-                res_headers["Access-Control-Allow-Credentials"] = "true"
+            res_headers["Vary"] = "Origin"
 
         res_headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, DELETE, OPTIONS, PATCH, HEAD"
 

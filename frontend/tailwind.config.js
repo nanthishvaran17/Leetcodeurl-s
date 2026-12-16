@@ -9,17 +9,17 @@ const config = {
     extend: {
       colors: {
         brand: {
-          50: 'rgb(var(--color-brand-50, 238 242 255) / <alpha-value>)',
-          100: 'rgb(var(--color-brand-100, 224 231 255) / <alpha-value>)',
-          200: 'rgb(var(--color-brand-200, 199 210 254) / <alpha-value>)',
-          300: 'rgb(var(--color-brand-300, 165 180 252) / <alpha-value>)',
-          400: 'rgb(var(--color-brand-400, 129 140 248) / <alpha-value>)',
-          500: 'rgb(var(--color-brand-500, 99 102 241) / <alpha-value>)',
-          600: 'rgb(var(--color-brand-600, 79 70 229) / <alpha-value>)',
-          700: 'rgb(var(--color-brand-700, 67 56 202) / <alpha-value>)',
-          800: 'rgb(var(--color-brand-800, 55 48 163) / <alpha-value>)',
-          900: 'rgb(var(--color-brand-900, 49 46 129) / <alpha-value>)',
-          950: 'rgb(var(--color-brand-950, 30 27 75) / <alpha-value>)',
+          50: 'rgb(var(--color-brand-50, 239 246 255) / <alpha-value>)',
+          100: 'rgb(var(--color-brand-100, 219 234 254) / <alpha-value>)',
+          200: 'rgb(var(--color-brand-200, 191 219 254) / <alpha-value>)',
+          300: 'rgb(var(--color-brand-300, 147 197 253) / <alpha-value>)',
+          400: 'rgb(var(--color-brand-400, 96 165 250) / <alpha-value>)',
+          500: 'rgb(var(--color-brand-500, 59 130 246) / <alpha-value>)',
+          600: 'rgb(var(--color-brand-600, 29 78 216) / <alpha-value>)',
+          700: 'rgb(var(--color-brand-700, 30 64 175) / <alpha-value>)',
+          800: 'rgb(var(--color-brand-800, 30 58 138) / <alpha-value>)',
+          900: 'rgb(var(--color-brand-900, 23 37 84) / <alpha-value>)',
+          950: 'rgb(var(--color-brand-950, 15 23 42) / <alpha-value>)',
         },
         navy: {
           50: '#f8fafc',
@@ -42,12 +42,12 @@ const config = {
         mono: ['"JetBrains Mono"', 'Fira Code', 'Consolas', 'monospace'],
       },
       boxShadow: {
-        'glass': '0 8px 32px 0 rgba(0, 0, 0, 0.08), inset 0 0 0 1px rgba(255, 255, 255, 0.15)',
-        'glass-dark': '0 8px 32px 0 rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.08)',
-        'glow-indigo': '0 0 25px -4px rgba(99, 102, 241, 0.4)',
-        'glow-emerald': '0 0 25px -4px rgba(16, 185, 129, 0.4)',
-        'glow-rose': '0 0 25px -4px rgba(244, 63, 94, 0.4)',
-        'subtle': '0 2px 10px -2px rgba(15, 23, 42, 0.06), 0 1px 3px -1px rgba(15, 23, 42, 0.04)',
+        'glass': '0 1px 3px 0 rgba(15, 23, 42, 0.08), 0 1px 2px -1px rgba(15, 23, 42, 0.05)',
+        'glass-dark': '0 2px 6px 0 rgba(0, 0, 0, 0.35)',
+        'glow-indigo': '0 1px 3px 0 rgba(29, 78, 216, 0.25)',
+        'glow-emerald': '0 1px 3px 0 rgba(4, 120, 87, 0.25)',
+        'glow-rose': '0 1px 3px 0 rgba(185, 28, 28, 0.25)',
+        'subtle': '0 1px 3px 0 rgba(15, 23, 42, 0.06), 0 1px 2px -1px rgba(15, 23, 42, 0.04)',
       },
       keyframes: {
         shimmer: {

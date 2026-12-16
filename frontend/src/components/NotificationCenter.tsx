@@ -223,8 +223,6 @@ export const NotificationCenter: React.FC = () => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         dismissConfirm(false);
-      } else if (e.key === 'Enter') {
-        dismissConfirm(true);
       }
     };
 
@@ -271,13 +269,12 @@ export const NotificationCenter: React.FC = () => {
             {/* Header Icon & Category */}
             <div className="flex items-center justify-between">
               <div
-                className={`w-10 h-10 rounded-xl flex items-center justify-center border shadow-xs ${
-                  confirmOptions.variant === 'danger'
+                className={`w-10 h-10 rounded-xl flex items-center justify-center border shadow-xs ${confirmOptions.variant === 'danger'
                     ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20 shadow-rose-500/10'
                     : confirmOptions.variant === 'warning'
-                    ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20 shadow-amber-500/10'
-                    : 'bg-brand-500/10 text-brand-600 dark:text-brand-400 border-brand-500/20 shadow-brand-500/10'
-                }`}
+                      ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20 shadow-amber-500/10'
+                      : 'bg-brand-500/10 text-brand-600 dark:text-brand-400 border-brand-500/20 shadow-brand-500/10'
+                  }`}
               >
                 {confirmOptions.variant === 'danger' ? (
                   <ShieldAlert className="w-5 h-5" />
@@ -291,9 +288,6 @@ export const NotificationCenter: React.FC = () => {
               <div className="flex items-center gap-2">
                 {confirmOptions.category && (
                   <span className="text-[10px] sm:text-[11px] font-bold tracking-wider uppercase px-2.5 py-1 rounded-full bg-slate-100 dark:bg-white/[0.08] text-slate-600 dark:text-slate-300 border border-slate-200/70 dark:border-white/[0.08] flex items-center gap-1.5">
-                    <span className={`w-1.5 h-1.5 rounded-full ${
-                      confirmOptions.variant === 'danger' ? 'bg-rose-500' : confirmOptions.variant === 'warning' ? 'bg-amber-500' : 'bg-brand-500'
-                    }`} />
                     {confirmOptions.category}
                   </span>
                 )}
@@ -342,13 +336,12 @@ export const NotificationCenter: React.FC = () => {
                 type="button"
                 onClick={() => dismissConfirm(true)}
                 autoFocus
-                className={`w-full py-2.5 px-4 rounded-xl text-xs sm:text-[13px] font-bold text-white shadow-md transition-all active:scale-95 cursor-pointer flex items-center justify-center gap-1.5 ${
-                  confirmOptions.variant === 'danger'
+                className={`w-full py-2.5 px-4 rounded-xl text-xs sm:text-[13px] font-bold text-white shadow-md transition-all active:scale-95 cursor-pointer flex items-center justify-center gap-1.5 ${confirmOptions.variant === 'danger'
                     ? 'bg-rose-600 hover:bg-rose-500 shadow-rose-600/25 active:bg-rose-700'
                     : confirmOptions.variant === 'warning'
-                    ? 'bg-amber-600 hover:bg-amber-500 shadow-amber-600/25 active:bg-amber-700'
-                    : 'bg-brand-600 hover:bg-brand-500 shadow-brand-600/25 active:bg-brand-700'
-                }`}
+                      ? 'bg-amber-600 hover:bg-amber-500 shadow-amber-600/25 active:bg-amber-700'
+                      : 'bg-brand-600 hover:bg-brand-500 shadow-brand-600/25 active:bg-brand-700'
+                  }`}
               >
                 {confirmOptions.variant === 'danger' && <Trash2 size={13} className="shrink-0" />}
                 {confirmOptions.confirmLabel || 'Confirm'}

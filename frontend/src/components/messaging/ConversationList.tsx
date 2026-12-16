@@ -119,10 +119,8 @@ export const ConversationList: React.FC<Props> = ({
     if (!isoString) return '';
     const date = parseSafeDate(isoString);
     if (date.getTime() === 0) return '';
-    
     const now = new Date();
     const diffDays = Math.floor((now.getTime() - date.getTime()) / (1000 * 60 * 60 * 24));
-    
     if (diffDays === 0) {
       return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     }
@@ -140,7 +138,6 @@ export const ConversationList: React.FC<Props> = ({
     }
     return name.substring(0, 2).toUpperCase();
   };
-  
   const getAvatarGradient = (conv: Conversation) => {
     const id = conv.otherUser.id || '';
     const name = conv.otherUser.name || '';
@@ -177,7 +174,6 @@ export const ConversationList: React.FC<Props> = ({
 
   return (
     <div className="flex flex-col h-full bg-slate-50 dark:bg-navy-950 w-full shrink-0 relative select-none">
-      
       {/* Custom Clear Confirmation Modal */}
       {confirmClearId && (
         <div className="absolute inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-150">
@@ -294,7 +290,6 @@ export const ConversationList: React.FC<Props> = ({
             </button>
           </div>
         </div>
-        
         {/* Search Bar */}
         <div className="relative group mb-2.5 flex items-center">
           <input 
@@ -412,12 +407,7 @@ export const ConversationList: React.FC<Props> = ({
                         </span>
                       )}
                     </div>
-                    {/* Online status indicator */}
-                    {conv.otherUser.isOnline && (
-                      <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 sm:w-3.5 sm:h-3.5 bg-emerald-500 border-2 border-white dark:border-navy-950 rounded-full shadow-xs" title="Online now"></div>
-                    )}
                   </div>
-                  
                   {/* Middle Column: Title, Pinned Indicator & Last Message */}
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-2 mb-0.5 sm:mb-1">
@@ -450,7 +440,6 @@ export const ConversationList: React.FC<Props> = ({
                         {formatTime(conv.lastMessageAt)}
                       </span>
                     </div>
-                    
                     <div className="flex items-center justify-between gap-2 min-w-0">
                       {conv.isTyping ? (
                         <p className="text-xs text-emerald-500 font-extrabold italic animate-pulse min-w-0 flex-1 truncate">
@@ -464,7 +453,6 @@ export const ConversationList: React.FC<Props> = ({
                           {conv.lastMessagePreview || "No messages yet"}
                         </p>
                       )}
-                      
                       {isUnread && (
                         <span className="shrink-0 bg-indigo-600 text-white text-[10px] font-black px-1.5 min-w-[18px] h-[18px] leading-[18px] text-center rounded-full shadow-xs">
                           {conv.unreadCount}
@@ -495,7 +483,6 @@ export const ConversationList: React.FC<Props> = ({
                     {isDropdownOpen && (
                         <div className="absolute right-0 top-10 w-[210px] bg-white dark:bg-navy-800 border border-slate-200 dark:border-navy-700 rounded-2xl shadow-[0_10px_35px_rgba(0,0,0,0.15)] dark:shadow-[0_10px_35px_rgba(0,0,0,0.6)] z-[100] overflow-hidden animate-in fade-in slide-in-from-top-2 duration-100">
                             <div className="p-1.5 space-y-0.5">
-                                
                                 {/* 1. PIN / UNPIN */}
                                 <button
                                     disabled={isBusy}
@@ -592,9 +579,7 @@ export const ConversationList: React.FC<Props> = ({
                                       <span>Mark as unread</span>
                                   </button>
                                 )}
-                                
                                 <div className="h-px bg-slate-100 dark:bg-navy-700 my-1 mx-2"></div>
-                                
                                 {/* 4. BLOCK USER */}
                                 <button
                                     disabled={isBusy}

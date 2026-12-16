@@ -231,7 +231,6 @@ export const MobileStudentShowcaseFilters: React.FC<MobileStudentShowcaseFilters
                 >
                   <School className="w-3 h-3 text-teal-500" />
                   <span>College</span>
-                  {selectedCollege !== 'all' && <span className="w-1.5 h-1.5 rounded-full bg-brand-500" />}
                 </button>
               )}
               <button
@@ -246,7 +245,6 @@ export const MobileStudentShowcaseFilters: React.FC<MobileStudentShowcaseFilters
               >
                 <Building2 className="w-3 h-3" />
                 <span>Department</span>
-                {selectedDept !== 'all' && <span className="w-1.5 h-1.5 rounded-full bg-brand-500" />}
               </button>
               <button
                 onClick={() => setActiveTab('year')}
@@ -260,7 +258,6 @@ export const MobileStudentShowcaseFilters: React.FC<MobileStudentShowcaseFilters
               >
                 <GraduationCap className="w-3 h-3" />
                 <span>Year</span>
-                {yearLevel !== 'all' && <span className="w-1.5 h-1.5 rounded-full bg-brand-500" />}
               </button>
               <button
                 onClick={() => setActiveTab('performance')}
@@ -274,7 +271,6 @@ export const MobileStudentShowcaseFilters: React.FC<MobileStudentShowcaseFilters
               >
                 <Award className="w-3 h-3" />
                 <span>Range</span>
-                {solvedFilter !== 'all' && <span className="w-1.5 h-1.5 rounded-full bg-brand-500" />}
               </button>
               <button
                 onClick={() => setActiveTab('sort')}
@@ -288,7 +284,6 @@ export const MobileStudentShowcaseFilters: React.FC<MobileStudentShowcaseFilters
               >
                 <ArrowUpDown className="w-3 h-3" />
                 <span>Sort</span>
-                {sortBy !== 'top_solved' && <span className="w-1.5 h-1.5 rounded-full bg-brand-500" />}
               </button>
             </div>
 
@@ -596,7 +591,7 @@ export const MobileStudentShowcaseFilters: React.FC<MobileStudentShowcaseFilters
                 onClick={onClose}
                 className="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-brand-600 via-indigo-600 to-purple-600 hover:from-brand-500 hover:to-purple-500 text-white font-black text-xs sm:text-sm tracking-wide shadow-xl shadow-brand-500/25 active:scale-98 transition-all flex items-center justify-center space-x-2 cursor-pointer"
               >
-                <span>Apply Filters • Show {totalResults} Students</span>
+                <span>Apply Filters - Show {totalResults} Students</span>
                 <ChevronRight className="w-4 h-4" />
               </button>
             </div>

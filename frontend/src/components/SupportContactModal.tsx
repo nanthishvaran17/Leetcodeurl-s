@@ -35,12 +35,12 @@ export const SupportContactModal: React.FC<SupportContactModalProps> = ({
       case 'otp':
         return {
           subject: '[Help Desk] OTP Delivery Issue - Nandha LeetCode Platform',
-          body: `Hello Institution Support Team,\n\nI am unable to receive the 6-digit OTP verification code to sign into my staff workspace on the Nandha LeetCode platform.\n\nAccount Details:\n• Staff ID / Institutional Email: ${cleanIdent}\n• Issue Type: OTP Not Received (Checked Inbox & Spam)\n• Reported At: ${nowStr}\n\nPlease check my account status and verify if OTP emails are enabled for my profile.\n\nThank you,\n${cleanIdent}`
+          body: `Hello Institution Support Team,\n\nI am unable to receive the 6-digit OTP verification code to sign into my staff workspace on the Nandha LeetCode platform.\n\nAccount Details:\n- Staff ID / Institutional Email: ${cleanIdent}\n- Issue Type: OTP Not Received (Checked Inbox & Spam)\n- Reported At: ${nowStr}\n\nPlease check my account status and verify if OTP emails are enabled for my profile.\n\nThank you,\n${cleanIdent}`
         };
       case 'credentials':
         return {
           subject: '[Help Desk] Staff Login / Credential Assistance Request',
-          body: `Hello Institution Support Team,\n\nI need assistance authenticating my staff credentials on the Nandha LeetCode Tracker platform.\n\nAccount Details:\n• Staff ID / Username: ${cleanIdent}\n• Issue Description: [Please state issue, e.g. Invalid password / Account locked / HOD handle change]\n• Reported At: ${nowStr}\n\nKindly assist me in verifying and resetting my institutional credentials.\n\nThank you,\n${cleanIdent}`
+          body: `Hello Institution Support Team,\n\nI need assistance authenticating my staff credentials on the Nandha LeetCode Tracker platform.\n\nAccount Details:\n- Staff ID / Username: ${cleanIdent}\n- Issue Description: [Please state issue, e.g. Invalid password / Account locked / HOD handle change]\n- Reported At: ${nowStr}\n\nKindly assist me in verifying and resetting my institutional credentials.\n\nThank you,\n${cleanIdent}`
         };
       case 'general':
       default:

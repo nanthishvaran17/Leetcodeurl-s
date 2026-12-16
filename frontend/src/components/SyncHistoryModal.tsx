@@ -136,7 +136,7 @@ export const SyncHistoryModal: React.FC<SyncHistoryModalProps> = ({ isOpen, onCl
                     </div>
                     <p className="text-slate-500 font-bold text-[11px]">
                       Started: {job.started_at_formatted || job.started_at || 'Unknown'}
-                      {job.duration_seconds && ` • Duration: ${job.duration_seconds}s`}
+                      {job.duration_seconds && ` - Duration: ${job.duration_seconds}s`}
                     </p>
                   </div>
 

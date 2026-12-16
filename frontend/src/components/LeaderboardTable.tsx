@@ -135,6 +135,7 @@ interface LeaderboardTableProps {
   onRefreshStudent?: (studentId?: number) => void;
   onDeleteStudent?: (student: StudentData) => void;
   onBulkDeleteStudents?: (studentIds: number[]) => void;
+  showBulkDeleteAction?: boolean;
   onUpdateStudent?: (updated: StudentData) => void;
   serverTotalCount?: number;
   serverPage?: number;
@@ -152,6 +153,7 @@ const LeaderboardTableComponent: React.FC<LeaderboardTableProps> = ({
   onRefreshStudent,
   onDeleteStudent,
   onBulkDeleteStudents,
+  showBulkDeleteAction = true,
   onUpdateStudent,
   serverTotalCount,
   serverPage,
@@ -610,34 +612,41 @@ const LeaderboardTableComponent: React.FC<LeaderboardTableProps> = ({
     <div className="w-full space-y-2">
       {/* Bulk Delete & Deactivate Bar */}
       {selectedIds.length > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 bg-rose-500/10 border border-rose-500/30 rounded-2xl mb-3 text-rose-600 dark:text-rose-300">
-          <div className="flex items-center space-x-2">
+        <div className="flex flex-col gap-2 p-3 bg-rose-500/10 border border-rose-500/30 rounded-2xl mb-3 text-rose-600 dark:text-rose-300">
+          <div className="flex items-center space-x-2 min-w-0">
             <Trash2 className="w-4 h-4 text-rose-500 animate-bounce" />
-            <span className="font-black text-xs md:text-sm">
+            <span className="font-black text-xs md:text-sm truncate">
               {selectedIds.length} Student{selectedIds.length > 1 ? 's' : ''} Selected
             </span>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className={`grid ${showBulkDeleteAction ? 'grid-cols-3' : 'grid-cols-2'} gap-1.5 w-full`}>
             <button
               onClick={() => setSelectedIds([])}
-              className="px-3 py-1.5 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold hover:bg-slate-300 dark:hover:bg-slate-700 transition-colors"
+              className="min-w-0 px-1 sm:px-3 py-1.5 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[10px] sm:text-xs font-bold hover:bg-slate-300 dark:hover:bg-slate-700 transition-colors whitespace-nowrap"
             >
-              Clear Selection
+              <span className="sm:hidden">Clear</span>
+              <span className="hidden sm:inline">Clear Selection</span>
             </button>
             <button
               onClick={handleTriggerBulkDeactivate}
-              className="px-3.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-black flex items-center space-x-1.5 shadow-md transition-transform transform hover:scale-105"
+              title={`Deactivate Selected (${selectedIds.length})`}
+              className="min-w-0 px-1 sm:px-3.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-[10px] sm:text-xs font-black flex items-center justify-center gap-1 sm:gap-1.5 shadow-md transition-transform transform hover:scale-105 whitespace-nowrap"
             >
-              <AlertCircle className="w-3.5 h-3.5" />
-              <span>Deactivate Selected ({selectedIds.length})</span>
+              <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+              <span className="sm:hidden">Deactivate</span>
+              <span className="hidden sm:inline">Deactivate Selected ({selectedIds.length})</span>
             </button>
-            <button
-              onClick={handleTriggerBulkDelete}
-              className="px-4 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-black flex items-center space-x-1.5 shadow-lg transition-transform transform hover:scale-105"
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-              <span>Delete Permanently ({selectedIds.length})</span>
-            </button>
+            {showBulkDeleteAction && (
+              <button
+                onClick={handleTriggerBulkDelete}
+                title={`Delete Permanently (${selectedIds.length})`}
+                className="min-w-0 px-1 sm:px-4 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-[10px] sm:text-xs font-black flex items-center justify-center gap-1 sm:gap-1.5 shadow-lg transition-transform transform hover:scale-105 whitespace-nowrap"
+              >
+                <Trash2 className="w-3.5 h-3.5 shrink-0" />
+                <span className="sm:hidden">Delete</span>
+                <span className="hidden sm:inline">Delete Permanently ({selectedIds.length})</span>
+              </button>
+            )}
           </div>
         </div>
       )}
@@ -979,11 +988,11 @@ const LeaderboardTableComponent: React.FC<LeaderboardTableProps> = ({
                   </div>
                   <p className="text-[11px] sm:text-xs text-brand-200 font-mono font-bold break-all">
                     {viewingStudent.reg_no}
-                    {' • '}
+                    {' | '}
                     <span className="text-white font-bold">
                       {viewingStudent.department?.name || viewingStudent.department?.code}
                     </span>
-                    {' • '}
+                    {' | '}
                     {viewingStudent.year_level} Year
                   </p>
                 </div>
@@ -1149,7 +1158,7 @@ const LeaderboardTableComponent: React.FC<LeaderboardTableProps> = ({
             {/* C. STICKY FOOTER */}
             <div className="shrink-0 px-4 sm:px-6 py-3 sm:py-4 bg-slate-50 dark:bg-navy-950 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
               <div className="text-[11px] text-slate-600 dark:text-slate-300 font-bold hidden sm:block">
-                Nandha Engineering College • LeetCode Tracker
+                Nandha Engineering College - LeetCode Tracker
               </div>
               <div className="flex flex-wrap gap-2 sm:gap-3 ml-auto">
                 {onSelectStudent && (
@@ -1189,5 +1198,3 @@ const LeaderboardTableComponent: React.FC<LeaderboardTableProps> = ({
 
 
 export const LeaderboardTable = React.memo(LeaderboardTableComponent);
-
-

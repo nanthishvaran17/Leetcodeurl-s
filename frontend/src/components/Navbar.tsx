@@ -1,7 +1,6 @@
 import React, { useState, useEffect, lazy, Suspense } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { User, LogOut, Activity, Menu, X, LayoutDashboard, Users, BarChart3, CheckCircle2, FileSpreadsheet, Settings, ShieldAlert, Globe, Layers, Calendar, TrendingUp, Cpu, AlertOctagon, Bell, Palette, Check, RefreshCw, Search } from 'lucide-react';
-import { CollegeLogo } from './CollegeLogo';
+import { User, LogOut, Activity, Menu, X, Bell, Search } from 'lucide-react';
 import { getDataFreshness } from '../services/api';
 const SyncStatusModal = lazy(() => import('./SyncStatusModal').then(m => ({ default: m.SyncStatusModal })));
 const SignOutConfirmModal = lazy(() => import('./SignOutConfirmModal').then(m => ({ default: m.SignOutConfirmModal })));
@@ -81,7 +80,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   return (
     <>
       <header
-        className="sticky top-0 z-40 bg-white/90 dark:bg-[#090B0F]/90 backdrop-blur-xl border-b border-slate-200/90 dark:border-white/[0.07] transition-all shadow-subtle dark:shadow-[0_4px_24px_rgba(0,0,0,0.55),inset_0_-1px_0_rgba(255,255,255,0.04)] pt-safe-top"
+        className="sticky top-0 z-40 bg-white dark:bg-[#111827] border-b border-slate-200 dark:border-slate-800 transition-colors pt-safe-top"
         style={{ paddingTop: 'max(env(safe-area-inset-top, 0px), 0px)' }}
       >
         <div className="w-full max-w-full mx-auto px-2.5 sm:px-6 lg:px-8">
@@ -93,35 +92,39 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-                  className="p-2 flex-shrink-0 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-white/[0.06] hover:text-brand-600 dark:hover:text-brand-400 transition-all cursor-pointer min-w-[38px] min-h-[38px] flex items-center justify-center active:scale-95 border border-transparent hover:border-slate-200/60 dark:hover:border-white/10"
+                  className="p-2 flex-shrink-0 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-brand-600 dark:hover:text-brand-400 transition-colors cursor-pointer min-w-[40px] min-h-[40px] flex items-center justify-center border border-transparent hover:border-slate-200 dark:hover:border-slate-700"
                   title="Toggle Navigation Menu"
+                  aria-label="Toggle Navigation Menu"
+                  aria-expanded={isSidebarOpen}
                 >
                   {isSidebarOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
                 </button>
               )}
 
-              <div
+              <button
+                type="button"
                 onClick={() => setActiveTab('landing')}
-                className="flex items-center cursor-pointer group min-w-0 select-none pl-0.5 sm:pl-1"
+                className="flex items-center cursor-pointer group min-w-0 select-none pl-0.5 sm:pl-1 text-left rounded-lg focus:outline-none"
+                aria-label="Go to Home Overview"
               >
                 <div className="flex flex-col justify-center min-w-0">
                   <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
-                    <span className="font-black text-[11.5px] xs:text-[12.5px] leading-tight sm:text-[15.5px] sm:leading-tight tracking-tight text-slate-900 dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors whitespace-nowrap font-display">
-                      NANDHA <span className="text-brand-600 dark:text-brand-400">LEETCODE TRACKER</span>
+                    <span className="font-bold text-sm sm:text-base leading-tight tracking-tight text-slate-900 dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors whitespace-nowrap font-display">
+                      LeetCode <span className="text-brand-600 dark:text-brand-400">Tracker</span>
                     </span>
                     {(freshness?.total_students || menteesCount !== null) ? (
-                      <span className="hidden sm:inline-flex px-2 py-0.5 text-[9px] font-bold rounded-full bg-brand-500/10 text-brand-600 dark:text-brand-400 border border-brand-500/25 whitespace-nowrap flex-shrink-0 items-center tracking-wide shadow-xs">
+                      <span className="hidden sm:inline-flex px-2 py-0.5 text-xs font-semibold rounded-md bg-blue-50 dark:bg-blue-950/60 text-brand-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800/60 whitespace-nowrap flex-shrink-0 items-center">
                         {menteesCount !== null && menteesCount > 0
-                          ? `${menteesCount} MENTEES`
-                          : `${freshness?.total_students || 0} STUDENTS`}
+                          ? `${menteesCount} Mentees`
+                          : `${freshness?.total_students || 0} Students`}
                       </span>
                     ) : null}
                   </div>
-                  <span className="hidden sm:block text-[9px] xs:text-[10.5px] leading-tight sm:text-[12px] sm:leading-snug text-slate-500 dark:text-slate-400 font-semibold tracking-wide truncate">
-                    Nandha Engineering College • Erode
+                  <span className="hidden sm:block text-xs leading-snug text-slate-600 dark:text-slate-300 font-medium truncate">
+                    Nandha Engineering College (Autonomous), Erode
                   </span>
                 </div>
-              </div>
+              </button>
             </div>
 
             {/* Right: Actions */}
@@ -131,29 +134,25 @@ export const Navbar: React.FC<NavbarProps> = ({
               <button
                 type="button"
                 onClick={() => window.dispatchEvent(new CustomEvent('open_command_palette'))}
-                className="flex items-center justify-center gap-1.5 w-[38px] h-[38px] sm:w-auto sm:h-auto sm:px-2.5 sm:py-1.5 rounded-xl bg-slate-100/90 dark:bg-white/[0.06] text-slate-600 dark:text-slate-300 hover:text-brand-600 dark:hover:text-brand-400 hover:bg-slate-200/80 dark:hover:bg-white/10 border border-slate-200/70 dark:border-white/10 transition-all cursor-pointer min-h-[38px] active:scale-95 touch-manipulation shadow-2xs select-none"
+                className="flex items-center justify-center gap-1.5 w-[40px] h-[40px] sm:w-auto sm:h-[40px] sm:px-3 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:text-brand-600 dark:hover:text-brand-400 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer touch-manipulation select-none"
                 title="Search Students & Commands (Ctrl+K)"
                 aria-label="Quick Search"
               >
-                <Search className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-brand-500 shrink-0" />
-                <span className="hidden sm:inline text-[11px] font-bold text-slate-700 dark:text-slate-200">Search</span>
-                <kbd className="hidden md:inline-flex items-center px-1.5 py-0.2 bg-white dark:bg-navy-900 border border-slate-200 dark:border-white/10 rounded text-[9px] font-mono text-slate-400 ml-0.5">
-                  ⌘K
+                <Search className="w-4 h-4 text-brand-600 dark:text-brand-400 shrink-0" />
+                <span className="hidden sm:inline text-xs font-semibold text-slate-700 dark:text-slate-200">Search</span>
+                <kbd className="hidden md:inline-flex items-center px-1.5 py-0.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded text-xs font-mono text-slate-600 dark:text-slate-300 ml-0.5">
+                  Ctrl+K
                 </kbd>
               </button>
-
-
-
-
 
               {/* Sync Status Button */}
               <button
                 type="button"
                 onClick={() => setShowSyncModal(true)}
-                className="hidden lg:flex items-center justify-center space-x-2 px-3.5 h-[38px] rounded-xl glass-pill text-[11.5px] font-bold text-slate-700 dark:text-slate-200 transition-all duration-200 cursor-pointer active:scale-95 hover:shadow-subtle"
+                className="hidden lg:flex items-center justify-center space-x-2 px-3.5 h-[40px] rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
               >
-                <Activity className={`w-3.5 h-3.5 ${currentSessionStatus === 'ACTIVE' ? 'text-emerald-500 animate-sync-spin' : 'text-brand-500'}`} />
-                <span>Sync Engine Status</span>
+                <Activity className={`w-4 h-4 ${currentSessionStatus === 'ACTIVE' ? 'text-emerald-600 dark:text-emerald-400' : 'text-brand-600 dark:text-brand-400'}`} />
+                <span>Sync Status</span>
               </button>
 
               {/* Notifications */}
@@ -166,14 +165,14 @@ export const Navbar: React.FC<NavbarProps> = ({
                       e.stopPropagation();
                       setShowNotifications(prev => !prev);
                     }}
-                    className="relative p-1.5 sm:p-2 flex-shrink-0 rounded-xl text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-navy-800 transition-all duration-200 cursor-pointer active:scale-90 min-w-[38px] min-h-[38px] sm:min-w-[44px] sm:min-h-[44px] flex items-center justify-center"
+                    className="relative p-2 flex-shrink-0 rounded-lg text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 transition-colors cursor-pointer min-w-[40px] min-h-[40px] flex items-center justify-center"
                     title={`Notifications ${unreadCount > 0 ? `(${unreadCount} unread)` : ''}`}
                     aria-label={`Notifications ${unreadCount > 0 ? `(${unreadCount} unread)` : ''}`}
                     aria-expanded={showNotifications}
                   >
-                    <Bell className="w-4 h-4 sm:w-4 sm:h-4" />
+                    <Bell className="w-4 h-4" />
                     {unreadCount > 0 && (
-                      <span className="absolute top-1 right-1 min-w-[17px] h-[17px] px-1 bg-rose-600 text-white text-[9px] font-black rounded-full border-2 border-white dark:border-navy-900 flex items-center justify-center shadow-md animate-pulse">
+                      <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 bg-rose-600 text-white text-[11px] font-bold rounded-full border-2 border-white dark:border-slate-900 flex items-center justify-center">
                         {unreadCount > 9 ? '9+' : unreadCount}
                       </span>
                     )}
@@ -191,50 +190,50 @@ export const Navbar: React.FC<NavbarProps> = ({
 
               {/* Auth Profile / Login */}
               {isAuthenticated && user ? (
-                <div className="hidden sm:flex items-center space-x-1.5 sm:space-x-3 pl-1.5 sm:pl-3 border-l border-slate-200 dark:border-navy-700">
+                <div className="hidden sm:flex items-center space-x-2 pl-2 border-l border-slate-200 dark:border-slate-700">
                   <button
                     type="button"
                     onClick={() => setActiveTab('account-settings')}
-                    className="flex items-center space-x-1.5 flex-shrink-0 hover:opacity-85 transition-all cursor-pointer p-0.5 sm:p-1 rounded-xl hover:bg-slate-100 dark:hover:bg-navy-800 text-left active:scale-95"
+                    className="flex items-center space-x-2 flex-shrink-0 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer px-2 py-1 rounded-lg text-left"
                     title="Open Account & Profile Settings"
                   >
                     {(user.photoURL || (user as any).profile_photo) ? (
                       <img
                         src={user.photoURL || (user as any).profile_photo}
                         alt={user.full_name || user.displayName || user.name || user.username}
-                        className="w-7 h-7 sm:w-8 sm:h-8 rounded-full border-2 border-brand-500 object-contain p-0.5 bg-white dark:bg-navy-900 shadow-xs"
+                        className="w-8 h-8 rounded-full border border-slate-300 dark:border-slate-600 object-cover bg-white dark:bg-slate-900"
                       />
                     ) : (
-                      <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-brand-600 text-white font-black text-xs flex items-center justify-center uppercase shadow-xs">
+                      <div className="w-8 h-8 rounded-full bg-brand-600 text-white font-semibold text-xs flex items-center justify-center uppercase">
                         {(user.full_name || user.displayName || user.name || user.username || 'U')[0]}
                       </div>
                     )}
                     <div className="hidden sm:block text-left">
-                      <div className="text-xs font-extrabold text-slate-900 dark:text-white truncate max-w-[120px]">
+                      <div className="text-xs font-semibold text-slate-900 dark:text-white truncate max-w-[130px]">
                         {user.full_name || user.displayName || user.name || user.username}
                       </div>
-                      <div className="text-[10px] text-brand-600 dark:text-brand-400 font-bold uppercase tracking-wider truncate max-w-[120px] whitespace-nowrap">
-                        {(user.role || 'User').replace(/_/g, ' ')}
+                      <div className="text-xs text-slate-600 dark:text-slate-300 font-medium capitalize truncate max-w-[130px] whitespace-nowrap">
+                        {(user.role || 'User').replace(/_/g, ' ').toLowerCase()}
                       </div>
                     </div>
                   </button>
                   <button
                     type="button"
                     onClick={() => setShowLogoutConfirm(true)}
-                    className="hidden sm:flex px-2.5 py-1.5 sm:px-3 sm:py-2 flex-shrink-0 rounded-xl text-slate-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors items-center space-x-1.5 cursor-pointer min-w-[44px] min-h-[44px] sm:min-w-auto sm:min-h-auto justify-center"
+                    className="hidden sm:flex px-3 h-[40px] flex-shrink-0 rounded-lg text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 border border-transparent hover:border-rose-200 dark:hover:border-rose-800/50 transition-colors items-center space-x-1.5 cursor-pointer justify-center"
                     title="Sign Out"
                   >
-                    <LogOut className="w-4 h-4 text-rose-500" />
-                    <span className="hidden sm:inline text-rose-600 font-bold text-xs">Sign Out</span>
+                    <LogOut className="w-4 h-4" />
+                    <span className="hidden sm:inline font-semibold text-xs">Sign Out</span>
                   </button>
                 </div>
               ) : (
                 <button
                   type="button"
                   onClick={onOpenLogin}
-                  className="px-3 sm:px-4 py-2 sm:py-2 min-h-[40px] rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-[11px] sm:text-xs shadow-md shadow-brand-600/30 transition-all active:scale-95 flex items-center space-x-1 sm:space-x-1.5 cursor-pointer flex-shrink-0 touch-manipulation"
+                  className="px-4 h-[40px] rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-semibold text-xs transition-colors flex items-center space-x-1.5 cursor-pointer flex-shrink-0 touch-manipulation"
                 >
-                  <User className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                  <User className="w-4 h-4" />
                   <span className="hidden sm:inline">Portal Sign In</span>
                   <span className="sm:hidden">Sign In</span>
                 </button>

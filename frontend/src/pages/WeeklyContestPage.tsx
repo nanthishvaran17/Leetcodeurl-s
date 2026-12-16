@@ -3,7 +3,7 @@ import React, { useState, useEffect, useMemo, useCallback, memo, useRef, useDefe
 import { createPortal } from 'react-dom';
 import { BarChart, Bar, XAxis, YAxis, Tooltip as RechartsTooltip, ResponsiveContainer, Cell, CartesianGrid } from 'recharts';
 import { useScrollLock } from '../hooks/useScrollLock';
-import { Calendar, RefreshCw, AlertTriangle, AlertCircle, Download, FileSpreadsheet, FileText, CheckCircle2, XCircle, Clock, ShieldCheck, PlayCircle, Lock, Layers, ArrowUpRight, ArrowDownRight, Filter, Trash2, Mail, Send, X, Edit3, UserCheck, UserX, Eye, Users, TrendingUp, Award, ChevronDown, ChevronUp, ChevronRight, BarChart3, Building2, Building, GraduationCap, RotateCcw, Search, Radio, Activity, Shield, Pause, Play, FastForward, Gauge, Terminal, Cpu, Database, FlaskConical, Check, ExternalLink, FileArchive } from 'lucide-react';
+import { Calendar, RefreshCw, AlertTriangle, AlertCircle, Download, FileSpreadsheet, FileText, CheckCircle2, XCircle, Clock, ShieldCheck, PlayCircle, Lock, Layers, ArrowUpRight, ArrowDownRight, Filter, Trash2, Mail, Send, X, Edit3, UserCheck, UserX, Eye, Users, TrendingUp, Award, ChevronDown, ChevronUp, ChevronRight, BarChart3, Building2, Building, GraduationCap, RotateCcw, Search, Radio, Activity, Shield, Pause, Play, FastForward, Gauge, Terminal, Cpu, Database, FlaskConical, Check, ExternalLink } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import api from '../services/api';
 import { StatusNotificationModal, NotificationState } from '../components/StatusNotificationModal';
@@ -27,6 +27,7 @@ import { playContestAlertChime, playCelebrationChime } from '../utils/audioChime
 import { triggerConfetti } from '../utils/confettiCelebration';
 import { useDepartments } from '../contexts/DepartmentContext';
 import { GlobalFilter, GlobalFilterOption } from '../components/GlobalFilter';
+import { ModernSearchInput } from '../components/ui/ModernSearchInput';
 import { normalizeDepartment, deriveStudentCollege } from '../utils/filterUtils';
 import {
   getCachedContestData,
@@ -102,9 +103,8 @@ const Sparkline: React.FC<{ data: number[]; color?: string }> = ({ data, color =
               key={idx}
               cx={x}
               cy={y}
-              r="4"
+              r="3.5"
               fill={color}
-              className="animate-ping origin-center"
             />
           );
         }
@@ -246,7 +246,7 @@ const DeleteSessionControl: React.FC<DeleteSessionControlProps> = memo(({
                 <Trash2 className="w-7 h-7" />
               </div>
               <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/30 text-rose-700 dark:text-rose-400">
-                DESTRUCTIVE ACTION • ADMIN
+                DESTRUCTIVE ACTION - ADMIN
               </span>
             </div>
 
@@ -278,7 +278,6 @@ const DeleteSessionControl: React.FC<DeleteSessionControlProps> = memo(({
               </button>
               <button
                 type="button"
-                autoFocus
                 onClick={handleConfirm}
                 disabled={isDeleting}
                 className="flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-rose-600 to-rose-700 hover:from-rose-500 hover:to-rose-600 text-white text-xs font-black transition-all shadow-lg shadow-rose-600/25 active:scale-[0.98] cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
@@ -490,7 +489,6 @@ const ContestMatrixRow = memo(({ r, actualIdx, isSelected, onEdit, onDelete, onS
       <td className="px-3 py-3 text-center">
         <div className="flex flex-col items-center justify-center gap-0.5">
           <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[10px] font-extrabold rounded-full border whitespace-nowrap ${statusBadge.cls}`}>
-            <span className={`w-1.5 h-1.5 rounded-full ${statusBadge.dot}`} />
             {statusBadge.label}
           </span>
           {r.confidence && (
@@ -550,14 +548,19 @@ const ContestMatrixRow = memo(({ r, actualIdx, isSelected, onEdit, onDelete, onS
   // Only re-render if the student's own data changed OR selection changed
   return prev.isSelected === next.isSelected &&
     prev.actualIdx === next.actualIdx &&
+    prev.r.student_id === next.r.student_id &&
+    prev.r.reg_no === next.r.reg_no &&
+    prev.r.status === next.r.status &&
     prev.r.participation_status === next.r.participation_status &&
     prev.r.q1 === next.r.q1 &&
     prev.r.q2 === next.r.q2 &&
     prev.r.q3 === next.r.q3 &&
     prev.r.q4 === next.r.q4 &&
     prev.r.total_solved === next.r.total_solved &&
+    prev.r.total_contest_solved === next.r.total_contest_solved &&
     prev.r.rank === next.r.rank &&
     prev.r.rating === next.r.rating &&
+    prev.r.contest_rating === next.r.contest_rating &&
     prev.r.confidence === next.r.confidence;
 });
 
@@ -648,12 +651,11 @@ const MobileContestMatrixCard = memo(({ r, actualIdx, isSelected, onEdit, onDele
         </div>
 
         <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10.5px] font-bold border border-current/15 shrink-0 ${statusMeta.bg} ${statusMeta.text}`}>
-          <span className={`w-1.5 h-1.5 rounded-full ${statusMeta.dot}`} />
           <span>{statusMeta.label}</span>
         </span>
       </div>
 
-      {/* Row 2: Name & Handle | Dept · Year Pill */}
+      {/* Row 2: Name & Handle | Dept | Year Pill */}
       <div className="flex items-start justify-between gap-2.5 mt-2.5">
         <div className="min-w-0 flex-1">
           <div className="font-bold text-[14px] text-slate-900 dark:text-slate-100 truncate leading-snug">
@@ -668,7 +670,6 @@ const MobileContestMatrixCard = memo(({ r, actualIdx, isSelected, onEdit, onDele
 
         <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100/80 dark:bg-white/[0.05] border border-slate-200/70 dark:border-white/[0.06] text-[10.5px] font-mono text-slate-600 dark:text-slate-300 shrink-0 mt-0.5">
           <span className="font-semibold text-slate-800 dark:text-slate-200">{deptText}</span>
-          <span className="opacity-40">·</span>
           <span>{yearDisplay} Yr</span>
         </div>
       </div>
@@ -746,14 +747,19 @@ const MobileContestMatrixCard = memo(({ r, actualIdx, isSelected, onEdit, onDele
 }, (prev, next) => {
   return prev.isSelected === next.isSelected &&
     prev.actualIdx === next.actualIdx &&
+    prev.r.student_id === next.r.student_id &&
+    prev.r.reg_no === next.r.reg_no &&
+    prev.r.status === next.r.status &&
     prev.r.participation_status === next.r.participation_status &&
     prev.r.q1 === next.r.q1 &&
     prev.r.q2 === next.r.q2 &&
     prev.r.q3 === next.r.q3 &&
     prev.r.q4 === next.r.q4 &&
     prev.r.total_solved === next.r.total_solved &&
+    prev.r.total_contest_solved === next.r.total_contest_solved &&
     prev.r.rank === next.r.rank &&
     prev.r.rating === next.r.rating &&
+    prev.r.contest_rating === next.r.contest_rating &&
     prev.r.confidence === next.r.confidence;
 });
 
@@ -1016,21 +1022,23 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
     }
   }, [viewingProfileStudent]);
 
-  // Global ESC handler for panels, dropdowns and non-locked modals
+  const [showAuthRequiredModal, setShowAuthRequiredModal] = useState<boolean>(false);
+
+  // Esc handler for open contest dropdowns and modals
   useEffect(() => {
+    if (!deptOpen && !yearOpen && !attOpen && !showAdminMonitor && !showAuthRequiredModal) return;
     const handleGlobalEsc = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setDeptOpen(false);
         setYearOpen(false);
         setAttOpen(false);
-        setShowDetailedView(false);
         setShowAdminMonitor(false);
         setShowAuthRequiredModal(false);
       }
     };
     window.addEventListener('keydown', handleGlobalEsc);
     return () => window.removeEventListener('keydown', handleGlobalEsc);
-  }, []);
+  }, [deptOpen, yearOpen, attOpen, showAdminMonitor, showAuthRequiredModal]);
 
 
   // Ultra-Fast Virtualized Pagination States (20 rows on mobile for 120Hz butter-smooth scrolling)
@@ -1727,19 +1735,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
 
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
   const [syncStatusStage, setSyncStatusStage] = useState<string>('');
-  const [showAuthRequiredModal, setShowAuthRequiredModal] = useState<boolean>(false);
   const [syncSummary, setSyncSummary] = useState<any>(null);
-
-  // Safety timer: ensure contest sync button never stays stuck on "Syncing..."
-  useEffect(() => {
-    if (isSyncing) {
-      const timer = setTimeout(() => {
-        setIsSyncing(false);
-        setSyncStatusStage('');
-      }, 10000);
-      return () => clearTimeout(timer);
-    }
-  }, [isSyncing]);
 
   const handleFetchSelectedContest = async () => {
     if (!selectedSessionId || isSyncing) return;
@@ -2015,8 +2011,8 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
         isOpen: true,
         type: 'success',
         title: isSafeTest ? 'Safe Test Email Delivered' : 'Weekly Excel Report Delivered Successfully',
-        message: `Attachment: ${fn}\n• Excel Validation: PASS\n• Attachment Integrity: PASS\n• Email Delivery: DELIVERED`,
-        details: `Execution ID: ${execId} • Filtered Students: ${studentCnt} • Size: ${sizeBytes.toLocaleString()} bytes\n\nNote: Gmail inline preview may prompt downloading for formatted institutional .xlsx files. Download the file to open in Microsoft Excel, LibreOffice, or Google Sheets.`
+        message: `Attachment: ${fn}\n- Excel Validation: PASS\n- Attachment Integrity: PASS\n- Email Delivery: DELIVERED`,
+        details: `Execution ID: ${execId} - Filtered Students: ${studentCnt} - Size: ${sizeBytes.toLocaleString()} bytes\n\nNote: Gmail inline preview may prompt downloading for formatted institutional .xlsx files. Download the file to open in Microsoft Excel, LibreOffice, or Google Sheets.`
       });
     } catch (err: any) {
       const errMsg = err.response?.data?.detail || err.message || 'Failed to dispatch report email.';
@@ -2046,7 +2042,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
 
       let detailsMsg = `Delivered: ${sentCount}`;
       if (failedCount > 0) {
-        detailsMsg += ` • Failed: ${failedCount}`;
+        detailsMsg += ` - Failed: ${failedCount}`;
       }
       if (data?.dispatched && data.dispatched.length > 0) {
         const sampleEmails = data.dispatched.slice(0, 3).map((d: any) => `${d.name} (${d.email})`).join(', ');
@@ -2692,7 +2688,6 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
             <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
               {isLive ? (
                 <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider flex items-center space-x-1.5 shadow-md bg-rose-600 text-white animate-pulse">
-                  <span className="w-1.5 h-1.5 rounded-full bg-white animate-ping"></span>
                   <span>LIVE NOW</span>
                 </span>
               ) : isScheduled ? (
@@ -2751,7 +2746,6 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
               </span>
               {!isLive && activeSessionObj?.status && (
                 <>
-                  <span className="text-slate-300">•</span>
                   <span className="text-slate-200">
                     Last synced: {sessionMetrics?.last_synced || sessionMetrics?.generatedAtIST || sessionMetrics?.lastUpdated || activeSessionObj?.sessionDate || 'Live'}
                   </span>
@@ -2887,7 +2881,6 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
         <div className="p-3.5 rounded-2xl bg-slate-900/90 border border-emerald-500/30 text-slate-200 shadow-xl overflow-hidden">
           <div className="flex items-center justify-between mb-2 px-1">
             <span className="text-xs font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span>
               GLOBAL LIVE ACTIVITY FEED (AUTOMATIC REALTIME UPDATES)
             </span>
             <span className="text-[10px] text-slate-400 font-mono">WebSocket Persistent Connection</span>
@@ -2945,7 +2938,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                 <span>Live Question Solved Progress</span>
               </h4>
               <span className="text-[10px] font-mono font-bold text-slate-400">
-                Total Solves: {liveTelemetry?.questionProgress?.totalSolved || 0} • Avg: {liveTelemetry?.questionProgress?.avgSolved || 0.0}
+                Total Solves: {liveTelemetry?.questionProgress?.totalSolved || 0} - Avg: {liveTelemetry?.questionProgress?.avgSolved || 0.0}
               </span>
             </div>
 
@@ -3537,7 +3530,6 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                 <div className="pt-2 pb-2.5 border-b border-slate-100 dark:border-white/[0.08] sm:hidden space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5 min-w-0">
-                      <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 animate-pulse shrink-0" />
                       <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">
                         Active Filters ({[selectedCollegeFilter, selectedDeptFilter, selectedYearFilter, selectedAttendanceFilter].filter(v => v !== 'ALL').length + (searchTerm ? 1 : 0)})
                       </span>
@@ -3642,40 +3634,30 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                     const scopeHint = [
                       activeSessionObj?.contestName || `Weekly Contest ${activeSessionObj?.contestNumber || ''}`.trim(),
                       selectedDeptFilter !== 'ALL' ? selectedDeptFilter : (isUserHod && departments.length === 1 ? departments[0].code : 'All Depts'),
-                    ].filter(Boolean).join(' · ');
+                    ].filter(Boolean).join(' | ');
 
-                    const exportFormats = [
+                    const primaryFormats = [
                       {
                         key: 'excel' as const,
-                        ext: '.xlsx',
+                        badge: 'XLSX',
                         title: 'Excel Workbook',
-                        subtitle: 'Full roster matrix & raw columns',
+                        subtitle: 'Full roster matrix',
                         icon: FileSpreadsheet,
-                        iconCls: 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10',
+                        cardCls: 'bg-emerald-50/85 hover:bg-emerald-100/80 dark:bg-emerald-950/30 dark:hover:bg-emerald-950/50 border-emerald-200/90 hover:border-emerald-300 dark:border-emerald-800/60 dark:hover:border-emerald-700',
+                        iconCls: 'bg-white dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 border border-emerald-200/80 dark:border-emerald-800/60 shadow-2xs',
+                        badgeCls: 'bg-emerald-600 text-white',
+                        dlCls: 'text-emerald-600 dark:text-emerald-400',
                       },
                       {
                         key: 'pdf' as const,
-                        ext: '.pdf',
+                        badge: 'PDF',
                         title: 'PDF Document',
-                        subtitle: 'Formatted print-ready summary',
+                        subtitle: 'Print-ready summary',
                         icon: FileText,
-                        iconCls: 'text-rose-600 dark:text-rose-400 bg-rose-500/10',
-                      },
-                      {
-                        key: 'word' as const,
-                        ext: '.docx',
-                        title: 'Word Document',
-                        subtitle: 'Editable report with tables',
-                        icon: FileText,
-                        iconCls: 'text-blue-600 dark:text-blue-400 bg-blue-500/10',
-                      },
-                      {
-                        key: 'zip' as const,
-                        ext: '.zip',
-                        title: 'Complete Bundle',
-                        subtitle: 'Excel, PDF & Word in one archive',
-                        icon: FileArchive,
-                        iconCls: 'text-amber-600 dark:text-amber-400 bg-amber-500/10',
+                        cardCls: 'bg-rose-50/85 hover:bg-rose-100/80 dark:bg-rose-950/30 dark:hover:bg-rose-950/50 border-rose-200/90 hover:border-rose-300 dark:border-rose-800/60 dark:hover:border-rose-700',
+                        iconCls: 'bg-white dark:bg-rose-950 text-rose-600 dark:text-rose-400 border border-rose-200/80 dark:border-rose-800/60 shadow-2xs',
+                        badgeCls: 'bg-rose-600 text-white',
+                        dlCls: 'text-rose-600 dark:text-rose-400',
                       }
                     ];
 
@@ -3690,13 +3672,13 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                               setShowPreviewModal(true);
                               setShowExportMenu(false);
                             }}
-                            className="group flex items-center gap-2.5 px-3.5 py-3 rounded-2xl border border-slate-200 dark:border-white/[0.1] bg-slate-50/80 dark:bg-white/[0.04] hover:bg-white dark:hover:bg-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.18] text-left transition-all active:scale-[0.98] cursor-pointer"
+                            className="group flex items-center gap-2.5 px-3.5 py-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 hover:bg-slate-100 dark:hover:bg-slate-800 hover:border-indigo-300 dark:hover:border-indigo-500/40 text-left transition-all active:scale-[0.98] cursor-pointer"
                           >
-                            <div className="w-8 h-8 rounded-xl bg-white dark:bg-white/[0.08] border border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-200 flex items-center justify-center shrink-0 shadow-2xs">
+                            <div className="w-9 h-9 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 shadow-2xs">
                               <Eye className="w-4 h-4" />
                             </div>
                             <div className="min-w-0 flex-1">
-                              <span className="block text-xs font-bold text-slate-900 dark:text-white leading-tight truncate">
+                              <span className="block text-xs font-extrabold text-slate-900 dark:text-white leading-tight truncate">
                                 Live Preview
                               </span>
                               <span className="block text-[10.5px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
@@ -3712,35 +3694,35 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                               setShowEmailModal(true);
                               setShowExportMenu(false);
                             }}
-                            className="group flex items-center gap-2.5 px-3.5 py-3 rounded-2xl bg-slate-900 hover:bg-black dark:bg-brand-600 dark:hover:bg-brand-500 text-white text-left transition-all active:scale-[0.98] cursor-pointer shadow-sm"
+                            className="group flex items-center gap-2.5 px-3.5 py-3 rounded-2xl bg-gradient-to-br from-indigo-600 to-brand-700 hover:from-indigo-500 hover:to-brand-600 text-white text-left transition-all active:scale-[0.98] cursor-pointer shadow-md shadow-indigo-500/20 border border-indigo-500"
                           >
-                            <div className="w-8 h-8 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
+                            <div className="w-9 h-9 rounded-xl bg-white/15 text-white flex items-center justify-center shrink-0">
                               <Mail className="w-4 h-4" />
                             </div>
                             <div className="min-w-0 flex-1">
-                              <span className="block text-xs font-bold text-white leading-tight truncate">
+                              <span className="block text-xs font-extrabold text-white leading-tight truncate">
                                 Email Report
                               </span>
-                              <span className="block text-[10.5px] text-white/75 truncate mt-0.5">
+                              <span className="block text-[10.5px] text-indigo-100 truncate mt-0.5">
                                 Send to faculty
                               </span>
                             </div>
                           </button>
                         </div>
 
-                        {/* Grouped Download List */}
-                        <div className="space-y-1.5">
-                          <div className="px-1 flex items-center justify-between">
-                            <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
+                        {/* Color-Coded Bento Format Grid (Excel & PDF) */}
+                        <div className="space-y-2.5">
+                          <div className="px-0.5 flex items-center justify-between">
+                            <span className="text-[11px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
                               Download Report
                             </span>
-                            <span className="text-[10.5px] font-mono text-slate-400 dark:text-slate-500 truncate max-w-[190px]">
-                              {scopeHint}
+                            <span className="text-[10.5px] font-semibold text-slate-400 dark:text-slate-500">
+                              Tap format to export
                             </span>
                           </div>
 
-                          <div className="rounded-2xl border border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#131926] divide-y divide-slate-100 dark:divide-white/[0.06] overflow-hidden">
-                            {exportFormats.map((fmt) => {
+                          <div className="grid grid-cols-2 gap-2.5">
+                            {primaryFormats.map((fmt) => {
                               const Icon = fmt.icon;
                               return (
                                 <button
@@ -3751,28 +3733,28 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                                     downloadReportFile(fmt.key);
                                     setShowExportMenu(false);
                                   }}
-                                  className="group w-full px-3.5 py-2.5 flex items-center justify-between gap-3 text-left hover:bg-slate-50 dark:hover:bg-white/[0.04] active:bg-slate-100 dark:active:bg-white/[0.07] transition-colors cursor-pointer"
+                                  className={`group flex flex-col justify-between p-3.5 rounded-2xl border text-left transition-all active:scale-[0.97] cursor-pointer ${fmt.cardCls}`}
                                 >
-                                  <div className="flex items-center gap-3 min-w-0 flex-1">
-                                    <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${fmt.iconCls}`}>
-                                      <Icon className="w-4 h-4" />
+                                  <div className="flex items-center justify-between gap-2 w-full mb-3">
+                                    <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${fmt.iconCls}`}>
+                                      <Icon className="w-4.5 h-4.5" />
                                     </div>
-                                    <div className="min-w-0 flex-1">
-                                      <div className="flex items-baseline gap-1.5">
-                                        <span className="text-xs font-bold text-slate-900 dark:text-white truncate">
-                                          {fmt.title}
-                                        </span>
-                                        <span className="text-[10.5px] font-mono text-slate-400 dark:text-slate-500 shrink-0">
-                                          {fmt.ext}
-                                        </span>
-                                      </div>
-                                      <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                                        {fmt.subtitle}
-                                      </p>
-                                    </div>
+                                    <span className={`px-2 py-0.5 rounded-md text-[10px] font-black tracking-wider ${fmt.badgeCls}`}>
+                                      {fmt.badge}
+                                    </span>
                                   </div>
 
-                                  <Download className="w-4 h-4 text-slate-400 group-hover:text-slate-700 dark:group-hover:text-slate-200 group-hover:translate-y-0.5 transition-all shrink-0" />
+                                  <div className="flex items-end justify-between gap-2 w-full">
+                                    <div className="min-w-0">
+                                      <span className="block text-xs sm:text-[13px] font-extrabold text-slate-900 dark:text-white leading-tight truncate">
+                                        {fmt.title}
+                                      </span>
+                                      <span className="block text-[10.5px] font-medium text-slate-600 dark:text-slate-300 truncate mt-0.5">
+                                        {fmt.subtitle}
+                                      </span>
+                                    </div>
+                                    <Download className={`w-4 h-4 shrink-0 opacity-75 group-hover:opacity-100 group-hover:translate-y-0.5 transition-all ${fmt.dlCls}`} />
+                                  </div>
                                 </button>
                               );
                             })}
@@ -3827,7 +3809,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                                   animate={{ y: 0 }}
                                   exit={{ y: '100%' }}
                                   transition={{ type: 'spring', damping: 28, stiffness: 320 }}
-                                  className="relative z-10 w-full max-h-[85vh] bg-white dark:bg-navy-950 rounded-t-[26px] border-t border-slate-200 dark:border-white/10 shadow-2xl flex flex-col overflow-hidden text-slate-900 dark:text-white pb-[max(1.5rem,env(safe-area-inset-bottom,1.5rem))]"
+                                  className="relative z-10 w-full max-w-lg mx-auto max-h-[85vh] bg-white dark:bg-navy-950 rounded-t-[26px] sm:rounded-3xl sm:mb-4 border-t sm:border border-slate-200 dark:border-white/10 shadow-2xl flex flex-col overflow-hidden text-slate-900 dark:text-white pb-[max(1.5rem,env(safe-area-inset-bottom,1.5rem))]"
                                   onClick={(e) => e.stopPropagation()}
                                 >
                                   {/* Pull Handle */}
@@ -3900,10 +3882,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                 >
                   <div className="relative flex items-center justify-center">
                     {autoRefresh ? (
-                      <>
-                        <span className="absolute -inset-1 rounded-full bg-emerald-500/30 animate-ping opacity-75" />
-                        <Radio className="w-3.5 h-3.5 text-emerald-400 animate-pulse relative z-10" />
-                      </>
+                      <Radio className="w-3.5 h-3.5 text-emerald-400 relative z-10" />
                     ) : (
                       <RefreshCw className="w-3.5 h-3.5 text-slate-400 group-hover:rotate-45 transition-transform duration-300" />
                     )}
@@ -4198,9 +4177,6 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                         >
                           <GraduationCap className="w-3.5 h-3.5" />
                           <span>Year</span>
-                          {selectedYearFilter !== 'ALL' && (
-                            <span className="w-2 h-2 rounded-full bg-amber-400 shrink-0" />
-                          )}
                         </button>
 
                         <button
@@ -4213,9 +4189,6 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                         >
                           <Building2 className="w-3.5 h-3.5" />
                           <span>Dept</span>
-                          {selectedDeptFilter !== 'ALL' && (
-                            <span className="w-2 h-2 rounded-full bg-amber-400 shrink-0" />
-                          )}
                         </button>
 
                         {canFilterCollege && (
@@ -4229,9 +4202,6 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                           >
                             <Building className="w-3.5 h-3.5" />
                             <span>Campus</span>
-                            {selectedCollegeFilter !== 'ALL' && (
-                              <span className="w-2 h-2 rounded-full bg-amber-400 shrink-0" />
-                            )}
                           </button>
                         )}
 
@@ -4245,9 +4215,6 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                         >
                           <CheckCircle2 className="w-3.5 h-3.5" />
                           <span>Status</span>
-                          {selectedAttendanceFilter !== 'ALL' && (
-                            <span className="w-2 h-2 rounded-full bg-amber-400 shrink-0" />
-                          )}
                         </button>
                       </div>
 
@@ -4883,7 +4850,6 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                       >
                         <div className="flex items-center justify-between w-full">
                           <span className="text-[9px] sm:text-[10px] font-extrabold uppercase text-purple-600 dark:text-purple-400 tracking-wider flex items-center gap-1">
-                            <span className="w-1.5 h-1.5 rounded-full bg-purple-500" />
                             Virtual
                           </span>
                           <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-md sm:rounded-lg bg-purple-500/10 flex items-center justify-center text-purple-500">
@@ -4997,7 +4963,6 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                   <div>
                     <div className="flex justify-between text-xs font-extrabold mb-1.5">
                       <span className="text-emerald-500 dark:text-emerald-400 flex items-center gap-1.5">
-                        <span className="w-2 h-2 rounded-full bg-emerald-500 shadow-sm shadow-emerald-500/50"></span>
                         <span>PUBLIC ATTENDED ({stats.attendedRows})</span>
                       </span>
                       <span className="text-slate-900 dark:text-white font-mono">{stats.publicPct}%</span>
@@ -5010,20 +4975,18 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                   <div>
                     <div className="flex justify-between text-xs font-extrabold mb-1.5">
                       <span className="text-purple-500 dark:text-purple-400 flex items-center gap-1.5">
-                        <span className="w-2 h-2 rounded-full bg-purple-500 shadow-sm shadow-purple-500/50"></span>
                         <span>VIRTUAL PRACTICE ({stats.virtualRows})</span>
                       </span>
                       <span className="text-slate-900 dark:text-white font-mono">{stats.virtualPct}%</span>
                     </div>
                     <div className="w-full bg-slate-100 dark:bg-white/[0.06] rounded-full h-2 overflow-hidden">
-                      <div className="bg-gradient-to-r from-purple-500 to-indigo-500 h-2 rounded-full transition-all duration-700 shadow-sm" style={{ width: `${stats.virtualPct}%` }}></div>
+                      <div className="bg-brand-600 h-2 rounded-full transition-all duration-700" style={{ width: `${stats.virtualPct}%` }}></div>
                     </div>
                   </div>
 
                   <div>
                     <div className="flex justify-between text-xs font-extrabold mb-1.5">
                       <span className="text-rose-500 dark:text-rose-400 flex items-center gap-1.5">
-                        <span className="w-2 h-2 rounded-full bg-rose-400 shadow-sm shadow-rose-500/50"></span>
                         <span>NOT ATTENDED ({stats.notAttendedRows})</span>
                       </span>
                       <span className="text-slate-900 dark:text-white font-mono">{stats.notAttendedPct}%</span>
@@ -5103,7 +5066,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                           </span>
                           <div>
                             <span className="font-extrabold text-slate-900 dark:text-white truncate max-w-[120px] block">{p.name}</span>
-                            <span className="text-[10px] text-slate-400 font-mono">{typeof p.dept === 'object' ? (p.dept?.code || p.dept?.name || '—') : (p.dept || '—')} • {typeof p.year === 'object' ? (p.year?.year || p.year?.name || '—') : (p.year || '—')} Year</span>
+                            <span className="text-[10px] text-slate-400 font-mono">{typeof p.dept === 'object' ? (p.dept?.code || p.dept?.name || '—') : (p.dept || '—')} - {typeof p.year === 'object' ? (p.year?.year || p.year?.name || '—') : (p.year || '—')} Year</span>
                           </div>
                         </div>
                         <div className="flex items-center space-x-2">
@@ -5170,7 +5133,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
               const totalAttended = stats.attendedRows + stats.virtualRows;
               const contestLabel = activeSessionObj?.contestName || `Weekly Contest ${activeSessionObj?.contestNumber || ''}`.trim();
               const sessionDateLabel = activeSessionObj?.sessionDate || '';
-              const scopeLabel = `${selectedDeptFilter === 'ALL' ? 'College-Wide' : selectedDeptFilter} · ${selectedYearFilter === 'ALL' ? 'All Years' : `${selectedYearFilter} Year`}`;
+              const scopeLabel = `${selectedDeptFilter === 'ALL' ? 'College-Wide' : selectedDeptFilter} | ${selectedYearFilter === 'ALL' ? 'All Years' : `${selectedYearFilter} Year`}`;
 
               const solveBuckets: Array<{
                 key: MatrixBenchmarkFilter;
@@ -5181,52 +5144,52 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                 barClass: string;
                 pctBadgeClass: string;
               }> = [
-                {
-                  key: 'q4',
-                  shortLabel: '4/4',
-                  fullLabel: '4/4 Solved',
-                  count: stats.q4Solved,
-                  dotClass: 'bg-emerald-500',
-                  barClass: 'bg-emerald-500',
-                  pctBadgeClass: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
-                },
-                {
-                  key: 'q3',
-                  shortLabel: '3/4',
-                  fullLabel: '3/4 Solved',
-                  count: stats.q3Solved,
-                  dotClass: 'bg-indigo-500',
-                  barClass: 'bg-indigo-500',
-                  pctBadgeClass: 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-300',
-                },
-                {
-                  key: 'q2',
-                  shortLabel: '2/4',
-                  fullLabel: '2/4 Solved',
-                  count: stats.q2Solved,
-                  dotClass: 'bg-sky-500',
-                  barClass: 'bg-sky-500',
-                  pctBadgeClass: 'bg-sky-500/10 text-sky-700 dark:text-sky-300',
-                },
-                {
-                  key: 'q1',
-                  shortLabel: '1/4',
-                  fullLabel: '1/4 Solved',
-                  count: stats.q1Solved,
-                  dotClass: 'bg-amber-500',
-                  barClass: 'bg-amber-500',
-                  pctBadgeClass: 'bg-amber-500/10 text-amber-700 dark:text-amber-300',
-                },
-                {
-                  key: 'q0',
-                  shortLabel: '0/4',
-                  fullLabel: '0/4 Solved',
-                  count: stats.q0Solved,
-                  dotClass: 'bg-rose-500',
-                  barClass: 'bg-rose-500/80',
-                  pctBadgeClass: 'bg-rose-500/10 text-rose-700 dark:text-rose-300',
-                },
-              ];
+                  {
+                    key: 'q4',
+                    shortLabel: '4/4',
+                    fullLabel: '4/4 Solved',
+                    count: stats.q4Solved,
+                    dotClass: 'bg-emerald-500',
+                    barClass: 'bg-emerald-500',
+                    pctBadgeClass: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
+                  },
+                  {
+                    key: 'q3',
+                    shortLabel: '3/4',
+                    fullLabel: '3/4 Solved',
+                    count: stats.q3Solved,
+                    dotClass: 'bg-indigo-500',
+                    barClass: 'bg-indigo-500',
+                    pctBadgeClass: 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-300',
+                  },
+                  {
+                    key: 'q2',
+                    shortLabel: '2/4',
+                    fullLabel: '2/4 Solved',
+                    count: stats.q2Solved,
+                    dotClass: 'bg-sky-500',
+                    barClass: 'bg-sky-500',
+                    pctBadgeClass: 'bg-sky-500/10 text-sky-700 dark:text-sky-300',
+                  },
+                  {
+                    key: 'q1',
+                    shortLabel: '1/4',
+                    fullLabel: '1/4 Solved',
+                    count: stats.q1Solved,
+                    dotClass: 'bg-amber-500',
+                    barClass: 'bg-amber-500',
+                    pctBadgeClass: 'bg-amber-500/10 text-amber-700 dark:text-amber-300',
+                  },
+                  {
+                    key: 'q0',
+                    shortLabel: '0/4',
+                    fullLabel: '0/4 Solved',
+                    count: stats.q0Solved,
+                    dotClass: 'bg-rose-500',
+                    barClass: 'bg-rose-500/80',
+                    pctBadgeClass: 'bg-rose-500/10 text-rose-700 dark:text-rose-300',
+                  },
+                ];
 
               const milestoneItems: Array<{
                 key: MatrixBenchmarkFilter;
@@ -5236,31 +5199,31 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                 icon: typeof Users;
                 iconWrapClass: string;
               }> = [
-                {
-                  key: 'taken',
-                  label: 'Attended',
-                  sub: sessionDateLabel ? `${contestLabel} · ${sessionDateLabel}` : contestLabel,
-                  count: totalAttended,
-                  icon: Users,
-                  iconWrapClass: 'bg-brand-500/10 dark:bg-brand-500/15 text-brand-600 dark:text-brand-400 border-brand-500/20',
-                },
-                {
-                  key: 'below_20k',
-                  label: 'Global Rank < 20,000',
-                  sub: 'LeetCode profile rank',
-                  count: stats.rankBelow20k,
-                  icon: TrendingUp,
-                  iconWrapClass: 'bg-emerald-500/10 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
-                },
-                {
-                  key: 'below_5k',
-                  label: 'Contest Rank < 5,000',
-                  sub: 'Session finish rank',
-                  count: stats.rankBelow5k,
-                  icon: ShieldCheck,
-                  iconWrapClass: 'bg-amber-500/10 dark:bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/20',
-                },
-              ];
+                  {
+                    key: 'taken',
+                    label: 'Attended',
+                    sub: sessionDateLabel ? `${contestLabel} | ${sessionDateLabel}` : contestLabel,
+                    count: totalAttended,
+                    icon: Users,
+                    iconWrapClass: 'bg-brand-500/10 dark:bg-brand-500/15 text-brand-600 dark:text-brand-400 border-brand-500/20',
+                  },
+                  {
+                    key: 'below_20k',
+                    label: 'Global Rank < 20,000',
+                    sub: 'LeetCode profile rank',
+                    count: stats.rankBelow20k,
+                    icon: TrendingUp,
+                    iconWrapClass: 'bg-emerald-500/10 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
+                  },
+                  {
+                    key: 'below_5k',
+                    label: 'Contest Rank < 5,000',
+                    sub: 'Session finish rank',
+                    count: stats.rankBelow5k,
+                    icon: ShieldCheck,
+                    iconWrapClass: 'bg-amber-500/10 dark:bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/20',
+                  },
+                ];
 
               return (
                 <div className="w-full max-w-full min-w-0 overflow-hidden p-4 sm:p-6 rounded-3xl glass-panel shadow-glass flex flex-col gap-5">
@@ -5301,11 +5264,10 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                       <button
                         type="button"
                         onClick={() => setMatrixViewMode('cards')}
-                        className={`flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                          matrixViewMode === 'cards'
-                            ? 'bg-white dark:bg-[#1C2333] text-slate-900 dark:text-white shadow-sm'
-                            : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
-                        }`}
+                        className={`flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${matrixViewMode === 'cards'
+                          ? 'bg-white dark:bg-[#1C2333] text-slate-900 dark:text-white shadow-sm'
+                          : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                          }`}
                       >
                         <Layers className="w-3.5 h-3.5" />
                         <span>Summary</span>
@@ -5313,11 +5275,10 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                       <button
                         type="button"
                         onClick={() => setMatrixViewMode('table')}
-                        className={`flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                          matrixViewMode === 'table'
-                            ? 'bg-white dark:bg-[#1C2333] text-slate-900 dark:text-white shadow-sm'
-                            : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
-                        }`}
+                        className={`flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${matrixViewMode === 'table'
+                          ? 'bg-white dark:bg-[#1C2333] text-slate-900 dark:text-white shadow-sm'
+                          : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                          }`}
                       >
                         <FileSpreadsheet className="w-3.5 h-3.5" />
                         <span>Table</span>
@@ -5367,16 +5328,14 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                                 aria-pressed={isActive}
                                 onClick={() => handleOpenDetailedRoster(item.key)}
                                 title={isActive ? `Clear ${item.fullLabel} filter` : `Filter roster by ${item.fullLabel}`}
-                                className={`group relative overflow-hidden rounded-2xl border px-1.5 py-2.5 sm:px-3 sm:py-3 text-center flex flex-col items-center justify-between gap-1.5 transition-all cursor-pointer active:scale-[0.97] touch-manipulation ${
-                                  isActive
-                                    ? 'border-brand-500 bg-brand-500/[0.08] ring-2 ring-brand-500/25 shadow-sm'
-                                    : hasCount
-                                      ? 'border-slate-200/90 dark:border-white/[0.12] bg-white dark:bg-[#171E2E] shadow-subtle hover:border-slate-300 dark:hover:border-white/[0.2] hover:-translate-y-0.5'
-                                      : 'border-slate-200/60 dark:border-white/[0.06] bg-slate-50/70 dark:bg-white/[0.02] opacity-75 hover:opacity-100 hover:border-slate-300 dark:hover:border-white/[0.14]'
-                                }`}
+                                className={`group relative overflow-hidden rounded-2xl border px-1.5 py-2.5 sm:px-3 sm:py-3 text-center flex flex-col items-center justify-between gap-1.5 transition-all cursor-pointer active:scale-[0.97] touch-manipulation ${isActive
+                                  ? 'border-brand-500 bg-brand-500/[0.08] ring-2 ring-brand-500/25 shadow-sm'
+                                  : hasCount
+                                    ? 'border-slate-200/90 dark:border-white/[0.12] bg-white dark:bg-[#171E2E] shadow-subtle hover:border-slate-300 dark:hover:border-white/[0.2] hover:-translate-y-0.5'
+                                    : 'border-slate-200/60 dark:border-white/[0.06] bg-slate-50/70 dark:bg-white/[0.02] opacity-75 hover:opacity-100 hover:border-slate-300 dark:hover:border-white/[0.14]'
+                                  }`}
                               >
                                 <div className="flex items-center justify-center gap-1">
-                                  <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${item.dotClass}`} />
                                   <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300 sm:hidden">
                                     {item.shortLabel}
                                   </span>
@@ -5384,16 +5343,14 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                                     {item.fullLabel}
                                   </span>
                                 </div>
-                                <span className={`text-lg sm:text-2xl font-black font-mono tabular-nums leading-none ${
-                                  hasCount ? 'text-slate-900 dark:text-white' : 'text-slate-400 dark:text-slate-500'
-                                }`}>
+                                <span className={`text-lg sm:text-2xl font-black font-mono tabular-nums leading-none ${hasCount ? 'text-slate-900 dark:text-white' : 'text-slate-400 dark:text-slate-500'
+                                  }`}>
                                   {item.count}
                                 </span>
-                                <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-mono font-bold tabular-nums leading-none ${
-                                  hasCount && sharePct !== null
-                                    ? item.pctBadgeClass
-                                    : 'text-slate-400 dark:text-slate-500'
-                                }`}>
+                                <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-mono font-bold tabular-nums leading-none ${hasCount && sharePct !== null
+                                  ? item.pctBadgeClass
+                                  : 'text-slate-400 dark:text-slate-500'
+                                  }`}>
                                   {sharePct !== null ? `${sharePct}%` : '—'}
                                 </span>
                                 <div className="w-full h-1 rounded-full bg-slate-100 dark:bg-white/[0.05] overflow-hidden mt-0.5">
@@ -5419,11 +5376,10 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                               aria-pressed={isActive}
                               onClick={() => handleOpenDetailedRoster(item.key)}
                               title={isActive ? `Clear ${item.label} filter` : `Filter roster by ${item.label}`}
-                              className={`group rounded-2xl border px-3.5 py-3 sm:p-4 flex flex-row sm:flex-col items-center sm:items-stretch justify-between gap-3 sm:gap-2.5 text-left transition-all cursor-pointer active:scale-[0.98] touch-manipulation ${
-                                isActive
-                                  ? 'border-brand-500 bg-brand-500/[0.08] ring-2 ring-brand-500/25 shadow-sm'
-                                  : 'border-slate-200/80 dark:border-white/[0.08] bg-slate-50/70 dark:bg-white/[0.025] hover:bg-white dark:hover:bg-white/[0.05] hover:border-slate-300 dark:hover:border-white/[0.16] hover:shadow-subtle'
-                              }`}
+                              className={`group rounded-2xl border px-3.5 py-3 sm:p-4 flex flex-row sm:flex-col items-center sm:items-stretch justify-between gap-3 sm:gap-2.5 text-left transition-all cursor-pointer active:scale-[0.98] touch-manipulation ${isActive
+                                ? 'border-brand-500 bg-brand-500/[0.08] ring-2 ring-brand-500/25 shadow-sm'
+                                : 'border-slate-200/80 dark:border-white/[0.08] bg-slate-50/70 dark:bg-white/[0.025] hover:bg-white dark:hover:bg-white/[0.05] hover:border-slate-300 dark:hover:border-white/[0.16] hover:shadow-subtle'
+                                }`}
                             >
                               <div className="flex items-center gap-3 sm:gap-2.5 min-w-0 flex-1">
                                 <div className={`w-9 h-9 sm:w-8 sm:h-8 rounded-xl border flex items-center justify-center shrink-0 ${item.iconWrapClass}`}>
@@ -5437,7 +5393,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                                     <ChevronRight className="hidden sm:block w-3.5 h-3.5 text-slate-400 opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all shrink-0" />
                                   </div>
                                   <span className="text-[11px] text-slate-500 dark:text-slate-400 truncate block sm:hidden">
-                                    {isActive ? 'Filter active · Tap to clear' : item.sub}
+                                    {isActive ? 'Filter active | Tap to clear' : item.sub}
                                   </span>
                                 </div>
                               </div>
@@ -5469,7 +5425,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                                 {sessionDateLabel ? (
                                   <>
                                     <span className="sm:hidden block text-[8px]">{sessionDateLabel}</span>
-                                    <span className="hidden sm:inline"> · {sessionDateLabel}</span>
+                                    <span className="hidden sm:inline"> | {sessionDateLabel}</span>
                                   </>
                                 ) : null}
                               </span>
@@ -5609,12 +5565,12 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                   <button
                     type="button"
                     onClick={() => setSubTab('dept_year')}
-                    className={`flex items-center justify-center space-x-2 px-3 sm:px-4 py-2.5 min-h-[44px] rounded-2xl text-xs font-black transition-all duration-200 cursor-pointer touch-manipulation active:scale-95 ${subTab === 'dept_year'
-                      ? 'bg-gradient-to-r from-purple-600 to-fuchsia-600 text-white shadow-lg shadow-purple-500/25 border border-purple-400/40 ring-2 ring-purple-500/20'
-                      : 'bg-white/80 dark:bg-white/5 hover:bg-white dark:hover:bg-white/10 text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-white/[0.08] shadow-xs'
+                    className={`flex items-center justify-center space-x-2 px-3 sm:px-4 h-11 rounded-lg text-xs font-bold transition-colors cursor-pointer touch-manipulation ${subTab === 'dept_year'
+                      ? 'bg-brand-600 text-white'
+                      : 'bg-white dark:bg-white/5 hover:bg-slate-50 dark:hover:bg-white/10 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-white/[0.08]'
                       }`}
                   >
-                    <Layers className={`w-4 h-4 shrink-0 ${subTab === 'dept_year' ? 'text-white' : 'text-purple-500'}`} />
+                    <Layers className={`w-4 h-4 shrink-0 ${subTab === 'dept_year' ? 'text-white' : 'text-brand-600 dark:text-brand-400'}`} />
                     <span className="truncate">Dept & Year Breakdown</span>
                   </button>
 
@@ -5649,9 +5605,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                 <div className="flex items-center gap-2 text-[11px] font-bold text-slate-700 dark:text-slate-300 bg-white/80 dark:bg-white/5 px-3.5 py-2 rounded-2xl border border-slate-200/80 dark:border-white/[0.08] w-fit shadow-xs">
                   <span className="text-slate-500 dark:text-slate-400 font-extrabold uppercase text-[10px]">Scope:</span>
                   <span className="text-brand-600 dark:text-brand-400 font-mono font-black">{selectedDeptFilter}</span>
-                  <span className="text-slate-300 dark:text-slate-600">•</span>
                   <span className="text-purple-600 dark:text-purple-400 font-mono font-black">{selectedYearFilter} Year</span>
-                  <span className="text-slate-300 dark:text-slate-600">•</span>
                   <span className="text-emerald-600 dark:text-emerald-400 font-mono font-black">{selectedAttendanceFilter}</span>
                 </div>
               </div>
@@ -5683,13 +5637,48 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                       </div>
                       <button
                         type="button"
-                        onClick={() => {
-                          setNotification({ isOpen: true, title: 'Success', type: 'success', message: `Reminder emails queued for ${missingHandlesCount} students missing handles.` });
+                        disabled={isSendingReminders}
+                        onClick={async () => {
+                          const regNos = filteredMatrixRows
+                            .filter((r: any) => (!r.username || r.status === 'USERNAME_NOT_FOUND') && r.reg_no)
+                            .map((r: any) => String(r.reg_no));
+                          if (regNos.length === 0 || !selectedSessionId) {
+                            setNotification({
+                              isOpen: true,
+                              title: 'No Recipients Available',
+                              type: 'error',
+                              message: 'No student registration numbers are available to send reminder emails.'
+                            });
+                            return;
+                          }
+                          setIsSendingReminders(true);
+                          try {
+                            const res = await api.post(`/contests/sessions/${selectedSessionId}/send-reminders`, {
+                              student_reg_nos: regNos,
+                              session_id: selectedSessionId
+                            });
+                            const sent = res.data?.sent_count ?? regNos.length;
+                            setNotification({
+                              isOpen: true,
+                              title: 'Reminder Emails Dispatched',
+                              type: sent > 0 ? 'success' : 'error',
+                              message: res.data?.message || `Dispatched reminder emails to ${sent} students.`
+                            });
+                          } catch (err: any) {
+                            setNotification({
+                              isOpen: true,
+                              title: 'Reminder Dispatch Failed',
+                              type: 'error',
+                              message: err.response?.data?.detail || err.message || 'Failed to send reminder emails.'
+                            });
+                          } finally {
+                            setIsSendingReminders(false);
+                          }
                         }}
-                        className="w-full sm:w-auto flex items-center justify-center space-x-2 px-5 py-2.5 min-h-[44px] bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-500 hover:to-brand-600 text-white text-xs font-black rounded-xl sm:rounded-2xl transition-all shadow-md shadow-brand-600/20 hover:shadow-lg hover:shadow-brand-600/30 cursor-pointer active:scale-95 whitespace-nowrap touch-manipulation shrink-0 border border-brand-400/20"
+                        className="w-full sm:w-auto flex items-center justify-center space-x-2 px-5 h-10 bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold rounded-lg transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap touch-manipulation shrink-0"
                       >
                         <Send className="w-3.5 h-3.5" />
-                        <span>Send Reminder to All</span>
+                        <span>{isSendingReminders ? 'Sending...' : 'Send Reminder to All'}</span>
                       </button>
                     </div>
                   );
@@ -5715,7 +5704,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                                   selectedAttendanceFilter === 'VIRTUAL_ATTENDED' ? 'Virtual' :
                                     selectedAttendanceFilter === 'PUBLIC_NOT_ATTENDED' ? 'Not Attended' : ''
                           } Students
-                          {selectedBenchmarkFilter !== 'ALL' ? ` • ${BENCHMARK_FILTER_LABELS[selectedBenchmarkFilter]}` : ''}
+                          {selectedBenchmarkFilter !== 'ALL' ? ` | ${BENCHMARK_FILTER_LABELS[selectedBenchmarkFilter]}` : ''}
                         </p>
                       </div>
                       <button
@@ -5732,25 +5721,32 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                     </div>
                   )}
 
-                  {/* Table Legend & Top Quick Pagination */}
-                  <div className="px-3.5 sm:px-4 py-2.5 border-b border-slate-100 dark:border-white/[0.06] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 bg-slate-50/70 dark:bg-white/[0.02] text-[11px] font-medium">
+                  {/* Table Legend, Search Input & Top Quick Pagination */}
+                  <div className="px-3.5 sm:px-4 py-2.5 border-b border-slate-100 dark:border-white/[0.06] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 bg-slate-50/70 dark:bg-white/[0.02] text-xs font-medium">
                     <div className="flex items-center gap-x-3 gap-y-1.5 flex-wrap text-slate-600 dark:text-slate-400">
                       <span className="inline-flex items-center gap-1.5">
-                        <span className="w-2 h-2 rounded-full bg-emerald-500" />
                         <span>Public</span>
                       </span>
                       <span className="inline-flex items-center gap-1.5">
-                        <span className="w-2 h-2 rounded-full bg-violet-500" />
                         <span>Virtual</span>
                       </span>
                       <span className="inline-flex items-center gap-1.5">
-                        <span className="w-2 h-2 rounded-full bg-rose-500" />
                         <span>Not Attended</span>
                       </span>
                       <span className="inline-flex items-center gap-1.5">
-                        <span className="w-2 h-2 rounded-full bg-amber-500" />
                         <span>Data Error</span>
                       </span>
+                    </div>
+
+                    <div className="w-full sm:w-72">
+                      <ModernSearchInput
+                        value={searchTerm}
+                        onChange={setSearchTerm}
+                        enableAutocomplete={false}
+                        enableTypewriter={false}
+                        size="sm"
+                        placeholder="Search by name, reg no, or handle..."
+                      />
                     </div>
 
                     <div className="flex items-center justify-between sm:justify-end gap-2 w-full sm:w-auto">
@@ -5773,17 +5769,15 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                                 setSelectedRowIds(next);
                               }
                             }}
-                            className={`md:hidden inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-[11px] font-bold transition-all cursor-pointer touch-manipulation ${
-                              allPageSelected
-                                ? 'bg-brand-600 border-brand-600 text-white shadow-2xs'
-                                : 'bg-white dark:bg-navy-950 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-slate-300'
-                            }`}
+                            className={`md:hidden inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-[11px] font-bold transition-all cursor-pointer touch-manipulation ${allPageSelected
+                              ? 'bg-brand-600 border-brand-600 text-white shadow-2xs'
+                              : 'bg-white dark:bg-navy-950 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-slate-300'
+                              }`}
                           >
-                            <span className={`w-3.5 h-3.5 rounded flex items-center justify-center border ${
-                              allPageSelected
-                                ? 'border-white/50 bg-white/20 text-white'
-                                : 'border-slate-300 dark:border-white/25 text-transparent'
-                            }`}>
+                            <span className={`w-3.5 h-3.5 rounded flex items-center justify-center border ${allPageSelected
+                              ? 'border-white/50 bg-white/20 text-white'
+                              : 'border-slate-300 dark:border-white/25 text-transparent'
+                              }`}>
                               <Check className="w-2.5 h-2.5 stroke-[3]" />
                             </span>
                             <span>{allPageSelected ? 'Page Selected' : 'Select Page'}</span>
@@ -5840,24 +5834,12 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                         </button>
                       </div>
 
-                      <div className="grid grid-cols-3 sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2 w-full lg:w-auto">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setNotification({ isOpen: true, title: 'Success', type: 'success', message: `${selectedRowIds.size} students marked as verified successfully.` });
-                            setSelectedRowIds(new Set());
-                          }}
-                          className="flex items-center justify-center gap-1.5 px-2.5 sm:px-3.5 py-2 min-h-[38px] bg-white dark:bg-navy-800 border border-brand-200 dark:border-brand-700/70 hover:bg-brand-50 dark:hover:bg-brand-900/40 text-brand-700 dark:text-brand-300 text-[11px] sm:text-xs font-bold rounded-xl transition-all cursor-pointer shadow-2xs active:scale-[0.98] touch-manipulation"
-                        >
-                          <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                          <span className="sm:hidden">Verify</span>
-                          <span className="hidden sm:inline">Mark as Verified</span>
-                        </button>
+                      <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2 w-full lg:w-auto">
                         <button
                           type="button"
                           onClick={handleSendBulkReminders}
                           disabled={isSendingReminders}
-                          className="flex items-center justify-center gap-1.5 px-2.5 sm:px-3.5 py-2 min-h-[38px] bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-500 hover:to-brand-600 text-white text-[11px] sm:text-xs font-bold rounded-xl transition-all cursor-pointer shadow-sm shadow-brand-600/20 disabled:opacity-60 disabled:cursor-not-allowed active:scale-[0.98] touch-manipulation"
+                          className="flex items-center justify-center gap-1.5 px-3.5 h-10 bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold rounded-lg transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed touch-manipulation"
                         >
                           {isSendingReminders ? (
                             <RefreshCw className="w-3.5 h-3.5 animate-spin shrink-0" />
@@ -6202,7 +6184,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                 const activeScopeLabel = [
                   selectedDeptFilter !== 'ALL' ? selectedDeptFilter : (isUserHod && departments.length === 1 ? departments[0].code : 'All Authorized Depts'),
                   selectedYearFilter !== 'ALL' ? (yearMeta[normSelectedYear]?.title || `${selectedYearFilter} Year`) : 'All Years',
-                ].join(' · ');
+                ].join(' | ');
 
                 const canResetDept = isUserGlobal ? selectedDeptFilter !== 'ALL' : (departments.length > 1 && selectedDeptFilter !== 'ALL');
                 const hasFilterToReset = selectedYearFilter !== 'ALL' || canResetDept;
@@ -6268,13 +6250,11 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                                   setSelectedDeptFilter(d.isSelected ? 'ALL' : d.code);
                                 }
                               }}
-                              className={`transition-colors ${
-                                (isUserGlobal || departments.length > 1) ? 'cursor-pointer hover:bg-slate-50 dark:hover:bg-navy-800/50' : ''
-                              } ${d.isSelected ? 'bg-indigo-50/60 dark:bg-indigo-950/25' : ''}`}
+                              className={`transition-colors ${(isUserGlobal || departments.length > 1) ? 'cursor-pointer hover:bg-slate-50 dark:hover:bg-navy-800/50' : ''
+                                } ${d.isSelected ? 'bg-indigo-50/60 dark:bg-indigo-950/25' : ''}`}
                             >
                               <td className="py-2.5 px-3 font-extrabold text-slate-900 dark:text-white">
                                 <div className="flex items-center gap-2">
-                                  <span className={`w-2.5 h-2.5 rounded-full ${d.dotColor} shrink-0`} />
                                   <span className="px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-white/[0.06] font-mono text-[10px] font-bold text-slate-700 dark:text-slate-300 shrink-0">
                                     {d.code}
                                   </span>
@@ -6294,13 +6274,11 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                             <tr
                               key={y.yr}
                               onClick={() => setSelectedYearFilter(y.isSelected ? 'ALL' : y.yr)}
-                              className={`cursor-pointer transition-colors hover:bg-slate-50 dark:hover:bg-navy-800/50 ${
-                                y.isSelected ? 'bg-purple-50/70 dark:bg-purple-950/30' : 'bg-slate-50/40 dark:bg-navy-950/20'
-                              }`}
+                              className={`cursor-pointer transition-colors hover:bg-slate-50 dark:hover:bg-navy-800/50 ${y.isSelected ? 'bg-purple-50/70 dark:bg-purple-950/30' : 'bg-slate-50/40 dark:bg-navy-950/20'
+                                }`}
                             >
                               <td className="py-2.5 px-3 font-extrabold text-slate-900 dark:text-white">
                                 <div className="flex items-center gap-2">
-                                  <span className="w-2.5 h-2.5 rounded-full bg-purple-500 shrink-0" />
                                   <span>{y.title}</span>
                                   <span className="text-[11px] font-mono font-medium text-slate-500 dark:text-slate-400">({y.batch})</span>
                                 </div>
@@ -6345,11 +6323,10 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                                     setSelectedDeptFilter(d.isSelected ? 'ALL' : d.code);
                                   }
                                 }}
-                                className={`w-full text-left p-3.5 rounded-2xl border transition-all space-y-3 touch-manipulation ${
-                                  d.isSelected
-                                    ? 'border-indigo-500 bg-indigo-500/[0.06] ring-1 ring-indigo-500/30 shadow-sm'
-                                    : 'border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#151B28] shadow-subtle'
-                                } ${canToggleDept ? 'cursor-pointer active:scale-[0.99]' : 'cursor-default'}`}
+                                className={`w-full text-left p-3.5 rounded-2xl border transition-all space-y-3 touch-manipulation ${d.isSelected
+                                  ? 'border-indigo-500 bg-indigo-500/[0.06] ring-1 ring-indigo-500/30 shadow-sm'
+                                  : 'border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#151B28] shadow-subtle'
+                                  } ${canToggleDept ? 'cursor-pointer active:scale-[0.99]' : 'cursor-default'}`}
                               >
                                 <div className="flex items-start justify-between gap-2.5">
                                   <div className="min-w-0 flex-1 space-y-1">
@@ -6419,15 +6396,13 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                                 triggerHaptic('selection');
                                 setSelectedYearFilter(y.isSelected ? 'ALL' : y.yr);
                               }}
-                              className={`w-full text-left p-3.5 rounded-2xl border transition-all space-y-3 cursor-pointer active:scale-[0.99] touch-manipulation ${
-                                y.isSelected
-                                  ? 'border-purple-500 bg-purple-500/[0.08] ring-1 ring-purple-500/30 shadow-sm'
-                                  : 'border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#151B28] shadow-subtle hover:border-purple-400/50'
-                              }`}
+                              className={`w-full text-left p-3.5 rounded-2xl border transition-all space-y-3 cursor-pointer active:scale-[0.99] touch-manipulation ${y.isSelected
+                                ? 'border-purple-500 bg-purple-500/[0.08] ring-1 ring-purple-500/30 shadow-sm'
+                                : 'border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#151B28] shadow-subtle hover:border-purple-400/50'
+                                }`}
                             >
                               <div className="flex items-center justify-between gap-2">
                                 <div className="flex items-center gap-2 min-w-0">
-                                  <span className="w-2 h-2 rounded-full bg-purple-500 shrink-0" />
                                   <span className="text-xs font-extrabold text-slate-900 dark:text-white truncate">
                                     {y.title}
                                   </span>
@@ -6435,11 +6410,10 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                                     {y.batch}
                                   </span>
                                 </div>
-                                <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold shrink-0 tabular-nums border ${
-                                  y.isSelected
-                                    ? 'bg-purple-600 text-white border-purple-600'
-                                    : 'bg-purple-500/10 text-purple-700 dark:text-purple-300 border-purple-500/20'
-                                }`}>
+                                <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold shrink-0 tabular-nums border ${y.isSelected
+                                  ? 'bg-purple-600 text-white border-purple-600'
+                                  : 'bg-purple-500/10 text-purple-700 dark:text-purple-300 border-purple-500/20'
+                                  }`}>
                                   {y.pct}%
                                 </span>
                               </div>
@@ -6563,7 +6537,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                     {loading ? (
                       <div className="p-8 text-center text-slate-500 font-bold bg-slate-50 dark:bg-navy-900 rounded-2xl border border-slate-200 dark:border-slate-800 animate-pulse flex items-center justify-center space-x-2">
                         <RefreshCw className="w-4 h-4 animate-spin text-amber-500" />
-                        <span>Loading data quality error records for scope ({selectedDeptFilter} • {selectedYearFilter} Year)...</span>
+                        <span>Loading data quality error records for scope ({selectedDeptFilter} - {selectedYearFilter} Year)...</span>
                       </div>
                     ) : (
                       <>
@@ -6571,7 +6545,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                         <div className="md:hidden space-y-3">
                           {totalErrorCount === 0 ? (
                             <div className="p-6 text-center text-slate-500 font-bold bg-slate-50 dark:bg-navy-900 rounded-2xl border border-slate-200 dark:border-slate-800">
-                              No data quality errors found for active filter scope ({selectedDeptFilter} • {selectedYearFilter} Year).
+                              No data quality errors found for active filter scope ({selectedDeptFilter} - {selectedYearFilter} Year).
                             </div>
                           ) : (
                             paginatedErrorRows.map((errStudent, idx) => (
@@ -6634,7 +6608,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                               {totalErrorCount === 0 ? (
                                 <tr>
                                   <td colSpan={7} className="p-8 text-center text-slate-500 font-bold">
-                                    No data quality errors found for active filter scope ({selectedDeptFilter} • {selectedYearFilter} Year).
+                                    No data quality errors found for active filter scope ({selectedDeptFilter} - {selectedYearFilter} Year).
                                   </td>
                                 </tr>
                               ) : (
@@ -6749,17 +6723,17 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
               const yearNorm = selectedYearFilter !== 'ALL' ? normalizeYear(selectedYearFilter) : 'ALL';
               const yearFilterLabel =
                 yearNorm === 'I' ? '1st Year'
-                : yearNorm === 'II' ? '2nd Year'
-                : yearNorm === 'III' ? '3rd Year'
-                : yearNorm === 'IV' ? '4th Year'
-                : 'All Years';
+                  : yearNorm === 'II' ? '2nd Year'
+                    : yearNorm === 'III' ? '3rd Year'
+                      : yearNorm === 'IV' ? '4th Year'
+                        : 'All Years';
               const statusFilterLabel =
                 selectedAttendanceFilter === 'PUBLIC_ATTENDED' ? 'Public'
-                : selectedAttendanceFilter === 'VIRTUAL_ATTENDED' ? 'Virtual'
-                : selectedAttendanceFilter === 'PUBLIC_NOT_ATTENDED' ? 'Absent'
-                : selectedAttendanceFilter === 'DATA_ERROR' ? 'Errors'
-                : selectedAttendanceFilter === 'ALL_ATTENDED' ? 'Participated'
-                : 'All Status';
+                  : selectedAttendanceFilter === 'VIRTUAL_ATTENDED' ? 'Virtual'
+                    : selectedAttendanceFilter === 'PUBLIC_NOT_ATTENDED' ? 'Absent'
+                      : selectedAttendanceFilter === 'DATA_ERROR' ? 'Errors'
+                        : selectedAttendanceFilter === 'ALL_ATTENDED' ? 'Participated'
+                          : 'All Status';
 
               return (
                 <div
@@ -6790,7 +6764,6 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                             </span>
                             {activeSessionObj?.sessionDate && (
                               <>
-                                <span className="opacity-40">·</span>
                                 <span className="font-mono text-slate-300">{activeSessionObj.sessionDate}</span>
                               </>
                             )}
@@ -6992,18 +6965,16 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                                     <div className="flex items-center justify-between gap-2">
                                       <div className="flex items-center gap-1.5 min-w-0 font-mono text-[11px] text-slate-500 dark:text-slate-400">
                                         <span className="font-semibold">#{actualIdx + 1}</span>
-                                        <span className="opacity-40">·</span>
                                         <span className="font-bold text-slate-700 dark:text-slate-300 truncate">{r.reg_no}</span>
                                       </div>
-                                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
-                                        isPublicAttended
-                                          ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
-                                          : isVirtualAttended
-                                            ? 'bg-violet-500/10 text-violet-700 dark:text-violet-300'
-                                            : isError
-                                              ? 'bg-amber-500/10 text-amber-700 dark:text-amber-300'
-                                              : 'bg-rose-500/10 text-rose-700 dark:text-rose-300'
-                                      }`}>
+                                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${isPublicAttended
+                                        ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                                        : isVirtualAttended
+                                          ? 'bg-violet-500/10 text-violet-700 dark:text-violet-300'
+                                          : isError
+                                            ? 'bg-amber-500/10 text-amber-700 dark:text-amber-300'
+                                            : 'bg-rose-500/10 text-rose-700 dark:text-rose-300'
+                                        }`}>
                                         {isPublicAttended ? 'Public' : isVirtualAttended ? 'Virtual' : isError ? (r.username ? 'Error' : 'Unlinked') : 'Not Attended'}
                                       </span>
                                     </div>
@@ -7014,14 +6985,13 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
 
                                     <div className="flex items-center justify-between text-[11px] pt-0.5">
                                       <span className="font-mono text-slate-500 dark:text-slate-400">
-                                        {deptLabel} · {yearLabel} Year
+                                        {deptLabel} | {yearLabel} Year
                                       </span>
                                       {isAttended ? (
-                                        <span className={`px-2 py-0.5 rounded-md font-mono font-bold ${
-                                          isPublicAttended
-                                            ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
-                                            : 'bg-violet-500/10 text-violet-700 dark:text-violet-300'
-                                        }`}>
+                                        <span className={`px-2 py-0.5 rounded-md font-mono font-bold ${isPublicAttended
+                                          ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                                          : 'bg-violet-500/10 text-violet-700 dark:text-violet-300'
+                                          }`}>
                                           {solvedDisplay}/4 Solved
                                         </span>
                                       ) : isError ? (
@@ -7076,50 +7046,85 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
             document.body
           )}
 
-          {/* Interactive Report Email Dispatch Modal */}
-          {showEmailModal && typeof document !== 'undefined' && createPortal(
-            <div role="dialog" aria-modal="true" className="modal-overlay-responsive animate-modal-backdrop" style={{ zIndex: 100000 }}>
-              <div className="modal-container-responsive max-w-2xl bg-white dark:bg-navy-950 rounded-3xl shadow-lg border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col my-auto">
-                {/* Modal Header */}
-                <div className="p-5 sm:p-6 bg-gradient-to-r from-navy-950 via-slate-900 to-indigo-950 text-white flex items-center justify-between shrink-0">
-                  <div>
-                    <h3 className="text-lg font-black flex items-center space-x-2">
-                      <Mail className="w-5 h-5 text-indigo-400" />
-                      <span>Dispatch Filtered Weekly Report</span>
-                    </h3>
-                    <p className="text-xs text-slate-300 font-bold mt-0.5">
-                      Sends the exact generated Excel report (<code className="text-indigo-300 font-mono">NEC_Weekly_Contest_{activeSessionObj?.contestName?.match(/\d+/)?.[0] || selectedSessionId}_PUBLIC.xlsx</code>)
-                    </p>
+          {/* Interactive Report Email Dispatch Drawer / Modal */}
+          <GlobalModalBackdrop
+            isOpen={showEmailModal}
+            onClose={() => { if (!isSendingEmail) setShowEmailModal(false); }}
+            zIndex={100000}
+            className="flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/75 dark:bg-black/85 backdrop-blur-md overflow-hidden"
+          >
+            {showEmailModal && (
+              <div
+                onClick={(e) => e.stopPropagation()}
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="dispatch-email-modal-title"
+                className="bg-white dark:bg-navy-950 rounded-t-[26px] sm:rounded-3xl w-full max-w-2xl shadow-2xl flex flex-col max-h-[92dvh] sm:max-h-[88vh] overflow-hidden border-t sm:border border-slate-200 dark:border-white/10 animate-fade-in-up text-slate-900 dark:text-white"
+              >
+                {/* Mobile Drag Handle */}
+                <SwipeHandle
+                  onClose={() => {
+                    if (!isSendingEmail) {
+                      triggerHaptic('light');
+                      setShowEmailModal(false);
+                    }
+                  }}
+                  className="sm:hidden pt-2.5 pb-1 flex justify-center cursor-pointer shrink-0"
+                  pillClassName="w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-700"
+                />
+
+                {/* Header */}
+                <div className="px-4 sm:px-6 py-3.5 sm:py-4 bg-slate-50/90 dark:bg-navy-900/80 border-b border-slate-200 dark:border-white/10 flex items-start sm:items-center justify-between gap-3 shrink-0">
+                  <div className="flex items-start sm:items-center gap-3 min-w-0">
+                    <div className="w-10 h-10 rounded-2xl bg-brand-600/10 dark:bg-brand-500/15 border border-brand-500/20 text-brand-600 dark:text-brand-400 flex items-center justify-center shrink-0">
+                      <Mail className="w-5 h-5" />
+                    </div>
+                    <div className="min-w-0">
+                      <h3 id="dispatch-email-modal-title" className="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 dark:text-white truncate">
+                        Dispatch Filtered Weekly Report
+                      </h3>
+                      <p className="text-[11px] sm:text-xs text-slate-600 dark:text-slate-400 font-medium mt-0.5 break-all">
+                        Attaches <code className="px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-navy-800 text-brand-700 dark:text-brand-300 font-mono text-[10px] sm:text-[11px]">NEC_Weekly_Contest_{activeSessionObj?.contestName?.match(/\d+/)?.[0] || selectedSessionId}_PUBLIC.xlsx</code>
+                      </p>
+                    </div>
                   </div>
                   <button
-                    onClick={() => setShowEmailModal(false)}
-                    className="p-1 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs cursor-pointer"
+                    type="button"
+                    onClick={() => {
+                      if (!isSendingEmail) {
+                        triggerHaptic('light');
+                        setShowEmailModal(false);
+                      }
+                    }}
+                    disabled={isSendingEmail}
+                    className="min-w-[40px] min-h-[40px] p-2 rounded-xl bg-white dark:bg-white/[0.06] hover:bg-slate-100 dark:hover:bg-white/[0.12] border border-slate-200 dark:border-white/10 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white transition-all cursor-pointer active:scale-95 flex items-center justify-center shrink-0 disabled:opacity-50"
+                    title="Close"
                   >
                     <X className="w-4 h-4" />
                   </button>
                 </div>
 
-                {/* Modal Body */}
-                <div className="p-6 space-y-4 flex-1 min-h-0 overflow-y-auto">
+                {/* Body */}
+                <div className="px-4 py-4 sm:p-6 space-y-4 flex-1 min-h-0 overflow-y-auto overscroll-contain">
                   {/* Active Filter Scope Card */}
-                  <div className="p-4 rounded-2xl bg-indigo-50/50 dark:bg-navy-950 border border-indigo-100 dark:border-indigo-900/50 space-y-2">
+                  <div className="p-3.5 sm:p-4 rounded-2xl bg-indigo-50/70 dark:bg-navy-900/70 border border-indigo-200/70 dark:border-indigo-500/20 space-y-2">
                     <div className="text-[11px] font-black uppercase text-indigo-700 dark:text-indigo-300 tracking-wider">
                       Report Scope & Target Roster
                     </div>
-                    <div className="flex flex-wrap gap-2 text-xs">
-                      <span className="px-2.5 py-1 rounded-lg bg-white dark:bg-navy-950 border border-slate-200 dark:border-slate-800 font-bold">
+                    <div className="flex flex-wrap gap-1.5 sm:gap-2 text-xs">
+                      <span className="px-2.5 py-1 rounded-lg bg-white dark:bg-navy-950 border border-slate-200 dark:border-slate-700/80 font-bold text-slate-700 dark:text-slate-300">
                         Contest: <b className="text-slate-900 dark:text-white">{activeSessionObj?.contestName || 'Weekly Contest'}</b>
                       </span>
-                      <span className="px-2.5 py-1 rounded-lg bg-white dark:bg-navy-950 border border-slate-200 dark:border-slate-800 font-bold">
-                        Dept: <b className="text-indigo-600">{selectedDeptFilter}</b>
+                      <span className="px-2.5 py-1 rounded-lg bg-white dark:bg-navy-950 border border-slate-200 dark:border-slate-700/80 font-bold text-slate-700 dark:text-slate-300">
+                        Dept: <b className="text-indigo-600 dark:text-indigo-400">{selectedDeptFilter}</b>
                       </span>
-                      <span className="px-2.5 py-1 rounded-lg bg-white dark:bg-navy-950 border border-slate-200 dark:border-slate-800 font-bold">
-                        Year: <b className="text-purple-600">{selectedYearFilter}</b>
+                      <span className="px-2.5 py-1 rounded-lg bg-white dark:bg-navy-950 border border-slate-200 dark:border-slate-700/80 font-bold text-slate-700 dark:text-slate-300">
+                        Year: <b className="text-purple-600 dark:text-purple-400">{selectedYearFilter}</b>
                       </span>
-                      <span className="px-2.5 py-1 rounded-lg bg-white dark:bg-navy-950 border border-slate-200 dark:border-slate-800 font-bold">
-                        Attendance: <b className="text-emerald-600">{selectedAttendanceFilter}</b>
+                      <span className="px-2.5 py-1 rounded-lg bg-white dark:bg-navy-950 border border-slate-200 dark:border-slate-700/80 font-bold text-slate-700 dark:text-slate-300">
+                        Attendance: <b className="text-emerald-600 dark:text-emerald-400">{selectedAttendanceFilter}</b>
                       </span>
-                      <span className="px-2.5 py-1 rounded-lg bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 font-black">
+                      <span className="px-2.5 py-1 rounded-lg bg-emerald-100 dark:bg-emerald-950/80 border border-emerald-200 dark:border-emerald-800/60 text-emerald-800 dark:text-emerald-300 font-black">
                         {matrixRows.length} Students Selected
                       </span>
                     </div>
@@ -7127,24 +7132,25 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
 
                   {/* Recipient Contacts */}
                   <div className="space-y-2">
-                    <div className="flex items-center justify-between">
-                      <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                    <div className="flex items-center justify-between gap-2">
+                      <label className="text-xs font-bold text-slate-700 dark:text-slate-200">
                         Select Delivery Recipients ({selectedRecipients.length} selected)
                       </label>
                       <button
+                        type="button"
                         onClick={() => {
                           if (selectedRecipients.length === recipientsList.length) setSelectedRecipients([]);
                           else setSelectedRecipients(recipientsList.map((r: any) => r.email));
                         }}
-                        className="text-[11px] font-bold text-brand-600 hover:text-brand-700 cursor-pointer"
+                        className="px-2.5 py-1 rounded-lg text-xs font-bold text-brand-600 dark:text-brand-400 hover:bg-brand-50 dark:hover:bg-brand-500/10 cursor-pointer transition-colors shrink-0"
                       >
                         {selectedRecipients.length === recipientsList.length ? 'Deselect All' : 'Select All'}
                       </button>
                     </div>
 
-                    <div className="max-h-36 overflow-y-auto space-y-1.5 border border-slate-200 dark:border-slate-800 rounded-xl p-3 bg-slate-50 dark:bg-navy-950">
+                    <div className="max-h-48 sm:max-h-56 overflow-y-auto overscroll-contain divide-y divide-slate-200/70 dark:divide-slate-800/80 border border-slate-200 dark:border-slate-700/80 rounded-2xl bg-slate-50/80 dark:bg-navy-900/60">
                       {recipientsList.length === 0 ? (
-                        <p className="text-xs text-slate-500 font-bold py-2 text-center">
+                        <p className="text-xs text-slate-500 dark:text-slate-400 font-semibold py-4 px-3 text-center">
                           No configured recipients found in database. You can send a test email below.
                         </p>
                       ) : (
@@ -7153,7 +7159,10 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                           return (
                             <label
                               key={r.id}
-                              className="flex items-center space-x-2.5 text-xs p-1.5 rounded-lg hover:bg-white dark:hover:bg-navy-900 transition-colors"
+                              className={`flex items-start gap-3 p-3 sm:px-3.5 sm:py-2.5 cursor-pointer transition-colors ${isChecked
+                                ? 'bg-brand-50/70 dark:bg-brand-950/30'
+                                : 'hover:bg-white dark:hover:bg-navy-900'
+                                }`}
                             >
                               <input
                                 type="checkbox"
@@ -7162,13 +7171,21 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                                   if (e.target.checked) setSelectedRecipients(prev => [...prev, r.email]);
                                   else setSelectedRecipients(prev => prev.filter(em => em !== r.email));
                                 }}
-                                className="rounded text-brand-600 focus:ring-brand-500"
+                                className="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-300 dark:border-slate-600 text-brand-600 focus:ring-2 focus:ring-brand-500 cursor-pointer"
                               />
-                              <span className="font-bold text-slate-800 dark:text-slate-200">{r.name}</span>
-                              <span className="text-slate-400 font-mono text-[11px]">({r.email})</span>
-                              <span className="text-[10px] font-black px-1.5 py-0.5 rounded bg-slate-200 dark:bg-navy-800 text-slate-600 dark:text-slate-300 ml-auto">
-                                {r.role || 'HOD'}
-                              </span>
+                              <div className="min-w-0 flex-1 space-y-0.5">
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate">
+                                    {r.name}
+                                  </span>
+                                  <span className="shrink-0 text-[10px] font-black uppercase tracking-wide px-2 py-0.5 rounded-md bg-slate-200/80 dark:bg-navy-800 text-slate-700 dark:text-slate-300 border border-slate-300/60 dark:border-slate-700">
+                                    {r.role || 'HOD'}
+                                  </span>
+                                </div>
+                                <div className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 font-mono truncate">
+                                  {r.email}
+                                </div>
+                              </div>
                             </label>
                           );
                         })
@@ -7178,36 +7195,41 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
 
                   {/* Custom Note */}
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                    <label htmlFor="weekly-email-custom-note" className="block text-xs font-bold text-slate-700 dark:text-slate-200">
                       Executive Note / Remarks (Optional)
                     </label>
                     <textarea
+                      id="weekly-email-custom-note"
                       value={customEmailNote}
                       onChange={(e) => setCustomEmailNote(e.target.value)}
                       placeholder="e.g. Please review the department performance metrics from Sunday contest..."
-                      rows={2}
-                      className="w-full px-3.5 py-2.5 text-xs bg-slate-50 dark:bg-navy-950 border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-brand-500 resize-none"
+                      rows={3}
+                      className="w-full px-3.5 py-2.5 text-sm leading-relaxed bg-white dark:bg-navy-900 border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/25 transition-all resize-y min-h-[84px]"
                     />
                   </div>
 
                   {/* Safe Test Section */}
-                  <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 space-y-2">
-                    <div className="flex items-center space-x-1.5 text-xs font-black text-amber-800 dark:text-amber-300">
-                      <ShieldCheck className="w-3.5 h-3.5 text-amber-500" />
+                  <div className="p-3.5 sm:p-4 rounded-2xl bg-amber-50/90 dark:bg-amber-950/25 border border-amber-200 dark:border-amber-800/50 space-y-2.5">
+                    <div className="flex items-center gap-1.5 text-xs font-black text-amber-900 dark:text-amber-300">
+                      <ShieldCheck className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
                       <span>Run Safe Test (Single Recipient)</span>
                     </div>
-                    <div className="flex items-center space-x-2">
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-2">
                       <input
                         type="email"
+                        name="safe-test-email"
+                        autoComplete="off"
+                        data-lpignore="true"
                         value={testEmailInput}
                         onChange={(e) => setTestEmailInput(e.target.value)}
-                        placeholder="Enter email (admin@nandha.edu.in)"
-                        className="flex-1 px-3 py-1.5 text-xs bg-white dark:bg-navy-950 border border-amber-300 dark:border-amber-700 rounded-lg text-slate-900 dark:text-white outline-none"
+                        placeholder="admin@nandha.edu.in"
+                        className="w-full sm:flex-1 h-11 px-3.5 text-sm bg-white dark:bg-navy-900 border border-amber-300 dark:border-amber-700/80 rounded-xl text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/25 transition-all"
                       />
                       <button
+                        type="button"
                         onClick={() => handleSendWeeklyEmail(true)}
                         disabled={isSendingEmail}
-                        className="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-black transition-all cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                        className="w-full sm:w-auto h-11 px-4 bg-amber-600 hover:bg-amber-700 active:scale-[0.99] text-white rounded-xl text-xs font-black transition-all cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0 flex items-center justify-center"
                       >
                         {isSendingEmail ? 'Sending...' : 'Send Test'}
                       </button>
@@ -7215,28 +7237,38 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                   </div>
                 </div>
 
-                {/* Modal Footer */}
-                <div className="p-4 sm:p-5 bg-white dark:bg-navy-950 border-t border-slate-200 dark:border-slate-800 shadow-[0_-8px_24px_-12px_rgba(15,23,42,0.12)] flex items-center justify-between gap-2.5 shrink-0 pb-[max(1rem,env(safe-area-inset-bottom,1rem))] sm:pb-5">
+                {/* Sticky Footer */}
+                <div className="px-4 py-3.5 sm:px-6 sm:py-4 bg-white dark:bg-navy-950 border-t border-slate-200 dark:border-slate-800 shadow-[0_-8px_24px_-12px_rgba(15,23,42,0.12)] grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2.5 shrink-0 pb-[max(1rem,env(safe-area-inset-bottom,1rem))] sm:pb-4">
                   <button
                     type="button"
                     onClick={() => setShowEmailModal(false)}
-                    className="flex-1 sm:flex-initial px-4 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white bg-white dark:bg-navy-900 hover:bg-slate-100 dark:hover:bg-navy-800 border border-slate-300 dark:border-navy-700 rounded-xl shadow-xs transition-all cursor-pointer min-h-[44px] flex items-center justify-center"
+                    disabled={isSendingEmail}
+                    className="h-11 px-4 text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white bg-white dark:bg-navy-900 hover:bg-slate-100 dark:hover:bg-navy-800 border border-slate-300 dark:border-navy-700 rounded-xl shadow-xs transition-all cursor-pointer flex items-center justify-center disabled:opacity-50"
                   >
                     Cancel
                   </button>
                   <button
+                    type="button"
                     onClick={() => handleSendWeeklyEmail(false)}
                     disabled={isSendingEmail || selectedRecipients.length === 0}
-                    className="flex-1 sm:flex-initial flex items-center justify-center space-x-2 px-5 py-2.5 bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-500 hover:to-brand-600 text-white rounded-xl text-xs font-black shadow-lg shadow-brand-600/20 transition-all cursor-pointer disabled:opacity-50 min-h-[44px]"
+                    className="h-11 flex items-center justify-center gap-2 px-4 sm:px-5 bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-500 hover:to-brand-600 text-white rounded-xl text-xs sm:text-sm font-black shadow-lg shadow-brand-600/20 transition-all cursor-pointer disabled:opacity-50"
                   >
-                    <Send className="w-3.5 h-3.5" />
-                    <span>{isSendingEmail ? 'Dispatching...' : `Dispatch Report to ${selectedRecipients.length} Recipient(s)`}</span>
+                    <Send className="w-4 h-4 shrink-0" />
+                    <span className="truncate">
+                      {isSendingEmail ? (
+                        'Dispatching...'
+                      ) : (
+                        <>
+                          <span className="sm:hidden">Send ({selectedRecipients.length})</span>
+                          <span className="hidden sm:inline">Send to {selectedRecipients.length} Recipient(s)</span>
+                        </>
+                      )}
+                    </span>
                   </button>
                 </div>
               </div>
-            </div>,
-            document.body
-          )}
+            )}
+          </GlobalModalBackdrop>
 
           {/* Viewport-Centered Sticky Floating Student Edit Overlay */}
           <StudentEditOverlay
@@ -7293,7 +7325,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                       Deactivate Student?
                     </h3>
                     <p className="text-xs text-slate-500 dark:text-slate-400 font-semibold truncate">
-                      {deletingStudent.name} • <span className="font-mono text-rose-600 dark:text-rose-400">{deletingStudent.reg_no}</span>
+                      {deletingStudent.name} - <span className="font-mono text-rose-600 dark:text-rose-400">{deletingStudent.reg_no}</span>
                     </p>
                   </div>
                   <button
@@ -7546,7 +7578,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                 </div>
                 <div>
                   <h3 className="text-xl font-black text-slate-900 dark:text-white">{viewingProfileStudent.name}</h3>
-                  <p className="text-sm font-bold text-slate-500 font-mono mt-0.5">{viewingProfileStudent.reg_no} • {typeof viewingProfileStudent.dept === 'object' ? (viewingProfileStudent.dept?.code || viewingProfileStudent.dept?.name || '—') : (viewingProfileStudent.dept || '—')}</p>
+                  <p className="text-sm font-bold text-slate-500 font-mono mt-0.5">{viewingProfileStudent.reg_no} - {typeof viewingProfileStudent.dept === 'object' ? (viewingProfileStudent.dept?.code || viewingProfileStudent.dept?.name || '—') : (viewingProfileStudent.dept || '—')}</p>
                 </div>
               </div>
               <button onClick={() => setViewingProfileStudent(null)} className="p-2 hover:bg-slate-200 dark:hover:bg-navy-800 rounded-full transition-colors text-slate-400 hover:text-slate-900 dark:hover:text-white">

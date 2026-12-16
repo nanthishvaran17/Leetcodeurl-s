@@ -55,7 +55,6 @@ export const ReportsAnalyticsView: React.FC<ReportsAnalyticsProps> = ({
       let prefix = 'Student_Report';
       if (reportType === 'summary') prefix = 'Student_Summary';
       if (reportType === 'matrix') prefix = 'Student_Contest_Matrix';
-      
       const filename = `Nandha_${prefix}_${safeName}_${safeReg}.pdf`;
 
       const dlRes = await downloadManager.download({
@@ -86,7 +85,6 @@ export const ReportsAnalyticsView: React.FC<ReportsAnalyticsProps> = ({
 
   return (
     <div className="space-y-3.5 sm:space-y-5 animate-fade-in max-w-4xl mx-auto">
-      
       {/* Sleek 2026 Bento Status Strip (Compact single-row, avoids repeating the modal header) */}
       <div className="relative overflow-hidden bg-gradient-to-r from-slate-900 via-[#0d1527] to-indigo-950 rounded-2xl border border-white/10 px-4 py-3 sm:px-5 sm:py-3.5 text-white shadow-md shadow-indigo-950/20 flex items-center justify-between gap-2.5">
         <div className="flex items-center gap-2.5 min-w-0">
@@ -98,19 +96,17 @@ export const ReportsAnalyticsView: React.FC<ReportsAnalyticsProps> = ({
               Institutional Report Engine
             </p>
             <p className="text-[10.5px] font-semibold text-indigo-200 truncate">
-              {studentName || 'Student'} • {regNo || studentId}
+              {studentName || 'Student'} - {regNo || studentId}
             </p>
           </div>
         </div>
         <span className="px-2.5 py-1 rounded-full text-[10px] font-mono font-bold bg-emerald-500/20 text-emerald-200 border border-emerald-400/40 flex items-center gap-1.5 shrink-0 whitespace-nowrap">
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
           VERIFIED
         </span>
       </div>
 
       {/* Main Bento Form Panel */}
       <div className="bg-white dark:bg-[#0d1425] p-3.5 sm:p-6 rounded-[22px] sm:rounded-3xl border border-slate-200/90 dark:border-white/[0.08] shadow-[0_10px_30px_-12px_rgba(79,70,229,0.12),0_2px_6px_-2px_rgba(15,23,42,0.04)] dark:shadow-[0_16px_38px_-12px_rgba(0,0,0,0.62)] space-y-4 sm:space-y-6">
-        
         {/* Step 1: Report Type Selector */}
         <div>
           <div className="flex items-center justify-between gap-2 mb-3">
@@ -255,7 +251,6 @@ export const ReportsAnalyticsView: React.FC<ReportsAnalyticsProps> = ({
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-emerald-500/15 dark:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 font-black text-xs tracking-wider uppercase shadow-xs">
-                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                     DONE
                   </span>
                   <button
@@ -281,7 +276,6 @@ export const ReportsAnalyticsView: React.FC<ReportsAnalyticsProps> = ({
             className="w-full min-h-[54px] sm:min-h-[60px] py-3 sm:py-3.5 px-5 bg-gradient-to-r from-brand-600 via-indigo-600 to-violet-600 hover:from-brand-500 hover:via-indigo-500 hover:to-violet-500 active:scale-[0.985] text-white rounded-2xl font-black text-xs sm:text-sm tracking-wider uppercase shadow-xl shadow-indigo-600/30 border border-white/15 transition-all duration-200 cursor-pointer disabled:opacity-75 disabled:cursor-not-allowed group relative overflow-hidden touch-manipulation"
           >
             <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-in-out pointer-events-none" />
-            
             <div className="relative z-10 flex items-center justify-center gap-3 w-full">
               {loading ? (
                 <>
@@ -295,7 +289,7 @@ export const ReportsAnalyticsView: React.FC<ReportsAnalyticsProps> = ({
                   </div>
                   <div className="flex flex-col items-start sm:items-center text-left sm:text-center">
                     <span className="font-sans font-black tracking-wider leading-none">GENERATE &amp; DOWNLOAD REPORT</span>
-                    <span className="text-[10px] text-indigo-100 font-mono font-bold tracking-wider uppercase mt-1">Official Accredited PDF • Instant Export</span>
+                    <span className="text-[10px] text-indigo-100 font-mono font-bold tracking-wider uppercase mt-1">Official Accredited PDF - Instant Export</span>
                   </div>
                 </>
               )}

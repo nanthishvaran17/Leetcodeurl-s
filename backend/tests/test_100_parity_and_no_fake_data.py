@@ -835,3 +835,35 @@ def test_live_server_telemetry_no_fake_values():
     assert res["serverTelemetry"]["host"]["hostname"] == tel["host"]["hostname"]
     assert res["serverTelemetry"]["disk"]["total_gb"] == tel["disk"]["total_gb"]
 
+
+def test_security_auth_share_token_and_cors_hardening():
+    import jwt
+    import hashlib
+    from fastapi.testclient import TestClient
+    from backend.main import app
+    from backend.config import settings
+    from backend.csrf_middleware import is_allowed_origin
+
+    # 1. CORS allowlist rejects untrusted third-party origins while allowing official ones
+    assert is_allowed_origin("https://nandha-leetcode.duckdns.org") is True
+    assert is_allowed_origin("https://evil-attacker.example") is False
+
+    with TestClient(app) as client:
+        r_evil_cors = client.get("/health", headers={"Origin": "https://evil-attacker.example"})
+        assert "access-control-allow-origin" not in {k.lower(): v for k, v in r_evil_cors.headers.items()}
+        r_good_cors = client.get("/health", headers={"Origin": "https://nandha-leetcode.duckdns.org"})
+        assert r_good_cors.headers.get("access-control-allow-origin") == "https://nandha-leetcode.duckdns.org"
+        # 2. Unsigned/forged JWT is rejected cleanly (never grants override_role)
+        forged = jwt.encode({"sub": "admin", "role": "super admin"}, "wrong-secret", algorithm="HS256")
+        r_unauth_diag = client.get("/api/auth/admin/email/diagnostics", headers={"Authorization": f"Bearer {forged}"})
+        assert r_unauth_diag.status_code == 401
+
+        # 3. Unauthenticated admin email endpoints fail closed
+        assert client.get("/api/auth/admin/email/diagnostics").status_code == 401
+        assert client.post("/api/auth/admin/email/test-admin-otp").status_code == 401
+
+        # 4. Universal share_token never grants admin access to non-report routes
+        univ_tok = hashlib.sha256(f"share:universal:{settings.SECRET_KEY}".encode()).hexdigest()[:24]
+        r_priv = client.get(f"/api/settings/server-telemetry?share_token={univ_tok}")
+        assert r_priv.status_code == 401
+

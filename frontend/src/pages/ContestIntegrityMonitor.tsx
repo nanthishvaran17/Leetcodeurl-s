@@ -1,23 +1,23 @@
 import { ModernSearchInput } from "../components/ui/ModernSearchInput";
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { 
-  ShieldAlert, 
-  CheckCircle, 
-  XCircle, 
-  Clock, 
-  Search, 
-  Filter, 
-  RefreshCw, 
-  Upload, 
-  User, 
-  AlertTriangle, 
-  FileText, 
-  Info, 
-  Copy, 
-  Check, 
-  X, 
-  Eye, 
+import {
+  ShieldAlert,
+  CheckCircle,
+  XCircle,
+  Clock,
+  Search,
+  Filter,
+  RefreshCw,
+  Upload,
+  User,
+  AlertTriangle,
+  FileText,
+  Info,
+  Copy,
+  Check,
+  X,
+  Eye,
   ShieldCheck,
   Download,
   Bell,
@@ -25,6 +25,8 @@ import {
   Code
 } from 'lucide-react';
 import { UrlImportModal } from '../components/UrlImportModal';
+import api from '../services/api';
+import { useNotification } from '../context/NotificationContext';
 
 interface IntegrityCase {
   id: number;
@@ -60,16 +62,17 @@ export const ContestIntegrityMonitor: React.FC = () => {
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [inspectPayload, setInspectPayload] = useState<any | null>(null);
 
+  const { notify } = useNotification();
+  const [fetchError, setFetchError] = useState<string | null>(null);
+
   const fetchCases = async () => {
     setLoading(true);
+    setFetchError(null);
     try {
-      const res = await fetch('/api/admin/integrity/cases');
-      if (res.ok) {
-        const data = await res.json();
-        setAllCases(data);
-      }
-    } catch (err) {
-      console.error('Failed to fetch integrity cases', err);
+      const res = await api.get('/admin/integrity/cases');
+      setAllCases(Array.isArray(res.data) ? res.data : []);
+    } catch (err: any) {
+      setFetchError(err?.response?.data?.detail || 'Failed to load integrity cases.');
     } finally {
       setLoading(false);
     }
@@ -77,13 +80,10 @@ export const ContestIntegrityMonitor: React.FC = () => {
 
   const fetchAuditLogs = async () => {
     try {
-      const res = await fetch('/api/admin/integrity/audit-logs');
-      if (res.ok) {
-        const data = await res.json();
-        setAuditLogs(data);
-      }
+      const res = await api.get('/admin/integrity/audit-logs');
+      setAuditLogs(Array.isArray(res.data) ? res.data : []);
     } catch (err) {
-      console.error('Failed to fetch audit logs', err);
+      // Audit log fetch errors are non-blocking
     }
   };
 
@@ -127,29 +127,18 @@ export const ContestIntegrityMonitor: React.FC = () => {
     try {
       const storedUser = JSON.parse(localStorage.getItem('user') || '{}');
       reviewer = storedUser?.full_name || storedUser?.name || storedUser?.username || 'Staff User';
-    } catch {}
+    } catch { }
     try {
-      const res = await fetch(`/api/admin/integrity/cases/${caseId}/review`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          status: action,
-          action,
-          reviewed_by: reviewer,
-          notes: `Action marked as ${action} from Integrity Console`,
-        }),
+      await api.post(`/admin/integrity/cases/${caseId}/review`, {
+        status: action,
+        action,
+        reviewed_by: reviewer,
+        notes: `Action marked as ${action} from Integrity Console`,
       });
-      if (res.ok) {
-        await fetchCases();
-        await fetchAuditLogs();
-      } else {
-        console.error('API review failed with status', res.status);
-        await fetchCases();
-      }
-    } catch (err) {
-      console.error('Failed to update case', err);
+      await fetchCases();
+      await fetchAuditLogs();
+    } catch (err: any) {
+      notify.error('Review Failed', err?.response?.data?.detail || 'Failed to update case status.');
       await fetchCases();
     }
   };
@@ -157,15 +146,11 @@ export const ContestIntegrityMonitor: React.FC = () => {
   const handleRunScan = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/admin/integrity/scan', {
-        method: 'POST',
-      });
-      if (res.ok) {
-        fetchCases();
-        fetchAuditLogs();
-      }
-    } catch (err) {
-      console.error('Error triggering scan', err);
+      await api.post('/admin/integrity/scan');
+      fetchCases();
+      fetchAuditLogs();
+    } catch (err: any) {
+      notify.error('Scan Failed', err?.response?.data?.detail || 'Error triggering integrity scan.');
     } finally {
       setLoading(false);
     }
@@ -294,8 +279,8 @@ export const ContestIntegrityMonitor: React.FC = () => {
   };
 
   return (
-    <div className="w-full max-w-full overflow-x-hidden min-h-screen pt-1 sm:pt-4 pb-32 sm:pb-16 space-y-4 sm:space-y-6 font-sans antialiased text-slate-900">
-      
+    <div className="w-full max-w-full overflow-x-hidden min-h-screen pt-1 sm:pt-4 pb-32 sm:pb-16 space-y-4 sm:space-y-6 font-sans antialiased text-slate-900 dark:text-slate-100">
+
       {/* FULL WIDTH MAIN CONTAINER */}
       <div className="w-full space-y-4 sm:space-y-6">
 
@@ -352,11 +337,10 @@ export const ContestIntegrityMonitor: React.FC = () => {
           {/* Card 1: Pending Review */}
           <div
             onClick={() => { setFilterStatus(filterStatus === 'PENDING' ? 'ALL' : 'PENDING'); setActiveTab('CASES'); }}
-            className={`border rounded-2xl p-3 sm:p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] flex items-center justify-between cursor-pointer transition-all hover:scale-[1.01] active:scale-[0.98] min-w-0 ${
-              filterStatus === 'PENDING'
+            className={`border rounded-2xl p-3 sm:p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] flex items-center justify-between cursor-pointer transition-all hover:scale-[1.01] active:scale-[0.98] min-w-0 ${filterStatus === 'PENDING'
                 ? 'bg-rose-100/90 dark:bg-rose-950/60 border-rose-400 ring-2 ring-rose-400/30 shadow-md'
                 : 'bg-rose-50/70 dark:bg-rose-950/30 border-rose-200/80 dark:border-rose-900/50 hover:bg-rose-100/60 dark:hover:bg-rose-950/50'
-            }`}
+              }`}
           >
             <div className="space-y-1 min-w-0 flex-1">
               <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-rose-800 dark:text-rose-300 block truncate">
@@ -377,11 +361,10 @@ export const ContestIntegrityMonitor: React.FC = () => {
           {/* Card 2: Under Investigation */}
           <div
             onClick={() => { setFilterStatus(filterStatus === 'IDENTITY_REVIEW_REQUIRED' ? 'ALL' : 'IDENTITY_REVIEW_REQUIRED'); setActiveTab('CASES'); }}
-            className={`border rounded-2xl p-3 sm:p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] flex items-center justify-between cursor-pointer transition-all hover:scale-[1.01] active:scale-[0.98] min-w-0 ${
-              filterStatus === 'IDENTITY_REVIEW_REQUIRED'
+            className={`border rounded-2xl p-3 sm:p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] flex items-center justify-between cursor-pointer transition-all hover:scale-[1.01] active:scale-[0.98] min-w-0 ${filterStatus === 'IDENTITY_REVIEW_REQUIRED'
                 ? 'bg-amber-100/90 dark:bg-amber-950/60 border-amber-400 ring-2 ring-amber-400/30 shadow-md'
                 : 'bg-amber-50/70 dark:bg-amber-950/30 border-amber-200/80 dark:border-amber-900/50 hover:bg-amber-100/60 dark:hover:bg-amber-950/50'
-            }`}
+              }`}
           >
             <div className="space-y-1 min-w-0 flex-1">
               <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300 block truncate">
@@ -402,11 +385,10 @@ export const ContestIntegrityMonitor: React.FC = () => {
           {/* Card 3: Resolved */}
           <div
             onClick={() => { setFilterStatus(filterStatus === 'RESOLVED' ? 'ALL' : 'RESOLVED'); setActiveTab('CASES'); }}
-            className={`border rounded-2xl p-3 sm:p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] flex items-center justify-between cursor-pointer transition-all hover:scale-[1.01] active:scale-[0.98] min-w-0 ${
-              filterStatus === 'RESOLVED' || filterStatus === 'CONFIRMED' || filterStatus === 'DISMISSED'
+            className={`border rounded-2xl p-3 sm:p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] flex items-center justify-between cursor-pointer transition-all hover:scale-[1.01] active:scale-[0.98] min-w-0 ${filterStatus === 'RESOLVED' || filterStatus === 'CONFIRMED' || filterStatus === 'DISMISSED'
                 ? 'bg-emerald-100/90 dark:bg-emerald-950/60 border-emerald-400 ring-2 ring-emerald-400/30 shadow-md'
                 : 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-200/80 dark:border-emerald-900/50 hover:bg-emerald-100/60 dark:hover:bg-emerald-950/50'
-            }`}
+              }`}
           >
             <div className="space-y-1 min-w-0 flex-1">
               <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-300 block truncate">
@@ -427,11 +409,10 @@ export const ContestIntegrityMonitor: React.FC = () => {
           {/* Card 4: Total Flagged */}
           <div
             onClick={() => { setFilterStatus('ALL'); setActiveTab('CASES'); }}
-            className={`border rounded-2xl p-3 sm:p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] flex items-center justify-between cursor-pointer transition-all hover:scale-[1.01] active:scale-[0.98] min-w-0 ${
-              filterStatus === 'ALL'
+            className={`border rounded-2xl p-3 sm:p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] flex items-center justify-between cursor-pointer transition-all hover:scale-[1.01] active:scale-[0.98] min-w-0 ${filterStatus === 'ALL'
                 ? 'bg-blue-100/90 dark:bg-blue-950/60 border-blue-400 ring-2 ring-blue-400/30 shadow-md'
                 : 'bg-blue-50/70 dark:bg-blue-950/30 border-blue-200/80 dark:border-blue-900/50 hover:bg-blue-100/60 dark:hover:bg-blue-950/50'
-            }`}
+              }`}
           >
             <div className="space-y-1 min-w-0 flex-1">
               <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-blue-800 dark:text-blue-300 block truncate">
@@ -456,21 +437,19 @@ export const ContestIntegrityMonitor: React.FC = () => {
           <div className="flex items-center gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-navy-900 border border-slate-200 dark:border-navy-700 w-full lg:w-auto shrink-0">
             <button
               onClick={() => setActiveTab('CASES')}
-              className={`flex-1 lg:flex-none px-4 py-2 rounded-lg text-xs font-bold transition cursor-pointer whitespace-nowrap ${
-                activeTab === 'CASES'
+              className={`flex-1 lg:flex-none px-4 py-2 rounded-lg text-xs font-bold transition cursor-pointer whitespace-nowrap ${activeTab === 'CASES'
                   ? 'bg-white dark:bg-navy-800 text-purple-700 dark:text-purple-300 shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-              }`}
+                }`}
             >
               Integrity Cases ({filteredCases.length}{filteredCases.length !== allCases.length ? ` / ${allCases.length}` : ''})
             </button>
             <button
               onClick={() => setActiveTab('AUDIT_LOGS')}
-              className={`flex-1 lg:flex-none px-4 py-2 rounded-lg text-xs font-bold transition cursor-pointer whitespace-nowrap ${
-                activeTab === 'AUDIT_LOGS'
+              className={`flex-1 lg:flex-none px-4 py-2 rounded-lg text-xs font-bold transition cursor-pointer whitespace-nowrap ${activeTab === 'AUDIT_LOGS'
                   ? 'bg-white dark:bg-navy-800 text-purple-700 dark:text-purple-300 shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-              }`}
+                }`}
             >
               Audit Trail ({auditLogs.length})
             </button>
@@ -502,11 +481,10 @@ export const ContestIntegrityMonitor: React.FC = () => {
                   <button
                     key={filter.value}
                     onClick={() => setFilterStatus(filter.value)}
-                    className={`h-10 px-3.5 rounded-xl text-xs font-bold border transition whitespace-nowrap cursor-pointer ${
-                      filterStatus === filter.value
+                    className={`h-10 px-3.5 rounded-xl text-xs font-bold border transition whitespace-nowrap cursor-pointer ${filterStatus === filter.value
                         ? 'bg-purple-600 text-white border-purple-600 shadow-xs'
                         : 'bg-white dark:bg-navy-900 border-slate-200 dark:border-navy-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-navy-800'
-                    }`}
+                      }`}
                   >
                     {filter.label}
                   </button>
@@ -528,7 +506,7 @@ export const ContestIntegrityMonitor: React.FC = () => {
         {/* 8. DUAL LAYOUT: MOBILE RESPONSIVE CARDS (NO HORIZONTAL SCROLL NEEDED) + DESKTOP TABLE */}
         {activeTab === 'CASES' ? (
           <div className="w-full space-y-4">
-            
+
             {/* MOBILE RESPONSIVE CARDS VIEW (md:hidden - ALL INFO & ACTIONS ON SAME SCREEN WITHOUT HORIZONTAL SCROLL) */}
             <div className="block md:hidden space-y-3.5">
               {loading ? (
@@ -693,27 +671,33 @@ export const ContestIntegrityMonitor: React.FC = () => {
             </div>
 
             {/* DESKTOP & TABLET TABLE VIEW (hidden md:block) */}
-            <div className="hidden md:block bg-white dark:bg-navy-900 rounded-2xl border border-slate-200/80 dark:border-navy-700/80 shadow-[0_2px_10px_rgba(15,23,42,0.03)] overflow-hidden w-full">
+            <div className="hidden md:block bg-white dark:bg-navy-900 rounded-xl border border-slate-200 dark:border-navy-700 overflow-hidden w-full">
+              {fetchError && (
+                <div role="alert" className="p-3 bg-rose-50 dark:bg-rose-950/40 border-b border-rose-200 dark:border-rose-500/30 text-xs font-semibold text-rose-700 dark:text-rose-300 flex items-center justify-between">
+                  <span>{fetchError}</span>
+                  <button type="button" onClick={fetchCases} className="px-2.5 py-1 rounded bg-rose-600 text-white cursor-pointer">Retry</button>
+                </div>
+              )}
               <div className="overflow-x-auto w-full custom-scrollbar">
-                <table className="w-full text-left text-sm border-collapse min-w-[1400px]">
-                  <thead className="bg-slate-100/90 text-slate-800 border-b border-slate-300 text-xs font-black uppercase tracking-wider">
+                <table className="w-full text-left text-sm border-collapse min-w-[960px]">
+                  <thead className="bg-slate-100 dark:bg-navy-950 text-slate-800 dark:text-slate-200 border-b border-slate-200 dark:border-navy-800 text-xs font-bold uppercase tracking-wider">
                     <tr>
-                      <th className="py-3.5 px-3.5 font-black text-slate-900 w-[130px] min-w-[130px]"># Ref</th>
-                      <th className="py-3.5 px-3.5 font-black text-slate-900 w-[280px] min-w-[280px] text-center">Student</th>
-                      <th className="py-3.5 px-3.5 font-black text-slate-900 w-[125px] min-w-[125px]">Contest</th>
-                      <th className="py-3.5 px-3.5 font-black text-slate-900 w-[150px] min-w-[150px]">Linked Accounts</th>
-                      <th className="py-3.5 px-3.5 font-black text-slate-900 w-[300px] min-w-[260px]">Review Reason</th>
-                      <th className="py-3.5 px-3.5 font-black text-slate-900 w-[140px] min-w-[140px] text-center">Status</th>
-                      <th className="py-3.5 px-3.5 font-black text-slate-900 w-[275px] min-w-[275px] text-center">Actions</th>
+                      <th scope="col" className="py-3.5 px-3.5 w-[130px]"># Ref</th>
+                      <th scope="col" className="py-3.5 px-3.5 text-center">Student</th>
+                      <th scope="col" className="py-3.5 px-3.5">Contest</th>
+                      <th scope="col" className="py-3.5 px-3.5">Linked Accounts</th>
+                      <th scope="col" className="py-3.5 px-3.5">Review Reason</th>
+                      <th scope="col" className="py-3.5 px-3.5 text-center">Status</th>
+                      <th scope="col" className="py-3.5 px-3.5 text-center">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-200/80">
+                  <tbody className="divide-y divide-slate-200 dark:divide-navy-800">
                     {loading ? (
                       <tr>
                         <td colSpan={7} className="py-16 text-center">
                           <div className="flex flex-col items-center justify-center gap-3">
-                            <RefreshCw className="w-7 h-7 text-purple-600 animate-spin" />
-                            <span className="font-bold text-xs text-slate-600">Evaluating contest integrity cases...</span>
+                            <RefreshCw className="w-7 h-7 text-brand-600 animate-spin" />
+                            <span className="font-semibold text-xs text-slate-600 dark:text-slate-400">Evaluating contest integrity cases...</span>
                           </div>
                         </td>
                       </tr>
@@ -721,9 +705,9 @@ export const ContestIntegrityMonitor: React.FC = () => {
                       <tr>
                         <td colSpan={7} className="py-16 text-center">
                           <div className="flex flex-col items-center justify-center gap-2">
-                            <CheckCircle className="w-10 h-10 text-emerald-500/80" />
-                            <span className="font-black text-base text-slate-900">No integrity cases found</span>
-                            <span className="text-xs font-semibold text-slate-600">All student accounts are verified clean for current filters.</span>
+                            <CheckCircle className="w-10 h-10 text-emerald-500" />
+                            <span className="font-bold text-base text-slate-900 dark:text-white">No integrity cases found</span>
+                            <span className="text-xs font-medium text-slate-600 dark:text-slate-400">All student accounts are verified clean for current filters.</span>
                           </div>
                         </td>
                       </tr>
@@ -743,19 +727,21 @@ export const ContestIntegrityMonitor: React.FC = () => {
                           <tr
                             key={c.id}
                             onClick={() => setSelectedCase(c)}
-                            className="hover:bg-purple-50/50 dark:hover:bg-purple-950/25 transition-colors bg-white dark:bg-navy-900 cursor-pointer group"
+                            className="hover:bg-slate-50 dark:hover:bg-navy-800/60 transition-colors bg-white dark:bg-navy-900 cursor-pointer group"
                           >
-                            
+
                             {/* Case Ref */}
                             <td className="py-4 px-3.5 align-middle">
                               <div className="flex items-center gap-1.5">
-                                <span className="font-mono text-xs font-black text-slate-900 truncate group-hover:text-purple-700 transition-colors">
+                                <span className="font-mono text-xs font-bold text-slate-900 dark:text-white truncate group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors">
                                   {cleanCaseShort}
                                 </span>
                                 <button
+                                  type="button"
+                                  aria-label={`Copy case ID ${c.case_id}`}
                                   onClick={(e) => { e.stopPropagation(); handleCopy(c.case_id); }}
                                   title="Copy Case ID"
-                                  className="text-slate-500 hover:text-purple-700 transition cursor-pointer shrink-0 p-0.5 rounded"
+                                  className="text-slate-500 hover:text-brand-600 dark:hover:text-brand-400 transition cursor-pointer shrink-0 p-0.5 rounded"
                                 >
                                   {copiedId === c.case_id ? <Check size={13} className="text-emerald-600" /> : <Copy size={13} />}
                                 </button>
@@ -923,25 +909,23 @@ export const ContestIntegrityMonitor: React.FC = () => {
                       className="p-4 rounded-xl border border-slate-200/80 dark:border-navy-700/80 bg-white dark:bg-navy-900 hover:bg-slate-50/80 dark:hover:bg-navy-800/80 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs"
                     >
                       <div className="flex items-start gap-3 min-w-0 flex-1">
-                        <div className={`p-2 rounded-xl shrink-0 mt-0.5 ${
-                          isOutbox
+                        <div className={`p-2 rounded-xl shrink-0 mt-0.5 ${isOutbox
                             ? 'bg-purple-100 text-purple-700 border border-purple-200'
                             : isCaseCreated
-                            ? 'bg-amber-100 text-amber-800 border border-amber-200'
-                            : 'bg-blue-100 text-blue-700 border border-blue-200'
-                        }`}>
+                              ? 'bg-amber-100 text-amber-800 border border-amber-200'
+                              : 'bg-blue-100 text-blue-700 border border-blue-200'
+                          }`}>
                           {isOutbox ? <Send size={15} /> : isCaseCreated ? <AlertTriangle size={15} /> : <ShieldCheck size={15} />}
                         </div>
 
                         <div className="space-y-1 min-w-0 flex-1">
                           <div className="flex items-center gap-2 flex-wrap">
-                            <span className={`text-xs font-black uppercase tracking-wider px-2.5 py-0.5 rounded-md border ${
-                              isOutbox
+                            <span className={`text-xs font-black uppercase tracking-wider px-2.5 py-0.5 rounded-md border ${isOutbox
                                 ? 'bg-purple-50 text-purple-700 border-purple-200'
                                 : isCaseCreated
-                                ? 'bg-amber-50 text-amber-900 border-amber-200'
-                                : 'bg-slate-100 text-slate-700 border-slate-200'
-                            }`}>
+                                  ? 'bg-amber-50 text-amber-900 border-amber-200'
+                                  : 'bg-slate-100 text-slate-700 border-slate-200'
+                              }`}>
                               {log.event_type.replace(/_/g, ' ')}
                             </span>
 
@@ -988,50 +972,54 @@ export const ContestIntegrityMonitor: React.FC = () => {
         {/* CASE DETAILS MODAL */}
         {selectedCase && typeof document !== 'undefined' && createPortal(
           <div
-            className="fixed inset-0 z-[100000] flex items-center justify-center bg-slate-950/85 dark:bg-black/90 backdrop-blur-md p-4 sm:p-6 pt-20 sm:pt-24 pb-6 animate-fade-in"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="integrity-case-modal-title"
+            className="fixed inset-0 z-[100000] flex items-center justify-center bg-slate-950/85 dark:bg-black/90 p-4 sm:p-6 pt-20 sm:pt-24 pb-6"
             onClick={(e) => e.target === e.currentTarget && setSelectedCase(null)}
           >
-            <div className="bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-700 max-w-2xl w-full max-h-[78vh] flex flex-col rounded-3xl shadow-2xl overflow-hidden my-auto">
-              
-              {/* Pinned Header */}
-              <div className="flex items-center justify-between border-b border-slate-200 p-5 shrink-0 bg-slate-50/50">
+            <div className="bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-700 max-w-2xl w-full max-h-[78vh] flex flex-col rounded-xl shadow-lg overflow-hidden my-auto">
+
+              <div className="flex items-center justify-between border-b border-slate-200 dark:border-navy-700 p-5 shrink-0 bg-slate-50 dark:bg-navy-950">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-xl bg-purple-100 border border-purple-200 text-purple-700 flex items-center justify-center shrink-0">
+                  <div className="w-9 h-9 rounded-lg bg-brand-50 dark:bg-brand-950/50 border border-brand-200 dark:border-brand-800 text-brand-700 dark:text-brand-400 flex items-center justify-center shrink-0">
                     <ShieldAlert size={18} />
                   </div>
                   <div>
-                    <h2 className="text-lg font-black text-slate-900 leading-tight">Integrity Case & Forensic Breakdown</h2>
-                    <p className="text-[11px] font-semibold text-slate-500">Case ID: <span className="font-mono text-purple-700 font-bold">{selectedCase.case_id}</span></p>
+                    <h2 id="integrity-case-modal-title" className="text-lg font-bold text-slate-900 dark:text-white leading-tight">Integrity Case &amp; Forensic Breakdown</h2>
+                    <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">Case ID: <span className="font-mono text-brand-700 dark:text-brand-400 font-bold">{selectedCase.case_id}</span></p>
                   </div>
                 </div>
                 <button
+                  type="button"
+                  aria-label="Close integrity breakdown"
                   onClick={() => setSelectedCase(null)}
-                  className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer"
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-navy-800 transition cursor-pointer"
                 >
                   <X size={18} />
                 </button>
               </div>
 
               {/* Scrollable Modal Body */}
-              <div className="p-6 overflow-y-auto flex-1 space-y-5 custom-scrollbar min-h-0">
+              <div className="p-6 overflow-y-auto flex-1 space-y-5 custom-scrollbar min-h-0 bg-white dark:bg-navy-900">
                 {/* Student Overview Grid */}
-                <div className="grid grid-cols-2 gap-4 text-xs p-4 rounded-2xl bg-slate-50 border border-slate-200">
+                <div className="grid grid-cols-2 gap-4 text-xs p-4 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-800">
                   <div>
-                    <span className="font-bold text-slate-400 uppercase text-[10px]">Case Reference:</span>
-                    <div className="font-mono text-purple-600 font-bold text-xs sm:text-sm mt-0.5 truncate">{selectedCase.case_id}</div>
+                    <span className="font-bold text-slate-500 dark:text-slate-400 uppercase text-xs">Case Reference:</span>
+                    <div className="font-mono text-brand-600 dark:text-brand-400 font-bold text-xs sm:text-sm mt-0.5 truncate">{selectedCase.case_id}</div>
                   </div>
                   <div>
-                    <span className="font-bold text-slate-400 uppercase text-[10px]">Student Identity:</span>
-                    <div className="font-bold text-sm text-slate-900 mt-0.5">{selectedCase.student_name}</div>
-                    <div className="font-mono text-slate-500 text-xs font-semibold">Reg: {selectedCase.people_id}</div>
+                    <span className="font-bold text-slate-500 dark:text-slate-400 uppercase text-xs">Student Identity:</span>
+                    <div className="font-bold text-sm text-slate-900 dark:text-white mt-0.5">{selectedCase.student_name}</div>
+                    <div className="font-mono text-slate-500 dark:text-slate-400 text-xs font-semibold">Reg: {selectedCase.people_id}</div>
                   </div>
                   <div>
-                    <span className="font-bold text-slate-400 uppercase text-[10px]">Contest ID:</span>
-                    <div className="font-semibold text-slate-800 mt-0.5 font-mono">{selectedCase.contest_id}</div>
+                    <span className="font-bold text-slate-500 dark:text-slate-400 uppercase text-xs">Contest ID:</span>
+                    <div className="font-semibold text-slate-800 dark:text-slate-200 mt-0.5 font-mono">{selectedCase.contest_id}</div>
                   </div>
                   <div>
-                    <span className="font-bold text-slate-400 uppercase text-[10px]">Case Status:</span>
-                    <div className="font-black text-purple-700 text-xs sm:text-sm mt-0.5 uppercase tracking-wide">{selectedCase.status.replace(/_/g, ' ')}</div>
+                    <span className="font-bold text-slate-500 dark:text-slate-400 uppercase text-xs">Case Status:</span>
+                    <div className="font-bold text-brand-700 dark:text-brand-300 text-xs sm:text-sm mt-0.5 uppercase tracking-wide">{selectedCase.status.replace(/_/g, ' ')}</div>
                   </div>
                 </div>
 
@@ -1048,8 +1036,9 @@ export const ContestIntegrityMonitor: React.FC = () => {
                   <div className="flex items-center justify-between">
                     <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">Account Participation Matrix</h4>
                     <button
+                      type="button"
                       onClick={() => setInspectPayload(inspectPayload ? null : selectedCase.participation_statuses)}
-                      className="text-[11px] font-bold text-purple-600 hover:text-purple-700 hover:underline flex items-center gap-1 cursor-pointer"
+                      className="text-xs font-bold text-brand-600 dark:text-brand-400 hover:text-brand-700 hover:underline flex items-center gap-1 cursor-pointer"
                     >
                       <Code size={12} /> View Raw JSON
                     </button>
@@ -1069,14 +1058,13 @@ export const ContestIntegrityMonitor: React.FC = () => {
                               return (
                                 <div key={handle} className="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-2.5">
                                   <div className="flex items-center justify-between">
-                                    <span className="font-mono text-xs font-black text-purple-700 bg-purple-50 border border-purple-200 px-2.5 py-1 rounded-lg">
+                                    <span className="font-mono text-xs font-bold text-brand-700 dark:text-brand-300 bg-brand-50 dark:bg-brand-950/50 border border-brand-200 dark:border-brand-800 px-2.5 py-1 rounded-lg">
                                       @{handle}
                                     </span>
-                                    <span className={`text-[10.5px] font-extrabold px-2.5 py-0.5 rounded-full border ${
-                                      isAttended
+                                    <span className={`text-[10.5px] font-extrabold px-2.5 py-0.5 rounded-full border ${isAttended
                                         ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                                         : 'bg-amber-50 text-amber-800 border-amber-200'
-                                    }`}>
+                                      }`}>
                                       {info?.official_attendance_state ? info.official_attendance_state.replace(/_/g, ' ') : isAttended ? 'ATTENDED' : 'NOT ATTENDED'}
                                     </span>
                                   </div>
@@ -1100,7 +1088,7 @@ export const ContestIntegrityMonitor: React.FC = () => {
                     }
 
                     return (
-                      <pre className="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-xs font-mono text-purple-950 overflow-x-auto max-h-48 leading-relaxed">
+                      <pre className="rounded-xl border border-slate-200 dark:border-navy-700 bg-slate-50 dark:bg-navy-950 p-4 text-xs font-mono text-slate-900 dark:text-slate-100 overflow-x-auto max-h-48 leading-relaxed">
                         {JSON.stringify(statuses, null, 2)}
                       </pre>
                     );
@@ -1111,25 +1099,22 @@ export const ContestIntegrityMonitor: React.FC = () => {
                 <div className="space-y-2">
                   <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">Notification Dispatch Status</h4>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
-                    <div className={`p-2.5 rounded-xl border text-center font-bold ${
-                      selectedCase.student_email_sent 
-                        ? 'bg-emerald-50 border-emerald-200 text-emerald-700' 
+                    <div className={`p-2.5 rounded-xl border text-center font-bold ${selectedCase.student_email_sent
+                        ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
                         : 'bg-slate-100 border-slate-200 text-slate-500'
-                    }`}>
+                      }`}>
                       Student Email: {selectedCase.student_email_sent ? 'SENT' : 'NOT SENT'}
                     </div>
-                    <div className={`p-2.5 rounded-xl border text-center font-bold ${
-                      selectedCase.staff_email_sent 
-                        ? 'bg-emerald-50 border-emerald-200 text-emerald-700' 
+                    <div className={`p-2.5 rounded-xl border text-center font-bold ${selectedCase.staff_email_sent
+                        ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
                         : 'bg-slate-100 border-slate-200 text-slate-500'
-                    }`}>
+                      }`}>
                       Staff Email: {selectedCase.staff_email_sent ? 'SENT' : 'NOT SENT'}
                     </div>
-                    <div className={`p-2.5 rounded-xl border text-center font-bold ${
-                      selectedCase.staff_push_sent 
-                        ? 'bg-emerald-50 border-emerald-200 text-emerald-700' 
+                    <div className={`p-2.5 rounded-xl border text-center font-bold ${selectedCase.staff_push_sent
+                        ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
                         : 'bg-slate-100 border-slate-200 text-slate-500'
-                    }`}>
+                      }`}>
                       Staff Push: {selectedCase.staff_push_sent ? 'SENT' : 'NOT SENT'}
                     </div>
                   </div>
@@ -1154,13 +1139,14 @@ export const ContestIntegrityMonitor: React.FC = () => {
                     </button>
                   </div>
                 ) : (
-                  <div className="text-xs font-bold text-slate-500">
-                    Status: <span className="font-extrabold text-purple-700">{selectedCase.status.replace(/_/g, ' ')}</span>
+                  <div className="text-xs font-bold text-slate-500 dark:text-slate-400">
+                    Status: <span className="font-bold text-brand-700 dark:text-brand-300">{selectedCase.status.replace(/_/g, ' ')}</span>
                   </div>
                 )}
                 <button
+                  type="button"
                   onClick={() => setSelectedCase(null)}
-                  className="ml-auto px-6 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs shadow-xs transition cursor-pointer"
+                  className="ml-auto px-5 h-10 rounded-lg bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs transition cursor-pointer"
                 >
                   Close Breakdown
                 </button>
@@ -1173,33 +1159,39 @@ export const ContestIntegrityMonitor: React.FC = () => {
         {/* RAW PAYLOAD INSPECTOR MODAL FOR AUDIT TRAIL */}
         {inspectPayload && typeof document !== 'undefined' && createPortal(
           <div
-            className="fixed inset-0 z-[100001] flex items-center justify-center bg-slate-950/85 dark:bg-black/90 backdrop-blur-md p-4 sm:p-6 pt-20 sm:pt-24 pb-6 animate-fade-in"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="integrity-payload-modal-title"
+            className="fixed inset-0 z-[100001] flex items-center justify-center bg-slate-950/85 dark:bg-black/90 p-4 sm:p-6 pt-20 sm:pt-24 pb-6"
             onClick={(e) => e.target === e.currentTarget && setInspectPayload(null)}
           >
-            <div className="bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-700 max-w-xl w-full max-h-[78vh] flex flex-col rounded-3xl shadow-2xl overflow-hidden my-auto">
-              <div className="flex items-center justify-between border-b border-slate-200 dark:border-navy-700 p-4 shrink-0 bg-slate-50/50 dark:bg-navy-950/50">
+            <div className="bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-700 max-w-xl w-full max-h-[78vh] flex flex-col rounded-xl shadow-lg overflow-hidden my-auto">
+              <div className="flex items-center justify-between border-b border-slate-200 dark:border-navy-700 p-4 shrink-0 bg-slate-50 dark:bg-navy-950">
                 <div className="flex items-center gap-2">
-                  <Code className="w-5 h-5 text-purple-600" />
-                  <h3 className="text-base font-black text-slate-900">Event Raw Payload Data</h3>
+                  <Code className="w-5 h-5 text-brand-600 dark:text-brand-400" />
+                  <h3 id="integrity-payload-modal-title" className="text-base font-bold text-slate-900 dark:text-white">Event Raw Payload Data</h3>
                 </div>
                 <button
+                  type="button"
+                  aria-label="Close raw payload"
                   onClick={() => setInspectPayload(null)}
-                  className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer"
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-navy-800 transition cursor-pointer"
                 >
                   <X size={18} />
                 </button>
               </div>
 
-              <div className="p-5 overflow-y-auto flex-1 custom-scrollbar min-h-0">
-                <pre className="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-xs font-mono text-purple-950 overflow-x-auto leading-relaxed">
+              <div className="p-5 overflow-y-auto flex-1 custom-scrollbar min-h-0 bg-white dark:bg-navy-900">
+                <pre className="rounded-xl border border-slate-200 dark:border-navy-700 bg-slate-50 dark:bg-navy-950 p-4 text-xs font-mono text-slate-900 dark:text-slate-100 overflow-x-auto leading-relaxed">
                   {typeof inspectPayload === 'string' ? inspectPayload : JSON.stringify(inspectPayload, null, 2)}
                 </pre>
               </div>
 
-              <div className="flex justify-end p-4 border-t border-slate-200 bg-slate-50/80 shrink-0">
+              <div className="flex justify-end p-4 border-t border-slate-200 dark:border-navy-700 bg-slate-50 dark:bg-navy-950 shrink-0">
                 <button
+                  type="button"
                   onClick={() => setInspectPayload(null)}
-                  className="px-5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs transition cursor-pointer"
+                  className="px-5 h-10 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs transition cursor-pointer"
                 >
                   Close Payload
                 </button>

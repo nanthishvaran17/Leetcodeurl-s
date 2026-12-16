@@ -1,4 +1,6 @@
-html, body, #root {
+html,
+body,
+#root {
   overflow-x: hidden !important;
   max-width: 100% !important;
 }
@@ -13,7 +15,8 @@ html, body, #root {
   background-image: none;
   position: relative;
   z-index: 0;
-  overflow: hidden; /* Prevent page-level scroll */
+  overflow: hidden;
+  /* Prevent page-level scroll */
 }
 
 .login-page-container::before {
@@ -100,6 +103,7 @@ html, body, #root {
     display: none !important;
   }
 }
+
 @media (min-width: 900px) {
   .hide-on-desktop {
     display: none !important;
@@ -112,13 +116,11 @@ html, body, #root {
   left: 0 !important;
   width: 100% !important;
   height: 100dvh !important;
-  background: linear-gradient(
-    180deg, 
-    rgba(7, 19, 36, 0.65) 0%, 
-    rgba(11, 27, 51, 0.40) 35%, 
-    rgba(7, 19, 36, 0.85) 70%, 
-    #071324 100%
-  ) !important;
+  background: linear-gradient(180deg,
+      rgba(7, 19, 36, 0.65) 0%,
+      rgba(11, 27, 51, 0.40) 35%,
+      rgba(7, 19, 36, 0.85) 70%,
+      #071324 100%) !important;
   z-index: -1 !important;
   pointer-events: none !important;
 }
@@ -138,11 +140,12 @@ html, body, #root {
 
 .mobile-footer-float .copyright-line {
   color: #FFFFFF !important;
-  text-shadow: 0 1px 2px rgba(0,0,0,0.8);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
 }
+
 .mobile-footer-float .tagline-line {
   color: #FFFFFF !important;
-  text-shadow: 0 1px 2px rgba(0,0,0,0.8);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
 }
 
 
@@ -230,7 +233,7 @@ html, body, #root {
     flex: 0 1 auto !important;
     box-sizing: border-box !important;
     box-shadow: 0 22px 46px -12px rgba(6, 29, 54, 0.36),
-                0 3px 12px rgba(6, 29, 54, 0.1) !important;
+      0 3px 12px rgba(6, 29, 54, 0.1) !important;
   }
 
   .panel-right {
@@ -265,23 +268,32 @@ html, body, #root {
 
   .form-head p {
     font-size: 0.83rem !important;
-    color: #64748B !important;
+    color: #475569 !important;
     margin-top: 3px !important;
+  }
+
+  .dark .form-head p {
+    color: #CBD5E1 !important;
   }
 
   .tabs {
     height: 44px !important;
     margin-bottom: 1rem !important;
     padding: 4px !important;
-    border-radius: 12px !important;
+    border-radius: 10px !important;
     background: #F1F5F9 !important;
-    border: 1px solid #E2E8F0 !important;
+    border: 1px solid #CBD5E1 !important;
     display: grid !important;
     grid-template-columns: 1fr 1fr !important;
     align-items: stretch !important;
     gap: 4px !important;
     overflow: hidden !important;
     box-sizing: border-box !important;
+  }
+
+  .dark .tabs {
+    background: #0F172A !important;
+    border-color: #1F2937 !important;
   }
 
   .tabs button {
@@ -291,7 +303,7 @@ html, body, #root {
     margin: 0 !important;
     font-size: 0.88rem !important;
     line-height: 1 !important;
-    border-radius: 9px !important;
+    border-radius: 8px !important;
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
@@ -309,22 +321,42 @@ html, body, #root {
     margin-bottom: 5px !important;
   }
 
+  .dark .field label {
+    color: #E2E8F0 !important;
+  }
+
   .field input[type="text"],
   .field input[type="email"],
   .field input[type="password"] {
     height: 48px !important;
     font-size: 0.94rem !important;
-    border-radius: 12px !important;
+    border-radius: 10px !important;
     background: #F8FAFC !important;
-    border: 1.5px solid #E2E8F0 !important;
+    border: 1.5px solid #CBD5E1 !important;
+  }
+
+  .dark .field input[type="text"],
+  .dark .field input[type="email"],
+  .dark .field input[type="password"] {
+    background: #0B1220 !important;
+    border-color: #334155 !important;
+    color: #F8FAFC !important;
   }
 
   .field input[type="text"]:focus,
   .field input[type="email"]:focus,
   .field input[type="password"]:focus {
     background: #FFFFFF !important;
-    border-color: #0284C7 !important;
-    box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.12) !important;
+    border-color: #1D4ED8 !important;
+    box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.14) !important;
+  }
+
+  .dark .field input[type="text"]:focus,
+  .dark .field input[type="email"]:focus,
+  .dark .field input[type="password"]:focus {
+    background: #0F172A !important;
+    border-color: #3B82F6 !important;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.22) !important;
   }
 
   .row-between {
@@ -438,7 +470,7 @@ html, body, #root {
   border-radius: 24px !important;
   margin: 6px auto !important;
   box-shadow: 0 22px 46px -12px rgba(6, 29, 54, 0.36),
-              0 3px 12px rgba(6, 29, 54, 0.1) !important;
+    0 3px 12px rgba(6, 29, 54, 0.1) !important;
 }
 
 .login-page-container.is-capacitor .panel-right {
@@ -556,6 +588,3 @@ html, body, #root {
 .error-banner button.touch-manipulation * {
   color: #ffffff !important;
 }
-
-
-

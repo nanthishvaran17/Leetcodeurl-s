@@ -145,7 +145,7 @@ export const GlobalNotificationProvider: React.FC<{ children: ReactNode }> = ({ 
 
     // 2. Dynamic Browser Tab Title with Live Unread Counter
     if (typeof document !== 'undefined') {
-      const baseTitle = 'Nandha LeetCode Tracker';
+      const baseTitle = document.documentElement.dataset.pageTitle || 'Nandha LeetCode Tracker';
       if (unreadCount > 0) {
         document.title = `(${unreadCount}) ${baseTitle}`;
       } else {
@@ -307,7 +307,7 @@ export const GlobalNotificationProvider: React.FC<{ children: ReactNode }> = ({ 
       if (isDuplicateAndRecord([msgId], `Message from ${msg.senderName || msg.sender_name}`, msg.content)) return;
 
       const senderRealName = msg.senderName || msg.sender_name || 'Faculty / Staff';
-      const senderRole = msg.senderRole ? ` · ${msg.senderRole}` : '';
+      const senderRole = msg.senderRole ? ` | ${msg.senderRole}` : '';
       const msgContent = msg.content || 'Sent a new attachment/message';
       const convId = msg.conversationId || msg.conversation_id || '';
       const actionRoute = convId ? `/messages?conversationId=${convId}` : '/messages';

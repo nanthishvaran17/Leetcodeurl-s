@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, startTransition } from 'react';
 import { createPortal } from 'react-dom';
-import { FileSpreadsheet, Download, Mail, CheckCircle2, FileText, Send, ShieldCheck, Camera, History, LayoutTemplate, PlayCircle, Layers, Inbox, Trash2, Award, Clock, Building2, GraduationCap, ChevronDown, Check, Target, Loader2, RefreshCw, Search, X } from 'lucide-react';
+import { FileSpreadsheet, Download, Mail, CheckCircle2, FileText, Send, ShieldCheck, Camera, History, LayoutTemplate, PlayCircle, Layers, Inbox, Trash2, Award, Clock, Building2, GraduationCap, ChevronDown, Check, Target, Loader2, RefreshCw, Search, X, AlertTriangle } from 'lucide-react';
 import PremiumDepartmentSelect from '../components/ui/PremiumDepartmentSelect';
 import api, { getApiUrl } from '../services/api';
 const ReportPreview = React.lazy(() => import('../components/ReportPreview').then(m => ({ default: m.ReportPreview })));
@@ -19,6 +19,7 @@ import { ExportStatus } from '../components/ExportStatus';
 import { DownloadState } from '../services/download/downloadTypes';
 import { useKeyboardContext } from '../context/KeyboardContext';
 import { useEscapeKey } from '../hooks/useEscapeKey';
+import { useScrollLock } from '../hooks/useScrollLock';
 import { SwipeHandle } from '../components/SwipeHandle';
 
 const REPORT_TYPE_LABELS: Record<string, string> = {
@@ -176,22 +177,7 @@ export const ReportsPage: React.FC = () => {
     if (showSyncModal) { setShowSyncModal(false); return; }
   }, Boolean(moreFormatsOpen || deleteModalItem || showCertModal || activeUniversalPreviewId || showSyncModal));
 
-  // Background pre-fetch warm-up on filter change for instant (< 1ms) dataset generation
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      if (navigator.onLine) {
-        api.post('/reports/generate', {
-          report_type: selectedReportType,
-          college: selectedCollege,
-          department: effectiveDept,
-          year: selectedYear,
-          output_scope: selectedOutputScope,
-          filters: { session_id: selectedSessionId }
-        }).catch(() => { });
-      }
-    }, 250);
-    return () => clearTimeout(timer);
-  }, [selectedReportType, selectedCollege, effectiveDept, selectedYear, selectedOutputScope, selectedSessionId]);
+  useScrollLock(Boolean(deleteModalItem || showCertModal || activeUniversalPreviewId || showSyncModal));
 
   useEffect(() => {
     if (deleteModalItem || showCertModal || activeUniversalPreviewId || showSyncModal) {
@@ -246,7 +232,7 @@ export const ReportsPage: React.FC = () => {
 
   const handleTriggerSync = async () => {
     try {
-      await api.post('/api/sync/trigger');
+      await api.post('/sync/trigger');
       setShowSyncModal(true);
       notify.success('Sync Started', 'Background live sync initialized.', { category: 'SYNC' });
     } catch (err: any) {
@@ -292,7 +278,7 @@ export const ReportsPage: React.FC = () => {
       id: snap.snapshot_id,
       title: snap.title || "HOD Executive Snapshot",
       type: "HOD Snapshot",
-      metrics: `${snap.metrics?.synced_students || 0} / ${snap.metrics?.total_students || 0} Verified • ${(snap.metrics?.total_solved_college || 0).toLocaleString()} Solved`,
+      metrics: `${snap.metrics?.synced_students || 0} / ${snap.metrics?.total_students || 0} Verified | ${(snap.metrics?.total_solved_college || 0).toLocaleString()} Solved`,
       created_at: new Date(snap.created_at).toLocaleString()
     });
   };
@@ -452,7 +438,7 @@ export const ReportsPage: React.FC = () => {
     }
   };
 
-  const [recipientInput, setRecipientInput] = useState<string>("nanthishvaran17@gmail.com");
+  const [recipientInput, setRecipientInput] = useState<string>("");
 
   const handleSendWeeklyEmail = async () => {
     setIsSendingEmail(true);
@@ -521,7 +507,7 @@ export const ReportsPage: React.FC = () => {
         department && department !== 'ALL' && !fullTitle.toUpperCase().includes(String(department).toUpperCase()) ? department : null,
         year && year !== 'ALL' && !fullTitle.toUpperCase().includes(String(year).toUpperCase()) ? `${year} Year` : null,
       ].filter(Boolean);
-      const scopeSuffix = scopeParts.length > 0 ? ` (${scopeParts.join(' • ')})` : '';
+      const scopeSuffix = scopeParts.length > 0 ? ` (${scopeParts.join(' | ')})` : '';
 
       notify.success(
         `${shortLabel} Ready`,
@@ -641,8 +627,8 @@ export const ReportsPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Main Tab Navigation — Sticky Frosted Glass */}
-      <div className="sticky top-14 sm:top-16 z-30 flex items-center gap-2 sm:gap-3 bg-white/95 dark:bg-navy-950/95 backdrop-blur-2xl p-1.5 sm:p-2.5 rounded-2xl w-full sm:max-w-fit border border-slate-200/90 dark:border-white/[0.08] horizontal-pills-scroll mt-1 mb-3.5 sm:mt-2 sm:mb-8 shadow-sm">
+      {/* Main Tab Navigation */}
+      <div className="sticky top-14 sm:top-16 z-30 flex items-center gap-2 sm:gap-3 bg-white dark:bg-navy-950 p-1.5 sm:p-2 rounded-xl w-full sm:max-w-fit border border-slate-200 dark:border-white/[0.08] horizontal-pills-scroll mt-1 mb-3.5 sm:mt-2 sm:mb-8">
         <button
           onClick={() => startTransition(() => setActiveTab('reports'))}
           className={`flex-1 sm:flex-initial flex items-center justify-center gap-2 px-3.5 sm:px-5 py-2.5 min-h-[44px] rounded-xl text-xs font-black transition-all cursor-pointer whitespace-nowrap touch-manipulation active-spring ${activeTab === 'reports'
@@ -668,6 +654,32 @@ export const ReportsPage: React.FC = () => {
 
 
 
+      {reportError && (
+        <div role="alert" className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800/60 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 text-rose-800 dark:text-rose-200 text-xs font-semibold">
+            <AlertTriangle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
+            <span>{reportError}</span>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => handleGenerateUniversalReport()}
+              className="px-3 h-8 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer"
+            >
+              Retry
+            </button>
+            <button
+              type="button"
+              onClick={() => setReportError(null)}
+              aria-label="Dismiss error"
+              className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-100 dark:hover:bg-rose-900/40 cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
+
       {activeTab === 'email' || activeTab === 'manual_email' || activeTab === 'auto_email' ? (
         <React.Suspense fallback={<div className="p-12 text-center text-slate-400 animate-pulse">Loading email center...</div>}>
           <EmailDeliveryTab defaultSection="manual" />
@@ -688,7 +700,6 @@ export const ReportsPage: React.FC = () => {
                       Universal Reports
                     </h2>
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[9px] sm:text-[10px] font-mono font-bold border border-emerald-400/30 whitespace-nowrap">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                       <span className="sm:hidden">LIVE</span>
                       <span className="hidden sm:inline">LIVE ENGINE</span>
                     </span>
@@ -889,7 +900,7 @@ export const ReportsPage: React.FC = () => {
                       </span>
                       {currentSessionSubtitle && (
                         <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium truncate">
-                          • {currentSessionSubtitle}
+                          - {currentSessionSubtitle}
                         </span>
                       )}
                     </div>
@@ -900,7 +911,7 @@ export const ReportsPage: React.FC = () => {
             </div>
 
             {/* DESKTOP / TABLET STUDIO GRID (>= 640px) */}
-            <div className={`hidden sm:grid sm:grid-cols-2 ${isGlobalAccess ? 'lg:grid-cols-5' : 'lg:grid-cols-4'} gap-4.5 p-5 bg-slate-50 dark:bg-[#070b14] border border-slate-200 dark:border-white/[0.08] rounded-2xl shadow-inner items-start relative ${rptTypeOpen || rptYearOpen || rptSessionOpen ? 'z-[100]' : 'z-20'}`}>
+            <div className={`hidden sm:grid sm:grid-cols-2 ${isGlobalAccess ? 'lg:grid-cols-5' : 'lg:grid-cols-4'} gap-4 p-5 bg-slate-50 dark:bg-[#070b14] border border-slate-200 dark:border-white/[0.08] rounded-2xl shadow-inner items-start relative ${rptTypeOpen || rptYearOpen || rptSessionOpen ? 'z-[100]' : 'z-20'}`}>
 
               {/* 1. Report Type — Premium Dropdown with Custom Colored Badges */}
               <div className={`flex flex-col space-y-1.5 min-w-0 w-full relative transition-all ${rptTypeOpen ? 'z-[100]' : 'z-[10]'}`}>
@@ -996,10 +1007,10 @@ export const ReportsPage: React.FC = () => {
                         accentBar: 'bg-gradient-to-b from-brand-600 to-brand-700',
                       },
                       'B. PERFORMANCE REPORTS': {
-                        gradient: 'from-purple-500 to-pink-500',
-                        headerBg: 'bg-gradient-to-r from-purple-500/10 to-pink-500/5 border border-purple-500/20',
-                        iconBg: 'bg-purple-500/15',
-                        accentBar: 'bg-gradient-to-b from-purple-500 to-pink-500',
+                        gradient: 'from-brand-600 to-brand-700',
+                        headerBg: 'bg-brand-50/70 dark:bg-brand-950/30 border border-brand-200 dark:border-brand-800',
+                        iconBg: 'bg-brand-500/15',
+                        accentBar: 'bg-brand-600',
                       },
                       'C. CONSOLIDATED REPORTS': {
                         gradient: 'from-amber-500 to-orange-500',
@@ -1788,12 +1799,12 @@ export const ReportsPage: React.FC = () => {
               <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-slate-100/90 dark:bg-white/[0.04] border border-slate-200/70 dark:border-white/[0.06] text-[11px] font-semibold text-slate-600 dark:text-slate-300">
                 <span className="truncate">
                   {isGlobalAccess && selectedCollege !== 'ALL' && (
-                    <><span className="font-black text-brand-600 dark:text-brand-400">{selectedCollege}</span> • </>
+                    <><span className="font-black text-brand-600 dark:text-brand-400">{selectedCollege}</span> - </>
                   )}
                   <span className="font-black text-slate-900 dark:text-white">
                     {effectiveDept === 'ALL' ? 'All Depts' : effectiveDept}
                   </span>
-                  {' • '}
+                  {' | '}
                   <span className="font-black text-indigo-600 dark:text-indigo-400">
                     {selectedYear === 'ALL' ? 'All Batches' : `${selectedYear === '1' ? 'I' : selectedYear === '2' ? 'II' : selectedYear === '3' ? 'III' : 'IV'} Yr`}
                   </span>
@@ -1868,7 +1879,7 @@ export const ReportsPage: React.FC = () => {
             <div className={`hidden sm:flex flex-col sm:flex-row items-center justify-between gap-3 pt-5 border-t border-slate-200/80 dark:border-white/10 relative ${moreFormatsOpen ? "z-[60]" : "z-10"}`}>
               <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-white/5 border border-slate-200/80 dark:border-white/10 text-xs text-slate-600 dark:text-slate-300 font-semibold truncate w-full sm:w-auto">
                 <span className="text-[11px] sm:text-xs truncate">
-                  Active Filter: {isGlobalAccess && selectedCollege !== 'ALL' && <><span className="font-black text-brand-600 dark:text-brand-400">Campus: {selectedCollege}</span> • </>}<span className="font-black text-slate-900 dark:text-white">{effectiveDept === 'ALL' ? 'All Departments' : effectiveDept}</span> • <span className="font-black text-indigo-600 dark:text-indigo-400">{selectedYear === 'ALL' ? 'All Batches' : `${selectedYear === '2' ? 'II' : selectedYear === '3' ? 'III' : 'IV'} Year`}</span>
+                  Active Filter: {isGlobalAccess && selectedCollege !== 'ALL' && <><span className="font-bold text-brand-600 dark:text-brand-400">Campus: {selectedCollege}</span> - </>}<span className="font-bold text-slate-900 dark:text-white">{effectiveDept === 'ALL' ? 'All Departments' : effectiveDept}</span> - <span className="font-bold text-brand-600 dark:text-brand-400">{selectedYear === 'ALL' ? 'All Batches' : `${selectedYear === '1' ? 'I' : selectedYear === '2' ? 'II' : selectedYear === '3' ? 'III' : 'IV'} Year`}</span>
                 </span>
               </div>
 
@@ -2132,7 +2143,6 @@ export const ReportsPage: React.FC = () => {
             <div className="fixed top-[calc(env(safe-area-inset-top,0px)+3.85rem)] sm:top-[4.25rem] left-4 right-4 sm:left-auto sm:right-6 z-[10000] animate-slide-down-fade">
               <div className="px-4 py-2.5 sm:px-5 sm:py-3 rounded-2xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border border-slate-200/90 dark:border-slate-700/80 text-slate-800 dark:text-white text-xs font-bold shadow-xl shadow-slate-900/10 dark:shadow-2xl flex items-center justify-between space-x-3 w-full sm:w-auto max-w-md mx-auto ring-1 ring-slate-900/5 dark:ring-white/10">
                 <div className="flex items-center space-x-2.5 min-w-0">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
                   <span className="truncate">{toastMessage}</span>
                 </div>
                 <button
