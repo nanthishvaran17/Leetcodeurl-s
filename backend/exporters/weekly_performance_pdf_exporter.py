@@ -709,15 +709,24 @@ def export_weekly_performance_pdf(dataset: dict) -> bytes:
         pub_res = _fmt_res(s.get("public_result") or s.get("current_week_result") or s.get("current_week") or s.get("curr_week"))
         last_res = _fmt_res(s.get("last_public_result") or s.get("last_week_result") or s.get("last_week"))
 
-        # Contest Rating (preserve genuine 1500 / 1500.0 ratings)
+        from backend.constants import resolve_authentic_contest_rating
+
+        # Contest Rating strictly from verified LeetCode values (unrated / unverified 1500 -> "—")
+        att_val = None
+        for ak in ("attended_contests", "attended_contests_count", "contests_attended", "attended_count", "attended"):
+            if s.get(ak) is not None:
+                att_val = s.get(ak)
+                break
         c_rating = "—"
         for rk in ("contest_rating", "rating", "rating_val"):
-            rv = s.get(rk)
-            if rv is not None and str(rv).strip() not in ("—", "None", "nan", "NaN", "null", "", "0"):
-                try:
-                    c_rating = str(int(float(str(rv))))
-                except Exception:
-                    c_rating = str(rv)
+            auth_r = resolve_authentic_contest_rating(
+                s.get(rk),
+                attended_contests=att_val,
+                contest_sync_status=s.get("contest_sync_status"),
+                status=s.get("sync_status") or s.get("status"),
+            )
+            if auth_r is not None:
+                c_rating = str(int(auth_r))
                 break
 
         # Global Rank

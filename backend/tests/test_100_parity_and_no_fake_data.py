@@ -665,20 +665,40 @@ def test_exporters_preserve_genuine_1500_rating_and_reject_null_fake_fallbacks()
     from backend.exporters.excel_exporter import export_weekly_performance_excel
     from backend.exporters.weekly_performance_pdf_exporter import export_weekly_performance_pdf
 
-    sample_row = {
+    verified_1500_row = {
         "s_no": 1,
         "reg_no": "732224CC001",
-        "name": "Genuine 1500 Student",
+        "name": "Verified 1500 Student",
         "dept": "CSE(CS)",
         "year": "III Year",
         "easy": 10,
         "medium": 5,
         "hard": 1,
         "total_solved": 16,
+        "attended_contests": 3,
+        "contest_sync_status": "ok",
         "contest_rating": 1500.0,
         "global_rank": 42000,
         "category": "Tier A",
         "public_result": "PUBLIC_ATTENDED",
+        "last_public_result": "NOT_ATTENDED",
+    }
+    unrated_fake_1500_row = {
+        "s_no": 2,
+        "reg_no": "732224CC002",
+        "name": "Unrated Student",
+        "dept": "CSE(CS)",
+        "year": "III Year",
+        "easy": 0,
+        "medium": 0,
+        "hard": 0,
+        "total_solved": 0,
+        "attended_contests": 0,
+        "contest_sync_status": "unrated",
+        "contest_rating": 1500.0,
+        "global_rank": None,
+        "category": "Zero",
+        "public_result": "NOT_ATTENDED",
         "last_public_result": "NOT_ATTENDED",
     }
     dataset = {
@@ -687,15 +707,19 @@ def test_exporters_preserve_genuine_1500_rating_and_reject_null_fake_fallbacks()
         "contest_date": "13.12.2026",
         "summary_rows": [],
         "current_week_rows": [],
-        "all_students_current": [sample_row],
-        "all_students": [sample_row],
-        "roster_rows": [sample_row],
+        "all_students_current": [verified_1500_row, unrated_fake_1500_row],
+        "all_students": [verified_1500_row, unrated_fake_1500_row],
+        "roster_rows": [verified_1500_row, unrated_fake_1500_row],
     }
     xlsx_bytes = export_weekly_performance_excel(dataset)
     wb = load_workbook(BytesIO(xlsx_bytes), data_only=True)
     ws_roster = wb["Full Student Roster"]
-    all_cells = [cell.value for row in ws_roster.iter_rows(values_only=False) for cell in row]
-    assert 1500 in all_cells or 1500.0 in all_cells or "1500" in all_cells or "1500.0" in all_cells
+    rows_by_reg = {}
+    for row in ws_roster.iter_rows(min_row=8, values_only=True):
+        if row and len(row) > 9 and row[1]:
+            rows_by_reg[str(row[1]).strip()] = row[9]
+    assert rows_by_reg["732224CC001"] in (1500, 1500.0, "1500", "1500.0")
+    assert rows_by_reg["732224CC002"] == "—"
 
     pdf_bytes = export_weekly_performance_pdf(dataset)
     assert pdf_bytes.startswith(b"%PDF-")

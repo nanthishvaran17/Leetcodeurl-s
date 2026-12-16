@@ -74,6 +74,49 @@ def get_test_student_exclusion_clauses(student_model: Any) -> List[Any]:
     return clauses
 
 
+def resolve_authentic_contest_rating(
+    rating: Any,
+    attended_contests: Optional[int] = None,
+    contest_sync_status: Optional[str] = None,
+    status: Optional[str] = None,
+) -> Optional[float]:
+    """
+    Returns an official LeetCode contest rating ONLY when the value comes from LeetCode.
+    Unrated students (attended_contests == 0), pending/invalid profiles, and unverified
+    1500.0 fallback defaults resolve to None so no fake rating ever appears.
+    """
+    if rating is None:
+        return None
+    s_raw = str(rating).strip()
+    if s_raw in ("", "—", "-", "None", "nan", "NaN", "null", "N/A"):
+        return None
+    try:
+        r_val = float(s_raw)
+    except (TypeError, ValueError):
+        return None
+    if r_val <= 0:
+        return None
+
+    att_int: Optional[int] = None
+    if attended_contests is not None:
+        try:
+            att_int = int(attended_contests)
+        except (TypeError, ValueError):
+            att_int = None
+    if att_int is not None and att_int <= 0:
+        return None
+
+    status_u = (status or "").strip().upper()
+    if status_u in ("PENDING", "PENDING_USERNAME", "INVALID_USERNAME", "INVALID_PROFILE"):
+        return None
+
+    is_verified = (contest_sync_status or "").strip().lower() == "ok" or (att_int is not None and att_int > 0)
+    if round(r_val) == 1500 and not is_verified:
+        return None
+
+    return r_val
+
+
 def get_academic_year_variants(year_input: Optional[str]) -> List[str]:
     """
     Returns list of uppercase DB string variants matching the given academic year input.

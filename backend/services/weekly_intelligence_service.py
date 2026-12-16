@@ -418,10 +418,17 @@ def generate_live_weekly_intelligence_data(
         if tot_solved > 0:
             active_students_count += 1
 
-        # Rating & Ranking (0 or None is unrated, never suppress genuine ~1500 ratings)
-        raw_rating = st.contest_rating if st else None
-        rating_val = round(float(raw_rating), 1) if (raw_rating and float(raw_rating) > 0) else None
+        from backend.constants import resolve_authentic_contest_rating
+
+        # Rating & Ranking (0, None, pending, or unverified 1500 defaults return None)
+        rating_val = resolve_authentic_contest_rating(
+            st.contest_rating if st else None,
+            attended_contests=getattr(st, "attended_contests_count", None) if st else None,
+            contest_sync_status=getattr(st, "contest_sync_status", None) if st else None,
+            status=getattr(st, "status", None) if st else None,
+        )
         if rating_val is not None:
+            rating_val = round(rating_val, 1)
             all_ratings.append(rating_val)
 
         # Fast in-memory risk scoring to avoid 500+ N+1 database queries

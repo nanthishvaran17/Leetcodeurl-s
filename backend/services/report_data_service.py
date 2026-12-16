@@ -324,6 +324,13 @@ def fetch_normalized_students(
                 g_rank = st.contest_global_ranking
 
         att_count = pub_att_map.get(s.id) or (getattr(st, 'attended_contests_count', None) if st else 0) or getattr(s, 'contests_attended', 0) or 0
+        from backend.constants import resolve_authentic_contest_rating
+        effective_rating = resolve_authentic_contest_rating(
+            effective_rating,
+            attended_contests=att_count if effective_rating == (getattr(st, "contest_rating", None) if st else None) else None,
+            contest_sync_status=getattr(st, "contest_sync_status", None) if st else None,
+            status=getattr(st, "status", None) if st else None,
+        )
 
         # 6. Status Filter
         if canon_status != "ALL":
