@@ -43,7 +43,7 @@ const AuthenticatedMedia: React.FC<{
     return () => {
       active = false;
       if (objectUrl) {
-        try { URL.revokeObjectURL(objectUrl); } catch (_e) {}
+        try { URL.revokeObjectURL(objectUrl); } catch (_e) { }
       }
     };
   }, [fileId, localUrl]);

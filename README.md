@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="https://nandha-leetcode.duckdns.org"><img alt="Live Platform" src="docs/assets/badges/live_platform.svg"></a>
-  <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/releases/latest"><img alt="Version 4.7.4" src="https://img.shields.io/badge/Release-v4.7.4-blue.svg?style=flat-square"></a>
+  <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/releases/latest"><img alt="Version 4.7.5" src="https://img.shields.io/badge/Release-v4.7.5-blue.svg?style=flat-square"></a>
   <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/tree/main/releases/android"><img alt="Download Android APK" src="docs/assets/badges/android_apk.svg"></a>
   <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/CODE_OF_CONDUCT.md"><img alt="Code of Conduct" src="https://img.shields.io/badge/Code%20of%20Conduct-v2.1-4baaaa.svg?style=flat-square"></a>
   <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/CONTRIBUTING.md"><img alt="Contributing" src="https://img.shields.io/badge/PRs-Welcome-brightgreen.svg?style=flat-square"></a>
@@ -35,7 +35,12 @@
 </div>
 
 > [!IMPORTANT]
-> ### 📢 What's New in Version 4.7.4 (Platform Release — December 16, 2026 | Build 117)
+> ### 📢 What's New in Version 4.7.5 (Platform Release — December 16, 2026 | Build 118)
+> - **🛰️ Live AWS EC2 Telemetry & In-App Restart Control (`ServerTelemetryPanel.tsx`, `SettingsPage.tsx`, `SystemHealthPage.tsx`, `settings.py`, `system_health.py`, `server_restart_service.py`)**: Surfaced live AWS EC2 storage, RAM, swap, CPU load, and OS update telemetry in Admin Settings & System Health, fixed the Firestore health check, and added an Admin-gated EC2 restart control with an in-app confirmation dialog and availability warnings.
+> - **✅ Strict Contest Rating & Zero-Fallback Accuracy (`constants.py`, `excel_exporter.py`, `weekly_performance_pdf_exporter.py`, `report_data_service.py`, `weekly_intelligence_service.py`, `hr_candidate_finder.py`, `analytics.py`, `command_center.py`, `ComparePage.tsx`, `HRCandidateFinderPage.tsx`, `StudentProfilePage.tsx`, `IDCardGenerator.tsx`)**: Enforced `resolve_authentic_contest_rating()` so unrated or unverified rows strictly render `—`/`None` in all reports, and eliminated remaining dummy fallbacks across HR Candidate Finder, Compare Arena, 360° Student Profile, and HOD Command Center.
+> - **📱 Full Signed Capacitor Android APK (`v4.7.5`, Build 118, `15.87 MB`)**: Rebuilt `frontend/dist`, synced Capacitor 7 (`npx cap sync android`), verified APK Signature Scheme v2 + `versionCode 118` (`minSdk 24`, `targetSdk 36`), and synchronized all APK download targets (`/nandha-leetcode.apk`, `/api/download/apk`, `/api/downloads/apk`).
+>
+> **Previous Highlights (v4.7.4 | Build 117):**
 > - **✅ 100% Live LeetCode Parity & Strict Report Rating Integrity (`WC 510–532`)**: Removed legacy startup `AUTHENTIC_COUNTS` overwrite hooks in `weekly_session_manager.py`, enforced `resolve_authentic_contest_rating()` across Excel/PDF exporters and report services (`excel_exporter.py`, `weekly_performance_pdf_exporter.py`, `report_data_service.py`, `weekly_intelligence_service.py`, `constants.py`) so unrated or unverified accounts strictly render `—`/`None`, quarantined shared handles (`DATA_ERROR`), eliminated fabricated fallback defaults, and enforced canonical synthetic test-student exclusions across all dashboards and analytics.
 > - **🔔 Reliable Notification & Chat Delete + Below-Navbar Portal Toasts (`main.tsx`, `NotificationContext.tsx`, `GlobalNotificationContext.tsx`, `NotificationPanel.tsx`, `NotificationCenter.tsx`, `ConversationList.tsx`, `MessagesPage.tsx`, `notifications.py`, `messaging_service.py`)**: Fixed `ConditionalNotificationCenter` unmounting confirmation modals (`confirmAction`), wired `api` auth/CORS headers + `event_id` delete matching across broadcast WebSocket notifications, added touch `stopPropagation()`, guarded `FOR_ME` chat deletions against background polls, and routed messaging toasts into the root `document.body` portal below the mobile header.
 > - **📧 0ms Inline Animated Email Emblem & Direct SMTP MIME Fix (`email_templates.py`, `email_service.py`, `emergency_alert_service.py`)**: Replaced slow external `catbox.moe` logo fetches with inline animated `cid:nec_logo.gif` / `/email_logo.gif`, fixed `MIMEImage` imports, and wrapped `multipart/related` inside `multipart/mixed` for attachment emails.
@@ -270,7 +275,7 @@ flowchart TD
 
     subgraph Presentation ["Presentation & Client Delivery"]
         WEB["React 18 / Tailwind Web PWA"]
-        APK["Capacitor 7 Native Android App (v4.7.4)"]
+        APK["Capacitor 7 Native Android App (v4.7.5)"]
         KIOSK["4K Smart TV Kiosk Mode"]
         EXCEL["15-Sheet OpenPyXL Institutional Workbook"]
         WA["Meta WhatsApp Notification Dispatch"]
@@ -411,7 +416,7 @@ npm run build
 # Build signed Android Release APK (Capacitor 7)
 npm run build:apk
 ```
-The compiled signed APK is automatically placed in [releases/android/Nandha_LeetCode_Intelligence_v4.7.4_latest.apk](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/latest) (plus [nandha-leetcode.apk](releases/android/nandha-leetcode.apk) and [Nandha-LeetCode-Tracker-Latest.apk](releases/android/Nandha-LeetCode-Tracker-Latest.apk) in `releases/android/`).
+The compiled signed APK is automatically placed in [releases/android/Nandha_LeetCode_Intelligence_v4.7.5_latest.apk](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/latest) (plus [nandha-leetcode.apk](releases/android/nandha-leetcode.apk) and [Nandha-LeetCode-Tracker-Latest.apk](releases/android/Nandha-LeetCode-Tracker-Latest.apk) in `releases/android/`).
 
 ---
 
@@ -491,7 +496,7 @@ Leetcodeurl-s/
 | **Contributing** | Multi-Platform Development Guide & PR Rules | [CONTRIBUTING.md](https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/CONTRIBUTING.md) |
 | **Security Policy** | Zero-Trust SLAs, Disclosure & Hall of Fame | [SECURITY.md](https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/SECURITY.md) |
 | **Help & Support** | Help Desk, Mentorship & Contact Channels | [SUPPORT.md](https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/SUPPORT.md) |
-| **Changelog** | Production Release Notes (v4.7.4) | [CHANGELOG.md](https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/CHANGELOG.md) |
+| **Changelog** | Production Release Notes (v4.7.5) | [CHANGELOG.md](https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/CHANGELOG.md) |
 | **Citation** | Academic & Institutional Citation Metadata | [CITATION.cff](https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/CITATION.cff) |
 | **License** | Open-Source Permissive License | [MIT License](https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/LICENSE) |
 
@@ -520,7 +525,7 @@ Yes! The platform is licensed under the permissive **MIT License**. It features 
 <details>
 <summary><b>4. Where can I download the latest Android Mobile App (.APK) and Windows Desktop (.EXE)?</b></summary>
 
-* **Android Native App (v4.7.4, VersionCode 117):** [Direct Repo APK](releases/android/nandha-leetcode.apk) • [GitHub Releases](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/latest)
+* **Android Native App (v4.7.5, VersionCode 118):** [Direct Repo APK](releases/android/nandha-leetcode.apk) • [GitHub Releases](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/latest)
 * **Windows Desktop App (v4.7.3 Setup EXE):** [Direct EXE Installer (GitHub Releases)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/download/v4.7.3/Nandha_LeetCode_Intelligence_v4.7.3_Setup.exe) • [Windows Release Notes](https://github.com/nanthishvaran17/Leetcodeurl-s/tree/main/releases/windows)
 * **Live Cloud Web Interface:** [https://nandha-leetcode.duckdns.org](https://nandha-leetcode.duckdns.org)
 </details>

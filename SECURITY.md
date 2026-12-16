@@ -87,14 +87,14 @@ We actively maintain and provide regular security patches for production release
 
 | Ecosystem Component | Supported Branch / Build | Current Production Version | Security Patch SLA | Status |
 | :--- | :--- | :--- | :--- | :---: |
-| **Web Application** | `main` | **v4.7.3** | Immediate (< 12h for Critical) | 🟢 **Active Support** |
-| **Android Native App (.APK)** | `releases/android` | **v4.7.3 (VersionCode 113)** | Same-Day Signed Re-release | 🟢 **Active Support** |
+| **Web Application** | `main` | **v4.7.5** | Immediate (< 12h for Critical) | 🟢 **Active Support** |
+| **Android Native App (.APK)** | `releases/android` | **v4.7.5 (VersionCode 118)** | Same-Day Signed Re-release | 🟢 **Active Support** |
 | **Desktop Client (.EXE)** | `releases/windows` | **v4.7.3** | Next Maintenance Window | 🟢 **Active Support** |
-| **FastAPI Core Engine** | `backend/` | **v4.7.3** | Continuous Live Hotfix | 🟢 **Active Support** |
+| **FastAPI Core Engine** | `backend/` | **v4.7.5** | Continuous Live Hotfix | 🟢 **Active Support** |
 | **Historical Releases** | Tags `< v4.6.0` | Legacy Builds | End-of-Life | 🔴 **Unsupported** |
 
 > [!IMPORTANT]
-> Institutional staff, department coordinators, placement officers, and student devices must keep their Android mobile application updated to **v4.7.3 (VersionCode 113) or newer** to receive active cryptographic protection, Android Keystore biometric unlock, live FCM push sync, and strict mentee-scoped governance.
+> Institutional staff, department coordinators, placement officers, and student devices must keep their Android mobile application updated to **v4.7.5 (VersionCode 118) or newer** to receive active cryptographic protection, Android Keystore biometric unlock, live FCM push sync, and strict mentee-scoped governance.
 
 ---
 
@@ -178,4 +178,4 @@ Researchers who submit valid, actionable, and previously unknown vulnerabilities
 
 > [!NOTE]
 > *Nandha Engineering College (Autonomous) reserves the right to amend this Security Policy at any time. All updates are committed directly to this repository.*  
-> **Last Verified & Audited:** December 2026 • Platform Version 4.7.3 (Build 113)
+> **Last Verified & Audited:** December 2026 • Platform Version 4.7.5 (Build 118)

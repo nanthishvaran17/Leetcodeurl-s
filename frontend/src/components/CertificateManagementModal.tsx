@@ -275,8 +275,8 @@ export const CertificateManagementModal: React.FC<{
   // Duplicate Check
   const existingCertificate = useMemo(() => {
     if (!selectedStudent) return null;
-    return history.find(h => 
-      h.register_no?.toUpperCase() === selectedStudent.reg_no?.toUpperCase() && 
+    return history.find(h =>
+      h.register_no?.toUpperCase() === selectedStudent.reg_no?.toUpperCase() &&
       h.status === 'VALID'
     );
   }, [selectedStudent, history]);
@@ -450,7 +450,7 @@ export const CertificateManagementModal: React.FC<{
   // Filtered Registry List
   const filteredHistory = useMemo(() => {
     return history.filter(item => {
-      const matchQuery = !registrySearch.trim() || 
+      const matchQuery = !registrySearch.trim() ||
         item.student_name?.toLowerCase().includes(registrySearch.toLowerCase()) ||
         item.register_no?.toLowerCase().includes(registrySearch.toLowerCase()) ||
         item.verification_id?.toLowerCase().includes(registrySearch.toLowerCase());
@@ -518,11 +518,10 @@ export const CertificateManagementModal: React.FC<{
               <button
                 type="button"
                 onClick={() => setActiveMainTab('studio')}
-                className={`px-2 sm:px-4 py-1.5 rounded-xl transition-all cursor-pointer flex items-center justify-center space-x-1.5 whitespace-nowrap text-[11px] sm:text-xs ${
-                  activeMainTab === 'studio'
-                    ? 'bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 font-black shadow-md border border-amber-400/40'
-                    : 'text-slate-300 hover:text-white font-bold hover:bg-slate-800/60'
-                }`}
+                className={`px-2 sm:px-4 py-1.5 rounded-xl transition-all cursor-pointer flex items-center justify-center space-x-1.5 whitespace-nowrap text-[11px] sm:text-xs ${activeMainTab === 'studio'
+                  ? 'bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 font-black shadow-md border border-amber-400/40'
+                  : 'text-slate-300 hover:text-white font-bold hover:bg-slate-800/60'
+                  }`}
               >
                 <Award className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                 <span className="hidden sm:inline">Issuance Studio</span>
@@ -531,11 +530,10 @@ export const CertificateManagementModal: React.FC<{
               <button
                 type="button"
                 onClick={() => setActiveMainTab('signatures')}
-                className={`px-2 sm:px-4 py-1.5 rounded-xl transition-all cursor-pointer flex items-center justify-center space-x-1.5 whitespace-nowrap text-[11px] sm:text-xs ${
-                  activeMainTab === 'signatures'
-                    ? 'bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 font-black shadow-md border border-amber-400/40'
-                    : 'text-slate-300 hover:text-white font-bold hover:bg-slate-800/60'
-                }`}
+                className={`px-2 sm:px-4 py-1.5 rounded-xl transition-all cursor-pointer flex items-center justify-center space-x-1.5 whitespace-nowrap text-[11px] sm:text-xs ${activeMainTab === 'signatures'
+                  ? 'bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 font-black shadow-md border border-amber-400/40'
+                  : 'text-slate-300 hover:text-white font-bold hover:bg-slate-800/60'
+                  }`}
               >
                 <Upload className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
                 <span className="hidden sm:inline">Signatures ({signatures.filter(s => s.is_active).length}/3)</span>
@@ -544,11 +542,10 @@ export const CertificateManagementModal: React.FC<{
               <button
                 type="button"
                 onClick={() => setActiveMainTab('registry')}
-                className={`px-2 sm:px-4 py-1.5 rounded-xl transition-all cursor-pointer flex items-center justify-center space-x-1.5 whitespace-nowrap text-[11px] sm:text-xs ${
-                  activeMainTab === 'registry'
-                    ? 'bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 font-black shadow-md border border-amber-400/40'
-                    : 'text-slate-300 hover:text-white font-bold hover:bg-slate-800/60'
-                }`}
+                className={`px-2 sm:px-4 py-1.5 rounded-xl transition-all cursor-pointer flex items-center justify-center space-x-1.5 whitespace-nowrap text-[11px] sm:text-xs ${activeMainTab === 'registry'
+                  ? 'bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 font-black shadow-md border border-amber-400/40'
+                  : 'text-slate-300 hover:text-white font-bold hover:bg-slate-800/60'
+                  }`}
               >
                 <FileCheck2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                 <span className="hidden sm:inline">Issued Registry ({metrics.total})</span>
@@ -622,21 +619,19 @@ export const CertificateManagementModal: React.FC<{
                           setCurrentStep(s.step);
                           setMobileStudioView('form');
                         }}
-                        className={`flex items-center space-x-1.5 sm:space-x-2 px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-black transition-all cursor-pointer whitespace-nowrap ${
-                          isActive
-                            ? 'bg-amber-500/20 text-amber-900 dark:text-amber-300 border-2 border-amber-500 dark:border-amber-400 shadow-sm'
-                            : isCompleted
+                        className={`flex items-center space-x-1.5 sm:space-x-2 px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-black transition-all cursor-pointer whitespace-nowrap ${isActive
+                          ? 'bg-amber-500/20 text-amber-900 dark:text-amber-300 border-2 border-amber-500 dark:border-amber-400 shadow-sm'
+                          : isCompleted
                             ? 'bg-emerald-500/15 text-emerald-900 dark:text-emerald-300 border border-emerald-400/40 hover:bg-emerald-500/25'
                             : 'text-slate-950 dark:text-white hover:bg-slate-200 dark:hover:bg-navy-800 border border-slate-300/80 dark:border-navy-700/80'
-                        }`}
+                          }`}
                       >
-                        <span className={`w-5 h-5 sm:w-6 sm:h-6 rounded-full flex items-center justify-center text-[10px] sm:text-xs font-black shrink-0 transition-all ${
-                          isActive
-                            ? 'bg-amber-400 text-slate-950 shadow-md ring-2 ring-amber-400/30 border border-amber-300'
-                            : isCompleted
+                        <span className={`w-5 h-5 sm:w-6 sm:h-6 rounded-full flex items-center justify-center text-[10px] sm:text-xs font-black shrink-0 transition-all ${isActive
+                          ? 'bg-amber-400 text-slate-950 shadow-md ring-2 ring-amber-400/30 border border-amber-300'
+                          : isCompleted
                             ? 'bg-emerald-600 dark:bg-emerald-500 text-white shadow-md'
                             : 'bg-slate-900 dark:bg-navy-800 text-white dark:text-amber-400 border border-slate-700 dark:border-navy-600 shadow-xs'
-                        }`}>
+                          }`}>
                           {isCompleted ? <Check className="w-3 h-3 text-white stroke-[3.5]" /> : s.step}
                         </span>
                         <div className="text-left">
@@ -656,11 +651,10 @@ export const CertificateManagementModal: React.FC<{
                   <button
                     type="button"
                     onClick={() => setMobileStudioView('form')}
-                    className={`py-2 px-2.5 rounded-xl transition-all cursor-pointer flex items-center justify-center space-x-1.5 text-xs font-black ${
-                      mobileStudioView === 'form'
-                        ? 'bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 shadow-md border border-amber-400/40'
-                        : 'text-slate-300 hover:text-white hover:bg-slate-800/60'
-                    }`}
+                    className={`py-2 px-2.5 rounded-xl transition-all cursor-pointer flex items-center justify-center space-x-1.5 text-xs font-black ${mobileStudioView === 'form'
+                      ? 'bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 shadow-md border border-amber-400/40'
+                      : 'text-slate-300 hover:text-white hover:bg-slate-800/60'
+                      }`}
                   >
                     <Sliders className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                     <span>Step {currentStep}: Controls</span>
@@ -668,11 +662,10 @@ export const CertificateManagementModal: React.FC<{
                   <button
                     type="button"
                     onClick={() => setMobileStudioView('preview')}
-                    className={`py-2 px-2.5 rounded-xl transition-all cursor-pointer flex items-center justify-center space-x-1.5 text-xs font-black ${
-                      mobileStudioView === 'preview'
-                        ? 'bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 shadow-md border border-amber-400/40'
-                        : 'text-slate-300 hover:text-white hover:bg-slate-800/60'
-                    }`}
+                    className={`py-2 px-2.5 rounded-xl transition-all cursor-pointer flex items-center justify-center space-x-1.5 text-xs font-black ${mobileStudioView === 'preview'
+                      ? 'bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 shadow-md border border-amber-400/40'
+                      : 'text-slate-300 hover:text-white hover:bg-slate-800/60'
+                      }`}
                   >
                     <Award className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                     <span>Live Certificate</span>
@@ -713,11 +706,10 @@ export const CertificateManagementModal: React.FC<{
                           <button
                             type="button"
                             onClick={() => setStudentDeptFilter('all')}
-                            className={`px-2.5 py-1 rounded-xl text-xs font-black transition-all shrink-0 cursor-pointer ${
-                              studentDeptFilter === 'all'
-                                ? 'bg-amber-400 text-slate-950 shadow-sm border border-amber-300 font-black'
-                                : 'bg-slate-100 dark:bg-navy-900 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-navy-800 border border-slate-200 dark:border-navy-700'
-                            }`}
+                            className={`px-2.5 py-1 rounded-xl text-xs font-black transition-all shrink-0 cursor-pointer ${studentDeptFilter === 'all'
+                              ? 'bg-amber-400 text-slate-950 shadow-sm border border-amber-300 font-black'
+                              : 'bg-slate-100 dark:bg-navy-900 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-navy-800 border border-slate-200 dark:border-navy-700'
+                              }`}
                           >
                             ALL ({students.length})
                           </button>
@@ -730,11 +722,10 @@ export const CertificateManagementModal: React.FC<{
                                 key={dept.id || dept.code}
                                 type="button"
                                 onClick={() => setStudentDeptFilter(codeUpper)}
-                                className={`px-2.5 py-1 rounded-xl text-xs font-black transition-all shrink-0 cursor-pointer ${
-                                  isActive
-                                    ? 'bg-amber-400 text-slate-950 shadow-sm border border-amber-300 font-black'
-                                    : 'bg-slate-100 dark:bg-navy-900 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-navy-800 border border-slate-200 dark:border-navy-700'
-                                }`}
+                                className={`px-2.5 py-1 rounded-xl text-xs font-black transition-all shrink-0 cursor-pointer ${isActive
+                                  ? 'bg-amber-400 text-slate-950 shadow-sm border border-amber-300 font-black'
+                                  : 'bg-slate-100 dark:bg-navy-900 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-navy-800 border border-slate-200 dark:border-navy-700'
+                                  }`}
                               >
                                 {dept.code} ({count})
                               </button>
@@ -771,11 +762,10 @@ export const CertificateManagementModal: React.FC<{
                               <div
                                 key={st.id}
                                 onClick={() => { setSelectedStudent(st); setGeneratedCert(null); }}
-                                className={`group p-3.5 rounded-2xl cursor-pointer transition-all duration-200 border relative overflow-hidden ${
-                                  isSelected
-                                    ? 'bg-gradient-to-r from-slate-900 via-slate-900 to-indigo-950 text-white border-2 border-amber-400 shadow-xl ring-2 ring-amber-400/30'
-                                    : 'bg-white dark:bg-navy-900/90 hover:bg-slate-50 dark:hover:bg-navy-800/90 text-slate-900 dark:text-slate-100 border-slate-200/90 dark:border-navy-700/80 hover:border-amber-500/50 shadow-sm hover:shadow-md'
-                                }`}
+                                className={`group p-3.5 rounded-2xl cursor-pointer transition-all duration-200 border relative overflow-hidden ${isSelected
+                                  ? 'bg-gradient-to-r from-slate-900 via-slate-900 to-indigo-950 text-white border-2 border-amber-400 shadow-xl ring-2 ring-amber-400/30'
+                                  : 'bg-white dark:bg-navy-900/90 hover:bg-slate-50 dark:hover:bg-navy-800/90 text-slate-900 dark:text-slate-100 border-slate-200/90 dark:border-navy-700/80 hover:border-amber-500/50 shadow-sm hover:shadow-md'
+                                  }`}
                               >
                                 {/* Selected Left Accent Bar */}
                                 {isSelected && (
@@ -785,11 +775,10 @@ export const CertificateManagementModal: React.FC<{
                                 <div className="flex items-center justify-between gap-3">
                                   <div className="flex items-center space-x-3 min-w-0">
                                     {/* Student Initials Avatar */}
-                                    <div className={`w-9 h-9 rounded-xl font-black text-xs flex items-center justify-center shrink-0 shadow-sm transition-all ${
-                                      isSelected
-                                        ? 'bg-amber-400 text-slate-950 shadow-amber-500/20'
-                                        : 'bg-slate-200 dark:bg-navy-800 text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-navy-600'
-                                    }`}>
+                                    <div className={`w-9 h-9 rounded-xl font-black text-xs flex items-center justify-center shrink-0 shadow-sm transition-all ${isSelected
+                                      ? 'bg-amber-400 text-slate-950 shadow-amber-500/20'
+                                      : 'bg-slate-200 dark:bg-navy-800 text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-navy-600'
+                                      }`}>
                                       {st.name.slice(0, 2).toUpperCase()}
                                     </div>
 
@@ -804,11 +793,10 @@ export const CertificateManagementModal: React.FC<{
                                   </div>
 
                                   {/* Register Number Badge */}
-                                  <span className={`text-xs font-mono font-black px-2.5 py-1 rounded-lg border shrink-0 shadow-xs ${
-                                    isSelected
-                                      ? 'text-slate-950 bg-amber-400 border-amber-300 font-extrabold'
-                                      : 'text-amber-900 dark:text-amber-300 bg-amber-100 dark:bg-amber-500/10 border-amber-300 dark:border-amber-500/30'
-                                  }`}>
+                                  <span className={`text-xs font-mono font-black px-2.5 py-1 rounded-lg border shrink-0 shadow-xs ${isSelected
+                                    ? 'text-slate-950 bg-amber-400 border-amber-300 font-extrabold'
+                                    : 'text-amber-900 dark:text-amber-300 bg-amber-100 dark:bg-amber-500/10 border-amber-300 dark:border-amber-500/30'
+                                    }`}>
                                     {st.reg_no}
                                   </span>
                                 </div>
@@ -816,19 +804,17 @@ export const CertificateManagementModal: React.FC<{
                                 {/* Metrics Strip */}
                                 <div className="mt-2.5 pt-2 border-t border-slate-200/60 dark:border-navy-800/80 flex items-center justify-between gap-2 text-xs font-black">
                                   <div className="flex items-center space-x-2">
-                                    <span className={`inline-flex items-center space-x-1 px-2 py-0.5 rounded-md border font-bold ${
-                                      isSelected
-                                        ? 'text-emerald-300 bg-emerald-500/20 border-emerald-400/40'
-                                        : 'text-emerald-900 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-500/10 border-emerald-300 dark:border-emerald-500/30'
-                                    }`}>
+                                    <span className={`inline-flex items-center space-x-1 px-2 py-0.5 rounded-md border font-bold ${isSelected
+                                      ? 'text-emerald-300 bg-emerald-500/20 border-emerald-400/40'
+                                      : 'text-emerald-900 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-500/10 border-emerald-300 dark:border-emerald-500/30'
+                                      }`}>
                                       <span>{st.stats?.total_solved ?? 0} Solved</span>
                                     </span>
                                     {st.stats?.contest_rating ? (
-                                      <span className={`inline-flex items-center space-x-1 px-2 py-0.5 rounded-md border font-mono font-bold ${
-                                        isSelected
-                                          ? 'text-amber-300 bg-amber-500/20 border-amber-400/40'
-                                          : 'text-amber-900 dark:text-amber-300 bg-amber-100 dark:bg-amber-500/10 border-amber-300 dark:border-amber-500/30'
-                                      }`}>
+                                      <span className={`inline-flex items-center space-x-1 px-2 py-0.5 rounded-md border font-mono font-bold ${isSelected
+                                        ? 'text-amber-300 bg-amber-500/20 border-amber-400/40'
+                                        : 'text-amber-900 dark:text-amber-300 bg-amber-100 dark:bg-amber-500/10 border-amber-300 dark:border-amber-500/30'
+                                        }`}>
                                         <span>Rating {st.stats.contest_rating.toFixed(1)}</span>
                                       </span>
                                     ) : null}
@@ -936,11 +922,10 @@ export const CertificateManagementModal: React.FC<{
                             <div
                               key={type.id}
                               onClick={() => setSelectedCertType(type.id)}
-                              className={`p-3.5 rounded-2xl border text-xs cursor-pointer transition-all ${
-                                selectedCertType === type.id
-                                  ? 'bg-amber-500/20 dark:bg-amber-500/20 border-2 border-amber-500 text-slate-950 dark:text-white shadow-md ring-1 ring-amber-500/40'
-                                  : 'bg-slate-50 dark:bg-navy-900/90 border-slate-200 dark:border-navy-700 text-slate-900 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-navy-800'
-                              }`}
+                              className={`p-3.5 rounded-2xl border text-xs cursor-pointer transition-all ${selectedCertType === type.id
+                                ? 'bg-amber-500/20 dark:bg-amber-500/20 border-2 border-amber-500 text-slate-950 dark:text-white shadow-md ring-1 ring-amber-500/40'
+                                : 'bg-slate-50 dark:bg-navy-900/90 border-slate-200 dark:border-navy-700 text-slate-900 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-navy-800'
+                                }`}
                             >
                               <div className="flex items-center justify-between">
                                 <span className="font-extrabold text-xs sm:text-sm text-slate-950 dark:text-white">{type.title}</span>
@@ -1101,11 +1086,10 @@ export const CertificateManagementModal: React.FC<{
                             <Shield className="w-4 h-4 text-amber-500" />
                             <span>Pre-flight Eligibility Engine</span>
                           </span>
-                          <span className={`px-3 py-1 rounded-full text-xs font-black ${
-                            eligibilityChecks.allPassed
-                              ? 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-900 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-500/40'
-                              : 'bg-rose-100 dark:bg-rose-500/20 text-rose-900 dark:text-rose-300 border border-rose-300 dark:border-rose-500/40'
-                          }`}>
+                          <span className={`px-3 py-1 rounded-full text-xs font-black ${eligibilityChecks.allPassed
+                            ? 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-900 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-500/40'
+                            : 'bg-rose-100 dark:bg-rose-500/20 text-rose-900 dark:text-rose-300 border border-rose-300 dark:border-rose-500/40'
+                            }`}>
                             {eligibilityChecks.allPassed ? 'ELIGIBLE FOR ISSUANCE' : 'REQUIRES ATTENTION'}
                           </span>
                         </div>
@@ -1178,7 +1162,7 @@ export const CertificateManagementModal: React.FC<{
                             <span>Document Center & Verification</span>
                           </span>
                           <span className="px-3 py-1 rounded-full text-xs font-black bg-emerald-100 dark:bg-emerald-500/20 text-emerald-900 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-500/40">
-                             VALID CREDENTIAL
+                            VALID CREDENTIAL
                           </span>
                         </div>
 
@@ -1582,9 +1566,8 @@ export const CertificateManagementModal: React.FC<{
                           <button
                             key={sigKey}
                             onClick={() => setUploadType(sigKey)}
-                            className={`flex-1 min-w-[120px] py-2.5 rounded-xl transition-all cursor-pointer text-center text-xs font-black ${
-                              uploadType === sigKey ? 'bg-indigo-700 text-white shadow-md' : 'text-slate-800 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-navy-800'
-                            }`}
+                            className={`flex-1 min-w-[120px] py-2.5 rounded-xl transition-all cursor-pointer text-center text-xs font-black ${uploadType === sigKey ? 'bg-indigo-700 text-white shadow-md' : 'text-slate-800 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-navy-800'
+                              }`}
                           >
                             {dept.code} {sig ? `(${sig.version})` : ''}
                           </button>
@@ -1769,7 +1752,7 @@ export const CertificateManagementModal: React.FC<{
                           {filteredHistory.map((rec) => (
                             <tr key={rec.id} className="hover:bg-slate-50 dark:hover:bg-navy-800/60 transition-colors">
                               <td className="py-3 px-3 text-xs min-w-0">
-                                <span 
+                                <span
                                   className="bg-amber-100/90 dark:bg-amber-500/10 text-amber-900 dark:text-amber-300 font-mono font-bold px-2.5 py-1 rounded-lg border border-amber-300 dark:border-amber-500/40 inline-block truncate max-w-full shadow-xs tracking-tight"
                                   title={rec.verification_id}
                                 >
@@ -1795,11 +1778,10 @@ export const CertificateManagementModal: React.FC<{
                                 {rec.issue_date}
                               </td>
                               <td className="py-3 px-3 text-center whitespace-nowrap">
-                                <span className={`px-2.5 py-1 rounded-full text-[11px] font-black shadow-xs ${
-                                  rec.status === 'VALID'
-                                    ? 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-900 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-500/40'
-                                    : 'bg-rose-100 dark:bg-rose-500/20 text-rose-900 dark:text-rose-300 border border-rose-300 dark:border-rose-500/40'
-                                }`}>
+                                <span className={`px-2.5 py-1 rounded-full text-[11px] font-black shadow-xs ${rec.status === 'VALID'
+                                  ? 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-900 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-500/40'
+                                  : 'bg-rose-100 dark:bg-rose-500/20 text-rose-900 dark:text-rose-300 border border-rose-300 dark:border-rose-500/40'
+                                  }`}>
                                   {rec.status}
                                 </span>
                               </td>
@@ -1860,11 +1842,10 @@ export const CertificateManagementModal: React.FC<{
                               <h4 className="font-black text-sm text-slate-950 dark:text-white">{rec.student_name}</h4>
                               <p className="text-xs font-mono text-amber-600 dark:text-amber-400 font-bold">{rec.register_no} - {rec.department}</p>
                             </div>
-                            <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black shrink-0 ${
-                              rec.status === 'VALID'
-                                ? 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-900 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-500/40'
-                                : 'bg-rose-100 dark:bg-rose-500/20 text-rose-900 dark:text-rose-300 border border-rose-300 dark:border-rose-500/40'
-                            }`}>
+                            <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black shrink-0 ${rec.status === 'VALID'
+                              ? 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-900 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-500/40'
+                              : 'bg-rose-100 dark:bg-rose-500/20 text-rose-900 dark:text-rose-300 border border-rose-300 dark:border-rose-500/40'
+                              }`}>
                               {rec.status}
                             </span>
                           </div>
@@ -1905,9 +1886,9 @@ export const CertificateManagementModal: React.FC<{
           )}
 
         </div>
-        <ExportStatus 
-          state={downloadState} 
-          onClose={() => setDownloadState(null)} 
+        <ExportStatus
+          state={downloadState}
+          onClose={() => setDownloadState(null)}
         />
       </motion.div>
 

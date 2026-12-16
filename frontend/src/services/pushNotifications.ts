@@ -166,7 +166,7 @@ export const syncTokenToBackend = async (deviceToken: string, userEmailOrId?: st
       user_id: userEmailOrId || undefined,
       device_token: deviceToken,
       platform: platform,
-      app_version: '4.7.4',
+      app_version: '4.7.5',
       device_model: navigator.userAgent,
     }, {
       headers: {

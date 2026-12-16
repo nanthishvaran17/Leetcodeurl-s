@@ -203,13 +203,12 @@ export const AdminLoginPage = () => {
                       return (
                         <div
                           key={index}
-                          className={`h-12 flex items-center justify-center rounded-lg font-mono text-xl font-semibold select-none border ${
-                            isCurrent && otpFocused
-                              ? 'border-brand-500 bg-slate-900 text-white'
-                              : isFilled
-                                ? 'border-slate-600 bg-slate-900 text-white'
-                                : 'border-slate-800 bg-slate-950 text-slate-500'
-                          }`}
+                          className={`h-12 flex items-center justify-center rounded-lg font-mono text-xl font-semibold select-none border ${isCurrent && otpFocused
+                            ? 'border-brand-500 bg-slate-900 text-white'
+                            : isFilled
+                              ? 'border-slate-600 bg-slate-900 text-white'.at.
+                              : 'border-slate-800 bg-slate-950 text-slate-500'
+                            }`}
                         >
                           {char || ' | '}
                         </div>

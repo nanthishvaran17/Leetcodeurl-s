@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  FileCode, Save, RefreshCw, Folder, File, ChevronRight, ChevronDown, 
+import {
+  FileCode, Save, RefreshCw, Folder, File, ChevronRight, ChevronDown,
   Terminal, AlertTriangle, X, ArrowLeft
 } from 'lucide-react';
 import api from '../services/api';
@@ -24,7 +24,7 @@ export const DeveloperStudio: React.FC<DeveloperStudioProps> = ({ onClose }) => 
   const [saving, setSaving] = useState(false);
   const [expandedDirs, setExpandedDirs] = useState<Set<string>>(new Set(['']));
   const [showMobileSidebar, setShowMobileSidebar] = useState(true);
-  
+
   const { notify } = useNotification();
   const { user } = useAuth();
 
@@ -125,7 +125,7 @@ export const DeveloperStudio: React.FC<DeveloperStudioProps> = ({ onClose }) => 
       if (detail === 'Cannot read binary file') {
         setIsBinary(true);
         setFileContent('// This is a binary file (e.g. image, pdf, docx, etc.)\n// It cannot be viewed or edited in the Developer Studio.\n\n// We will now attempt to download this file automatically...');
-        
+
         // Trigger automatic download
         const downloadUrl = `/api/dev-studio/download?path=${encodeURIComponent(filePath)}`;
         const link = document.createElement('a');
@@ -134,7 +134,7 @@ export const DeveloperStudio: React.FC<DeveloperStudioProps> = ({ onClose }) => 
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
-        
+
         notify.info('Downloading File', `Starting download for ${filePath.split('/').pop()}`);
       } else {
         notify.error('File Error', detail || 'Failed to read file');
@@ -150,8 +150,8 @@ export const DeveloperStudio: React.FC<DeveloperStudioProps> = ({ onClose }) => 
     setSaving(true);
     try {
       const duration = editStartTime ? Math.round((Date.now() - editStartTime) / 1000) : 0;
-      await api.post('/dev-studio/file', { 
-        path: selectedFile, 
+      await api.post('/dev-studio/file', {
+        path: selectedFile,
         content: fileContent,
         duration_seconds: duration
       });
@@ -219,10 +219,9 @@ export const DeveloperStudio: React.FC<DeveloperStudioProps> = ({ onClose }) => 
 
       return (
         <div key={item.path} className="w-full">
-          <div 
-            className={`flex items-center gap-2 py-1.5 px-2 rounded cursor-pointer text-xs sm:text-sm select-none transition-colors ${
-              isSelected ? 'bg-brand-500/20 text-brand-300 font-bold' : 'hover:bg-slate-800 text-slate-300'
-            }`}
+          <div
+            className={`flex items-center gap-2 py-1.5 px-2 rounded cursor-pointer text-xs sm:text-sm select-none transition-colors ${isSelected ? 'bg-brand-500/20 text-brand-300 font-bold' : 'hover:bg-slate-800 text-slate-300'
+              }`}
             style={{ paddingLeft: `${depth * 1.25 + 0.5}rem` }}
             onClick={() => {
               if (item.is_dir) {
@@ -238,16 +237,16 @@ export const DeveloperStudio: React.FC<DeveloperStudioProps> = ({ onClose }) => 
             ) : (
               <div className="w-4 h-4 shrink-0" />
             )}
-            
+
             {item.is_dir ? (
               <Folder className="w-4 h-4 text-blue-400 shrink-0" />
             ) : (
               <File className="w-4 h-4 text-slate-400 shrink-0" />
             )}
-            
+
             <span className="truncate flex-1">{item.name}</span>
           </div>
-          
+
           {item.is_dir && isExpanded && renderTree(item.path, depth + 1)}
         </div>
       );
@@ -258,7 +257,7 @@ export const DeveloperStudio: React.FC<DeveloperStudioProps> = ({ onClose }) => 
 
   return createPortal(
     <div className="fixed inset-0 z-[999999] flex flex-col bg-slate-950 overflow-hidden text-slate-200 w-full h-full">
-      
+
       {/* Header */}
       <div className="flex items-center justify-between px-3 sm:px-4 py-2 border-b border-slate-800 bg-slate-900 shrink-0 gap-2 overflow-x-auto custom-scrollbar">
         {/* Left Section: Back Button + Terminal Icon + Title + Badge */}
@@ -280,11 +279,11 @@ export const DeveloperStudio: React.FC<DeveloperStudioProps> = ({ onClose }) => 
           <div className="h-4 w-[1px] bg-slate-800 mx-0.5 shrink-0 hidden sm:block" />
 
           <Terminal className="w-4 h-4 sm:w-5 sm:h-5 text-brand-400 shrink-0 hidden sm:block" />
-          
+
           <h2 className="text-xs sm:text-base font-bold text-white tracking-wide truncate max-w-[110px] xs:max-w-[150px] sm:max-w-none">
             Developer Studio
           </h2>
-          
+
           <span className="px-1.5 sm:px-2 py-0.5 rounded text-[9px] sm:text-[10px] font-extrabold bg-amber-500/20 text-amber-400 border border-amber-500/30 uppercase tracking-wider shrink-0">
             <span className="sm:hidden">LIVE</span>
             <span className="hidden sm:inline">LIVE PRODUCTION EDIT</span>
@@ -296,11 +295,10 @@ export const DeveloperStudio: React.FC<DeveloperStudioProps> = ({ onClose }) => 
           {/* Mobile Explorer Toggle */}
           <button
             onClick={() => setShowMobileSidebar(!showMobileSidebar)}
-            className={`md:hidden flex items-center gap-1 px-2 py-1.5 rounded-lg border text-xs font-bold transition-colors cursor-pointer ${
-              showMobileSidebar
-                ? 'bg-brand-500/20 text-brand-300 border-brand-500/40'
-                : 'bg-slate-800 text-slate-300 border-slate-700 hover:text-white'
-            }`}
+            className={`md:hidden flex items-center gap-1 px-2 py-1.5 rounded-lg border text-xs font-bold transition-colors cursor-pointer ${showMobileSidebar
+              ? 'bg-brand-500/20 text-brand-300 border-brand-500/40'
+              : 'bg-slate-800 text-slate-300 border-slate-700 hover:text-white'
+              }`}
           >
             <Folder className="w-3.5 h-3.5 text-blue-400" />
             <span>{showMobileSidebar ? 'Editor' : 'Files'}</span>
@@ -350,8 +348,8 @@ export const DeveloperStudio: React.FC<DeveloperStudioProps> = ({ onClose }) => 
             </button>
           )}
 
-          <button 
-            onClick={handleExit} 
+          <button
+            onClick={handleExit}
             className="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition-colors cursor-pointer shrink-0"
             title="Exit Developer Studio"
           >
@@ -362,7 +360,7 @@ export const DeveloperStudio: React.FC<DeveloperStudioProps> = ({ onClose }) => 
 
       {/* Main Area */}
       <div className="flex flex-1 overflow-hidden relative w-full">
-        
+
         {/* Sidebar (File Tree) */}
         <div className={`
           ${showMobileSidebar ? 'flex' : 'hidden'} md:flex
@@ -378,8 +376,8 @@ export const DeveloperStudio: React.FC<DeveloperStudioProps> = ({ onClose }) => 
               <button type="button" onClick={() => fetchFiles(currentPath)} className="p-1 hover:bg-slate-800 rounded text-slate-400" title="Refresh files">
                 <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
               </button>
-              <button 
-                onClick={() => setShowMobileSidebar(false)} 
+              <button
+                onClick={() => setShowMobileSidebar(false)}
                 className="md:hidden p-1 hover:bg-slate-800 rounded text-slate-400"
                 title="Hide files"
               >

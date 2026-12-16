@@ -656,7 +656,7 @@ def test_download_apk_endpoint_serves_current_version_not_stale_v473():
         resp = client.head("/api/download/apk")
     assert resp.status_code == 200
     assert int(resp.headers.get("content-length", "0")) == expected_size
-    assert "v4.7.4_latest.apk" in resp.headers.get("content-disposition", "")
+    assert "v4.7.5_latest.apk" in resp.headers.get("content-disposition", "")
 
 
 def test_exporters_preserve_genuine_1500_rating_and_reject_null_fake_fallbacks():

@@ -1,17 +1,28 @@
 # Nandha LeetCode Tracker — Android Release Archive
 
-Latest Release: **v4.7.3 (VersionCode 113)**  
-**Authoritative Live Sync:** December 14, 2026 (Fully Synchronized & Production Signed)  
+Latest Release: **v4.7.5 (VersionCode 118)**  
+**Authoritative Live Sync:** December 16, 2026 (Fully Synchronized & Production Signed)  
 
 ### Production Build Outputs:
-- **Play Store Bundle (AAB):** `Nandha-LeetCode-PlayStore-Release.aab`
-- **Signed Release APK:** `Nandha-LeetCode-Tracker-Latest.apk`
+- **Play Store Bundle (AAB):** `Nandha-LeetCode-PlayStore-Release.aab` (built via GitHub Actions Release CI)
+- **Signed Release APK:** `Nandha-LeetCode-Tracker-Latest.apk` (`15,865,624` bytes / `15.87 MB`, SHA-256: `101B7AEF846743469FF905D51486E98A06C8144278BBEBEBF6DFC0DE98A54137`)
 - **Direct Download Links:**
-  - [Nandha_LeetCode_Intelligence_v4.7.3_latest.apk (GitHub Release)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/download/v4.7.3/Nandha_LeetCode_Intelligence_v4.7.3_latest.apk)
+  - [Nandha_LeetCode_Intelligence_v4.7.5_latest.apk (GitHub Release)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/download/v4.7.5/Nandha_LeetCode_Intelligence_v4.7.5_latest.apk)
   - [Nandha-LeetCode-Tracker-Latest.apk (Git Repo)](./Nandha-LeetCode-Tracker-Latest.apk)
   - [nandha-leetcode.apk (Git Repo)](./nandha-leetcode.apk)
 
-### Changelog v4.7.3 (Latest Production — Build 113 Milestone)
+### Changelog v4.7.5 (Latest Production — Build 118 Milestone)
+- **🛰️ Live AWS EC2 Telemetry & In-App Restart Control (`ServerTelemetryPanel.tsx`, `SettingsPage.tsx`, `SystemHealthPage.tsx`, `settings.py`, `system_health.py`, `server_restart_service.py`)**: Surfaced live AWS EC2 storage, RAM, swap, CPU load, and OS update telemetry in Admin Settings & System Health, fixed the Firestore health check, and added an Admin-gated EC2 restart control using an in-app confirmation dialog with availability warnings.
+- **✅ Strict Contest Rating & Zero-Fallback Accuracy (`constants.py`, `excel_exporter.py`, `weekly_performance_pdf_exporter.py`, `report_data_service.py`, `weekly_intelligence_service.py`, `hr_candidate_finder.py`, `analytics.py`, `command_center.py`, `ComparePage.tsx`, `HRCandidateFinderPage.tsx`, `StudentProfilePage.tsx`, `IDCardGenerator.tsx`)**: Enforced `resolve_authentic_contest_rating()` so unrated or unverified rows strictly render `—`/`None` in all Excel & PDF reports, and eliminated remaining dummy/placeholder fallbacks across HR Finder, Compare Arena, 360° Student Profile, and HOD Command Center.
+- **📱 Production APK v4.7.5 (Build 118)**: Rebuilt `frontend/dist`, synced Capacitor 7 (`npx cap sync android`), compiled with Gradle `assembleRelease` (`minSdk 24`, `targetSdk 36`), verified APK Signature Scheme v2 (`CN=Nandha Engineering College, OU=IT, O=NEC, L=Erode, ST=Tamil Nadu, C=IN`), and synchronized across `releases/android/`, `frontend/public/`, `frontend/dist/`, `/api/download/apk`, and `/api/downloads/apk`.
+
+### Changelog v4.7.4 (Build 117 Milestone)
+- **✅ 100% Live LeetCode Parity & Strict Rating Integrity (`WC 510–532`)**: Removed legacy startup `AUTHENTIC_COUNTS` overwrites, quarantined shared handles (`DATA_ERROR`), and enforced canonical synthetic test-student exclusions across dashboards and exporters.
+- **🔔 Reliable Notification & Chat Delete + Below-Navbar Portal Toasts (`NotificationCenter.tsx`, `ConversationList.tsx`, `MessagesPage.tsx`, `notifications.py`, `messaging_service.py`)**: Kept `confirmAction()` modals mounted when `toasts.length === 0`, matched broadcast WebSocket deletes via `event_id`, guarded `FOR_ME` chat deletes against polls, and routed messaging toasts into the root portal below the mobile header.
+- **📧 0ms Inline Animated Email Emblem & Direct SMTP MIME Fix (`email_templates.py`, `email_service.py`, `emergency_alert_service.py`)**: Switched report emails to local inline `cid:nec_logo.gif` / `/email_logo.gif` and fixed `MIMEImage` / `multipart/mixed` wrapping.
+- **📱 Production APK v4.7.4 (Build 117)**: Compiled via Gradle release build (`assembleRelease`) and signed with `nandha-release-key.jks`.
+
+### Changelog v4.7.3 (Build 113 Milestone)
 - **⚡ 95–99 Cold-Load Speed & Pure GPU `0% → 100%` Launch Splash (`AnimatedAppSplashScreen.tsx`, `LoginPage.tsx`, `login.css`)**: Eliminated heavy JS bundles from cold startup and powered the rotating-logo launch splash & staggered login transitions with pure GPU CSS + `requestAnimationFrame`.
 - **🔒 Strict RBAC Mentee Scoping & Mobile-Native Broadcast Controls (`sync.py`, `SyncStatusModal.tsx`, `EmailDeliveryTab.tsx`)**: Scoped Live Sync Engine telemetry & sync triggers strictly to allocated mentees (Staff) or authorized departments (HOD), added mobile-native staff-only emergency broadcast sheets, and polished the Staff Mentoring Safe Delivery Desk banner.
 - **📱 Production APK v4.7.3 (Build 113)**: Compiled via Gradle release build (`assembleRelease`) and signed with `nandha-release-key.jks`, synchronized across `/nandha-leetcode.apk` and `/api/download/apk`.
