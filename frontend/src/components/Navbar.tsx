@@ -81,18 +81,17 @@ export const Navbar: React.FC<NavbarProps> = ({
     <>
       <header
         className="sticky top-0 z-40 bg-white dark:bg-[#111827] border-b border-slate-200 dark:border-slate-800 transition-colors pt-safe-top"
-        style={{ paddingTop: 'max(env(safe-area-inset-top, 0px), 0px)' }}
       >
-        <div className="w-full max-w-full mx-auto px-2.5 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between min-h-[50px] sm:min-h-[56px] py-1 sm:py-1.5 gap-1.5 sm:gap-4">
+        <div className="w-full max-w-full mx-auto px-3 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between min-h-[54px] sm:min-h-[58px] py-1.5 gap-2 sm:gap-4">
 
             {/* Left: Hamburger Button (Mobile/Tablet) + Branding */}
-            <div className="flex items-center space-x-1 sm:space-x-3.5 min-w-0 flex-1">
+            <div className="flex items-center gap-1.5 sm:gap-3 min-w-0 flex-1">
               {(isAuthenticated || activeTab === "public") && (
                 <button
                   type="button"
                   onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-                  className="p-2 flex-shrink-0 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-brand-600 dark:hover:text-brand-400 transition-colors cursor-pointer min-w-[40px] min-h-[40px] flex items-center justify-center border border-transparent hover:border-slate-200 dark:hover:border-slate-700"
+                  className="p-2 flex-shrink-0 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-brand-600 dark:hover:text-brand-400 transition-colors cursor-pointer w-10 h-10 flex items-center justify-center border border-transparent hover:border-slate-200 dark:hover:border-slate-700"
                   title="Toggle Navigation Menu"
                   aria-label="Toggle Navigation Menu"
                   aria-expanded={isSidebarOpen}
@@ -109,7 +108,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               >
                 <div className="flex flex-col justify-center min-w-0">
                   <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
-                    <span className="font-bold text-sm sm:text-base leading-tight tracking-tight text-slate-900 dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors whitespace-nowrap font-display">
+                    <span className="font-bold text-[15px] sm:text-base leading-tight tracking-tight text-slate-900 dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors whitespace-nowrap font-display">
                       LeetCode <span className="text-brand-600 dark:text-brand-400">Tracker</span>
                     </span>
                     {(freshness?.total_students || menteesCount !== null) ? (
@@ -128,17 +127,17 @@ export const Navbar: React.FC<NavbarProps> = ({
             </div>
 
             {/* Right: Actions */}
-            <div className="flex items-center gap-1.5 sm:gap-3 lg:gap-3.5 flex-shrink-0">
+            <div className="flex items-center gap-2 sm:gap-3 lg:gap-3.5 flex-shrink-0">
 
               {/* Quick Search Button (Mobile & Desktop) */}
               <button
                 type="button"
                 onClick={() => window.dispatchEvent(new CustomEvent('open_command_palette'))}
-                className="flex items-center justify-center gap-1.5 w-[40px] h-[40px] sm:w-auto sm:h-[40px] sm:px-3 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:text-brand-600 dark:hover:text-brand-400 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer touch-manipulation select-none"
+                className="flex items-center justify-center gap-1.5 w-10 h-10 sm:w-auto sm:h-10 sm:px-3 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:text-brand-600 dark:hover:text-brand-400 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer touch-manipulation select-none flex-shrink-0"
                 title="Search Students & Commands (Ctrl+K)"
                 aria-label="Quick Search"
               >
-                <Search className="w-4 h-4 text-brand-600 dark:text-brand-400 shrink-0" />
+                <Search className="w-[18px] h-[18px] sm:w-4 sm:h-4 text-brand-600 dark:text-brand-400 shrink-0" />
                 <span className="hidden sm:inline text-xs font-semibold text-slate-700 dark:text-slate-200">Search</span>
                 <kbd className="hidden md:inline-flex items-center px-1.5 py-0.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded text-xs font-mono text-slate-600 dark:text-slate-300 ml-0.5">
                   Ctrl+K
@@ -149,7 +148,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <button
                 type="button"
                 onClick={() => setShowSyncModal(true)}
-                className="hidden lg:flex items-center justify-center space-x-2 px-3.5 h-[40px] rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
+                className="hidden lg:flex items-center justify-center space-x-2 px-3.5 h-10 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer flex-shrink-0"
               >
                 <Activity className={`w-4 h-4 ${currentSessionStatus === 'ACTIVE' ? 'text-emerald-600 dark:text-emerald-400' : 'text-brand-600 dark:text-brand-400'}`} />
                 <span>Sync Status</span>
@@ -157,7 +156,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
               {/* Notifications */}
               {isAuthenticated && (
-                <div className="relative">
+                <div className="relative flex-shrink-0">
                   <button
                     type="button"
                     data-notification-trigger="true"
@@ -165,17 +164,19 @@ export const Navbar: React.FC<NavbarProps> = ({
                       e.stopPropagation();
                       setShowNotifications(prev => !prev);
                     }}
-                    className="relative p-2 flex-shrink-0 rounded-lg text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 transition-colors cursor-pointer min-w-[40px] min-h-[40px] flex items-center justify-center"
+                    className="relative flex-shrink-0 w-10 h-10 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:text-brand-600 dark:hover:text-brand-400 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer flex items-center justify-center touch-manipulation select-none"
                     title={`Notifications ${unreadCount > 0 ? `(${unreadCount} unread)` : ''}`}
                     aria-label={`Notifications ${unreadCount > 0 ? `(${unreadCount} unread)` : ''}`}
                     aria-expanded={showNotifications}
                   >
-                    <Bell className="w-4 h-4" />
-                    {unreadCount > 0 && (
-                      <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 bg-rose-600 text-white text-[11px] font-bold rounded-full border-2 border-white dark:border-slate-900 flex items-center justify-center">
-                        {unreadCount > 9 ? '9+' : unreadCount}
-                      </span>
-                    )}
+                    <span className="relative inline-flex items-center justify-center">
+                      <Bell className="w-[18px] h-[18px]" />
+                      {unreadCount > 0 && (
+                        <span className="absolute -top-2 -right-2.5 min-w-[17px] h-[17px] px-1 bg-rose-600 text-white text-[10px] font-bold leading-none tabular-nums rounded-full border-2 border-slate-100 dark:border-slate-800 flex items-center justify-center">
+                          {unreadCount > 9 ? '9+' : unreadCount}
+                        </span>
+                      )}
+                    </span>
                   </button>
                   <NotificationPanel
                     isOpen={showNotifications}

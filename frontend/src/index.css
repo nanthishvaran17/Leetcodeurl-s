@@ -126,7 +126,7 @@ body:has(> [data-modal-active="true"]) nav[aria-label="Mobile Bottom Island Navi
 }
 
 body {
-  overflow-x: hidden;
+  overflow-x: clip;
   max-width: 100%;
   width: 100%;
   min-height: 100%;
@@ -861,7 +861,7 @@ select[class*="bg-transparent"]:focus,
     min-height: 100dvh;
     display: flex;
     flex-direction: column;
-    overflow-x: hidden;
+    overflow-x: clip;
   }
 
   input,
