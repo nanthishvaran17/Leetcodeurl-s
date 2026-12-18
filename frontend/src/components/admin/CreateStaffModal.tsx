@@ -1,9 +1,9 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import {
-  User, Shield, CheckCircle, Building2, Key, Check, Loader2, FileCheck,
+  User, Shield, CheckCircle, Building2, Key, Check, Loader2,
   X, Briefcase, ChevronRight, ChevronLeft, Hash, Mail, Phone, Calendar,
   Search, RefreshCw, Eye, EyeOff, AlertCircle, GraduationCap, ChevronDown,
-  Lock, AlertTriangle, ArrowRight, UploadCloud, FileText, CheckCircle2, ShieldCheck,
+  Lock, AlertTriangle, ArrowRight, FileText, CheckCircle2, ShieldCheck,
   Camera, Trash2, Image as ImageIcon, Copy, Users
 } from 'lucide-react';
 import api from '../../services/api';
@@ -221,7 +221,6 @@ export const CreateStaffModal: React.FC<CreateStaffModalProps> = ({
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [idProofFile, setIdProofFile] = useState<File | null>(null);
   const [profilePhotoFile, setProfilePhotoFile] = useState<File | null>(null);
   const [profilePhotoPreview, setProfilePhotoPreview] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
@@ -587,7 +586,7 @@ export const CreateStaffModal: React.FC<CreateStaffModalProps> = ({
     { num: 1, id: '01', title: 'Role & Academic Scope', icon: Building2, desc: 'Institutional role & scope' },
     { num: 2, id: '02', title: 'Identity & Credentials', icon: User, desc: 'Name, login & password (Mandatory)' },
     { num: 3, id: '03', title: 'Contact Information', icon: Mail, desc: 'Email, phone & DOB' },
-    { num: 4, id: '04', title: 'Staff Verification', icon: FileCheck, desc: 'ID proof & reporting line' },
+    { num: 4, id: '04', title: 'Profile & Reporting', icon: Camera, desc: 'Profile photo & reporting line' },
     { num: 5, id: '05', title: 'Permissions & Agreement', icon: Shield, desc: 'Permissions & authorization' },
   ];
 
@@ -1358,15 +1357,15 @@ export const CreateStaffModal: React.FC<CreateStaffModalProps> = ({
                   </section>
                 )}
 
-                {/* STEP 4: STAFF VERIFICATION */}
+                {/* STEP 4: PROFILE MEDIA & REPORTING */}
                 {activeStep === 4 && (
                   <section className="space-y-4 sm:space-y-6 animate-fade-in">
                     <div className="hidden sm:block">
                       <h3 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
-                        <FileCheck className="w-5 h-5 text-emerald-500" /> 4. Staff Verification & Profile Media
+                        <Camera className="w-5 h-5 text-emerald-500" /> 4. Profile Media & Reporting
                       </h3>
                       <p className="text-xs text-slate-700 dark:text-slate-300 font-bold mt-1">
-                        Upload employee profile picture, verification credentials, and specify institutional reporting hierarchy.
+                        Upload a profile picture and specify the institutional reporting hierarchy. Submit identity documents separately from Settings &gt; Staff Verification.
                       </p>
                     </div>
 
@@ -1441,36 +1440,6 @@ export const CreateStaffModal: React.FC<CreateStaffModalProps> = ({
                             </p>
                           </div>
                         </div>
-                      </div>
-
-                      {/* Document Upload Card */}
-                      <div className="space-y-1.5">
-                        <label className="block text-xs font-black text-slate-900 dark:text-slate-100 mb-1">
-                          Employee ID Proof / Document (Optional)
-                        </label>
-                        <label className="relative flex flex-col items-center justify-center w-full h-36 border-2 border-dashed border-slate-300 dark:border-navy-700 rounded-3xl bg-white dark:bg-navy-950 hover:bg-slate-50 dark:hover:bg-navy-900 transition-all group overflow-hidden">
-                          <div className="flex flex-col items-center justify-center text-center p-4">
-                            <UploadCloud className="w-8 h-8 text-brand-600 dark:text-brand-400 group-hover:scale-110 transition-transform mb-2" />
-                            {idProofFile ? (
-                              <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-400 font-extrabold text-xs">
-                                <CheckCircle className="w-4 h-4 text-emerald-500" /> {idProofFile.name} ({(idProofFile.size / (1024 * 1024)).toFixed(2)} MB)
-                              </div>
-                            ) : (
-                              <>
-                                <p className="text-xs font-extrabold text-slate-900 dark:text-slate-100">
-                                  <span className="text-brand-600 dark:text-brand-400 underline">Upload Verification Document</span> or drag and drop
-                                </p>
-                                <p className="text-[10px] text-slate-700 dark:text-slate-300 mt-1 font-bold">PDF, JPG, PNG - Max 5 MB</p>
-                              </>
-                            )}
-                          </div>
-                          <input
-                            type="file"
-                            className="hidden"
-                            accept=".pdf,.jpg,.jpeg,.png"
-                            onChange={e => setIdProofFile(e.target.files?.[0] || null)}
-                          />
-                        </label>
                       </div>
 
                       {/* Reporting Manager (Multi-Select HOD & Admin) */}

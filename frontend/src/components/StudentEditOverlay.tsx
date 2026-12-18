@@ -1068,7 +1068,7 @@ export const StudentEditOverlay: React.FC<StudentEditOverlayProps> = ({
 
         {/* Scrollable Form Content */}
         <form id="edit-student-form" data-student-edit-form onSubmit={handleSave} className="flex flex-col flex-1 min-h-0 relative">
-          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain [touch-action:pan-y] [-webkit-overflow-scrolling:touch] custom-scrollbar p-3 sm:p-6 space-y-3 sm:space-y-5">
+          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain [touch-action:pan-y_pinch-zoom] [-webkit-overflow-scrolling:touch] custom-scrollbar p-3 sm:p-6 space-y-3 sm:space-y-5">
             {errorMessage && (
               <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 text-xs font-bold flex items-center space-x-2 animate-shake">
                 <AlertTriangle className="w-4 h-4 shrink-0" />

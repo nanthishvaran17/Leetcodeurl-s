@@ -532,10 +532,11 @@ def test_excel_normalize_no_fake_language_or_acceptance_rate():
     assert norm["section"] == "—"
 
 
-def test_email_logo_instant_cid_and_animation_no_catbox():
+def test_email_logo_static_png_and_no_otp_gif():
     import pathlib
     from backend.services.email_templates import generate_professional_template
     from backend.services.email_service import (
+        build_otp_email_template,
         get_email_logo_bytes,
         _with_inline_logo,
         _replace_inline_logo_with_public_url,
@@ -545,19 +546,24 @@ def test_email_logo_instant_cid_and_animation_no_catbox():
         assert "catbox.moe" not in pathlib.Path(rel).read_text(encoding="utf-8")
 
     html = generate_professional_template("Subject", "<p>Body</p>")
-    assert "cid:nec_logo.gif" in html
-    assert "necLogoFloat" in html
+    assert "cid:nec_logo.png" in html
+    assert "cid:otp_animation.gif" not in html
 
     logo_bytes = get_email_logo_bytes()
-    assert logo_bytes.startswith((b"GIF87a", b"GIF89a"))
-    assert len(logo_bytes) < 65000
+    assert logo_bytes.startswith(b"\x89PNG\r\n\x1a\n")
+    assert len(logo_bytes) < 20000
 
     inline_map = _with_inline_logo(html, None)
-    assert inline_map is not None and "nec_logo.gif" in inline_map
+    assert inline_map is not None and "nec_logo.png" in inline_map
 
     rewritten = _replace_inline_logo_with_public_url(html)
-    assert "cid:nec_logo.gif" not in rewritten
-    assert "/email_logo.gif" in rewritten
+    assert "cid:nec_logo.png" not in rewritten
+    assert "/email_logo.png" in rewritten
+
+    _, otp_html, _ = build_otp_email_template("123456", purpose="admin_login")
+    assert otp_html.count("<img ") == 1
+    assert "123456" in otp_html
+    assert "gif" not in otp_html.lower()
 
 
 def test_smtp_mime_mixed_wraps_related_when_attachments_present():
@@ -590,7 +596,7 @@ def test_smtp_mime_mixed_wraps_related_when_attachments_present():
     subtypes = [p.get_content_type() for p in msg_with_att.get_payload()]
     assert subtypes == ["multipart/related", "application/octet-stream"]
     related_parts = msg_with_att.get_payload()[0].get_payload()
-    assert [p.get_content_type() for p in related_parts] == ["multipart/alternative", "image/gif"]
+    assert [p.get_content_type() for p in related_parts] == ["multipart/alternative", "image/png"]
 
 
 def test_notification_delete_by_event_id_and_messaging_for_me_aliases():

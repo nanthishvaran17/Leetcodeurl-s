@@ -1,8 +1,8 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
-  ShieldCheck, Upload, FileText, CheckCircle2, AlertCircle, Clock, XCircle,
+  ShieldCheck, FileText, CheckCircle2, AlertCircle, Clock, XCircle,
   Eye, RefreshCw, Check, X, Building2, UserCheck, ChevronDown,
-  ExternalLink, Download, Trash2, Image as ImageIcon, FileCheck
+  ExternalLink, Download, Image as ImageIcon
 } from 'lucide-react';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
@@ -10,15 +10,10 @@ import { useNotification } from '../context/NotificationContext';
 import { GlobalFilter } from './GlobalFilter';
 import { downloadManager } from '../services/download/downloadManager';
 
-const ALLOWED_MIME = ['application/pdf', 'image/jpeg', 'image/jpg', 'image/png'];
-const ALLOWED_EXTS = ['.pdf', '.jpg', '.jpeg', '.png'];
-const MAX_SIZE_BYTES = 5 * 1024 * 1024;
-
 interface DocumentPreviewInfo {
   url: string;
   name: string;
   isPdf: boolean;
-  isLocal?: boolean;
 }
 
 export const StaffVerificationSection: React.FC = () => {
@@ -36,10 +31,6 @@ export const StaffVerificationSection: React.FC = () => {
   const [departmentId, setDepartmentId] = useState<number | string>('');
   const [designation, setDesignation] = useState<string>('Assistant Professor');
   const [reportingToUserId, setReportingToUserId] = useState<string>('');
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [localFilePreviewUrl, setLocalFilePreviewUrl] = useState<string | null>(null);
-  const [dragActive, setDragActive] = useState<boolean>(false);
-  const [fileError, setFileError] = useState<string | null>(null);
 
   // Document Preview Modal State
   const [previewDoc, setPreviewDoc] = useState<DocumentPreviewInfo | null>(null);
@@ -50,17 +41,18 @@ export const StaffVerificationSection: React.FC = () => {
   const [reporters, setReporters] = useState<any[]>([]);
 
   // Reviewer state
-  const isReviewerRole = ['super admin', 'admin', 'super_admin', 'hod', 'department hod', 'principal', 'management', 'placement coordinator'].includes((user?.role || '').toLowerCase());
+  const isReviewerRole = ['super admin', 'admin', 'administrator', 'super_admin', 'hod', 'department hod', 'principal', 'management'].includes((user?.role || '').trim().toLowerCase());
   const [adminVerifications, setAdminVerifications] = useState<any[]>([]);
   const [adminLoading, setAdminLoading] = useState<boolean>(false);
+  const [adminLoadError, setAdminLoadError] = useState<string | null>(null);
   const [adminStatusFilter, setAdminStatusFilter] = useState<string>('ALL');
+  const [verifyingRecord, setVerifyingRecord] = useState<any | null>(null);
+  const [isVerifying, setIsVerifying] = useState<boolean>(false);
   
   // Rejection modal
   const [rejectingId, setRejectingId] = useState<number | null>(null);
   const [rejectionReason, setRejectionReason] = useState<string>('');
   const [rejecting, setRejecting] = useState<boolean>(false);
-
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     fetchInitialData();
@@ -113,15 +105,21 @@ export const StaffVerificationSection: React.FC = () => {
 
   const fetchAdminVerifications = async (silent = false) => {
     if (!silent) setAdminLoading(true);
+    setAdminLoadError(null);
     try {
       const res = await api.get('/staff-verification/all', {
         params: { status_filter: 'ALL' }
       });
-      setAdminVerifications(Array.isArray(res.data) ? res.data : []);
-    } catch (err) {
+      if (!Array.isArray(res.data)) {
+        throw new Error('The staff verification service returned an invalid response.');
+      }
+      setAdminVerifications(res.data);
+    } catch (err: any) {
       console.error("Failed to load reviewer verification list:", err);
+      const detail = err.response?.data?.detail;
+      setAdminLoadError(typeof detail === 'string' ? detail : err.message || 'Could not load staff verification submissions.');
     } finally {
-      setAdminLoading(false);
+      if (!silent) setAdminLoading(false);
     }
   };
 
@@ -148,87 +146,31 @@ export const StaffVerificationSection: React.FC = () => {
   }, [adminVerifications]);
 
 
-  // Handle Local Object URL lifecycle for live file preview
   useEffect(() => {
-    if (selectedFile) {
-      const url = URL.createObjectURL(selectedFile);
-      setLocalFilePreviewUrl(url);
-      return () => {
-        URL.revokeObjectURL(url);
-      };
-    } else {
-      setLocalFilePreviewUrl(null);
-    }
-  }, [selectedFile]);
-
-  const validateFile = (file: File): boolean => {
-    setFileError(null);
-    const ext = '.' + file.name.split('.').pop()?.toLowerCase();
-    if (!ALLOWED_EXTS.includes(ext) || !ALLOWED_MIME.includes(file.type)) {
-      setFileError('Unsupported file type. Only PDF, JPG, and PNG files under 5 MB are allowed.');
-      return false;
-    }
-    if (file.size > MAX_SIZE_BYTES) {
-      setFileError('File size exceeds the 5 MB limit. Please upload a smaller document.');
-      return false;
-    }
-    return true;
-  };
-
-  const handleFileDrop = (e: React.DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    setDragActive(false);
-    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-      const file = e.dataTransfer.files[0];
-      if (validateFile(file)) {
-        setSelectedFile(file);
-      }
-    }
-  };
-
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      const file = e.target.files[0];
-      if (validateFile(file)) {
-        setSelectedFile(file);
-      }
-    }
-  };
-
-  const handleRemoveSelectedFile = (e?: React.MouseEvent) => {
-    if (e) e.stopPropagation();
-    setSelectedFile(null);
-    if (fileInputRef.current) {
-      fileInputRef.current.value = '';
-    }
-  };
-
-  const handleOpenPreviewLocal = () => {
-    if (!selectedFile || !localFilePreviewUrl) return;
-    const isPdf = selectedFile.type === 'application/pdf' || selectedFile.name.toLowerCase().endsWith('.pdf');
-    setPreviewDoc({
-      url: localFilePreviewUrl,
-      name: selectedFile.name,
-      isPdf,
-      isLocal: true,
-    });
-    setPreviewModalOpen(true);
-  };
+    if (!previewDoc?.url.startsWith('blob:')) return;
+    return () => URL.revokeObjectURL(previewDoc.url);
+  }, [previewDoc]);
 
   const handleOpenPreviewServer = (verificationId: number, originalName?: string) => {
     const isPdf = (originalName || '').toLowerCase().endsWith('.pdf');
-    setPreviewDoc({
-      url: `/api/staff-verification/${verificationId}/document`,
-      name: originalName || 'Staff_ID_Proof.pdf',
-      isPdf,
-      isLocal: false,
-    });
-    setPreviewModalOpen(true);
+    api.get(`/staff-verification/${verificationId}/document`, { responseType: 'blob' })
+      .then((response) => {
+        const url = URL.createObjectURL(response.data);
+        setPreviewDoc({
+          url,
+          name: originalName || 'Staff_ID_Proof.pdf',
+          isPdf,
+        });
+        setPreviewModalOpen(true);
+      })
+      .catch((err: any) => {
+        console.error('Failed to load staff verification document preview:', err);
+        notify.error('Preview Failed', err.response?.data?.detail || 'Could not retrieve the staff verification document.');
+      });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setFileError(null);
 
     // Client-side quick check
     if (!employeeId.trim()) {
@@ -258,10 +200,6 @@ export const StaffVerificationSection: React.FC = () => {
       if (reportingToUserId) {
         formData.append('reporting_to_user_id', reportingToUserId);
       }
-      if (selectedFile) {
-        formData.append('document', selectedFile);
-      }
-
       const res = await api.post('/staff-verification', formData, {
         headers: { 'Content-Type': 'multipart/form-data' }
       });
@@ -272,21 +210,18 @@ export const StaffVerificationSection: React.FC = () => {
       }
 
       notify.success('Verification Submitted', 'Your account will be reviewed by an authorized institutional administrator before staff-level access is activated.');
-      setSelectedFile(null);
-      if (fileInputRef.current) fileInputRef.current.value = '';
       if (isReviewerRole) {
         fetchAdminVerifications();
       }
     } catch (err: any) {
       const errMsg = err.response?.data?.detail || 'Failed to submit staff verification.';
       notify.error('Submission Error', errMsg);
-      setFileError(errMsg);
     } finally {
       setSubmitting(false);
     }
   };
 
-  const handleAdminAction = async (id: number, action: 'review' | 'verify') => {
+  const performAdminAction = async (id: number, action: 'review' | 'verify'): Promise<boolean> => {
     try {
       await api.post(`/staff-verification/${id}/${action}`);
       notify.success('Status Updated', `Verification status changed to ${action.toUpperCase()}.`);
@@ -295,9 +230,28 @@ export const StaffVerificationSection: React.FC = () => {
         const meRes = await api.get('/staff-verification/me');
         if (meRes.data?.verification) setVerificationState(meRes.data.verification);
       }
+      return true;
     } catch (err: any) {
       notify.error('Action Failed', err.response?.data?.detail || 'Failed to update status.');
+      return false;
     }
+  };
+
+  const handleAdminAction = async (id: number, action: 'review' | 'verify') => {
+    if (action === 'verify') {
+      const record = adminVerifications.find(row => row.id === id);
+      if (record) setVerifyingRecord(record);
+      return;
+    }
+    await performAdminAction(id, action);
+  };
+
+  const confirmStaffVerification = async () => {
+    if (!verifyingRecord || isVerifying) return;
+    setIsVerifying(true);
+    const verified = await performAdminAction(verifyingRecord.id, 'verify');
+    setIsVerifying(false);
+    if (verified) setVerifyingRecord(null);
   };
 
   const handleRejectSubmit = async () => {
@@ -520,188 +474,6 @@ export const StaffVerificationSection: React.FC = () => {
             </div>
           </div>
 
-          {/* Field 6: Employee ID Proof / Document Upload with Eye Preview */}
-          <div className="space-y-2.5 pt-2">
-            <div className="flex items-center justify-between flex-wrap gap-1">
-              <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                Employee ID Proof / Document <span className="text-slate-400 font-normal lowercase">(optional - PDF, JPG, PNG up to 5 MB)</span>
-              </label>
-              {(selectedFile || verificationState?.has_document) && (
-                <span className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 flex items-center space-x-1">
-                  <Eye className="w-3.5 h-3.5" />
-                  <span>Interactive Eye Preview Available</span>
-                </span>
-              )}
-            </div>
-
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept=".pdf,.jpg,.jpeg,.png"
-              onChange={handleFileSelect}
-              className="hidden"
-            />
-
-            {/* Scenario 1: User has selected a new file locally */}
-            {selectedFile ? (
-              <div className="p-4 rounded-2xl border-2 border-indigo-500/40 bg-indigo-500/5 dark:bg-navy-900/70 transition-all flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-sm">
-                <div className="flex items-center space-x-3.5 min-w-0 flex-1">
-                  {/* Thumbnail / File Icon */}
-                  <div className="relative shrink-0">
-                    {selectedFile.type.startsWith('image/') && localFilePreviewUrl ? (
-                      <div className="relative group cursor-pointer" onClick={handleOpenPreviewLocal}>
-                        <img
-                          src={localFilePreviewUrl}
-                          alt="Local preview"
-                          className="w-14 h-14 rounded-xl object-cover border border-indigo-300 dark:border-indigo-700 shadow-sm"
-                        />
-                        <div className="absolute inset-0 bg-black/40 rounded-xl flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                          <Eye className="w-4 h-4 text-white" />
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="w-14 h-14 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 flex flex-col items-center justify-center font-bold text-[10px]">
-                        <FileText className="w-6 h-6 mb-0.5" />
-                        <span>PDF</span>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* File Metadata */}
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center space-x-2">
-                      <p className="text-xs sm:text-sm font-black text-slate-900 dark:text-white break-all">
-                        {selectedFile.name}
-                      </p>
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-500/30 shrink-0">
-                        Ready to Submit
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium mt-0.5">
-                      {(selectedFile.size / (1024 * 1024)).toFixed(2)} MB - {selectedFile.type || 'Document'}
-                    </p>
-                  </div>
-                </div>
-
-                {/* Actions: View / Change / Remove */}
-                <div className="flex items-center space-x-2 w-full sm:w-auto justify-end shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-200/60 dark:border-slate-800">
-                  <button
-                    type="button"
-                    onClick={handleOpenPreviewLocal}
-                    className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md shadow-indigo-500/20 transition-all flex items-center space-x-1.5 cursor-pointer"
-                    title="Eye View / Preview File"
-                  >
-                    <Eye className="w-4 h-4" />
-                    <span>View File</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => fileInputRef.current?.click()}
-                    className="px-3 py-2 rounded-xl bg-slate-100 dark:bg-navy-800 text-slate-700 dark:text-slate-300 font-bold text-xs hover:bg-slate-200 dark:hover:bg-navy-700 transition-all flex items-center space-x-1.5 cursor-pointer"
-                    title="Choose a different file"
-                  >
-                    <RefreshCw className="w-3.5 h-3.5" />
-                    <span>Change</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={handleRemoveSelectedFile}
-                    className="p-2 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-900/60 transition-all cursor-pointer"
-                    title="Remove selected file"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-            ) : verificationState?.has_document ? (
-              /* Scenario 2: Existing Document on record from previous submission */
-              <div className="p-4 rounded-2xl border border-emerald-500/30 bg-emerald-500/5 dark:bg-navy-900/70 transition-all flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-sm">
-                <div className="flex items-center space-x-3.5 min-w-0 flex-1">
-                  <div className="w-14 h-14 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 flex flex-col items-center justify-center font-bold text-[10px] shrink-0">
-                    <FileCheck className="w-6 h-6 mb-0.5" />
-                    <span>PROOF</span>
-                  </div>
-
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center space-x-2">
-                      <p className="text-xs sm:text-sm font-black text-slate-900 dark:text-white break-all">
-                        {verificationState.document_original_name || 'Staff_ID_Proof.pdf'}
-                      </p>
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-500/30 shrink-0">
-                        Uploaded on Record
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium mt-0.5">
-                      Attached ID document on institutional record. Click Eye view to inspect or upload to replace.
-                    </p>
-                  </div>
-                </div>
-
-                {/* Actions: View / Replace */}
-                <div className="flex items-center space-x-2 w-full sm:w-auto justify-end shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-200/60 dark:border-slate-800">
-                  <button
-                    type="button"
-                    onClick={() => handleOpenPreviewServer(verificationState.id, verificationState.document_original_name)}
-                    className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md shadow-indigo-500/20 transition-all flex items-center space-x-1.5 cursor-pointer"
-                    title="Eye View / Inspect Document"
-                  >
-                    <Eye className="w-4 h-4" />
-                    <span>View Document</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => fileInputRef.current?.click()}
-                    className="px-3 py-2 rounded-xl bg-slate-100 dark:bg-navy-800 text-slate-700 dark:text-slate-300 font-bold text-xs hover:bg-slate-200 dark:hover:bg-navy-700 transition-all flex items-center space-x-1.5 cursor-pointer"
-                    title="Upload replacement document"
-                  >
-                    <Upload className="w-3.5 h-3.5" />
-                    <span>Replace</span>
-                  </button>
-                </div>
-              </div>
-            ) : (
-              /* Scenario 3: Empty Dropzone */
-              <div
-                onDragOver={(e) => { e.preventDefault(); setDragActive(true); }}
-                onDragLeave={() => setDragActive(false)}
-                onDrop={handleFileDrop}
-                onClick={() => fileInputRef.current?.click()}
-                className={`p-6 sm:p-7 rounded-2xl border-2 border-dashed text-center transition-all cursor-pointer ${
-                  dragActive
-                    ? 'border-indigo-500 bg-indigo-500/10'
-                    : 'border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-navy-900/40 hover:border-indigo-400 hover:bg-indigo-500/5'
-                }`}
-              >
-                <div className="flex flex-col items-center space-y-2.5">
-                  <div className="w-12 h-12 rounded-2xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shadow-xs">
-                    <Upload className="w-6 h-6" />
-                  </div>
-                  <div className="text-xs sm:text-sm">
-                    <span className="font-semibold text-slate-600 dark:text-slate-300">
-                      Drag & drop your ID proof file here, or <strong className="text-indigo-600 dark:text-indigo-400 underline decoration-indigo-400/50 underline-offset-2">browse file</strong>
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-1.5 pt-0.5">
-                    <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-200/70 dark:bg-navy-800 text-slate-600 dark:text-slate-400">PDF</span>
-                    <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-200/70 dark:bg-navy-800 text-slate-600 dark:text-slate-400">JPG</span>
-                    <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-200/70 dark:bg-navy-800 text-slate-600 dark:text-slate-400">PNG</span>
-                    <span className="text-[10px] text-slate-400 font-medium pl-1">Max 5 MB</span>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {fileError && (
-              <p className="text-xs font-bold text-rose-500 flex items-center space-x-1.5 mt-1.5">
-                <AlertCircle className="w-4 h-4 shrink-0" />
-                <span>{fileError}</span>
-              </p>
-            )}
-          </div>
-
           {/* Helper Notice Alert Card */}
           <div className="p-4 rounded-2xl bg-amber-500/10 dark:bg-amber-500/5 border border-amber-500/30 dark:border-amber-500/20 text-xs text-amber-900 dark:text-amber-200 flex items-start space-x-3 shadow-xs">
             <Clock className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
@@ -750,6 +522,15 @@ export const StaffVerificationSection: React.FC = () => {
               <span className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-navy-900 text-slate-600 dark:text-slate-400 text-xs font-bold border border-slate-200/60 dark:border-slate-800">
                 Total Records: <strong className="text-indigo-600 dark:text-indigo-400 font-black">{adminVerifications.length}</strong>
               </span>
+              <button
+                type="button"
+                onClick={() => fetchAdminVerifications()}
+                disabled={adminLoading}
+                className="px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 text-xs font-bold border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100 dark:hover:bg-indigo-900 disabled:opacity-50 flex items-center gap-1.5"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${adminLoading ? 'animate-spin' : ''}`} />
+                Refresh
+              </button>
             </div>
           </div>
 
@@ -790,6 +571,20 @@ export const StaffVerificationSection: React.FC = () => {
             </div>
           </div>
 
+          {adminLoadError && (
+            <div role="alert" className="flex items-center justify-between gap-3 rounded-xl border border-rose-300 bg-rose-50 p-3 text-xs font-semibold text-rose-800 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-300">
+              <span>{adminLoadError}</span>
+              <button
+                type="button"
+                onClick={() => fetchAdminVerifications()}
+                disabled={adminLoading}
+                className="shrink-0 rounded-lg bg-rose-600 px-3 py-1.5 font-bold text-white disabled:opacity-50"
+              >
+                Retry
+              </button>
+            </div>
+          )}
+
           <div className="min-h-[220px]">
             {adminLoading ? (
               <div className="p-8 text-center text-xs font-bold text-slate-400">Loading reviewer records...</div>
@@ -800,9 +595,8 @@ export const StaffVerificationSection: React.FC = () => {
                   {filteredAdminVerifications.map((row: any) => (
                     <div key={row.id} className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-navy-900/60 space-y-3 shadow-xs">
                       <div className="flex items-start justify-between gap-2">
-                        <div>
+                        <div className="min-w-0">
                           <h4 className="font-bold text-sm text-slate-900 dark:text-white">{row.staff_name}</h4>
-                          <p className="font-mono text-xs font-bold text-indigo-600 dark:text-indigo-400 mt-0.5">{row.employee_id}</p>
                         </div>
                         <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold shrink-0 ${
                           row.verification_status === 'VERIFIED'
@@ -817,15 +611,9 @@ export const StaffVerificationSection: React.FC = () => {
                         </span>
                       </div>
 
-                      <div className="grid grid-cols-2 gap-2 text-xs pt-1 border-t border-slate-200/60 dark:border-slate-800">
-                        <div>
-                          <span className="text-[10px] text-slate-600 dark:text-slate-300 font-bold block uppercase">Dept / Role</span>
-                          <span className="font-semibold text-slate-800 dark:text-slate-200">{row.department_code || row.department_name} - {row.designation}</span>
-                        </div>
-                        <div>
-                          <span className="text-[10px] text-slate-600 dark:text-slate-300 font-bold block uppercase">Email</span>
-                          <span className="font-semibold text-slate-900 dark:text-slate-100 break-all text-[11px]">{row.official_email}</span>
-                        </div>
+                      <div className="pt-1 border-t border-slate-200/60 dark:border-slate-800">
+                        <span className="text-[10px] text-slate-600 dark:text-slate-300 font-bold block uppercase">Email</span>
+                        <span className="font-semibold text-slate-900 dark:text-slate-100 break-all text-[11px]">{row.official_email}</span>
                       </div>
 
                       <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-200/60 dark:border-slate-800">
@@ -882,11 +670,7 @@ export const StaffVerificationSection: React.FC = () => {
                     <thead className="bg-navy-950 text-white font-black uppercase text-[10px] tracking-wider">
                       <tr>
                         <th className="px-4 py-3">Staff Name</th>
-                        <th className="px-4 py-3">Employee ID</th>
                         <th className="px-4 py-3">Email</th>
-                        <th className="px-4 py-3">Department</th>
-                        <th className="px-4 py-3">Designation</th>
-                        <th className="px-4 py-3">Reports To</th>
                         <th className="px-4 py-3">Status</th>
                         <th className="px-4 py-3 text-center">ID Proof</th>
                         <th className="px-4 py-3 text-right">Actions</th>
@@ -896,11 +680,7 @@ export const StaffVerificationSection: React.FC = () => {
                       {filteredAdminVerifications.map((row: any) => (
                         <tr key={row.id} className="hover:bg-slate-50 dark:hover:bg-navy-900/50 transition-colors">
                           <td className="px-4 py-3 font-bold text-slate-900 dark:text-white">{row.staff_name}</td>
-                          <td className="px-4 py-3 font-mono font-bold text-indigo-600 dark:text-indigo-400">{row.employee_id}</td>
                           <td className="px-4 py-3 font-semibold text-slate-900 dark:text-slate-100">{row.official_email}</td>
-                          <td className="px-4 py-3 font-bold text-slate-700 dark:text-slate-200">{row.department_code || row.department_name}</td>
-                          <td className="px-4 py-3 font-semibold text-slate-700 dark:text-slate-300">{row.designation}</td>
-                          <td className="px-4 py-3 text-slate-700 dark:text-slate-300 font-medium">{row.reporting_to_name || '—'}</td>
                           <td className="px-4 py-3">
                             <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold ${
                               row.verification_status === 'VERIFIED'
@@ -965,9 +745,9 @@ export const StaffVerificationSection: React.FC = () => {
                   </table>
                 </div>
               </>
-            ) : (
+            ) : adminLoadError ? null : (
               <div className="p-8 text-center text-xs font-semibold text-slate-400 border border-slate-200 dark:border-slate-800 rounded-2xl">
-                No staff verification records found for selected filter.
+                No staff verification submissions found for the selected filter.
               </div>
             )}
           </div>
@@ -1057,7 +837,7 @@ export const StaffVerificationSection: React.FC = () => {
             {/* Modal Footer */}
             <div className="flex items-center justify-between pt-1 text-xs text-slate-500">
               <span className="font-semibold text-[11px] truncate">
-                {previewDoc.isLocal ? 'Unsaved local document preview' : 'Verified server storage document'}
+                Secure server-stored document preview
               </span>
               <button
                 type="button"
@@ -1065,6 +845,62 @@ export const StaffVerificationSection: React.FC = () => {
                 className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-navy-900 hover:bg-slate-200 dark:hover:bg-navy-800 text-slate-700 dark:text-slate-300 text-xs font-bold transition-all cursor-pointer"
               >
                 Close Preview
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {verifyingRecord && (
+        <div role="dialog" aria-modal="true" aria-labelledby="confirm-staff-verification-title" className="modal-overlay-responsive animate-modal-backdrop z-[1000000]">
+          <div className="modal-container-responsive max-w-md bg-white dark:bg-navy-950 p-6 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+              <h3 id="confirm-staff-verification-title" className="text-base font-black text-emerald-700 dark:text-emerald-400 flex items-center gap-2">
+                <ShieldCheck className="w-5 h-5" />
+                <span>Confirm Staff Verification</span>
+              </h3>
+              <button
+                type="button"
+                onClick={() => setVerifyingRecord(null)}
+                disabled={isVerifying}
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 disabled:opacity-50"
+                aria-label="Close verification confirmation"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <p className="text-xs text-slate-600 dark:text-slate-300 font-medium">
+              Confirm that you reviewed the staff details and ID proof before approving this account.
+            </p>
+            <div className="p-3 rounded-xl bg-slate-50 dark:bg-navy-900 border border-slate-200 dark:border-slate-800 text-xs space-y-1">
+              <p className="font-black text-slate-900 dark:text-white">{verifyingRecord.staff_name || 'Staff member'}</p>
+              <p className="text-slate-600 dark:text-slate-300">
+                ID proof: {verifyingRecord.has_document ? (verifyingRecord.document_original_name || 'Uploaded') : 'Not uploaded'}
+              </p>
+            </div>
+            {!verifyingRecord.has_document && (
+              <p className="text-xs font-semibold text-amber-800 dark:text-amber-300 bg-amber-500/10 border border-amber-500/25 rounded-xl p-3">
+                No proof document is attached. Verify this staff member only if their identity has been confirmed through another institutional record.
+              </p>
+            )}
+
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setVerifyingRecord(null)}
+                disabled={isVerifying}
+                className="px-4 py-2.5 rounded-xl bg-white dark:bg-navy-900 hover:bg-slate-100 dark:hover:bg-navy-800 border border-slate-300 dark:border-navy-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition-colors cursor-pointer min-h-[42px] disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={confirmStaffVerification}
+                disabled={isVerifying}
+                className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black shadow-md transition-colors cursor-pointer min-h-[42px] disabled:opacity-50"
+              >
+                {isVerifying ? 'Verifying...' : 'Confirm Verification'}
               </button>
             </div>
           </div>
