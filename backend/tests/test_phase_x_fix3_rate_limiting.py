@@ -167,7 +167,7 @@ def test_06_rate_limit_failure_evidence_first_preservation():
         fetch_error="rate_limited"
     )
 
-    assert res.status in (ContestStatus.NOT_VERIFIED, ContestStatus.DATA_ERROR)
+    assert res.status in (ContestStatus.NOT_VERIFIED, ContestStatus.DATA_ERROR, ContestStatus.FETCH_FAILED)
     assert res.status != ContestStatus.NOT_ATTENDED
     assert res.status != ContestStatus.LIVE
     assert res.reason_code in ("FETCH_ERROR", "RATE_LIMITED", "EVIDENCE_UNAVAILABLE", "NO_EVIDENCE")

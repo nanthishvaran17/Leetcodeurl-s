@@ -35,15 +35,11 @@ COPY backend/ ./backend/
 RUN mkdir -p ./backend/scripts && touch ./backend/scripts/__init__.py
 
 
-# Copy database and report directories (may be empty on first deploy — that's OK)
-COPY data/ ./data/
-COPY reports/ ./reports/
+# Runtime data and reports must be mounted or provisioned outside the image.
+RUN mkdir -p ./data ./reports ./backend/data ./backend/reports
 
 # Copy compiled React frontend from Stage 1
 COPY --from=frontend-builder /frontend/dist ./frontend/dist/
-
-# Copy Firebase service account key if present
-COPY serviceAccountKey.json* ./
 
 # Expose port (Cloud environment sets $PORT dynamically, defaults to 8000 for Render)
 EXPOSE 8000

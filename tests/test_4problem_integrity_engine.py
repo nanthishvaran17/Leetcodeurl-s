@@ -133,7 +133,8 @@ def test_07_virtual_contest_isolation():
         username="test_user",
         contest_id="weekly-contest-516",
         contest_problems=["find-special-substring-of-length-k"],
-        raw_data=raw_data
+        raw_data=raw_data,
+        contest_date_str="2026-09-20",
     )
     assert eval_res["verified_solved_count"] == 0
     assert eval_res["status_badge"] == " YELLOW"
@@ -149,7 +150,8 @@ def test_08_api_empty_response():
         raw_data={}
     )
     assert eval_res["verified_solved_count"] == 0
-    assert eval_res["status_badge"] == " RED"
+    assert eval_res["participation_state"] == "UNKNOWN_PARTICIPATION"
+    assert eval_res["evidence_verified"] is False
     assert eval_res["verified_solved_count"] == 0
 
 

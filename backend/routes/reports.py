@@ -23,6 +23,7 @@ from backend.certificate_generator import generate_student_certificate
 from backend.email_service import send_weekly_report_email
 from backend.logger import logger
 from backend.security import require_security_access, get_current_user_optional
+from backend.routes.auth import get_current_user
 from backend.models import User
 
 router = APIRouter(prefix="/api/reports", tags=["Reports"])
@@ -120,6 +121,8 @@ def get_report_download_info(
     Computes deterministic filter_hash, returns cached download URL if READY.
     Triggers non-blocking background generation if missing.
     """
+    if not current_user:
+        raise HTTPException(status_code=401, detail="Authentication required to access this institutional resource.")
     user_inst = getattr(current_user, "institution_id", None) or "NEC"
     user_role = (getattr(current_user, "role", "") or "").lower()
     
@@ -3505,7 +3508,7 @@ def get_live_weekly_intelligence_report(
     search: Optional[str] = Query(None),
     risk_level: Optional[str] = Query(None),
     db: Session = Depends(get_db),
-    current_user: Optional[User] = Depends(get_current_user_optional)
+    current_user: User = Depends(get_current_user)
 ):
     """
     Live Data-Driven Weekly LeetCode Intelligence Report.
@@ -3524,7 +3527,7 @@ def get_live_weekly_intelligence_report(
 @router.post("/friday-pipeline/trigger")
 def trigger_friday_weekly_pipeline(
     db: Session = Depends(get_db),
-    current_user: Optional[User] = Depends(get_current_user_optional)
+    current_user: User = Depends(get_current_user)
 ):
     """
     Manually triggers the Friday Weekly LeetCode Intelligence Pipeline.
@@ -3558,7 +3561,7 @@ def trigger_friday_weekly_pipeline(
 @router.get("/friday-pipeline/status")
 def get_friday_pipeline_status(
     db: Session = Depends(get_db),
-    current_user: Optional[User] = Depends(get_current_user_optional)
+    current_user: User = Depends(get_current_user)
 ):
     """
     Returns the real-time status of the Friday Weekly Intelligence pipeline,
@@ -3649,7 +3652,7 @@ def get_friday_pipeline_status(
 def get_weekly_intelligence_download_info(
     period: Optional[str] = Query(None),
     db: Session = Depends(get_db),
-    current_user: Optional[User] = Depends(get_current_user_optional)
+    current_user: User = Depends(get_current_user)
 ):
     """
     Returns download URLs for the latest FINAL weekly intelligence report (PDF + Excel).

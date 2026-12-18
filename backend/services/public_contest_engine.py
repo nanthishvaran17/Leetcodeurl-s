@@ -98,6 +98,15 @@ class PublicContestEngine:
             return ""
         return raw_username.strip().lower()
 
+    @classmethod
+    def find_duplicate_student_handles(cls, students: List[Student]) -> Set[str]:
+        handle_counts: Dict[str, int] = {}
+        for student in students:
+            handle = cls.normalize_username(student.username)
+            if handle:
+                handle_counts[handle] = handle_counts.get(handle, 0) + 1
+        return {handle for handle, count in handle_counts.items() if count > 1}
+
     @staticmethod
     async def fetch_leaderboard_page_with_retry(
         client: httpx.AsyncClient,
@@ -391,7 +400,24 @@ class PublicContestEngine:
             in_progress_audit.dataset_version = next_version
 
             # 4. Exact Username Matching against Institutional Students
-            students = db.query(Student).filter(Student.is_active == True).all()
+            students = db.query(Student).filter(Student.is_active.is_(True)).all()
+            duplicate_handles = cls.find_duplicate_student_handles(students)
+            if duplicate_handles:
+                in_progress_audit.publish_status = "DO_NOT_PUBLISH"
+                in_progress_audit.validation_status = "VERIFICATION_REQUIRED"
+                in_progress_audit.failure_reason = (
+                    f"{len(duplicate_handles)} duplicate LeetCode handle(s) in the active roster require manual review."
+                )
+                in_progress_audit.completed_at = datetime.now(timezone.utc)
+                db.commit()
+                return False, {
+                    "sync_id": sync_id,
+                    "session_id": session_id,
+                    "contest_slug": contest_slug,
+                    "validation_status": "VERIFICATION_REQUIRED",
+                    "publish_status": "DO_NOT_PUBLISH",
+                    "ambiguous_handle_count": len(duplicate_handles),
+                }
 
             # Map normalized leaderboard usernames to entries
             leaderboard_map = {entry["normalized_username"]: entry for entry in leaderboard_entries}

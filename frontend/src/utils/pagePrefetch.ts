@@ -93,17 +93,13 @@ const ROUTE_API_PREFETCH_MAP: Record<string, string[]> = {
   'system-health': ['/system/health'],
   'growth': ['/growth/improvers'],
   'public': ['/public/leaderboard'],
-  'reports': ['/reports/all', '/reports/dashboard'],
   'settings': ['/settings', '/settings/audit-logs'],
   'hr-candidate-finder': ['/hr-candidate-finder/candidates'],
-  'faculty-action-center': ['/intelligence/faculty-actions'],
-  'faculty': ['/intelligence/faculty-actions'],
   'staff-dashboard': ['/faculty-assignments/my-mentoring-summary', '/faculty-assignments/my-students'],
   'staff': ['/faculty-assignments/my-mentoring-summary', '/faculty-assignments/my-students'],
   'ai-control-center': ['/ai/health', '/ai/status'],
   'accreditation-studio': ['/accreditation/overview'],
   'contest-integrity': ['/contest-integrity/summary'],
-  'messages': ['/messages/conversations'],
   'hall-of-fame': ['/analytics/hall-of-fame'],
 };
 

@@ -105,13 +105,20 @@ def test_distinct_messages_preserved_and_notified(db: Session, sender_admin: Use
     assert "kl" in msg_contents
     assert len(all_msgs) >= 2
 
-    # 4. Verify distinct notification records for each message
-    notif_a = db.query(NotificationRecord).filter(
-        NotificationRecord.event_id == f"MSG_{msg_a.message_id}_{recipient_student.reg_no}"
-    ).first()
-    notif_b = db.query(NotificationRecord).filter(
-        NotificationRecord.event_id == f"MSG_{msg_b.message_id}_{recipient_student.reg_no}"
-    ).first()
+    # 4. Verify distinct notification records for each message (wait briefly for async thread commit)
+    import time as _t
+    notif_a = notif_b = None
+    for _ in range(30):
+        db.expire_all()
+        notif_a = db.query(NotificationRecord).filter(
+            NotificationRecord.event_id == f"MSG_{msg_a.message_id}_{recipient_student.reg_no}"
+        ).first()
+        notif_b = db.query(NotificationRecord).filter(
+            NotificationRecord.event_id == f"MSG_{msg_b.message_id}_{recipient_student.reg_no}"
+        ).first()
+        if notif_a is not None and notif_b is not None:
+            break
+        _t.sleep(0.1)
 
     assert notif_a is not None
     assert notif_b is not None
@@ -136,6 +143,14 @@ def test_same_message_event_deduplicated_on_retry(db: Session, sender_admin: Use
     )
 
     event_id = f"MSG_{msg.message_id}_{recipient_student.reg_no}"
+
+    # Wait briefly for initial send_message background thread notification before testing duplicate retry
+    import time as _t
+    for _ in range(30):
+        db.expire_all()
+        if db.query(NotificationRecord).filter(NotificationRecord.event_id == event_id).count() >= 1:
+            break
+        _t.sleep(0.1)
 
     # First emission happened in send_message. Now simulate a retry:
     retry_res = NotificationService.emit_event(
@@ -213,7 +228,14 @@ def test_notification_deep_link_metadata(db: Session, sender_admin: User, recipi
     )
 
     event_id = f"MSG_{msg.message_id}_{recipient_student.reg_no}"
-    notif = db.query(NotificationRecord).filter(NotificationRecord.event_id == event_id).first()
+    import time as _t
+    notif = None
+    for _ in range(30):
+        db.expire_all()
+        notif = db.query(NotificationRecord).filter(NotificationRecord.event_id == event_id).first()
+        if notif is not None:
+            break
+        _t.sleep(0.1)
 
     assert notif is not None
     assert f"conversationId={msg.conversation_id}" in notif.route

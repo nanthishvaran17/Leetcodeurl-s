@@ -3,6 +3,7 @@ Tests strict RBAC scoping for Live Synchronization Engine endpoints
 (Faculty Mentor allocated cohort, HOD department cohort, Global Admin).
 """
 
+import datetime
 from starlette.requests import Request
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
@@ -136,6 +137,46 @@ def test_sync_status_and_freshness_strictly_scoped_for_faculty_mentor():
             sync_tracker.is_running = False
             sync_tracker.recent_completed = []
             sync_tracker.recent_logs = []
+    finally:
+        cache.clear()
+        db.close()
+
+
+def test_sync_status_uses_persisted_profile_timestamp_instead_of_current_time():
+    cache.clear()
+    db = _make_memory_db()
+    try:
+        department = Department(id=90, code="CSE", name="Computer Science")
+        student = Student(
+            id=901,
+            reg_no="732224CC901",
+            name="Timestamp Test",
+            username="timestamp_test",
+            department_id=department.id,
+            year_level="III",
+            is_active=True,
+        )
+        synced_at = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=3)
+        stats = LeetCodeProfileStats(
+            student_id=student.id,
+            total_solved=12,
+            sync_status="success",
+            last_successful_sync=synced_at,
+        )
+        db.add_all([department, student, stats])
+        db.commit()
+
+        result = get_current_sync_status(
+            _fake_request(),
+            db=db,
+            current_user=None,
+        )
+
+        reported_at = datetime.datetime.fromisoformat(result["last_successful_sync"])
+        if reported_at.tzinfo is None:
+            reported_at = reported_at.replace(tzinfo=datetime.timezone.utc)
+        assert abs((reported_at - synced_at).total_seconds()) < 2
+        assert result["data_freshness_status"] == "STALE"
     finally:
         cache.clear()
         db.close()

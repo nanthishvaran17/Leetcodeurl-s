@@ -167,6 +167,7 @@ def get_current_sync_status(
     last_completed_job = None
     last_failed_job = None
     last_any_job = None
+    latest_profile_sync = None
     try:
         if is_scoped and allowed_ids is not None and len(allowed_ids) == 0:
             tot = 0
@@ -182,6 +183,7 @@ def get_current_sync_status(
                 func.count(LeetCodeProfileStats.id).filter(
                     LeetCodeProfileStats.sync_status.in_(["pending", "pending_username", "not_started"])
                 ).label("pending"),
+                func.max(LeetCodeProfileStats.last_successful_sync).label("latest_profile_sync"),
             ).outerjoin(LeetCodeProfileStats, LeetCodeProfileStats.student_id == Student.id).filter(
                 Student.is_active == True
             )
@@ -192,6 +194,7 @@ def get_current_sync_status(
             verified_cnt = int(agg.verified or 0)
             pending_cnt = int(agg.pending or 0)
             failed_cnt = max(0, tot - verified_cnt - pending_cnt)
+            latest_profile_sync = agg.latest_profile_sync
 
         # Reconcile true zombie RUNNING jobs (older than 2 hours) across multi-worker environments
         running_job = db.query(SyncJob).filter(SyncJob.status == "RUNNING").order_by(SyncJob.id.desc()).first()
@@ -320,14 +323,18 @@ def get_current_sync_status(
         current_username = None
         progress_pct = 0.0
 
-    from backend.time_utils import format_ist, now_utc as get_now_utc, ensure_utc
+    from backend.time_utils import format_ist, ensure_utc
 
+    successful_sync_times = []
     if last_completed_job and last_completed_job.completed_at:
-        last_sync_time = format_ist(last_completed_job.completed_at, "%d %b %Y, %I:%M %p IST")
-        last_successful_sync_iso = ensure_utc(last_completed_job.completed_at).isoformat()  # type: ignore
-    elif verified_cnt > 0:
-        last_sync_time = format_ist(get_now_utc(), "%d %b %Y, %I:%M %p IST")
-        last_successful_sync_iso = get_now_utc().isoformat()
+        successful_sync_times.append(ensure_utc(last_completed_job.completed_at))
+    if latest_profile_sync:
+        successful_sync_times.append(ensure_utc(latest_profile_sync))
+
+    last_successful_sync_at = max(successful_sync_times) if successful_sync_times else None
+    if last_successful_sync_at:
+        last_sync_time = format_ist(last_successful_sync_at, "%d %b %Y, %I:%M %p IST")
+        last_successful_sync_iso = last_successful_sync_at.isoformat()
     else:
         last_sync_time = "Never completed"
         last_successful_sync_iso = None
@@ -342,7 +349,15 @@ def get_current_sync_status(
     last_sync_full_details = f"{last_sync_time} • Initiated by: {triggered_by}"
 
     freshness_seconds = cfg.SYNC_FRESHNESS_HOURS * 3600
-    is_fresh = bool(last_completed_job and last_completed_job.completed_at and (now_utc - ensure_utc(last_completed_job.completed_at)).total_seconds() <= freshness_seconds) or (verified_cnt > 0)
+    sync_age_seconds = (
+        (now_utc - last_successful_sync_at).total_seconds()
+        if last_successful_sync_at
+        else None
+    )
+    is_fresh = bool(
+        sync_age_seconds is not None
+        and 0 <= sync_age_seconds <= freshness_seconds
+    )
     data_freshness_status = "FRESH" if is_fresh else "STALE"
 
     if is_scoped:

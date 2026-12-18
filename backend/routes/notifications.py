@@ -10,7 +10,8 @@ from pydantic import BaseModel
 
 from backend.database import get_db
 from backend.models import (
-    User, Student, WeeklySession, FacultyStudentAssignment, NotificationRecord, NotificationPreference, NotificationFile
+    User, Student, WeeklySession, WeeklyPublicResult, FacultyStudentAssignment,
+    NotificationRecord, NotificationPreference, NotificationFile
 )
 from backend.routes.auth import get_current_user as get_current_active_user
 from backend.services.notification_service import NotificationService

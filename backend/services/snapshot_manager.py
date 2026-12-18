@@ -12,6 +12,7 @@ import json
 import threading
 from typing import Dict, Any, Optional
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import SQLAlchemyError
 
 from backend.database import SessionLocal
 from backend.models import (
@@ -40,7 +41,6 @@ class AuthoritativeSnapshotEngine:
             db = SessionLocal()
             close_on_exit = True
 
-        res = None
         try:
             snap = db.query(OfficialWeeklySnapshot).filter(
                 OfficialWeeklySnapshot.is_superseded == False
@@ -58,17 +58,9 @@ class AuthoritativeSnapshotEngine:
                     "dataset_hash": snap.dataset_hash
                 }
             else:
-                student_cnt = 0
-                try:
-                    student_cnt = (
-                        db.query(Student).filter(
-                            (Student.is_active == True) | (Student.is_active.is_(None))
-                        ).count()
-                        if db else 0
-                    )
-                except Exception as _st_err:
-                    logger.warning(f"[SNAPSHOT_MANAGER] DB query error on student_count fallback: {_st_err}")
-                    student_cnt = 0
+                student_cnt = db.query(Student).filter(
+                    (Student.is_active == True) | (Student.is_active.is_(None))
+                ).count()
 
                 from backend.services.contest_discovery import discover_contest_metadata
                 disc = discover_contest_metadata()
@@ -76,14 +68,22 @@ class AuthoritativeSnapshotEngine:
                     "data_version": cls._in_memory_latest_version,
                     "snapshot_id": f"SNAPSHOT-INIT-{cls._in_memory_latest_version}",
                     "synced_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
-                    "status": "SUCCESS",
+                    "status": "EMPTY",
                     "contest_name": disc.get("contest_name", "Weekly Contest"),
                     "student_count": student_cnt,
-                    "dataset_hash": "0b77f4480d586b392495a6da9d25f89e395d254bfbcc4590a5d9e560a6584108"
+                    "dataset_hash": None
                 }
-        except Exception as _snap_exc:
-            from backend.logger import logger
-            logger.warning(f"[SNAPSHOT_MANAGER] DB query error on get_latest_version_info: {_snap_exc}")
+        except Exception:
+            logger.warning("[SNAPSHOT_MANAGER] Database query failed while reading latest version.")
+            res = {
+                "data_version": None,
+                "snapshot_id": None,
+                "synced_at": None,
+                "status": "UNAVAILABLE",
+                "contest_name": None,
+                "student_count": None,
+                "dataset_hash": None
+            }
         finally:
             if close_on_exit and db:
                 try:
@@ -91,21 +91,7 @@ class AuthoritativeSnapshotEngine:
                 except Exception:
                     pass
 
-        if res:
-            return res
-
-        # Dynamic authoritative fallback
-        from backend.services.contest_discovery import discover_contest_metadata
-        disc = discover_contest_metadata()
-        return {
-            "data_version": cls._in_memory_latest_version,
-            "snapshot_id": f"SNAPSHOT-INIT-{cls._in_memory_latest_version}",
-            "synced_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
-            "status": "SUCCESS",
-            "contest_name": disc.get("contest_name", "Weekly Contest"),
-            "student_count": 0,
-            "dataset_hash": "0b77f4480d586b392495a6da9d25f89e395d254bfbcc4590a5d9e560a6584108"
-        }
+        return res
 
     @classmethod
     def get_current_snapshot(cls, db: Optional[Session] = None) -> Dict[str, Any]:
@@ -145,16 +131,15 @@ class AuthoritativeSnapshotEngine:
             if "rows" not in dataset:
                 dataset["rows"] = dataset.get("matrixRows", [])
             return dataset
-        except Exception as _snap_exc:
-            from backend.logger import logger
-            logger.warning(f"[SNAPSHOT_MANAGER] DB query error on get_current_snapshot: {_snap_exc}")
+        except Exception:
+            logger.warning("[SNAPSHOT_MANAGER] Database query failed while reading current snapshot.")
             if cls._in_memory_snapshot_cache:
                 return cls._in_memory_snapshot_cache
             return {
-                "data_version": cls._in_memory_latest_version,
-                "snapshot_id": f"SNAPSHOT-FALLBACK-{cls._in_memory_latest_version}",
-                "status": "SUCCESS",
-                "synced_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+                "data_version": None,
+                "snapshot_id": None,
+                "status": "UNAVAILABLE",
+                "synced_at": None,
                 "matrixRows": []
             }
         finally:
@@ -216,8 +201,12 @@ class AuthoritativeSnapshotEngine:
                 is_superseded=False
             )
             db.add(new_snap)
-            db.commit()
-            db.refresh(new_snap)
+            try:
+                db.commit()
+                db.refresh(new_snap)
+            except SQLAlchemyError:
+                db.rollback()
+                raise
 
             cls._in_memory_latest_version = 100 + int(str(new_snap.id))
             cls._in_memory_snapshot_cache = dataset

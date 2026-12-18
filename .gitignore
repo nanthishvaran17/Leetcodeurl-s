@@ -230,7 +230,11 @@ releases/android/*.aab
 *firebase-key*.json
 backend/firebase-key.json
 firebase-key.json
+**/serviceAccountKey.json
+**/firebase-service-account*.json
+**/google-services.json
 contest_*_authentic_*.json
+data/contest_*_authentic_*.json
 
 # Keystores & Signing Secrets
 *.jks

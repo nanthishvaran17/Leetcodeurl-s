@@ -94,6 +94,22 @@ class ReasonCode(str, Enum):
         return val in virtual_reasons and oth in virtual_reasons
 
 
+def _submission_epoch_seconds(raw_timestamp: Any) -> Optional[int]:
+    if raw_timestamp is None:
+        return None
+    try:
+        timestamp = float(raw_timestamp)
+        if timestamp >= 1_000_000_000_000:
+            timestamp /= 1000
+        seconds = int(timestamp)
+        if seconds <= 0:
+            return None
+        datetime.datetime.fromtimestamp(seconds, tz=datetime.timezone.utc)
+        return seconds
+    except (OverflowError, OSError, TypeError, ValueError):
+        return None
+
+
 class FetchStatus(str, Enum):
     OK      = "OK"
     FAILED  = "FAILED"
@@ -332,9 +348,9 @@ def evaluate_contest_evidence(
             contest_name=contest_name,
             status=ContestStatus.FETCH_FAILED,
             reason_code=ReasonCode.FETCH_ERROR,
-            reason_text=f"Contest participation could not be verified due to submission API error: {fetch_error or 'evidence_unavailable'}",
+            reason_text="Contest participation could not be verified because submission evidence is unavailable.",
             fetch_status=FetchStatus.FAILED,
-            error_message=fetch_error or "submission_evidence_unavailable",
+            error_message="submission_evidence_unavailable",
             classification_signal="submission_evidence_unavailable",
             solve_timeline=[],
             problems_solved=None,
@@ -368,8 +384,10 @@ def evaluate_contest_evidence(
     solved_problems_map: Dict[str, Dict[str, Any]] = {}
 
     for sub in raw_submissions:
-        status_str = str(sub.get("status") or sub.get("statusDisplay") or "Accepted")
-        if status_str.lower() not in ("accepted", "ac"):
+        if not isinstance(sub, dict):
+            continue
+        status_str = str(sub.get("status") or sub.get("statusDisplay") or "").strip().lower()
+        if status_str not in ("accepted", "ac", "10"):
             continue
 
         slug = str(sub.get("titleSlug") or sub.get("title_slug") or "").lower().strip()
@@ -380,12 +398,11 @@ def evaluate_contest_evidence(
             continue
 
         sub_id = str(sub.get("id") or sub.get("submission_id") or "")
-        try:
-            sub_ts = int(sub.get("timestamp") or 0)
-        except (ValueError, TypeError):
+        sub_ts = _submission_epoch_seconds(sub.get("timestamp"))
+        if sub_ts is None:
             continue
 
-        sub_utc = datetime.datetime.fromtimestamp(sub_ts, tz=datetime.timezone.utc).isoformat() if sub_ts else None
+        sub_utc = datetime.datetime.fromtimestamp(sub_ts, tz=datetime.timezone.utc).isoformat()
 
         # Inclusive window boundary check: start_unix <= sub_ts <= end_unix
         is_in_window = (start_unix <= sub_ts <= end_unix)
@@ -423,43 +440,83 @@ def evaluate_contest_evidence(
         elif is_post_window:
             solved_problems_map[slug]["has_post_window"] = True
 
-    # Unique solved metrics
-    total_unique_solved = len(solved_problems_map) if solved_problems_map else (official_problems_solved or 0)
+    contest_solved_map = {
+        slug: data
+        for slug, data in solved_problems_map.items()
+        if data["has_in_window"] or data["has_post_window"]
+    }
+    official_solved_count = official_problems_solved
+    try:
+        official_solved_count = int(official_solved_count) if official_solved_count is not None else None
+        if official_solved_count is not None and not 0 <= official_solved_count <= 4:
+            official_solved_count = None
+    except (TypeError, ValueError):
+        official_solved_count = None
+
+    # Pre-contest submissions remain in the audit timeline but cannot affect attendance totals.
+    if contest_solved_map:
+        total_unique_solved = len(contest_solved_map)
+    elif official_solved_count is not None:
+        total_unique_solved = official_solved_count
+    elif ranking_history_attended is False:
+        total_unique_solved = 0
+    else:
+        total_unique_solved = None
     live_solves = sum(1 for data in solved_problems_map.values() if data["has_in_window"])
     post_contest_solves = sum(1 for data in solved_problems_map.values() if not data["has_in_window"] and data["has_post_window"])
 
-    q1 = any(data["order"] == 1 for data in solved_problems_map.values())
-    q2 = any(data["order"] == 2 for data in solved_problems_map.values())
-    q3 = any(data["order"] == 3 for data in solved_problems_map.values())
-    q4 = any(data["order"] == 4 for data in solved_problems_map.values())
+    q1 = any(data["order"] == 1 for data in contest_solved_map.values())
+    q2 = any(data["order"] == 2 for data in contest_solved_map.values())
+    q3 = any(data["order"] == 3 for data in contest_solved_map.values())
+    q4 = any(data["order"] == 4 for data in contest_solved_map.values())
 
     # Two-Signal Deterministic Classification
-    if live_solves > 0:
+    if ranking_history_attended is False and live_solves > 0:
+        status = ContestStatus.REVIEW_REQUIRED
+        reason_code = ReasonCode.AMBIGUOUS_PARTICIPATION
+        classification_signal = "conflicting_attendance_and_solve_evidence"
+        reason_text = "Official non-participation and live submission evidence conflict; manual review is required."
+    elif live_solves > 0:
         status = ContestStatus.LIVE
         reason_code = ReasonCode.VALID_LIVE_SUBMISSION
         classification_signal = "in_window_submission"
         reason_text = "Verified live submission(s) inside official 90-min contest window."
-    elif post_contest_solves > 0 or (total_unique_solved > 0 and ranking_history_attended is False) or is_virtual:
+    elif post_contest_solves > 0 or is_virtual:
         status = ContestStatus.VIRTUAL_ATTENDED
         reason_code = ReasonCode.EXPLICIT_VIRTUAL
         classification_signal = "post_window_only"
         reason_text = "All accepted submission(s) occurred post-contest window (Virtual/Practice)."
     elif ranking_history_attended is True:
-        if total_unique_solved > 0 or (rank and rank > 0):
+        if (total_unique_solved is not None and total_unique_solved > 0) or (rank and rank > 0):
             status = ContestStatus.PUBLIC_ATTENDED
             reason_code = ReasonCode.PUBLIC
             classification_signal = "official_ranking_history"
             reason_text = "Attended official contest according to ranking history."
-        else:
+        elif total_unique_solved == 0:
             status = ContestStatus.ATTENDED_ZERO
             reason_code = ReasonCode.PUBLIC
             classification_signal = "no_submissions"
             reason_text = "Attended official contest window with 0 accepted submissions."
-    else:
+        else:
+            status = ContestStatus.UNKNOWN
+            reason_code = ReasonCode.AMBIGUOUS_PARTICIPATION
+            classification_signal = "official_solve_count_unavailable"
+            reason_text = "Official attendance is verified, but solve count evidence is unavailable."
+    elif ranking_history_attended is False and total_unique_solved is not None and total_unique_solved > 0:
+        status = ContestStatus.REVIEW_REQUIRED
+        reason_code = ReasonCode.AMBIGUOUS_PARTICIPATION
+        classification_signal = "conflicting_attendance_and_solve_evidence"
+        reason_text = "Official attendance and solve-count evidence conflict; manual review is required."
+    elif ranking_history_attended is False:
         status = ContestStatus.NOT_ATTENDED
         reason_code = ReasonCode.NO_PARTICIPATION
-        classification_signal = "no_participation"
-        reason_text = "No verified participation or submissions found for contest."
+        classification_signal = "official_non_participation"
+        reason_text = "Official contest history confirms non-participation."
+    else:
+        status = ContestStatus.UNKNOWN
+        reason_code = ReasonCode.AMBIGUOUS_PARTICIPATION
+        classification_signal = "insufficient_evidence"
+        reason_text = "Contest attendance cannot be determined from the available evidence."
 
     return ContestStatusRow(
         student_id=student_id,
@@ -617,7 +674,7 @@ class ContestClassifier:
                     classification_signal="invalid_username",
                 )
             contest_data = self.api.fetch_contest_result(raw_username, canonical_id)
-        except Exception as e:
+        except Exception:
             return ContestStatusRow(
                 student_id=student_id,
                 student_name=student_name,
@@ -626,9 +683,9 @@ class ContestClassifier:
                 contest_name=contest_name,
                 status=ContestStatus.FETCH_FAILED,
                 reason_code=ReasonCode.FETCH_ERROR,
-                reason_text=f"API error fetching contest result: {e}",
+                reason_text="Contest participation could not be verified due to an API error.",
                 fetch_status=FetchStatus.FAILED,
-                error_message=str(e),
+                error_message="contest_result_fetch_failed",
                 classification_signal="submission_evidence_unavailable",
             )
 
@@ -639,11 +696,11 @@ class ContestClassifier:
                 verified_leetcode_username=raw_username,
                 contest_id=canonical_id,
                 contest_name=contest_name,
-                status=ContestStatus.NOT_ATTENDED,
-                reason_code=ReasonCode.NO_PARTICIPATION,
-                reason_text="No verified participation found.",
-                fetch_status=FetchStatus.OK,
-                classification_signal="no_participation",
+                status=ContestStatus.UNKNOWN,
+                reason_code=ReasonCode.AMBIGUOUS_PARTICIPATION,
+                reason_text="Contest attendance cannot be determined from the available evidence.",
+                fetch_status=FetchStatus.PARTIAL,
+                classification_signal="insufficient_evidence",
             )
 
         ret_contest_id = contest_data.get("contest_id")

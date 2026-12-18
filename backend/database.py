@@ -23,9 +23,13 @@ db_url = raw_db_url.strip() if raw_db_url and raw_db_url.strip() else (settings.
 env_is_prod = (getattr(settings, "ENVIRONMENT", "") or os.environ.get("ENVIRONMENT", "")).strip().lower() == "production"
 allow_sqlite_prod = os.environ.get("ALLOW_SQLITE_PROD", "false").lower() in ("true", "1")
 
-if env_is_prod and not allow_sqlite_prod and ("sqlite" in db_url.lower() or not (db_url.startswith("postgresql://") or db_url.startswith("postgres://"))):
-    from backend.logger import logger as _log
-    _log.warning("[DB_FALLBACK] Production mode without PostgreSQL DATABASE_URL detected. Using SQLite for runtime resilience.")
+def validate_database_target(database_url: str, is_production: bool, allow_sqlite: bool) -> None:
+    is_postgres = database_url.startswith(("postgresql://", "postgres://", "postgresql+"))
+    if is_production and not allow_sqlite and not is_postgres:
+        raise RuntimeError("Production requires PostgreSQL; SQLite fallback is disabled.")
+
+
+validate_database_target(db_url, env_is_prod, allow_sqlite_prod)
 
 if db_url.startswith("postgres://"):
     db_url = db_url.replace("postgres://", "postgresql+psycopg2://", 1)
@@ -41,33 +45,6 @@ elif db_url.startswith("sqlite:///./"):
         pass
     db_url = f"sqlite:///{db_path}"
 
-# Verify PostgreSQL host DNS resolution and TCP port reachability in all environments. If offline or hostname unreachable, fallback to local SQLite DB.
-if ("postgresql" in db_url or "postgres" in db_url):
-    import urllib.parse
-    import socket
-    hostname = "unknown"
-    try:
-        parsed = urllib.parse.urlparse(db_url)
-        hostname = parsed.hostname or "unknown"
-        port = parsed.port or 5432
-        if hostname != "unknown":
-            s = socket.create_connection((hostname, port), timeout=2.5)
-            s.close()
-    except Exception as _net_exc:
-        local_sqlite = os.path.join(os.path.dirname(os.path.dirname(__file__)), "leetcode_tracker.db")
-        if not os.path.exists(local_sqlite):
-            local_sqlite = os.path.join(os.path.dirname(os.path.dirname(__file__)), "data", "leetcode_tracker.db")
-        db_url = f"sqlite:///{local_sqlite}"
-        try:
-            from backend.logger import logger as _log
-            _log.warning(f"[DB_FALLBACK] PostgreSQL host '{hostname}' unreachable ({_net_exc}). Falling back to local SQLite: {db_url}")
-            if "supabase.co" in hostname and hostname.startswith("db."):
-                _log.warning("[DB_FALLBACK] Note: Direct Supabase hostname 'db.*.supabase.co' is IPv6-only. In IPv4 environments (such as GitHub Actions runners or certain cloud hosts), use the Supabase Connection Pooler: aws-0-[region].pooler.supabase.com:6543 or Neon Database URL.")
-        except Exception:
-            print(f"[DB_FALLBACK] PostgreSQL host '{hostname}' unreachable ({_net_exc}). Falling back to local SQLite: {db_url}")
-            if "supabase.co" in hostname and hostname.startswith("db."):
-                print("[DB_FALLBACK] Note: Direct Supabase hostname 'db.*.supabase.co' is IPv6-only. In IPv4 environments (such as GitHub Actions runners or certain cloud hosts), use the Supabase Connection Pooler: aws-0-[region].pooler.supabase.com:6543 or Neon Database URL.")
-
 from sqlalchemy.pool import NullPool, QueuePool
 
 engine_kwargs = {}
@@ -81,7 +58,6 @@ if "postgresql" in db_url or "postgres" in db_url:
         "sslmode": "require",
     }
 
-    is_render = bool(os.environ.get("RENDER") or os.environ.get("RENDER_SERVICE_ID"))
     use_nullpool = (
         os.environ.get("USE_NULLPOOL", "").lower() in ("true", "1", "yes")
         or ":6543" in db_url  # Standard PgBouncer transaction pooling port
@@ -93,15 +69,17 @@ if "postgresql" in db_url or "postgres" in db_url:
             "connect_args": pg_connect_args,
         })
     else:
-        raw_pool_size = int(os.environ.get("DB_POOL_SIZE", 30 if is_render else 25))
-        raw_max_overflow = int(os.environ.get("DB_MAX_OVERFLOW", 30 if is_render else 25))
-        is_low_pool = os.environ.get("FORCE_LOW_POOL") == "true"
-        # If user explicitly specifies DB_POOL_SIZE, honor it; otherwise ensure safe floor
-        pool_size = raw_pool_size if (is_low_pool or "DB_POOL_SIZE" in os.environ) else max(raw_pool_size, 20)
-        max_overflow = raw_max_overflow if (is_low_pool or "DB_MAX_OVERFLOW" in os.environ) else max(raw_max_overflow, 20)
+        worker_setting = os.environ.get("WEB_CONCURRENCY")
+        worker_count = int(worker_setting) if worker_setting else max(1, (os.cpu_count() or 1) * 2)
+        pool_budget = int(os.environ.get("DB_POOL_BUDGET", "400"))
+        raw_pool_size = int(os.environ.get("DB_POOL_SIZE", "25"))
+        raw_max_overflow = int(os.environ.get("DB_MAX_OVERFLOW", "20"))
+        if worker_count < 1 or pool_budget < worker_count or raw_pool_size < 1 or raw_max_overflow < 0:
+            raise ValueError("WEB_CONCURRENCY, DB_POOL_BUDGET, DB_POOL_SIZE, and DB_MAX_OVERFLOW must define a valid connection budget.")
+        per_worker_budget = max(1, pool_budget // worker_count)
+        pool_size = min(raw_pool_size, per_worker_budget)
+        max_overflow = min(raw_max_overflow, per_worker_budget - pool_size)
 
-        # Always use QueuePool for better performance and to avoid SSL connection drops from connection storms,
-        # but configure it to be resilient against idle timeouts on cloud environments.
         engine_kwargs.update({
             "poolclass": QueuePool,
             "pool_size": pool_size,
@@ -121,32 +99,11 @@ else:
         "connect_args": {"check_same_thread": False, "timeout": 60}
     })
 
-try:
-    engine = create_engine(
-        db_url,
-        echo=False,
-        **engine_kwargs
-    )
-except Exception as _engine_exc:
-    local_sqlite = os.path.join(os.path.dirname(os.path.dirname(__file__)), "leetcode_tracker.db")
-    if not os.path.exists(local_sqlite):
-        local_sqlite = os.path.join(os.path.dirname(os.path.dirname(__file__)), "data", "leetcode_tracker.db")
-    db_url = f"sqlite:///{local_sqlite}"
-    engine = create_engine(
-        db_url,
-        echo=False,
-        poolclass=QueuePool,
-        pool_size=25,
-        max_overflow=20,
-        pool_timeout=30,
-        pool_recycle=300,
-        connect_args={"check_same_thread": False, "timeout": 60}
-    )
-    try:
-        from backend.logger import logger as _log
-        _log.warning(f"[DB_FALLBACK] Engine creation failed ({_engine_exc}). Fallback to local SQLite: {db_url}")
-    except Exception:
-        print(f"[DB_FALLBACK] Engine creation failed ({_engine_exc}). Fallback to local SQLite: {db_url}")
+engine = create_engine(
+    db_url,
+    echo=False,
+    **engine_kwargs
+)
 
 from sqlalchemy import event
 

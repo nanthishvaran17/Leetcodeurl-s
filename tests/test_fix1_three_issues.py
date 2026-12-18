@@ -50,7 +50,8 @@ def test_issue1_unrelated_problem_filtered():
         contest_end_utc=END_UTC,
         official_problems=OFFICIAL_PROBLEMS,
         ranking_history_attended=True,
-        raw_submissions=raw_submissions
+        raw_submissions=raw_submissions,
+        official_problems_solved=0,
     )
 
     # Since all submissions were for unrelated problems, solve count must be 0!
@@ -120,7 +121,8 @@ def test_issue3_attended_zero_classification():
         contest_end_utc=END_UTC,
         official_problems=OFFICIAL_PROBLEMS,
         ranking_history_attended=True,
-        raw_submissions=[] # Zero AC submissions
+        raw_submissions=[], # Zero AC submissions
+        official_problems_solved=0,
     )
 
     assert res.problems_solved == 0

@@ -46,7 +46,9 @@ from backend.services.contest_classifier import (
     normalize_contest_id,
     contest_number_from_id,
     get_official_contest_problems,
-    ContestStatus
+    ContestStatus,
+    ReasonCode,
+    FetchStatus,
 )
 
 IST_TZ = zoneinfo.ZoneInfo("Asia/Kolkata")
@@ -72,6 +74,58 @@ class DelayedReconciliationEngine:
 
     def __init__(self, db_session=None):
         self.db_session = db_session
+
+    @staticmethod
+    def _match_student_evidence(student: Student, students: List[Student], evidence: Optional[List[Dict[str, Any]]]):
+        handle = str(getattr(student, "username", None) or getattr(student, "leetcode_username", None) or "").strip().lower()
+        handle_counts: Dict[str, int] = {}
+        for roster_student in students:
+            roster_handle = str(
+                getattr(roster_student, "username", None)
+                or getattr(roster_student, "leetcode_username", None)
+                or ""
+            ).strip().lower()
+            if roster_handle:
+                handle_counts[roster_handle] = handle_counts.get(roster_handle, 0) + 1
+        if handle and handle_counts.get(handle, 0) > 1:
+            return None, "duplicate LeetCode handle requires manual review"
+
+        matches = []
+        for item in evidence or []:
+            evidence_id = item.get("student_id")
+            evidence_handle = str(item.get("username") or "").strip().lower()
+            if evidence_id is not None:
+                if evidence_id == student.id:
+                    if evidence_handle and handle and evidence_handle != handle:
+                        return None, "evidence student ID and username conflict"
+                    matches.append(item)
+                elif evidence_handle and handle and evidence_handle == handle:
+                    return None, "evidence username is assigned to a different student ID"
+            elif evidence_handle and handle and evidence_handle == handle:
+                if handle_counts.get(handle, 0) != 1:
+                    return None, "duplicate LeetCode handle requires manual review"
+                matches.append(item)
+
+        if len(matches) > 1:
+            return None, "multiple evidence records match the same student"
+        return (matches[0], None) if matches else (None, None)
+
+    @staticmethod
+    def _mark_identity_conflict(result, reason: str) -> None:
+        result.status = ContestStatus.UNKNOWN
+        result.reason_code = ReasonCode.IDENTITY_MISMATCH
+        result.reason_text = "Conflicting student identity evidence; manual review is required."
+        result.error_message = reason
+        result.fetch_status = FetchStatus.PARTIAL
+        result.classification_signal = "identity_conflict"
+        result.problems_solved = None
+        result.live_solves = 0
+        result.post_contest_solves = 0
+        result.q1_solved = False
+        result.q2_solved = False
+        result.q3_solved = False
+        result.q4_solved = False
+        result.solve_timeline = []
 
     async def fetch_leetcode_evidence_async(
         self, username: str, contest_slug: str, client: httpx.AsyncClient
@@ -138,19 +192,13 @@ class DelayedReconciliationEngine:
 
                 import re
                 target_num = contest_number_from_id(contest_slug)
-                attended_flag = False
-                found_in_history = False
-
+                attended_flag = None
                 for h in history:
                     c_title = (h.get("contest") or {}).get("title") or ""
                     m = re.search(r'\d+', c_title)
                     if m and target_num and int(m.group(0)) == target_num:
-                        found_in_history = True
-                        attended_flag = bool(h.get("attended", False))
+                        attended_flag = bool(h.get("attended")) if h.get("attended") is not None else None
                         break
-
-                if not found_in_history:
-                    attended_flag = False
 
                 global_token_bucket_limiter.successful_requests += 1
                 return attended_flag, recent_ac, None
@@ -182,7 +230,7 @@ class DelayedReconciliationEngine:
         session_id = session_row.id if session_row else None
         now_utc_dt = datetime.datetime.now(datetime.timezone.utc)
 
-        students = db.query(Student).all()
+        students = db.query(Student).filter(Student.is_active.is_(True)).all()
         dataset = []
 
         live_cnt = virtual_cnt = zero_cnt = not_att_cnt = fail_cnt = 0
@@ -191,16 +239,10 @@ class DelayedReconciliationEngine:
             handle = getattr(student, "username", None) or getattr(student, "leetcode_username", None)
 
             # Match evidence if pre-supplied or in evidence list
-            ev = None
-            if students_evidence:
-                for item in students_evidence:
-                    if item.get("student_id") == student.id or item.get("username") == handle:
-                        ev = item
-                        break
-
-            attended = ev.get("attended") if ev else False
+            ev, identity_error = self._match_student_evidence(student, students, students_evidence)
+            attended = ev.get("attended") if ev else None
             raw_subs = ev.get("recent_ac", []) if ev else []
-            fetch_err = ev.get("error") if ev else None
+            fetch_err = (ev.get("error") if ev else None) or identity_error
 
             res = evaluate_contest_evidence(
                 student_id=student.id,
@@ -215,6 +257,8 @@ class DelayedReconciliationEngine:
                 raw_submissions=raw_subs,
                 fetch_error=fetch_err
             )
+            if identity_error:
+                self._mark_identity_conflict(res, identity_error)
 
             row_dict = res.to_dict()
             row_dict["report_header"] = self.PROVISIONAL_BANNER
@@ -333,23 +377,31 @@ class DelayedReconciliationEngine:
                 prov_data_map[item["student_id"]] = item
 
         # Handle API / Network Failure safety rule
-        if simulate_network_failure or (reconciled_evidence is None and not db.query(Student).first()):
+        students = db.query(Student).filter(Student.is_active.is_(True)).all()
+        if simulate_network_failure or reconciled_evidence is None or (not reconciled_evidence and students):
             logger.warning(f"[DELAYED_REC] Reconciliation stage {stage} failed due to network/API failure for {canonical_id}.")
             
             # Log failure audit event
-            fail_event = ContestReconciliationEvent(
-                session_id=session_id,
-                student_id=None,
-                contest_id=canonical_id,
-                event_type="RECONCILIATION_FAILED",
-                reconciliation_stage=stage,
-                old_state=prov_version.status if prov_version else "PROVISIONAL",
-                new_state=self.STATUS_RECONCILIATION_FAILED,
-                reason=f"Network or API failure during {stage} reconciliation",
-                created_at=now_utc_dt
-            )
-            db.add(fail_event)
-            db.commit()
+            existing_failure = db.query(ContestReconciliationEvent).filter(
+                ContestReconciliationEvent.student_id.is_(None),
+                ContestReconciliationEvent.contest_id == canonical_id,
+                ContestReconciliationEvent.event_type == "RECONCILIATION_FAILED",
+                ContestReconciliationEvent.reconciliation_stage == stage,
+            ).first()
+            if not existing_failure:
+                fail_event = ContestReconciliationEvent(
+                    session_id=session_id,
+                    student_id=None,
+                    contest_id=canonical_id,
+                    event_type="RECONCILIATION_FAILED",
+                    reconciliation_stage=stage,
+                    old_state=prov_version.status if prov_version else "PROVISIONAL",
+                    new_state=self.STATUS_RECONCILIATION_FAILED,
+                    reason=f"Network or API failure during {stage} reconciliation",
+                    created_at=now_utc_dt
+                )
+                db.add(fail_event)
+                db.commit()
 
             # Create/Update Version record with RECONCILIATION_FAILED status (do NOT mark OFFICIAL_RECONCILED)
             fail_version = db.query(ContestReportVersion).filter(
@@ -381,7 +433,6 @@ class DelayedReconciliationEngine:
             return fail_version, 0
 
         # Execute reconciliation for all active students
-        students = db.query(Student).all()
         dataset = []
         corrections_count = 0
 
@@ -391,16 +442,10 @@ class DelayedReconciliationEngine:
             handle = getattr(student, "username", None) or getattr(student, "leetcode_username", None)
 
             # Match evidence
-            ev = None
-            if reconciled_evidence:
-                for item in reconciled_evidence:
-                    if item.get("student_id") == student.id or item.get("username") == handle:
-                        ev = item
-                        break
-
-            attended = ev.get("attended") if ev else False
+            ev, identity_error = self._match_student_evidence(student, students, reconciled_evidence)
+            attended = ev.get("attended") if ev else None
             raw_subs = ev.get("recent_ac", []) if ev else []
-            fetch_err = ev.get("error") if ev else None
+            fetch_err = (ev.get("error") if ev else None) or identity_error
 
             res = evaluate_contest_evidence(
                 student_id=student.id,
@@ -415,9 +460,11 @@ class DelayedReconciliationEngine:
                 raw_submissions=raw_subs,
                 fetch_error=fetch_err
             )
+            if identity_error:
+                self._mark_identity_conflict(res, identity_error)
 
             new_status = res.status.value
-            new_solved = res.problems_solved if res.problems_solved is not None else 0
+            new_solved = res.problems_solved
             new_live = res.live_solves if res.live_solves is not None else 0
             new_post = res.post_contest_solves if res.post_contest_solves is not None else 0
             new_signal = res.classification_signal or ""
@@ -425,7 +472,7 @@ class DelayedReconciliationEngine:
             # Compare against Provisional record
             prov_item = prov_data_map.get(student.id, {})
             old_status = prov_item.get("status", "UNKNOWN")
-            old_solved = prov_item.get("problems_solved", 0) or 0
+            old_solved = prov_item.get("problems_solved")
             old_live = prov_item.get("live_solves", 0) or 0
             old_post = prov_item.get("post_contest_solves", 0) or 0
             old_signal = prov_item.get("classification_signal", "") or ""
@@ -439,15 +486,20 @@ class DelayedReconciliationEngine:
             )
 
             if is_changed:
+                corrections_count += 1
                 # Idempotent audit logging: check if an audit event was already logged for this student at this stage
                 existing_event = db.query(ContestReconciliationEvent).filter(
                     ContestReconciliationEvent.student_id == student.id,
                     ContestReconciliationEvent.contest_id == canonical_id,
-                    ContestReconciliationEvent.reconciliation_stage == stage
+                    ContestReconciliationEvent.reconciliation_stage == stage,
+                    ContestReconciliationEvent.event_type == "RECONCILIATION_CORRECTION",
+                    ContestReconciliationEvent.old_state == old_status,
+                    ContestReconciliationEvent.new_state == new_status,
+                    ContestReconciliationEvent.old_solved_count == old_solved,
+                    ContestReconciliationEvent.new_solved_count == new_solved,
                 ).first()
 
                 if not existing_event:
-                    corrections_count += 1
                     event = ContestReconciliationEvent(
                         session_id=session_id,
                         student_id=student.id,
@@ -509,7 +561,14 @@ class DelayedReconciliationEngine:
         dataset_str = json.dumps(dataset, sort_keys=True)
         dataset_hash = hashlib.sha256(dataset_str.encode("utf-8")).hexdigest()
 
-        final_stage_status = self.STATUS_OFFICIAL_RECONCILED if stage == self.STAGE_T_PLUS_12 else self.STATUS_RECONCILED
+        is_complete = fail_cnt == 0
+        final_stage_status = (
+            self.STATUS_OFFICIAL_RECONCILED
+            if stage == self.STAGE_T_PLUS_12 and is_complete
+            else self.STATUS_PENDING_RECONCILIATION
+            if stage == self.STAGE_T_PLUS_12
+            else self.STATUS_RECONCILED
+        )
 
         # Save/Update stage version record
         stage_version = db.query(ContestReportVersion).filter(
@@ -548,6 +607,16 @@ class DelayedReconciliationEngine:
             stage_version.attended_zero_count = zero_cnt
             stage_version.not_attended_count = not_att_cnt
             stage_version.failed_count = fail_cnt
+            stage_version.evidence_metadata = {
+                "official_problems_count": len(official_problems or []),
+                "corrections_count": corrections_count,
+            }
+            stage_version.reconciliation_summary = {
+                "stage": stage,
+                "corrections": corrections_count,
+                "status": final_stage_status,
+                "unverified_students": fail_cnt,
+            }
 
         db.commit()
         db.refresh(stage_version)

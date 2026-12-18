@@ -7,7 +7,7 @@ from sqlalchemy.orm import sessionmaker
 
 from backend.models import (
     Base, Student, LeetCodeAccount, StudentContestParticipation, 
-    AttendanceSnapshot, CorrectionEvent, PostContestActivityRecord, NotificationEvent
+    AttendanceSnapshot, AttendanceCorrectionEvent, PostContestActivityRecord, NotificationEvent
 )
 from backend.services.contest_window_engine import ContestWindowEngine, ContestActivityType, OfficialAttendanceState
 from backend.services.contest_integrity_service import ContestIntegrityService
@@ -197,7 +197,7 @@ def test_administrative_correction_audit_event(db):
     db.add(snapshot)
     db.commit()
 
-    correction = CorrectionEvent(
+    correction = AttendanceCorrectionEvent(
         audit_id="CORR-12345", snapshot_id=snapshot.id, contest_id="wc-500", people_id="P_CORR",
         old_value="NOT_ATTENDED", new_value="ATTENDED", reason="Approved medical leave exception",
         staff_id="STAFF_007", timestamp=datetime.datetime.now(datetime.timezone.utc)
@@ -205,7 +205,7 @@ def test_administrative_correction_audit_event(db):
     db.add(correction)
     db.commit()
 
-    rec = db.query(CorrectionEvent).filter_by(audit_id="CORR-12345").first()
+    rec = db.query(AttendanceCorrectionEvent).filter_by(audit_id="CORR-12345").first()
     assert rec is not None
     assert rec.old_value == "NOT_ATTENDED"
     assert rec.new_value == "ATTENDED"
