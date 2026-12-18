@@ -944,7 +944,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
 
               <div className="headline">
                 <span className="kicker">
-                  <span className="kicker-dot" aria-hidden="true" />
                   Live Contest Sync | Telemetry
                 </span>
                 <h1>

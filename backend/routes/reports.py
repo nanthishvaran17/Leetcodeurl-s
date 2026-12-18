@@ -1609,7 +1609,6 @@ def get_contest_filename_base(
         s_date_str = session_date.strip()
         if s_date_str.isdigit() and db is not None:
             try:
-                from backend.models import WeeklySession
                 ws_item = db.query(WeeklySession).filter(WeeklySession.id == int(s_date_str)).first()
                 if ws_item and ws_item.session_date:
                     s_date_str = str(ws_item.session_date).strip()
