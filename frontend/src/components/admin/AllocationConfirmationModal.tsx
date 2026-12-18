@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { UserCheck, X, Check, AlertCircle, ArrowRight, RefreshCcw, Shield, Users, CheckCircle2 } from 'lucide-react';
 import { GlobalModalBackdrop } from '../GlobalModalBackdrop';
+import { formatStaffName } from '../../utils/staffRoleUtils';
 
 export interface AllocationConfirmationModalProps {
   isOpen: boolean;
@@ -9,6 +10,7 @@ export interface AllocationConfirmationModalProps {
   targetStaff: {
     id: number | string;
     username: string;
+    full_name?: string;
     email?: string;
     role?: string;
     department?: string;
@@ -73,6 +75,7 @@ export const AllocationConfirmationModal: React.FC<AllocationConfirmationModalPr
 
   const studentPlural = selectedCount === 1 ? 'student' : 'students';
   const roleDisplay = targetStaff.role || 'Staff / Faculty Mentor';
+  const displayName = formatStaffName(targetStaff.full_name, targetStaff.username);
 
   return (
     <GlobalModalBackdrop
@@ -128,7 +131,7 @@ export const AllocationConfirmationModal: React.FC<AllocationConfirmationModalPr
                 Assignment Completed
               </h3>
               <p className="text-xs font-bold text-slate-600 dark:text-slate-300">
-                {selectedCount} {studentPlural} assigned successfully to <strong className="text-indigo-600 dark:text-indigo-400">{targetStaff.username}</strong>.
+                {selectedCount} {studentPlural} assigned successfully to <strong className="text-indigo-600 dark:text-indigo-400">{displayName}</strong>.
               </p>
             </div>
           ) : (
@@ -144,10 +147,10 @@ export const AllocationConfirmationModal: React.FC<AllocationConfirmationModalPr
                       Target Mentor
                     </span>
                     <h4 className="text-sm font-black text-slate-900 dark:text-white break-words">
-                      {targetStaff.username}
+                      {displayName}
                     </h4>
                     <p className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 break-words">
-                      {roleDisplay} {targetStaff.department ? `-  ${targetStaff.department}` : ''}
+                      @{targetStaff.username} • {roleDisplay}{targetStaff.department ? ` • ${targetStaff.department}` : ''}
                     </p>
                   </div>
                 </div>
@@ -183,22 +186,22 @@ export const AllocationConfirmationModal: React.FC<AllocationConfirmationModalPr
               {/* CONFIRMATION DETAILS CHECKLIST */}
               <div className="space-y-2 pt-1">
                 <div className="flex items-center space-x-2 text-xs font-bold text-slate-700 dark:text-slate-200">
-                  <span className="w-4 h-4 rounded-full bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-[10px] shrink-0 font-black">
-                   
+                  <span className="w-4 h-4 rounded-full bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                    <Check className="w-3 h-3 stroke-[2.5]" />
                   </span>
                   <span>{selectedCount} {studentPlural} selected for allocation</span>
                 </div>
 
                 <div className="flex items-center space-x-2 text-xs font-bold text-slate-700 dark:text-slate-200">
-                  <span className="w-4 h-4 rounded-full bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-[10px] shrink-0 font-black">
-                   
+                  <span className="w-4 h-4 rounded-full bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                    <Check className="w-3 h-3 stroke-[2.5]" />
                   </span>
                   <span>Assignment will be saved securely in database</span>
                 </div>
 
                 <div className="flex items-center space-x-2 text-xs font-bold text-slate-700 dark:text-slate-200">
-                  <span className="w-4 h-4 rounded-full bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-[10px] shrink-0 font-black">
-                   
+                  <span className="w-4 h-4 rounded-full bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                    <Check className="w-3 h-3 stroke-[2.5]" />
                   </span>
                   <span>Staff scope will update immediately</span>
                 </div>
