@@ -67,20 +67,25 @@ export const StaffActivityLogsModal: React.FC<StaffActivityLogsModalProps> = ({
   });
 
   return (
-    <GlobalModalBackdrop isOpen={isOpen} onClose={onClose} className="flex items-center justify-center p-3 sm:p-4 z-[100060]">
-      <div className="bg-white dark:bg-navy-950 rounded-3xl w-full max-w-2xl overflow-hidden shadow-2xl border border-slate-200 dark:border-navy-700 flex flex-col max-h-[90vh] animate-scale-in">
+    <GlobalModalBackdrop
+      isOpen={isOpen}
+      onClose={onClose}
+      className="flex items-end md:items-center justify-center p-0 md:p-4 z-[100060]"
+      ariaLabelledBy="staff-activity-logs-title"
+    >
+      <div className="bg-white dark:bg-navy-950 rounded-t-3xl md:rounded-3xl w-full md:max-w-2xl h-[92dvh] max-h-[92dvh] md:h-auto md:max-h-[90vh] overflow-hidden shadow-2xl border border-slate-200 dark:border-navy-700 flex flex-col animate-scale-in">
         
         {/* Modal Header */}
-        <div className="p-5 sm:p-6 bg-gradient-to-r from-slate-900 via-navy-900 to-indigo-950 text-white border-b border-slate-800 flex items-start justify-between gap-4 shrink-0 relative overflow-hidden">
+        <div className="p-4 sm:p-6 bg-gradient-to-r from-slate-900 via-navy-900 to-indigo-950 text-white border-b border-slate-800 flex items-start justify-between gap-3 sm:gap-4 shrink-0 relative overflow-hidden">
           <div className="absolute top-0 right-0 w-64 h-64 bg-brand-500/10 rounded-full blur-3xl pointer-events-none" />
           
-          <div className="flex items-center gap-3.5 min-w-0 flex-1 relative z-10">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-brand-500 to-indigo-600 text-white font-black text-sm flex items-center justify-center shadow-lg uppercase shrink-0 border border-white/20">
+          <div className="flex items-center gap-3 min-w-0 flex-1 relative z-10">
+            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-tr from-brand-500 to-indigo-600 text-white font-black text-sm flex items-center justify-center shadow-lg uppercase shrink-0 border border-white/20">
               {staff.username ? staff.username.charAt(0).toUpperCase() : 'S'}
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 flex-wrap">
-                <h3 className="text-base sm:text-lg font-black text-white leading-snug break-words">
+                <h3 id="staff-activity-logs-title" className="text-base sm:text-lg font-black text-white leading-snug break-words">
                   {staff.full_name || staff.username}
                 </h3>
                 <span className="px-2 py-0.5 rounded-full bg-brand-500/20 text-brand-300 border border-brand-400/30 text-[10px] font-black uppercase tracking-wider shrink-0">
@@ -102,6 +107,7 @@ export const StaffActivityLogsModal: React.FC<StaffActivityLogsModalProps> = ({
           <button
             type="button"
             onClick={onClose}
+            aria-label="Close staff activity logs"
             className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors shrink-0 cursor-pointer relative z-10"
           >
             <X className="w-4 h-4" />
@@ -109,18 +115,18 @@ export const StaffActivityLogsModal: React.FC<StaffActivityLogsModalProps> = ({
         </div>
 
         {/* Audit Metric Cards */}
-        <div className="p-4 bg-slate-50 dark:bg-navy-900/60 border-b border-slate-200 dark:border-navy-800 grid grid-cols-3 gap-2.5 shrink-0">
-          <div className="p-2.5 rounded-xl bg-white dark:bg-navy-950 border border-slate-200/80 dark:border-navy-700 text-center">
+        <div className="p-3 sm:p-4 bg-slate-50 dark:bg-navy-900/60 border-b border-slate-200 dark:border-navy-800 grid grid-cols-3 gap-2 shrink-0">
+          <div className="p-2 sm:p-2.5 rounded-xl bg-white dark:bg-navy-950 border border-slate-200/80 dark:border-navy-700 text-center">
             <span className="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider block">Total Logs</span>
             <span className="text-base font-black text-slate-900 dark:text-white font-mono">{activities.length}</span>
           </div>
-          <div className="p-2.5 rounded-xl bg-white dark:bg-navy-950 border border-slate-200/80 dark:border-navy-700 text-center">
+          <div className="p-2 sm:p-2.5 rounded-xl bg-white dark:bg-navy-950 border border-slate-200/80 dark:border-navy-700 text-center">
             <span className="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider block">Status</span>
             <span className={`text-xs font-black uppercase tracking-wider inline-block mt-0.5 ${staff.is_active ? 'text-emerald-500' : 'text-rose-500'}`}>
               {staff.is_active ? 'Active' : 'Suspended'}
             </span>
           </div>
-          <div className="p-2.5 rounded-xl bg-white dark:bg-navy-950 border border-slate-200/80 dark:border-navy-700 text-center">
+          <div className="p-2 sm:p-2.5 rounded-xl bg-white dark:bg-navy-950 border border-slate-200/80 dark:border-navy-700 text-center">
             <span className="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider block">Audit Trail</span>
             <span className="text-xs font-black text-indigo-600 dark:text-indigo-400 uppercase tracking-wider inline-block mt-0.5">
               {activities.length > 0 ? `${activities.length} Logged` : 'No Logs'}
@@ -129,8 +135,8 @@ export const StaffActivityLogsModal: React.FC<StaffActivityLogsModalProps> = ({
         </div>
 
         {/* Filter Controls & Refresh */}
-        <div className="px-5 py-3 border-b border-slate-200 dark:border-navy-800 flex items-center justify-between gap-2 shrink-0">
-          <div className="flex items-center gap-1.5">
+        <div className="px-3 sm:px-5 py-3 border-b border-slate-200 dark:border-navy-800 flex items-center justify-between gap-2 shrink-0">
+          <div className="grid grid-cols-3 gap-1.5 flex-1 min-w-0">
             {[
               { id: 'ALL', label: 'All Activity' },
               { id: 'SUCCESS', label: 'Success Only' },
@@ -140,7 +146,7 @@ export const StaffActivityLogsModal: React.FC<StaffActivityLogsModalProps> = ({
                 key={tab.id}
                 type="button"
                 onClick={() => setFilter(tab.id as any)}
-                className={`px-3 py-1 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                className={`min-w-0 min-h-9 px-1.5 sm:px-3 py-1 rounded-xl text-[10px] sm:text-xs font-bold text-center transition-all cursor-pointer ${
                   filter === tab.id
                     ? 'bg-brand-600 text-white shadow-xs'
                     : 'bg-slate-100 dark:bg-navy-900 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-navy-800'
@@ -155,7 +161,8 @@ export const StaffActivityLogsModal: React.FC<StaffActivityLogsModalProps> = ({
             type="button"
             onClick={fetchStaffLogs}
             disabled={loading}
-            className="p-1.5 rounded-lg bg-slate-100 dark:bg-navy-900 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-navy-800 transition-colors cursor-pointer"
+            aria-label="Refresh activity logs"
+            className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-navy-900 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-navy-800 transition-colors cursor-pointer shrink-0 flex items-center justify-center"
             title="Refresh Activity Logs"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-brand-500' : ''}`} />
@@ -163,7 +170,7 @@ export const StaffActivityLogsModal: React.FC<StaffActivityLogsModalProps> = ({
         </div>
 
         {/* Activity Logs Timeline (Scrollable) */}
-        <div className="p-5 overflow-y-auto space-y-3.5 flex-1 min-h-0 bg-white dark:bg-navy-950">
+        <div className="p-3 sm:p-5 overflow-y-auto overscroll-contain space-y-3 flex-1 min-h-0 bg-white dark:bg-navy-950">
           {loading ? (
             <div className="py-12 text-center space-y-2">
               <RefreshCw className="w-6 h-6 text-brand-500 animate-spin mx-auto" />
@@ -180,7 +187,7 @@ export const StaffActivityLogsModal: React.FC<StaffActivityLogsModalProps> = ({
               return (
                 <div 
                   key={item.id || idx}
-                  className="p-3.5 rounded-2xl bg-slate-50 dark:bg-navy-900/60 border border-slate-200/80 dark:border-navy-800 flex items-start gap-3 transition-all hover:border-slate-300 dark:hover:border-navy-700"
+                  className="p-3 sm:p-3.5 rounded-2xl bg-slate-50 dark:bg-navy-900/60 border border-slate-200/80 dark:border-navy-800 flex items-start gap-2.5 sm:gap-3 transition-all hover:border-slate-300 dark:hover:border-navy-700"
                 >
                   <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${
                     isSuccess 
@@ -191,11 +198,11 @@ export const StaffActivityLogsModal: React.FC<StaffActivityLogsModalProps> = ({
                   </div>
 
                   <div className="min-w-0 flex-1 space-y-1">
-                    <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <span className="font-mono font-bold text-xs text-slate-900 dark:text-white uppercase tracking-wider">
+                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5">
+                      <span className="font-mono font-bold text-[11px] sm:text-xs text-slate-900 dark:text-white uppercase tracking-wider break-words">
                         {item.action || 'STAFF_ACTION'}
                       </span>
-                      <span className="text-[11px] font-mono font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5 bg-slate-100 dark:bg-navy-800/80 px-2 py-0.5 rounded-md border border-slate-200/60 dark:border-navy-700">
+                      <span className="w-fit max-w-full text-[10px] sm:text-[11px] font-mono font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5 bg-slate-100 dark:bg-navy-800/80 px-2 py-1 rounded-md border border-slate-200/60 dark:border-navy-700 break-words">
                         <Clock className="w-3 h-3 text-slate-600 dark:text-slate-400 shrink-0" />
                         {new Date(item.timestamp).toLocaleString()}
                       </span>
@@ -205,9 +212,9 @@ export const StaffActivityLogsModal: React.FC<StaffActivityLogsModalProps> = ({
                       {item.denial_reason || item.resource || 'Staff activity executed successfully.'}
                     </p>
 
-                    <div className="flex items-center gap-3 pt-1 text-[11px] text-slate-600 dark:text-slate-300 font-mono">
-                      <span>Initiated by: <strong className="text-slate-900 dark:text-white font-bold">{item.user}</strong></span>
-                      {item.ip_hash && <span>IP: <strong className="text-slate-900 dark:text-white font-bold">{item.ip_hash}</strong></span>}
+                    <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-x-3 gap-y-1 pt-1 text-[10px] sm:text-[11px] text-slate-600 dark:text-slate-300 font-mono min-w-0">
+                      <span className="break-all">Initiated by: <strong className="text-slate-900 dark:text-white font-bold">{item.user}</strong></span>
+                      {item.ip_hash && <span className="break-all">IP: <strong className="text-slate-900 dark:text-white font-bold">{item.ip_hash}</strong></span>}
                     </div>
                   </div>
                 </div>
@@ -217,14 +224,15 @@ export const StaffActivityLogsModal: React.FC<StaffActivityLogsModalProps> = ({
         </div>
 
         {/* Modal Footer */}
-        <div className="p-4 bg-slate-50 dark:bg-navy-900/80 border-t border-slate-200 dark:border-navy-800 flex items-center justify-between shrink-0">
-          <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 flex items-center gap-1">
-            <Shield className="w-3.5 h-3.5 text-brand-500" /> Filtered exclusively for {staff.username}
+        <div className="p-3 sm:p-4 bg-slate-50 dark:bg-navy-900/80 border-t border-slate-200 dark:border-navy-800 flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-2.5 shrink-0">
+          <span className="text-[10px] sm:text-[11px] font-semibold text-slate-600 dark:text-slate-400 flex items-center gap-1 min-w-0">
+            <Shield className="w-3.5 h-3.5 text-brand-500 shrink-0" />
+            <span className="min-w-0 break-all">Filtered exclusively for {staff.username}</span>
           </span>
           <button
             type="button"
             onClick={onClose}
-            className="px-5 py-2 rounded-xl bg-slate-200 dark:bg-navy-800 hover:bg-slate-300 dark:hover:bg-navy-700 text-slate-800 dark:text-slate-200 font-bold text-xs transition-colors cursor-pointer"
+            className="w-full sm:w-auto min-h-10 px-5 py-2 rounded-xl bg-slate-200 dark:bg-navy-800 hover:bg-slate-300 dark:hover:bg-navy-700 text-slate-800 dark:text-slate-200 font-bold text-xs transition-colors cursor-pointer"
           >
             Close Logs
           </button>

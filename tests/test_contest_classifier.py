@@ -102,6 +102,7 @@ class TestContestClassifierSync(unittest.TestCase):
                     "username": "virtual_user",
                     "contest_id": "weekly-contest-515",
                     "attended": False,
+                    "is_virtual": True,
                     "problems_solved": 2,
                     "score": 7,
                     "contest_slug": "weekly-contest-515",
@@ -119,7 +120,7 @@ class TestContestClassifierSync(unittest.TestCase):
         self.assertEqual(row.status, ContestStatus.VIRTUAL_ATTENDED)
         self.assertEqual(row.reason_code, ReasonCode.VIRTUAL)
 
-    def test_not_attended(self):
+    def test_missing_contest_record_is_unknown(self):
         scenarios = {
             ("absent_user", "any_contest"): {"profile_valid": True},
             ("absent_user", "weekly-contest-515"): None,
@@ -132,8 +133,76 @@ class TestContestClassifierSync(unittest.TestCase):
             contest_id="weekly-contest-515",
             contest_name="Weekly Contest 515",
         )
-        self.assertEqual(row.status, ContestStatus.NOT_ATTENDED)
-        self.assertEqual(row.reason_code, ReasonCode.NO_PARTICIPATION)
+        self.assertEqual(row.status, ContestStatus.UNKNOWN)
+        self.assertEqual(row.reason_code, ReasonCode.AMBIGUOUS_PARTICIPATION)
+
+    def test_missing_submission_timestamp_does_not_count_as_verified_solve(self):
+        from backend.services.contest_classifier import evaluate_contest_evidence
+
+        row = evaluate_contest_evidence(
+            student_id=7,
+            student_name="Timestamp Missing",
+            leetcode_username="timestamp_user",
+            contest_id="weekly-contest-520",
+            contest_name="Weekly Contest 520",
+            contest_start_utc=datetime.datetime(2026, 9, 20, 2, 30, tzinfo=datetime.timezone.utc),
+            contest_end_utc=datetime.datetime(2026, 9, 20, 4, 0, tzinfo=datetime.timezone.utc),
+            official_problems=[{"question_order": 1, "titleSlug": "official-problem"}],
+            raw_submissions=[{"titleSlug": "official-problem", "status": "Accepted"}],
+        )
+
+        self.assertEqual(row.status, ContestStatus.UNKNOWN)
+        self.assertIsNone(row.problems_solved)
+
+    def test_millisecond_timestamp_is_normalized_and_counted(self):
+        from backend.services.contest_classifier import evaluate_contest_evidence
+
+        timestamp_ms = int(
+            datetime.datetime(2026, 9, 20, 2, 45, tzinfo=datetime.timezone.utc).timestamp() * 1000
+        )
+        row = evaluate_contest_evidence(
+            student_id=8,
+            student_name="Millisecond Timestamp",
+            leetcode_username="millisecond_user",
+            contest_id="weekly-contest-520",
+            contest_name="Weekly Contest 520",
+            contest_start_utc=datetime.datetime(2026, 9, 20, 2, 30, tzinfo=datetime.timezone.utc),
+            contest_end_utc=datetime.datetime(2026, 9, 20, 4, 0, tzinfo=datetime.timezone.utc),
+            official_problems=[{"question_order": 1, "titleSlug": "official-problem"}],
+            raw_submissions=[{
+                "titleSlug": "official-problem",
+                "status": "Accepted",
+                "timestamp": timestamp_ms,
+            }],
+        )
+
+        self.assertEqual(row.status, ContestStatus.LIVE)
+        self.assertEqual(row.problems_solved, 1)
+
+    def test_pre_contest_submission_does_not_count_as_virtual_solve(self):
+        from backend.services.contest_classifier import evaluate_contest_evidence
+
+        row = evaluate_contest_evidence(
+            student_id=9,
+            student_name="Pre Contest",
+            leetcode_username="pre_contest_user",
+            contest_id="weekly-contest-520",
+            contest_name="Weekly Contest 520",
+            contest_start_utc=datetime.datetime(2026, 9, 20, 2, 30, tzinfo=datetime.timezone.utc),
+            contest_end_utc=datetime.datetime(2026, 9, 20, 4, 0, tzinfo=datetime.timezone.utc),
+            official_problems=[{"question_order": 1, "titleSlug": "official-problem"}],
+            raw_submissions=[{
+                "titleSlug": "official-problem",
+                "status": "Accepted",
+                "timestamp": int(datetime.datetime(
+                    2026, 9, 20, 2, 29, tzinfo=datetime.timezone.utc
+                ).timestamp()),
+            }],
+        )
+
+        self.assertEqual(row.status, ContestStatus.UNKNOWN)
+        self.assertIsNone(row.problems_solved)
+        self.assertEqual(row.post_contest_solves, 0)
 
     def test_fetch_failed(self):
         scenarios = {

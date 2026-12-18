@@ -23,10 +23,22 @@ android {
     }
     signingConfigs {
         release {
-            storeFile file(System.getenv("KEYSTORE_PATH") ?: project.findProperty("KEYSTORE_PATH") ?: '../nandha-release-key.jks')
-            storePassword System.getenv("KEYSTORE_STORE_PASSWORD") ?: project.findProperty("KEYSTORE_STORE_PASSWORD") ?: 'NEC@2024secure'
-            keyAlias System.getenv("KEYSTORE_KEY_ALIAS") ?: project.findProperty("KEYSTORE_KEY_ALIAS") ?: 'nandha-key'
-            keyPassword System.getenv("KEYSTORE_KEY_PASSWORD") ?: project.findProperty("KEYSTORE_KEY_PASSWORD") ?: 'NEC@2024secure'
+            def signingStorePath = System.getenv("KEYSTORE_PATH") ?: project.findProperty("KEYSTORE_PATH")
+            def signingStorePassword = System.getenv("KEYSTORE_STORE_PASSWORD") ?: project.findProperty("KEYSTORE_STORE_PASSWORD")
+            def signingKeyAlias = System.getenv("KEYSTORE_KEY_ALIAS") ?: project.findProperty("KEYSTORE_KEY_ALIAS")
+            def signingKeyPassword = System.getenv("KEYSTORE_KEY_PASSWORD") ?: project.findProperty("KEYSTORE_KEY_PASSWORD")
+            if (signingStorePath) {
+                storeFile file(signingStorePath)
+            }
+            if (signingStorePassword) {
+                storePassword signingStorePassword
+            }
+            if (signingKeyAlias) {
+                keyAlias signingKeyAlias
+            }
+            if (signingKeyPassword) {
+                keyPassword signingKeyPassword
+            }
             v1SigningEnabled true
             v2SigningEnabled true
         }
@@ -51,6 +63,22 @@ android {
     lint {
         checkReleaseBuilds false
         abortOnError false
+    }
+}
+
+gradle.taskGraph.whenReady {
+    def releaseTasks = gradle.taskGraph.allTasks.findAll { it.name.toLowerCase().contains("release") }
+    if (releaseTasks) {
+        def requiredSigning = [
+            "KEYSTORE_PATH": System.getenv("KEYSTORE_PATH") ?: project.findProperty("KEYSTORE_PATH"),
+            "KEYSTORE_STORE_PASSWORD": System.getenv("KEYSTORE_STORE_PASSWORD") ?: project.findProperty("KEYSTORE_STORE_PASSWORD"),
+            "KEYSTORE_KEY_ALIAS": System.getenv("KEYSTORE_KEY_ALIAS") ?: project.findProperty("KEYSTORE_KEY_ALIAS"),
+            "KEYSTORE_KEY_PASSWORD": System.getenv("KEYSTORE_KEY_PASSWORD") ?: project.findProperty("KEYSTORE_KEY_PASSWORD")
+        ]
+        def missingSigning = requiredSigning.findAll { key, value -> !value }.keySet()
+        if (missingSigning) {
+            throw new GradleException("Release signing requires: ${missingSigning.join(', ')}")
+        }
     }
 }
 

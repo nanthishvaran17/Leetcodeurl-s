@@ -484,7 +484,8 @@ def _build_and_store_report_sync(
         "generated_at": cache_entry.generated_at.isoformat() if cache_entry and cache_entry.generated_at else None,
         "file_size_bytes": file_size,
         "mime_type": mime_type,
-        "generation_time_ms": gen_time_ms
+        "generation_time_ms": gen_time_ms,
+        "lookup_ms": gen_time_ms
     }
 
 

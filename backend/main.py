@@ -978,16 +978,16 @@ def readiness_check(response: Response):
                 "service": "College LeetCode Weekly Tracker API",
                 "version": "4.7.5"
             }
-        except Exception as exc:
-            logger.warning(f"[READINESS] DB probe note: {exc}")
+        except Exception:
+            logger.warning("[READINESS] Database probe failed.")
             return {
-                "status": "ready",
-                "database": "resilient_mode",
-                "note": str(exc),
+                "status": "unavailable",
+                "database": "unavailable",
                 "service": "College LeetCode Weekly Tracker API",
                 "version": "4.7.5"
             }
     res = cache.get_or_compute("readiness_check_status", _check_db, ttl_seconds=2)
+    response.status_code = 503 if res.get("database") != "connected" else 200
     return res
 
 @app.api_route("/health/deep", methods=["GET"])
@@ -1330,23 +1330,30 @@ async def _send_json_asgi(send, status: int, payload: bytes, path: str, hdrs: di
 
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception):
-    logger.error(f"Unhandled Exception on {request.url.path}: {str(exc)}", exc_info=True)
+    route_path = getattr(request.scope.get("route"), "path", request.scope.get("path", "<unknown>"))
+    logger.error(
+        "Unhandled exception on %s (%s)",
+        route_path,
+        type(exc).__name__,
+    )
     try:
         if not request.scope.get("_emergency_fault_reported"):
-            import traceback
             from backend.services.emergency_alert_service import report_emergency_fault
             request.scope["_emergency_fault_reported"] = True
             report_emergency_fault(
-                fault_key=f"unhandled_exception:{request.url.path}",
+                fault_key=f"unhandled_exception:{route_path}",
                 subsystem="API_SERVER",
-                summary=f"Unhandled server error on {request.method} {request.url.path}",
-                error_detail=f"{type(exc).__name__}: {str(exc)}",
-                endpoint=f"{request.method} {request.url.path}",
+                summary=f"Unhandled server error on {request.method} {route_path}",
+                error_detail=type(exc).__name__,
+                endpoint=f"{request.method} {route_path}",
                 severity="CRITICAL",
-                traceback_text=traceback.format_exc(),
             )
-    except Exception:
-        pass
+    except Exception as alert_error:
+        logger.warning(
+            "Could not record emergency fault for %s (%s)",
+            route_path,
+            type(alert_error).__name__,
+        )
     response = JSONResponse(
         status_code=500,
         content={"detail": "An internal server error occurred. Please try again later."}

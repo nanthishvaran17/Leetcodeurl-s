@@ -258,8 +258,8 @@ from functools import lru_cache
 
 @lru_cache(maxsize=1)
 def get_email_logo_bytes() -> bytes:
-    """Returns cached compact animated NEC emblem GIF bytes for 0ms inline email CID rendering."""
-    static_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "static", "email_logo.gif")
+    """Returns the cached, optimized static NEC logo for inline email rendering."""
+    static_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "static", "email_logo.png")
     if os.path.exists(static_path):
         try:
             with open(static_path, "rb") as f:
@@ -268,51 +268,37 @@ def get_email_logo_bytes() -> bytes:
                 return data
         except Exception as exc:
             logger.debug(f"[EMAIL_LOGO] Static read fallback: {exc}")
-    # Dynamic fallback if static asset missing
+    # Rebuild the small email-sized image if the optimized asset is missing.
     try:
-        from PIL import Image, ImageDraw
-        import math, io
-        src_p = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "static", "nec_25_logo.png")
+        from PIL import Image
+        src_p = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "static", "nec_25_logo.webp")
         if os.path.exists(src_p):
-            src_logo = Image.open(src_p).convert("RGBA").resize((74, 74), Image.Resampling.LANCZOS)
-            mask = Image.new("L", (74, 74), 0)
-            ImageDraw.Draw(mask).ellipse((0, 0, 73, 73), fill=255)
-            src_logo.putalpha(mask)
-            frames = []
-            for i in range(8):
-                t = (i / 8) * 2 * math.pi
-                fr = Image.new("RGBA", (96, 96), (15, 23, 42, 255))
-                d = ImageDraw.Draw(fr)
-                d.ellipse([6, 6, 89, 89], outline=(56, 189, 248, 210), width=2)
-                dx = 48 + 41 * math.cos(t)
-                dy = 48 + 41 * math.sin(t)
-                d.ellipse([dx - 3, dy - 3, dx + 3, dy + 3], fill=(125, 211, 252, 255))
-                fr.paste(src_logo, (11, 11), src_logo)
-                frames.append(fr.convert("RGB").quantize(colors=64))
+            src_logo = Image.open(src_p).convert("RGB").resize((192, 192), Image.Resampling.LANCZOS)
+            src_logo = src_logo.quantize(colors=256, method=Image.Quantize.FASTOCTREE)
             buf = io.BytesIO()
-            frames[0].save(buf, format="GIF", save_all=True, append_images=frames[1:], duration=100, loop=0, optimize=True)
+            src_logo.save(buf, format="PNG", optimize=True)
             return buf.getvalue()
     except Exception as exc:
-        logger.debug(f"[EMAIL_LOGO] Pillow dynamic fallback skipped: {exc}")
+        logger.debug(f"[EMAIL_LOGO] PNG fallback generation skipped: {exc}")
     return b""
 
 
 def _with_inline_logo(html_body: str, inline_images: Optional[Dict[str, Tuple[str, bytes]]]) -> Optional[Dict[str, Tuple[str, bytes]]]:
-    """Attaches cid:nec_logo.gif automatically when referenced in email HTML."""
+    """Attaches the static logo automatically when referenced in email HTML."""
     merged = dict(inline_images) if inline_images else {}
-    if html_body and "cid:nec_logo.gif" in html_body and "nec_logo.gif" not in merged:
+    if html_body and "cid:nec_logo.png" in html_body and "nec_logo.png" not in merged:
         logo_bytes = get_email_logo_bytes()
         if logo_bytes:
-            merged["nec_logo.gif"] = ("nec_logo.gif", logo_bytes)
+            merged["nec_logo.png"] = ("nec_logo.png", logo_bytes)
     return merged or None
 
 
 def _replace_inline_logo_with_public_url(html_body: str) -> str:
-    """Rewrites cid:nec_logo.gif to fast self-hosted animated GIF URL for providers without inlineImages."""
-    if not html_body or "cid:nec_logo.gif" not in html_body:
+    """Rewrites the logo CID to the optimized self-hosted PNG for providers without inline images."""
+    if not html_body or "cid:nec_logo.png" not in html_body:
         return html_body
     base_origin = (os.environ.get("FRONTEND_URL") or getattr(settings, "FRONTEND_ORIGIN", "") or "https://nandha-leetcode.duckdns.org").rstrip("/")
-    return html_body.replace("cid:nec_logo.gif", f"{base_origin}/email_logo.gif")
+    return html_body.replace("cid:nec_logo.png", f"{base_origin}/email_logo.png")
 
 
 def _is_valid_apps_script_url(url: Optional[str]) -> bool:
@@ -1273,101 +1259,6 @@ def send_email(
     return False, last_error or "EMAIL_PROVIDER_NOT_CONFIGURED: Failed to deliver email."
 
 
-def generate_animated_otp_gif(otp: str) -> bytes:
-    """
-    Generates a lightweight (~16KB) animated GIF showing the 6-digit OTP code
-    revealing sequentially one-by-one like magic with glowing cyan neon styling.
-    Works natively across 100% of email clients including Gmail (web & mobile),
-    Outlook, Apple Mail, and Android.
-    """
-    from PIL import Image, ImageDraw, ImageFont
-    import io
-
-    width, height = 380, 80
-    num_digits = len(otp)
-    box_w, box_h = 46, 58
-    spacing = 10
-    start_x = (width - (num_digits * box_w + (num_digits - 1) * spacing)) // 2
-    start_y = (height - box_h) // 2
-
-    # Load high-readability monospace font
-    font = None
-    for font_name in [
-        'consolab.ttf', 'consola.ttf', 'DejaVuSansMono-Bold.ttf', 'DejaVuSansMono.ttf',
-        '/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf',
-        '/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf',
-        '/usr/share/fonts/truetype/liberation/LiberationMono-Bold.ttf',
-        '/usr/share/fonts/truetype/freefont/FreeMonoBold.ttf',
-        'arialbd.ttf', 'arial.ttf', 'calibri.ttf'
-    ]:
-        try:
-            font = ImageFont.truetype(font_name, 34)
-            break
-        except Exception:
-            continue
-    if not font:
-        font = ImageFont.load_default()
-
-    frames = []
-    durations = []
-
-    for step in range(num_digits + 3):
-        img = Image.new('RGB', (width, height), color=(15, 23, 42))
-        draw = ImageDraw.Draw(img)
-
-        # Outer border
-        draw.rounded_rectangle([(1, 1), (width - 2, height - 2)], radius=12, outline=(56, 189, 248), width=1)
-
-        for i in range(num_digits):
-            bx = start_x + i * (box_w + spacing)
-            by = start_y
-
-            is_revealed = (i < step)
-            is_newest = (i == step - 1)
-            is_all_done = (step >= num_digits)
-
-            if is_all_done:
-                border_col = (129, 140, 248) if (step == num_digits + 1) else (56, 189, 248)
-                fill_col = (30, 27, 75)
-                txt_col = (255, 255, 255) if (step == num_digits + 1) else (56, 189, 248)
-                box_border_w = 2
-            elif is_revealed:
-                border_col = (56, 189, 248)
-                fill_col = (30, 27, 75)
-                txt_col = (255, 255, 255) if is_newest else (56, 189, 248)
-                box_border_w = 2 if is_newest else 1
-            else:
-                border_col = (30, 41, 59)
-                fill_col = (15, 23, 42)
-                txt_col = (71, 85, 105)
-                box_border_w = 1
-
-            draw.rounded_rectangle([(bx, by), (bx + box_w, by + box_h)], radius=8, fill=fill_col, outline=border_col, width=box_border_w)
-
-            if is_revealed:
-                char = otp[i]
-                bbox = draw.textbbox((0, 0), char, font=font)
-                tw = bbox[2] - bbox[0]
-                th = bbox[3] - bbox[1]
-                tx = bx + (box_w - tw) // 2
-                ty = by + (box_h - th) // 2 - 2
-                draw.text((tx, ty), char, fill=txt_col, font=font)
-
-        frames.append(img)
-        if step < num_digits:
-            durations.append(180)  # Each digit reveals every 180ms
-        elif step == num_digits:
-            durations.append(1500) # Hold completed code for 1.5s
-        elif step == num_digits + 1:
-            durations.append(600)  # Subtle glow pulse for 0.6s
-        else:
-            durations.append(300)
-
-    buf = io.BytesIO()
-    frames[0].save(buf, format='GIF', save_all=True, append_images=frames[1:], duration=durations, loop=0)
-    return buf.getvalue()
-
-
 def build_otp_email_template(otp: str, purpose: str = "dev_studio") -> Tuple[str, str, str]:
     """
     Generates a dedicated, modern corporate-grade institutional HTML & plain-text email
@@ -1513,9 +1404,6 @@ def build_otp_email_template(otp: str, purpose: str = "dev_studio") -> Tuple[str
         {code_label}
     </div>
     <div class="otp-pulse-card" data-otp="{otp}" style="background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%); border: 1.5px solid #38bdf8; border-radius: 14px; padding: 20px 14px; text-align: center; box-shadow: 0 10px 25px -5px rgba(30, 27, 75, 0.35);">
-        <div style="margin: 0 auto 10px auto; text-align: center;">
-            <img src="cid:otp_animation.gif" alt="{otp}" width="380" height="80" style="display: inline-block; margin: 0 auto; max-width: 100%; height: auto; border-radius: 10px; border: 1px solid rgba(56, 189, 248, 0.35);" />
-        </div>
         <div style="font-size: 14px; font-family: 'Courier New', Courier, monospace; letter-spacing: 6px; font-weight: 900; color: #38bdf8; margin-top: 4px; margin-bottom: 8px;">
             {otp}
         </div>
@@ -1684,15 +1572,6 @@ def send_fast_otp_email(recipient: str, otp: str, request_id: Optional[str] = No
     
     subject, html_body, text_body = build_otp_email_template(otp, purpose=purpose)
     
-    # Generate sequential one-by-one magic reveal animated GIF (~15KB)
-    try:
-        gif_bytes = generate_animated_otp_gif(otp)
-        otp_attachments = [("otp_animation.gif", gif_bytes)]
-    except Exception as gif_err:
-        logger.warning(f"[OTP] Could not generate animated GIF: {gif_err}")
-        gif_bytes = None
-        otp_attachments = None
-
     smtp_host = os.environ.get("SMTP_HOST") or getattr(settings, "SMTP_HOST", "smtp.gmail.com")
     smtp_port = int(os.environ.get("SMTP_PORT") or getattr(settings, "SMTP_PORT", 587))
     smtp_user = (os.environ.get("SMTP_USERNAME") or getattr(settings, "SMTP_USERNAME", "")).strip()
@@ -1717,7 +1596,6 @@ def send_fast_otp_email(recipient: str, otp: str, request_id: Optional[str] = No
     if get_all_apps_script_endpoints(include_cooldown=True):
         try:
             t_gas_start = time.time()
-            inline_imgs = {"otp_animation.gif": ("otp_animation.gif", gif_bytes)} if gif_bytes else None
             ok, msg_id_or_err = send_via_apps_script_pool(
                 recipient=clean_rec,
                 subject=subject,
@@ -1725,7 +1603,7 @@ def send_fast_otp_email(recipient: str, otp: str, request_id: Optional[str] = No
                 attachments=None,
                 text_body=text_body,
                 reply_to=from_email,
-                inline_images=inline_imgs,
+                inline_images=None,
                 max_retries=1,
                 timeout_seconds=12,
             )
@@ -1756,7 +1634,7 @@ def send_fast_otp_email(recipient: str, otp: str, request_id: Optional[str] = No
         for b_key in brevo_keys:
             try:
                 t_brevo_start = time.time()
-                ok, msg_id_or_err = send_email_via_brevo(b_key, brevo_sender, clean_rec, subject, html_body, otp_attachments, text_body, max_retries=1)
+                ok, msg_id_or_err = send_email_via_brevo(b_key, brevo_sender, clean_rec, subject, html_body, None, text_body, max_retries=1)
                 dur = (time.time() - t_brevo_start) * 1000
                 now_iso = datetime.datetime.now(datetime.timezone.utc).strftime("%H:%M:%S.%f")[:-3]
                 if ok:
@@ -1785,7 +1663,7 @@ def send_fast_otp_email(recipient: str, otp: str, request_id: Optional[str] = No
     if resend_key:
         try:
             t_resend_start = time.time()
-            ok, msg_id_or_err = send_email_via_resend(resend_key, from_email, clean_rec, subject, html_body, otp_attachments, text_body)
+            ok, msg_id_or_err = send_email_via_resend(resend_key, from_email, clean_rec, subject, html_body, None, text_body)
             dur = (time.time() - t_resend_start) * 1000
             now_iso = datetime.datetime.now(datetime.timezone.utc).strftime("%H:%M:%S.%f")[:-3]
             if ok:
@@ -1821,17 +1699,12 @@ def send_fast_otp_email(recipient: str, otp: str, request_id: Optional[str] = No
             msg_alt.attach(MIMEText(html_body, 'html', 'utf-8'))
             msg.attach(msg_alt)
 
-            if gif_bytes:
-                img_part = MIMEImage(gif_bytes, _subtype="gif")
-                img_part.add_header('Content-ID', '<otp_animation.gif>')
-                img_part.add_header('Content-Disposition', 'inline', filename='otp_animation.gif')
-                msg.attach(img_part)
-            if "cid:nec_logo.gif" in (html_body or ""):
+            if "cid:nec_logo.png" in (html_body or ""):
                 _logo_b = get_email_logo_bytes()
                 if _logo_b:
-                    logo_part = MIMEImage(_logo_b, _subtype="gif")
-                    logo_part.add_header('Content-ID', '<nec_logo.gif>')
-                    logo_part.add_header('Content-Disposition', 'inline', filename='nec_logo.gif')
+                    logo_part = MIMEImage(_logo_b, _subtype="png")
+                    logo_part.add_header('Content-ID', '<nec_logo.png>')
+                    logo_part.add_header('Content-Disposition', 'inline', filename='nec_logo.png')
                     msg.attach(logo_part)
 
             ctx = ssl.create_default_context()
@@ -1882,17 +1755,12 @@ def send_fast_otp_email(recipient: str, otp: str, request_id: Optional[str] = No
             msg_alt.attach(MIMEText(html_body, 'html', 'utf-8'))
             msg.attach(msg_alt)
 
-            if gif_bytes:
-                img_part = MIMEImage(gif_bytes, _subtype="gif")
-                img_part.add_header('Content-ID', '<otp_animation.gif>')
-                img_part.add_header('Content-Disposition', 'inline', filename='otp_animation.gif')
-                msg.attach(img_part)
-            if "cid:nec_logo.gif" in (html_body or ""):
+            if "cid:nec_logo.png" in (html_body or ""):
                 _logo_b = get_email_logo_bytes()
                 if _logo_b:
-                    logo_part = MIMEImage(_logo_b, _subtype="gif")
-                    logo_part.add_header('Content-ID', '<nec_logo.gif>')
-                    logo_part.add_header('Content-Disposition', 'inline', filename='nec_logo.gif')
+                    logo_part = MIMEImage(_logo_b, _subtype="png")
+                    logo_part.add_header('Content-ID', '<nec_logo.png>')
+                    logo_part.add_header('Content-Disposition', 'inline', filename='nec_logo.png')
                     msg.attach(logo_part)
 
             ctx = ssl.create_default_context()
@@ -2149,7 +2017,7 @@ def build_institutional_email_body(
     <html>
     <body style="font-family: Arial, sans-serif; color: #1e293b; line-height: 1.6; max-width: 650px; margin: 0 auto; padding: 20px;">
         <div style="background-color: #0f172a; color: #ffffff; padding: 24px 20px; text-align: center; border-radius: 12px 12px 0 0; border-bottom: 4px solid #3b82f6;">
-            <img src="cid:nec_logo.gif" alt="Nandha Engineering College" width="96" height="96" style="display:block; width:96px; max-width:96px; height:96px; margin:0 auto 16px; border-radius:50%; border:2px solid rgba(56,189,248,0.35); outline:none; text-decoration:none;">
+            <img src="cid:nec_logo.png" alt="Nandha Engineering College" width="96" height="96" style="display:block; width:96px; max-width:96px; height:96px; margin:0 auto 16px; border-radius:50%; border:2px solid rgba(56,189,248,0.35); outline:none; text-decoration:none;">
             <h2 style="margin: 0; font-size: 20px; letter-spacing: 0.5px;">NANDHA ENGINEERING COLLEGE (AUTONOMOUS)</h2>
             <p style="margin: 6px 0 0 0; font-size: 13px; color: #38bdf8; font-weight: bold;">LeetCode Weekly Performance Report</p>
         </div>

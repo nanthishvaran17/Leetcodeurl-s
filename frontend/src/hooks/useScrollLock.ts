@@ -35,7 +35,6 @@ export function applyLock() {
   document.body.style.width = '100%';
   document.body.style.overflow = 'hidden';
   document.documentElement.style.overflow = 'hidden';
-  document.body.style.touchAction = 'none';
 }
 
 /**

@@ -5,7 +5,7 @@ import {
   ShieldCheck, Zap, Lock, Activity, Clock, RefreshCw, Mail, Database,
   AlertTriangle, Save, CheckCircle2, XCircle, ArrowRight, Layers,
   Shield, Server, FileText, CheckCircle, FileSpreadsheet, Archive,
-  Send, Fingerprint, Search, Filter, Download, Upload, Eye,
+  Send, Fingerprint, Search, Filter, Download, Eye,
   Check, HardDrive, Terminal, SlidersHorizontal, UserCheck,
   Camera, Play, ShieldAlert, ChevronRight, ChevronDown, ChevronUp, Info, X, Copy, Code, FileCode, Bell, RotateCcw, Trash2, User, Settings as SettingsIcon
 } from 'lucide-react';
@@ -23,7 +23,6 @@ import { useAuth } from '../context/AuthContext';
 import { triggerDownload } from '../utils/mobileDownload';
 import { downloadManager } from '../services/download/downloadManager';
 import { GlobalFilter, GlobalFilterOption } from '../components/GlobalFilter';
-import { useUserTimeZone } from '../utils/timezone';
 
 const contestPollIntervalOptions: GlobalFilterOption[] = [
   { value: '2', label: 'Every 2 Minutes (High Frequency)', pillText: '2 MIN' },
@@ -45,7 +44,6 @@ interface SettingsPageProps {
 export const SettingsPage: React.FC<SettingsPageProps> = ({ initialSection }) => {
   const { notify, confirmAction } = useNotification();
   const { user: currentUser, isAuthenticated } = useAuth();
-  const { badgeText: userTimezoneBadgeText } = useUserTimeZone();
   const roleClean = (currentUser?.role || '').trim().toLowerCase();
   const isAdmin = ['admin', 'administrator', 'super admin', 'super_admin'].includes(roleClean);
 
@@ -178,8 +176,6 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ initialSection }) =>
       setActiveSectionFilter('profile');
     }
   }, [currentUser, isAdmin, isSettingsAllowed, activeSectionFilter]);
-
-  const configFileInputRef = useRef<HTMLInputElement>(null);
 
   // Unsaved Changes Tracking
   const [changedKeys, setChangedKeys] = useState<string[]>([]);
@@ -603,38 +599,6 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ initialSection }) =>
     notify.success('CSV Exported', 'Audit logs exported to CSV file.', { category: 'AUDIT LOGS' });
   };
 
-  // Export Settings Config JSON (excluding secret fields)
-  const handleExportConfigJson = () => {
-    const sanitized = Object.fromEntries(
-      Object.entries(settings || {}).filter(([k]) => !/password|secret|token|api_key/i.test(k))
-    );
-    const jsonStr = JSON.stringify(sanitized, null, 2);
-    const blob = new Blob([jsonStr], { type: 'application/json' });
-    const filename = `system_config_${new Date().toISOString().substring(0, 10)}.json`;
-    triggerDownload(blob, filename, 'application/json');
-    notify.success('Config Exported', 'System configuration saved as JSON.', { category: 'ADMIN SETTINGS' });
-  };
-
-  // Import Settings Config JSON
-  const handleImportConfigJson = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      try {
-        const parsed = JSON.parse(event.target?.result as string);
-        if (typeof parsed === 'object') {
-          setSettings((prev: any) => ({ ...prev, ...parsed }));
-          notify.success('Config Imported', 'Configuration imported successfully! Click Save Configuration to apply.', { category: 'ADMIN SETTINGS' });
-        }
-      } catch (err) {
-        notify.error('Import Failed', 'Invalid JSON configuration file.', { category: 'ADMIN SETTINGS' });
-      }
-    };
-    reader.readAsText(file);
-    if (configFileInputRef.current) configFileInputRef.current.value = '';
-  };
-
   // Live Data Integrity Audit Check (Live SQL Execution)
   const handleRunIntegrityAudit = async () => {
     setIntegrityAuditing(true);
@@ -823,50 +787,6 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
             </p>
           </div>
 
-          {/* Bottom Bar: Timezone + Action Buttons */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-3 border-t border-white/10 mt-1">
-            <div className="flex items-center gap-1.5 text-[11px] sm:text-xs font-mono text-slate-400">
-              <Clock className="w-3.5 h-3.5 text-brand-400 shrink-0" />
-              <span>{userTimezoneBadgeText}</span>
-            </div>
-
-            {isAdmin && (
-              <div className="flex items-center gap-2 w-full sm:w-auto">
-                <button
-                  type="button"
-                  onClick={handleExportConfigJson}
-                  className="flex-1 sm:flex-initial h-8 px-3.5 rounded-xl font-bold text-xs flex items-center justify-center space-x-1.5 transition-all cursor-pointer whitespace-nowrap active:scale-95 shadow-xs"
-                  style={{ background: 'rgba(99,102,241,0.2)', border: '1px solid rgba(99,102,241,0.35)', color: '#a5b4fc' }}
-                  onMouseEnter={e => (e.currentTarget.style.background = 'rgba(99,102,241,0.35)')}
-                  onMouseLeave={e => (e.currentTarget.style.background = 'rgba(99,102,241,0.2)')}
-                  title="Export complete configuration JSON"
-                >
-                  <Download className="w-3.5 h-3.5 flex-shrink-0" />
-                  <span>Export JSON</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => configFileInputRef.current?.click()}
-                  className="flex-1 sm:flex-initial h-8 px-3.5 rounded-xl font-bold text-xs flex items-center justify-center space-x-1.5 transition-all cursor-pointer whitespace-nowrap active:scale-95 shadow-xs"
-                  style={{ background: 'rgba(99,102,241,0.2)', border: '1px solid rgba(99,102,241,0.35)', color: '#a5b4fc' }}
-                  onMouseEnter={e => (e.currentTarget.style.background = 'rgba(99,102,241,0.35)')}
-                  onMouseLeave={e => (e.currentTarget.style.background = 'rgba(99,102,241,0.2)')}
-                  title="Import configuration JSON"
-                >
-                  <Upload className="w-3.5 h-3.5 flex-shrink-0" />
-                  <span>Import JSON</span>
-                </button>
-              </div>
-            )}
-            <input
-              type="file"
-              ref={configFileInputRef}
-              onChange={handleImportConfigJson}
-              accept=".json"
-              className="hidden"
-            />
-          </div>
         </div>
       </div>
 
@@ -1057,41 +977,53 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
         </div>
 
         {/* Responsive Section Buttons — Sleek single-row horizontal scroll on mobile, grid on sm+ */}
-        <div className="flex overflow-x-auto no-scrollbar gap-1.5 pb-0.5 sm:grid sm:grid-cols-3 lg:grid-cols-4 sm:gap-2 sm:overflow-visible sm:pb-0">
-          {[
-            { id: 'staff', label: 'Staff Management', icon: Shield },
-            { id: 'staff_verification', label: 'Staff Verification', icon: UserCheck },
-            { id: 'allocation', label: 'Student Allocation', icon: Layers },
-            ...(isAdmin ? [{ id: 'recycle_bin', label: 'Recycle Bin', icon: Trash2 }] : []),
-            { id: 'automation', label: 'Weekly Automation', icon: Clock },
-            { id: 'contest', label: 'Contest Engine', icon: RefreshCw },
-            { id: 'integrity', label: 'Data Integrity Guard', icon: ShieldCheck },
-            { id: 'notifications', label: 'Notifications', icon: Bell },
-            { id: 'smtp', label: 'Email & SMTP', icon: Mail },
-            { id: 'snapshots', label: 'Database Snapshots', icon: Database },
-            { id: 'maintenance', label: 'Maintenance', icon: Server },
-            ...(isSettingsAllowed ? [{ id: 'security', label: 'Security Activity', icon: Lock }] : [])
-          ]
-            .filter(tab => !settingsSearch.trim() || tab.label.toLowerCase().includes(settingsSearch.toLowerCase()))
-            .map(tab => {
-              const Icon = tab.icon;
-              const isActive = activeSectionFilter === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setActiveSectionFilter(tab.id)}
-                  className={`shrink-0 whitespace-nowrap sm:whitespace-normal sm:w-full min-w-0 px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-xl font-bold text-[11px] sm:text-xs transition-all flex items-center gap-1.5 sm:gap-2 cursor-pointer text-left active:scale-95 ${isActive
-                    ? 'bg-brand-600 text-white shadow-sm shadow-brand-500/25'
-                    : 'bg-slate-100 dark:bg-navy-950 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-navy-800 border border-slate-200/80 dark:border-slate-800'
-                    }`}
-                  title={tab.label}
-                >
-                  <Icon className={`w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0 ${isActive ? 'text-white' : 'text-brand-500'}`} />
-                  <span className="leading-snug sm:break-words">{tab.label}</span>
-                </button>
-              );
-            })}
+        <div className="relative min-w-0">
+          <div
+            role="navigation"
+            aria-label="Settings sections"
+            className="flex overflow-x-auto overscroll-x-contain no-scrollbar gap-1.5 pb-1 pr-7 sm:grid sm:grid-cols-3 lg:grid-cols-4 sm:gap-2 sm:overflow-visible sm:pb-0 sm:pr-0"
+          >
+            {[
+              { id: 'staff', label: 'Staff Management', icon: Shield },
+              { id: 'staff_verification', label: 'Staff Verification', icon: UserCheck },
+              { id: 'allocation', label: 'Student Allocation', icon: Layers },
+              ...(isAdmin ? [{ id: 'recycle_bin', label: 'Recycle Bin', icon: Trash2 }] : []),
+              { id: 'automation', label: 'Weekly Automation', icon: Clock },
+              { id: 'contest', label: 'Contest Engine', icon: RefreshCw },
+              { id: 'integrity', label: 'Data Integrity Guard', icon: ShieldCheck },
+              { id: 'notifications', label: 'Notifications', icon: Bell },
+              { id: 'smtp', label: 'Email & SMTP', icon: Mail },
+              { id: 'snapshots', label: 'Database Snapshots', icon: Database },
+              { id: 'maintenance', label: 'Maintenance', icon: Server },
+              ...(isSettingsAllowed ? [{ id: 'security', label: 'Security Activity', icon: Lock }] : [])
+            ]
+              .filter(tab => !settingsSearch.trim() || tab.label.toLowerCase().includes(settingsSearch.toLowerCase()))
+              .map(tab => {
+                const Icon = tab.icon;
+                const isActive = activeSectionFilter === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setActiveSectionFilter(tab.id)}
+                    className={`shrink-0 whitespace-nowrap sm:whitespace-normal sm:w-full min-w-0 px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-xl font-bold text-[11px] sm:text-xs transition-all flex items-center gap-1.5 sm:gap-2 cursor-pointer text-left active:scale-95 ${isActive
+                      ? 'bg-brand-600 text-white shadow-sm shadow-brand-500/25'
+                      : 'bg-slate-100 dark:bg-navy-950 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-navy-800 border border-slate-200/80 dark:border-slate-800'
+                      }`}
+                    title={tab.label}
+                  >
+                    <Icon className={`w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0 ${isActive ? 'text-white' : 'text-brand-500'}`} />
+                    <span className="leading-snug sm:break-words">{tab.label}</span>
+                  </button>
+                );
+              })}
+          </div>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 right-0 flex w-8 items-center justify-end bg-gradient-to-l from-white via-white/90 to-transparent pr-1 dark:from-navy-950 dark:via-navy-950/90 sm:hidden"
+          >
+            <ChevronRight className="w-4 h-4 text-slate-400" />
+          </div>
         </div>
       </div>
 

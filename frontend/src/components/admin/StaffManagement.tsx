@@ -626,25 +626,28 @@ export const StaffManagement: React.FC = () => {
       {/* Unified Filter, Search & View Switcher Toolbar */}
       <div className="space-y-2.5 p-2.5 sm:p-3.5 bg-slate-50/90 dark:bg-navy-950/60 rounded-2xl border border-slate-200/80 dark:border-navy-700">
         {/* Role Pills (All Institutional Roles, Wrap Cleanly on Mobile) */}
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex items-center gap-1.5 px-0.5 text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          <Users className="w-3.5 h-3.5 text-indigo-500" />
+          <span>Filter by role</span>
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter staff by role">
           {[
-            { id: 'ALL' as RoleFilter, label: 'All', count: summaryStats.total, title: 'All Staff Accounts' },
-            { id: 'FACULTY' as RoleFilter, label: 'Faculty', count: summaryStats.roleCounts.FACULTY, title: 'Faculty Mentors' },
-            { id: 'HOD' as RoleFilter, label: 'HOD', count: summaryStats.roleCounts.HOD, title: 'Department HODs' },
-            { id: 'STAFF' as RoleFilter, label: 'Staff', count: summaryStats.roleCounts.STAFF, title: 'Staff Mentors' },
-            { id: 'STC' as RoleFilter, label: 'STC', count: summaryStats.roleCounts.STC, title: 'Student Coordinators' },
-            { id: 'PLC' as RoleFilter, label: 'PLC', count: summaryStats.roleCounts.PLC, title: 'Placement Coordinators' },
-            { id: 'PRINCIPAL' as RoleFilter, label: 'Principal', count: summaryStats.roleCounts.PRINCIPAL, title: 'Principal' },
-            { id: 'MANAGEMENT' as RoleFilter, label: 'Management', count: summaryStats.roleCounts.MANAGEMENT, title: 'Institution Management' },
-            { id: 'ADMIN' as RoleFilter, label: 'Admins', count: summaryStats.roleCounts.ADMIN, title: 'Administrators' },
-            { id: 'SUPER_ADMIN' as RoleFilter, label: 'Super Admin', count: summaryStats.roleCounts.SUPER_ADMIN, title: 'Super Admins (Root)' }
+            { id: 'ALL' as RoleFilter, label: 'All', count: summaryStats.total },
+            { id: 'FACULTY' as RoleFilter, label: 'Faculty', count: summaryStats.roleCounts.FACULTY },
+            { id: 'HOD' as RoleFilter, label: 'HOD', count: summaryStats.roleCounts.HOD },
+            { id: 'STAFF' as RoleFilter, label: 'Staff', count: summaryStats.roleCounts.STAFF },
+            { id: 'STC' as RoleFilter, label: 'STC', count: summaryStats.roleCounts.STC },
+            { id: 'PLC' as RoleFilter, label: 'PLC', count: summaryStats.roleCounts.PLC },
+            { id: 'PRINCIPAL' as RoleFilter, label: 'Principal', count: summaryStats.roleCounts.PRINCIPAL },
+            { id: 'MANAGEMENT' as RoleFilter, label: 'Management', count: summaryStats.roleCounts.MANAGEMENT },
+            { id: 'ADMIN' as RoleFilter, label: 'Admins', count: summaryStats.roleCounts.ADMIN },
+            { id: 'SUPER_ADMIN' as RoleFilter, label: 'Super Admin', count: summaryStats.roleCounts.SUPER_ADMIN }
           ].map((tab) => {
             const active = roleFilter === tab.id;
             return (
               <button
                 key={tab.id}
                 type="button"
-                title={tab.title}
                 onClick={() => setRoleFilter(tab.id)}
                 className={`!min-h-0 px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-black transition-all cursor-pointer shrink-0 inline-flex items-center gap-1.5 active:scale-95 ${
                   active

@@ -31,7 +31,7 @@ ALLOWED_MIME_TYPES = {"application/pdf", "image/jpeg", "image/jpg", "image/png"}
 ALLOWED_EXTENSIONS = {".pdf", ".jpg", ".jpeg", ".png"}
 MAX_FILE_SIZE = 5 * 1024 * 1024  # 5 MB
 
-_REVIEWER_ROLES = {"super admin", "admin", "super_admin", "hod", "department hod", "principal", "management"}
+_REVIEWER_ROLES = {"super admin", "admin", "administrator", "super_admin", "hod", "department hod", "principal", "management"}
 
 def _is_reviewer(user: User) -> bool:
     if not user:

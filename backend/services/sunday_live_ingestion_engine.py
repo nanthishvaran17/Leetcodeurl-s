@@ -12,7 +12,7 @@ AUTHORITATIVE EVIDENCE → SYNC ENGINE → IDENTITY VALIDATION → DATABASE COMM
 """
 
 import datetime
-from typing import Dict, Any, Optional, Tuple
+from typing import Dict, Any, List, Optional, Tuple
 
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import SQLAlchemyError

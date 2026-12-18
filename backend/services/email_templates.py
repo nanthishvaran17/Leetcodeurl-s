@@ -6,7 +6,7 @@ def generate_professional_template(title: str, content: str, action_button: Opti
     Generates a standardized professional HTML email wrapper with institutional branding.
     Optimized for Gmail (Android/Mobile/Desktop), Outlook (Desktop/Web), Apple Mail, and mobile screens (320px-430px).
     """
-    logo_url = "cid:nec_logo.gif"
+    logo_url = "cid:nec_logo.png"
 
     button_html = ""
     if action_button:
@@ -107,10 +107,6 @@ def generate_professional_template(title: str, content: str, action_button: Opti
             text-align: center;
             border-bottom: 4px solid #3b82f6;
         }}
-        @keyframes necLogoFloat {{
-            0%, 100% {{ transform: translateY(0px) scale(1); }}
-            50% {{ transform: translateY(-2px) scale(1.03); }}
-        }}
         .header-logo {{
             width: 96px;
             max-width: 96px;
@@ -120,7 +116,6 @@ def generate_professional_template(title: str, content: str, action_button: Opti
             border-radius: 50%;
             border: 2px solid rgba(56, 189, 248, 0.35);
             box-shadow: 0 0 18px rgba(56, 189, 248, 0.25);
-            animation: necLogoFloat 2.8s ease-in-out infinite;
         }}
         .header h1 {{
             color: #ffffff !important;

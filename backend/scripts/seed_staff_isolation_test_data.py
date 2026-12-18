@@ -101,6 +101,11 @@ def create_test_students(db, label: str, dept_id: int, count: int) -> list:
         db.add(student)
         db.flush()  # Get ID without committing
 
+        # Remove any orphaned stats row for reused SQLite autoincrement IDs before inserting
+        db.query(LeetCodeProfileStats).filter(
+            LeetCodeProfileStats.student_id == student.id
+        ).delete(synchronize_session=False)
+
         # Add stats record
         stats = LeetCodeProfileStats(
             student_id=student.id,

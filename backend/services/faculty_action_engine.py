@@ -543,7 +543,7 @@ def get_faculty_actions_list(
             "easy_solved": stats.easy_solved if stats and stats.easy_solved is not None else 0,
             "medium_solved": stats.medium_solved if stats and stats.medium_solved is not None else 0,
             "hard_solved": stats.hard_solved if stats and stats.hard_solved is not None else 0,
-            "current_rating": round(float(stats.contest_rating), 1) if stats and stats.contest_rating is not None else 0,
+            "current_rating": round(float(stats.contest_rating), 1) if stats and stats.contest_rating is not None else None,
             "contests_attended": stats.attended_contests_count if stats and hasattr(stats, 'attended_contests_count') and stats.attended_contests_count else 0,
             "max_streak": stats.max_streak if stats and stats.max_streak is not None else 0,
             "last_active_days_ago": last_active_days_ago,

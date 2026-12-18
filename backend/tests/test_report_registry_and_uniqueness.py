@@ -96,4 +96,4 @@ def test_zero_fabrication_defaults():
 
     norm = normalize_student_record(raw_student)
     assert norm["staff_name"] == "Staff allocation not available"
-    assert norm["score"] == "Not Available"
+    assert norm["score"] == "—"

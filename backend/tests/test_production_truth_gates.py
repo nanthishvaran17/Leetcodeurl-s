@@ -20,7 +20,8 @@ def test_truth_engine_official_green_classification():
             }
         ],
         "recentAcSubmissionList": [
-            {"title": "Two Sum", "titleSlug": "two-sum", "timestamp": 1787452200}
+            {"title": "Two Sum", "titleSlug": "two-sum", "timestamp": 1787452200},
+            {"title": "Add Two Numbers", "titleSlug": "add-two-numbers", "timestamp": 1787452800}
         ]
     }
     
