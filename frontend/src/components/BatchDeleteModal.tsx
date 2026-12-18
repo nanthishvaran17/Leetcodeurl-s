@@ -512,7 +512,7 @@ export const BatchDeleteModal: React.FC<BatchDeleteModalProps> = ({
         </div>
 
         {/* Modal Scrollable Body */}
-        <div className="overflow-y-auto overscroll-contain flex-1 min-h-0 [touch-action:pan-y_pinch-zoom] [-webkit-overflow-scrolling:touch] custom-scrollbar p-4 sm:p-5 space-y-4">
+        <div className="overflow-y-auto overscroll-contain flex-1 min-h-0 [touch-action:pan-y] [-webkit-overflow-scrolling:touch] custom-scrollbar p-4 sm:p-5 space-y-4">
 
           {/* Section 1: Compact Filter Bar (Department, Year, Campus, Mode) */}
           <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-navy-900/60 border border-slate-200/80 dark:border-navy-800 space-y-3">

@@ -257,7 +257,7 @@ export const StaffMentoringDetailModal: React.FC<StudentMentoringDetailProps> = 
       aria-modal="true"
       data-drawer="student-mentoring-detail"
       className="fixed inset-0 z-[100000] flex justify-center items-end sm:justify-end sm:items-stretch bg-slate-950/80 dark:bg-black/85 backdrop-blur-md animate-fade-in p-0 overflow-hidden no-drawer-swipe touch-pan-y overscroll-x-none"
-      style={{ touchAction: 'pan-y pinch-zoom', overscrollBehaviorX: 'none' }}
+      style={{ touchAction: 'pan-y', overscrollBehaviorX: 'none' }}
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
       <div

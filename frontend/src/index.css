@@ -1152,7 +1152,7 @@ html.global-scroll-lock {
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-x: contain;
-  touch-action: pan-x pan-y pinch-zoom;
+  touch-action: pan-x pan-y;
   scroll-behavior: auto;
   position: relative;
   transform: translateZ(0);
@@ -2503,7 +2503,7 @@ body {
   }
 
   .mobile-card-interactive {
-    touch-action: pan-x pan-y pinch-zoom;
+    touch-action: pan-x pan-y;
     transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   }
 
@@ -2516,13 +2516,13 @@ body {
 .smooth-scroll-card {
   content-visibility: visible !important;
   contain-intrinsic-size: none !important;
-  touch-action: pan-x pan-y pinch-zoom;
+  touch-action: pan-x pan-y;
 }
 
 .smooth-scroll-compact-card {
   content-visibility: visible !important;
   contain-intrinsic-size: none !important;
-  touch-action: pan-x pan-y pinch-zoom;
+  touch-action: pan-x pan-y;
 }
 
 
@@ -2717,7 +2717,7 @@ html.theme-switching *::after {
 
   /* GPU-accelerate touch scrolling and remove touch event delay */
   .perspective-1000 {
-    touch-action: pan-y pinch-zoom !important;
+    touch-action: pan-y !important;
     content-visibility: auto !important;
     contain-intrinsic-size: 0 360px !important;
   }
@@ -2731,7 +2731,7 @@ html.theme-switching *::after {
 
 /* Prevent unwanted horizontal/edge swiping on drawers and modals */
 .no-drawer-swipe {
-  touch-action: pan-y pinch-zoom !important;
+  touch-action: pan-y !important;
   overscroll-behavior-x: none !important;
 }
 

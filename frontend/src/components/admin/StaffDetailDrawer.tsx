@@ -169,13 +169,13 @@ export const StaffDetailDrawer: React.FC<StaffDetailDrawerProps> = ({
       aria-modal="true"
       data-drawer="staff-detail"
       className="fixed inset-0 z-[999999] flex justify-center items-end sm:justify-end sm:items-stretch bg-slate-950/85 dark:bg-black/90 backdrop-blur-md animate-fade-in p-0 overflow-x-hidden max-w-full no-drawer-swipe touch-pan-y overscroll-x-none"
-      style={{ touchAction: 'pan-y pinch-zoom', overscrollBehaviorX: 'none' }}
+      style={{ touchAction: 'pan-y', overscrollBehaviorX: 'none' }}
       onClick={e => e.target === e.currentTarget && onClose()}
     >
       <div
         role="document"
         className="w-full max-w-xl max-w-full h-auto max-h-[90dvh] sm:h-[100dvh] sm:max-h-[100dvh] bg-white dark:bg-navy-950 sm:border-l border-slate-200 dark:border-navy-700 shadow-2xl p-0 overflow-hidden overflow-x-hidden flex flex-col rounded-t-3xl sm:rounded-none no-drawer-swipe touch-pan-y overscroll-x-none"
-        style={{ touchAction: 'pan-y pinch-zoom', overscrollBehaviorX: 'none', paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
+        style={{ touchAction: 'pan-y', overscrollBehaviorX: 'none', paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
       >
 
         {/* Header Profile Section (Theme-Adaptive) */}
