@@ -962,10 +962,11 @@ def get_unassigned_students(
 ):
     """Admin: Retrieves list of active students currently without an assigned mentor."""
     from backend.models import Student, FacultyStudentAssignment
+    from backend.constants import is_production_department, is_test_student_record, get_test_student_exclusion_clauses
     from sqlalchemy.orm import joinedload
     from backend.cache import cache
 
-    cache_key = f"admin:unassigned_students:{dept_id}:{year_level}"
+    cache_key = f"admin:unassigned_students:prod:{dept_id}:{year_level}"
     cached = cache.get(cache_key)
     if cached is not None:
         return cached
@@ -982,7 +983,8 @@ def get_unassigned_students(
         joinedload(Student.stats)
     ).filter(
         (Student.is_active == True) | (Student.is_active.is_(None)),
-        ~Student.id.in_(assigned_student_ids)
+        ~Student.id.in_(assigned_student_ids),
+        *get_test_student_exclusion_clauses(Student)
     )
 
     if dept_id:
@@ -1011,7 +1013,16 @@ def get_unassigned_students(
             conds.append(func.upper(Student.year_level).like(f"%{t.upper()}%"))
         query = query.filter(or_(*conds))
 
-    unassigned = query.order_by(Student.year_level, Student.reg_no).all()
+    raw_unassigned = query.order_by(Student.year_level, Student.reg_no).all()
+    unassigned = [
+        s for s in raw_unassigned
+        if not is_test_student_record(s.reg_no, s.name)
+        and (
+            dept_id is not None
+            or not s.department
+            or is_production_department(s.department.code, s.department.name)
+        )
+    ]
 
     result = {
         "total_unassigned": len(unassigned),

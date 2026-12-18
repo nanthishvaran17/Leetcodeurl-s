@@ -76,7 +76,7 @@ def test_learning_path(test_db):
 def test_digital_profile(test_db):
     student = test_db.query(Student).first()
     res = get_digital_coding_profile(test_db, student)
-    assert res["name"] == "Test Student"
+    assert res["name"] == "TEST STUDENT"
     assert "contest_readiness" in res
 
 def test_faculty_action_engine(test_db):

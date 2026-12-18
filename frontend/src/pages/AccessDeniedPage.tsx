@@ -17,6 +17,15 @@ const ROLE_HOME: Record<string, string> = {
   super_admin: 'dashboard',
 };
 
+const formatRoleLabel = (raw: string): string => {
+  const cleaned = raw.trim().replace(/_/g, ' ');
+  if (!cleaned) return 'Guest';
+  return cleaned
+    .split(/\s+/)
+    .map((word) => (word.toLowerCase() === 'hod' ? 'HOD' : word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()))
+    .join(' ');
+};
+
 export const AccessDeniedPage: React.FC<AccessDeniedPageProps> = ({
   restrictedResource = 'this resource',
   onGoBack,
@@ -24,7 +33,7 @@ export const AccessDeniedPage: React.FC<AccessDeniedPageProps> = ({
   const { user } = useAuth();
   const roleClean = (user?.role || '').trim().toLowerCase();
   const homePage = ROLE_HOME[roleClean] || 'dashboard';
-  const roleLabel = roleClean ? roleClean.charAt(0).toUpperCase() + roleClean.slice(1) : 'Guest';
+  const roleLabel = formatRoleLabel(user?.role || '');
 
   const handleGoHome = () => {
     if (typeof window !== 'undefined') {
@@ -90,7 +99,7 @@ export const AccessDeniedPage: React.FC<AccessDeniedPageProps> = ({
 
       {/* Note */}
       <p className="mt-8 text-xs text-slate-500 dark:text-slate-400 font-mono">
-        Access attempts are audited for institutional security.
+        Access attempts are logged for security.
       </p>
     </div>
   );

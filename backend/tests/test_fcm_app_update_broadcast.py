@@ -20,12 +20,15 @@ def test_register_device_token_endpoint():
 
 def test_publish_app_update_notification_endpoint():
     """Verify that publishing an APP_UPDATE notification dispatches FCM push message via HTTP v1 direct token delivery."""
-    with patch("firebase_admin.messaging.send") as mock_send, \
+    with patch("firebase_admin.messaging.send_each") as mock_send_each, \
          patch("firebase_admin.firestore.client") as mock_firestore, \
          patch.dict("firebase_admin._apps", {"[DEFAULT]": MagicMock()}), \
          patch("backend.services.email_service.dispatch_notification_email") as mock_email:
 
-        mock_send.return_value = "projects/leetcode-student-data/messages/test-msg-12345"
+        mock_batch_resp = MagicMock()
+        mock_batch_resp.success_count = 1
+        mock_batch_resp.responses = []
+        mock_send_each.return_value = mock_batch_resp
         
         # Mock Firestore client
         mock_db = MagicMock()
@@ -77,13 +80,16 @@ def test_publish_app_update_notification_endpoint():
             assert results["success"] is True
             assert "event_id" in results
             
-            # Verify FCM messaging.send was called with direct token delivery for test device
-            assert mock_send.call_count >= 1
+            # Verify FCM messaging.send_each was called with direct token delivery for test device
+            assert mock_send_each.call_count >= 1
             target_call = None
-            for call in mock_send.call_args_list:
-                msg = call[0][0]
-                if getattr(msg, "token", None) == "test_broadcast_token_123":
-                    target_call = msg
+            for call in mock_send_each.call_args_list:
+                msgs = call[0][0]
+                for msg in msgs:
+                    if getattr(msg, "token", None) == "test_broadcast_token_123":
+                        target_call = msg
+                        break
+                if target_call is not None:
                     break
             assert target_call is not None, "Push notification was not sent to test_broadcast_token_123"
             assert target_call.notification.title == "LeetCode Performance Update v2.0"

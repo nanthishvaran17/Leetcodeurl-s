@@ -691,13 +691,94 @@ def detect_and_sync_faculty_signals(db: Session, force: bool = False, faculty_id
 
 
 def get_what_needs_attention_items(db, user=None):
-    return []
+    """Return active attention queue items from DB respecting optional RBAC user scope."""
+    from backend.models import FacultyActionQueueItem, Student
+    from backend.services.authorization_service import get_authorized_student_ids
 
-def create_faculty_intervention(db, student_id, action_taken, notes=None):
-    return {"status": "success", "student_id": student_id, "action": action_taken}
+    query = db.query(FacultyActionQueueItem).join(
+        Student, FacultyActionQueueItem.student_id == Student.id
+    ).filter(
+        Student.is_active == True,
+        FacultyActionQueueItem.status.in_(["OPEN", "IN_REVIEW", "Pending", "In Progress", "Monitoring"]),
+    )
+    if user is not None:
+        authorized_ids = get_authorized_student_ids(db, user)
+        if authorized_ids is not None:
+            query = query.filter(FacultyActionQueueItem.student_id.in_(authorized_ids))
 
-def calculate_intervention_effectiveness(db, student_id=None):
-    return {"effectiveness_score": 85.0, "status": "active"}
+    rows = query.order_by(FacultyActionQueueItem.priority_score.desc()).all()
+    items = [
+        {
+            "id": row.id,
+            "student_id": row.student_id,
+            "priority": row.priority,
+            "priority_score": row.priority_score,
+            "signal_type": row.signal_type,
+            "status": row.status,
+            "reason": row.reason,
+            "recommended_action": row.recommended_action,
+        }
+        for row in rows
+    ]
+    return {
+        "total_attention_items": len(items),
+        "critical_count": sum(1 for i in items if str(i["priority"]).lower() == "critical"),
+        "high_count": sum(1 for i in items if str(i["priority"]).lower() == "high"),
+        "medium_count": sum(1 for i in items if str(i["priority"]).lower() == "medium"),
+        "items": items,
+    }
+
+
+def create_faculty_intervention(
+    db: Session,
+    student_id: int,
+    faculty_id: Optional[int] = None,
+    title: Optional[str] = None,
+    reason: Optional[str] = None,
+    assigned_topics: Optional[List[str]] = None,
+    priority: str = "Medium",
+    target_problem_count: int = 5,
+    action_taken: Optional[str] = None,
+    notes: Optional[str] = None,
+):
+    """Persist a real FacultyIntervention row in the database."""
+    from backend.models import FacultyIntervention
+
+    intervention = FacultyIntervention(
+        student_id=student_id,
+        faculty_id=faculty_id,
+        title=title or action_taken or "Faculty Mentoring Intervention",
+        reason=reason or notes or action_taken or "Targeted mentoring follow-up",
+        assigned_topics=assigned_topics or [],
+        priority=priority,
+        target_problem_count=target_problem_count,
+        improvement_notes=notes,
+        status="Pending",
+    )
+    db.add(intervention)
+    db.commit()
+    db.refresh(intervention)
+    return intervention
+
+
+def calculate_intervention_effectiveness(db: Session, student_id: Optional[int] = None) -> dict:
+    """Calculate real DB-backed intervention metrics with no hardcoded estimates."""
+    from backend.models import FacultyIntervention
+
+    query = db.query(FacultyIntervention)
+    if student_id is not None:
+        query = query.filter(FacultyIntervention.student_id == student_id)
+    rows = query.all()
+    total = len(rows)
+    resolved = sum(1 for r in rows if r.status in ("Completed", "Resolved"))
+    effectiveness_score = round((resolved / total) * 100.0, 1) if total > 0 else None
+    return {
+        "total_interventions": total,
+        "resolved_interventions": resolved,
+        "pending_interventions": total - resolved,
+        "effectiveness_score": effectiveness_score,
+        "status": "active" if total > 0 else "empty",
+    }
 
 def update_faculty_action_details(
     db: Session,

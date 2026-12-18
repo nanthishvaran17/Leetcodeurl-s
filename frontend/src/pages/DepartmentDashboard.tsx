@@ -219,7 +219,7 @@ export const DepartmentDashboard: React.FC<DepartmentDashboardProps> = ({ onSele
     departments.forEach((d) => {
       list.push({
         value: String(d.id),
-        label: `${d.code || d.name} — ${d.name || d.code}`,
+        label: `${d.code || d.name} - ${d.name || d.code}`,
         badge: d.code || d.name,
         icon: Building2,
       });
@@ -240,7 +240,7 @@ export const DepartmentDashboard: React.FC<DepartmentDashboardProps> = ({ onSele
     { value: 'all', label: 'All Solvers', badge: 'ALL' },
     { value: '500_plus', label: '500+ Solved', badge: '500+', badgeColor: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20' },
     { value: '251_500', label: '251–500 Solved', badge: '251-500', badgeColor: 'bg-brand-500/10 text-brand-600 dark:text-brand-400 border-brand-500/20' },
-    { value: '101_250', label: '101–250 Solved', badge: '101-250', badgeColor: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20' },
+    { value: '101_250', label: '101–250 Solved', badge: '101-250', badgeColor: 'bg-brand-500/10 text-brand-600 dark:text-brand-400 border-brand-500/20' },
     { value: '1_100', label: '1–100 Solved', badge: '1-100', badgeColor: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20' },
     { value: 'not_started', label: 'Not Started', badge: '0 Solved', badgeColor: 'bg-slate-500/10 text-slate-500 dark:text-slate-400 border-slate-500/20' }
   ];
@@ -329,14 +329,14 @@ export const DepartmentDashboard: React.FC<DepartmentDashboardProps> = ({ onSele
     <div className="space-y-3 sm:space-y-6 pb-40 sm:pb-24 animate-fade-in">
 
       {/* Action Header Bar */}
-      <div className="rounded-xl bg-[#111622] text-white p-5 sm:p-8 border border-slate-800">
+      <div className="rounded-xl bg-white dark:bg-navy-900 text-slate-900 dark:text-white p-5 sm:p-8 border border-slate-200 dark:border-white/[0.08] shadow-sm">
 
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-2 max-w-2xl">
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight leading-tight">
-              Department &amp; Academic <span className="text-brand-400">Year Dashboard</span>
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight leading-tight text-slate-900 dark:text-white">
+              Department &amp; Academic <span className="text-brand-600 dark:text-brand-400">Year Dashboard</span>
             </h1>
-            <p className="text-xs sm:text-sm text-slate-300 font-medium leading-relaxed">
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-medium leading-relaxed">
               Filter students by Department, Academic Year, Name &amp; Performance side-by-side
             </p>
           </div>
@@ -520,7 +520,7 @@ export const DepartmentDashboard: React.FC<DepartmentDashboardProps> = ({ onSele
 
             <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5 text-xs select-none scroll-smooth">
               <div className="flex items-center gap-1 text-[11px] font-bold text-slate-500 dark:text-slate-400 shrink-0 w-20">
-                <GraduationCap className="w-3.5 h-3.5 text-indigo-500" />
+                <GraduationCap className="w-3.5 h-3.5 text-brand-500" />
                 <span>Year:</span>
               </div>
               <div className="flex items-center gap-1.5 flex-wrap">
@@ -766,11 +766,19 @@ export const DepartmentDashboard: React.FC<DepartmentDashboardProps> = ({ onSele
 
 
             <div className="flex items-center space-x-1.5 text-slate-700 dark:text-slate-200">
-              <GraduationCap className="w-4 h-4 text-indigo-500" />
+              <GraduationCap className="w-4 h-4 text-brand-500" />
               <span className="font-black text-xs sm:text-sm tracking-tight">
                 {yearLevel === 'all' || yearLevel === 'ALL'
                   ? 'All Academic Years'
-                  : `${yearLevel} Year`}
+                  : yearLevel === '1' || yearLevel === 'I'
+                    ? '1st Year'
+                    : yearLevel === '2' || yearLevel === 'II'
+                      ? '2nd Year'
+                      : yearLevel === '3' || yearLevel === 'III'
+                        ? '3rd Year'
+                        : yearLevel === '4' || yearLevel === 'IV'
+                          ? '4th Year'
+                          : `${yearLevel} Year`}
               </span>
             </div>
 

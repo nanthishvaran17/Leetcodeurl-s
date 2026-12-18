@@ -164,6 +164,35 @@ class AIKnowledgeEngine:
                 mode=mode
             )
 
+        # 1.05 MULTI-TURN CONFIRMATION REPLAY (ConversationStateManager)
+        from backend.services.ai_conversation_state import ConversationStateManager
+        conv_id = context_filters.get("conversation_id") if isinstance(context_filters, dict) else None
+        if conv_id and ConversationStateManager.is_confirmation_query(clean_q):
+            conv_state = ConversationStateManager.get_state(conv_id)
+            if conv_state.generated_artifact:
+                artifact = conv_state.generated_artifact
+                return {
+                    "success": True,
+                    "answer": (
+                        "###  Institutional Intelligence PDF Report Confirmed\n\n"
+                        "**DIRECT ANSWER**: Here is your confirmed institutional PDF report ready for download.\n\n"
+                        "**KEY EVIDENCE**:\n"
+                        f"• Verified Snapshot: `{artifact.get('snapshotId', 'LIVE')}`\n"
+                        f"• Size: {artifact.get('bytes', 0)} bytes\n"
+                        f"• Download Link: `{artifact.get('downloadUrl', '/api/reports/export/summary-pdf')}`"
+                    ),
+                    "why": "Retrieved previously generated report artifact from active conversation state.",
+                    "evidence": f"Snapshot {artifact.get('snapshotId', 'LIVE')} • Conversation {conv_id}",
+                    "confidence": "VERIFIED",
+                    "actionLabel": "Download PDF Report",
+                    "actionTab": "reports",
+                    "pdfAvailable": True,
+                    "downloadUrl": artifact.get("downloadUrl", "/api/reports/export/summary-pdf"),
+                    "source": "Institutional PDF Engine",
+                    "dataStatus": "VERIFIED",
+                    "requestId": req_id,
+                }
+
         # 1.1 AMBIGUITY CHECK
         if clean_q in ["top students", "top student", "who is top", "best student", "best performers", "top performers", "who is best"]:
             return {
@@ -195,15 +224,33 @@ class AIKnowledgeEngine:
             }
 
         # 1.2 ACTION INTENT: PDF GENERATION REQUEST
-        if any(k in clean_q for k in ["make pdf", "generate pdf", "pdf report", "export pdf", "pdf pannu"]) or clean_q == "pdf":
+        import re as _re_pdf
+        if (
+            any(k in clean_q for k in ["make pdf", "generate pdf", "pdf report", "export pdf", "pdf pannu"])
+            or (
+                _re_pdf.search(r"\bpdf\b", clean_q) is not None
+                and not any(m in clean_q for m in ["mail", "email"])
+            )
+        ):
             from backend.services.report_engine import build_universal_report
             from backend.services.report_models import ReportConfig
             from backend.exporters.pdf_exporter import export_pdf_from_dataset
             
             try:
-                config = ReportConfig(report_type="EXECUTIVE_SUMMARY")
+                config = ReportConfig(report_type="MANAGEMENT_EXECUTIVE_SUMMARY")
                 dataset = build_universal_report(db, config)
                 pdf_bytes = export_pdf_from_dataset(dataset)
+                if conv_id:
+                    ConversationStateManager.update(
+                        conv_id,
+                        intent="GENERATE_PDF",
+                        artifact={
+                            "type": "pdf",
+                            "downloadUrl": "/api/reports/export/summary-pdf",
+                            "snapshotId": dataset.get("snapshotId", "LIVE"),
+                            "bytes": len(pdf_bytes),
+                        },
+                    )
                 
                 return {
                     "success": True,
@@ -254,7 +301,7 @@ class AIKnowledgeEngine:
             sess_date = latest_sess.session_date if latest_sess else datetime.date.today().isoformat()
             
             try:
-                config = ReportConfig(report_type="EXECUTIVE_SUMMARY")
+                config = ReportConfig(report_type="MANAGEMENT_EXECUTIVE_SUMMARY")
                 dataset = build_universal_report(db, config)
                 snapshot_id = dataset.get("snapshotId") or f"snap_{sess_id or 'live'}_{int(datetime.datetime.now(datetime.timezone.utc).timestamp())}"
                 dataset["snapshotId"] = snapshot_id
@@ -1229,8 +1276,8 @@ class AIKnowledgeEngine:
         db_context = {
             "total_students": total_students,
             "latest_session": sess_name,
-            "top_student_name": top_student.name if top_student else "NANTHISH S",
-            "top_student_solved": top_student.stats.total_solved if (top_student and top_student.stats) else 845,
+            "top_student_name": top_student.name if top_student else "N/A",
+            "top_student_solved": top_student.stats.total_solved if (top_student and top_student.stats and top_student.stats.total_solved is not None) else 0,
             "departments": ["CSE (Cyber Security)", "CSE (IoT)"],
             "verification_status": "100% Ground Truth Single Source of Truth"
         }
@@ -1255,7 +1302,7 @@ class AIKnowledgeEngine:
         else:
             ans = (
                 f"The institutional database currently tracks **{total_students}** enrolled students across Computer Science departments.\n\n"
-                f"• **Top Overall Solver**: **{top_student.name if top_student else 'NANTHISH S'}** ({top_student.stats.total_solved if (top_student and top_student.stats) else 847} problems solved)\n"
+                f"• **Top Overall Solver**: **{top_student.name if top_student else 'N/A'}** ({top_student.stats.total_solved if (top_student and top_student.stats and top_student.stats.total_solved is not None) else 0} problems solved)\n"
                 f"• **Latest Tracked Contest**: **{sess_name}**\n"
                 f"• **Active Status**: 100% Ground Truth Single Source of Truth Verified."
             )
@@ -1265,7 +1312,7 @@ class AIKnowledgeEngine:
             "success": True,
             "answer": ans,
             "why": "Answer generated using verified institutional ground truth and active LLM integration.",
-            "evidence": f"Total Students: {total_students} | Latest Session: {sess_name} | Top Solver: {top_student.name if top_student else 'NANTHISH S'}",
+            "evidence": f"Total Students: {total_students} | Latest Session: {sess_name} | Top Solver: {top_student.name if top_student else 'N/A'}",
             "confidence": "HIGH",
             "actionLabel": "Open Operations Center",
             "actionTab": "system-health",

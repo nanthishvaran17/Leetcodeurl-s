@@ -326,12 +326,15 @@ def verify_certificate_public(
                 (Student.name.ilike(clean_lookup))
             ).first()
 
+        is_cert_or_forensic = any(tok in clean_lookup.upper() for tok in ("CERT-", "FORENSIC", "TRACE_", "-EXCELLENCE"))
         is_student_pass = (
-            type == 'student_pass' or
-            "PASS" in clean_lookup.upper() or
-            (role and role.upper() == 'STUDENT') or
-            has_reg_pattern or
-            bool(direct_student_match)
+            not is_cert_or_forensic and (
+                type == 'student_pass' or
+                "PASS" in clean_lookup.upper() or
+                (role and role.upper() == 'STUDENT') or
+                has_reg_pattern or
+                bool(direct_student_match)
+            )
         )
 
         # -------------------------------------------------------------

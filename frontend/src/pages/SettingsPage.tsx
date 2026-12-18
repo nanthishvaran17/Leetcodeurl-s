@@ -781,7 +781,7 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
   };
 
   return (
-    <div className="space-y-6 pb-32 sm:pb-16 text-xs text-slate-800 dark:text-slate-200">
+    <div className="space-y-3.5 sm:space-y-5 pb-24 sm:pb-12 text-xs text-slate-800 dark:text-slate-200">
 
       {/* 1. RICH INSTITUTIONAL PAGE HEADER BANNER */}
       <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-r from-navy-950 via-slate-900 to-indigo-950 text-white p-4 sm:p-6 md:p-8 shadow-xl border border-brand-500/25">
@@ -888,13 +888,12 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
                   <h3 className="text-xs sm:text-sm font-black uppercase tracking-wider text-slate-950 dark:text-white leading-snug">
                     Live Subsystem Health Probes
                   </h3>
-                  <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold font-mono ${
-                    isProbing
+                  <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold font-mono ${isProbing
                       ? 'bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/30 animate-pulse'
                       : healthyCount === HEALTH_ITEMS.length
                         ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30'
                         : 'bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/30'
-                  }`}>
+                    }`}>
                     <span>{isProbing ? 'Probing...' : `${healthyCount}/${HEALTH_ITEMS.length} Healthy`}</span>
                   </span>
                 </div>
@@ -920,8 +919,8 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
                 }}
                 disabled={isProbing}
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black transition-all shadow-xs active:scale-95 cursor-pointer shrink-0 ${isProbing
-                    ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 cursor-not-allowed'
-                    : 'bg-brand-600 hover:bg-brand-500 text-white shadow-brand-500/20'
+                  ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 cursor-not-allowed'
+                  : 'bg-brand-600 hover:bg-brand-500 text-white shadow-brand-500/20'
                   }`}
                 title="Trigger immediate health probe"
               >
@@ -982,14 +981,14 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
                     <div
                       key={`${item.key}-${probeKey}`}
                       className={`flex flex-col items-center justify-center p-2 sm:p-2.5 rounded-xl sm:rounded-2xl border-2 transition-all duration-300 shadow-2xs ${isChecking
-                          ? 'bg-slate-50 dark:bg-navy-900/60 border-slate-200 dark:border-navy-700'
-                          : isHealthy
-                            ? 'bg-emerald-500/5 dark:bg-emerald-950/20 border-emerald-400/60 dark:border-emerald-600/60 hover:border-emerald-500'
-                            : isDegraded
-                              ? 'bg-amber-500/5 dark:bg-amber-950/20 border-amber-400/60 dark:border-amber-600/60'
-                              : isFailed
-                                ? 'bg-rose-500/5 dark:bg-rose-950/20 border-rose-400/60 dark:border-rose-600/60'
-                                : 'bg-slate-50 dark:bg-navy-900/60 border-slate-200 dark:border-navy-700'
+                        ? 'bg-slate-50 dark:bg-navy-900/60 border-slate-200 dark:border-navy-700'
+                        : isHealthy
+                          ? 'bg-emerald-500/5 dark:bg-emerald-950/20 border-emerald-400/60 dark:border-emerald-600/60 hover:border-emerald-500'
+                          : isDegraded
+                            ? 'bg-amber-500/5 dark:bg-amber-950/20 border-amber-400/60 dark:border-amber-600/60'
+                            : isFailed
+                              ? 'bg-rose-500/5 dark:bg-rose-950/20 border-rose-400/60 dark:border-rose-600/60'
+                              : 'bg-slate-50 dark:bg-navy-900/60 border-slate-200 dark:border-navy-700'
                         }`}
                       style={{
                         animation: probeKey > 0 ? `card-pop 0.35s cubic-bezier(0.4,0,0.2,1) ${idx * 40}ms both` : 'none'
@@ -997,16 +996,16 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
                     >
                       <span className="text-[10px] uppercase font-black text-slate-900 dark:text-white tracking-wider leading-tight break-words w-full text-center">{item.label}</span>
                       <span className={`font-black text-[9.5px] mt-1.5 px-2 py-0.5 rounded-full inline-flex items-center gap-1 ${isChecking
-                          ? 'bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/30 animate-pulse'
-                          : isHealthy
-                            ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30'
-                            : isDegraded
-                              ? 'bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/30'
-                              : isOffline || isUnknown
-                                ? 'bg-slate-500/15 text-slate-700 dark:text-slate-300 border border-slate-500/30'
-                                : 'bg-rose-500/15 text-rose-700 dark:text-rose-400 border border-rose-500/30'
+                        ? 'bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/30 animate-pulse'
+                        : isHealthy
+                          ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30'
+                          : isDegraded
+                            ? 'bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/30'
+                            : isOffline || isUnknown
+                              ? 'bg-slate-500/15 text-slate-700 dark:text-slate-300 border border-slate-500/30'
+                              : 'bg-rose-500/15 text-rose-700 dark:text-rose-400 border border-rose-500/30'
                         }`}>
-                        
+
                         {isChecking ? 'Checking' : isHealthy ? 'Healthy' : isDegraded ? 'Degraded' : isOffline ? 'Offline' : isUnknown ? 'Unknown' : isFailed ? 'Failed' : 'Healthy'}
                       </span>
                     </div>
@@ -1027,28 +1026,28 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
       )}
 
       {/* 3. QUICK JUMP / SECTION NAVIGATION BAR */}
-      <div className="flex flex-col gap-2.5 p-3 sm:p-4 rounded-2xl glass-card border border-slate-200 dark:border-navy-700">
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 pb-2 border-b border-slate-100 dark:border-navy-800">
+      <div className="flex flex-col gap-2 p-2.5 sm:p-4 rounded-2xl glass-card border border-slate-200 dark:border-navy-700">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-navy-800">
           <div className="flex items-center gap-2">
-            <SlidersHorizontal className="w-4 h-4 text-brand-500" />
-            <span className="text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-200">
+            <SlidersHorizontal className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-brand-500 shrink-0" />
+            <span className="text-[11px] sm:text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-200">
               {isAdmin ? 'System Modules & Sections' : 'Account Management Tabs'}
             </span>
           </div>
-          <div className="relative w-full sm:w-72 flex items-center rounded-xl border border-slate-300 dark:border-navy-600 bg-white dark:bg-navy-950 focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-500/20 shadow-xs transition-all group">
-            <Search className="w-4 h-4 text-slate-600 dark:text-slate-300 group-focus-within:text-brand-500 ml-3 transition-colors shrink-0" />
+          <div className="relative w-full sm:w-72 flex items-center rounded-xl border border-slate-300 dark:border-navy-600 bg-white dark:bg-navy-950 focus-within:border-brand-500 shadow-xs transition-all group">
+            <Search className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-600 dark:text-slate-300 group-focus-within:text-brand-500 ml-2.5 sm:ml-3 transition-colors shrink-0" />
             <input
               type="text"
               value={settingsSearch}
               onChange={(e) => setSettingsSearch(e.target.value)}
               placeholder="Search configuration..."
-              className="w-full pl-2.5 pr-8 py-2 text-xs font-semibold text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 bg-transparent border-0 outline-none focus:outline-none focus:ring-0"
+              className="w-full pl-2 pr-7 py-1.5 sm:py-2 text-xs font-semibold text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 bg-transparent border-0 outline-none focus:outline-none focus:ring-0"
             />
             {settingsSearch && (
               <button
                 type="button"
                 onClick={() => setSettingsSearch('')}
-                className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-navy-800 transition-all cursor-pointer"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-navy-800 transition-all cursor-pointer"
                 title="Clear search"
               >
                 <X className="w-3.5 h-3.5" />
@@ -1057,8 +1056,8 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
           </div>
         </div>
 
-        {/* Responsive Section Buttons - Grid Layout for Uniform Box Alignment */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
+        {/* Responsive Section Buttons — Sleek single-row horizontal scroll on mobile, grid on sm+ */}
+        <div className="flex overflow-x-auto no-scrollbar gap-1.5 pb-0.5 sm:grid sm:grid-cols-3 lg:grid-cols-4 sm:gap-2 sm:overflow-visible sm:pb-0">
           {[
             { id: 'staff', label: 'Staff Management', icon: Shield },
             { id: 'staff_verification', label: 'Staff Verification', icon: UserCheck },
@@ -1082,14 +1081,14 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
                   key={tab.id}
                   type="button"
                   onClick={() => setActiveSectionFilter(tab.id)}
-                  className={`w-full min-w-0 px-2.5 py-2 sm:px-3 sm:py-2.5 rounded-xl font-bold text-[11px] sm:text-xs transition-all flex items-center gap-1.5 sm:gap-2 cursor-pointer text-left active:scale-95 ${isActive
-                      ? 'bg-brand-600 text-white shadow-md shadow-brand-500/25 ring-2 ring-brand-500/30'
-                      : 'bg-slate-100 dark:bg-navy-950 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-navy-800 border border-slate-200/80 dark:border-slate-800'
+                  className={`shrink-0 whitespace-nowrap sm:whitespace-normal sm:w-full min-w-0 px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-xl font-bold text-[11px] sm:text-xs transition-all flex items-center gap-1.5 sm:gap-2 cursor-pointer text-left active:scale-95 ${isActive
+                    ? 'bg-brand-600 text-white shadow-sm shadow-brand-500/25'
+                    : 'bg-slate-100 dark:bg-navy-950 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-navy-800 border border-slate-200/80 dark:border-slate-800'
                     }`}
                   title={tab.label}
                 >
                   <Icon className={`w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0 ${isActive ? 'text-white' : 'text-brand-500'}`} />
-                  <span className="leading-snug break-words">{tab.label}</span>
+                  <span className="leading-snug sm:break-words">{tab.label}</span>
                 </button>
               );
             })}
@@ -1741,8 +1740,8 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
               </label>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                 <label className={`flex items-start space-x-3 p-3.5 rounded-2xl border cursor-pointer transition-all ${settings.AUTO_CONTEST_SYNC === 'true'
-                    ? 'border-indigo-300 dark:border-indigo-700/80 bg-indigo-50/40 dark:bg-indigo-950/20 shadow-xs ring-1 ring-indigo-500/20'
-                    : 'border-slate-200 dark:border-navy-700 bg-slate-50/40 dark:bg-navy-900/30 opacity-75'
+                  ? 'border-indigo-300 dark:border-indigo-700/80 bg-indigo-50/40 dark:bg-indigo-950/20 shadow-xs ring-1 ring-indigo-500/20'
+                  : 'border-slate-200 dark:border-navy-700 bg-slate-50/40 dark:bg-navy-900/30 opacity-75'
                   }`}>
                   <input
                     type="checkbox"
@@ -1759,8 +1758,8 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
                 </label>
 
                 <label className={`flex items-start space-x-3 p-3.5 rounded-2xl border cursor-pointer transition-all ${settings.HISTORICAL_ARCHIVE_SYNC === 'true'
-                    ? 'border-indigo-300 dark:border-indigo-700/80 bg-indigo-50/40 dark:bg-indigo-950/20 shadow-xs ring-1 ring-indigo-500/20'
-                    : 'border-slate-200 dark:border-navy-700 bg-slate-50/40 dark:bg-navy-900/30 opacity-75'
+                  ? 'border-indigo-300 dark:border-indigo-700/80 bg-indigo-50/40 dark:bg-indigo-950/20 shadow-xs ring-1 ring-indigo-500/20'
+                  : 'border-slate-200 dark:border-navy-700 bg-slate-50/40 dark:bg-navy-900/30 opacity-75'
                   }`}>
                   <input
                     type="checkbox"
@@ -1777,8 +1776,8 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
                 </label>
 
                 <label className={`flex items-start space-x-3 p-3.5 rounded-2xl border cursor-pointer transition-all ${settings.STRICT_ZERO_SCORE_GUARD !== 'false'
-                    ? 'border-indigo-300 dark:border-indigo-700/80 bg-indigo-50/40 dark:bg-indigo-950/20 shadow-xs ring-1 ring-indigo-500/20'
-                    : 'border-slate-200 dark:border-navy-700 bg-slate-50/40 dark:bg-navy-900/30 opacity-75'
+                  ? 'border-indigo-300 dark:border-indigo-700/80 bg-indigo-50/40 dark:bg-indigo-950/20 shadow-xs ring-1 ring-indigo-500/20'
+                  : 'border-slate-200 dark:border-navy-700 bg-slate-50/40 dark:bg-navy-900/30 opacity-75'
                   }`}>
                   <input
                     type="checkbox"
@@ -2511,11 +2510,10 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                 {/* Switch 1: Audit Log Access */}
-                <div className={`p-4 rounded-xl border transition-all flex items-start justify-between gap-3 ${
-                  settings.ALLOW_MANAGEMENT_AUDIT_ACCESS === 'true'
+                <div className={`p-4 rounded-xl border transition-all flex items-start justify-between gap-3 ${settings.ALLOW_MANAGEMENT_AUDIT_ACCESS === 'true'
                     ? 'bg-emerald-50/70 dark:bg-emerald-950/20 border-emerald-300 dark:border-emerald-800'
                     : 'bg-white dark:bg-navy-900 border-slate-200 dark:border-navy-700'
-                }`}>
+                  }`}>
                   <div className="space-y-1 min-w-0">
                     <div className="flex items-center gap-2">
                       <ShieldAlert className={`w-4 h-4 ${settings.ALLOW_MANAGEMENT_AUDIT_ACCESS === 'true' ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'}`} />
@@ -2530,22 +2528,19 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
                   <button
                     type="button"
                     onClick={() => setSettings((prev: any) => ({ ...prev, ALLOW_MANAGEMENT_AUDIT_ACCESS: prev.ALLOW_MANAGEMENT_AUDIT_ACCESS === 'true' ? 'false' : 'true' }))}
-                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                      settings.ALLOW_MANAGEMENT_AUDIT_ACCESS === 'true' ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-700'
-                    }`}
+                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${settings.ALLOW_MANAGEMENT_AUDIT_ACCESS === 'true' ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-700'
+                      }`}
                   >
-                    <span className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${
-                      settings.ALLOW_MANAGEMENT_AUDIT_ACCESS === 'true' ? 'translate-x-5' : 'translate-x-0'
-                    }`} />
+                    <span className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${settings.ALLOW_MANAGEMENT_AUDIT_ACCESS === 'true' ? 'translate-x-5' : 'translate-x-0'
+                      }`} />
                   </button>
                 </div>
 
                 {/* Switch 2: Admin Settings Access */}
-                <div className={`p-4 rounded-xl border transition-all flex items-start justify-between gap-3 ${
-                  settings.ALLOW_MANAGEMENT_ADMIN_SETTINGS === 'true'
+                <div className={`p-4 rounded-xl border transition-all flex items-start justify-between gap-3 ${settings.ALLOW_MANAGEMENT_ADMIN_SETTINGS === 'true'
                     ? 'bg-purple-50/70 dark:bg-purple-950/20 border-purple-300 dark:border-purple-800'
                     : 'bg-white dark:bg-navy-900 border-slate-200 dark:border-navy-700'
-                }`}>
+                  }`}>
                   <div className="space-y-1 min-w-0">
                     <div className="flex items-center gap-2">
                       <SettingsIcon className={`w-4 h-4 ${settings.ALLOW_MANAGEMENT_ADMIN_SETTINGS === 'true' ? 'text-purple-600 dark:text-purple-400' : 'text-slate-400'}`} />
@@ -2560,13 +2555,11 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
                   <button
                     type="button"
                     onClick={() => setSettings((prev: any) => ({ ...prev, ALLOW_MANAGEMENT_ADMIN_SETTINGS: prev.ALLOW_MANAGEMENT_ADMIN_SETTINGS === 'true' ? 'false' : 'true' }))}
-                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                      settings.ALLOW_MANAGEMENT_ADMIN_SETTINGS === 'true' ? 'bg-purple-600' : 'bg-slate-300 dark:bg-slate-700'
-                    }`}
+                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${settings.ALLOW_MANAGEMENT_ADMIN_SETTINGS === 'true' ? 'bg-purple-600' : 'bg-slate-300 dark:bg-slate-700'
+                      }`}
                   >
-                    <span className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${
-                      settings.ALLOW_MANAGEMENT_ADMIN_SETTINGS === 'true' ? 'translate-x-5' : 'translate-x-0'
-                    }`} />
+                    <span className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${settings.ALLOW_MANAGEMENT_ADMIN_SETTINGS === 'true' ? 'translate-x-5' : 'translate-x-0'
+                      }`} />
                   </button>
                 </div>
               </div>
@@ -2983,8 +2976,8 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
                     type="button"
                     onClick={() => setInspectorTab(tab.id as any)}
                     className={`flex-1 min-w-[110px] px-3 py-2 rounded-xl font-bold text-[11px] transition-all flex items-center justify-center gap-1.5 cursor-pointer ${isActive
-                        ? 'bg-brand-600 text-white shadow-md font-black'
-                        : 'text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-navy-800'
+                      ? 'bg-brand-600 text-white shadow-md font-black'
+                      : 'text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-navy-800'
                       }`}
                   >
                     <TabIcon className="w-3.5 h-3.5" />
@@ -3090,53 +3083,53 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
               const offendingLen = selectedIntegrityRule.backendRule?.offending_records?.length || 0;
               const isClean = offendingLen === 0;
               return (
-              <div className="space-y-4 animate-fade-in text-xs">
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-                  <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex flex-col justify-between">
-                    <span className="text-[10px] font-bold text-emerald-800 dark:text-emerald-300 uppercase">Status</span>
-                    <span className="font-mono font-black text-sm text-emerald-600 dark:text-emerald-400 mt-1">
-                      {isClean ? '100.0%' : 'FLAGGED'}
-                    </span>
-                  </div>
-                  <div className="p-3 rounded-xl bg-slate-50 dark:bg-navy-900/50 border border-slate-200 dark:border-navy-800 flex flex-col justify-between">
-                    <span className="text-[10px] font-bold text-slate-600 dark:text-slate-300 uppercase">Violations</span>
-                    <span className="font-mono font-black text-sm text-slate-900 dark:text-white mt-1">{offendingLen} Rows</span>
-                  </div>
-                  <div className="p-3 rounded-xl bg-slate-50 dark:bg-navy-900/50 border border-slate-200 dark:border-navy-800 flex flex-col justify-between">
-                    <span className="text-[10px] font-bold text-slate-600 dark:text-slate-300 uppercase">Verification</span>
-                    <span className="font-mono font-bold text-xs text-brand-600 dark:text-brand-400 mt-1">
-                      {isClean ? 'PASSED' : 'REVIEW'}
-                    </span>
-                  </div>
-                  <div className="p-3 rounded-xl bg-slate-50 dark:bg-navy-900/50 border border-slate-200 dark:border-navy-800 flex flex-col justify-between">
-                    <span className="text-[10px] font-bold text-slate-600 dark:text-slate-300 uppercase">Audit Standard</span>
-                    <span className="font-mono font-bold text-xs text-slate-700 dark:text-slate-300 mt-1">DB Parity</span>
-                  </div>
-                </div>
-
-                <div>
-                  <h4 className="font-bold text-slate-500 dark:text-slate-400 text-[10px] uppercase tracking-wider mb-1">
-                    Offending Records Breakdown
-                  </h4>
-                  {selectedIntegrityRule.backendRule?.offending_records && selectedIntegrityRule.backendRule.offending_records.length > 0 ? (
-                    <div className="p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-800 dark:text-rose-300 font-mono text-[11px] space-y-1">
-                      {selectedIntegrityRule.backendRule.offending_records.map((rec: string, i: number) => (
-                        <div key={i}>-  {rec}</div>
-                      ))}
+                <div className="space-y-4 animate-fade-in text-xs">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                    <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex flex-col justify-between">
+                      <span className="text-[10px] font-bold text-emerald-800 dark:text-emerald-300 uppercase">Status</span>
+                      <span className="font-mono font-black text-sm text-emerald-600 dark:text-emerald-400 mt-1">
+                        {isClean ? '100.0%' : 'FLAGGED'}
+                      </span>
                     </div>
-                  ) : (
-                    <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-900 dark:text-emerald-300 font-bold text-xs flex items-center space-x-2">
-                      <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0" />
-                      <span>Zero offending records detected across production database indices. Rule verified clean.</span>
+                    <div className="p-3 rounded-xl bg-slate-50 dark:bg-navy-900/50 border border-slate-200 dark:border-navy-800 flex flex-col justify-between">
+                      <span className="text-[10px] font-bold text-slate-600 dark:text-slate-300 uppercase">Violations</span>
+                      <span className="font-mono font-black text-sm text-slate-900 dark:text-white mt-1">{offendingLen} Rows</span>
                     </div>
-                  )}
-                </div>
+                    <div className="p-3 rounded-xl bg-slate-50 dark:bg-navy-900/50 border border-slate-200 dark:border-navy-800 flex flex-col justify-between">
+                      <span className="text-[10px] font-bold text-slate-600 dark:text-slate-300 uppercase">Verification</span>
+                      <span className="font-mono font-bold text-xs text-brand-600 dark:text-brand-400 mt-1">
+                        {isClean ? 'PASSED' : 'REVIEW'}
+                      </span>
+                    </div>
+                    <div className="p-3 rounded-xl bg-slate-50 dark:bg-navy-900/50 border border-slate-200 dark:border-navy-800 flex flex-col justify-between">
+                      <span className="text-[10px] font-bold text-slate-600 dark:text-slate-300 uppercase">Audit Standard</span>
+                      <span className="font-mono font-bold text-xs text-slate-700 dark:text-slate-300 mt-1">DB Parity</span>
+                    </div>
+                  </div>
 
-                <div className="p-3 rounded-xl bg-slate-100 dark:bg-navy-900 text-slate-600 dark:text-slate-400 text-[11px] flex items-center justify-between font-mono">
-                  <span>Rule ID: {selectedIntegrityRule.id || 'AUDIT-CHECK'}</span>
-                  <span>Audited: {integrityAuditData?.audited_at || 'Live'}</span>
+                  <div>
+                    <h4 className="font-bold text-slate-500 dark:text-slate-400 text-[10px] uppercase tracking-wider mb-1">
+                      Offending Records Breakdown
+                    </h4>
+                    {selectedIntegrityRule.backendRule?.offending_records && selectedIntegrityRule.backendRule.offending_records.length > 0 ? (
+                      <div className="p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-800 dark:text-rose-300 font-mono text-[11px] space-y-1">
+                        {selectedIntegrityRule.backendRule.offending_records.map((rec: string, i: number) => (
+                          <div key={i}>-  {rec}</div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-900 dark:text-emerald-300 font-bold text-xs flex items-center space-x-2">
+                        <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0" />
+                        <span>Zero offending records detected across production database indices. Rule verified clean.</span>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="p-3 rounded-xl bg-slate-100 dark:bg-navy-900 text-slate-600 dark:text-slate-400 text-[11px] flex items-center justify-between font-mono">
+                    <span>Rule ID: {selectedIntegrityRule.id || 'AUDIT-CHECK'}</span>
+                    <span>Audited: {integrityAuditData?.audited_at || 'Live'}</span>
+                  </div>
                 </div>
-              </div>
               );
             })()}
 

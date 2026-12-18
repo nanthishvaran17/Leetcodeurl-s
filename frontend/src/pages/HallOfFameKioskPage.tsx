@@ -144,7 +144,7 @@ export const HallOfFameKioskPage: React.FC = () => {
               )}
             </div>
             <h1 className="text-lg sm:text-xl font-bold tracking-tight text-white mt-0.5">
-              Nandha LeetCode Tracker — Hall of Fame
+              Nandha LeetCode Tracker · Hall of Fame
             </h1>
           </div>
         </div>
@@ -228,7 +228,7 @@ export const HallOfFameKioskPage: React.FC = () => {
                     <Award className="w-4 h-4 text-amber-400" /> Honor Roll
                   </div>
                   <h2 className="text-2xl sm:text-3xl font-bold text-white">Top 10 College-Wide Solvers</h2>
-                  <p className="text-slate-400 text-sm mt-1">Recognizing consistency and algorithmic problem volume</p>
+                  <p className="text-slate-400 text-sm mt-1">Recognizing steady practice and problem solving</p>
                 </div>
 
                 {leaders.length === 0 ? (
@@ -375,15 +375,24 @@ export const HallOfFameKioskPage: React.FC = () => {
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-                  {departments.map((d, i) => {
-                    const deptStudents = allRoster.filter(
-                      (s) => s.dept?.toUpperCase() === d.code?.toUpperCase() || s.dept?.toUpperCase() === d.name?.toUpperCase()
-                    );
-                    const studentCount = deptStudents.length || d.student_count || 0;
-                    const totalSolved = deptStudents.reduce((acc, s) => acc + (s.total_solved || 0), 0);
-                    const avgSolved = studentCount > 0 ? (totalSolved / studentCount).toFixed(1) : "0.0";
-
-                    return (
+                  {departments
+                    .map((d) => {
+                      const deptStudents = allRoster.filter(
+                        (s) => s.dept?.toUpperCase() === d.code?.toUpperCase() || s.dept?.toUpperCase() === d.name?.toUpperCase()
+                      );
+                      const studentCount = deptStudents.length || d.student_count || 0;
+                      const totalSolved = deptStudents.reduce((acc, s) => acc + (s.total_solved || 0), 0);
+                      const avgSolvedNum = studentCount > 0 ? totalSolved / studentCount : 0;
+                      return {
+                        d,
+                        studentCount,
+                        totalSolved,
+                        avgSolvedNum,
+                        avgSolved: avgSolvedNum.toFixed(1),
+                      };
+                    })
+                    .sort((a, b) => b.avgSolvedNum - a.avgSolvedNum || b.totalSolved - a.totalSolved)
+                    .map(({ d, studentCount, totalSolved, avgSolved }, i) => (
                       <div key={d.code} className="bg-slate-900 border border-slate-800 rounded-xl p-5 min-w-0">
                         <div className="flex items-center justify-between mb-3">
                           <span className="text-xs font-bold font-mono px-2.5 py-1 rounded bg-slate-800 text-white border border-slate-700">
@@ -403,8 +412,7 @@ export const HallOfFameKioskPage: React.FC = () => {
                           </div>
                         </div>
                       </div>
-                    );
-                  })}
+                    ))}
                 </div>
               </div>
             )}

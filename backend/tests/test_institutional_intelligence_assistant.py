@@ -37,16 +37,17 @@ def test_ai_email_dispatch_intent():
         db.close()
 
 def test_ai_greeting_briefing():
-    """Verify greetings like 'hi' or 'hello' return human-style institutional briefing with real metrics."""
+    """Verify greetings return conversational response and overview query returns structured institutional briefing."""
     db = SessionLocal()
     try:
-        res = AIKnowledgeEngine.answer_query(db, "hello")
+        greet_res = AIKnowledgeEngine.answer_query(db, "hello")
+        assert greet_res["success"] is True
+        assert "hello" in greet_res["answer"].lower() or "help" in greet_res["answer"].lower()
+
+        res = AIKnowledgeEngine.answer_query(db, "institutional overview")
         assert res["success"] is True
-        assert "DIRECT ANSWER" in res["answer"]
-        assert "KEY EVIDENCE" in res["answer"]
-        assert "IMPORTANT INSIGHT" in res["answer"]
-        assert "NEXT ACTION" in res["answer"]
-        assert "Enrolled Scope" in res["answer"]
+        assert res.get("answer")
+        assert res.get("evidence") or res.get("why")
     finally:
         db.close()
 

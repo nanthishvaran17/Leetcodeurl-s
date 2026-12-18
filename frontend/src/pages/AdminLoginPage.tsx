@@ -75,26 +75,26 @@ export const AdminLoginPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#090D16] text-slate-200 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-slate-50 dark:bg-[#090D16] text-slate-900 dark:text-slate-200 flex items-center justify-center p-4">
       <div className="w-full max-w-md">
-        <div className="bg-[#111827] border border-slate-800 rounded-xl shadow-sm p-6 sm:p-8 relative">
+        <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-xl shadow-sm p-6 sm:p-8 relative">
           <div className="text-center mb-6">
-            <div className="w-12 h-12 bg-slate-900 rounded-xl border border-slate-800 flex items-center justify-center mx-auto mb-3">
-              <Shield className="w-6 h-6 text-brand-400" />
+            <div className="w-12 h-12 bg-brand-50 dark:bg-slate-900 rounded-xl border border-brand-200 dark:border-slate-800 flex items-center justify-center mx-auto mb-3">
+              <Shield className="w-6 h-6 text-brand-600 dark:text-brand-400" />
             </div>
-            <h1 className="text-2xl font-semibold text-white tracking-tight">Admin Portal</h1>
-            <p className="text-slate-400 text-sm mt-1">Secure access for authorized administrators</p>
+            <h1 className="text-2xl font-semibold text-slate-900 dark:text-white tracking-tight">Admin Portal</h1>
+            <p className="text-slate-600 dark:text-slate-400 text-sm mt-1">Secure access for authorized administrators</p>
           </div>
 
           {error && (
-            <div role="alert" className="mb-5 p-3 bg-rose-950/50 border border-rose-800/60 rounded-lg flex items-start gap-2.5 text-rose-200 text-sm">
-              <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+            <div role="alert" className="mb-5 p-3 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800/60 rounded-lg flex items-start gap-2.5 text-rose-700 dark:text-rose-200 text-sm">
+              <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
               <p>{error}</p>
             </div>
           )}
           {successMsg && (
-            <div role="status" className="mb-5 p-3 bg-emerald-950/50 border border-emerald-800/60 rounded-lg flex items-start gap-2.5 text-emerald-200 text-sm">
-              <Mail className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+            <div role="status" className="mb-5 p-3 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/60 rounded-lg flex items-start gap-2.5 text-emerald-700 dark:text-emerald-200 text-sm">
+              <Mail className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
               <p>{successMsg}</p>
             </div>
           )}
@@ -102,7 +102,7 @@ export const AdminLoginPage = () => {
           {step === 'CREDENTIALS' ? (
             <form onSubmit={handleCredentialSubmit} className="space-y-4">
               <div className="space-y-1.5">
-                <label htmlFor="admin-username" className="text-xs font-semibold text-slate-300 block">
+                <label htmlFor="admin-username" className="text-xs font-semibold text-slate-700 dark:text-slate-300 block">
                   Username or Email
                 </label>
                 <div className="relative">
@@ -116,14 +116,14 @@ export const AdminLoginPage = () => {
                     onChange={(e) => setUsername(e.target.value)}
                     autoComplete="username"
                     required
-                    className="w-full h-10 bg-slate-900 border border-slate-700 rounded-lg pl-9 pr-3 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-brand-500"
+                    className="w-full h-10 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg pl-9 pr-3 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-brand-500"
                     placeholder="Admin username or email"
                   />
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="admin-password" className="text-xs font-semibold text-slate-300 block">
+                <label htmlFor="admin-password" className="text-xs font-semibold text-slate-700 dark:text-slate-300 block">
                   Password
                 </label>
                 <div className="relative">
@@ -137,14 +137,14 @@ export const AdminLoginPage = () => {
                     onChange={(e) => setPassword(e.target.value)}
                     autoComplete="current-password"
                     required
-                    className="w-full h-10 bg-slate-900 border border-slate-700 rounded-lg pl-9 pr-10 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-brand-500"
+                    className="w-full h-10 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg pl-9 pr-10 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-brand-500"
                     placeholder="Enter password"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((prev) => !prev)}
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    className="absolute inset-y-0 right-0 px-3 flex items-center text-slate-400 hover:text-white cursor-pointer"
+                    className="absolute inset-y-0 right-0 px-3 flex items-center text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer"
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
@@ -161,18 +161,18 @@ export const AdminLoginPage = () => {
             </form>
           ) : (
             <form onSubmit={handleOtpSubmit} className="space-y-4">
-              <div className="p-3 bg-slate-900 border border-slate-800 rounded-lg flex items-start gap-2.5 text-xs text-slate-300">
-                <Mail className="w-4 h-4 shrink-0 text-brand-400 mt-0.5" />
+              <div className="p-3 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg flex items-start gap-2.5 text-xs text-slate-600 dark:text-slate-300">
+                <Mail className="w-4 h-4 shrink-0 text-brand-600 dark:text-brand-400 mt-0.5" />
                 <div>
-                  <p className="font-semibold text-white">Enter 6-Digit Verification Code</p>
-                  <p className="mt-0.5 text-slate-300">
-                    Sent to <span className="text-white font-mono font-semibold">{targetEmail || 'your email'}</span>
+                  <p className="font-semibold text-slate-900 dark:text-white">Enter 6-Digit Verification Code</p>
+                  <p className="mt-0.5 text-slate-600 dark:text-slate-300">
+                    Sent to <span className="text-slate-900 dark:text-white font-mono font-semibold">{targetEmail || 'your email'}</span>
                   </p>
                 </div>
               </div>
 
               <div className="space-y-2">
-                <label htmlFor="admin-otp-input" className="text-xs font-semibold text-slate-300 block text-center">
+                <label htmlFor="admin-otp-input" className="text-xs font-semibold text-slate-700 dark:text-slate-300 block text-center">
                   Verification Code
                 </label>
                 <div className="relative">
@@ -204,13 +204,13 @@ export const AdminLoginPage = () => {
                         <div
                           key={index}
                           className={`h-12 flex items-center justify-center rounded-lg font-mono text-xl font-semibold select-none border ${isCurrent && otpFocused
-                            ? 'border-brand-500 bg-slate-900 text-white'
+                            ? 'border-brand-500 bg-white dark:bg-slate-900 text-slate-900 dark:text-white'
                             : isFilled
-                              ? 'border-slate-600 bg-slate-900 text-white'
-                              : 'border-slate-800 bg-slate-950 text-slate-500'
+                              ? 'border-slate-400 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white'
+                              : 'border-slate-300 dark:border-slate-800 bg-slate-100 dark:bg-slate-950 text-slate-400 dark:text-slate-500'
                             }`}
                         >
-                          {char || ' | '}
+                          {char || '•'}
                         </div>
                       );
                     })}
@@ -234,17 +234,17 @@ export const AdminLoginPage = () => {
                   setError('');
                   setSuccessMsg('');
                 }}
-                className="w-full text-slate-400 hover:text-white text-sm transition-colors py-2 cursor-pointer"
+                className="w-full text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white text-sm transition-colors py-2 cursor-pointer"
               >
                 Back to credentials
               </button>
             </form>
           )}
 
-          <div className="pt-4 text-center border-t border-slate-800 mt-5">
+          <div className="pt-4 text-center border-t border-slate-200 dark:border-slate-800 mt-5">
             <a
               href="/#/dashboard"
-              className="text-xs font-medium text-slate-400 hover:text-white transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+              className="text-xs font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors inline-flex items-center gap-1.5 cursor-pointer"
             >
               Return to Portal
             </a>

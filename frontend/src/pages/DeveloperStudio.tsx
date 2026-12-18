@@ -182,12 +182,12 @@ export const DeveloperStudio: React.FC<DeveloperStudioProps> = ({ onClose }) => 
           <AlertTriangle className="mx-auto h-12 w-12 text-amber-400 mb-4" />
           <h2 className="text-xl font-bold text-white mb-2">Developer Studio Restricted</h2>
           <p className="text-slate-400 text-sm mb-6 leading-relaxed">
-            Developer Studio contains live codebase editing tools and is strictly protected. Access requires logging in through the official <b className="text-indigo-400 font-mono">/admin</b> portal with your credentials and 2-Factor OTP verification.
+            Developer Studio contains live codebase editing tools and is strictly protected. Access requires logging in through the official <b className="text-brand-400 font-mono">/admin</b> portal with your credentials and 2-Factor OTP verification.
           </p>
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
             <button
               onClick={() => { window.location.href = '/admin'; }}
-              className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm transition-all shadow-lg shadow-indigo-600/30 cursor-pointer"
+              className="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-semibold text-sm transition-all shadow-lg shadow-brand-600/30 cursor-pointer"
             >
               Go to /admin Portal
             </button>
@@ -286,7 +286,7 @@ export const DeveloperStudio: React.FC<DeveloperStudioProps> = ({ onClose }) => 
 
           <span className="px-1.5 sm:px-2 py-0.5 rounded text-[9px] sm:text-[10px] font-extrabold bg-amber-500/20 text-amber-400 border border-amber-500/30 uppercase tracking-wider shrink-0">
             <span className="sm:hidden">LIVE</span>
-            <span className="hidden sm:inline">LIVE PRODUCTION EDIT</span>
+            <span className="hidden sm:inline">LIVE DB EDITOR</span>
           </span>
         </div>
 
@@ -329,7 +329,7 @@ export const DeveloperStudio: React.FC<DeveloperStudioProps> = ({ onClose }) => 
                 link.remove();
               }
             }}
-            className="flex items-center gap-1 px-2 sm:px-3 py-1.5 bg-indigo-600/20 hover:bg-indigo-600/40 text-indigo-300 border border-indigo-500/30 rounded-lg font-bold text-xs transition-colors shrink-0 cursor-pointer"
+            className="flex items-center gap-1 px-2 sm:px-3 py-1.5 bg-brand-600/20 hover:bg-brand-600/40 text-brand-300 border border-brand-500/30 rounded-lg font-bold text-xs transition-colors shrink-0 cursor-pointer"
             title="Download Audit Report"
           >
             <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
@@ -448,7 +448,7 @@ export const DeveloperStudio: React.FC<DeveloperStudioProps> = ({ onClose }) => 
             <div className="flex-1 flex flex-col items-center justify-center p-6 text-center text-slate-500">
               <FileCode className="w-12 h-12 sm:w-16 sm:h-16 mb-4 opacity-20" />
               <p className="text-sm sm:text-lg font-semibold text-slate-400">Select a file from the explorer to edit</p>
-              <p className="text-xs sm:text-sm mt-2 opacity-70 max-w-sm">Changes made here will be reflected live in production (HMR enabled)</p>
+              <p className="text-xs sm:text-sm mt-2 opacity-70 max-w-sm">Edits made here apply directly to the active database.</p>
               <button
                 onClick={() => setShowMobileSidebar(true)}
                 className="md:hidden mt-4 px-4 py-2 rounded-xl bg-brand-500/20 text-brand-300 border border-brand-500/30 text-xs font-bold flex items-center gap-2 cursor-pointer"

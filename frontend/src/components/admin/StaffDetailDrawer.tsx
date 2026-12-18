@@ -142,11 +142,11 @@ export const StaffDetailDrawer: React.FC<StaffDetailDrawerProps> = ({
   const rawLastActive = (staff.last_active || '').trim();
   const lastActiveDisplay = (rawLastActive && rawLastActive.toUpperCase() !== 'N/A')
     ? rawLastActive
-    : (formatDrawerDate(staffAny.last_login, true) || 'Not recorded');
+    : (formatDrawerDate(staffAny.last_login, true) || 'No logins yet');
   const rawJoined = (staff.joined_date || '').trim();
   const accountCreatedDisplay = (rawJoined && rawJoined.toUpperCase() !== 'N/A')
     ? rawJoined
-    : (formatDrawerDate(staffAny.created_at, false) || 'Not recorded');
+    : (formatDrawerDate(staffAny.created_at, false) || 'Not available');
   const phoneDisplay = formatDisplayPhone(staffAny.phone_number);
 
   const assignedCount = loadingMentees ? (staff.assigned_count || mentees.length) : mentees.length;
@@ -174,21 +174,21 @@ export const StaffDetailDrawer: React.FC<StaffDetailDrawerProps> = ({
     >
       <div
         role="document"
-        className="w-full max-w-xl max-w-full h-[92dvh] sm:h-[100dvh] bg-white dark:bg-navy-950 sm:border-l border-slate-200 dark:border-navy-700 shadow-2xl p-0 overflow-hidden overflow-x-hidden flex flex-col rounded-t-3xl sm:rounded-none no-drawer-swipe touch-pan-y overscroll-x-none"
+        className="w-full max-w-xl max-w-full h-auto max-h-[90dvh] sm:h-[100dvh] sm:max-h-[100dvh] bg-white dark:bg-navy-950 sm:border-l border-slate-200 dark:border-navy-700 shadow-2xl p-0 overflow-hidden overflow-x-hidden flex flex-col rounded-t-3xl sm:rounded-none no-drawer-swipe touch-pan-y overscroll-x-none"
         style={{ touchAction: 'pan-y', overscrollBehaviorX: 'none', paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
       >
 
-        {/* Header Profile Section */}
-        <div className="relative bg-gradient-to-br from-[#0c1324] via-[#0a101d] to-[#080d18] text-white overflow-hidden shrink-0 border-b border-white/[0.08]">
+        {/* Header Profile Section (Theme-Adaptive) */}
+        <div className="relative bg-gradient-to-br from-slate-50 via-white to-indigo-50/70 dark:from-[#0c1324] dark:via-[#0a101d] dark:to-[#080d18] text-slate-900 dark:text-white overflow-hidden shrink-0 border-b border-slate-200 dark:border-white/[0.08]">
 
           {/* Mobile Swipe / Drag Handle Indicator */}
-          <SwipeHandle onClose={onClose} className="pt-2 pb-1 relative z-30" pillClassName="bg-white/35 hover:bg-white/55" />
+          <SwipeHandle onClose={onClose} className="pt-2 pb-1 relative z-30" pillClassName="bg-slate-300 hover:bg-slate-400 dark:bg-white/35 dark:hover:bg-white/55" />
 
           {/* Close button top right */}
           <div className="absolute top-3 sm:top-4 right-3.5 sm:right-4 z-20">
             <button
               onClick={onClose}
-              className="!min-h-0 w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center bg-white/[0.08] hover:bg-white/[0.16] active:bg-white/[0.24] text-white rounded-xl transition-all cursor-pointer border border-white/[0.12] active:scale-95 touch-manipulation"
+              className="!min-h-0 w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center bg-slate-200/70 hover:bg-slate-200 active:bg-slate-300 text-slate-700 border border-slate-300/70 dark:bg-white/[0.08] dark:hover:bg-white/[0.16] dark:active:bg-white/[0.24] dark:text-white dark:border-white/[0.12] rounded-xl transition-all cursor-pointer active:scale-95 touch-manipulation"
               title="Close"
             >
               <X size={16} />
@@ -196,7 +196,7 @@ export const StaffDetailDrawer: React.FC<StaffDetailDrawerProps> = ({
           </div>
 
           {/* Avatar + Info */}
-          <div className="flex items-center gap-3.5 px-4 sm:px-6 pt-2 sm:pt-4 pb-4 sm:pb-5 relative z-10 pr-14 sm:pr-16">
+          <div className="flex items-center gap-3.5 px-4 sm:px-6 pt-1.5 sm:pt-4 pb-3.5 sm:pb-4 relative z-10 pr-14 sm:pr-16">
             <div
               className={`relative shrink-0 ${staff.profile_photo ? 'cursor-pointer active:scale-95 hover:scale-105 transition-transform' : ''}`}
               onClick={() => { if (staff.profile_photo) setShowPhotoZoom(true); }}
@@ -206,10 +206,10 @@ export const StaffDetailDrawer: React.FC<StaffDetailDrawerProps> = ({
                 <img
                   src={staff.profile_photo}
                   alt={displayName}
-                  className="w-14 h-14 rounded-2xl object-cover border-2 border-white/30 shadow-lg"
+                  className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl object-cover border-2 border-white dark:border-white/30 shadow-md"
                 />
               ) : (
-                <div className="w-14 h-14 rounded-2xl bg-white/[0.12] text-white font-bold flex items-center justify-center text-lg tracking-wide shadow-md border border-white/[0.16]">
+                <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-indigo-600/10 text-indigo-700 border border-indigo-200 dark:bg-white/[0.12] dark:text-white dark:border-white/[0.16] font-bold flex items-center justify-center text-base sm:text-lg tracking-wide shadow-xs">
                   {initials}
                 </div>
               )}
@@ -217,44 +217,44 @@ export const StaffDetailDrawer: React.FC<StaffDetailDrawerProps> = ({
 
             <div className="min-w-0 flex-1">
               {/* Full name with compact inline Copy button */}
-              <div className="flex items-center gap-2 flex-wrap">
-                <div className="text-base sm:text-lg font-bold text-white leading-tight break-words select-text" title={displayName}>
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <div className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white leading-tight break-words select-text" title={displayName}>
                   {displayName}
                 </div>
                 <button
                   type="button"
                   onClick={() => handleCopyStaffName(displayName)}
-                  className="!min-h-0 w-6 h-6 rounded-md bg-white/10 hover:bg-white/20 text-white transition-all cursor-pointer inline-flex items-center justify-center shrink-0 active:scale-95"
+                  className="!min-h-0 w-6 h-6 rounded-md bg-slate-200/70 hover:bg-slate-200 text-slate-700 dark:bg-white/10 dark:hover:bg-white/20 dark:text-white transition-all cursor-pointer inline-flex items-center justify-center shrink-0 active:scale-95"
                   title="Copy name"
                 >
                   {copiedStaffName === displayName ? (
-                    <Check className="w-3.5 h-3.5 text-emerald-400" />
+                    <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                   ) : (
                     <Copy className="w-3.5 h-3.5" />
                   )}
                 </button>
               </div>
               {/* Email */}
-              <p className="text-xs text-slate-300 font-medium flex items-center gap-1.5 mt-1 break-all leading-snug" title={staff.email}>
-                <Mail size={12} className="text-indigo-300 shrink-0" />
+              <p className="text-xs text-slate-600 dark:text-slate-300 font-medium flex items-center gap-1.5 mt-0.5 break-all leading-snug" title={staff.email}>
+                <Mail size={12} className="text-indigo-600 dark:text-indigo-300 shrink-0" />
                 <span className="break-all">{staff.email}</span>
               </p>
               {/* Badges row */}
               <div className="flex items-center gap-1.5 mt-2 flex-wrap">
-                <span className="px-2 py-0.5 rounded-full bg-white/10 text-slate-200 text-[10.5px] font-semibold border border-white/15">
+                <span className="px-2 py-0.5 rounded-full bg-slate-200/70 text-slate-700 border border-slate-300/70 dark:bg-white/10 dark:text-slate-200 dark:border-white/15 text-[10.5px] font-semibold">
                   {staff.role || 'Staff Mentor'}
                 </span>
                 {resolvedDepts.map((d: string, i: number) => (
-                  <span key={i} className="px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-200 text-[10.5px] font-semibold border border-indigo-400/25 uppercase">
+                  <span key={i} className="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 dark:bg-indigo-500/20 dark:text-indigo-200 dark:border-indigo-400/25 text-[10.5px] font-semibold uppercase">
                     {d}
                   </span>
                 ))}
                 {staff.is_active ? (
-                  <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/35 text-[10.5px] font-semibold flex items-center gap-1">
+                  <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/20 dark:text-emerald-300 dark:border-emerald-500/35 text-[10.5px] font-semibold flex items-center gap-1">
                      Active
                   </span>
                 ) : (
-                  <span className="px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/35 text-[10.5px] font-semibold">
+                  <span className="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-500/20 dark:text-rose-300 dark:border-rose-500/35 text-[10.5px] font-semibold">
                     Inactive
                   </span>
                 )}
@@ -263,7 +263,7 @@ export const StaffDetailDrawer: React.FC<StaffDetailDrawerProps> = ({
           </div>
         </div>
 
-        <div className="p-3.5 sm:p-5 space-y-4 sm:space-y-5 flex-1 overflow-y-auto overflow-x-hidden max-w-full bg-slate-50 dark:bg-navy-950">
+        <div className="p-3.5 sm:p-4 space-y-3.5 flex-1 overflow-y-auto overflow-x-hidden max-w-full bg-slate-50 dark:bg-navy-950">
           {/* Mentorship Overview (Only for Mentoring Roles: Faculty, Mentors, Placement Coordinators) */}
           {isMenteeEligible ? (
             <div className="space-y-3">
@@ -341,7 +341,7 @@ export const StaffDetailDrawer: React.FC<StaffDetailDrawerProps> = ({
               </div>
             </div>
           ) : (
-            <div className="space-y-3">
+            <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <h4 className="text-xs sm:text-[13px] font-bold text-slate-900 dark:text-white flex items-center gap-2">
                   <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-purple-50 text-purple-600 dark:bg-purple-950/60 dark:text-purple-300"><Shield size={13} /></span>
@@ -353,7 +353,7 @@ export const StaffDetailDrawer: React.FC<StaffDetailDrawerProps> = ({
               </div>
               <div className="grid grid-cols-2 gap-2.5">
                 {/* Role */}
-                <div className="bg-white dark:bg-navy-900 p-3.5 rounded-2xl border border-slate-200 dark:border-white/[0.08] shadow-xs">
+                <div className="bg-white dark:bg-navy-900 p-3 sm:p-3.5 rounded-2xl border border-slate-200 dark:border-white/[0.08] shadow-xs">
                   <div className="text-[11px] text-slate-500 dark:text-slate-400 font-semibold mb-0.5">Role</div>
                   <div className="text-sm sm:text-base font-bold text-slate-900 dark:text-white break-words">
                     {staff.role || 'Executive'}
@@ -364,7 +364,7 @@ export const StaffDetailDrawer: React.FC<StaffDetailDrawerProps> = ({
                 </div>
 
                 {/* Department Scope */}
-                <div className="bg-white dark:bg-navy-900 p-3.5 rounded-2xl border border-slate-200 dark:border-white/[0.08] shadow-xs">
+                <div className="bg-white dark:bg-navy-900 p-3 sm:p-3.5 rounded-2xl border border-slate-200 dark:border-white/[0.08] shadow-xs">
                   <div className="text-[11px] text-slate-500 dark:text-slate-400 font-semibold mb-0.5">Department</div>
                   <div className="text-sm sm:text-base font-bold text-indigo-600 dark:text-indigo-400 break-words">
                     {scopeLabel}
@@ -378,12 +378,12 @@ export const StaffDetailDrawer: React.FC<StaffDetailDrawerProps> = ({
           )}
 
           {/* Account Activity */}
-          <div className="space-y-2.5">
+          <div className="space-y-2">
             <h4 className="text-xs sm:text-[13px] font-bold text-slate-900 dark:text-white flex items-center gap-2">
               <Clock size={14} className="text-brand-500" />
               <span>Account Details</span>
             </h4>
-            <div className="grid grid-cols-2 gap-3 bg-white dark:bg-navy-900 p-3.5 rounded-2xl border border-slate-200 dark:border-white/[0.08] shadow-xs">
+            <div className="grid grid-cols-2 gap-3 bg-white dark:bg-navy-900 p-3 sm:p-3.5 rounded-2xl border border-slate-200 dark:border-white/[0.08] shadow-xs">
               <div className="flex items-center gap-2.5 min-w-0">
                 <div className="w-8 h-8 rounded-xl bg-purple-50 dark:bg-purple-500/15 text-purple-600 dark:text-purple-300 flex items-center justify-center shrink-0">
                   <Clock size={14} />
@@ -402,21 +402,36 @@ export const StaffDetailDrawer: React.FC<StaffDetailDrawerProps> = ({
                   <div className="text-xs font-semibold text-slate-900 dark:text-white break-words leading-snug mt-0.5">{accountCreatedDisplay}</div>
                 </div>
               </div>
-              {phoneDisplay && (
-                <div className="flex items-center gap-2.5 min-w-0 col-span-2 pt-2.5 border-t border-slate-100 dark:border-white/[0.06]">
-                  <div className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 flex items-center justify-center shrink-0">
-                    <Phone size={14} />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="text-[10.5px] text-slate-500 dark:text-slate-400 font-medium leading-tight">Phone</div>
-                    <a
-                      href={`tel:${formatE164Phone(staffAny.phone_number)}`}
-                      className="text-xs font-semibold text-emerald-700 dark:text-emerald-300 hover:underline"
-                    >
-                      {phoneDisplay}
-                    </a>
-                  </div>
-                </div>
+              {(phoneDisplay || staff.username) && (
+                <>
+                  {phoneDisplay && (
+                    <div className="flex items-center gap-2.5 min-w-0 pt-2.5 border-t border-slate-100 dark:border-white/[0.06]">
+                      <div className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 flex items-center justify-center shrink-0">
+                        <Phone size={14} />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-[10.5px] text-slate-500 dark:text-slate-400 font-medium leading-tight">Phone</div>
+                        <a
+                          href={`tel:${formatE164Phone(staffAny.phone_number)}`}
+                          className="text-xs font-semibold text-emerald-700 dark:text-emerald-300 hover:underline break-all"
+                        >
+                          {phoneDisplay}
+                        </a>
+                      </div>
+                    </div>
+                  )}
+                  {staff.username && (
+                    <div className={`flex items-center gap-2.5 min-w-0 pt-2.5 border-t border-slate-100 dark:border-white/[0.06] ${!phoneDisplay ? 'col-span-2' : ''}`}>
+                      <div className="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0">
+                        <Shield size={14} />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-[10.5px] text-slate-500 dark:text-slate-400 font-medium leading-tight">Username</div>
+                        <div className="text-xs font-mono font-semibold text-slate-900 dark:text-white truncate mt-0.5">@{staff.username}</div>
+                      </div>
+                    </div>
+                  )}
+                </>
               )}
             </div>
           </div>

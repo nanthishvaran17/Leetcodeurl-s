@@ -218,6 +218,10 @@ def _record_user_login(db: Session, user: User, request: Optional[Request] = Non
             setattr(user, "last_login_device", ua_str[:250] if ua_str else "Web Browser")
         if commit:
             db.commit()
+        try:
+            cache.invalidate_tag("staff_list")
+        except Exception:
+            pass
     except Exception as e:
         if commit:
             db.rollback()
@@ -1374,7 +1378,7 @@ def login(login_data: UserLogin, request: Request, response: Response, db: Sessi
     # 2FA Enterprise Protection Gate completely disabled
     # Direct login without authenticator challenge
     try:
-        _record_user_login(db, user, request, commit=False)
+        _record_user_login(db, user, request, commit=True)
     except Exception:
         pass
 

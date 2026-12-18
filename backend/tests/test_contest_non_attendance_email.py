@@ -182,19 +182,17 @@ class TestContestNonAttendanceEmail(unittest.TestCase):
 
         # 1. Subject validation
         self.assertEqual(subject, "Weekly LeetCode Contest — Non-Attendance Notification")
-        self.assertNotIn("", subject)
-        self.assertNotIn("", subject)
-        self.assertNotIn("", subject)
+        import re
+        emoji_re = re.compile(r"[\U0001F300-\U0001FAFF\u2600-\u27BF]")
+        self.assertIsNone(emoji_re.search(subject))
 
         # 2. Exact phrasing checks
         self.assertIn("No valid public contest participation evidence was found during the official contest window.", html_body)
         self.assertIn("If you were unable to participate in the contest, please contact your Account Coordinator, Faculty Coordinator, or Contest Proctor", html_body)
 
         # 3. Emoji pattern search (Forbidden symbols)
-        forbidden_symbols = ["", "", "", "", "", "", "", "", ""]
-        for sym in forbidden_symbols:
-            self.assertNotIn(sym, html_body, f"Forbidden decorative symbol found in HTML: {sym}")
-            self.assertNotIn(sym, plain_text, f"Forbidden decorative symbol found in text: {sym}")
+        self.assertIsNone(emoji_re.search(html_body), "Forbidden decorative emoji found in HTML")
+        self.assertIsNone(emoji_re.search(plain_text), "Forbidden decorative emoji found in text")
 
 
 if __name__ == "__main__":

@@ -79,7 +79,7 @@ export const StudentDashboardView: React.FC = () => {
     <div className="space-y-5 sm:space-y-8 pt-0 pb-32 sm:pb-16 w-full max-w-full overflow-x-hidden animate-fade-in">
 
       {/* Student Welcome Banner */}
-      <div className="rounded-xl bg-[#111622] text-white p-5 sm:p-7 border border-slate-800">
+      <div className="rounded-xl bg-white dark:bg-navy-900 text-slate-900 dark:text-white p-5 sm:p-7 border border-slate-200 dark:border-white/[0.08]">
 
         <div className="flex items-center justify-between flex-wrap gap-4 sm:gap-6">
           <div className="flex items-center space-x-3.5 sm:space-x-5 flex-1 min-w-0 max-w-full">
@@ -90,23 +90,23 @@ export const StudentDashboardView: React.FC = () => {
                 className="w-14 h-14 sm:w-20 sm:h-20 rounded-xl border-2 border-brand-500 object-cover shrink-0"
               />
             ) : (
-              <div className="w-14 h-14 sm:w-20 sm:h-20 rounded-xl bg-brand-600 font-bold text-xl sm:text-2xl flex items-center justify-center border border-brand-500 shrink-0">
+              <div className="w-14 h-14 sm:w-20 sm:h-20 rounded-xl bg-brand-600 text-white font-bold text-xl sm:text-2xl flex items-center justify-center border border-brand-500 shrink-0">
                 {user?.name ? user.name[0] : 'S'}
               </div>
             )}
 
             <div className="space-y-1 flex-1 min-w-0 max-w-full">
-              <div className="inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-md bg-brand-600/20 text-brand-300 text-xs font-bold border border-brand-500/30">
-                <Shield className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+              <div className="inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-md bg-brand-50 dark:bg-brand-500/15 text-brand-700 dark:text-brand-300 text-xs font-bold border border-brand-200 dark:border-brand-500/30">
+                <Shield className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400 shrink-0" />
                 <span className="truncate">STUDENT DASHBOARD</span>
               </div>
               <AnimatedWelcomeHeading
-                className="text-white uppercase max-w-full"
-                nameClassName="text-brand-300 font-extrabold"
+                className="text-slate-900 dark:text-white uppercase max-w-full"
+                nameClassName="text-brand-600 dark:text-brand-400 font-extrabold"
               />
-              <p className="text-xs sm:text-sm text-slate-300 font-medium pb-0.5">Track your LeetCode progress, contests, and learning activity.</p>
-              <p className="text-xs text-slate-300 font-mono font-semibold truncate">
-                {user?.registerNo ? `Reg No: ${user.registerNo}` : user?.email} • {user?.department || 'Department'} {user?.year ? `• ${user.year} Year` : ''}
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-medium pb-0.5">Track your LeetCode progress, contests, and learning activity.</p>
+              <p className="text-xs text-slate-600 dark:text-slate-300 font-mono font-semibold truncate">
+                {user?.registerNo ? `Reg No: ${user.registerNo}` : user?.email} · {user?.department || 'Department'} {user?.year ? `· ${user.year} Year` : ''}
               </p>
             </div>
           </div>
@@ -155,7 +155,7 @@ export const StudentDashboardView: React.FC = () => {
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
 
             {/* Total Solved */}
-            <div className="rounded-2xl p-4 sm:p-5 bg-white dark:bg-[#111622] border border-slate-200/90 dark:border-white/[0.08] shadow-xs flex flex-col justify-between min-h-[136px] sm:min-h-[156px]">
+            <div className="rounded-2xl p-4 sm:p-5 bg-white dark:bg-navy-900 border border-slate-200/90 dark:border-white/[0.08] shadow-xs flex flex-col justify-between min-h-[136px] sm:min-h-[156px]">
               <div>
                 <div className="flex items-center justify-between gap-2 mb-3">
                   <span className="text-[10.5px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">
@@ -173,7 +173,7 @@ export const StudentDashboardView: React.FC = () => {
             </div>
 
             {/* Contest Rating */}
-            <div className="rounded-2xl p-4 sm:p-5 bg-white dark:bg-[#111622] border border-slate-200/90 dark:border-white/[0.08] shadow-xs flex flex-col justify-between min-h-[136px] sm:min-h-[156px]">
+            <div className="rounded-2xl p-4 sm:p-5 bg-white dark:bg-navy-900 border border-slate-200/90 dark:border-white/[0.08] shadow-xs flex flex-col justify-between min-h-[136px] sm:min-h-[156px]">
               <div>
                 <div className="flex items-center justify-between gap-2 mb-3">
                   <span className="text-[10.5px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">
@@ -191,7 +191,7 @@ export const StudentDashboardView: React.FC = () => {
             </div>
 
             {/* Weekly Progress */}
-            <div className="rounded-2xl p-4 sm:p-5 bg-white dark:bg-[#111622] border border-slate-200/90 dark:border-white/[0.08] shadow-xs flex flex-col justify-between min-h-[136px] sm:min-h-[156px]">
+            <div className="rounded-2xl p-4 sm:p-5 bg-white dark:bg-navy-900 border border-slate-200/90 dark:border-white/[0.08] shadow-xs flex flex-col justify-between min-h-[136px] sm:min-h-[156px]">
               <div>
                 <div className="flex items-center justify-between gap-2 mb-3">
                   <span className="text-[10.5px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">
@@ -208,18 +208,18 @@ export const StudentDashboardView: React.FC = () => {
                 )}
               </div>
               <div className="pt-2.5 mt-3 border-t border-slate-100 dark:border-white/[0.06] text-[10.5px] sm:text-xs text-slate-500 dark:text-slate-400 font-medium truncate">
-                {hasActivityData ? 'Active Coding Trend' : 'Awaiting Sunday sync'}
+                {hasActivityData ? 'Coding Activity' : 'Awaiting Sunday sync'}
               </div>
             </div>
 
             {/* Active Streak */}
-            <div className="rounded-2xl p-4 sm:p-5 bg-white dark:bg-[#111622] border border-slate-200/90 dark:border-white/[0.08] shadow-xs flex flex-col justify-between min-h-[136px] sm:min-h-[156px]">
+            <div className="rounded-2xl p-4 sm:p-5 bg-white dark:bg-navy-900 border border-slate-200/90 dark:border-white/[0.08] shadow-xs flex flex-col justify-between min-h-[136px] sm:min-h-[156px]">
               <div>
                 <div className="flex items-center justify-between gap-2 mb-3">
                   <span className="text-[10.5px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">
                     Active Streak
                   </span>
-                  <Activity className="w-4 h-4 text-indigo-500/80 shrink-0" />
+                  <Activity className="w-4 h-4 text-brand-600 dark:text-brand-400 shrink-0" />
                 </div>
                 {hasActivityData ? (
                   <h3 className="text-2xl sm:text-3xl font-display font-bold text-slate-900 dark:text-white tracking-tight tabular-nums">
@@ -237,31 +237,31 @@ export const StudentDashboardView: React.FC = () => {
           </div>
 
           {/* Difficulty Breakdown */}
-          <div className="bg-white dark:bg-[#111622] p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200/90 dark:border-white/[0.08] space-y-3 sm:space-y-4 shadow-xs">
+          <div className="bg-white dark:bg-navy-900 p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200/90 dark:border-white/[0.08] space-y-3 sm:space-y-4 shadow-xs">
             <div className="flex items-center justify-between flex-wrap gap-2">
               <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white flex items-center space-x-2">
                 <Layers className="w-4 h-4 sm:w-5 sm:h-5 text-slate-500 dark:text-slate-400" />
                 <span>Difficulty Distribution</span>
               </h3>
               {!isDataConsistent && (
-                <span className="text-[10px] sm:text-[11px] font-bold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/60 px-2.5 py-1 rounded-full border border-amber-200">
+                <span className="text-[10px] sm:text-[11px] font-bold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/60 px-2.5 py-1 rounded-full border border-amber-200 dark:border-amber-800/60">
                   Calculated sum: {calculatedTotal} (Total: {reportedTotal})
                 </span>
               )}
             </div>
 
             <div className="grid grid-cols-3 gap-2.5 sm:gap-4 text-center">
-              <div className="p-3 sm:p-4 rounded-xl sm:rounded-2xl bg-slate-50 dark:bg-[#171E2E] border border-slate-200/80 dark:border-white/[0.08]">
+              <div className="p-3 sm:p-4 rounded-xl sm:rounded-2xl bg-slate-50 dark:bg-navy-950 border border-slate-200/80 dark:border-white/[0.08]">
                 <p className="text-[10px] sm:text-xs font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider truncate">Easy</p>
                 <p className="text-lg sm:text-2xl font-bold text-slate-900 dark:text-white mt-1 tabular-nums">{easyCount}</p>
               </div>
 
-              <div className="p-3 sm:p-4 rounded-xl sm:rounded-2xl bg-slate-50 dark:bg-[#171E2E] border border-slate-200/80 dark:border-white/[0.08]">
+              <div className="p-3 sm:p-4 rounded-xl sm:rounded-2xl bg-slate-50 dark:bg-navy-950 border border-slate-200/80 dark:border-white/[0.08]">
                 <p className="text-[10px] sm:text-xs font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider truncate">Medium</p>
                 <p className="text-lg sm:text-2xl font-bold text-slate-900 dark:text-white mt-1 tabular-nums">{medCount}</p>
               </div>
 
-              <div className="p-3 sm:p-4 rounded-xl sm:rounded-2xl bg-slate-50 dark:bg-[#171E2E] border border-slate-200/80 dark:border-white/[0.08]">
+              <div className="p-3 sm:p-4 rounded-xl sm:rounded-2xl bg-slate-50 dark:bg-navy-950 border border-slate-200/80 dark:border-white/[0.08]">
                 <p className="text-[10px] sm:text-xs font-bold text-rose-600 dark:text-rose-400 uppercase tracking-wider truncate">Hard</p>
                 <p className="text-lg sm:text-2xl font-bold text-slate-900 dark:text-white mt-1 tabular-nums">{hardCount}</p>
               </div>
@@ -270,7 +270,7 @@ export const StudentDashboardView: React.FC = () => {
 
           {/* Badges Shelf */}
           {studentData.badge_list && studentData.badge_list.length > 0 && (
-            <div className="bg-white dark:bg-[#111622] p-4 sm:p-6 rounded-xl border border-slate-200 dark:border-white/[0.08] space-y-4">
+            <div className="bg-white dark:bg-navy-900 p-4 sm:p-6 rounded-xl border border-slate-200 dark:border-white/[0.08] space-y-4">
               <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center space-x-2">
                 <Award className="w-5 h-5 text-amber-500" />
                 <span>Earned Achievements &amp; Badges</span>

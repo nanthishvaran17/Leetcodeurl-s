@@ -51,9 +51,10 @@ def get_historical_snapshot(snapshot_id: str, db: Session = Depends(get_db)):
         raise HTTPException(status_code=400, detail="Invalid snapshot identifier")
     
     snap_num = int(m.group(0))
-    # Check if snap_num is version or ID
-    db_id = snap_num - 100 if snap_num > 100 else snap_num
-    snap = db.query(OfficialWeeklySnapshot).filter(OfficialWeeklySnapshot.id == db_id).first()
+    # Match exact snapshot DB primary key first; fall back to data_version (100 + id) if > 100
+    snap = db.query(OfficialWeeklySnapshot).filter(OfficialWeeklySnapshot.id == snap_num).first()
+    if not snap and snap_num > 100:
+        snap = db.query(OfficialWeeklySnapshot).filter(OfficialWeeklySnapshot.id == (snap_num - 100)).first()
     if not snap:
         raise HTTPException(status_code=404, detail="Historical snapshot not found")
     

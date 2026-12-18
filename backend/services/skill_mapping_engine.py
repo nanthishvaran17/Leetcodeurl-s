@@ -35,7 +35,9 @@ def calculate_student_skill_map(db: Session, student: Student) -> Dict[str, Any]
         hard = stats.hard_solved or 0
         rating = stats.contest_rating or 0.0
 
+    topic_scores: Dict[str, float] = {}
     if total == 0:
+        base_factor = 0.0
         fund_score = 0.0
     else:
         base_factor = min(1.0, total / 200.0)

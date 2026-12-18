@@ -508,11 +508,19 @@ def _derived_growth(
             growth[s_id] = _conflict(baseline_snap, c_snap, "reconciliation:baseline")
             continue
 
-        # Gracefully clamp baseline anomalies if LeetCode reclassified difficulty or minor rounding drift
-        b_hd = min(b_hd, cur_hd)
-        b_med = min(b_med, cur_med)
-        b_ez = min(b_ez, cur_ez)
-        b_tot = min(b_tot, cur_tot)
+        # Detect negative delta regressions before computing growth
+        if cur_ez < b_ez:
+            growth[s_id] = _conflict(baseline_snap, c_snap, "negative_delta:easy")
+            continue
+        if cur_med < b_med:
+            growth[s_id] = _conflict(baseline_snap, c_snap, "negative_delta:medium")
+            continue
+        if cur_hd < b_hd:
+            growth[s_id] = _conflict(baseline_snap, c_snap, "negative_delta:hard")
+            continue
+        if cur_tot < b_tot:
+            growth[s_id] = _conflict(baseline_snap, c_snap, "negative_delta:total")
+            continue
 
         snap_d_ez = cur_ez - b_ez
         snap_d_med = cur_med - b_med

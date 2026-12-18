@@ -49,10 +49,10 @@ def _normalize_role(user: Optional[User]) -> str:
 
 def is_user_global_admin(user: Optional[User]) -> bool:
     """
-    True ONLY if user is a top-level institutional administrator with no specific department allocation.
+    True ONLY if user is an active top-level institutional administrator with no specific department allocation.
     If an admin or coordinator is allocated to a specific department, they are department-scoped.
     """
-    if not user:
+    if not user or getattr(user, "is_active", True) is False:
         return False
     if getattr(user, "department_id", None):
         return False
@@ -403,6 +403,9 @@ def get_authorized_student_ids(db: Session, user: Optional[User]) -> Optional[Li
     if not user:
         return None
 
+    if getattr(user, "is_active", True) is False:
+        return []
+
     if is_user_global_admin(user):
         return None
 
@@ -447,6 +450,9 @@ def apply_role_based_student_filter(query, user: Optional[User], db: Session):
     if not user:
         return query
 
+    if getattr(user, "is_active", True) is False:
+        return query.filter(Student.id == -1)
+
     if is_user_global_admin(user):
         return query
 
@@ -488,6 +494,9 @@ def require_staff_student_access(db: Session, user: Optional[User], student_id: 
     """
     if not user:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Not authenticated.")
+
+    if getattr(user, "is_active", True) is False:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access restricted: Account is disabled.")
 
     if is_user_global_admin(user):
         return

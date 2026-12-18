@@ -52,8 +52,8 @@ class TestContestBucketClassifier(unittest.TestCase):
         r_inv = {"participation_status": "PENDING", "data_fetch_status": "INVALID_USERNAME", "total_contest_solved": None}
         self.assertEqual(classify_public_contest_outcome(r_inv), "UNKNOWN")
 
-        # None input gives UNKNOWN for public
-        self.assertEqual(classify_public_contest_outcome(None), "UNKNOWN")
+        # None input maps strictly to NOT_PARTICIPATED for public contests
+        self.assertEqual(classify_public_contest_outcome(None), "NOT_PARTICIPATED")
 
     def test_case12_source_unavailable(self):
         """Fetch error or timeout classifies strictly as SOURCE_UNAVAILABLE."""
