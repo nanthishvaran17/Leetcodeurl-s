@@ -925,10 +925,16 @@ select[class*="bg-transparent"]:focus,
     min-height: 38px;
   }
 
-  button:active,
-  a:active,
-  .btn-instant:active {
+  button:not(.no-tap-scale):not([class*="-translate-y-"]):active,
+  a:not(.no-tap-scale):active,
+  .btn-instant:not(.no-tap-scale):active {
     transform: scale(0.96) translateZ(0) !important;
+  }
+
+  .no-tap-scale,
+  .no-tap-scale:active {
+    transition: background-color 120ms ease, color 120ms ease !important;
+    will-change: auto !important;
   }
 }
 

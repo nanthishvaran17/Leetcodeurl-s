@@ -1,200 +1,131 @@
-import React, { useState, useMemo, useRef, useEffect } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import {
-  User, Shield, CheckCircle, Building2, Key, Check, Loader2,
-  X, Briefcase, ChevronRight, ChevronLeft, Hash, Mail, Phone, Calendar,
-  Search, RefreshCw, Eye, EyeOff, AlertCircle, GraduationCap, ChevronDown,
-  Lock, AlertTriangle, ArrowRight, FileText, CheckCircle2, ShieldCheck,
-  Camera, Trash2, Image as ImageIcon, Copy, Users
+  User, Shield, Building2, Key, Check, Loader2,
+  X, Briefcase, ChevronRight, ChevronLeft,
+  RefreshCw, Eye, EyeOff, AlertCircle, GraduationCap,
+  AlertTriangle, CheckCircle2, ShieldCheck,
+  Camera, Trash2, Copy, Users
 } from 'lucide-react';
 import api from '../../services/api';
 import { CustomDropdown, DropdownOption } from '../CustomDropdown';
 import { CustomMultiSelectDropdown, MultiSelectOption } from '../CustomMultiSelectDropdown';
-import { LucideIcon } from 'lucide-react';
 import { GlobalModalBackdrop } from '../GlobalModalBackdrop';
 import { useEscapeKey } from '../../hooks/useEscapeKey';
 import { studentLiveStore, useStudentStoreVersion } from '../../stores/studentLiveStore';
 import { copyToClipboard } from '../../utils/clipboard';
 import { SwipeHandle } from '../SwipeHandle';
 
+interface DepartmentItem {
+  id?: number | string;
+  name: string;
+  code?: string;
+}
+
+interface StaffItem {
+  id?: number | string;
+  username?: string;
+  full_name?: string;
+  role?: string;
+  profile_photo?: string;
+}
+
+interface Notifier {
+  success: (msg: string, desc?: string, opts?: Record<string, unknown>) => void;
+  error: (msg: string, desc?: string, opts?: Record<string, unknown>) => void;
+}
+
+interface CreatedStaffSummary {
+  full_name: string;
+  username: string;
+  role: string;
+  department: string;
+  institutional_id?: string;
+  academic_year?: string;
+  email: string;
+  phone_number: string;
+  profile_photo?: string;
+  [key: string]: unknown;
+}
+
 interface CreateStaffModalProps {
   onClose: () => void;
-  onSuccess: (staff?: any) => void;
-  departments: any[];
-  staffList: any[];
-  notify: any;
+  onSuccess: (staff?: CreatedStaffSummary) => void;
+  departments: DepartmentItem[];
+  staffList: StaffItem[];
+  notify: Notifier;
 }
+
+const RESERVED_HANDLES = new Set(['admin', 'administrator', 'root', 'system', 'staff', 'user', 'demo']);
+
+const getAcademicYearMeta = (y: string) => {
+  const str = y.trim();
+  if (str.includes('2023') || str.includes('2027') || /\b(4|iv)\b/i.test(str)) {
+    return {
+      badge: '4th Year',
+      label: str,
+      sublabel: 'Final Year Mentorship Roster',
+      badgeColor: 'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300 border border-amber-200 dark:border-amber-500/30',
+    };
+  }
+  if (str.includes('2024') || str.includes('2028') || /\b(3|iii)\b/i.test(str)) {
+    return {
+      badge: '3rd Year',
+      label: str,
+      sublabel: 'Pre-Final Year Mentorship Roster',
+      badgeColor: 'bg-purple-50 text-purple-700 dark:bg-purple-500/15 dark:text-purple-300 border border-purple-200 dark:border-purple-500/30',
+    };
+  }
+  if (str.includes('2025') || str.includes('2029') || /\b(2|ii)\b/i.test(str)) {
+    return {
+      badge: '2nd Year',
+      label: str,
+      sublabel: 'Second Year Mentorship Roster',
+      badgeColor: 'bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300 border border-sky-200 dark:border-sky-500/30',
+    };
+  }
+  if (str.includes('2026') || str.includes('2030') || /\b(1|i)\b/i.test(str)) {
+    return {
+      badge: '1st Year',
+      label: str,
+      sublabel: 'First Year Mentorship Roster',
+      badgeColor: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30',
+    };
+  }
+  return {
+    badge: str.length <= 4 ? `${str} Yr` : str.split('-')[0],
+    label: str,
+    sublabel: `Academic Batch (${str})`,
+    badgeColor: 'bg-blue-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300 border border-blue-200 dark:border-brand-500/30',
+  };
+};
+
+const ROLE_OPTIONS: DropdownOption[] = [
+  { value: 'Faculty Mentor', label: 'Faculty Mentor', badge: 'FAC', badgeColor: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300 border-indigo-200 dark:border-indigo-500/30', sublabel: 'Student mentoring & intervention access', icon: GraduationCap },
+  { value: 'Staff Mentor', label: 'Staff Mentor', badge: 'STF', badgeColor: 'bg-blue-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300 border-blue-200 dark:border-brand-500/30', sublabel: 'Student support & academic guidance', icon: User },
+  { value: 'Department HOD', label: 'Department HOD', badge: 'HOD', badgeColor: 'bg-purple-50 text-purple-700 dark:bg-purple-500/15 dark:text-purple-300 border-purple-200 dark:border-purple-500/30', sublabel: 'Department-level academic oversight', icon: Building2 },
+  { value: 'Placement Coordinator', label: 'Placement Coordinator', badge: 'PLC', badgeColor: 'bg-cyan-50 text-cyan-700 dark:bg-cyan-500/15 dark:text-cyan-300 border-cyan-200 dark:border-cyan-500/30', sublabel: 'Institution-wide placement & recruitment access', icon: Briefcase },
+  { value: 'Student Coordinator', label: 'Student Coordinator', badge: 'STC', badgeColor: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/30', sublabel: 'Student cohort coordination & guidance', icon: Users },
+  { value: 'Principal', label: 'Principal', badge: 'PRN', badgeColor: 'bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300 border-blue-200 dark:border-blue-500/30', sublabel: 'Head of Institution', icon: Building2 },
+  { value: 'Management', label: 'Management', badge: 'MGT', badgeColor: 'bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-600', sublabel: 'Institution Trust & Management', icon: Briefcase },
+  { value: 'Administrator', label: 'Administrator', badge: 'ADM', badgeColor: 'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300 border-amber-200 dark:border-amber-500/30', sublabel: 'Institutional administration & management', icon: Key },
+  { value: 'Super Admin', label: 'Super Admin', badge: 'S-ADM', badgeColor: 'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300 border-rose-200 dark:border-rose-500/30', sublabel: 'Full system control & root access', icon: Shield },
+];
+
+const STEPS = [
+  { num: 1, title: 'Role & Scope' },
+  { num: 2, title: 'Identity & Contact' },
+  { num: 3, title: 'Security & Review' },
+];
 
 export const CreateStaffModal: React.FC<CreateStaffModalProps> = ({
   onClose, onSuccess, departments, staffList, notify
 }) => {
   const storeVersion = useStudentStoreVersion();
   useEscapeKey(onClose);
+
   const [activeStep, setActiveStep] = useState<number>(1);
-  const [createdStaffSummary, setCreatedStaffSummary] = useState<any | null>(null);
+  const [createdStaffSummary, setCreatedStaffSummary] = useState<CreatedStaffSummary | null>(null);
   const [copiedField, setCopiedField] = useState<string | null>(null);
-
-  // Helper map for Academic Years -> Year designation & styling
-  const getAcademicYearMeta = (y: string) => {
-    const str = y.trim();
-    if (str.includes('2023') || str.includes('2027') || /\b(4|iv)\b/i.test(str)) {
-      return {
-        badge: '4th Year',
-        label: str,
-        sublabel: 'Final Year Mentorship Roster',
-        badgeColor: 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300 border border-amber-200 dark:border-amber-500/30'
-      };
-    }
-    if (str.includes('2024') || str.includes('2028') || /\b(3|iii)\b/i.test(str)) {
-      return {
-        badge: '3rd Year',
-        label: str,
-        sublabel: 'Pre-Final Year Mentorship Roster',
-        badgeColor: 'bg-purple-100 text-purple-700 dark:bg-purple-500/20 dark:text-purple-300 border border-purple-200 dark:border-purple-500/30'
-      };
-    }
-    if (str.includes('2025') || str.includes('2029') || /\b(2|ii)\b/i.test(str)) {
-      return {
-        badge: '2nd Year',
-        label: str,
-        sublabel: 'Second Year Mentorship Roster',
-        badgeColor: 'bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300 border border-sky-200 dark:border-sky-500/30'
-      };
-    }
-    if (str.includes('2026') || str.includes('2030') || /\b(1|i)\b/i.test(str)) {
-      return {
-        badge: '1st Year',
-        label: str,
-        sublabel: 'First Year Mentorship Roster',
-        badgeColor: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30'
-      };
-    }
-    return {
-      badge: str.length <= 4 ? `${str} Yr` : str.split('-')[0],
-      label: str,
-      sublabel: `Academic Batch (${str})`,
-      badgeColor: 'bg-brand-100 text-brand-700 dark:bg-brand-500/20 dark:text-brand-300 border border-brand-200 dark:border-brand-500/30'
-    };
-  };
-
-  // Derive dynamic Academic Year options from live students, with fallback
-  const academicYearOptions = useMemo(() => {
-    const students = Object.values(studentLiveStore.getAllEntities());
-    const years = new Set<string>();
-
-    years.add('2023-2027');
-    years.add('2024-2028');
-    years.add('2025-2029');
-    years.add('2026-2030');
-
-    students.forEach((s: any) => {
-      if (s.academic_year && s.academic_year.trim()) {
-        years.add(s.academic_year.trim());
-      }
-    });
-
-    const sortedYears = Array.from(years).sort((a, b) => (a > b ? 1 : -1));
-
-    const options: MultiSelectOption[] = [
-      {
-        value: 'ALL',
-        label: 'All Academic Years / Batches',
-        badge: 'ALL',
-        badgeColor: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30',
-        sublabel: 'Full Department Cohort Scope'
-      },
-      ...sortedYears.map(y => {
-        const meta = getAcademicYearMeta(y);
-        return {
-          value: y,
-          label: meta.label,
-          badge: meta.badge,
-          badgeColor: meta.badgeColor,
-          sublabel: meta.sublabel,
-        };
-      })
-    ];
-
-    return options;
-  }, [storeVersion]);
-
-  // Transform Departments into MultiSelectOptions
-  const departmentOptions: MultiSelectOption[] = useMemo(() => {
-    const opts: MultiSelectOption[] = [
-      {
-        value: '0',
-        label: 'All Departments (Global)',
-        badge: 'ALL',
-        badgeColor: 'bg-brand-100 text-brand-700 dark:bg-brand-500/20 dark:text-brand-300 border border-brand-200 dark:border-brand-500/30'
-      }
-    ];
-
-    departments.forEach(d => {
-      const labelStr = d.code && d.name.endsWith(`(${d.code})`)
-        ? d.name.slice(0, -(d.code.length + 2)).trim()
-        : d.name;
-      opts.push({
-        value: String(d.id),
-        label: labelStr,
-        badge: d.code || 'DEP',
-        badgeColor: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-500/30'
-      });
-    });
-
-    return opts;
-  }, [departments]);
-
-  const staffOptions: DropdownOption[] = useMemo(() => {
-    // Only Admin and HOD roles are eligible as Reporting Managers
-    const isReportingRole = (role?: string) => {
-      const r = (role || '').trim().toLowerCase();
-      const isAdmin = r.includes('admin') || r === 'administrator';
-      const isHod = r.includes('hod') || r.includes('head of department') || r.includes('head');
-      return isAdmin || isHod;
-    };
-
-    const eligibleStaff = (staffList || []).filter(s => isReportingRole(s.role));
-
-    return [
-      { value: 'none', label: 'None (Top Level)' },
-      ...eligibleStaff.map(s => ({
-        value: String(s.id),
-        label: s.full_name || s.username,
-        sublabel: s.role,
-      }))
-    ];
-  }, [staffList]);
-
-  const roleOptions: DropdownOption[] = [
-    { value: 'Principal', label: 'Principal', badge: 'PRN', badgeColor: 'bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300 border-blue-200 dark:border-blue-500/30', sublabel: 'Head of Institution', icon: Building2 },
-    { value: 'Management', label: 'Management', badge: 'MGT', badgeColor: 'bg-slate-200 text-slate-800 dark:bg-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-600', sublabel: 'Institution Trust & Management', icon: Briefcase },
-    { value: 'Placement Coordinator', label: 'Placement Coordinator', badge: 'PLC', badgeColor: 'bg-cyan-100 text-cyan-700 dark:bg-cyan-500/20 dark:text-cyan-300 border-cyan-200 dark:border-cyan-500/30', sublabel: 'Institution-wide placement & recruitment access', icon: Briefcase },
-    { value: 'Student Coordinator', label: 'Student Coordinator', badge: 'STC', badgeColor: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/30', sublabel: 'Student cohort coordination & guidance', icon: Users },
-    { value: 'Faculty Mentor', label: 'Faculty Mentor', badge: 'PRC', badgeColor: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300 border-indigo-200 dark:border-indigo-500/30', sublabel: 'Student mentoring & intervention access', icon: GraduationCap },
-    { value: 'Staff Mentor', label: 'Staff Mentor', badge: 'STF', badgeColor: 'bg-brand-100 text-brand-700 dark:bg-brand-500/20 dark:text-brand-300 border-brand-200 dark:border-brand-500/30', sublabel: 'Student support & academic guidance', icon: User },
-    { value: 'Department HOD', label: 'Department HOD', badge: 'HOD', badgeColor: 'bg-purple-100 text-purple-700 dark:bg-purple-500/20 dark:text-purple-300 border-purple-200 dark:border-purple-500/30', sublabel: 'Department-level academic oversight', icon: Building2 },
-    { value: 'Administrator', label: 'Administrator', badge: 'ADM', badgeColor: 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300 border-amber-200 dark:border-amber-500/30', sublabel: 'Institutional administration & management', icon: Key },
-    { value: 'Super Admin', label: 'Super Admin', badge: 'S-ADM', badgeColor: 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300 border-rose-200 dark:border-rose-500/30', sublabel: 'Full system control & root access', icon: Shield }
-  ];
-
-  const getRoleConfig = (role: string) => {
-    const map: Record<string, { icon: React.ElementType; color: string; bgColor: string; borderColor: string; badgeColor: string; desc: string }> = {
-      'Principal': { icon: Building2, color: 'text-blue-600 dark:text-blue-400', bgColor: 'bg-blue-50 dark:bg-blue-500/10', borderColor: 'border-blue-200 dark:border-blue-500/30', badgeColor: 'bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300 border-blue-200 dark:border-blue-500/30', desc: 'Head of Institution' },
-      'Management': { icon: Briefcase, color: 'text-slate-700 dark:text-slate-300', bgColor: 'bg-slate-100 dark:bg-slate-800', borderColor: 'border-slate-300 dark:border-slate-600', badgeColor: 'bg-slate-200 text-slate-800 dark:bg-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-600', desc: 'Institution Trust & Management' },
-      'Faculty Mentor': { icon: GraduationCap, color: 'text-indigo-600 dark:text-indigo-400', bgColor: 'bg-indigo-50 dark:bg-indigo-500/10', borderColor: 'border-indigo-200 dark:border-indigo-500/30', badgeColor: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300 border-indigo-200 dark:border-indigo-500/30', desc: 'Student mentoring & intervention access' },
-      'Staff Mentor': { icon: User, color: 'text-brand-600 dark:text-brand-400', bgColor: 'bg-brand-50 dark:bg-brand-500/10', borderColor: 'border-brand-200 dark:border-brand-500/30', badgeColor: 'bg-brand-100 text-brand-700 dark:bg-brand-500/20 dark:text-brand-300 border-brand-200 dark:border-brand-500/30', desc: 'Student support & academic guidance' },
-      'Department HOD': { icon: Building2, color: 'text-purple-600 dark:text-purple-400', bgColor: 'bg-purple-50 dark:bg-purple-500/10', borderColor: 'border-purple-200 dark:border-purple-500/30', badgeColor: 'bg-purple-100 text-purple-700 dark:bg-purple-500/20 dark:text-purple-300 border-purple-200 dark:border-purple-500/30', desc: 'Department-level academic oversight' },
-      'Placement Coordinator': { icon: Briefcase, color: 'text-cyan-600 dark:text-cyan-400', bgColor: 'bg-cyan-50 dark:bg-cyan-500/10', borderColor: 'border-cyan-200 dark:border-cyan-500/30', badgeColor: 'bg-cyan-100 text-cyan-700 dark:bg-cyan-500/20 dark:text-cyan-300 border-cyan-200 dark:border-cyan-500/30', desc: 'Institution-wide placement & recruitment access' },
-      'Student Coordinator': { icon: Users, color: 'text-emerald-600 dark:text-emerald-400', bgColor: 'bg-emerald-50 dark:bg-emerald-500/10', borderColor: 'border-emerald-200 dark:border-emerald-500/30', badgeColor: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/30', desc: 'Student cohort coordination & guidance' },
-      'Administrator': { icon: Key, color: 'text-amber-600 dark:text-amber-400', bgColor: 'bg-amber-50 dark:bg-amber-500/10', borderColor: 'border-amber-200 dark:border-amber-500/30', badgeColor: 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300 border-amber-200 dark:border-amber-500/30', desc: 'Institutional administration & management' },
-      'Super Admin': { icon: Shield, color: 'text-rose-600 dark:text-rose-400', bgColor: 'bg-rose-50 dark:bg-rose-500/10', borderColor: 'border-rose-200 dark:border-rose-500/30', badgeColor: 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300 border-rose-200 dark:border-rose-500/30', desc: 'Full system control & root access' },
-    };
-    return map[role] || map['Faculty Mentor'];
-  };
-
-  const statusOptions: DropdownOption[] = [
-    { value: 'Active', label: 'Active', badge: 'ON' },
-    { value: 'Suspended', label: 'Suspended', badge: 'OFF', badgeColor: 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30' }
-  ];
 
   const [formData, setFormData] = useState({
     institutional_id: '',
@@ -215,61 +146,125 @@ export const CreateStaffModal: React.FC<CreateStaffModalProps> = ({
     reporting_managers: [] as string[],
     account_status: 'Active',
     consent_checked: false,
-    send_email: true
+    send_email: true,
   });
 
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [profilePhotoFile, setProfilePhotoFile] = useState<File | null>(null);
   const [profilePhotoPreview, setProfilePhotoPreview] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [roleOpen, setRoleOpen] = useState(false);
-  const [hodDeptOpen, setHodDeptOpen] = useState(false);
-  const [academicYearOpen, setAcademicYearOpen] = useState(false);
-  const roleRef = useRef<HTMLDivElement>(null);
-  const hodDeptRef = useRef<HTMLDivElement>(null);
-  const academicYearRef = useRef<HTMLDivElement>(null);
   const formContainerRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    const handler = (e: MouseEvent) => {
-      if (roleRef.current && !roleRef.current.contains(e.target as Node)) setRoleOpen(false);
-      if (hodDeptRef.current && !hodDeptRef.current.contains(e.target as Node)) setHodDeptOpen(false);
-      if (academicYearRef.current && !academicYearRef.current.contains(e.target as Node)) setAcademicYearOpen(false);
-    };
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
-  }, []);
-
-  const handleProfilePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      if (file.size > 5 * 1024 * 1024) {
-        notify.error('Profile photo must be less than 5 MB', '', { category: 'ADMIN' });
-        return;
+  const academicYearOptions = useMemo(() => {
+    const allEntities = storeVersion >= 0 ? studentLiveStore.getAllEntities() : {};
+    const students = Object.values(allEntities) as Array<{ academic_year?: string }>;
+    const years = new Set<string>(['2023-2027', '2024-2028', '2025-2029', '2026-2030']);
+    students.forEach(s => {
+      if (s.academic_year && s.academic_year.trim()) {
+        years.add(s.academic_year.trim());
       }
-      setProfilePhotoFile(file);
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setProfilePhotoPreview(reader.result as string);
-      };
-      reader.readAsDataURL(file);
+    });
+    const sortedYears = Array.from(years).sort((a, b) => (a > b ? 1 : -1));
+    const options: MultiSelectOption[] = [
+      {
+        value: 'ALL',
+        label: 'All Academic Years / Batches',
+        badge: 'ALL',
+        badgeColor: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30',
+        sublabel: 'Full Department Cohort Scope',
+      },
+      ...sortedYears.map(y => {
+        const meta = getAcademicYearMeta(y);
+        return { value: y, label: meta.label, badge: meta.badge, badgeColor: meta.badgeColor, sublabel: meta.sublabel };
+      }),
+    ];
+    return options;
+  }, [storeVersion]);
+
+  const departmentOptions: MultiSelectOption[] = useMemo(() => {
+    const opts: MultiSelectOption[] = [
+      {
+        value: '0',
+        label: 'All Departments (Global)',
+        badge: 'ALL',
+        badgeColor: 'bg-blue-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300 border border-blue-200 dark:border-brand-500/30',
+      },
+    ];
+    departments.forEach(d => {
+      const labelStr = d.code && d.name.endsWith(`(${d.code})`)
+        ? d.name.slice(0, -(d.code.length + 2)).trim()
+        : d.name;
+      opts.push({
+        value: String(d.id),
+        label: labelStr,
+        badge: d.code || 'DEP',
+        badgeColor: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border border-slate-200 dark:border-slate-700',
+      });
+    });
+    return opts;
+  }, [departments]);
+
+  const staffOptions: DropdownOption[] = useMemo(() => {
+    const isReportingRole = (role?: string) => {
+      const r = (role || '').trim().toLowerCase();
+      return r.includes('admin') || r === 'administrator' || r.includes('hod') || r.includes('head');
+    };
+    const eligibleStaff = (staffList || []).filter(s => isReportingRole(s.role));
+    return [
+      { value: 'none', label: 'None (Top Level)' },
+      ...eligibleStaff.map(s => ({
+        value: String(s.id),
+        label: s.full_name || s.username,
+        sublabel: s.role,
+      })),
+    ];
+  }, [staffList]);
+
+  const existingUsernameSet = useMemo(() => {
+    const set = new Set((staffList || []).map(s => (s.username || '').toLowerCase().trim()));
+    RESERVED_HANDLES.forEach(h => set.add(h));
+    return set;
+  }, [staffList]);
+
+  const selectedRoleOption = useMemo(
+    () => ROLE_OPTIONS.find(r => r.value === formData.role) || ROLE_OPTIONS[0],
+    [formData.role]
+  );
+
+  const selectedRoleIcon = selectedRoleOption.icon || User;
+
+  const clearError = (key: string) => {
+    if (formErrors[key]) {
+      setFormErrors(prev => {
+        const next = { ...prev };
+        delete next[key];
+        return next;
+      });
     }
   };
 
-  // Unique Username Generator (Guarantees 100% non-conflicting usernames against all existing allocated staff)
-  const generateUniqueUsername = (overrideName?: string) => {
-    const existing = new Set((staffList || []).map((s: any) => (s.username || '').toLowerCase().trim()));
-    // System reserved handles
-    ['admin', 'administrator', 'root', 'system', 'staff', 'user', 'demo'].forEach(h => existing.add(h));
+  const handleProfilePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      notify.error('Profile photo must be less than 5 MB', '', { category: 'ADMIN' });
+      return;
+    }
+    const reader = new FileReader();
+    reader.onloadend = () => setProfilePhotoPreview(reader.result as string);
+    reader.readAsDataURL(file);
+  };
 
+  const generateUniqueUsername = (overrideName?: string) => {
     const nameToUse = overrideName !== undefined ? overrideName : formData.full_name;
-    let raw = (nameToUse || '').trim().toLowerCase();
-    // Strip common honorifics: Dr., Prof., Mr., Mrs., Ms., Er.
-    raw = raw.replace(/^(dr|prof|mr|mrs|ms|er)\.?\s+/i, '');
-    let clean = raw.replace(/[^a-z0-9\s.]/g, '').trim();
+    let clean = (nameToUse || '')
+      .trim()
+      .toLowerCase()
+      .replace(/^(dr|prof|mr|mrs|ms|er)\.?\s+/i, '')
+      .replace(/[^a-z0-9\s.]/g, '')
+      .trim();
     if (!clean) clean = 'staff';
 
     const parts = clean.split(/[\s.]+/).filter(Boolean);
@@ -279,32 +274,34 @@ export const CreateStaffModal: React.FC<CreateStaffModalProps> = ({
     const deptObj = departments.find(d => String(d.id) === String(formData.department_id));
     const deptCode = (deptObj?.code || deptObj?.name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 
-    const isMentor = ['Faculty Mentor', 'Staff Mentor', 'Student Coordinator'].includes(formData.role);
-    const roleTag = isMentor ? (formData.role === 'Student Coordinator' ? 'stc' : 'fac') : ['Department HOD'].includes(formData.role) ? 'hod' : formData.role === 'Placement Coordinator' ? 'plc' : 'adm';
+    const roleTag = formData.role === 'Student Coordinator'
+      ? 'stc'
+      : ['Faculty Mentor', 'Staff Mentor'].includes(formData.role)
+        ? 'fac'
+        : formData.role === 'Department HOD'
+          ? 'hod'
+          : formData.role === 'Placement Coordinator'
+            ? 'plc'
+            : 'adm';
 
     const rawCandidates: string[] = [];
-
     if (firstName && lastName) rawCandidates.push(`${firstName}.${lastName}`);
     if (firstName && deptCode) rawCandidates.push(`${firstName}.${deptCode}`);
     if (firstName && roleTag) rawCandidates.push(`${firstName}.${roleTag}`);
     if (firstName && lastName && deptCode) rawCandidates.push(`${firstName}.${lastName}.${deptCode}`);
-    if (firstName) rawCandidates.push(`${firstName}.nec`);
-    if (firstName) rawCandidates.push(`${firstName}.staff`);
+    if (firstName) rawCandidates.push(`${firstName}.nec`, `${firstName}.staff`);
 
-    // Dynamic numbered candidates starting from 01 up to 50
     for (let i = 1; i <= 30; i++) {
       const num = i.toString().padStart(2, '0');
       rawCandidates.push(`${firstName}${num}`);
       if (lastName) rawCandidates.push(`${firstName}.${lastName}${num}`);
     }
 
-    // Deduplicate candidates preserving order & filter out already allocated usernames in DB/staffList
     const validCandidates: string[] = [];
     const seen = new Set<string>();
-
     for (const c of rawCandidates) {
       const lower = c.toLowerCase().trim();
-      if (!seen.has(lower) && !existing.has(lower)) {
+      if (!seen.has(lower) && !existingUsernameSet.has(lower)) {
         seen.add(lower);
         validCandidates.push(c);
       }
@@ -312,7 +309,7 @@ export const CreateStaffModal: React.FC<CreateStaffModalProps> = ({
 
     if (validCandidates.length === 0) {
       let suffix = 1;
-      while (existing.has(`${firstName}${suffix.toString().padStart(2, '0')}`) || existing.has(`${firstName}${suffix}`)) {
+      while (existingUsernameSet.has(`${firstName}${suffix.toString().padStart(2, '0')}`) || existingUsernameSet.has(`${firstName}${suffix}`)) {
         suffix++;
       }
       validCandidates.push(`${firstName}${suffix.toString().padStart(2, '0')}`);
@@ -320,37 +317,44 @@ export const CreateStaffModal: React.FC<CreateStaffModalProps> = ({
 
     const currentVal = (formData.username || '').trim().toLowerCase();
     const currentIndex = validCandidates.findIndex(c => c.toLowerCase() === currentVal);
-
-    let nextIndex = 0;
-    if (currentIndex !== -1) {
-      nextIndex = (currentIndex + 1) % validCandidates.length;
-    }
-
+    const nextIndex = currentIndex !== -1 ? (currentIndex + 1) % validCandidates.length : 0;
     const chosen = validCandidates[nextIndex];
+
     setFormData(prev => ({ ...prev, username: chosen }));
-    if (formErrors.username) setFormErrors(prev => ({ ...prev, username: '' }));
+    clearError('username');
     return chosen;
   };
 
-  // DOB Formatter
+  const generateStaffId = () => {
+    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+    const p1 = Array.from({ length: 3 }, () => chars.charAt(Math.floor(Math.random() * chars.length))).join('');
+    const p2 = Array.from({ length: 4 }, () => chars.charAt(Math.floor(Math.random() * chars.length))).join('');
+    const prefixMap: Record<string, string> = {
+      'Department HOD': 'HOD',
+      'Placement Coordinator': 'PLC',
+      'Student Coordinator': 'STC',
+      'Administrator': 'ADMIN',
+      'Super Admin': 'SUPERADMIN',
+      'Principal': 'PRIN',
+      'Management': 'MGMT',
+      'Faculty Mentor': 'FACULTY',
+      'Staff Mentor': 'STAFF',
+    };
+    const rolePrefix = prefixMap[formData.role] || 'STAFF';
+    setFormData(prev => ({ ...prev, institutional_id: `NEC-${rolePrefix}-${p1}-${p2}` }));
+    clearError('institutional_id');
+  };
+
   const handleDOBChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     let val = e.target.value.replace(/\D/g, '');
     if (val.length > 8) val = val.substring(0, 8);
     let formatted = val;
-    if (val.length > 2) {
-      formatted = val.substring(0, 2) + '/' + val.substring(2);
-    }
-    if (val.length > 4) {
-      formatted = val.substring(0, 2) + '/' + val.substring(2, 4) + '/' + val.substring(4);
-    }
-    if (formatted.length === 10) {
-      setFormData(prev => ({ ...prev, date_of_birth: formatted }));
-    } else {
-      setFormData(prev => ({ ...prev, date_of_birth: formatted }));
-    }
+    if (val.length > 2) formatted = val.substring(0, 2) + '/' + val.substring(2);
+    if (val.length > 4) formatted = val.substring(0, 2) + '/' + val.substring(2, 4) + '/' + val.substring(4);
+    setFormData(prev => ({ ...prev, date_of_birth: formatted }));
+    clearError('date_of_birth');
   };
 
-  // Date validator
   const isValidDate = (dateStr: string) => {
     if (dateStr.length !== 10) return false;
     const [dd, mm, yyyy] = dateStr.split('/');
@@ -362,28 +366,23 @@ export const CreateStaffModal: React.FC<CreateStaffModalProps> = ({
     return d > 0 && d <= daysInMonth && y > 1900 && y < 2100;
   };
 
-  // Password Validator
-  const getPasswordReqs = (pw: string) => ({
-    length: pw.length >= 8,
-    upper: /[A-Z]/.test(pw),
-    lower: /[a-z]/.test(pw),
-    number: /[0-9]/.test(pw),
-    special: /[^A-Za-z0-9]/.test(pw),
-  });
-
-  const pwReqs = getPasswordReqs(formData.password);
-  const allReqsMet = formData.password && Object.values(pwReqs).every(Boolean);
+  const pwReqs = {
+    length: formData.password.length >= 8,
+    upper: /[A-Z]/.test(formData.password),
+    lower: /[a-z]/.test(formData.password),
+    number: /[0-9]/.test(formData.password),
+    special: /[^A-Za-z0-9]/.test(formData.password),
+  };
+  const allReqsMet = Boolean(formData.password) && Object.values(pwReqs).every(Boolean);
   const strengthScore = Object.values(pwReqs).filter(Boolean).length;
   const strengthStr = strengthScore <= 2 ? 'Weak' : strengthScore <= 4 ? 'Fair' : 'Strong';
-  const passwordsMatch = formData.password && formData.password === formData.confirm_password;
-
+  const passwordsMatch = Boolean(formData.password) && formData.password === formData.confirm_password;
   const isGlobalRole = ['Principal', 'Management', 'Administrator', 'Super Admin'].includes(formData.role);
 
   const handleRoleChange = (newRole: string) => {
     setFormData(prev => {
       const updated = { ...prev, role: newRole };
-      if (formErrors.role) setFormErrors(e => ({ ...e, role: '' }));
-      if (newRole === 'Placement Coordinator' || newRole === 'Student Coordinator') {
+      if (['Placement Coordinator', 'Student Coordinator', 'Principal', 'Management', 'Administrator', 'Super Admin'].includes(newRole)) {
         updated.hod_department_ids = ['0', ...departments.map(d => String(d.id))];
         updated.department_id = '0';
         updated.academic_year_ids = ['ALL'];
@@ -393,106 +392,88 @@ export const CreateStaffModal: React.FC<CreateStaffModalProps> = ({
           updated.hod_department_ids = [String(departments[0].id)];
           updated.department_id = String(departments[0].id);
         }
-      } else if (['Principal', 'Management', 'Administrator', 'Super Admin'].includes(newRole)) {
-        updated.hod_department_ids = ['0', ...departments.map(d => String(d.id))];
-        updated.department_id = '0';
-        updated.academic_year_ids = ['ALL'];
       }
       return updated;
     });
+    clearError('role');
+    clearError('department');
+    clearError('academic_year');
   };
 
-  // Validate step completion
-  const validateCurrentStep = (step: number): boolean => {
+  const collectStepErrors = (step: number): Record<string, string> => {
     const errors: Record<string, string> = {};
     if (step === 1) {
-      if (formData.hod_department_ids.length === 0 && (!formData.department_id || formData.department_id === '')) {
-        errors.department = 'Department / Academic Scope is required';
+      if (formData.hod_department_ids.length === 0 && !formData.department_id) {
+        errors.department = 'Please select at least one department.';
       }
-      if (['Faculty Mentor', 'Staff Mentor'].includes(formData.role) && (!formData.academic_year_ids || formData.academic_year_ids.length === 0)) {
-        errors.academic_year = 'Academic Year is required for Mentors (Select batch or All Years)';
+      if (['Faculty Mentor', 'Staff Mentor'].includes(formData.role) && formData.academic_year_ids.length === 0) {
+        errors.academic_year = 'Please select at least one academic year or All Years.';
       }
     } else if (step === 2) {
-      if (!formData.full_name.trim()) errors.full_name = 'Full legal name is required';
+      if (!formData.full_name.trim()) errors.full_name = 'Full name is required.';
       if (!formData.username.trim()) {
-        errors.username = 'Username is required';
+        errors.username = 'Username is required.';
       } else {
         const uLower = formData.username.trim().toLowerCase();
-        const exists = (staffList || []).some((s: any) => (s.username || '').toLowerCase().trim() === uLower);
-        if (exists) {
-          errors.username = `Username '@${formData.username.trim()}' is already used by another staff member. Please click 'Suggest Username' or choose another handle.`;
+        if ((staffList || []).some(s => (s.username || '').toLowerCase().trim() === uLower)) {
+          errors.username = `Username '@${formData.username.trim()}' is already taken.`;
         }
       }
-      if (!formData.password) errors.password = 'Initial password is required';
-      else if (!allReqsMet) errors.password = 'Password does not meet institutional requirements';
-      if (formData.password && !passwordsMatch) errors.confirm_password = 'Passwords do not match';
+      if (!formData.institutional_id.trim()) errors.institutional_id = 'Institutional Staff ID is required.';
+      if (!formData.date_of_birth.trim()) errors.date_of_birth = 'Date of birth is required.';
+      else if (!isValidDate(formData.date_of_birth)) errors.date_of_birth = 'Use valid DD/MM/YYYY format.';
+      if (!formData.email.trim() || !formData.email.includes('@') || !formData.email.includes('.')) {
+        errors.email = 'Valid email address is required.';
+      }
+      if (!formData.phone_number.trim()) errors.phone_number = 'Phone number is required.';
     } else if (step === 3) {
-      if (!formData.email.trim() || !formData.email.includes('@') || !formData.email.includes('.')) errors.email = 'Valid email address required (official or personal)';
-      if (!formData.phone_number.trim()) errors.phone_number = 'Phone number is required';
-      if (!formData.institutional_id.trim()) errors.institutional_id = 'Institutional Staff ID is required';
-      if (!formData.date_of_birth.trim()) errors.date_of_birth = 'Date of birth is required';
-      else if (!isValidDate(formData.date_of_birth)) errors.date_of_birth = 'Invalid calendar date (DD/MM/YYYY)';
-    } else if (step === 5) {
-      if (!formData.consent_checked) errors.consent = 'Please acknowledge the Institutional Compliance & Authorization statement.';
+      if (!formData.password) errors.password = 'Initial password is required.';
+      else if (!allReqsMet) errors.password = 'Password must meet all requirements below.';
+      if (formData.password && !passwordsMatch) errors.confirm_password = 'Passwords do not match.';
+      if (!formData.consent_checked) errors.consent = 'Please confirm the institutional authorization checkbox.';
     }
-
-    setFormErrors(errors);
-    return Object.keys(errors).length === 0;
+    return errors;
   };
 
   const handleNextStep = () => {
-    if (validateCurrentStep(activeStep)) {
-      if (activeStep < 5) setActiveStep(prev => prev + 1);
+    const errors = collectStepErrors(activeStep);
+    setFormErrors(errors);
+    if (Object.keys(errors).length === 0 && activeStep < 3) {
+      setActiveStep(prev => prev + 1);
+      formContainerRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
 
-  const handlePrevStep = () => {
-    if (activeStep > 1) setActiveStep(prev => prev - 1);
-  };
-
-  const handleStepClick = (stepIndex: number) => {
-    setFormErrors({});
-    setActiveStep(stepIndex);
+  const handleStepClick = (targetStep: number) => {
+    if (targetStep <= activeStep) {
+      setFormErrors({});
+      setActiveStep(targetStep);
+      return;
+    }
+    const errors = collectStepErrors(activeStep);
+    setFormErrors(errors);
+    if (Object.keys(errors).length === 0) {
+      setActiveStep(targetStep);
+      formContainerRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   };
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitError(null);
 
-    // Validate all required steps before submit
-    const errors: Record<string, string> = {};
-    if (!formData.full_name.trim()) errors.full_name = 'Full Name is required';
-    if (!formData.username.trim()) {
-      errors.username = 'Username is required';
-    } else {
-      const uLower = formData.username.trim().toLowerCase();
-      const exists = (staffList || []).some((s: any) => (s.username || '').toLowerCase().trim() === uLower);
-      if (exists) {
-        errors.username = `Username '@${formData.username.trim()}' is already taken.`;
-      }
-    }
-    if (!formData.email.trim() || !formData.email.includes('@') || !formData.email.includes('.')) errors.email = 'Valid email address required';
-    if (!formData.phone_number.trim()) errors.phone_number = 'Phone Number is required';
-    if (!formData.institutional_id.trim()) errors.institutional_id = 'Institutional ID is required';
-    if (!formData.date_of_birth.trim()) errors.date_of_birth = 'Date of Birth is required';
-    else if (!isValidDate(formData.date_of_birth)) errors.date_of_birth = 'Invalid calendar date';
-    if (['Faculty Mentor', 'Staff Mentor'].includes(formData.role) && (!formData.academic_year_ids || formData.academic_year_ids.length === 0)) {
-      errors.academic_year = 'Academic Year is required for Mentors';
-    }
-    if (!allReqsMet) errors.password = 'Password does not meet requirements';
-    if (formData.password && !passwordsMatch) errors.confirm_password = 'Passwords do not match';
-    if (!formData.consent_checked) errors.consent = 'Please acknowledge the Institutional Compliance & Authorization statement.';
+    const allErrors = {
+      ...collectStepErrors(1),
+      ...collectStepErrors(2),
+      ...collectStepErrors(3),
+    };
 
-    if (Object.keys(errors).length > 0) {
-      setFormErrors(errors);
-      // Auto-jump to earliest step containing an unfulfilled error
-      if (errors.academic_year) setActiveStep(1);
-      else if (errors.full_name || errors.username || errors.password || errors.confirm_password) setActiveStep(2);
-      else if (errors.email || errors.phone_number || errors.institutional_id || errors.date_of_birth) setActiveStep(3);
-      else if (errors.consent) setActiveStep(5);
-
+    if (Object.keys(allErrors).length > 0) {
+      setFormErrors(allErrors);
+      if (allErrors.department || allErrors.academic_year) setActiveStep(1);
+      else if (allErrors.full_name || allErrors.username || allErrors.institutional_id || allErrors.date_of_birth || allErrors.email || allErrors.phone_number) setActiveStep(2);
+      else setActiveStep(3);
       formContainerRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
-      notify.error('Please fix the highlighted errors before submitting.', '', { category: 'ADMIN' });
       return;
     }
 
@@ -500,10 +481,8 @@ export const CreateStaffModal: React.FC<CreateStaffModalProps> = ({
     setFormErrors({});
 
     try {
-      const isGlobalAdmin = ['Administrator', 'Super Admin', 'Principal', 'Management'].includes(formData.role);
       const isAllDepts = formData.hod_department_ids.includes('0') || formData.department_id === '0';
-
-      let deptIdsToSend: number[] | undefined = undefined;
+      let deptIdsToSend: number[] | undefined;
       if (isAllDepts) {
         deptIdsToSend = departments.map(d => Number(d.id)).filter(id => id > 0);
       } else if (formData.hod_department_ids.length > 0) {
@@ -512,69 +491,70 @@ export const CreateStaffModal: React.FC<CreateStaffModalProps> = ({
 
       const primaryDeptId = (deptIdsToSend && deptIdsToSend.length > 0)
         ? deptIdsToSend[0]
-        : (formData.department_id && formData.department_id !== '0' ? parseInt(formData.department_id, 10) : (isGlobalAdmin ? null : (departments[0]?.id || 1)));
+        : (formData.department_id && formData.department_id !== '0'
+          ? parseInt(formData.department_id, 10)
+          : (isGlobalRole ? null : (departments[0]?.id || 1)));
 
-      let academicYearToSend: string | undefined = undefined;
-      if (formData.academic_year_ids.includes('ALL') || (isGlobalAdmin && formData.academic_year_ids.length === 0)) {
+      let academicYearToSend: string | undefined;
+      if (formData.academic_year_ids.includes('ALL') || (isGlobalRole && formData.academic_year_ids.length === 0)) {
         academicYearToSend = 'All Years';
       } else if (formData.academic_year_ids.length > 0) {
         academicYearToSend = formData.academic_year_ids.join(', ');
       }
 
-      let formattedDOB = undefined;
-      if (formData.date_of_birth && formData.date_of_birth.length === 10) {
+      let formattedDOB: string | undefined;
+      if (formData.date_of_birth.length === 10) {
         const [dd, mm, yyyy] = formData.date_of_birth.split('/');
         formattedDOB = `${yyyy}-${mm}-${dd}`;
       }
 
+      const validManagers = (formData.reporting_managers || [])
+        .filter(id => id && id !== 'none')
+        .map(id => parseInt(id, 10));
+      const fallbackManager = (!formData.reporting_manager || formData.reporting_manager === 'none')
+        ? undefined
+        : parseInt(formData.reporting_manager, 10);
+
       const payload = {
-        institutional_id: formData.institutional_id?.trim() || undefined,
+        institutional_id: formData.institutional_id.trim() || undefined,
         username: formData.username.trim(),
         full_name: formData.full_name.trim(),
         email: formData.email.trim().toLowerCase(),
         phone_number: formData.phone_number.trim(),
-        password: formData.password?.trim() || undefined,
+        password: formData.password.trim() || undefined,
         role: formData.role,
         department_id: primaryDeptId,
         hod_department_ids: deptIdsToSend,
         academic_year: academicYearToSend,
-        designation: formData.designation || undefined,
+        designation: formData.designation.trim() || undefined,
         date_of_birth: formattedDOB,
         is_active: formData.account_status === 'Active',
         require_password_change: true,
-        reporting_manager_id: (() => {
-          const v = (formData.reporting_managers || []).filter(id => id && id !== 'none').map(id => parseInt(id, 10));
-          if (v.length > 0) return v[0];
-          return (!formData.reporting_manager || formData.reporting_manager === 'none') ? undefined : parseInt(formData.reporting_manager, 10);
-        })(),
-        reporting_manager_ids: (() => {
-          const v = (formData.reporting_managers || []).filter(id => id && id !== 'none').map(id => parseInt(id, 10));
-          if (v.length > 0) return v;
-          const s = (!formData.reporting_manager || formData.reporting_manager === 'none') ? undefined : parseInt(formData.reporting_manager, 10);
-          return s ? [s] : undefined;
-        })(),
+        reporting_manager_id: validManagers.length > 0 ? validManagers[0] : fallbackManager,
+        reporting_manager_ids: validManagers.length > 0 ? validManagers : (fallbackManager ? [fallbackManager] : undefined),
         send_email: formData.send_email,
-        profile_photo: profilePhotoPreview || undefined
+        profile_photo: profilePhotoPreview || undefined,
       };
 
       const res = await api.post('/admin/staff', payload);
       const serverStaff = res.data?.staff || {};
-      const createdStaff = {
+      const deptCode = (departments.find(d => String(d.id) === String(payload.department_id))?.code) || 'INSTITUTIONAL';
+      const createdStaff: CreatedStaffSummary = {
         ...payload,
         ...serverStaff,
         profile_photo: serverStaff.profile_photo || payload.profile_photo || profilePhotoPreview || '',
         full_name: serverStaff.full_name || payload.full_name || payload.username,
-        department: serverStaff.department || (departments.find(d => String(d.id) === String(payload.department_id))?.code) || 'INSTITUTIONAL',
-        departments: serverStaff.departments || [(departments.find(d => String(d.id) === String(payload.department_id))?.code) || 'INSTITUTIONAL'],
-        assigned_count: 0
+        department: serverStaff.department || deptCode,
+        departments: serverStaff.departments || [deptCode],
+        assigned_count: 0,
       };
 
       setCreatedStaffSummary(createdStaff);
       notify.success(`Staff account '${formData.username}' created successfully!`, '', { category: 'ADMIN' });
       onSuccess(createdStaff);
-    } catch (err: any) {
-      console.error('Failed to create staff account:', err);
-      const safeErrMsg = err.response?.data?.detail || 'Unable to complete staff account provisioning. Please try again.';
+    } catch (err: unknown) {
+      const apiErr = err as { response?: { data?: { detail?: string } } };
+      const safeErrMsg = apiErr?.response?.data?.detail || 'Unable to create staff account. Please try again.';
       setSubmitError(safeErrMsg);
       notify.error(safeErrMsg, '', { category: 'ADMIN' });
     } finally {
@@ -582,1101 +562,786 @@ export const CreateStaffModal: React.FC<CreateStaffModalProps> = ({
     }
   };
 
-  const stepsList = [
-    { num: 1, id: '01', title: 'Role & Academic Scope', icon: Building2, desc: 'Institutional role & scope' },
-    { num: 2, id: '02', title: 'Identity & Credentials', icon: User, desc: 'Name, login & password (Mandatory)' },
-    { num: 3, id: '03', title: 'Contact Information', icon: Mail, desc: 'Email, phone & DOB' },
-    { num: 4, id: '04', title: 'Profile & Reporting', icon: Camera, desc: 'Profile photo & reporting line' },
-    { num: 5, id: '05', title: 'Permissions & Agreement', icon: Shield, desc: 'Permissions & authorization' },
-  ];
+  const takenStaffMatch = useMemo(() => {
+    const uLower = formData.username.trim().toLowerCase();
+    if (!uLower) return null;
+    return (staffList || []).find(s => (s.username || '').toLowerCase().trim() === uLower) || null;
+  }, [formData.username, staffList]);
 
-  const progressPercent = Math.round((activeStep / 5) * 100);
+  const inputCls = (hasError?: boolean) =>
+    `w-full h-11 px-3.5 rounded-xl border text-sm font-medium bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 outline-none transition-colors ${
+      hasError
+        ? 'border-rose-500 dark:border-rose-500'
+        : 'border-slate-300 dark:border-slate-700 focus:border-brand-600 dark:focus:border-brand-400'
+    }`;
+
+  const deptSummaryLabel = useMemo(() => {
+    if (formData.hod_department_ids.includes('0')) return 'All Departments';
+    const names = formData.hod_department_ids
+      .map(id => departments.find(d => String(d.id) === id))
+      .filter(Boolean)
+      .map(d => d.code || d.name);
+    return names.length > 0 ? names.join(', ') : 'Not selected';
+  }, [formData.hod_department_ids, departments]);
 
   return (
-    <GlobalModalBackdrop isOpen={true} onClose={onClose} zIndex={100000} className="flex items-end sm:items-center justify-center p-0 sm:p-6 bg-navy-950/75 backdrop-blur-md overflow-hidden">
-      <div className="bg-white dark:bg-navy-950 rounded-t-[2.25rem] sm:rounded-[2rem] w-full max-w-[1050px] shadow-2xl flex flex-col h-[92dvh] sm:h-[92vh] sm:max-h-[850px] overflow-hidden border-t sm:border border-slate-200/80 dark:border-navy-700/80 animate-fade-in-up select-text" onClick={(e) => e.stopPropagation()}>
-
-        {/* MOBILE DRAG PULL HANDLE */}
+    <GlobalModalBackdrop
+      isOpen={true}
+      onClose={onClose}
+      zIndex={100000}
+      className="flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/65 dark:bg-black/80 overflow-hidden"
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Create Staff Account"
+        data-modal-active="true"
+        onClick={(e) => e.stopPropagation()}
+        className="bg-white dark:bg-[#111827] rounded-t-3xl sm:rounded-2xl w-full max-w-3xl shadow-2xl flex flex-col h-[93dvh] sm:h-auto sm:max-h-[90vh] overflow-hidden border-t sm:border border-slate-200 dark:border-slate-800 select-text"
+      >
         <SwipeHandle
           onClose={onClose}
-          className="sm:hidden pt-2.5 pb-1 bg-slate-900 shrink-0"
-          pillClassName="bg-slate-600/70 hover:bg-slate-500"
+          className="sm:hidden pt-2.5 pb-1 bg-white dark:bg-[#111827] shrink-0"
+          pillClassName="bg-slate-300 dark:bg-slate-700"
         />
 
-        {/* RICH HEADER BANNER */}
-        <div className="px-4 sm:px-6 py-3 sm:py-5 bg-gradient-to-r from-navy-950 via-slate-900 to-indigo-950 text-white border-b border-indigo-500/30 flex items-center justify-between shrink-0 z-20 shadow-md relative overflow-hidden">
-          {/* Ambient Lighting Glow Effects */}
-          <div className="absolute -top-12 -left-12 w-48 h-48 bg-brand-500/15 rounded-full blur-2xl pointer-events-none" />
-          <div className="absolute -bottom-12 -right-12 w-48 h-48 bg-indigo-500/15 rounded-full blur-2xl pointer-events-none" />
-
-          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1 relative z-10">
-            <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl bg-gradient-to-br from-brand-500 via-indigo-600 to-purple-600 text-white flex items-center justify-center shadow-lg shadow-brand-500/25 border border-brand-400/40 shrink-0">
-              <ShieldCheck className="w-4.5 h-4.5 sm:w-6 sm:h-6" />
+        {/* Clean Header */}
+        <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 shrink-0 bg-white dark:bg-[#111827]">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-brand-50 dark:bg-brand-500/15 text-brand-600 dark:text-brand-400 border border-brand-200/80 dark:border-brand-500/25 flex items-center justify-center shrink-0">
+              <User className="w-5 h-5" />
             </div>
-            <div className="min-w-0 flex-1">
-              <div className="hidden sm:flex items-center gap-2 flex-wrap">
-                <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-widest px-2.5 py-0.5 rounded-lg bg-brand-500/20 text-brand-300 border border-brand-400/30 backdrop-blur-md whitespace-nowrap">
-                  Nandha Engineering College
-                </span>
-                <span className="inline-flex items-center gap-1 text-[9px] sm:text-[10px] font-black uppercase tracking-wider text-emerald-300 bg-emerald-500/20 px-2.5 py-0.5 rounded-lg border border-emerald-400/30 backdrop-blur-md whitespace-nowrap">
-                  Secure Provisioning
-                </span>
-              </div>
-              <div className="sm:hidden flex items-center gap-1.5 mb-0.5">
-                <span className="text-[9px] font-black uppercase tracking-wider text-brand-300">Nandha Engg</span>
-                <span className="text-[9px] font-bold text-emerald-400">Step {activeStep} of 5</span>
-              </div>
-              <h2 className="text-sm sm:text-xl font-black text-white tracking-tight leading-snug">
-                Create Institutional Account
+            <div className="min-w-0">
+              <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white tracking-tight truncate">
+                Create Staff Account
               </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                Add a faculty mentor, HOD, or administrator to Nandha Engineering College
+              </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0 ml-2 relative z-10">
-            <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-500/20 text-indigo-300 text-xs font-mono font-black border border-indigo-400/30 backdrop-blur-md">
-              <Lock className="w-3.5 h-3.5 text-indigo-400" /> SECURE ADMINISTRATION
-            </div>
-            <button
-              type="button"
-              onClick={onClose}
-              className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-white/10 hover:bg-rose-500/30 text-slate-300 hover:text-white flex items-center justify-center transition-all cursor-pointer border border-white/15 active:scale-95"
-              title="Close Modal"
-            >
-              <X className="w-4 h-4 sm:w-5 sm:h-5" />
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center transition-colors cursor-pointer shrink-0 border border-slate-200 dark:border-slate-700"
+            aria-label="Close modal"
+          >
+            <X className="w-4 h-4" />
+          </button>
         </div>
 
-        {/* SUCCESS CONFIRMATION STATE OVERLAY */}
+        {/* Success View */}
         {createdStaffSummary ? (
-          <div className="flex-1 p-8 sm:p-12 overflow-y-auto flex flex-col items-center justify-center text-center space-y-6 bg-slate-50/50 dark:bg-navy-950/40">
+          <div className="flex-1 p-6 sm:p-10 overflow-y-auto flex flex-col items-center justify-center text-center space-y-5 bg-slate-50/50 dark:bg-[#0B1120]">
             {createdStaffSummary.profile_photo ? (
               <div className="relative">
                 <img
                   src={createdStaffSummary.profile_photo}
                   alt={createdStaffSummary.full_name || createdStaffSummary.username}
-                  className="w-20 h-20 rounded-3xl object-cover border-4 border-emerald-500 shadow-xl shadow-emerald-500/20"
+                  className="w-20 h-20 rounded-full object-cover border-4 border-emerald-500 shadow-md"
                 />
-                <span className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-md border-2 border-white dark:border-navy-950">
-                  <CheckCircle2 className="w-4 h-4" />
+                <span className="absolute -bottom-0.5 -right-0.5 w-6 h-6 rounded-full bg-emerald-500 text-white flex items-center justify-center border-2 border-white dark:border-[#0B1120]">
+                  <CheckCircle2 className="w-3.5 h-3.5" />
                 </span>
               </div>
             ) : (
-              <div className="w-20 h-20 rounded-3xl bg-emerald-100 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shadow-xl shadow-emerald-500/15 border border-emerald-200 dark:border-emerald-500/30 animate-bounce-short">
-                <CheckCircle2 className="w-10 h-10" />
+              <div className="w-16 h-16 rounded-2xl bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center border border-emerald-200 dark:border-emerald-500/30">
+                <CheckCircle2 className="w-8 h-8" />
               </div>
             )}
 
-            <div className="max-w-md space-y-2">
-              <h3 className="text-2xl font-black text-slate-900 dark:text-white">Account Created Successfully</h3>
-              <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed font-bold">
-                The institutional staff account has been provisioned and added to the official Nandha Engineering College registry.
+            <div className="max-w-md space-y-1.5">
+              <h3 className="text-xl font-bold text-slate-900 dark:text-white">Account Created</h3>
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+                The staff account has been provisioned and added to the institutional directory.
               </p>
             </div>
 
-            {/* Non-sensitive details card */}
-            <div className="w-full max-w-lg bg-white dark:bg-navy-950 rounded-2xl p-5 border border-slate-300 dark:border-navy-700 text-left space-y-3 shadow-md select-text" onClick={(e) => e.stopPropagation()}>
-              <div className="flex justify-between items-center pb-2.5 border-b border-slate-200 dark:border-navy-800 text-xs">
-                <span className="text-slate-700 dark:text-slate-300 font-extrabold">Staff Member Name:</span>
-                <div className="flex items-center gap-2">
-                  <span className="font-black text-slate-900 dark:text-white select-text">{createdStaffSummary.full_name || createdStaffSummary.username}</span>
-                  <button
-                    type="button"
-                    onClick={async (e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      const success = await copyToClipboard(createdStaffSummary.full_name || createdStaffSummary.username);
-                      if (success) {
-                        setCopiedField('name');
-                        notify?.success('Copied to clipboard', 'Staff name copied successfully');
-                        setTimeout(() => setCopiedField(null), 2000);
-                      }
-                    }}
-                    className="p-1 rounded-md hover:bg-slate-100 dark:hover:bg-navy-800 text-slate-400 hover:text-brand-500 transition-colors cursor-pointer select-none"
-                    title="Copy staff name"
-                    aria-label="Copy staff name"
-                  >
-                    {copiedField === 'name' ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
-                  </button>
+            <div className="w-full max-w-md bg-white dark:bg-[#111827] rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 text-left space-y-3 shadow-xs">
+              {[
+                { key: 'name', label: 'Full Name', value: createdStaffSummary.full_name || createdStaffSummary.username, mono: false },
+                { key: 'username', label: 'Username', value: createdStaffSummary.username, mono: true },
+                { key: 'email', label: 'Email', value: createdStaffSummary.email, mono: false },
+              ].map(row => (
+                <div key={row.key} className="flex items-center justify-between gap-3 pb-2.5 border-b border-slate-100 dark:border-slate-800 text-xs">
+                  <span className="text-slate-500 dark:text-slate-400 font-medium">{row.label}</span>
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <span className={`font-semibold truncate ${row.mono ? 'font-mono text-brand-600 dark:text-brand-400' : 'text-slate-900 dark:text-white'}`}>
+                      {row.value}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const ok = await copyToClipboard(row.value);
+                        if (ok) {
+                          setCopiedField(row.key);
+                          notify?.success('Copied to clipboard', `${row.label} copied`);
+                          setTimeout(() => setCopiedField(null), 2000);
+                        }
+                      }}
+                      className="p-1 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-brand-600 cursor-pointer shrink-0"
+                      title={`Copy ${row.label.toLowerCase()}`}
+                    >
+                      {copiedField === row.key ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+                    </button>
+                  </div>
                 </div>
-              </div>
-              <div className="flex justify-between items-center pb-2.5 border-b border-slate-200 dark:border-navy-800 text-xs">
-                <span className="text-slate-700 dark:text-slate-300 font-extrabold">Username:</span>
-                <div className="flex items-center gap-2">
-                  <span className="font-mono font-black text-brand-600 dark:text-brand-400 select-text">{createdStaffSummary.username}</span>
-                  <button
-                    type="button"
-                    onClick={async (e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      const success = await copyToClipboard(createdStaffSummary.username);
-                      if (success) {
-                        setCopiedField('username');
-                        notify?.success('Copied to clipboard', 'Staff username copied successfully');
-                        setTimeout(() => setCopiedField(null), 2000);
-                      }
-                    }}
-                    className="p-1 rounded-md hover:bg-slate-100 dark:hover:bg-navy-800 text-slate-400 hover:text-brand-500 transition-colors cursor-pointer select-none"
-                    title="Copy username"
-                    aria-label="Copy username"
-                  >
-                    {copiedField === 'username' ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
-                  </button>
-                </div>
-              </div>
-              <div className="flex justify-between items-center pb-2.5 border-b border-slate-200 dark:border-navy-800 text-xs">
-                <span className="text-slate-700 dark:text-slate-300 font-extrabold">Official Email:</span>
-                <div className="flex items-center gap-2">
-                  <span className="font-bold text-slate-900 dark:text-slate-100 select-text">{createdStaffSummary.email}</span>
-                  <button
-                    type="button"
-                    onClick={async (e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      const success = await copyToClipboard(createdStaffSummary.email);
-                      if (success) {
-                        setCopiedField('email');
-                        notify?.success('Copied to clipboard', 'Official email copied successfully');
-                        setTimeout(() => setCopiedField(null), 2000);
-                      }
-                    }}
-                    className="p-1 rounded-md hover:bg-slate-100 dark:hover:bg-navy-800 text-slate-400 hover:text-brand-500 transition-colors cursor-pointer select-none"
-                    title="Copy official email"
-                    aria-label="Copy official email"
-                  >
-                    {copiedField === 'email' ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
-                  </button>
-                </div>
-              </div>
-              <div className="flex justify-between items-center pb-2.5 border-b border-slate-200 dark:border-navy-800 text-xs">
-                <span className="text-slate-700 dark:text-slate-300 font-extrabold">Institutional Role:</span>
-                <span className="px-2 py-0.5 rounded font-black text-[10px] bg-indigo-100 dark:bg-indigo-900/40 text-indigo-800 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+              ))}
+              <div className="flex items-center justify-between gap-3 pb-2.5 border-b border-slate-100 dark:border-slate-800 text-xs">
+                <span className="text-slate-500 dark:text-slate-400 font-medium">Role</span>
+                <span className="px-2 py-0.5 rounded-md font-semibold text-xs bg-blue-50 dark:bg-blue-950/50 text-brand-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800/60">
                   {createdStaffSummary.role}
                 </span>
               </div>
-              <div className="flex justify-between items-center text-xs">
-                <span className="text-slate-700 dark:text-slate-300 font-extrabold">Academic Scope:</span>
-                <span className="font-black text-slate-900 dark:text-slate-100">
-                  {createdStaffSummary.academic_year || 'All Years'}
+              <div className="flex items-center justify-between gap-3 text-xs">
+                <span className="text-slate-500 dark:text-slate-400 font-medium">Academic Scope</span>
+                <span className="font-semibold text-slate-900 dark:text-white">
+                  {String(createdStaffSummary.academic_year || 'All Years')}
                 </span>
               </div>
             </div>
 
-            <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 px-4 py-2 rounded-lg border border-emerald-200 dark:border-emerald-500/30">
-              <CheckCircle2 className="w-4 h-4 shrink-0" />
-              <span className="text-xs font-bold"> Account setup email sent</span>
-            </div>
+            {formData.send_email && (
+              <div className="inline-flex items-center gap-2 text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-500/10 px-3.5 py-2 rounded-xl border border-emerald-200 dark:border-emerald-500/25 text-xs font-semibold">
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span>Welcome credentials email queued</span>
+              </div>
+            )}
 
-            <div className="flex gap-4 pt-4">
-              <button
-                type="button"
-                onClick={onClose}
-                className="px-8 py-3 rounded-xl font-black text-xs text-white bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-500 hover:to-indigo-500 shadow-lg shadow-brand-500/25 transition-all cursor-pointer"
-              >
-                Done
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-7 py-2.5 rounded-xl font-semibold text-sm text-white bg-brand-600 hover:bg-brand-700 transition-colors cursor-pointer"
+            >
+              Done
+            </button>
           </div>
         ) : (
-          /* MAIN FORM BODY WITH HORIZONTAL STEPPER */
-          <div className="flex-1 flex flex-col overflow-hidden bg-slate-50/50 dark:bg-navy-950/30">
-
-            {/* DESKTOP STEPPER BAR (CENTERED TIMELINE) */}
-            <div className="hidden sm:block px-8 py-3.5 bg-white dark:bg-navy-950 border-b border-slate-300 dark:border-navy-800 shrink-0 z-10 shadow-xs">
-              <div className="max-w-4xl mx-auto">
-                <div className="flex items-start justify-between">
-                  {stepsList.map((s, idx) => {
-                    const isCurrent = activeStep === s.num;
-                    const isCompleted = activeStep > s.num;
-                    const isLast = idx === stepsList.length - 1;
-
-                    return (
-                      <React.Fragment key={s.num}>
-                        {/* STEP ITEM */}
-                        <button
-                          type="button"
-                          onClick={() => handleStepClick(s.num)}
-                          className="flex flex-col items-center group cursor-pointer focus:outline-none shrink-0"
-                        >
-                          <div
-                            className={`w-10 h-10 rounded-2xl flex items-center justify-center font-mono text-xs font-black transition-all shrink-0 ${isCurrent
-                                ? 'bg-brand-600 text-white shadow-md shadow-brand-500/30 ring-4 ring-brand-500/20 scale-105'
-                                : isCompleted
-                                  ? 'bg-emerald-600 text-white shadow-xs'
-                                  : 'bg-slate-100 dark:bg-navy-900 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-navy-700 hover:bg-slate-200 dark:hover:bg-navy-800'
-                              }`}
-                          >
-                            {isCompleted ? <Check className="w-4 h-4 stroke-[3]" /> : s.id}
-                          </div>
-
-                          <div className="flex mt-1.5 flex-col items-center text-center max-w-[120px]">
-                            <span
-                              className={`text-xs truncate w-full ${isCurrent
-                                  ? 'text-brand-950 dark:text-brand-100 font-black'
-                                  : isCompleted
-                                    ? 'text-slate-900 dark:text-slate-100 font-extrabold'
-                                    : 'text-slate-700 dark:text-slate-300 font-semibold'
-                                }`}
-                              title={s.title}
-                            >
-                              {s.title}
-                            </span>
-                            <span
-                              className={`text-[10px] font-mono font-black uppercase tracking-wider ${isCurrent
-                                  ? 'text-brand-600 dark:text-brand-400'
-                                  : isCompleted
-                                    ? 'text-emerald-700 dark:text-emerald-400'
-                                    : 'text-slate-600 dark:text-slate-400'
-                                }`}
-                            >
-                              Step {s.id}
-                            </span>
-                          </div>
-                        </button>
-
-                        {/* CONNECTING PROGRESS LINE */}
-                        {!isLast && (
-                          <div className="flex-1 my-auto mt-5 mx-3 h-1 rounded-full bg-slate-200 dark:bg-navy-800 overflow-hidden min-w-[12px]">
-                            <div
-                              className={`h-full transition-all duration-300 ${isCompleted ? 'bg-emerald-500' : isCurrent ? 'bg-brand-500/60' : 'bg-transparent'
-                                }`}
-                            />
-                          </div>
-                        )}
-                      </React.Fragment>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-
-            {/* MOBILE STEPPER (SLEEK 5-SEGMENT PROGRESS BAR + STEP CHIP) */}
-            <div className="sm:hidden px-4 py-2.5 bg-white dark:bg-navy-950 border-b border-slate-200 dark:border-navy-800 shrink-0 z-10 shadow-xs">
-              <div className="flex items-center gap-1.5">
-                {stepsList.map(s => {
-                  const isCompleted = activeStep > s.num;
+          <>
+            {/* Clean 3-Step Bar */}
+            <div className="px-4 sm:px-6 py-2.5 bg-slate-50 dark:bg-slate-900/70 border-b border-slate-200 dark:border-slate-800 shrink-0">
+              <div className="grid grid-cols-3 gap-2">
+                {STEPS.map((s) => {
                   const isCurrent = activeStep === s.num;
+                  const isCompleted = activeStep > s.num;
                   return (
                     <button
                       key={s.num}
                       type="button"
                       onClick={() => handleStepClick(s.num)}
-                      className="flex-1 py-1 focus:outline-none"
-                      title={s.title}
+                      className={`flex items-center justify-center sm:justify-start gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer border ${
+                        isCurrent
+                          ? 'bg-white dark:bg-[#111827] text-brand-700 dark:text-brand-300 border-brand-300 dark:border-brand-700 shadow-2xs'
+                          : isCompleted
+                            ? 'bg-emerald-50/70 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60'
+                            : 'bg-transparent text-slate-500 dark:text-slate-400 border-transparent hover:bg-white/70 dark:hover:bg-slate-800/60'
+                      }`}
                     >
-                      <div className={`h-1.5 rounded-full transition-all duration-300 ${isCompleted ? 'bg-emerald-500' : isCurrent ? 'bg-brand-600 shadow-sm shadow-brand-500/50' : 'bg-slate-200 dark:bg-navy-800'
-                        }`} />
+                      <span
+                        className={`w-5 h-5 rounded-full text-[11px] font-bold flex items-center justify-center shrink-0 ${
+                          isCurrent
+                            ? 'bg-brand-600 text-white'
+                            : isCompleted
+                              ? 'bg-emerald-600 text-white'
+                              : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300'
+                        }`}
+                      >
+                        {isCompleted ? <Check className="w-3 h-3 stroke-[3]" /> : s.num}
+                      </span>
+                      <span className="truncate hidden sm:inline">{s.title}</span>
+                      <span className="truncate sm:hidden text-[11px]">{s.title.split(' ')[0]}</span>
                     </button>
                   );
                 })}
               </div>
-              <div className="flex items-center justify-between mt-2">
-                <div className="flex items-center gap-2 min-w-0">
-                  <span className="text-[10px] font-mono font-black uppercase tracking-wider px-2 py-0.5 rounded-md bg-brand-100 dark:bg-brand-500/20 text-brand-700 dark:text-brand-300 shrink-0">
-                    Step {activeStep} of 5
-                  </span>
-                  <span className="text-xs font-black text-slate-900 dark:text-white leading-snug">
-                    {stepsList[activeStep - 1]?.title}
-                  </span>
-                </div>
-                <span className="text-[11px] font-mono font-black text-brand-600 dark:text-brand-400 shrink-0">
-                  {progressPercent}%
-                </span>
-              </div>
             </div>
 
-            {/* MAIN FORM CONTENT PANEL (FULL WIDTH) */}
-            <div ref={formContainerRef} className="flex-1 overflow-y-auto p-3.5 sm:p-8 pb-8 sm:pb-12 custom-scrollbar flex justify-center">
-              <div className="w-full max-w-3xl">
-
-                {Object.keys(formErrors).length > 0 && (
-                  <div className="mb-6 p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border-2 border-rose-400 dark:border-rose-700 flex items-start gap-3 text-rose-900 dark:text-rose-100 shadow-md animate-shake">
-                    <AlertTriangle className="w-5 h-5 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
-                    <div className="flex-1 min-w-0">
-                      <h4 className="text-xs font-black uppercase tracking-wider text-rose-950 dark:text-rose-100">
-                        Action Required: Please Fix {Object.keys(formErrors).length} {Object.keys(formErrors).length === 1 ? 'Error' : 'Errors'}
-                      </h4>
-                      <ul className="text-xs font-bold mt-2 space-y-1.5 text-rose-800 dark:text-rose-300">
-                        {Object.entries(formErrors).map(([key, msg]) => (
-                          <li key={key} className="flex items-center gap-2">
-                            <AlertCircle className="w-4 h-4 text-rose-500 shrink-0" />
-                            <span>{msg}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
+            {/* Scrollable Form Body */}
+            <div ref={formContainerRef} className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 space-y-5 bg-white dark:bg-[#111827]">
+              {Object.keys(formErrors).length > 0 && (
+                <div className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 flex items-start gap-2.5 text-rose-800 dark:text-rose-200 text-xs">
+                  <AlertTriangle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
+                  <div className="space-y-1">
+                    <div className="font-semibold">Please check the highlighted fields:</div>
+                    <ul className="list-disc list-inside space-y-0.5 text-rose-700 dark:text-rose-300">
+                      {Object.values(formErrors).map((msg, idx) => (
+                        <li key={idx}>{msg}</li>
+                      ))}
+                    </ul>
                   </div>
-                )}
+                </div>
+              )}
 
-                {submitError && (
-                  <div className="mb-6 p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800/60 flex items-start gap-3 text-rose-800 dark:text-rose-300 animate-fade-in">
-                    <AlertTriangle className="w-5 h-5 text-rose-500 shrink-0 mt-0.5" />
+              {submitError && (
+                <div className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 flex items-start gap-2.5 text-rose-800 dark:text-rose-200 text-xs">
+                  <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
+                  <div>
+                    <div className="font-semibold">Could not create account</div>
+                    <p className="mt-0.5 text-rose-700 dark:text-rose-300">{submitError}</p>
+                  </div>
+                </div>
+              )}
+
+              <form id="create-staff-form" onSubmit={handleCreate} className="space-y-5" autoComplete="off">
+                {/* STEP 1: ROLE & SCOPE */}
+                {activeStep === 1 && (
+                  <div className="space-y-4">
                     <div>
-                      <h4 className="text-xs font-black uppercase tracking-wider">Unable to Create Account</h4>
-                      <p className="text-xs font-medium mt-0.5">{submitError}</p>
+                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
+                        Institutional Role <span className="text-rose-500">*</span>
+                      </label>
+                      <CustomDropdown
+                        options={ROLE_OPTIONS}
+                        label=""
+                        value={formData.role}
+                        onChange={handleRoleChange}
+                        placeholder="Select role..."
+                        icon={selectedRoleIcon}
+                        triggerClassName="w-full h-11 min-h-[44px] py-2 px-3.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-brand-500 text-sm font-medium text-slate-900 dark:text-white"
+                      />
+                      {selectedRoleOption.sublabel && (
+                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5">
+                          {selectedRoleOption.sublabel}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <div className="flex items-center justify-between mb-1.5">
+                          <label className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                            Department Scope <span className="text-rose-500">*</span>
+                          </label>
+                          <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                            {formData.hod_department_ids.includes('0') ? 'All Depts' : `${formData.hod_department_ids.filter(id => id !== '0').length} selected`}
+                          </span>
+                        </div>
+                        <CustomMultiSelectDropdown
+                          label=""
+                          options={departmentOptions}
+                          selectedValues={formData.hod_department_ids}
+                          onChange={(newIds) => {
+                            const cleanIds = newIds.filter(id => id !== '0');
+                            setFormData(prev => ({
+                              ...prev,
+                              hod_department_ids: newIds,
+                              department_id: cleanIds.length > 0 ? cleanIds[0] : (newIds.includes('0') ? '0' : ''),
+                            }));
+                            clearError('department');
+                          }}
+                          icon={Building2}
+                          placeholder="Select departments..."
+                          colorTheme="indigo"
+                          triggerClassName="flex items-center justify-between w-full h-11 min-h-[44px] py-2 px-3.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-brand-500 text-slate-900 dark:text-white text-sm font-medium cursor-pointer"
+                        />
+                        {formErrors.department && <p className="text-xs text-rose-600 dark:text-rose-400 mt-1">{formErrors.department}</p>}
+                      </div>
+
+                      <div>
+                        <div className="flex items-center justify-between mb-1.5">
+                          <label className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                            Academic Year <span className="text-rose-500">*</span>
+                          </label>
+                          <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                            {formData.academic_year_ids.includes('ALL') ? 'All Years' : `${formData.academic_year_ids.filter(id => id !== 'ALL').length} selected`}
+                          </span>
+                        </div>
+                        <CustomMultiSelectDropdown
+                          label=""
+                          options={academicYearOptions}
+                          selectedValues={formData.academic_year_ids}
+                          onChange={(newIds) => {
+                            setFormData(prev => ({ ...prev, academic_year_ids: newIds }));
+                            clearError('academic_year');
+                          }}
+                          icon={GraduationCap}
+                          placeholder="Select academic year..."
+                          colorTheme="emerald"
+                          triggerClassName="flex items-center justify-between w-full h-11 min-h-[44px] py-2 px-3.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-brand-500 text-slate-900 dark:text-white text-sm font-medium cursor-pointer"
+                        />
+                        {formErrors.academic_year && <p className="text-xs text-rose-600 dark:text-rose-400 mt-1">{formErrors.academic_year}</p>}
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
+                          Designation <span className="text-slate-400 font-normal">(Optional)</span>
+                        </label>
+                        <input
+                          type="text"
+                          value={formData.designation}
+                          onChange={e => setFormData(prev => ({ ...prev, designation: e.target.value }))}
+                          placeholder="e.g. Assistant Professor"
+                          className={inputCls(false)}
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
+                          Reporting Manager / HOD <span className="text-slate-400 font-normal">(Optional)</span>
+                        </label>
+                        <CustomDropdown
+                          options={staffOptions}
+                          label=""
+                          isMulti={true}
+                          values={formData.reporting_managers}
+                          onMultiChange={(vals) => {
+                            setFormData(prev => ({
+                              ...prev,
+                              reporting_managers: vals,
+                              reporting_manager: vals.length > 0 ? vals[0] : 'none',
+                            }));
+                          }}
+                          placeholder="Select HOD / Admin..."
+                          icon={User}
+                          triggerClassName="w-full h-11 min-h-[44px] py-2 px-3.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-brand-500 text-sm font-medium text-slate-900 dark:text-white"
+                        />
+                      </div>
                     </div>
                   </div>
                 )}
 
-                <form id="create-staff-form" onSubmit={handleCreate} className="space-y-6 max-w-3xl" autoComplete="off">
-
-                  {/* STEP 1: ROLE & ACADEMIC SCOPE */}
-                  {activeStep === 1 && (
-                    <section className="space-y-4 sm:space-y-6 animate-fade-in">
-                      <div className="hidden sm:block">
-                        <h3 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
-                          <Building2 className="w-5 h-5 text-brand-500" /> 1. Role & Academic Scope
-                        </h3>
-                        <p className="text-xs text-slate-700 dark:text-slate-300 font-extrabold mt-1">
-                          Define the staff member's institutional role and academic responsibility within Nandha Engineering College.
-                        </p>
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-5">
-
-                        {/* Staff Role Trigger */}
-                        {(() => {
-                          const rc = getRoleConfig(formData.role);
-                          const RoleIcon = rc.icon as LucideIcon;
-                          return (
-                            <div className="space-y-1.5 relative col-span-1 sm:col-span-2">
-                              <label className="block text-xs font-black text-slate-900 dark:text-slate-100 mb-1">
-                                Institutional Role *
-                              </label>
-                              <CustomDropdown
-                                options={roleOptions}
-                                label=""
-                                value={formData.role}
-                                onChange={handleRoleChange}
-                                placeholder="Select role..."
-                                icon={RoleIcon}
-                                triggerClassName={`w-full h-11 min-h-[44px] py-2 px-3.5 rounded-2xl border transition-all text-xs font-black shadow-2xs ${rc.bgColor} ${rc.borderColor} hover:border-brand-500/60`}
-                              />
-                            </div>
-                          );
-                        })()}
-
-                        {/* Department */}
-                        <div className="space-y-1.5" ref={hodDeptRef}>
-                          <div className="flex items-center justify-between mb-1">
-                            <label className="block text-xs font-black text-slate-900 dark:text-slate-100">
-                              Department / Academic Scope *
-                            </label>
-                            <span className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400">
-                              {formData.hod_department_ids.includes('0') ? 'All Depts Selected' : `${formData.hod_department_ids.filter(id => id !== '0').length} Selected`}
-                            </span>
-                          </div>
-                          <CustomMultiSelectDropdown
-                            label=""
-                            options={departmentOptions}
-                            selectedValues={formData.hod_department_ids}
-                            onChange={(newIds) => {
-                              const cleanIds = newIds.filter(id => id !== '0');
-                              setFormData({
-                                ...formData,
-                                hod_department_ids: newIds,
-                                department_id: cleanIds.length > 0 ? cleanIds[0] : (newIds.includes('0') ? '0' : '')
-                              });
-                              if (formErrors.department) setFormErrors(prev => ({ ...prev, department: '' }));
-                            }}
-                            icon={Building2}
-                            placeholder="Select departments..."
-                            colorTheme="indigo"
-                            triggerClassName="flex items-center justify-between w-full h-11 min-h-[44px] py-2 px-3.5 rounded-2xl border bg-indigo-50 dark:bg-indigo-900/30 border-indigo-200 dark:border-indigo-700/50 hover:border-indigo-300 dark:hover:border-indigo-500/50 hover:bg-indigo-100/60 dark:hover:bg-indigo-900/50 text-indigo-900 dark:text-indigo-100 font-black cursor-pointer shadow-2xs"
-                          />
-                          {formErrors.department && <p className="text-[10px] text-rose-500 font-bold ml-1">{formErrors.department}</p>}
-                        </div>
-
-                        {/* Academic Year */}
-                        <div className="space-y-1.5" ref={academicYearRef}>
-                          <div className="flex items-center justify-between mb-1">
-                            <label className="block text-xs font-black text-slate-900 dark:text-slate-100">
-                              Academic Year / Cohort *
-                            </label>
-                            <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
-                              {formData.academic_year_ids.includes('ALL') ? 'All Years Selected' : `${formData.academic_year_ids.filter(id => id !== 'ALL').length} Selected`}
-                            </span>
-                          </div>
-                          <CustomMultiSelectDropdown
-                            label=""
-                            options={academicYearOptions}
-                            selectedValues={formData.academic_year_ids}
-                            onChange={(newIds) => {
-                              setFormData({ ...formData, academic_year_ids: newIds });
-                              if (formErrors.academic_year) setFormErrors(prev => ({ ...prev, academic_year: '' }));
-                            }}
-                            icon={GraduationCap}
-                            placeholder="Select year..."
-                            colorTheme="emerald"
-                            triggerClassName="flex items-center justify-between w-full h-11 min-h-[44px] py-2 px-3.5 rounded-2xl border bg-emerald-50 dark:bg-emerald-900/30 border-emerald-200 dark:border-emerald-700/50 hover:border-emerald-300 dark:hover:border-emerald-500/50 hover:bg-emerald-100/60 dark:hover:bg-emerald-900/50 text-emerald-900 dark:text-emerald-100 font-black cursor-pointer shadow-2xs"
-                          />
-                          {formErrors.academic_year && <p className="text-[10px] text-rose-500 font-bold ml-1">{formErrors.academic_year}</p>}
-                        </div>
-
-                        {/* Mentoring Designation */}
-                        <div className="space-y-1.5 col-span-1 sm:col-span-2">
-                          <label className="block text-xs font-black text-slate-900 dark:text-slate-100 mb-1">Mentoring Designation (Optional)</label>
-                          <input
-                            type="text"
-                            value={formData.designation}
-                            onChange={e => setFormData({ ...formData, designation: e.target.value })}
-                            placeholder="e.g. Asst. Professor"
-                            className="w-full h-12 px-4 rounded-2xl border border-slate-300 dark:border-navy-700 bg-white dark:bg-navy-950 text-xs font-extrabold text-slate-900 dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 outline-none transition-all"
-                          />
-                        </div>
-                      </div>
-                    </section>
-                  )}
-
-                  {/* STEP 2: IDENTITY & CREDENTIALS */}
-                  {activeStep === 2 && (
-                    <section className="space-y-4 sm:space-y-6 animate-fade-in">
-                      <div className="hidden sm:block">
-                        <h3 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
-                          <User className="w-5 h-5 text-indigo-500" /> 2. Identity & Credentials
-                        </h3>
-                        <p className="text-xs text-slate-700 dark:text-slate-300 font-bold mt-1">
-                          Enter the official identity and login credentials for the institutional staff member.
-                        </p>
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-5">
-
-                        {/* Full Legal Name */}
-                        <div className="space-y-1.5 col-span-1 sm:col-span-2">
-                          <label className="block text-xs font-black text-slate-900 dark:text-slate-100 mb-1">Full Legal Name *</label>
-                          <input
-                            type="text"
-                            value={formData.full_name}
-                            onChange={e => {
-                              const val = e.target.value;
-                              setFormData(prev => {
-                                const newObj = { ...prev, full_name: val };
-                                if (!prev.username || prev.username.trim() === '') {
-                                  // Auto-generate guaranteed non-conflicting username when name is typed
-                                  const existingSet = new Set((staffList || []).map((s: any) => (s.username || '').toLowerCase().trim()));
-                                  ['admin', 'administrator', 'root', 'system', 'staff', 'user', 'demo'].forEach(h => existingSet.add(h));
-                                  let rawClean = val.trim().toLowerCase().replace(/^(dr|prof|mr|mrs|ms|er)\.?\s+/i, '').replace(/[^a-z0-9\s.]/g, '').trim();
-                                  if (!rawClean) rawClean = 'staff';
-                                  const parts = rawClean.split(/[\s.]+/).filter(Boolean);
-                                  const firstName = parts[0] || 'staff';
-                                  let base = firstName;
-                                  if (existingSet.has(base)) {
-                                    let sIdx = 1;
-                                    while (existingSet.has(`${firstName}${sIdx.toString().padStart(2, '0')}`)) sIdx++;
-                                    base = `${firstName}${sIdx.toString().padStart(2, '0')}`;
-                                  }
-                                  newObj.username = base;
-                                }
-                                return newObj;
-                              });
-                            }}
-                            placeholder="e.g. Dr. A. Ramanathan"
-                            className={`w-full h-12 px-4 rounded-2xl border ${formErrors.full_name ? 'border-rose-500 ring-2 ring-rose-500/10' : 'border-slate-300 dark:border-navy-700 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20'} bg-white dark:bg-navy-950 text-xs font-extrabold text-slate-900 dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400 outline-none transition-all`}
-                          />
-                          {formErrors.full_name && <p className="text-[10px] text-rose-500 font-bold ml-1">{formErrors.full_name}</p>}
-                        </div>
-
-                        {/* Username */}
-                        <div className="space-y-1.5 col-span-1 sm:col-span-2">
-                          <label className="block text-xs font-black text-slate-900 dark:text-slate-100 mb-1">Username *</label>
-                          <div className="flex gap-2">
-                            <input
-                              type="text"
-                              value={formData.username}
-                              onChange={e => {
-                                const val = e.target.value;
-                                setFormData(prev => ({ ...prev, username: val }));
-                                if (formErrors.username) setFormErrors(prev => ({ ...prev, username: '' }));
-                              }}
-                              placeholder="e.g. ramanathan.dept"
-                              className={`flex-1 h-12 px-4 rounded-2xl border ${formErrors.username || (formData.username && (staffList || []).some((s: any) => (s.username || '').toLowerCase().trim() === formData.username.toLowerCase().trim())) ? 'border-rose-500 ring-2 ring-rose-500/10' : 'border-slate-300 dark:border-navy-700 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20'} bg-white dark:bg-navy-950 text-xs font-extrabold text-slate-900 dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400 outline-none transition-all`}
-                            />
-                            <button
-                              type="button"
-                              onClick={() => generateUniqueUsername()}
-                              className="h-12 px-3 sm:px-4 rounded-2xl bg-brand-100 dark:bg-brand-500/20 text-brand-800 dark:text-brand-300 text-xs font-black hover:bg-brand-200 transition-all flex items-center shrink-0 cursor-pointer active:scale-95 border border-brand-200 dark:border-brand-500/30"
-                              title="Auto-suggest unique username"
-                            >
-                              <RefreshCw className="w-3.5 h-3.5 sm:mr-1.5" />
-                              <span className="hidden sm:inline">Suggest Username</span>
-                              <span className="sm:hidden ml-1">Suggest</span>
-                            </button>
-                          </div>
-
-                          {/* Real-time allocated username detection warning */}
-                          {(() => {
-                            const uLower = formData.username.trim().toLowerCase();
-                            const takenStaff = uLower ? (staffList || []).find((s: any) => (s.username || '').toLowerCase().trim() === uLower) : null;
-                            if (takenStaff) {
-                              return (
-                                <div className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-700 dark:text-rose-300 text-[11px] font-extrabold flex items-center justify-between gap-2 mt-1.5 animate-scale-in select-text" onClick={(e) => e.stopPropagation()}>
-                                  <span className="flex items-start gap-1.5 min-w-0 select-text leading-snug">
-                                    <AlertCircle className="w-3.5 h-3.5 shrink-0 text-rose-500 mt-0.5" />
-                                    <span className="break-words select-text">Username '@{formData.username}' is already allocated to <strong className="select-text font-black">{takenStaff.full_name || takenStaff.username}</strong></span>
-                                  </span>
-                                  <button
-                                    type="button"
-                                    onClick={() => generateUniqueUsername()}
-                                    className="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-black text-[10px] uppercase transition cursor-pointer shrink-0 active:scale-95"
-                                  >
-                                    Suggest Unique
-                                  </button>
-                                </div>
-                              );
-                            }
-                            if (formErrors.username) {
-                              return (
-                                <p className="text-[10px] text-rose-500 font-bold ml-1 flex items-center gap-1 mt-1">
-                                  <AlertCircle size={12} className="shrink-0" />
-                                  <span>{formErrors.username}</span>
-                                </p>
-                              );
-                            }
-                            return (
-                              <p className="text-[11px] text-slate-700 dark:text-slate-300 font-bold ml-1 mt-1">
-                                Unique staff login handle. Click "Suggest Username" to generate a guaranteed available handle.
-                              </p>
-                            );
-                          })()}
-                        </div>
-
-                        {/* Password */}
-                        <div className="space-y-3">
-                          <div className="space-y-1.5">
-                            <label className="block text-xs font-black text-slate-900 dark:text-slate-100 mb-1">Initial Password *</label>
-                            <div className="relative w-full h-12">
-                              <input
-                                type={showPassword ? "text" : "password"}
-                                value={formData.password}
-                                onChange={e => setFormData({ ...formData, password: e.target.value })}
-                                placeholder="••••••••"
-                                className={`w-full h-full leading-normal pl-4 pr-12 rounded-2xl border ${formErrors.password ? 'border-rose-500 ring-2 ring-rose-500/10' : 'border-slate-300 dark:border-navy-700 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20'} bg-white dark:bg-navy-950 text-xs font-extrabold text-slate-900 dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400 outline-none transition-[border-color,box-shadow] box-border`}
-                              />
-                              <button
-                                type="button"
-                                onMouseDown={(e) => e.preventDefault()}
-                                onClick={(e) => {
-                                  e.preventDefault();
-                                  e.stopPropagation();
-                                  setShowPassword(prev => !prev);
-                                }}
-                                className="absolute right-2.5 top-2 w-8 h-8 flex items-center justify-center rounded-xl text-slate-500 dark:text-slate-400 hover:text-brand-500 hover:bg-slate-100 dark:hover:bg-navy-800 transition-colors z-20 cursor-pointer select-none"
-                                aria-label={showPassword ? "Hide password" : "Show password"}
-                                title={showPassword ? "Hide password" : "Show password"}
-                              >
-                                {showPassword ? <EyeOff size={16} className="text-brand-500 shrink-0" /> : <Eye size={16} className="shrink-0" />}
-                              </button>
-                            </div>
-                            {formErrors.password && <p className="text-[10px] text-rose-500 font-bold ml-1">{formErrors.password}</p>}
-                          </div>
-
-                          {/* Password Checklist & Strength */}
-                          <div className="p-3.5 rounded-2xl bg-white dark:bg-navy-950 border border-slate-300 dark:border-navy-800 space-y-2">
-                            <div className="flex justify-between items-center">
-                              <span className="text-[10px] font-black uppercase text-slate-700 dark:text-slate-300">Password Strength</span>
-                              <span className={`text-xs font-black ${strengthStr === 'Strong' ? 'text-emerald-600 dark:text-emerald-400' : strengthStr === 'Fair' ? 'text-amber-600 dark:text-amber-400' : 'text-rose-600 dark:text-rose-400'}`}>
-                                {formData.password ? strengthStr : 'None'}
-                              </span>
-                            </div>
-
-                            <div className="w-full h-1.5 rounded-full bg-slate-200 dark:bg-navy-800 overflow-hidden">
-                              <div
-                                className={`h-full transition-all duration-300 ${strengthScore <= 2 ? 'bg-rose-500 w-1/3' : strengthScore <= 4 ? 'bg-amber-500 w-2/3' : 'bg-emerald-500 w-full'
-                                  }`}
-                              />
-                            </div>
-
-                            <div className="grid grid-cols-2 gap-1.5 pt-1 text-[11px] font-extrabold">
-                              <div className={`flex items-center gap-1.5 ${pwReqs.length ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-600 dark:text-slate-400'}`}>
-                                {pwReqs.length ? <Check className="w-3.5 h-3.5 stroke-[3]" /> : <div className="w-3 h-3 rounded-full border border-slate-400 dark:border-slate-500" />} Min 8 chars
-                              </div>
-                              <div className={`flex items-center gap-1.5 ${pwReqs.upper ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-600 dark:text-slate-400'}`}>
-                                {pwReqs.upper ? <Check className="w-3.5 h-3.5 stroke-[3]" /> : <div className="w-3 h-3 rounded-full border border-slate-400 dark:border-slate-500" />} Uppercase
-                              </div>
-                              <div className={`flex items-center gap-1.5 ${pwReqs.lower ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-600 dark:text-slate-400'}`}>
-                                {pwReqs.lower ? <Check className="w-3.5 h-3.5 stroke-[3]" /> : <div className="w-3 h-3 rounded-full border border-slate-400 dark:border-slate-500" />} Lowercase
-                              </div>
-                              <div className={`flex items-center gap-1.5 ${pwReqs.number ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-600 dark:text-slate-400'}`}>
-                                {pwReqs.number ? <Check className="w-3.5 h-3.5 stroke-[3]" /> : <div className="w-3 h-3 rounded-full border border-slate-400 dark:border-slate-500" />} Number
-                              </div>
-                              <div className={`flex items-center gap-1.5 col-span-2 ${pwReqs.special ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-600 dark:text-slate-400'}`}>
-                                {pwReqs.special ? <Check className="w-3.5 h-3.5 stroke-[3]" /> : <div className="w-3 h-3 rounded-full border border-slate-400 dark:border-slate-500" />} Special character (@#$%)
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Confirm Password */}
-                        <div className="space-y-3">
-                          <div className="space-y-1.5">
-                            <label className="block text-xs font-black text-slate-900 dark:text-slate-100 mb-1">Confirm Password *</label>
-                            <div className="relative w-full h-12">
-                              <input
-                                type={showConfirmPassword ? "text" : "password"}
-                                value={formData.confirm_password}
-                                onChange={e => setFormData({ ...formData, confirm_password: e.target.value })}
-                                placeholder="••••••••"
-                                className={`w-full h-full leading-normal pl-4 pr-12 rounded-2xl border ${formData.confirm_password && !passwordsMatch ? 'border-rose-500 ring-2 ring-rose-500/10' : 'border-slate-300 dark:border-navy-700 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20'} bg-white dark:bg-navy-950 text-xs font-extrabold text-slate-900 dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400 outline-none transition-[border-color,box-shadow] box-border`}
-                              />
-                              <button
-                                type="button"
-                                onMouseDown={(e) => e.preventDefault()}
-                                onClick={(e) => {
-                                  e.preventDefault();
-                                  e.stopPropagation();
-                                  setShowConfirmPassword(prev => !prev);
-                                }}
-                                className="absolute right-2.5 top-2 w-8 h-8 flex items-center justify-center rounded-xl text-slate-500 dark:text-slate-400 hover:text-brand-500 hover:bg-slate-100 dark:hover:bg-navy-800 transition-colors z-20 cursor-pointer select-none"
-                                aria-label={showConfirmPassword ? "Hide password" : "Show password"}
-                                title={showConfirmPassword ? "Hide password" : "Show password"}
-                              >
-                                {showConfirmPassword ? <EyeOff size={16} className="text-brand-500 shrink-0" /> : <Eye size={16} className="shrink-0" />}
-                              </button>
-                            </div>
-                            {formErrors.confirm_password && <p className="text-[10px] text-rose-500 font-bold ml-1">{formErrors.confirm_password}</p>}
-                          </div>
-
-                          {formData.confirm_password && (
-                            <div className="p-3.5 rounded-2xl bg-white dark:bg-navy-950 border border-slate-300 dark:border-navy-800 flex items-center gap-2">
-                              {passwordsMatch ? (
-                                <><CheckCircle className="w-4 h-4 text-emerald-500" /><span className="text-xs font-extrabold text-emerald-700 dark:text-emerald-400">Passwords match</span></>
-                              ) : (
-                                <><AlertCircle className="w-4 h-4 text-rose-500" /><span className="text-xs font-extrabold text-rose-600 dark:text-rose-400">Passwords do not match</span></>
-                              )}
-                            </div>
+                {/* STEP 2: IDENTITY & CONTACT */}
+                {activeStep === 2 && (
+                  <div className="space-y-4">
+                    {/* Compact Optional Profile Photo Strip */}
+                    <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4">
+                      <div className="flex items-center gap-3.5 min-w-0">
+                        <div className="w-12 h-12 rounded-full overflow-hidden border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 flex items-center justify-center shrink-0">
+                          {profilePhotoPreview ? (
+                            <img src={profilePhotoPreview} alt="Staff avatar preview" className="w-full h-full object-cover" />
+                          ) : (
+                            <User className="w-5 h-5 text-slate-400" />
                           )}
                         </div>
-
-                      </div>
-                    </section>
-                  )}
-
-                  {/* STEP 3: CONTACT INFORMATION */}
-                  {activeStep === 3 && (
-                    <section className="space-y-4 sm:space-y-6 animate-fade-in">
-                      <div className="hidden sm:block">
-                        <h3 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
-                          <Mail className="w-5 h-5 text-brand-500" /> 3. Contact Information
-                        </h3>
-                        <p className="text-xs text-slate-700 dark:text-slate-300 font-bold mt-1">
-                          Provide official contact details and institutional identity numbers.
-                        </p>
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-5">
-
-                        {/* Email Address */}
-                        <div className="space-y-1.5 col-span-1 sm:col-span-2">
-                          <label className="block text-xs font-black text-slate-900 dark:text-slate-100 mb-1">Email Address (Official / Primary) *</label>
-                          <input
-                            type="email"
-                            value={formData.email}
-                            onChange={e => setFormData({ ...formData, email: e.target.value })}
-                            placeholder="faculty@nandhaengg.org"
-                            className={`w-full h-12 px-4 rounded-2xl border ${formErrors.email ? 'border-rose-500 ring-2 ring-rose-500/10' : 'border-slate-300 dark:border-navy-700 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20'} bg-white dark:bg-navy-950 text-xs font-extrabold text-slate-900 dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400 outline-none transition-all`}
-                          />
-                          {formErrors.email && <p className="text-[10px] text-rose-500 font-bold ml-1">{formErrors.email}</p>}
+                        <div className="min-w-0">
+                          <div className="text-xs font-semibold text-slate-800 dark:text-slate-100">
+                            Profile Photo <span className="text-slate-400 font-normal">(Optional)</span>
+                          </div>
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                            JPG, PNG or WEBP up to 5 MB
+                          </p>
                         </div>
-
-                        {/* Phone Number */}
-                        <div className="space-y-1.5">
-                          <label className="block text-xs font-black text-slate-900 dark:text-slate-100 mb-1">Phone Number *</label>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <label className="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5 transition-colors">
+                          <Camera className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400" />
+                          <span>{profilePhotoPreview ? 'Change' : 'Upload'}</span>
                           <input
-                            type="tel"
-                            value={formData.phone_number}
-                            onChange={e => setFormData({ ...formData, phone_number: e.target.value })}
-                            placeholder="+91 87604 55822"
-                            className={`w-full h-12 px-4 rounded-2xl border ${formErrors.phone_number ? 'border-rose-500 ring-2 ring-rose-500/10' : 'border-slate-300 dark:border-navy-700 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20'} bg-white dark:bg-navy-950 text-xs font-extrabold text-slate-900 dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400 outline-none transition-all`}
+                            type="file"
+                            className="hidden"
+                            accept="image/png, image/jpeg, image/webp"
+                            onChange={handleProfilePhotoChange}
                           />
-                          {formErrors.phone_number && <p className="text-[10px] text-rose-500 font-bold ml-1">{formErrors.phone_number}</p>}
-                        </div>
+                        </label>
+                        {profilePhotoPreview && (
+                          <button
+                            type="button"
+                            onClick={() => setProfilePhotoPreview(null)}
+                            className="p-1.5 rounded-lg text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 border border-transparent hover:border-rose-200 cursor-pointer"
+                            title="Remove photo"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
 
-                        {/* Date of Birth */}
-                        <div className="space-y-1.5">
-                          <label className="block text-xs font-black text-slate-900 dark:text-slate-100 mb-1">Date of Birth *</label>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
+                          Full Legal Name <span className="text-rose-500">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          value={formData.full_name}
+                          onChange={e => {
+                            const val = e.target.value;
+                            setFormData(prev => {
+                              const next = { ...prev, full_name: val };
+                              if (!prev.username.trim()) {
+                                const clean = val.trim().toLowerCase().replace(/^(dr|prof|mr|mrs|ms|er)\.?\s+/i, '').replace(/[^a-z0-9\s.]/g, '').trim();
+                                if (clean) {
+                                  const firstName = clean.split(/[\s.]+/).filter(Boolean)[0] || 'staff';
+                                  let candidate = firstName;
+                                  if (existingUsernameSet.has(candidate)) {
+                                    let idx = 1;
+                                    while (existingUsernameSet.has(`${firstName}${idx.toString().padStart(2, '0')}`)) idx++;
+                                    candidate = `${firstName}${idx.toString().padStart(2, '0')}`;
+                                  }
+                                  next.username = candidate;
+                                }
+                              }
+                              return next;
+                            });
+                            clearError('full_name');
+                          }}
+                          placeholder="e.g. Dr. A. Ramanathan"
+                          className={inputCls(Boolean(formErrors.full_name))}
+                        />
+                        {formErrors.full_name && <p className="text-xs text-rose-600 dark:text-rose-400 mt-1">{formErrors.full_name}</p>}
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
+                          Username <span className="text-rose-500">*</span>
+                        </label>
+                        <div className="flex gap-2">
                           <input
                             type="text"
-                            name="staff_dob_ignore_autofill"
-                            id="staff_dob_ignore_autofill"
-                            autoComplete="off"
-                            value={formData.date_of_birth}
-                            onChange={handleDOBChange}
-                            placeholder="DD / MM / YYYY"
-                            className={`w-full h-12 px-4 rounded-2xl border ${formErrors.date_of_birth ? 'border-rose-500 ring-2 ring-rose-500/10' : 'border-slate-300 dark:border-navy-700 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20'} bg-white dark:bg-navy-950 text-xs font-extrabold text-slate-900 dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400 outline-none transition-all`}
+                            value={formData.username}
+                            onChange={e => {
+                              setFormData(prev => ({ ...prev, username: e.target.value }));
+                              clearError('username');
+                            }}
+                            placeholder="e.g. ramanathan.cs"
+                            className={`${inputCls(Boolean(formErrors.username || takenStaffMatch))} flex-1 min-w-0 font-mono`}
                           />
-                          {formErrors.date_of_birth && <p className="text-[10px] text-rose-500 font-bold ml-1">{formErrors.date_of_birth}</p>}
+                          <button
+                            type="button"
+                            onClick={() => generateUniqueUsername()}
+                            className="h-11 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer transition-colors"
+                            title="Suggest unique username"
+                          >
+                            <RefreshCw className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400" />
+                            <span>Suggest</span>
+                          </button>
                         </div>
+                        {takenStaffMatch ? (
+                          <p className="text-xs text-rose-600 dark:text-rose-400 mt-1">
+                            Already assigned to {takenStaffMatch.full_name || takenStaffMatch.username}. Click Suggest for an available handle.
+                          </p>
+                        ) : formErrors.username ? (
+                          <p className="text-xs text-rose-600 dark:text-rose-400 mt-1">{formErrors.username}</p>
+                        ) : null}
+                      </div>
 
-                        {/* Institutional ID */}
-                        <div className="space-y-1.5 col-span-1 sm:col-span-2">
-                          <label className="block text-xs font-black text-slate-900 dark:text-slate-100 mb-1">Institutional Staff ID *</label>
-                          <div className="flex gap-2">
-                            <input
-                              type="text"
-                              value={formData.institutional_id}
-                              onChange={e => setFormData({ ...formData, institutional_id: e.target.value })}
-                              placeholder="e.g. NEC-STAFF-FAC-098"
-                              className={`flex-1 h-12 px-4 rounded-2xl border ${formErrors.institutional_id ? 'border-rose-500 ring-2 ring-rose-500/10' : 'border-brand-200 dark:border-brand-700/50 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20'} bg-brand-50 dark:bg-brand-900/30 text-xs font-extrabold text-brand-900 dark:text-brand-100 placeholder:text-brand-400 dark:placeholder:text-brand-600 outline-none transition-all`}
-                            />
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
+                          Institutional Staff ID <span className="text-rose-500">*</span>
+                        </label>
+                        <div className="flex gap-2">
+                          <input
+                            type="text"
+                            value={formData.institutional_id}
+                            onChange={e => {
+                              setFormData(prev => ({ ...prev, institutional_id: e.target.value }));
+                              clearError('institutional_id');
+                            }}
+                            placeholder="e.g. NEC-FAC-098"
+                            className={`${inputCls(Boolean(formErrors.institutional_id))} flex-1 min-w-0 font-mono`}
+                          />
+                          <button
+                            type="button"
+                            onClick={generateStaffId}
+                            className="h-11 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer transition-colors"
+                            title="Generate Staff ID"
+                          >
+                            <RefreshCw className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400" />
+                            <span>Generate</span>
+                          </button>
+                        </div>
+                        {formErrors.institutional_id && <p className="text-xs text-rose-600 dark:text-rose-400 mt-1">{formErrors.institutional_id}</p>}
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
+                          Date of Birth <span className="text-rose-500">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          name="staff_dob_ignore_autofill"
+                          id="staff_dob_ignore_autofill"
+                          autoComplete="off"
+                          value={formData.date_of_birth}
+                          onChange={handleDOBChange}
+                          placeholder="DD/MM/YYYY"
+                          className={inputCls(Boolean(formErrors.date_of_birth))}
+                        />
+                        {formErrors.date_of_birth && <p className="text-xs text-rose-600 dark:text-rose-400 mt-1">{formErrors.date_of_birth}</p>}
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
+                          Email Address <span className="text-rose-500">*</span>
+                        </label>
+                        <input
+                          type="email"
+                          value={formData.email}
+                          onChange={e => {
+                            setFormData(prev => ({ ...prev, email: e.target.value }));
+                            clearError('email');
+                          }}
+                          placeholder="faculty@nandhaengg.org"
+                          className={inputCls(Boolean(formErrors.email))}
+                        />
+                        {formErrors.email && <p className="text-xs text-rose-600 dark:text-rose-400 mt-1">{formErrors.email}</p>}
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
+                          Phone Number <span className="text-rose-500">*</span>
+                        </label>
+                        <input
+                          type="tel"
+                          value={formData.phone_number}
+                          onChange={e => {
+                            setFormData(prev => ({ ...prev, phone_number: e.target.value }));
+                            clearError('phone_number');
+                          }}
+                          placeholder="+91 98765 43210"
+                          className={inputCls(Boolean(formErrors.phone_number))}
+                        />
+                        {formErrors.phone_number && <p className="text-xs text-rose-600 dark:text-rose-400 mt-1">{formErrors.phone_number}</p>}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* STEP 3: SECURITY & REVIEW */}
+                {activeStep === 3 && (
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
+                          Initial Password <span className="text-rose-500">*</span>
+                        </label>
+                        <div className="relative">
+                          <input
+                            type={showPassword ? 'text' : 'password'}
+                            value={formData.password}
+                            onChange={e => {
+                              setFormData(prev => ({ ...prev, password: e.target.value }));
+                              clearError('password');
+                            }}
+                            placeholder="Minimum 8 characters"
+                            className={`${inputCls(Boolean(formErrors.password))} pr-11 [&::-ms-reveal]:hidden [&::-ms-clear]:hidden`}
+                          />
+                          <div className="absolute inset-y-0 right-1.5 flex items-center">
                             <button
                               type="button"
-                              onClick={() => {
-                                const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
-                                const p1 = Array.from({ length: 3 }, () => chars.charAt(Math.floor(Math.random() * chars.length))).join('');
-                                const p2 = Array.from({ length: 4 }, () => chars.charAt(Math.floor(Math.random() * chars.length))).join('');
-                                const professionalId = `${p1}-${p2}`;
-                                let rolePrefix = 'STAFF';
-                                if (formData.role === 'Department HOD') rolePrefix = 'HOD';
-                                else if (formData.role === 'Placement Coordinator') rolePrefix = 'PLC';
-                                else if (formData.role === 'Student Coordinator') rolePrefix = 'STC';
-                                else if (formData.role === 'Administrator') rolePrefix = 'ADMIN';
-                                else if (formData.role === 'Super Admin') rolePrefix = 'SUPERADMIN';
-                                else if (formData.role === 'Principal') rolePrefix = 'PRIN';
-                                else if (formData.role === 'Management') rolePrefix = 'MGMT';
-                                else if (formData.role === 'Faculty Mentor') rolePrefix = 'FACULTY';
-                                else if (formData.role === 'Staff Mentor') rolePrefix = 'STAFF';
-                                setFormData(prev => ({ ...prev, institutional_id: `NEC-${rolePrefix}-${professionalId}` }));
-                              }}
-                              className="h-12 px-3 sm:px-4 rounded-2xl bg-brand-100 dark:bg-brand-500/20 text-brand-800 dark:text-brand-300 text-xs font-black hover:bg-brand-200 transition-all flex items-center shrink-0 cursor-pointer active:scale-95 border border-brand-200 dark:border-brand-500/30"
+                              onMouseDown={(e) => e.preventDefault()}
+                              onClick={() => setShowPassword(prev => !prev)}
+                              className="no-tap-scale w-8 h-8 flex items-center justify-center rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800 cursor-pointer"
+                              aria-label={showPassword ? 'Hide password' : 'Show password'}
                             >
-                              <RefreshCw className="w-3.5 h-3.5 sm:mr-1.5" />
-                              <span className="hidden sm:inline">Generate ID</span>
-                              <span className="sm:hidden ml-1">Generate</span>
+                              {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                             </button>
                           </div>
-                          {formErrors.institutional_id && <p className="text-[10px] text-rose-500 font-bold ml-1">{formErrors.institutional_id}</p>}
                         </div>
-
-                      </div>
-                    </section>
-                  )}
-
-                  {/* STEP 4: PROFILE MEDIA & REPORTING */}
-                  {activeStep === 4 && (
-                    <section className="space-y-4 sm:space-y-6 animate-fade-in">
-                      <div className="hidden sm:block">
-                        <h3 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
-                          <Camera className="w-5 h-5 text-emerald-500" /> 4. Profile Media & Reporting
-                        </h3>
-                        <p className="text-xs text-slate-700 dark:text-slate-300 font-bold mt-1">
-                          Upload a profile picture and specify the institutional reporting hierarchy. Submit identity documents separately from Account Settings &gt; Staff Verification (or Admin Settings &gt; Staff Verification).
-                        </p>
+                        {formErrors.password && <p className="text-xs text-rose-600 dark:text-rose-400 mt-1">{formErrors.password}</p>}
                       </div>
 
-                      <div className="space-y-4 sm:space-y-5">
-
-                        {/* Profile Photo Upload Section */}
-                        <div className="p-4 rounded-3xl bg-slate-50 dark:bg-navy-900/60 border border-slate-200 dark:border-navy-800 space-y-3">
-                          <label className="block text-xs font-black text-slate-900 dark:text-slate-100">
-                            Staff Profile Photo (Appears on Avatar & Staff Portal Login)
-                          </label>
-                          <div className="flex flex-col sm:flex-row items-center gap-4">
-                            {/* Avatar Preview */}
-                            <div className="relative shrink-0 group">
-                              <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl overflow-hidden border-2 border-brand-500/40 bg-white dark:bg-navy-950 flex items-center justify-center shadow-md">
-                                {profilePhotoPreview ? (
-                                  <img
-                                    src={profilePhotoPreview}
-                                    alt="Staff Profile Preview"
-                                    className="w-full h-full object-contain bg-slate-100 dark:bg-navy-900"
-                                  />
-                                ) : (
-                                  <div className="flex flex-col items-center justify-center text-slate-400">
-                                    <User className="w-9 h-9" />
-                                    <span className="text-[9px] font-black uppercase mt-1">No Photo</span>
-                                  </div>
-                                )}
-                              </div>
-                              {profilePhotoPreview && (
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setProfilePhotoFile(null);
-                                    setProfilePhotoPreview(null);
-                                  }}
-                                  className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-rose-600 text-white flex items-center justify-center shadow-md hover:bg-rose-700 transition-colors"
-                                  title="Remove photo"
-                                >
-                                  <X className="w-3.5 h-3.5" />
-                                </button>
-                              )}
-                            </div>
-
-                            {/* Photo Actions & Instructions */}
-                            <div className="flex-1 text-center sm:text-left space-y-2">
-                              <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
-                                <label className="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold transition-all shadow-md shadow-brand-500/20 cursor-pointer inline-flex items-center gap-1.5">
-                                  <Camera className="w-4 h-4" />
-                                  {profilePhotoPreview ? 'Change Photo' : 'Upload Profile Photo'}
-                                  <input
-                                    type="file"
-                                    className="hidden"
-                                    accept="image/png, image/jpeg, image/webp"
-                                    onChange={handleProfilePhotoChange}
-                                  />
-                                </label>
-
-                                {profilePhotoPreview && (
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setProfilePhotoFile(null);
-                                      setProfilePhotoPreview(null);
-                                    }}
-                                    className="px-3 py-2 rounded-xl bg-slate-200 dark:bg-navy-800 hover:bg-rose-100 dark:hover:bg-rose-950/40 text-rose-700 dark:text-rose-300 text-xs font-bold transition-all inline-flex items-center gap-1.5 border border-rose-200 dark:border-rose-900/40"
-                                  >
-                                    <Trash2 className="w-3.5 h-3.5" /> Remove
-                                  </button>
-                                )}
-                              </div>
-                              <p className="text-[11px] text-slate-600 dark:text-slate-300 font-semibold">
-                                Supports JPG, PNG or WEBP (Max 5MB). Photo will be rendered on the staff avatar, dashboard header, and staff login profile panel.
-                              </p>
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Reporting Manager (Multi-Select HOD & Admin) */}
-                        <div className="space-y-1.5">
-                          <div className="flex items-center justify-between">
-                            <label className="block text-xs font-black text-slate-900 dark:text-slate-100 mb-1">
-                              Reporting Manager / HOD (Optional)
-                            </label>
-                            <span className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400">
-                              Multi-select (Select HOD & Admin together)
-                            </span>
-                          </div>
-                          <CustomDropdown
-                            options={staffOptions}
-                            label=""
-                            isMulti={true}
-                            values={formData.reporting_managers}
-                            onMultiChange={(vals) => {
-                              setFormData({
-                                ...formData,
-                                reporting_managers: vals,
-                                reporting_manager: vals.length > 0 ? vals[0] : 'none'
-                              });
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
+                          Confirm Password <span className="text-rose-500">*</span>
+                        </label>
+                        <div className="relative">
+                          <input
+                            type={showConfirmPassword ? 'text' : 'password'}
+                            value={formData.confirm_password}
+                            onChange={e => {
+                              setFormData(prev => ({ ...prev, confirm_password: e.target.value }));
+                              clearError('confirm_password');
                             }}
-                            placeholder="Select HOD / Admin..."
-                            icon={User}
+                            placeholder="Re-enter password"
+                            className={`${inputCls(Boolean(formErrors.confirm_password || (formData.confirm_password && !passwordsMatch)))} pr-11 [&::-ms-reveal]:hidden [&::-ms-clear]:hidden`}
                           />
-                        </div>
-
-                      </div>
-                    </section>
-                  )}
-
-                  {/* STEP 5: PERMISSIONS & AGREEMENT */}
-                  {activeStep === 5 && (
-                    <section className="space-y-4 sm:space-y-6 animate-fade-in">
-                      <div className="hidden sm:block">
-                        <h3 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
-                          <Shield className="w-5 h-5 text-indigo-500" /> 5. Permissions & Agreement
-                        </h3>
-                        <p className="text-xs text-slate-700 dark:text-slate-300 font-bold mt-1">
-                          Review automatically assigned institutional permissions and accept compliance terms.
-                        </p>
-                      </div>
-
-                      <div className="space-y-5">
-
-                        {/* Permissions List */}
-                        <div className="bg-white dark:bg-navy-950 rounded-2xl p-5 border border-slate-300 dark:border-navy-800 space-y-3">
-                          <h4 className="text-xs font-black text-slate-900 dark:text-slate-100 uppercase tracking-wider">
-                            Inherited Role Permissions
-                          </h4>
-
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                            <div className="flex items-center gap-2.5 p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-900/30 text-emerald-900 dark:text-emerald-300 text-xs font-extrabold">
-                              <CheckCircle className="w-4 h-4 text-emerald-500 shrink-0" /> View Student Profiles
-                            </div>
-                            <div className="flex items-center gap-2.5 p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-900/30 text-emerald-900 dark:text-emerald-300 text-xs font-extrabold">
-                              <CheckCircle className="w-4 h-4 text-emerald-500 shrink-0" /> View LeetCode Progress
-                            </div>
-                            <div className="flex items-center gap-2.5 p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-900/30 text-emerald-900 dark:text-emerald-300 text-xs font-extrabold">
-                              <CheckCircle className="w-4 h-4 text-emerald-500 shrink-0" /> View Analytics & Reports
-                            </div>
-
-                            {isGlobalRole ? (
-                              <div className="flex items-center gap-2.5 p-3 rounded-xl bg-brand-50 dark:bg-brand-950/20 border border-brand-200 dark:border-brand-900/30 text-brand-900 dark:text-brand-300 text-xs font-extrabold">
-                                <CheckCircle className="w-4 h-4 text-brand-500 shrink-0" /> Global Administrative Actions
-                              </div>
-                            ) : (
-                              <div className="flex items-center gap-2.5 p-3 rounded-xl bg-slate-100 dark:bg-navy-950 border border-slate-300 dark:border-navy-800 text-slate-600 dark:text-slate-400 text-xs font-extrabold">
-                                <X className="w-4 h-4 text-slate-500 shrink-0" /> Global Admin Actions (Restricted)
-                              </div>
-                            )}
+                          <div className="absolute inset-y-0 right-1.5 flex items-center">
+                            <button
+                              type="button"
+                              onMouseDown={(e) => e.preventDefault()}
+                              onClick={() => setShowConfirmPassword(prev => !prev)}
+                              className="no-tap-scale w-8 h-8 flex items-center justify-center rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800 cursor-pointer"
+                              aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                            >
+                              {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                            </button>
                           </div>
                         </div>
-
-                        {/* Options Checkboxes */}
-                        <div className="space-y-3">
-                          <label className="flex items-center gap-3 p-3.5 rounded-2xl bg-white dark:bg-navy-950 border border-slate-300 dark:border-navy-800 cursor-pointer hover:bg-slate-50 dark:hover:bg-navy-850 transition-colors min-h-[48px]">
-                            <input
-                              type="checkbox"
-                              checked={formData.send_email}
-                              onChange={e => setFormData({ ...formData, send_email: e.target.checked })}
-                              className="w-5 h-5 min-w-[20px] min-h-[20px] accent-brand-600 rounded cursor-pointer shrink-0"
-                            />
-                            <div>
-                              <span className="text-xs font-black text-slate-900 dark:text-white block">Send Welcome Credentials Email</span>
-                              <span className="text-[10px] text-slate-700 dark:text-slate-300 font-bold">Dispatch login setup instructions to official email.</span>
-                            </div>
-                          </label>
-
-                          <label className={`flex items-start gap-3 p-4 rounded-2xl border transition-all cursor-pointer min-h-[56px] ${formErrors.consent
-                            ? 'bg-rose-50/50 dark:bg-rose-950/20 border-rose-400 dark:border-rose-800/60 ring-2 ring-rose-500/20'
-                            : formData.consent_checked
-                              ? 'bg-brand-50/40 dark:bg-brand-950/20 border-brand-300 dark:border-brand-800/60'
-                              : 'bg-white dark:bg-navy-950 border-slate-300 dark:border-navy-800'
-                            }`}>
-                            <div className="relative flex items-center justify-center shrink-0 mt-0.5">
-                              <input
-                                type="checkbox"
-                                checked={formData.consent_checked}
-                                onChange={e => {
-                                  setFormData({ ...formData, consent_checked: e.target.checked });
-                                  if (formErrors.consent) setFormErrors({ ...formErrors, consent: '' });
-                                }}
-                                className="peer absolute w-full h-full opacity-0 cursor-pointer z-10"
-                              />
-                              <div className={`w-5 h-5 rounded flex items-center justify-center border-2 transition-colors ${formData.consent_checked
-                                ? 'bg-brand-600 border-brand-600'
-                                : 'bg-white dark:bg-navy-950 border-slate-400 dark:border-navy-600 peer-hover:border-brand-400'
-                                }`}>
-                                {formData.consent_checked && <Check className="w-3.5 h-3.5 text-white stroke-[3]" />}
-                              </div>
-                            </div>
-                            <div className="flex-1 min-w-0">
-                              <span className="text-xs font-black text-slate-900 dark:text-white block">
-                                Institutional Compliance & Authorization Acknowledgment *
-                              </span>
-                              <span className="text-[11px] text-slate-800 dark:text-slate-200 font-semibold leading-relaxed block mt-1">
-                                I verify that this staff member is authorized to access student academic records for Nandha Engineering College and agree to strictly enforce institutional data privacy regulations.
-                              </span>
-                              {formErrors.consent && (
-                                <p className="text-xs text-rose-600 dark:text-rose-400 font-bold mt-2 flex items-center gap-1.5 animate-shake">
-                                  <AlertCircle size={14} className="shrink-0 text-rose-500" />
-                                  <span>{formErrors.consent}</span>
-                                </p>
-                              )}
-                            </div>
-                          </label>
-
-
-                        </div>
-
+                        {formErrors.confirm_password ? (
+                          <p className="text-xs text-rose-600 dark:text-rose-400 mt-1">{formErrors.confirm_password}</p>
+                        ) : formData.confirm_password ? (
+                          <p className={`text-xs mt-1 font-medium ${passwordsMatch ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
+                            {passwordsMatch ? 'Passwords match' : 'Passwords do not match'}
+                          </p>
+                        ) : null}
                       </div>
-                    </section>
-                  )}
+                    </div>
 
-                </form>
-                {/* Force blank space at the bottom so content doesn't stick to the fixed footer */}
-                <div className="h-32 sm:h-40 w-full shrink-0" aria-hidden="true" />
-              </div>
-            </div>
-          </div>
-        )}
+                    {/* Compact Password Strength Bar & Checklist */}
+                    <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 space-y-2.5">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-semibold text-slate-700 dark:text-slate-300">Password Requirements</span>
+                        <span className={`font-semibold ${
+                          !formData.password
+                            ? 'text-slate-400'
+                            : strengthStr === 'Strong'
+                              ? 'text-emerald-600 dark:text-emerald-400'
+                              : strengthStr === 'Fair'
+                                ? 'text-amber-600 dark:text-amber-400'
+                                : 'text-rose-600 dark:text-rose-400'
+                        }`}>
+                          {formData.password ? strengthStr : 'Enter password'}
+                        </span>
+                      </div>
+                      <div className="w-full h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                        <div
+                          className={`h-full transition-all duration-300 ${
+                            !formData.password
+                              ? 'w-0'
+                              : strengthScore <= 2
+                                ? 'bg-rose-500 w-1/3'
+                                : strengthScore <= 4
+                                  ? 'bg-amber-500 w-2/3'
+                                  : 'bg-emerald-500 w-full'
+                          }`}
+                        />
+                      </div>
+                      <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs">
+                        {[
+                          { ok: pwReqs.length, label: '8+ chars' },
+                          { ok: pwReqs.upper, label: 'Uppercase' },
+                          { ok: pwReqs.lower, label: 'Lowercase' },
+                          { ok: pwReqs.number, label: 'Number' },
+                          { ok: pwReqs.special, label: 'Symbol (@#$%)' },
+                        ].map(item => (
+                          <span key={item.label} className={`inline-flex items-center gap-1 font-medium ${item.ok ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-500 dark:text-slate-400'}`}>
+                            {item.ok ? <Check className="w-3.5 h-3.5 stroke-[2.5]" /> : <span className="w-1.5 h-1.5 rounded-full bg-slate-300 dark:bg-slate-600" />}
+                            {item.label}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
 
-        {/* FOOTER ACTIONS */}
-        {!createdStaffSummary && (
-          <div className="flex flex-col shrink-0">
-            {Object.keys(formErrors).length > 0 && (
-              <div className="px-6 py-2.5 bg-rose-100/90 dark:bg-rose-950/70 border-t border-rose-300 dark:border-rose-800 text-xs font-extrabold text-rose-900 dark:text-rose-200 flex items-center justify-between gap-2 animate-shake z-30">
-                <div className="flex items-center gap-2">
-                  <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
-                  <span>Form incomplete: Please fix highlighted error(s) above before submitting.</span>
-                </div>
-                {formErrors.consent && (
-                  <span className="text-[11px] font-black uppercase bg-rose-200 dark:bg-rose-900/80 text-rose-800 dark:text-rose-200 px-2 py-0.5 rounded">
-                    Check box on Step 5 required
-                  </span>
+                    {/* Concise Account Summary */}
+                    <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 space-y-2">
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <span className="font-semibold text-slate-700 dark:text-slate-200">Account Summary</span>
+                        <span className="px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950/50 text-brand-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800/60 font-semibold">
+                          {formData.role}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs text-slate-600 dark:text-slate-300">
+                        <div className="truncate"><span className="text-slate-400">Name:</span> {formData.full_name || '—'}</div>
+                        <div className="truncate font-mono"><span className="font-sans text-slate-400">Login:</span> @{formData.username || '—'}</div>
+                        <div className="truncate"><span className="text-slate-400">Dept:</span> {deptSummaryLabel}</div>
+                        <div className="truncate"><span className="text-slate-400">Access:</span> {isGlobalRole ? 'Institutional Admin + Reports' : 'Profiles, Progress & Reports'}</div>
+                      </div>
+                    </div>
+
+                    {/* Delivery & Compliance Checkboxes */}
+                    <div className="space-y-2.5">
+                      <label className="flex items-center gap-3 p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors">
+                        <input
+                          type="checkbox"
+                          checked={formData.send_email}
+                          onChange={e => setFormData(prev => ({ ...prev, send_email: e.target.checked }))}
+                          className="w-4 h-4 accent-brand-600 rounded cursor-pointer shrink-0"
+                        />
+                        <div className="min-w-0">
+                          <div className="text-xs font-semibold text-slate-900 dark:text-white">Send welcome email with login details</div>
+                          <div className="text-[11px] text-slate-500 dark:text-slate-400">Dispatches account setup instructions to {formData.email || 'official email'}.</div>
+                        </div>
+                      </label>
+
+                      <label className={`flex items-start gap-3 p-3.5 rounded-xl border transition-colors cursor-pointer ${
+                        formErrors.consent
+                          ? 'bg-rose-50/60 dark:bg-rose-950/20 border-rose-400 dark:border-rose-700'
+                          : formData.consent_checked
+                            ? 'bg-blue-50/40 dark:bg-brand-950/20 border-brand-300 dark:border-brand-700'
+                            : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800'
+                      }`}>
+                        <input
+                          type="checkbox"
+                          checked={formData.consent_checked}
+                          onChange={e => {
+                            setFormData(prev => ({ ...prev, consent_checked: e.target.checked }));
+                            clearError('consent');
+                          }}
+                          className="w-4 h-4 accent-brand-600 rounded cursor-pointer shrink-0 mt-0.5"
+                        />
+                        <div className="min-w-0">
+                          <div className="text-xs font-semibold text-slate-900 dark:text-white">
+                            Institutional authorization confirmation <span className="text-rose-500">*</span>
+                          </div>
+                          <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed mt-0.5">
+                            I confirm this staff member is authorized to access student academic records at Nandha Engineering College.
+                          </p>
+                        </div>
+                      </label>
+                    </div>
+                  </div>
                 )}
-              </div>
-            )}
-            <div className="px-4 sm:px-6 py-3 sm:py-4 bg-white dark:bg-navy-950 border-t border-slate-200 dark:border-navy-800 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] dark:shadow-[0_-4px_20px_rgba(0,0,0,0.35)] flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0 z-20 pb-[max(0.875rem,env(safe-area-inset-bottom,0.875rem))] sm:pb-4">
-              {/* DESKTOP PROGRESS INDICATOR */}
-              <div className="hidden sm:flex items-center gap-2.5">
-                <span className="text-xs font-mono font-black text-slate-800 dark:text-slate-200 whitespace-nowrap">
-                  Step {activeStep} of 5
-                </span>
-                <div className="w-36 h-2 rounded-full bg-slate-200 dark:bg-navy-800 overflow-hidden">
-                  <div className="h-full bg-brand-600 transition-all duration-300" style={{ width: `${progressPercent}%` }} />
-                </div>
-                <span className="text-xs font-mono font-bold text-brand-600 dark:text-brand-400 whitespace-nowrap">
-                  {progressPercent}%
-                </span>
+              </form>
+            </div>
+
+            {/* Clean Footer */}
+            <div className="px-4 sm:px-6 py-3.5 bg-slate-50 dark:bg-slate-900/70 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 shrink-0 pb-[max(0.875rem,env(safe-area-inset-bottom,0.875rem))] sm:pb-3.5">
+              <div className="hidden sm:flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
+                <span>Step {activeStep} of 3</span>
               </div>
 
-              {/* ACTION BUTTONS (MOBILE FULL-WIDTH THUMB-FRIENDLY) */}
               <div className="flex items-center gap-2.5 w-full sm:w-auto justify-between sm:justify-end">
-                {/* Secondary: Cancel (Step 1) or Back (Step 2+) */}
                 {activeStep === 1 ? (
                   <button
                     type="button"
                     onClick={onClose}
                     disabled={isSubmitting}
-                    className="flex-1 sm:flex-none px-4 sm:px-5 py-2.5 rounded-xl sm:rounded-2xl text-xs font-black text-slate-800 dark:text-slate-100 bg-white dark:bg-navy-900 border border-slate-300 dark:border-navy-700 hover:bg-slate-100 dark:hover:bg-navy-800 transition-all cursor-pointer min-h-[44px] flex items-center justify-center active:scale-95 shadow-2xs"
+                    className="flex-1 sm:flex-none px-4 h-10 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors cursor-pointer"
                   >
                     Cancel
                   </button>
                 ) : (
-                  <>
-                    <button
-                      type="button"
-                      onClick={onClose}
-                      disabled={isSubmitting}
-                      className="hidden sm:flex px-4 py-2.5 rounded-xl text-xs font-bold text-slate-800 dark:text-slate-100 bg-white dark:bg-navy-900 border border-slate-300 dark:border-navy-700 hover:bg-slate-100 dark:hover:bg-navy-800 transition-all cursor-pointer min-h-[44px] items-center justify-center shadow-2xs"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handlePrevStep}
-                      disabled={isSubmitting}
-                      className="flex-1 sm:flex-none px-4 py-3 sm:py-2.5 rounded-xl sm:rounded-2xl text-xs font-black text-slate-800 dark:text-slate-100 bg-white dark:bg-navy-800 border border-slate-300 dark:border-navy-700 hover:bg-slate-100 dark:hover:bg-navy-750 transition-all flex items-center justify-center gap-1 cursor-pointer min-h-[44px] active:scale-95 shadow-xs"
-                    >
-                      <ChevronLeft className="w-4 h-4" /> Back
-                    </button>
-                  </>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFormErrors({});
+                      setActiveStep(prev => Math.max(1, prev - 1));
+                    }}
+                    disabled={isSubmitting}
+                    className="flex-1 sm:flex-none px-4 h-10 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors inline-flex items-center justify-center gap-1 cursor-pointer"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                    <span>Back</span>
+                  </button>
                 )}
 
-                {/* Primary: Continue or Submit */}
-                {activeStep < 5 ? (
+                {activeStep < 3 ? (
                   <button
                     type="button"
                     onClick={handleNextStep}
-                    className="flex-1 sm:flex-none px-5 sm:px-6 py-2.5 rounded-xl sm:rounded-2xl text-xs font-black text-white bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-500 hover:to-indigo-500 transition-all shadow-md shadow-brand-500/25 flex items-center justify-center gap-1.5 cursor-pointer min-h-[44px] active:scale-95"
+                    className="flex-1 sm:flex-none px-5 h-10 rounded-xl text-xs font-semibold text-white bg-brand-600 hover:bg-brand-700 transition-colors inline-flex items-center justify-center gap-1 cursor-pointer"
                   >
-                    Continue <ChevronRight className="w-4 h-4" />
+                    <span>Continue</span>
+                    <ChevronRight className="w-4 h-4" />
                   </button>
                 ) : (
                   <button
                     form="create-staff-form"
                     type="submit"
                     disabled={isSubmitting}
-                    className="flex-1 sm:flex-none px-5 sm:px-6 py-2.5 rounded-xl sm:rounded-2xl text-xs font-black text-white bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-500 hover:to-indigo-500 transition-all shadow-lg shadow-brand-500/25 flex items-center justify-center gap-2 cursor-pointer min-h-[44px] active:scale-95"
+                    className="flex-1 sm:flex-none px-5 h-10 rounded-xl text-xs font-semibold text-white bg-brand-600 hover:bg-brand-700 disabled:opacity-60 transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer"
                   >
                     {isSubmitting ? (
                       <>
                         <Loader2 className="w-4 h-4 animate-spin" />
-                        Creating...
+                        <span>Creating...</span>
                       </>
                     ) : (
                       <>
                         <ShieldCheck className="w-4 h-4" />
-                        Create Account
+                        <span>Create Account</span>
                       </>
                     )}
                   </button>
                 )}
               </div>
             </div>
-          </div>
+          </>
         )}
-
       </div>
     </GlobalModalBackdrop>
   );
