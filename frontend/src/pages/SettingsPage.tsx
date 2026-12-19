@@ -746,7 +746,7 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
   };
 
   return (
-    <div className="space-y-3.5 sm:space-y-5 pb-24 sm:pb-12 text-xs text-slate-800 dark:text-slate-200">
+    <div className="space-y-3.5 sm:space-y-5 pb-32 sm:pb-12 text-xs text-slate-800 dark:text-slate-200">
 
       {/* 1. RICH INSTITUTIONAL PAGE HEADER BANNER */}
       <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-r from-navy-950 via-slate-900 to-indigo-950 text-white p-4 sm:p-6 md:p-8 shadow-xl border border-brand-500/25">
@@ -820,18 +820,18 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
                 </div>
                 {lastProbed && !isProbing ? (
                   <p className="text-[10px] font-mono text-slate-500 dark:text-slate-400 leading-snug mt-0.5">
-                    Last probed: {lastProbed.toLocaleTimeString()}
+                    Updated: {lastProbed.toLocaleTimeString()}
                   </p>
                 ) : (
                   <p className="text-[10px] text-slate-400 leading-snug mt-0.5">
-                    {isProbing ? 'Running telemetry diagnostic checks...' : 'Click to view / hide all 8 subsystem probes'}
+                    {isProbing ? 'Probing subsystems & host...' : 'Subsystems & host telemetry'}
                   </p>
                 )}
               </div>
             </div>
 
-            {/* Right: Actions */}
-            <div className="flex items-center gap-2 shrink-0">
+            {/* Right: Single Unified Refresh & Expand Actions */}
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               <button
                 type="button"
                 onClick={(e) => {
@@ -839,20 +839,24 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
                   fetchSystemHealth();
                 }}
                 disabled={isProbing}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black transition-all shadow-xs active:scale-95 cursor-pointer shrink-0 ${isProbing
+                className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-black transition-all shadow-xs active:scale-95 cursor-pointer shrink-0 ${isProbing
                   ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 cursor-not-allowed'
                   : 'bg-brand-600 hover:bg-brand-500 text-white shadow-brand-500/20'
                   }`}
-                title="Trigger immediate health probe"
+                title="Refresh all subsystem probes and host telemetry"
               >
-                <RefreshCw className={`w-3.5 h-3.5 text-white ${isProbing ? 'animate-spin' : ''}`} />
-                <span className="hidden sm:inline">{isProbing ? 'Probing...' : 'Probe Now'}</span>
+                <RefreshCw className={`w-3.5 h-3.5 ${isProbing ? 'text-amber-600 dark:text-amber-300 animate-spin' : 'text-white'}`} />
+                <span className="sm:hidden">{isProbing ? 'Probing...' : 'Refresh'}</span>
+                <span className="hidden sm:inline">{isProbing ? 'Probing...' : 'Probe & Refresh'}</span>
               </button>
 
               <button
                 type="button"
-                onClick={() => setIsProbesExpanded(!isProbesExpanded)}
-                className="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-navy-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-navy-800 transition-all flex items-center gap-1 text-xs font-bold"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setIsProbesExpanded(!isProbesExpanded);
+                }}
+                className="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-navy-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-navy-800 transition-all flex items-center gap-1 text-xs font-bold cursor-pointer"
                 aria-label={isProbesExpanded ? 'Collapse probes' : 'Expand probes'}
               >
                 <span className="text-[11px] font-bold">{isProbesExpanded ? 'Hide' : 'Open'}</span>
@@ -870,23 +874,21 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
             <ServerTelemetryPanel
               compact
               telemetry={serverTelemetry || systemHealth?.serverTelemetry}
-              onRefresh={refreshHostTelemetry}
               onRestart={isAdmin ? restartHost : undefined}
-              refreshing={refreshingHost}
               restarting={restartingHost}
             />
           )}
 
           {/* Expandable Probes Body */}
           {isProbesExpanded && (
-            <div className="p-3 sm:p-5 pt-0 border-t border-slate-100 dark:border-navy-800 space-y-3 animate-fade-in">
+            <div className="p-3 sm:p-4 pt-0 border-t border-slate-100 dark:border-navy-800 space-y-2.5 sm:space-y-3 animate-fade-in">
               {/* Inject ripple keyframe once */}
               <style>{`
                 @keyframes probe-ripple { to { transform: scale(2.5); opacity: 0; } }
                 @keyframes card-pop { 0% { transform: scale(0.94); opacity: 0.5; } 60% { transform: scale(1.03); } 100% { transform: scale(1); opacity: 1; } }
               `}</style>
 
-              <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-8 gap-2 font-mono text-[11px] pt-3">
+              <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-1.5 sm:gap-2 font-mono text-[11px] pt-2.5">
                 {HEALTH_ITEMS.map((item, idx) => {
                   const rawVal = systemHealth?.components?.[item.key];
                   const isChecking = isProbing || systemHealth === null;
@@ -899,7 +901,7 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
                   return (
                     <div
                       key={`${item.key}-${probeKey}`}
-                      className={`flex flex-col items-center justify-center p-2 sm:p-2.5 rounded-xl sm:rounded-2xl border-2 transition-all duration-300 shadow-2xs ${isChecking
+                      className={`flex items-center justify-between gap-1.5 px-2.5 py-2 sm:flex-col sm:items-center sm:justify-center sm:p-2.5 rounded-xl sm:rounded-2xl border transition-all duration-300 shadow-2xs ${isChecking
                         ? 'bg-slate-50 dark:bg-navy-900/60 border-slate-200 dark:border-navy-700'
                         : isHealthy
                           ? 'bg-emerald-500/5 dark:bg-emerald-950/20 border-emerald-400/60 dark:border-emerald-600/60 hover:border-emerald-500'
@@ -913,8 +915,8 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
                         animation: probeKey > 0 ? `card-pop 0.35s cubic-bezier(0.4,0,0.2,1) ${idx * 40}ms both` : 'none'
                       }}
                     >
-                      <span className="text-[10px] uppercase font-black text-slate-900 dark:text-white tracking-wider leading-tight break-words w-full text-center">{item.label}</span>
-                      <span className={`font-black text-[9.5px] mt-1.5 px-2 py-0.5 rounded-full inline-flex items-center gap-1 ${isChecking
+                      <span className="text-[9.5px] sm:text-[10px] uppercase font-black text-slate-900 dark:text-white tracking-wide leading-tight truncate sm:whitespace-normal sm:break-words sm:w-full sm:text-center">{item.label}</span>
+                      <span className={`font-black text-[9px] sm:text-[9.5px] sm:mt-1.5 px-1.5 sm:px-2 py-0.5 rounded-full inline-flex items-center gap-1 shrink-0 ${isChecking
                         ? 'bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/30 animate-pulse'
                         : isHealthy
                           ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30'
@@ -933,10 +935,9 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
               </div>
 
               <ServerTelemetryPanel
+                embedded
                 telemetry={serverTelemetry || systemHealth?.serverTelemetry}
-                onRefresh={refreshHostTelemetry}
                 onRestart={isAdmin ? restartHost : undefined}
-                refreshing={refreshingHost}
                 restarting={restartingHost}
               />
             </div>
