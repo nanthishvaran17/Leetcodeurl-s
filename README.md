@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="https://nandha-leetcode.duckdns.org"><img alt="Live Platform" src="docs/assets/badges/live_platform.svg"></a>
-  <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/releases/latest"><img alt="Version 4.7.6" src="https://img.shields.io/badge/Release-v4.7.6-blue.svg?style=flat-square"></a>
+  <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/releases/latest"><img alt="Version 4.7.7" src="https://img.shields.io/badge/Release-v4.7.7-blue.svg?style=flat-square"></a>
   <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/tree/main/releases/android"><img alt="Download Android APK" src="docs/assets/badges/android_apk.svg"></a>
   <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/CODE_OF_CONDUCT.md"><img alt="Code of Conduct" src="https://img.shields.io/badge/Code%20of%20Conduct-v2.1-4baaaa.svg?style=flat-square"></a>
   <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/CONTRIBUTING.md"><img alt="Contributing" src="https://img.shields.io/badge/PRs-Welcome-brightgreen.svg?style=flat-square"></a>
@@ -35,7 +35,11 @@
 </div>
 
 > [!IMPORTANT]
-> ### 📢 What's New in Version 4.7.6 (Platform Release — December 19, 2026 | Build 119)
+> ### 📢 What's New in Version 4.7.7 (Platform Release — December 19, 2026 | Build 120)
+> - **🧑‍💼 Clean 3-Step Staff Creation Modal (`CreateStaffModal.tsx`, `index.css`)**: Rebuilt the staff onboarding modal into a crisp 3-step workflow (`Role & Scope`, `Identity & Contact`, `Security & Review`) with uniform `h-11` form fields, clean light/dark theme contrast, `object-cover` photo preview, and fixed-position password visibility toggles free of click-shake (`no-tap-scale` + safe `button:active` selector).
+> - **📱 Capacitor 7 Android Sync (`v4.7.7` | Build `120`)**: Rebuilt `frontend/dist`, synced updated mobile assets across all 7 Capacitor plugins into `frontend/android`, and prepared the release pipeline.
+>
+> **Previous Highlights (v4.7.6 | Build 119):**
 > - **🧭 Mobile App Bar & Full-Height Sidebar Overhaul (`Navbar.tsx`, `Sidebar.tsx`, `App.tsx`)**: Anchored the mobile navigation drawer edge-to-edge (`100dvh`, `rounded-r-2xl`), fixed bottom-card scroll overlap, added distinct role/status badge colors, added an authenticated user/Sign-Out strip in the sidebar, unified mobile top-bar alignment with `CollegeLogo`, and repositioned the notification `9+` badge cleanly onto the outer corner of the bell button.
 > - **👥 HOD Mentorship & 1:20 Ratio Allocation Fix (`HODCommandCenter.tsx`, `command_center.py`)**: Returned `max_capacity: 20` and `workload_status` from `/api/command-center/faculty/workload`, fixed overloaded mentor progress bar coloring, connected **Auto-Distribute** & **Manual Assign** actions in the Pending Queue, and replaced clipped mentee scroll boxes with expandable/searchable mentee lists.
 > - **🪪 Staff Identity Verification & Management (`staff_verification.py`, `StaffVerificationSection.tsx`, `CreateStaffModal.tsx`, `AccountProfileSettings.tsx`)**: Enhanced staff verification review flows, role/department assignment controls, and Android `keystore.properties` release signing support.
