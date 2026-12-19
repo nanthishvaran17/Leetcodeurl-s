@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { motion } from 'framer-motion';
 import { ModernSearchInput } from '../components/ui/ModernSearchInput';
 import { formatContestRating } from '../utils/ratingUtils';
 import {
@@ -174,9 +175,9 @@ export const GrowthIntelligencePage: React.FC = () => {
     if (isStaff && !isGlobalRole) {
       // Staff locked strictly to their department, no All option
     } else if (!isHod || isGlobalRole) {
-      list.push({ value: 'ALL', label: 'All Departments', pillText: 'ALL' });
+      list.push({ value: 'ALL', label: 'All Departments', pillText: 'ALL', hidePill: true });
     } else if (allowedDepts.length > 1) {
-      list.push({ value: 'ALL', label: 'All My Authorized Departments', pillText: 'ALL' });
+      list.push({ value: 'ALL', label: 'All Departments', pillText: 'ALL', hidePill: true });
     }
 
     allowedDepts.forEach((d) => {
@@ -194,7 +195,8 @@ export const GrowthIntelligencePage: React.FC = () => {
       list.push({
         value: d.code,
         label: d.name ? `${d.code} - ${d.name}` : d.code,
-        pillText: d.code
+        pillText: d.code,
+        hidePill: true,
       });
     });
     return list;
@@ -202,13 +204,14 @@ export const GrowthIntelligencePage: React.FC = () => {
 
   const yearOptions: GlobalFilterOption[] = useMemo(() => {
     const list: GlobalFilterOption[] = [
-      { value: 'ALL', label: 'All Academic Years', pillText: 'ALL' }
+      { value: 'ALL', label: 'All Years', pillText: 'ALL', hidePill: true }
     ];
     availableYears.forEach((y) => {
       list.push({
         value: y,
         label: `${y} Year`,
-        pillText: y
+        pillText: y,
+        hidePill: true,
       });
     });
     return list;
@@ -372,98 +375,108 @@ export const GrowthIntelligencePage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-8 py-2 pb-32 sm:pb-20 animate-slideUp">
+    <div className="space-y-4 sm:space-y-6 py-2 pb-32 sm:pb-20 animate-slideUp">
 
-      {/* Executive Header Banner */}
-      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-[#111622] text-white p-3.5 sm:p-7 md:p-8 shadow-sm border border-white/[0.08] transition-all duration-300">
-
-        <div className="relative z-10 space-y-6">
-          {/* Header Title Section */}
-          <div className="flex items-start sm:items-center gap-3.5 sm:gap-4">
-            <div className="p-2.5 sm:p-3 rounded-2xl bg-white/[0.06] text-slate-200 border border-white/[0.1] shrink-0 mt-0.5 sm:mt-0">
-              <BarChart2 className="w-7 h-7 sm:w-8 sm:h-8 stroke-[2]" />
-            </div>
-            <div>
-              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-white flex flex-wrap items-center gap-x-2.5 leading-tight">
-                <span className="whitespace-nowrap">Growth Intelligence</span>
-                <span className="text-slate-400 font-bold">&amp;</span>
-                <span className="text-slate-300 font-bold whitespace-nowrap">
-                  Time Machine
-                </span>
-              </h1>
-              <p className="text-xs sm:text-sm text-slate-300 font-medium leading-relaxed mt-1 max-w-3xl">
-                Track student problem-solving deltas, biggest improvers leaderboard, difficulty velocity, and granular historical stat snapshots across custom timeframe windows.
-              </p>
-            </div>
+      {/* Executive Header Banner — Dedicated Title Card */}
+      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-[#111622] text-white p-4 sm:p-7 md:p-8 shadow-sm border border-white/[0.08] transition-all duration-300">
+        <div className="relative z-10 flex items-start sm:items-center gap-3 sm:gap-4">
+          <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-brand-500/15 text-brand-300 border border-brand-400/25 flex items-center justify-center shrink-0 mt-0.5 sm:mt-0 shadow-inner">
+            <BarChart2 className="w-5 h-5 sm:w-6 sm:h-6 stroke-[2.2]" />
           </div>
-
-          {/* Timeframe Selector Pills & Dedicated Bottom Action Bar */}
-          <div className="pt-4 border-t border-brand-400/20 space-y-3">
-            <div className="w-full">
-              <div className="grid grid-cols-4 sm:flex items-center bg-navy-900/90 p-1 rounded-xl sm:rounded-2xl border border-slate-700/80 shadow-inner backdrop-blur-md">
-                {(['today', '7d', '30d', 'all'] as const).map((p) => (
-                  <button
-                    key={p}
-                    onClick={() => setPeriod(p)}
-                    className={`whitespace-nowrap px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-black transition-all cursor-pointer text-center ${
-                      period === p
-                        ? 'bg-gradient-to-r from-brand-600 to-indigo-600 text-white shadow-md shadow-brand-600/30 sm:scale-105'
-                        : 'text-slate-300 hover:text-white hover:bg-white/10'
-                    }`}
-                  >
-                    {p === 'today' ? 'Today' : 
-                     p === '7d' ? 'Last 7 Days' : 
-                     p === '30d' ? 'Last 30 Days' : 
-                     'All Time'}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Bottom Row: Selected Period Context (Left) & Refresh Action Button (Right) */}
-            <div className="flex items-center justify-between gap-3 text-xs text-slate-200 font-medium px-0.5">
-              <div className="flex items-center gap-1.5">
-                <span className="text-slate-300">Timeframe window:</span>
-                <span className="text-amber-300 font-bold capitalize">
-                  {period === 'today' ? 'Today' : period === '7d' ? 'Last 7 Days' : period === '30d' ? 'Last 30 Days' : 'All Time'}
-                </span>
-              </div>
-
-              {/* Clean, perfectly spaced Refresh Stats Button */}
-              <button
-                onClick={handleManualRefresh}
-                disabled={loading || isRefreshing}
-                title="Refresh Growth Metrics & Solve Deltas"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white text-[11px] sm:text-xs font-bold transition-all active:scale-95 disabled:opacity-50 cursor-pointer shadow-sm shadow-black/20 shrink-0"
-              >
-                <RotateCw className={`w-3 h-3 text-amber-300 ${isRefreshing ? 'animate-spin' : ''}`} />
-                <span>{isRefreshing ? 'Syncing...' : 'Refresh Stats'}</span>
-              </button>
-            </div>
+          <div className="min-w-0 flex-1">
+            <h1 className="text-xl sm:text-3xl lg:text-4xl font-black tracking-tight text-white leading-snug">
+              Growth Intelligence{' '}
+              <span className="inline-block text-brand-300 font-extrabold">&amp; Time Machine</span>
+            </h1>
+            <p className="text-xs sm:text-sm text-slate-300 font-medium leading-relaxed mt-1.5 max-w-2xl">
+              Track student problem-solving deltas, biggest improvers leaderboard, difficulty velocity, and granular historical stat snapshots across custom timeframe windows.
+            </p>
           </div>
         </div>
       </div>
 
-      {/* Scope Filter Bar — Department & Academic Year in Dedicated Proper UI */}
-      <div className="p-3.5 sm:p-4 rounded-2xl sm:rounded-3xl bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 shadow-md shadow-slate-900/5 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 sm:gap-4 transition-all">
-        <div className="flex items-center gap-2.5 text-xs font-black uppercase tracking-wider text-slate-600 dark:text-slate-300 shrink-0">
-          <div className="w-7 h-7 rounded-lg bg-brand-50 dark:bg-brand-950/50 text-brand-600 dark:text-brand-400 flex items-center justify-center border border-brand-200/60 dark:border-brand-800/60 shadow-xs">
-            <Filter className="w-3.5 h-3.5" />
+      {/* Timeframe Control Card — Separate Movable Pill Bar & Refresh Action */}
+      <div className="p-3.5 sm:p-4 rounded-2xl sm:rounded-3xl bg-white/95 dark:bg-[#111622] border border-slate-200/80 dark:border-white/[0.08] shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4 transition-all">
+        <div className="w-full lg:w-fit max-w-full min-w-0">
+          <div
+            role="tablist"
+            aria-label="Growth timeframe selector"
+            className="flex items-center gap-1.5 overflow-x-auto no-scrollbar snap-x snap-mandatory bg-slate-100/90 dark:bg-slate-900/90 p-1.5 rounded-2xl border border-slate-200/80 dark:border-white/10"
+          >
+            {([
+              { id: 'today', label: 'Today' },
+              { id: '7d', label: 'Last 7 Days' },
+              { id: '30d', label: 'Last 30 Days' },
+              { id: 'all', label: 'All Time' },
+            ] as const).map((option) => {
+              const isActive = period === option.id;
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => setPeriod(option.id)}
+                  className={`relative shrink-0 snap-start whitespace-nowrap px-3.5 sm:px-4 py-2 rounded-xl text-xs font-black transition-colors cursor-pointer select-none ${
+                    isActive
+                      ? 'text-white'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/70 dark:hover:bg-white/[0.06]'
+                  }`}
+                >
+                  {isActive && (
+                    <motion.span
+                      layoutId="growth-timeframe-active-pill"
+                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                      className="absolute inset-0 rounded-xl bg-gradient-to-r from-brand-600 to-indigo-600 shadow-sm shadow-brand-600/25"
+                    />
+                  )}
+                  <span className="relative z-10">{option.label}</span>
+                </button>
+              );
+            })}
           </div>
-          <span>Select Department &amp; Year</span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3 flex-1 md:max-w-xl">
+        {/* Selected Period Context & Refresh Action Button */}
+        <div className="flex items-center justify-between lg:justify-end gap-3 text-xs font-medium px-0.5 shrink-0">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <span className="text-slate-500 dark:text-slate-400 truncate">Timeframe window:</span>
+            <span className="text-brand-600 dark:text-amber-300 font-bold whitespace-nowrap">
+              {period === 'today' ? 'Today' : period === '7d' ? 'Last 7 Days' : period === '30d' ? 'Last 30 Days' : 'All Time'}
+            </span>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleManualRefresh}
+            disabled={loading || isRefreshing}
+            title="Refresh Growth Metrics & Solve Deltas"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-white/10 dark:hover:bg-white/20 border border-slate-900/10 dark:border-white/15 text-white text-[11px] sm:text-xs font-bold transition-all active:scale-95 disabled:opacity-50 cursor-pointer shadow-xs shrink-0"
+          >
+            <RotateCw className={`w-3.5 h-3.5 text-amber-300 ${isRefreshing ? 'animate-spin' : ''}`} />
+            <span>{isRefreshing ? 'Syncing...' : 'Refresh Stats'}</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Scope Filter Bar — Compact Side-by-Side Department & Year Controls */}
+      <div className="p-2.5 sm:p-3 rounded-2xl bg-white/95 dark:bg-[#111622] border border-slate-200/80 dark:border-white/[0.08] shadow-xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-2.5 transition-all">
+        <span className="hidden md:inline-block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 px-1.5 shrink-0">
+          Department &amp; Year
+        </span>
+
+        <div className="grid grid-cols-2 gap-2 sm:gap-2.5 flex-1 md:max-w-lg">
           <div className="w-full min-w-0">
             <GlobalFilter
               options={departmentOptions}
               value={deptFilter}
               onChange={(val) => setDeptFilter(val)}
-              icon={<Building2 className="w-4 h-4 text-brand-600 dark:text-brand-400" />}
+              icon={<Building2 className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400" />}
               dropdownWidth="w-full sm:w-80"
               showSearch={false}
               variant="default"
-              className="w-full shadow-xs"
+              compact={true}
+              className="w-full"
             />
           </div>
           <div className="w-full min-w-0">
@@ -471,11 +484,12 @@ export const GrowthIntelligencePage: React.FC = () => {
               options={yearOptions}
               value={yearFilter}
               onChange={(val) => setYearFilter(val)}
-              icon={<GraduationCap className="w-4 h-4 text-brand-600 dark:text-brand-400" />}
+              icon={<GraduationCap className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400" />}
               dropdownWidth="w-full sm:w-72"
               showSearch={false}
               variant="default"
-              className="w-full shadow-xs"
+              compact={true}
+              className="w-full"
             />
           </div>
         </div>
@@ -496,7 +510,6 @@ export const GrowthIntelligencePage: React.FC = () => {
             value: collegeDelta?.delta_total ?? 0,
             desc: period === 'all' ? 'Cumulative solves across roster' : 'Problems solved in selected period',
             valueClass: 'text-slate-900 dark:text-white',
-            icon: <BarChart2 className="w-4 h-4 text-slate-400 dark:text-slate-500 shrink-0" />,
           },
           {
             key: 'easy',
@@ -504,7 +517,6 @@ export const GrowthIntelligencePage: React.FC = () => {
             value: collegeDelta?.delta_easy ?? collegeDelta?.easy_solved ?? 0,
             desc: 'Foundation skill building',
             valueClass: 'text-emerald-600 dark:text-emerald-400',
-            icon: <CheckCircle2 className="w-4 h-4 text-emerald-500/80 shrink-0" />,
           },
           {
             key: 'medium',
@@ -512,7 +524,6 @@ export const GrowthIntelligencePage: React.FC = () => {
             value: collegeDelta?.delta_medium ?? collegeDelta?.medium_solved ?? 0,
             desc: 'Interview readiness problems',
             valueClass: 'text-amber-600 dark:text-amber-400',
-            icon: <Layers className="w-4 h-4 text-amber-500/80 shrink-0" />,
           },
           {
             key: 'hard',
@@ -520,7 +531,6 @@ export const GrowthIntelligencePage: React.FC = () => {
             value: collegeDelta?.delta_hard ?? collegeDelta?.hard_solved ?? 0,
             desc: 'Advanced DSA mastery',
             valueClass: 'text-rose-600 dark:text-rose-400',
-            icon: <Target className="w-4 h-4 text-rose-500/80 shrink-0" />,
           },
         ].map((card) => (
           <div
@@ -529,7 +539,6 @@ export const GrowthIntelligencePage: React.FC = () => {
           >
             <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider gap-2">
               <span className="text-slate-500 dark:text-slate-400 truncate">{card.label}</span>
-              {card.icon}
             </div>
             <div className={`text-2xl sm:text-3xl lg:text-4xl font-display font-bold tracking-tight tabular-nums ${card.valueClass}`}>
               {card.value}

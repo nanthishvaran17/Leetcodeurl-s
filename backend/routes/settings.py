@@ -1653,11 +1653,20 @@ def update_email_template_endpoint(
     current_user = Depends(get_current_user),
 ):
     _require_admin_mail_manager(current_user, db)
-    from backend.services.email_template_registry import save_template_override
+    from backend.services.email_template_registry import (
+        save_template_override,
+        save_email_branding,
+        get_email_branding,
+    )
+    body = payload or {}
     try:
-        updated = save_template_override(template_id, payload or {}, db=db)
+        updated = save_template_override(template_id, body, db=db)
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc))
+    if isinstance(body.get("branding"), dict):
+        branding_out = save_email_branding(body["branding"], db=db)
+    else:
+        branding_out = get_email_branding(db=db)
     db.add(AuditLog(
         user_id=current_user.id,
         user_name=current_user.username,
@@ -1665,7 +1674,7 @@ def update_email_template_endpoint(
         details=f"Updated email template '{template_id}'",
     ))
     db.commit()
-    return {"status": "success", "template": updated}
+    return {"status": "success", "template": updated, "branding": branding_out}
 
 
 @router.post("/email-templates/{template_id}/reset")
@@ -1730,10 +1739,8 @@ def test_send_email_template_endpoint(
         raise HTTPException(status_code=404, detail=str(exc))
 
     test_subject = f"[TEST PREVIEW] {rendered['subject']}"
-    html_for_send = rendered["html"].replace(
-        "https://raw.githubusercontent.com/nanthishvaran17/Leetcodeurl-s/main/docs/assets/nec_25_years_logo.png",
-        "cid:nec_logo.png",
-    )
+    from backend.services.email_template_registry import DEFAULT_EMAIL_LOGO_URL
+    html_for_send = rendered["html"].replace(DEFAULT_EMAIL_LOGO_URL, "cid:nec_logo.png")
     ok, res_msg = send_email(cleaned_recipient, test_subject, html_body=html_for_send)
     if not ok:
         raise HTTPException(status_code=500, detail=f"Test email failed: {res_msg}")

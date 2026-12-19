@@ -1,7 +1,7 @@
 """
 Centralized Email Template & Mail Branding Registry.
 Allows administrators to inspect, customize, preview, test-send, toggle, and reset
-all institutional email templates from the Admin UI without touching Python code.
+every visible text field of all institutional email templates without touching Python code.
 """
 
 from __future__ import annotations
@@ -19,12 +19,29 @@ from backend.logger import logger
 EMAIL_TEMPLATES_SETTINGS_KEY = "EMAIL_TEMPLATE_OVERRIDES"
 EMAIL_BRANDING_SETTINGS_KEY = "EMAIL_BRANDING_CONFIG"
 
-_CACHE_TTL_SECONDS = 5.0
+_CACHE_TTL_SECONDS = 1.0
 _CACHE_LOCK = threading.Lock()
 _CACHED_OVERRIDES: Optional[Dict[str, Dict[str, Any]]] = None
 _OVERRIDES_EXPIRES_AT: float = 0.0
 _CACHED_BRANDING: Optional[Dict[str, str]] = None
 _BRANDING_EXPIRES_AT: float = 0.0
+
+DEFAULT_EMAIL_LOGO_URL = (
+    "https://raw.githubusercontent.com/nanthishvaran17/Leetcodeurl-s/main/docs/assets/nec_25_years_logo.png"
+)
+
+EDITABLE_TEXT_FIELDS = (
+    "subject",
+    "title",
+    "greeting",
+    "intro",
+    "notice_heading",
+    "notice",
+    "closing",
+    "signature_name",
+    "signature_org",
+    "cta_label",
+)
 
 
 class _SafeFormatDict(dict):
@@ -33,10 +50,13 @@ class _SafeFormatDict(dict):
 
 
 DEFAULT_EMAIL_BRANDING: Dict[str, str] = {
+    "show_logo": "true",
+    "logo_url": DEFAULT_EMAIL_LOGO_URL,
     "institution_title": settings.COLLEGE_NAME,
     "system_subtitle": "LeetCode Intelligence System",
     "footer_tagline": "Student Performance • Contest Intelligence • Analytics • Reports",
     "footer_disclaimer": "This is an automated system-generated email. Please do not reply to this message.",
+    "footer_copyright": f"© 2026 {settings.COLLEGE_NAME}. All rights reserved.",
     "signature_name": "Nandha LeetCode Intelligence",
     "signature_org": "Nandha Engineering College (Autonomous)",
 }
@@ -62,8 +82,13 @@ EMAIL_TEMPLATE_CATALOG: List[Dict[str, Any]] = [
             "enabled": True,
             "subject": "Nandha Engineering College — Institutional Account Created",
             "title": "Nandha Engineering College — Institutional Account Created",
+            "greeting": "Dear {staff_name},",
             "intro": "Your institutional account has been successfully created.",
+            "notice_heading": "",
             "notice": "For security, your password is not included in this email. If you did not expect this account, please contact the system administrator.",
+            "closing": "",
+            "signature_name": "",
+            "signature_org": "",
             "cta_label": "Set Up My Account",
         },
     },
@@ -87,8 +112,13 @@ EMAIL_TEMPLATE_CATALOG: List[Dict[str, Any]] = [
             "enabled": True,
             "subject": "Staff Account Created | {staff_name} | Nandha Engineering College",
             "title": "Staff Account Created Successfully",
+            "greeting": "",
             "intro": "A new staff account has been successfully created in the Nandha Engineering College LeetCode Intelligence System.",
+            "notice_heading": "Security Notice",
             "notice": "For security reasons, passwords, OTPs, authentication tokens, API keys, and other confidential credentials must never be included in this email. If any account information is incorrect, the Administrator can review and update the account from the administration panel.",
+            "closing": "",
+            "signature_name": "",
+            "signature_org": "",
             "cta_label": "View Staff Account",
         },
     },
@@ -114,8 +144,13 @@ EMAIL_TEMPLATE_CATALOG: List[Dict[str, Any]] = [
             "enabled": True,
             "subject": "Staff Assigned | {staff_name} ({staff_role}) | Nandha Engineering College",
             "title": "New Staff Member Assigned Under Your Reporting Line",
+            "greeting": "Dear {manager_name} ({manager_role}),",
             "intro": "A new staff account has been created and assigned to report directly to you.",
+            "notice_heading": "",
             "notice": "As their designated Reporting Manager, you can monitor their assigned students, review verification requests, and coordinate departmental mentoring activities.",
+            "closing": "",
+            "signature_name": "",
+            "signature_org": "",
             "cta_label": "View in Portal",
         },
     },
@@ -135,8 +170,13 @@ EMAIL_TEMPLATE_CATALOG: List[Dict[str, Any]] = [
             "enabled": True,
             "subject": "Account Profile Updated",
             "title": "Your Institutional Profile has been Updated",
+            "greeting": "Dear {staff_name},",
             "intro": "Your institutional profile has been recently updated by the administrator. Please review the changes below:",
+            "notice_heading": "",
             "notice": "",
+            "closing": "",
+            "signature_name": "",
+            "signature_org": "",
             "cta_label": "",
         },
     },
@@ -157,8 +197,13 @@ EMAIL_TEMPLATE_CATALOG: List[Dict[str, Any]] = [
             "enabled": True,
             "subject": "Account Password Reset (Action Required)",
             "title": "Administrative Password Reset",
+            "greeting": "Dear {staff_name},",
             "intro": "Your institutional account password has been reset by the system administrator.",
+            "notice_heading": "",
             "notice": "Mandatory Action Required: Please use the \"Forgot Password\" feature on the portal to securely set your new password. Your current sessions have been invalidated.",
+            "closing": "",
+            "signature_name": "",
+            "signature_org": "",
             "cta_label": "Login to Reset Password",
         },
     },
@@ -180,8 +225,13 @@ EMAIL_TEMPLATE_CATALOG: List[Dict[str, Any]] = [
             "enabled": True,
             "subject": "Security Alert: Password Changed",
             "title": "Password Changed Successfully",
+            "greeting": "Dear {staff_name},",
             "intro": "Your LeetCode Intelligence System password was updated.",
+            "notice_heading": "",
             "notice": "If you did not perform this action, please contact the system administrator immediately.",
+            "closing": "",
+            "signature_name": "",
+            "signature_org": "",
             "cta_label": "",
         },
     },
@@ -202,8 +252,13 @@ EMAIL_TEMPLATE_CATALOG: List[Dict[str, Any]] = [
             "enabled": True,
             "subject": "Password Recovery OTP",
             "title": "Password Recovery OTP",
+            "greeting": "",
             "intro": "A password recovery request was initiated for your account. Use the following 6-digit One Time Password (OTP) to reset your password:",
+            "notice_heading": "",
             "notice": "This OTP is valid for 15 minutes. Do not share this code with anyone.",
+            "closing": "",
+            "signature_name": "",
+            "signature_org": "",
             "cta_label": "",
         },
     },
@@ -226,8 +281,13 @@ EMAIL_TEMPLATE_CATALOG: List[Dict[str, Any]] = [
             "enabled": True,
             "subject": "Student Account Registered",
             "title": "Student Registration Successful",
+            "greeting": "Dear {student_name},",
             "intro": "Your student profile has been registered in the LeetCode Tracker System.",
+            "notice_heading": "",
             "notice": "",
+            "closing": "",
+            "signature_name": "",
+            "signature_org": "",
             "cta_label": "",
         },
     },
@@ -249,8 +309,13 @@ EMAIL_TEMPLATE_CATALOG: List[Dict[str, Any]] = [
             "enabled": True,
             "subject": "Student Record Updated: {student_name}",
             "title": "Student Record Updated",
+            "greeting": "Dear {recipient_name},",
             "intro": "The institutional record for student {student_name} ({reg_no}) has been updated.",
+            "notice_heading": "",
             "notice": "",
+            "closing": "",
+            "signature_name": "",
+            "signature_org": "",
             "cta_label": "",
         },
     },
@@ -271,8 +336,13 @@ EMAIL_TEMPLATE_CATALOG: List[Dict[str, Any]] = [
             "enabled": True,
             "subject": "Student Allocation Updated",
             "title": "New Student Mentorship Allocation",
+            "greeting": "Dear {faculty_name},",
             "intro": "{student_count} student(s) have been newly assigned to your mentoring portfolio.",
+            "notice_heading": "",
             "notice": "Please log in to the faculty portal to review your updated student list.",
+            "closing": "",
+            "signature_name": "",
+            "signature_org": "",
             "cta_label": "View Portfolio",
         },
     },
@@ -293,8 +363,13 @@ EMAIL_TEMPLATE_CATALOG: List[Dict[str, Any]] = [
             "enabled": True,
             "subject": "Student Mentorship Updated",
             "title": "Student Mentorship Removed",
+            "greeting": "Dear {faculty_name},",
             "intro": "{student_count} student(s) have been removed from your mentoring portfolio.",
+            "notice_heading": "",
             "notice": "",
+            "closing": "",
+            "signature_name": "",
+            "signature_org": "",
             "cta_label": "",
         },
     },
@@ -319,8 +394,13 @@ EMAIL_TEMPLATE_CATALOG: List[Dict[str, Any]] = [
             "enabled": True,
             "subject": "Weekly LeetCode Contest — Non-Attendance Notification",
             "title": "Contest Participation Verification",
+            "greeting": "Dear {student_name},",
             "intro": "The participation verification for the following official LeetCode Weekly Contest has been completed.",
-            "notice": "If you were unable to participate in the contest, please contact your Account Coordinator, Faculty Coordinator, or Contest Proctor and provide the reason for your non-attendance. If you believe this status is incorrect, please contact the appropriate coordinator for verification.",
+            "notice_heading": "Required Action",
+            "notice": "If you were unable to participate in the contest, please contact your Account Coordinator, Faculty Coordinator, or Contest Proctor and provide the reason for your non-attendance.\nIf you believe this status is incorrect, please contact the appropriate coordinator for verification.",
+            "closing": "Regards,",
+            "signature_name": "Nandha LeetCode Intelligence",
+            "signature_org": "Contest Monitoring System",
             "cta_label": "",
         },
     },
@@ -332,7 +412,7 @@ EMAIL_TEMPLATE_CATALOG: List[Dict[str, Any]] = [
         "trigger": "Weekly Contest Tracker -> Send Contest Reminders",
         "can_disable": True,
         "has_cta": False,
-        "variables": ["student_name", "reg_no", "contest_name", "contest_date", "status_display", "solved"],
+        "variables": ["student_name", "reg_no", "contest_name", "contest_date", "status_display", "solved", "action_text"],
         "sample_context": {
             "student_name": "Karthik S",
             "reg_no": "23CSR045",
@@ -340,13 +420,19 @@ EMAIL_TEMPLATE_CATALOG: List[Dict[str, Any]] = [
             "contest_date": "19.12.2026",
             "status_display": "Virtual Mode Completed",
             "solved": "2/4",
+            "action_text": "You completed this contest in Virtual Mode with 2/4 problems solved. Consistent practice is great! Aim to participate in the live window (Sunday 08:00 AM - 09:30 AM IST) whenever available.",
         },
         "defaults": {
             "enabled": True,
             "subject": "Weekly LeetCode Contest Reminder — {contest_name} | {student_name} ({reg_no})",
             "title": "Weekly LeetCode Contest Reminder",
+            "greeting": "Dear {student_name},",
             "intro": "This is an official update regarding your participation status in the weekly institutional coding contest.",
-            "notice": "",
+            "notice_heading": "Action Item & Next Steps",
+            "notice": "{action_text}",
+            "closing": "Best regards,",
+            "signature_name": "Nandha LeetCode Intelligence & Placement Cell",
+            "signature_org": "Nandha Engineering College (Autonomous)",
             "cta_label": "",
         },
     },
@@ -367,8 +453,13 @@ EMAIL_TEMPLATE_CATALOG: List[Dict[str, Any]] = [
             "enabled": True,
             "subject": "{contest_name} — Official Institutional Performance Report",
             "title": "Official Weekly Contest Intelligence Report",
-            "intro": "An official weekly LeetCode performance digest and analytics report has been generated.",
-            "notice": "Contains comprehensive department performance matrices, score distributions, and contest validation sheets.",
+            "greeting": "Dear Sir/Madam,",
+            "intro": "Please find attached the official performance report for {contest_name}.",
+            "notice_heading": "",
+            "notice": "",
+            "closing": "",
+            "signature_name": "",
+            "signature_org": "",
             "cta_label": "Open Live Portal",
         },
     },
@@ -450,7 +541,14 @@ def get_email_branding(db: Optional[Any] = None) -> Dict[str, str]:
     merged = dict(DEFAULT_EMAIL_BRANDING)
     for k, default_v in DEFAULT_EMAIL_BRANDING.items():
         raw = loaded.get(k)
-        if isinstance(raw, str) and raw.strip():
+        if k == "show_logo":
+            if isinstance(raw, bool):
+                merged[k] = "true" if raw else "false"
+            elif isinstance(raw, str) and raw.strip():
+                merged[k] = "false" if raw.strip().lower() in ("false", "0", "no") else "true"
+            else:
+                merged[k] = default_v
+        elif isinstance(raw, str) and raw.strip():
             merged[k] = raw.strip()
         else:
             merged[k] = default_v
@@ -464,8 +562,16 @@ def save_email_branding(updates: Dict[str, Any], db: Any) -> Dict[str, str]:
     global _CACHED_BRANDING, _BRANDING_EXPIRES_AT
     current = get_email_branding(db=db)
     for k in DEFAULT_EMAIL_BRANDING:
-        if k in updates and isinstance(updates[k], str):
-            val = updates[k].strip()
+        if k not in updates:
+            continue
+        raw = updates[k]
+        if k == "show_logo":
+            if isinstance(raw, bool):
+                current[k] = "true" if raw else "false"
+            elif isinstance(raw, str):
+                current[k] = "false" if raw.strip().lower() in ("false", "0", "no") else "true"
+        elif isinstance(raw, str):
+            val = raw.strip()
             current[k] = val if val else DEFAULT_EMAIL_BRANDING[k]
     _write_setting_json(EMAIL_BRANDING_SETTINGS_KEY, current, db)
     db.commit()
@@ -479,6 +585,32 @@ def get_template_definition(template_id: str) -> Optional[Dict[str, Any]]:
     return _CATALOG_BY_ID.get(template_id)
 
 
+def get_editable_fields_for_template(entry: Dict[str, Any], current: Optional[Dict[str, Any]] = None) -> List[str]:
+    """
+    Returns only the editable fields that actually appear in this template's rendered email & preview,
+    so the admin editor matches the Live Preview 1:1 without unused blank inputs.
+    """
+    defaults = entry.get("defaults", {})
+    cur = current or defaults
+    fields: List[str] = ["subject", "title"]
+    if str(defaults.get("greeting", "")).strip() or str(cur.get("greeting", "")).strip():
+        fields.append("greeting")
+    fields.append("intro")
+    if str(defaults.get("notice_heading", "")).strip() or str(cur.get("notice_heading", "")).strip():
+        fields.append("notice_heading")
+    if str(defaults.get("notice", "")).strip() or str(cur.get("notice", "")).strip():
+        fields.append("notice")
+    has_sig = any(
+        str(defaults.get(k, "")).strip() or str(cur.get(k, "")).strip()
+        for k in ("closing", "signature_name", "signature_org")
+    )
+    if has_sig:
+        fields.extend(["closing", "signature_name", "signature_org"])
+    if entry.get("has_cta"):
+        fields.append("cta_label")
+    return fields
+
+
 def list_email_templates_with_state(db: Optional[Any] = None) -> List[Dict[str, Any]]:
     overrides = get_all_template_overrides(db=db)
     result: List[Dict[str, Any]] = []
@@ -486,17 +618,17 @@ def list_email_templates_with_state(db: Optional[Any] = None) -> List[Dict[str, 
         tid = entry["id"]
         defaults = dict(entry["defaults"])
         ov = overrides.get(tid, {})
-        current = {
+        current: Dict[str, Any] = {
             "enabled": bool(ov.get("enabled", defaults["enabled"])) if entry.get("can_disable", True) else True,
-            "subject": str(ov.get("subject") if ov.get("subject") is not None else defaults["subject"]),
-            "title": str(ov.get("title") if ov.get("title") is not None else defaults["title"]),
-            "intro": str(ov.get("intro") if ov.get("intro") is not None else defaults["intro"]),
-            "notice": str(ov.get("notice") if ov.get("notice") is not None else defaults["notice"]),
-            "cta_label": str(ov.get("cta_label") if ov.get("cta_label") is not None else defaults["cta_label"]),
         }
-        is_customized = any(current[k] != defaults[k] for k in ("enabled", "subject", "title", "intro", "notice", "cta_label"))
+        for field in EDITABLE_TEXT_FIELDS:
+            current[field] = str(ov.get(field) if ov.get(field) is not None else defaults.get(field, ""))
+        is_customized = (current["enabled"] != defaults["enabled"]) or any(
+            current[k] != defaults.get(k, "") for k in EDITABLE_TEXT_FIELDS
+        )
         item = copy.deepcopy(entry)
         item["current"] = current
+        item["editable_fields"] = get_editable_fields_for_template(entry, current)
         item["is_customized"] = is_customized
         result.append(item)
     return result
@@ -509,17 +641,18 @@ def save_template_override(template_id: str, payload: Dict[str, Any], db: Any) -
         raise ValueError(f"Unknown email template '{template_id}'.")
     overrides = get_all_template_overrides(db=db)
     defaults = defn["defaults"]
+    prev_ov = overrides.get(template_id, {})
     updated: Dict[str, Any] = {}
     if defn.get("can_disable", True) and "enabled" in payload:
         updated["enabled"] = bool(payload["enabled"])
     else:
-        updated["enabled"] = bool(overrides.get(template_id, {}).get("enabled", defaults["enabled"])) if defn.get("can_disable", True) else True
+        updated["enabled"] = bool(prev_ov.get("enabled", defaults["enabled"])) if defn.get("can_disable", True) else True
 
-    for field in ("subject", "title", "intro", "notice", "cta_label"):
+    for field in EDITABLE_TEXT_FIELDS:
         if field in payload and payload[field] is not None:
             updated[field] = str(payload[field])
         else:
-            updated[field] = str(overrides.get(template_id, {}).get(field, defaults[field]))
+            updated[field] = str(prev_ov.get(field, defaults.get(field, "")))
 
     overrides[template_id] = updated
     _write_setting_json(EMAIL_TEMPLATES_SETTINGS_KEY, overrides, db)
@@ -557,7 +690,6 @@ def format_html_text(template_str: str, context: Optional[Dict[str, Any]] = None
         for k, v in (context or {}).items()
     })
     raw = html.escape(str(template_str or ""), quote=False)
-    # Restore placeholder braces escaped by html.escape (braces are untouched by html.escape)
     rendered = raw.format_map(escaped_ctx)
     return rendered.replace("\r\n", "\n").replace("\n", "<br/>")
 
@@ -568,8 +700,8 @@ def resolve_email_template(
     db: Optional[Any] = None,
 ) -> Dict[str, Any]:
     """
-    Resolves a template's current effective subject, title, intro (plain + html),
-    notice (plain + html), cta_label, and enabled status using saved Admin overrides.
+    Resolves a template's current effective subject, title, greeting, intro, notice_heading,
+    notice, closing, signature_name, signature_org, cta_label, and enabled status.
     """
     defn = _CATALOG_BY_ID.get(template_id)
     if not defn:
@@ -579,50 +711,84 @@ def resolve_email_template(
     defaults = defn["defaults"]
 
     enabled = bool(ov.get("enabled", defaults["enabled"])) if defn.get("can_disable", True) else True
-    raw_subject = str(ov.get("subject") if ov.get("subject") is not None else defaults["subject"])
-    raw_title = str(ov.get("title") if ov.get("title") is not None else defaults["title"])
-    raw_intro = str(ov.get("intro") if ov.get("intro") is not None else defaults["intro"])
-    raw_notice = str(ov.get("notice") if ov.get("notice") is not None else defaults["notice"])
-    raw_cta = str(ov.get("cta_label") if ov.get("cta_label") is not None else defaults["cta_label"])
+    raw = {
+        field: str(ov.get(field) if ov.get(field) is not None else defaults.get(field, ""))
+        for field in EDITABLE_TEXT_FIELDS
+    }
+
+    is_customized = bool(ov) and (
+        (enabled != defaults["enabled"])
+        or any(raw[k] != defaults.get(k, "") for k in EDITABLE_TEXT_FIELDS)
+    )
 
     return {
         "id": template_id,
         "enabled": enabled,
-        "is_customized": bool(ov) and any(
-            ov.get(k, defaults[k]) != defaults[k]
-            for k in ("enabled", "subject", "title", "intro", "notice", "cta_label")
-        ),
-        "subject": format_plain_text(raw_subject, context),
-        "title": format_plain_text(raw_title, context),
-        "intro_text": format_plain_text(raw_intro, context),
-        "intro_html": format_html_text(raw_intro, context),
-        "notice_text": format_plain_text(raw_notice, context),
-        "notice_html": format_html_text(raw_notice, context),
-        "cta_label": format_plain_text(raw_cta, context),
+        "is_customized": is_customized,
+        "subject": format_plain_text(raw["subject"], context),
+        "title": format_plain_text(raw["title"], context),
+        "greeting_text": format_plain_text(raw["greeting"], context),
+        "greeting_html": format_html_text(raw["greeting"], context),
+        "intro_text": format_plain_text(raw["intro"], context),
+        "intro_html": format_html_text(raw["intro"], context),
+        "notice_heading": format_plain_text(raw["notice_heading"], context),
+        "notice_text": format_plain_text(raw["notice"], context),
+        "notice_html": format_html_text(raw["notice"], context),
+        "closing_text": format_plain_text(raw["closing"], context),
+        "closing_html": format_html_text(raw["closing"], context),
+        "signature_name": format_plain_text(raw["signature_name"], context),
+        "signature_org": format_plain_text(raw["signature_org"], context),
+        "cta_label": format_plain_text(raw["cta_label"], context),
     }
+
+
+def _render_optional_signature(
+    closing_html: str,
+    signature_name: str,
+    signature_org: str,
+) -> str:
+    parts: List[str] = []
+    if closing_html.strip():
+        parts.append(f'<p style="margin-top: 24px; margin-bottom: 4px; font-size: 14px; color: #475569;">{closing_html}</p>')
+    if signature_name.strip():
+        parts.append(f'<p style="margin-top: 4px; margin-bottom: 2px; font-size: 14px; font-weight: 700; color: #0f172a;">{html.escape(signature_name)}</p>')
+    if signature_org.strip():
+        parts.append(f'<p style="margin-top: 0; font-size: 13px; color: #64748b;">{html.escape(signature_org)}</p>')
+    return "".join(parts)
 
 
 def _build_real_preview_content(
     template_id: str,
     ctx: Dict[str, Any],
+    greeting_html: str,
     intro_html: str,
+    notice_heading: str,
     notice_html: str,
+    closing_html: str,
+    signature_name: str,
+    signature_org: str,
     cta_label: str,
     branding: Dict[str, str],
 ) -> tuple[str, Optional[str], Optional[str]]:
     """
     Constructs the exact HTML inner content, action button, and fallback URL
-    matching the live email sender functions 1:1 so Live Preview & Test Send
-    never drift from production emails.
+    matching the live email sender functions 1:1.
     """
     esc = lambda v: html.escape("" if v is None else str(v), quote=True)
     portal_base = (settings.FRONTEND_ORIGIN or "https://nandha-leetcode.duckdns.org").strip().rstrip("/")
-    notice_block = f'<div class="security-notice">{notice_html}</div>' if notice_html.strip() else ""
+    notice_block = (
+        f'<div class="security-notice">'
+        + (f'<strong style="display:block;margin-bottom:4px;">{esc(notice_heading)}</strong>' if notice_heading.strip() else '')
+        + f'{notice_html}</div>'
+        if notice_html.strip() else ""
+    )
+    greeting_p = f'<p style="margin-top: 0; margin-bottom: 16px; font-size: 15px; color: #1e293b;">{greeting_html}</p>' if greeting_html.strip() else ""
+    sig_html = _render_optional_signature(closing_html, signature_name, signature_org)
 
     if template_id == "staff_created":
         setup_url = f"{portal_base}/setup-account?token=sample-setup-token"
         content = f"""
-        <p style="margin-top: 0;">Dear {esc(ctx.get('staff_name'))},</p>
+        {greeting_p}
         <p>{intro_html}</p>
         <p><strong>Account Details:</strong></p>
         <table class="data-table" role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%;">
@@ -632,6 +798,7 @@ def _build_real_preview_content(
             <tr><td>Username</td><td>{esc(ctx.get('username'))}</td></tr>
         </table>
         {notice_block}
+        {sig_html}
         """
         btn_label = esc(cta_label.strip() or "Set Up My Account")
         action_btn = (
@@ -660,11 +827,13 @@ def _build_real_preview_content(
             <tr><td class="stack-label" style="{label_style}">CREATED ON</td><td class="stack-value safe-wrap" style="{value_style}">19 December 2026, 11:30 AM IST</td></tr>
         </table>
         """
+        sec_heading = esc(notice_heading.strip() or "Security Notice")
         content = f"""
         <div style="text-align:center; margin-bottom:24px;">
             <h2 style="margin:0; font-size:20px; color:#1e293b; letter-spacing:-0.5px;">{esc(branding['institution_title'])}</h2>
             <p style="margin:4px 0 0 0; font-size:14px; color:#64748b; font-weight:500;">{esc(branding['system_subtitle'])}</p>
         </div>
+        {greeting_p}
         <p style="color:#334155; font-size:15px; line-height:1.6;">{intro_html}</p>
         <div style="margin-top:24px;">
             <h4 style="color:#0f172a; margin:0 0 10px 0; font-size:14px; text-transform:uppercase; letter-spacing:0.5px; border-bottom:1px solid #e2e8f0; padding-bottom:6px;">Staff Account Details</h4>
@@ -675,9 +844,10 @@ def _build_real_preview_content(
             {acc_html}
         </div>
         <div class="security-notice" style="margin-top:24px; background:#fff1f2; border:1px solid #fecdd3; padding:16px; border-radius:6px; box-sizing:border-box; width:100%;">
-            <h4 style="margin:0 0 8px 0; color:#be123c; font-size:13px; text-transform:uppercase;">Security Notice</h4>
+            <h4 style="margin:0 0 8px 0; color:#be123c; font-size:13px; text-transform:uppercase;">{sec_heading}</h4>
             <p style="margin:0; font-size:13px; color:#9f1239; line-height:1.5;">{notice_html}</p>
         </div>
+        {sig_html}
         """
         portal_url = f"{portal_base}/settings"
         btn_label = esc(cta_label.strip() or "View Staff Account")
@@ -690,7 +860,7 @@ def _build_real_preview_content(
             <h2 style="margin:0; font-size:20px; color:#1e293b; letter-spacing:-0.5px;">{esc(branding['institution_title'])}</h2>
             <p style="margin:4px 0 0 0; font-size:14px; color:#64748b; font-weight:500;">{esc(branding['system_subtitle'])}</p>
         </div>
-        <p style="color:#334155; font-size:15px; line-height:1.6;">Dear <strong>{esc(ctx.get('manager_name'))}</strong> ({esc(ctx.get('manager_role'))}),</p>
+        {greeting_p}
         <p style="color:#334155; font-size:14px; line-height:1.6;">{intro_html}</p>
         <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:16px; margin:20px 0;">
             <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%; border-collapse:collapse; font-size:13px;">
@@ -702,6 +872,7 @@ def _build_real_preview_content(
             </table>
         </div>
         <p style="color:#64748b; font-size:12px; margin-top:16px;">{notice_html}</p>
+        {sig_html}
         """
         portal_url = f"{portal_base}/settings"
         btn_label = esc(cta_label.strip() or "View in Portal")
@@ -710,25 +881,27 @@ def _build_real_preview_content(
 
     if template_id == "staff_updated":
         content = f"""
-        <p style="margin-top: 0;">Dear {esc(ctx.get('staff_name'))},</p>
+        {greeting_p}
         <p>{intro_html}</p>
         <table class="data-table" role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%;">
             <tr><td>Role</td><td>Faculty Mentor</td></tr>
             <tr><td>Department</td><td>Computer Science &amp; Engineering</td></tr>
         </table>
         {notice_block}
+        {sig_html}
         """
         return content, None, None
 
     if template_id == "password_reset_admin":
         portal_url = f"{portal_base}/"
         content = f"""
-        <p style="margin-top: 0;">Dear {esc(ctx.get('staff_name'))},</p>
+        {greeting_p}
         <p>{intro_html}</p>
         <table class="data-table" role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%;">
             <tr><td>Institutional Email</td><td style="word-break: break-all;"><strong>{esc(ctx.get('staff_email'))}</strong></td></tr>
         </table>
         {notice_block}
+        {sig_html}
         """
         btn_label = esc(cta_label.strip() or "Login to Reset Password")
         action_btn = f'<a href="{portal_url}" class="btn" target="_blank">{btn_label}</a>'
@@ -736,17 +909,19 @@ def _build_real_preview_content(
 
     if template_id == "password_changed":
         content = f"""
-        <p style="margin-top: 0;">Dear {esc(ctx.get('staff_name'))},</p>
+        {greeting_p}
         <p>{intro_html}</p>
         <p><strong>Account:</strong> {esc(ctx.get('staff_email'))}</p>
         <p><strong>Date &amp; Time:</strong> {esc(ctx.get('timestamp'))}</p>
         <div class="security-notice">For your security, your password is never displayed or sent by email.</div>
         <p>{notice_html}</p>
+        {sig_html}
         """
         return content, None, None
 
     if template_id == "forgot_password_otp":
         content = f"""
+        {greeting_p}
         <p style="margin-top: 0;">{intro_html}</p>
         <div style="text-align: center; margin: 28px 0;">
             <div style="font-size: 32px; font-weight: bold; letter-spacing: 8px; color: #1e293b; background: #f1f5f9; padding: 16px 24px; border-radius: 8px; display: inline-block; max-width: 100%; box-sizing: border-box;">
@@ -754,12 +929,13 @@ def _build_real_preview_content(
             </div>
         </div>
         <p>{notice_html}</p>
+        {sig_html}
         """
         return content, None, None
 
     if template_id == "student_created":
         content = f"""
-        <p style="margin-top: 0;">Dear {esc(ctx.get('student_name'))},</p>
+        {greeting_p}
         <p>{intro_html}</p>
         <table class="data-table" role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%;">
             <tr><td>Name</td><td>{esc(ctx.get('student_name'))}</td></tr>
@@ -768,25 +944,27 @@ def _build_real_preview_content(
             <tr><td>Academic Year</td><td>{esc(ctx.get('year'))}</td></tr>
         </table>
         {notice_block}
+        {sig_html}
         """
         return content, None, None
 
     if template_id == "student_updated":
         content = f"""
-        <p style="margin-top: 0;">Dear {esc(ctx.get('recipient_name'))},</p>
+        {greeting_p}
         <p>{intro_html}</p>
         <table class="data-table" role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%;">
             <tr><td>LeetCode Username</td><td>karthik_dev</td></tr>
             <tr><td>Academic Year</td><td>IV Year</td></tr>
         </table>
         {notice_block}
+        {sig_html}
         """
         return content, None, None
 
     if template_id == "faculty_allocation":
         portal_url = f"{portal_base}/faculty"
         content = f"""
-        <p style="margin-top: 0;">Dear {esc(ctx.get('faculty_name'))},</p>
+        {greeting_p}
         <p>{intro_html}</p>
         <table class="data-table" role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%;">
             <thead>
@@ -801,6 +979,7 @@ def _build_real_preview_content(
             </tbody>
         </table>
         <p>{notice_html or 'Please log in to the faculty portal to review your updated student list.'}</p>
+        {sig_html}
         """
         btn_label = esc(cta_label.strip() or "View Portfolio")
         action_btn = f'<a href="{portal_url}" class="btn" target="_blank">{btn_label}</a>'
@@ -808,7 +987,7 @@ def _build_real_preview_content(
 
     if template_id == "faculty_unallocation":
         content = f"""
-        <p style="margin-top: 0;">Dear {esc(ctx.get('faculty_name'))},</p>
+        {greeting_p}
         <p>{intro_html}</p>
         <table class="data-table" role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%;">
             <tr><td>Name</td><td>Karthik S</td></tr>
@@ -816,12 +995,21 @@ def _build_real_preview_content(
             <tr><td>Department</td><td>CSE</td></tr>
         </table>
         {notice_block}
+        {sig_html}
         """
         return content, None, None
 
     if template_id == "contest_non_attendance":
+        box_title = esc(notice_heading.strip() or "Required Action")
+        notice_card = (
+            f'<div style="background-color: #ffffff; border: 1px solid #cbd5e1; border-left: 4px solid #475569; border-radius: 4px; padding: 14px 16px; margin-bottom: 24px;">'
+            f'<h4 style="margin: 0 0 8px 0; color: #0f172a; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">{box_title}</h4>'
+            f'<p style="margin: 0; font-size: 13px; color: #334155; line-height: 1.5;">{notice_html}</p>'
+            f'</div>'
+            if notice_html.strip() else ""
+        )
         content = f"""
-        <p style="margin-top: 0; margin-bottom: 16px; font-size: 15px; color: #1e293b;">Dear {esc(ctx.get('student_name'))},</p>
+        {greeting_p}
         <p style="margin-top: 0; margin-bottom: 20px; font-size: 14px; color: #334155; line-height: 1.6;">{intro_html}</p>
         <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 16px 20px; margin-bottom: 24px;">
             <h4 style="margin: 0 0 14px 0; color: #0f172a; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid #e2e8f0; padding-bottom: 8px;">Contest Details</h4>
@@ -834,19 +1022,22 @@ def _build_real_preview_content(
                 <tr><td style="padding: 6px 0; color: #64748b; font-weight: 600; vertical-align: top;">Verification Status:</td><td style="padding: 6px 0; color: #334155; line-height: 1.5;">No valid public contest participation evidence was found during the official contest window.</td></tr>
             </table>
         </div>
-        <div style="background-color: #ffffff; border: 1px solid #cbd5e1; border-left: 4px solid #475569; border-radius: 4px; padding: 14px 16px; margin-bottom: 24px;">
-            <h4 style="margin: 0 0 8px 0; color: #0f172a; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">Required Action</h4>
-            <p style="margin: 0; font-size: 13px; color: #334155; line-height: 1.5;">{notice_html}</p>
-        </div>
-        <p style="margin-top: 24px; margin-bottom: 4px; font-size: 14px; color: #475569;">Regards,</p>
-        <p style="margin-top: 0; margin-bottom: 2px; font-size: 14px; font-weight: 700; color: #0f172a;">{esc(branding['signature_name'])}</p>
-        <p style="margin-top: 0; font-size: 13px; color: #64748b;">{esc(branding['signature_org'])}</p>
+        {notice_card}
+        {sig_html}
         """
         return content, None, None
 
     if template_id == "contest_reminder":
+        box_title = esc(notice_heading.strip() or "Action Item & Next Steps")
+        notice_card = (
+            f'<div style="background-color: #ffffff; border: 1px solid #cbd5e1; border-left: 4px solid #475569; border-radius: 6px; padding: 14px 16px; margin-bottom: 24px;">'
+            f'<h4 style="margin: 0 0 8px 0; color: #0f172a; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">{box_title}</h4>'
+            f'<p style="margin: 0; font-size: 13px; color: #334155; line-height: 1.6;">{notice_html}</p>'
+            f'</div>'
+            if notice_html.strip() else ""
+        )
         content = f"""
-        <p style="margin-top: 0; margin-bottom: 16px; font-size: 15px; color: #1e293b;">Dear <strong>{esc(ctx.get('student_name'))}</strong>,</p>
+        {greeting_p}
         <p style="margin-top: 0; margin-bottom: 20px; font-size: 14px; color: #334155; line-height: 1.6;">{intro_html}</p>
         <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 18px 20px; margin-bottom: 24px;">
             <h4 style="margin: 0 0 14px 0; color: #0f172a; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid #e2e8f0; padding-bottom: 8px;">Contest Participation Summary</h4>
@@ -859,17 +1050,15 @@ def _build_real_preview_content(
                 <tr><td style="padding: 6px 0; color: #64748b; font-weight: 600;">Problems Solved:</td><td style="padding: 6px 0; color: #0f172a; font-weight: 700;">{esc(ctx.get('solved'))}</td></tr>
             </table>
         </div>
-        {notice_block}
-        <p style="margin-top: 24px; margin-bottom: 4px; font-size: 14px; color: #475569;">Best regards,</p>
-        <p style="margin-top: 0; margin-bottom: 2px; font-size: 14px; font-weight: 700; color: #0f172a;">{esc(branding['signature_name'])}</p>
-        <p style="margin-top: 0; font-size: 13px; color: #64748b;">{esc(branding['signature_org'])}</p>
+        {notice_card}
+        {sig_html}
         """
         return content, None, None
 
     if template_id == "weekly_report_dispatch":
         portal_url = f"{portal_base}/"
         content = f"""
-        <p style="margin-top: 0;">Dear Sir/Madam,</p>
+        {greeting_p}
         <p>{intro_html}</p>
         <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; margin: 20px 0;">
             <h4 style="margin: 0 0 12px 0; color: #0f172a; font-size: 14px; text-transform: uppercase; letter-spacing: 0.5px;">Report Scope &amp; Summary</h4>
@@ -883,6 +1072,7 @@ def _build_real_preview_content(
             </table>
         </div>
         {notice_block}
+        {sig_html}
         """
         btn_label = esc(cta_label.strip() or "Open Live Portal")
         action_btn = f'<a href="{portal_url}" class="btn" target="_blank" style="display:inline-block; background-color:#2563eb; color:#ffffff !important; padding:12px 26px; text-decoration:none; border-radius:6px; font-weight:bold; font-size:15px;">{btn_label}</a>'
@@ -893,10 +1083,11 @@ def _build_real_preview_content(
         for k, v in ctx.items()
     )
     content = f"""
-    <p style="margin-top: 0;">Dear User,</p>
+    {greeting_p}
     <p style="line-height: 1.6; color: #334155;">{intro_html}</p>
     <table class="data-table" role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%; margin: 16px 0;">{sample_rows}</table>
     {notice_block}
+    {sig_html}
     """
     return content, None, None
 
@@ -917,40 +1108,76 @@ def render_template_preview(
         raise ValueError(f"Unknown email template '{template_id}'.")
 
     ctx = dict(defn.get("sample_context") or {})
+    defaults = defn["defaults"]
     resolved = resolve_email_template(template_id, context=ctx, db=db)
 
     if draft:
-        subject_tpl = str(draft.get("subject", resolved["subject"]))
-        title_tpl = str(draft.get("title", resolved["title"]))
-        intro_tpl = str(draft.get("intro", resolved["intro_text"]))
-        notice_tpl = str(draft.get("notice", resolved["notice_text"]))
-        cta_tpl = str(draft.get("cta_label", resolved["cta_label"]))
-        subject = format_plain_text(subject_tpl, ctx)
-        title = format_plain_text(title_tpl, ctx)
-        intro_html = format_html_text(intro_tpl, ctx)
-        notice_html = format_html_text(notice_tpl, ctx)
-        cta_label = format_plain_text(cta_tpl, ctx)
+        raw_vals = {
+            f: str(draft.get(f) if draft.get(f) is not None else defaults.get(f, ""))
+            for f in EDITABLE_TEXT_FIELDS
+        }
+        subject = format_plain_text(raw_vals["subject"], ctx)
+        title = format_plain_text(raw_vals["title"], ctx)
+        greeting_html = format_html_text(raw_vals["greeting"], ctx)
+        intro_html = format_html_text(raw_vals["intro"], ctx)
+        notice_heading = format_plain_text(raw_vals["notice_heading"], ctx)
+        notice_html = format_html_text(raw_vals["notice"], ctx)
+        closing_html = format_html_text(raw_vals["closing"], ctx)
+        signature_name = format_plain_text(raw_vals["signature_name"], ctx)
+        signature_org = format_plain_text(raw_vals["signature_org"], ctx)
+        cta_label = format_plain_text(raw_vals["cta_label"], ctx)
     else:
         subject = resolved["subject"]
         title = resolved["title"]
+        greeting_html = resolved["greeting_html"]
         intro_html = resolved["intro_html"]
+        notice_heading = resolved["notice_heading"]
         notice_html = resolved["notice_html"]
+        closing_html = resolved["closing_html"]
+        signature_name = resolved["signature_name"]
+        signature_org = resolved["signature_org"]
         cta_label = resolved["cta_label"]
 
     branding = get_email_branding(db=db)
+    if draft and isinstance(draft.get("branding"), dict):
+        draft_brand = draft["branding"]
+        for k, default_v in DEFAULT_EMAIL_BRANDING.items():
+            if k not in draft_brand:
+                continue
+            raw_b = draft_brand[k]
+            if k == "show_logo":
+                if isinstance(raw_b, bool):
+                    branding[k] = "true" if raw_b else "false"
+                elif isinstance(raw_b, str) and raw_b.strip():
+                    branding[k] = "false" if raw_b.strip().lower() in ("false", "0", "no") else "true"
+            elif isinstance(raw_b, str):
+                branding[k] = raw_b.strip() or default_v
+
     content, action_btn, fallback = _build_real_preview_content(
         template_id=template_id,
         ctx=ctx,
+        greeting_html=greeting_html,
         intro_html=intro_html,
+        notice_heading=notice_heading,
         notice_html=notice_html,
+        closing_html=closing_html,
+        signature_name=signature_name,
+        signature_org=signature_org,
         cta_label=cta_label,
         branding=branding,
     )
 
-    html_doc = generate_professional_template(title, content, action_button=action_btn, fallback_url=fallback)
+    html_doc = generate_professional_template(
+        title,
+        content,
+        action_button=action_btn,
+        fallback_url=fallback,
+        branding_override=branding,
+    )
+    preview_logo_url = (branding.get("logo_url") or DEFAULT_EMAIL_LOGO_URL).strip() or DEFAULT_EMAIL_LOGO_URL
     html_doc = html_doc.replace(
         'src="cid:nec_logo.png"',
-        'src="https://raw.githubusercontent.com/nanthishvaran17/Leetcodeurl-s/main/docs/assets/nec_25_years_logo.png"',
+        f'src="{html.escape(preview_logo_url, quote=True)}"',
     )
     return {
         "subject": subject,

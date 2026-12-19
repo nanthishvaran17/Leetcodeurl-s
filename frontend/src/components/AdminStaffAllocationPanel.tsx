@@ -619,22 +619,22 @@ export const AdminStaffAllocationPanel: React.FC = () => {
   const hasQueueFilters = selectedDept !== 'ALL' || selectedYear !== 'ALL' || searchQuery.trim() !== '';
 
   return (
-    <div className="w-full space-y-3 pb-24 sm:pb-8">
+    <div className="w-full space-y-4 sm:space-y-5 pb-28 sm:pb-10">
 
       {/* 1. COMPACT COMMAND HEADER + OVERVIEW KPI STRIP */}
-      <div className="bg-white dark:bg-navy-950 rounded-2xl border border-slate-200 dark:border-navy-800 shadow-sm p-3 sm:p-4 space-y-2.5">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0">
-            <div className="w-7 h-7 rounded-lg bg-brand-600/10 dark:bg-brand-500/15 text-brand-600 dark:text-brand-400 border border-brand-500/20 flex items-center justify-center shrink-0">
-              <Users className="w-3.5 h-3.5" />
+      <div className="bg-white dark:bg-navy-950 rounded-2xl border border-slate-200 dark:border-navy-800 shadow-sm p-3.5 sm:p-5 space-y-3.5 sm:space-y-4">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 sm:gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-xl bg-brand-600/10 dark:bg-brand-500/15 text-brand-600 dark:text-brand-400 border border-brand-500/20 flex items-center justify-center shrink-0">
+              <Users className="w-4 h-4" />
             </div>
             <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white tracking-tight truncate">
               Student Mentor Allocation
             </h3>
           </div>
 
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-            <div className="w-36 sm:w-44 shrink-0">
+          <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
+            <div className="flex-1 min-w-[165px] sm:flex-initial sm:w-44">
               <CustomDropdown
                 id="staff-capacity-cap-select"
                 label=""
@@ -649,14 +649,14 @@ export const AdminStaffAllocationPanel: React.FC = () => {
                   { value: '45', label: '45 Mentees Cap', badge: '45', badgeColor: 'bg-purple-500/10 text-purple-600 dark:text-purple-400' },
                   { value: '60', label: '60 Mentees Cap', badge: '60', badgeColor: 'bg-amber-500/10 text-amber-600 dark:text-amber-400' }
                 ]}
-                triggerClassName="w-full px-2.5 h-8 rounded-xl border bg-slate-50 dark:bg-navy-900 border-slate-200 dark:border-navy-700 text-[11px] sm:text-xs font-bold text-slate-800 dark:text-slate-200 hover:border-brand-500 whitespace-nowrap"
+                triggerClassName="w-full px-3 h-9 rounded-xl border bg-slate-50 dark:bg-navy-900 border-slate-200 dark:border-navy-700 text-[11px] sm:text-xs font-bold text-slate-800 dark:text-slate-200 hover:border-brand-500 whitespace-nowrap"
               />
             </div>
 
             <button
               type="button"
               onClick={triggerAutoRebalanceModal}
-              className="h-8 px-2.5 sm:px-3 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-navy-900 dark:hover:bg-navy-800 border border-slate-200 dark:border-navy-700 text-slate-700 dark:text-slate-200 text-[11px] sm:text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap shrink-0"
+              className="h-9 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-navy-900 dark:hover:bg-navy-800 border border-slate-200 dark:border-navy-700 text-slate-700 dark:text-slate-200 text-[11px] sm:text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap shrink-0"
             >
               <Shuffle className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
               <span>Rebalance</span>
@@ -668,7 +668,7 @@ export const AdminStaffAllocationPanel: React.FC = () => {
               disabled={isRefreshing}
               title="Refresh allocation telemetry"
               aria-label="Refresh allocation telemetry"
-              className="h-8 w-8 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-navy-900 dark:hover:bg-navy-800 border border-slate-200 dark:border-navy-700 text-slate-600 dark:text-slate-300 flex items-center justify-center transition-all cursor-pointer shrink-0"
+              className="h-9 w-9 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-navy-900 dark:hover:bg-navy-800 border border-slate-200 dark:border-navy-700 text-slate-600 dark:text-slate-300 flex items-center justify-center transition-all cursor-pointer shrink-0"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin text-brand-500' : ''}`} />
             </button>
@@ -676,7 +676,7 @@ export const AdminStaffAllocationPanel: React.FC = () => {
         </div>
 
         {/* 4 Compact Interactive KPI Cards */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
           <button
             type="button"
             onClick={() => {
@@ -684,19 +684,19 @@ export const AdminStaffAllocationPanel: React.FC = () => {
               setStaffWorkloadFilter('ALL');
               setMobileShowDetail(false);
             }}
-            className={`text-left p-2 sm:p-2.5 rounded-xl border transition-all cursor-pointer min-w-0 ${activeTab === 'mentors' && staffWorkloadFilter === 'ALL'
+            className={`text-left p-3 sm:p-3.5 rounded-xl border transition-all cursor-pointer min-w-0 ${activeTab === 'mentors' && staffWorkloadFilter === 'ALL'
                 ? 'bg-indigo-50/70 dark:bg-indigo-950/25 border-indigo-300 dark:border-indigo-700/70'
                 : 'bg-slate-50/70 dark:bg-navy-900/50 border-slate-200/80 dark:border-navy-800 hover:border-indigo-300 dark:hover:border-indigo-800'
               }`}
           >
             <div className="flex items-center justify-between gap-1">
-              <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">
+              <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">
                 <span className="sm:hidden">Mentors</span>
                 <span className="hidden sm:inline">Eligible Mentors</span>
               </span>
-              <Users className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-indigo-500 shrink-0 hidden sm:block" />
+              <Users className="w-3.5 h-3.5 text-indigo-500 shrink-0 hidden sm:block" />
             </div>
-            <div className="text-base sm:text-xl font-black text-slate-900 dark:text-white mt-0.5 tabular-nums leading-tight">
+            <div className="text-lg sm:text-xl font-black text-slate-900 dark:text-white mt-1 tabular-nums leading-tight">
               {kpiStats.totalMentors}
             </div>
             <div className="hidden sm:block text-[10px] font-semibold text-slate-500 dark:text-slate-400 mt-0.5 truncate">
@@ -711,19 +711,19 @@ export const AdminStaffAllocationPanel: React.FC = () => {
               setStaffWorkloadFilter('ALLOCATED');
               setMobileShowDetail(false);
             }}
-            className={`text-left p-2 sm:p-2.5 rounded-xl border transition-all cursor-pointer min-w-0 ${activeTab === 'mentors' && staffWorkloadFilter === 'ALLOCATED'
+            className={`text-left p-3 sm:p-3.5 rounded-xl border transition-all cursor-pointer min-w-0 ${activeTab === 'mentors' && staffWorkloadFilter === 'ALLOCATED'
                 ? 'bg-emerald-50/70 dark:bg-emerald-950/25 border-emerald-300 dark:border-emerald-700/70'
                 : 'bg-slate-50/70 dark:bg-navy-900/50 border-slate-200/80 dark:border-navy-800 hover:border-emerald-300 dark:hover:border-emerald-800'
               }`}
           >
             <div className="flex items-center justify-between gap-1">
-              <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">
+              <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">
                 <span className="sm:hidden">Assigned</span>
                 <span className="hidden sm:inline">Assigned Mentees</span>
               </span>
-              <UserCheck className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-emerald-500 shrink-0 hidden sm:block" />
+              <UserCheck className="w-3.5 h-3.5 text-emerald-500 shrink-0 hidden sm:block" />
             </div>
-            <div className="text-base sm:text-xl font-black text-emerald-600 dark:text-emerald-400 mt-0.5 tabular-nums leading-tight">
+            <div className="text-lg sm:text-xl font-black text-emerald-600 dark:text-emerald-400 mt-1 tabular-nums leading-tight">
               {kpiStats.totalAssigned}
             </div>
             <div className="hidden sm:block text-[10px] font-semibold text-slate-500 dark:text-slate-400 mt-0.5 truncate">
@@ -734,19 +734,19 @@ export const AdminStaffAllocationPanel: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveTab('assign')}
-            className={`text-left p-2 sm:p-2.5 rounded-xl border transition-all cursor-pointer min-w-0 ${activeTab === 'assign'
+            className={`text-left p-3 sm:p-3.5 rounded-xl border transition-all cursor-pointer min-w-0 ${activeTab === 'assign'
                 ? 'bg-amber-50/80 dark:bg-amber-950/25 border-amber-300 dark:border-amber-700/70'
                 : 'bg-slate-50/70 dark:bg-navy-900/50 border-slate-200/80 dark:border-navy-800 hover:border-amber-300 dark:hover:border-amber-800'
               }`}
           >
             <div className="flex items-center justify-between gap-1">
-              <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">
+              <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">
                 <span className="sm:hidden">Queue</span>
                 <span className="hidden sm:inline">Unassigned Queue</span>
               </span>
-              <UserPlus className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-amber-500 shrink-0 hidden sm:block" />
+              <UserPlus className="w-3.5 h-3.5 text-amber-500 shrink-0 hidden sm:block" />
             </div>
-            <div className="text-base sm:text-xl font-black text-amber-600 dark:text-amber-400 mt-0.5 tabular-nums leading-tight">
+            <div className="text-lg sm:text-xl font-black text-amber-600 dark:text-amber-400 mt-1 tabular-nums leading-tight">
               {unassigned.length}
             </div>
             <div className="hidden sm:block text-[10px] font-semibold text-slate-500 dark:text-slate-400 mt-0.5 truncate">
@@ -761,19 +761,19 @@ export const AdminStaffAllocationPanel: React.FC = () => {
               setStaffWorkloadFilter('EMPTY');
               setMobileShowDetail(false);
             }}
-            className={`text-left p-2 sm:p-2.5 rounded-xl border transition-all cursor-pointer min-w-0 ${activeTab === 'mentors' && staffWorkloadFilter === 'EMPTY'
+            className={`text-left p-3 sm:p-3.5 rounded-xl border transition-all cursor-pointer min-w-0 ${activeTab === 'mentors' && staffWorkloadFilter === 'EMPTY'
                 ? 'bg-sky-50/80 dark:bg-sky-950/25 border-sky-300 dark:border-sky-700/70'
                 : 'bg-slate-50/70 dark:bg-navy-900/50 border-slate-200/80 dark:border-navy-800 hover:border-sky-300 dark:hover:border-sky-800'
               }`}
           >
             <div className="flex items-center justify-between gap-1">
-              <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">
+              <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">
                 <span className="sm:hidden">Empty</span>
                 <span className="hidden sm:inline">Empty Mentors</span>
               </span>
-              <Activity className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-sky-500 shrink-0 hidden sm:block" />
+              <Activity className="w-3.5 h-3.5 text-sky-500 shrink-0 hidden sm:block" />
             </div>
-            <div className="text-base sm:text-xl font-black text-sky-600 dark:text-sky-400 mt-0.5 tabular-nums leading-tight">
+            <div className="text-lg sm:text-xl font-black text-sky-600 dark:text-sky-400 mt-1 tabular-nums leading-tight">
               {kpiStats.emptyActive}
             </div>
             <div className="hidden sm:block text-[10px] font-semibold text-slate-500 dark:text-slate-400 mt-0.5 truncate">
@@ -783,11 +783,11 @@ export const AdminStaffAllocationPanel: React.FC = () => {
         </div>
 
         {/* Clean Segmented Mode Switcher (Equal Width & Height) */}
-        <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-navy-900 border border-slate-200/80 dark:border-navy-800">
+        <div className="grid grid-cols-2 gap-1.5 p-1.5 rounded-2xl bg-slate-100 dark:bg-navy-900 border border-slate-200/80 dark:border-navy-800">
           <button
             type="button"
             onClick={() => setActiveTab('mentors')}
-            className={`min-w-0 min-h-[42px] flex items-center justify-center gap-1.5 py-2 px-2 sm:px-3 rounded-lg text-xs font-black transition-all cursor-pointer ${activeTab === 'mentors'
+            className={`min-w-0 min-h-[44px] flex items-center justify-center gap-1.5 py-2 px-2.5 sm:px-3 rounded-xl text-xs font-black transition-all cursor-pointer ${activeTab === 'mentors'
                 ? 'bg-white dark:bg-navy-950 text-slate-900 dark:text-white shadow-xs border border-slate-200/80 dark:border-navy-700'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
@@ -802,7 +802,7 @@ export const AdminStaffAllocationPanel: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveTab('assign')}
-            className={`min-w-0 min-h-[42px] flex items-center justify-center gap-1.5 py-2 px-2 sm:px-3 rounded-lg text-xs font-black transition-all cursor-pointer ${activeTab === 'assign'
+            className={`min-w-0 min-h-[44px] flex items-center justify-center gap-1.5 py-2 px-2.5 sm:px-3 rounded-xl text-xs font-black transition-all cursor-pointer ${activeTab === 'assign'
                 ? 'bg-white dark:bg-navy-950 text-slate-900 dark:text-white shadow-xs border border-slate-200/80 dark:border-navy-700'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
@@ -821,19 +821,19 @@ export const AdminStaffAllocationPanel: React.FC = () => {
 
       {/* 2. TAB 1: STAFF & PORTFOLIOS (1-BY-1 CHECKER + UNASSIGN + QUICK JUMP TO ASSIGN) */}
       {activeTab === 'mentors' && (
-        <div className="space-y-3">
+        <div className="space-y-4">
           {/* Clean Filter & View Bar */}
-          <div className="bg-white dark:bg-navy-950 rounded-2xl border border-slate-200 dark:border-navy-800 p-2.5 sm:p-3 shadow-xs space-y-2">
-            <div className="flex flex-col md:flex-row items-stretch md:items-center gap-2">
+          <div className="bg-white dark:bg-navy-950 rounded-2xl border border-slate-200 dark:border-navy-800 p-3.5 sm:p-4 shadow-xs space-y-3">
+            <div className="flex flex-col md:flex-row items-stretch md:items-center gap-2.5">
               {/* Search Staff */}
               <div className="relative flex-1 min-w-0">
-                <Search className="w-4 h-4 text-slate-400 pointer-events-none absolute left-3 top-1/2 -translate-y-1/2" />
+                <Search className="w-4 h-4 text-slate-400 pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   value={staffSearchQuery}
                   onChange={(e) => setStaffSearchQuery(e.target.value)}
                   placeholder="Search mentor by name, @username, dept..."
-                  className="w-full h-10 pl-9 pr-9 rounded-xl bg-slate-50 dark:bg-navy-900 border border-slate-200 dark:border-navy-700 focus:border-brand-500 outline-none focus:outline-none focus:ring-0 text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 placeholder:text-slate-400 transition-colors"
+                  className="w-full h-10 pl-10 pr-9 rounded-xl bg-slate-50 dark:bg-navy-900 border border-slate-200 dark:border-navy-700 focus:border-brand-500 outline-none focus:outline-none focus:ring-0 text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 placeholder:text-slate-400 transition-colors"
                 />
                 {staffSearchQuery && (
                   <button
@@ -847,7 +847,7 @@ export const AdminStaffAllocationPanel: React.FC = () => {
                 )}
               </div>
 
-              <div className="grid grid-cols-[1fr_1fr_auto] sm:flex items-center gap-1.5">
+              <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:flex items-center gap-2">
                 <div className="min-w-0 sm:w-44">
                   <CustomDropdown
                     id="staff-dept-filter"
@@ -856,7 +856,7 @@ export const AdminStaffAllocationPanel: React.FC = () => {
                     value={staffDeptFilter}
                     onChange={setStaffDeptFilter}
                     options={deptOptions}
-                    triggerClassName="w-full h-9 px-2.5 sm:px-3 rounded-xl border bg-slate-50 dark:bg-navy-900 border-slate-200 dark:border-navy-700 text-[11px] sm:text-xs font-bold text-slate-800 dark:text-slate-200 hover:border-brand-500 whitespace-nowrap"
+                    triggerClassName="w-full h-10 px-2.5 sm:px-3 rounded-xl border bg-slate-50 dark:bg-navy-900 border-slate-200 dark:border-navy-700 text-[11px] sm:text-xs font-bold text-slate-800 dark:text-slate-200 hover:border-brand-500 whitespace-nowrap"
                   />
                 </div>
 
@@ -873,16 +873,16 @@ export const AdminStaffAllocationPanel: React.FC = () => {
                       { value: 'MENTEES_ASC', label: 'Fewest Mentees' },
                       { value: 'NAME_ASC', label: 'Name (A → Z)' }
                     ]}
-                    triggerClassName="w-full h-9 px-2.5 sm:px-3 rounded-xl border bg-slate-50 dark:bg-navy-900 border-slate-200 dark:border-navy-700 text-[11px] sm:text-xs font-bold text-slate-800 dark:text-slate-200 hover:border-brand-500 whitespace-nowrap"
+                    triggerClassName="w-full h-10 px-2.5 sm:px-3 rounded-xl border bg-slate-50 dark:bg-navy-900 border-slate-200 dark:border-navy-700 text-[11px] sm:text-xs font-bold text-slate-800 dark:text-slate-200 hover:border-brand-500 whitespace-nowrap"
                   />
                 </div>
 
                 {/* View Switcher */}
-                <div className="flex items-center p-0.5 rounded-xl bg-slate-100 dark:bg-navy-900 border border-slate-200 dark:border-navy-700 shrink-0">
+                <div className="flex items-center p-1 rounded-xl bg-slate-100 dark:bg-navy-900 border border-slate-200 dark:border-navy-700 shrink-0 h-10">
                   <button
                     type="button"
                     onClick={() => setStaffViewMode('inspector')}
-                    className={`px-2 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1 transition-all cursor-pointer ${staffViewMode === 'inspector'
+                    className={`px-2.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1 transition-all cursor-pointer ${staffViewMode === 'inspector'
                         ? 'bg-white dark:bg-navy-950 text-brand-600 dark:text-brand-400 shadow-2xs'
                         : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white'
                       }`}
@@ -894,7 +894,7 @@ export const AdminStaffAllocationPanel: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setStaffViewMode('grid')}
-                    className={`px-2 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1 transition-all cursor-pointer ${staffViewMode === 'grid'
+                    className={`px-2.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1 transition-all cursor-pointer ${staffViewMode === 'grid'
                         ? 'bg-white dark:bg-navy-950 text-brand-600 dark:text-brand-400 shadow-2xs'
                         : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white'
                       }`}
@@ -908,8 +908,8 @@ export const AdminStaffAllocationPanel: React.FC = () => {
             </div>
 
             {/* Workload Quick Filter Pills */}
-            <div className="flex items-center justify-between gap-2 flex-wrap pt-1 border-t border-slate-100 dark:border-navy-800">
-              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+            <div className="flex items-center justify-between gap-2 flex-wrap pt-2.5 border-t border-slate-100 dark:border-navy-800">
+              <div className="w-full sm:w-auto flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
                 {([
                   { id: 'ALL', label: 'All Mentors' },
                   { id: 'ALLOCATED', label: 'Has Mentees' },
@@ -921,7 +921,7 @@ export const AdminStaffAllocationPanel: React.FC = () => {
                     key={pill.id}
                     type="button"
                     onClick={() => setStaffWorkloadFilter(pill.id)}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer whitespace-nowrap ${staffWorkloadFilter === pill.id
+                    className={`px-3 py-1.5 rounded-xl text-[11px] font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${staffWorkloadFilter === pill.id
                         ? 'bg-brand-600 text-white shadow-2xs'
                         : 'bg-slate-100 dark:bg-navy-900 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-navy-800'
                       }`}
@@ -939,7 +939,7 @@ export const AdminStaffAllocationPanel: React.FC = () => {
                     setStaffDeptFilter('ALL');
                     setStaffWorkloadFilter('ALL');
                   }}
-                  className="px-2.5 py-1 rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 text-[11px] font-bold flex items-center gap-1 hover:bg-rose-100 cursor-pointer shrink-0"
+                  className="px-3 py-1.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 text-[11px] font-bold flex items-center gap-1 hover:bg-rose-100 cursor-pointer shrink-0"
                 >
                   <X className="w-3 h-3" />
                   <span>Reset Filters</span>
@@ -954,16 +954,16 @@ export const AdminStaffAllocationPanel: React.FC = () => {
 
               {/* LEFT: Compact Mentor List */}
               <div className={`lg:col-span-5 xl:col-span-4 bg-white dark:bg-navy-950 rounded-2xl border border-slate-200 dark:border-navy-800 shadow-xs overflow-hidden ${mobileShowDetail ? 'hidden lg:block' : 'block'}`}>
-                <div className="px-4 py-3 border-b border-slate-100 dark:border-navy-800 bg-slate-50/70 dark:bg-navy-900/60 flex items-center justify-between gap-2">
+                <div className="px-4 py-3.5 border-b border-slate-100 dark:border-navy-800 bg-slate-50/70 dark:bg-navy-900/60 flex items-center justify-between gap-2">
                   <span className="text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-200">
                     Mentors ({filteredStaffList.length})
                   </span>
                   {filteredStaffList.length > 1 && (
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center gap-1.5">
                       <button
                         type="button"
                         onClick={() => stepMentor(-1)}
-                        className="p-1 rounded-lg bg-white dark:bg-navy-950 border border-slate-200 dark:border-navy-700 text-slate-600 dark:text-slate-300 hover:border-brand-500 cursor-pointer"
+                        className="p-1.5 rounded-lg bg-white dark:bg-navy-950 border border-slate-200 dark:border-navy-700 text-slate-600 dark:text-slate-300 hover:border-brand-500 cursor-pointer"
                         title="Previous mentor"
                       >
                         <ChevronLeft className="w-3.5 h-3.5" />
@@ -971,7 +971,7 @@ export const AdminStaffAllocationPanel: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => stepMentor(1)}
-                        className="p-1 rounded-lg bg-white dark:bg-navy-950 border border-slate-200 dark:border-navy-700 text-slate-600 dark:text-slate-300 hover:border-brand-500 cursor-pointer"
+                        className="p-1.5 rounded-lg bg-white dark:bg-navy-950 border border-slate-200 dark:border-navy-700 text-slate-600 dark:text-slate-300 hover:border-brand-500 cursor-pointer"
                         title="Next mentor"
                       >
                         <ChevronRight className="w-3.5 h-3.5" />
@@ -1002,7 +1002,7 @@ export const AdminStaffAllocationPanel: React.FC = () => {
                           key={st.id}
                           type="button"
                           onClick={() => selectMentor(st.id, true)}
-                          className={`w-full text-left px-3 py-2.5 flex items-center gap-2.5 transition-colors cursor-pointer ${isSelected
+                          className={`w-full text-left px-3.5 sm:px-4 py-3 flex items-center gap-3 transition-colors cursor-pointer ${isSelected
                               ? 'bg-brand-50/80 dark:bg-brand-950/30 border-l-4 border-l-brand-600'
                               : 'hover:bg-slate-50 dark:hover:bg-navy-900/60 border-l-4 border-l-transparent'
                             }`}
@@ -1513,9 +1513,9 @@ export const AdminStaffAllocationPanel: React.FC = () => {
 
       {/* 3. TAB 2: ASSIGN UNASSIGNED QUEUE */}
       {activeTab === 'assign' && (
-        <div className="space-y-3">
+        <div className="space-y-4">
           {/* Target Mentor Assignment Bar */}
-          <div className="bg-gradient-to-br from-white via-white to-indigo-50/40 dark:from-navy-950 dark:via-navy-950 dark:to-indigo-950/20 rounded-2xl border border-slate-200 dark:border-navy-800 p-3 sm:p-4 shadow-sm space-y-3">
+          <div className="bg-gradient-to-br from-white via-white to-indigo-50/40 dark:from-navy-950 dark:via-navy-950 dark:to-indigo-950/20 rounded-2xl border border-slate-200 dark:border-navy-800 p-3.5 sm:p-5 shadow-sm space-y-3.5">
             <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-3">
               <div className="flex-1 min-w-0 space-y-1">
                 <label className="block text-[11px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300">

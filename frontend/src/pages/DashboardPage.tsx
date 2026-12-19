@@ -784,7 +784,6 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
         >
           <div className="w-full flex flex-col items-center">
             <div className="flex items-center justify-center gap-1.5 mb-3 w-full">
-              <Users className="w-4 h-4 text-slate-400 dark:text-slate-500 shrink-0" />
               <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">
                 Enrolled Roster
               </span>
@@ -817,7 +816,6 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
         >
           <div className="w-full flex flex-col items-center">
             <div className="flex items-center justify-center gap-1.5 mb-3 w-full">
-              <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
               <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">
                 Active Profiles
               </span>
@@ -908,12 +906,10 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
         >
           <div className="w-full flex flex-col items-center">
             <div className="flex items-center justify-center gap-1.5 mb-3 w-full">
-              {isSundayLive ? (
+              {isSundayLive && (
                 <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400 shrink-0">
                   <span>Live</span>
                 </span>
-              ) : (
-                <Zap className="w-4 h-4 text-slate-400 dark:text-slate-500 shrink-0" />
               )}
               <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">
                 Contest Rate

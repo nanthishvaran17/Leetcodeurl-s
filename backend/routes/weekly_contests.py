@@ -3985,7 +3985,8 @@ def send_contest_student_reminders(
             </div>
             """
 
-        from backend.services.email_template_registry import resolve_email_template
+        from html import escape as _html_escape
+        from backend.services.email_template_registry import resolve_email_template, _render_optional_signature
         tpl = resolve_email_template("contest_reminder", {
             "student_name": student.name,
             "reg_no": student.reg_no,
@@ -3993,16 +3994,33 @@ def send_contest_student_reminders(
             "contest_date": contest_date,
             "status_display": status_display,
             "solved": solved_str,
+            "action_text": "__NEC_ACTION_TEXT__",
         })
         if not tpl["enabled"]:
             continue
         subject = tpl["subject"]
         title = tpl["title"]
+        greeting_html = (
+            f'<p style="margin-top: 0; margin-bottom: 16px; font-size: 15px; color: #1e293b;">{tpl["greeting_html"]}</p>'
+            if tpl["greeting_text"].strip() else ""
+        )
+        notice_body_html = tpl["notice_html"].replace("__NEC_ACTION_TEXT__", action_text)
+        notice_heading_safe = _html_escape(tpl["notice_heading"].strip() or "Action Item & Next Steps")
+        notice_card_html = (
+            f"""<div style="background-color: #ffffff; border: 1px solid #cbd5e1; border-left: 4px solid #475569; border-radius: 6px; padding: 14px 16px; margin-bottom: 24px;">
+            <h4 style="margin: 0 0 8px 0; color: #0f172a; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">
+                {notice_heading_safe}
+            </h4>
+            <p style="margin: 0; font-size: 13px; color: #334155; line-height: 1.6;">
+                {notice_body_html}
+            </p>
+        </div>"""
+            if notice_body_html.strip() else ""
+        )
+        sig_html = _render_optional_signature(tpl["closing_html"], tpl["signature_name"], tpl["signature_org"])
 
         content_html = f"""
-        <p style="margin-top: 0; margin-bottom: 16px; font-size: 15px; color: #1e293b;">
-            Dear <strong>{student.name}</strong>,
-        </p>
+        {greeting_html}
         <p style="margin-top: 0; margin-bottom: 20px; font-size: 14px; color: #334155; line-height: 1.6;">
             {tpl['intro_html']}
         </p>
@@ -4045,24 +4063,8 @@ def send_contest_student_reminders(
             </table>
         </div>
 
-        <div style="background-color: #ffffff; border: 1px solid #cbd5e1; border-left: 4px solid #475569; border-radius: 6px; padding: 14px 16px; margin-bottom: 24px;">
-            <h4 style="margin: 0 0 8px 0; color: #0f172a; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">
-                Action Item & Next Steps
-            </h4>
-            <p style="margin: 0; font-size: 13px; color: #334155; line-height: 1.6;">
-                {action_text}
-            </p>
-        </div>
-
-        <p style="margin-top: 24px; margin-bottom: 4px; font-size: 14px; color: #475569;">
-            Best regards,
-        </p>
-        <p style="margin-top: 0; margin-bottom: 2px; font-size: 14px; font-weight: 700; color: #0f172a;">
-            Nandha LeetCode Intelligence & Placement Cell
-        </p>
-        <p style="margin-top: 0; font-size: 13px; color: #64748b;">
-            Nandha Engineering College (Autonomous)
-        </p>
+        {notice_card_html}
+        {sig_html}
         """
 
         html_body = generate_professional_template(title, content_html)

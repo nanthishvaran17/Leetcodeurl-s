@@ -240,7 +240,6 @@ export const Post930SolversView: React.FC<Post930SolversViewProps> = ({ onSelect
             value: summary.students_detected,
             desc: 'Verified post-window solvers',
             valClass: 'text-slate-900 dark:text-white',
-            icon: <Users className="w-4 h-4 text-indigo-500/80 shrink-0" />,
           },
           {
             key: 'problems',
@@ -248,7 +247,6 @@ export const Post930SolversView: React.FC<Post930SolversViewProps> = ({ onSelect
             value: `+${summary.total_post_solves}`,
             desc: 'Deduplicated problem solves',
             valClass: 'text-amber-600 dark:text-amber-400',
-            icon: <Activity className="w-4 h-4 text-amber-500/80 shrink-0" />,
           },
           {
             key: 'submissions',
@@ -256,7 +254,6 @@ export const Post930SolversView: React.FC<Post930SolversViewProps> = ({ onSelect
             value: summary.total_post_submissions || summary.total_post_solves,
             desc: 'Total submission attempts',
             valClass: 'text-purple-600 dark:text-purple-400',
-            icon: <Clock className="w-4 h-4 text-purple-500/80 shrink-0" />,
           },
           {
             key: 'earliest',
@@ -264,7 +261,6 @@ export const Post930SolversView: React.FC<Post930SolversViewProps> = ({ onSelect
             value: summary.earliest_activity,
             desc: 'First qualifying solve',
             valClass: 'text-slate-900 dark:text-white text-base sm:text-lg',
-            icon: <Clock className="w-4 h-4 text-emerald-500/80 shrink-0" />,
           },
           {
             key: 'latest',
@@ -272,7 +268,6 @@ export const Post930SolversView: React.FC<Post930SolversViewProps> = ({ onSelect
             value: summary.latest_activity,
             desc: 'Most recent solve',
             valClass: 'text-slate-900 dark:text-white text-base sm:text-lg',
-            icon: <TrendingUp className="w-4 h-4 text-cyan-500/80 shrink-0" />,
             spanClass: 'col-span-2 sm:col-span-1',
           },
         ].map((card) => (
@@ -284,7 +279,6 @@ export const Post930SolversView: React.FC<Post930SolversViewProps> = ({ onSelect
               <span className="text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400 tracking-wider truncate">
                 {card.label}
               </span>
-              {card.icon}
             </div>
             <p className={`text-2xl sm:text-3xl font-display font-bold tabular-nums truncate ${card.valClass}`}>
               {card.value}

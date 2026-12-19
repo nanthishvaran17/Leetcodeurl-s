@@ -640,9 +640,8 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
                 {/* Core KPI Metrics Grid (4 items) */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
                   <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-1">
-                    <div className="flex items-center justify-center gap-1 text-xs font-semibold text-amber-600 dark:text-amber-400">
-                      <Trophy className="w-3.5 h-3.5" />
-                      <span>College Rank</span>
+                    <div className="text-xs font-semibold text-amber-600 dark:text-amber-400">
+                      College Rank
                     </div>
                     <div className="text-xl font-bold text-amber-600 dark:text-amber-300 font-mono">
                       {studentRank !== null && studentRank !== undefined && String(studentRank).trim() !== '' ? `#${studentRank}` : '—'}
@@ -651,9 +650,8 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
                   </div>
 
                   <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-1">
-                    <div className="flex items-center justify-center gap-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                      <span>Total Solved</span>
+                    <div className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                      Total Solved
                     </div>
                     <div className="text-xl font-bold text-emerald-600 dark:text-emerald-300 font-mono">
                       {studentSolved}
@@ -662,9 +660,8 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
                   </div>
 
                   <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-1">
-                    <div className="flex items-center justify-center gap-1 text-xs font-semibold text-brand-600 dark:text-brand-400">
-                      <Flame className="w-3.5 h-3.5" />
-                      <span>Active Streak</span>
+                    <div className="text-xs font-semibold text-brand-600 dark:text-brand-400">
+                      Active Streak
                     </div>
                     <div className="text-xl font-bold text-brand-600 dark:text-brand-300 font-mono">
                       {studentStreak} Days
@@ -673,9 +670,8 @@ export const CertificateVerificationPage: React.FC<{ verificationId?: string }> 
                   </div>
 
                   <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-1">
-                    <div className="flex items-center justify-center gap-1 text-xs font-semibold text-slate-600 dark:text-slate-300">
-                      <Zap className="w-3.5 h-3.5 text-amber-500" />
-                      <span>Skill Tier</span>
+                    <div className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                      Skill Tier
                     </div>
                     <div className="text-xl font-bold text-slate-900 dark:text-white">
                       {studentSkill}

@@ -1,12 +1,35 @@
+import html
 import logging
-from typing import Optional, List
+from typing import Optional, List, Dict, Any
 from backend.services.email_service import send_email
 from backend.config import settings
 
 logger = logging.getLogger(__name__)
 
 from backend.services.email_templates import generate_professional_template
-from backend.services.email_template_registry import resolve_email_template, get_email_branding
+from backend.services.email_template_registry import (
+    resolve_email_template,
+    get_email_branding,
+    _render_optional_signature,
+)
+
+
+def _format_greeting_p(tpl: Dict[str, Any]) -> str:
+    if not tpl["greeting_text"].strip():
+        return ""
+    return f'<p style="margin-top: 0; margin-bottom: 16px; font-size: 15px; color: #1e293b;">{tpl["greeting_html"]}</p>'
+
+
+def _format_notice_box(tpl: Dict[str, Any]) -> str:
+    if not tpl["notice_text"].strip():
+        return ""
+    heading = html.escape(tpl["notice_heading"].strip())
+    heading_html = f'<strong style="display:block;margin-bottom:4px;">{heading}</strong>' if heading else ""
+    return f'<div class="security-notice">{heading_html}{tpl["notice_html"]}</div>'
+
+
+def _format_sig(tpl: Dict[str, Any]) -> str:
+    return _render_optional_signature(tpl["closing_html"], tpl["signature_name"], tpl["signature_org"])
 
 
 def notify_staff_created(staff_email: str, staff_name: str, role: str, username: str, setup_token: str):
@@ -20,13 +43,14 @@ def notify_staff_created(staff_email: str, staff_name: str, role: str, username:
     if not tpl["enabled"]:
         logger.info(f"[NOTIFY] Skipping staff_created email (disabled by Admin Mail Settings) for {staff_email}")
         return
-    branding = get_email_branding()
     title = tpl["title"]
     setup_url = f"{settings.FRONTEND_ORIGIN}/setup-account?token={setup_token}"
-    notice_html = f'<div class="security-notice">{tpl["notice_html"]}</div>' if tpl["notice_text"].strip() else ""
+    greeting_html = _format_greeting_p(tpl)
+    notice_html = _format_notice_box(tpl)
+    sig_html = _format_sig(tpl)
 
     content = f"""
-    <p style="margin-top: 0;">Dear {staff_name},</p>
+    {greeting_html}
     <p>{tpl['intro_html']}</p>
     <p><strong>Account Details:</strong></p>
     <table class="data-table" role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%;">
@@ -49,6 +73,7 @@ def notify_staff_created(staff_email: str, staff_name: str, role: str, username:
     </table>
 
     {notice_html}
+    {sig_html}
     """
 
     cta_text = tpl["cta_label"] or "Set Up My Account"
@@ -70,16 +95,19 @@ def notify_staff_updated(staff_email: str, staff_name: str, changes: dict):
 
     title = tpl["title"]
     changes_html = "".join([f'<tr><td>{k.replace("_", " ").title()}</td><td style="word-break: break-word;">{v}</td></tr>' for k, v in changes.items()])
-    notice_html = f'<div class="security-notice">{tpl["notice_html"]}</div>' if tpl["notice_text"].strip() else ""
+    greeting_html = _format_greeting_p(tpl)
+    notice_html = _format_notice_box(tpl)
+    sig_html = _format_sig(tpl)
 
     content = f"""
-    <p style="margin-top: 0;">Dear {staff_name},</p>
+    {greeting_html}
     <p>{tpl['intro_html']}</p>
 
     <table class="data-table" role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%;">
         {changes_html}
     </table>
     {notice_html}
+    {sig_html}
     """
 
     html_body = generate_professional_template(title, content)
@@ -115,9 +143,11 @@ def notify_password_changed(staff_email: str, staff_name: str, new_password: Opt
         </div>
         """
 
+    greeting_html = _format_greeting_p(tpl)
     notice_footer = tpl["notice_html"] or "If you did not perform this action, please contact the system administrator immediately."
+    sig_html = _format_sig(tpl)
     content = f"""
-    <p style="margin-top: 0;">Dear {staff_name},</p>
+    {greeting_html}
     <p>{tpl['intro_html']}</p>
     <br/>
     <p><strong>Account:</strong> {staff_email}</p>
@@ -125,6 +155,7 @@ def notify_password_changed(staff_email: str, staff_name: str, new_password: Opt
     
     {pwd_box}
     <p>{notice_footer}</p>
+    {sig_html}
     """
     html_body = generate_professional_template(title, content)
     subject = "Security Alert: Temporary Password Issued" if new_password else tpl["subject"]
@@ -134,7 +165,10 @@ def notify_password_changed(staff_email: str, staff_name: str, new_password: Opt
 def notify_forgot_password_otp(staff_email: str, otp: str):
     tpl = resolve_email_template("forgot_password_otp", {"otp": otp, "staff_email": staff_email})
     title = tpl["title"]
+    greeting_html = _format_greeting_p(tpl)
+    sig_html = _format_sig(tpl)
     content = f"""
+    {greeting_html}
     <p style="margin-top: 0;">{tpl['intro_html']}</p>
 
     <div style="text-align: center; margin: 28px 0;">
@@ -144,6 +178,7 @@ def notify_forgot_password_otp(staff_email: str, otp: str):
     </div>
 
     <p>{tpl['notice_html']}</p>
+    {sig_html}
     """
     html_body = generate_professional_template(title, content)
     send_email(staff_email, tpl["subject"], html_body=html_body)
@@ -163,9 +198,11 @@ def notify_student_created(student_email: str, student_name: str, reg_no: str, d
         return
 
     title = tpl["title"]
-    notice_html = f'<div class="security-notice">{tpl["notice_html"]}</div>' if tpl["notice_text"].strip() else ""
+    greeting_html = _format_greeting_p(tpl)
+    notice_html = _format_notice_box(tpl)
+    sig_html = _format_sig(tpl)
     content = f"""
-    <p style="margin-top: 0;">Dear {student_name},</p>
+    {greeting_html}
     <p>{tpl['intro_html']}</p>
 
     <table class="data-table" role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%;">
@@ -175,6 +212,7 @@ def notify_student_created(student_email: str, student_name: str, reg_no: str, d
         <tr><td>Academic Year</td><td>{year}</td></tr>
     </table>
     {notice_html}
+    {sig_html}
     """
     html_body = generate_professional_template(title, content)
     send_email(student_email, tpl["subject"], html_body=html_body)
@@ -194,16 +232,19 @@ def notify_student_updated(recipient_email: str, recipient_name: str, student_na
 
     title = tpl["title"]
     changes_html = "".join([f'<tr><td>{k.replace("_", " ").title()}</td><td style="word-break: break-word;">{v}</td></tr>' for k, v in changes.items()])
-    notice_html = f'<div class="security-notice">{tpl["notice_html"]}</div>' if tpl["notice_text"].strip() else ""
+    greeting_html = _format_greeting_p(tpl)
+    notice_html = _format_notice_box(tpl)
+    sig_html = _format_sig(tpl)
 
     content = f"""
-    <p style="margin-top: 0;">Dear {recipient_name},</p>
+    {greeting_html}
     <p>{tpl['intro_html']}</p>
 
     <table class="data-table" role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%;">
         {changes_html}
     </table>
     {notice_html}
+    {sig_html}
     """
     html_body = generate_professional_template(title, content)
     send_email(recipient_email, tpl["subject"], html_body=html_body)
@@ -221,20 +262,21 @@ def notify_faculty_allocation(faculty_email: str, faculty_name: str, students: L
         return
 
     title = tpl["title"]
+    greeting_html = _format_greeting_p(tpl)
 
     if tpl["is_customized"] and tpl["intro_text"].strip():
         content = f"""
-        <p style="margin-top: 0;">Dear {faculty_name},</p>
+        {greeting_html}
         <p>{tpl['intro_html']}</p>
         """
     elif len(students) == 1:
         content = f"""
-        <p style="margin-top: 0;">Dear {faculty_name},</p>
+        {greeting_html}
         <p>A new student has been assigned to your mentoring portfolio.</p>
         """
     else:
         content = f"""
-        <p style="margin-top: 0;">Dear {faculty_name},</p>
+        {greeting_html}
         <p><strong>{len(students)} students</strong> have been newly assigned to your mentoring portfolio.</p>
         """
 
@@ -249,6 +291,7 @@ def notify_faculty_allocation(faculty_email: str, faculty_name: str, students: L
         """
 
     notice_p = tpl["notice_html"] or "Please log in to the faculty portal to review your updated student list."
+    sig_html = _format_sig(tpl)
     content += f"""
         <table class="data-table" role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%;">
             <thead>
@@ -263,6 +306,7 @@ def notify_faculty_allocation(faculty_email: str, faculty_name: str, students: L
             </tbody>
         </table>
         <p>{notice_p}</p>
+        {sig_html}
     """
 
     portal_url = f"{settings.FRONTEND_ORIGIN}/faculty"
@@ -285,6 +329,9 @@ def notify_faculty_unallocation(faculty_email: str, faculty_name: str, students:
         return
 
     title = tpl["title"]
+    greeting_html = _format_greeting_p(tpl)
+    notice_html = _format_notice_box(tpl)
+    sig_html = _format_sig(tpl)
     intro_line = tpl["intro_html"] if (tpl["is_customized"] and tpl["intro_text"].strip()) else (
         "The following student has been removed from your mentoring portfolio."
         if len(students) == 1
@@ -294,18 +341,22 @@ def notify_faculty_unallocation(faculty_email: str, faculty_name: str, students:
     if len(students) == 1:
         s = students[0]
         content = f"""
-        <p style="margin-top: 0;">Dear {faculty_name},</p>
+        {greeting_html}
         <p>{intro_line}</p>
         <table class="data-table" role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%;">
             <tr><td>Name</td><td>{s.get('name')}</td></tr>
             <tr><td>Register Number</td><td>{s.get('reg_no')}</td></tr>
             <tr><td>Department</td><td>{s.get('department')}</td></tr>
         </table>
+        {notice_html}
+        {sig_html}
         """
     else:
         content = f"""
-        <p style="margin-top: 0;">Dear {faculty_name},</p>
+        {greeting_html}
         <p>{intro_line}</p>
+        {notice_html}
+        {sig_html}
         """
 
     html_body = generate_professional_template(title, content)
@@ -322,9 +373,12 @@ def notify_default_password_reset(staff_email: str, staff_name: str, temp_passwo
         return
     title = tpl["title"]
     portal_url = f"{settings.FRONTEND_ORIGIN}/"
+    greeting_html = _format_greeting_p(tpl)
+    notice_html = _format_notice_box(tpl)
+    sig_html = _format_sig(tpl)
 
     content = f"""
-    <p style="margin-top: 0;">Dear {staff_name},</p>
+    {greeting_html}
     <p>{tpl['intro_html']}</p>
 
     <table class="data-table" role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%;">
@@ -334,9 +388,8 @@ def notify_default_password_reset(staff_email: str, staff_name: str, temp_passwo
         </tr>
     </table>
 
-    <div class="security-notice">
-        {tpl['notice_html']}
-    </div>
+    {notice_html}
+    {sig_html}
     """
 
     cta_text = tpl["cta_label"] or "Login to Reset Password"
@@ -445,12 +498,24 @@ def notify_admin_staff_created(admin_email: str, staff_data: dict, admin_data: d
     
     audit_html = f'<div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; padding:16px; margin-top:24px;"><table role="presentation" border="0" cellpadding="0" cellspacing="0" class="data-table" style="width:100%; font-size:12px; font-family:monospace; border-collapse:collapse; table-layout:fixed;">{"".join(audit_rows)}</table></div>'
     
+    greeting_html = _format_greeting_p(tpl)
+    sec_heading = html.escape(tpl["notice_heading"].strip() or "Security Notice")
+    sig_html = _format_sig(tpl)
+    notice_card = (
+        f'<div class="security-notice" style="margin-top:32px; background:#fff1f2; border:1px solid #fecdd3; padding:16px; border-radius:6px; box-sizing:border-box; width:100%; max-width:100%;">'
+        f'<h4 style="margin:0 0 8px 0; color:#be123c; font-size:13px; text-transform:uppercase;">{sec_heading}</h4>'
+        f'<p style="margin:0; font-size:13px; color:#9f1239; line-height:1.5;">{tpl["notice_html"]}</p>'
+        f'</div>'
+        if tpl["notice_text"].strip() else ""
+    )
+
     content = f"""
     <div style="text-align:center; margin-bottom:32px;">
         <h2 style="margin:0; font-size:20px; color:#1e293b; letter-spacing:-0.5px;">{branding['institution_title']}</h2>
         <p style="margin:4px 0 0 0; font-size:14px; color:#64748b; font-weight:500;">{branding['system_subtitle']}</p>
     </div>
     
+    {greeting_html}
     <p style="color:#334155; font-size:15px; line-height:1.6;">{tpl['intro_html']}</p>
     
     <div style="margin-top:32px;">
@@ -468,11 +533,9 @@ def notify_admin_staff_created(admin_email: str, staff_data: dict, admin_data: d
         {acc_info_html}
     </div>
     
-    <div class="security-notice" style="margin-top:32px; background:#fff1f2; border:1px solid #fecdd3; padding:16px; border-radius:6px; box-sizing:border-box; width:100%; max-width:100%;">
-        <h4 style="margin:0 0 8px 0; color:#be123c; font-size:13px; text-transform:uppercase;">Security Notice</h4>
-        <p style="margin:0; font-size:13px; color:#9f1239; line-height:1.5;">{tpl['notice_html']}</p>
-    </div>
+    {notice_card}
     {audit_html}
+    {sig_html}
     """
     
     portal_url = f"{settings.FRONTEND_ORIGIN}/settings"
@@ -509,15 +572,15 @@ def notify_reporting_manager_staff_assigned(manager_email: str, manager_name: st
     title = tpl["title"]
     subject = tpl["subject"]
 
+    greeting_html = _format_greeting_p(tpl)
+    sig_html = _format_sig(tpl)
     content = f"""
     <div style="text-align:center; margin-bottom:24px;">
         <h2 style="margin:0; font-size:20px; color:#1e293b; letter-spacing:-0.5px;">{branding['institution_title']}</h2>
         <p style="margin:4px 0 0 0; font-size:14px; color:#64748b; font-weight:500;">{branding['system_subtitle']}</p>
     </div>
 
-    <p style="color:#334155; font-size:15px; line-height:1.6;">
-        Dear <strong>{manager_name}</strong> ({manager_role}),
-    </p>
+    {greeting_html}
     <p style="color:#334155; font-size:14px; line-height:1.6;">
         {tpl['intro_html']}
     </p>
@@ -550,6 +613,7 @@ def notify_reporting_manager_staff_assigned(manager_email: str, manager_name: st
     <p style="color:#64748b; font-size:12px; margin-top:16px;">
         {tpl['notice_html']}
     </p>
+    {sig_html}
     """
 
     portal_url = f"{settings.FRONTEND_ORIGIN}/settings"

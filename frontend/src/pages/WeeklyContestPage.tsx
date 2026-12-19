@@ -202,10 +202,11 @@ const DeleteSessionControl: React.FC<DeleteSessionControlProps> = memo(({
         type="button"
         onClick={handleOpen}
         disabled={disabled || isDeleting}
-        className="p-2 sm:p-2 bg-rose-500/15 hover:bg-rose-500/25 rounded-xl border border-rose-500/30 text-rose-400 hover:text-rose-200 transition-colors shadow-xs cursor-pointer shrink-0 disabled:opacity-40"
+        className="w-10 h-10 sm:w-11 sm:h-11 flex items-center justify-center bg-rose-500/15 hover:bg-rose-500/25 rounded-xl sm:rounded-2xl border border-rose-500/30 hover:border-rose-400/50 text-rose-400 hover:text-rose-200 transition-all shadow-sm cursor-pointer shrink-0 disabled:opacity-40 active:scale-95"
         title="Delete this Weekly Contest Session"
+        aria-label="Delete this Weekly Contest Session"
       >
-        <Trash2 className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
+        <Trash2 className="w-4 h-4" />
       </button>
 
       {isOpen && typeof document !== 'undefined' && createPortal(
@@ -2677,42 +2678,49 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
     <div className="w-full max-w-full overflow-x-hidden space-y-6 sm:space-y-10 pt-0 animate-fade-in pb-40 sm:pb-32 md:pb-16">
 
       {/* 1. SLEEK INSTITUTIONAL HERO HEADER */}
-      <div className={`relative overflow-hidden rounded-2xl sm:rounded-3xl text-white p-3.5 sm:p-5 md:p-6 border transition-all duration-300 ${isLive
+      <div className={`relative overflow-hidden rounded-2xl sm:rounded-3xl text-white p-4 sm:p-5 md:p-6 border shadow-xl shadow-slate-950/20 transition-all duration-300 ${isLive
         ? 'bg-[#111622] border-emerald-500/35'
-        : 'bg-[#111622] border-white/[0.08]'
+        : 'bg-[#111622] border-white/[0.09]'
         }`}>
+        {/* Subtle ambient accent */}
+        <div className={`pointer-events-none absolute inset-0 ${isLive
+          ? 'bg-[radial-gradient(ellipse_at_top_right,rgba(16,185,129,0.12),transparent_60%)]'
+          : 'bg-[radial-gradient(ellipse_at_top_right,rgba(99,102,241,0.14),transparent_60%)]'
+          }`} />
 
-        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4">
+        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 sm:gap-5">
           {/* Left Context Info */}
-          <div className="space-y-2 flex-1 min-w-0">
-            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-              {isLive ? (
-                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider flex items-center space-x-1.5 shadow-md bg-rose-600 text-white animate-pulse">
-                  <span>LIVE NOW</span>
-                </span>
-              ) : isScheduled ? (
-                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider flex items-center space-x-1 shadow-sm bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                  <Clock className="w-3 h-3" />
-                  <span>SCHEDULED</span>
-                </span>
-              ) : isFinalizing ? (
-                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider flex items-center space-x-1 shadow-sm bg-brand-600 text-white animate-pulse">
-                  <RefreshCw className="w-3 h-3 animate-spin" />
-                  <span>FINALIZING</span>
-                </span>
-              ) : null}
+          <div className="space-y-2.5 flex-1 min-w-0">
+            {(isLive || isScheduled || isFinalizing || wsSyncState === 'INITIAL_SYNC') && (
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                {isLive ? (
+                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider flex items-center space-x-1.5 shadow-md bg-rose-600 text-white animate-pulse">
+                    <span>LIVE NOW</span>
+                  </span>
+                ) : isScheduled ? (
+                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider flex items-center space-x-1 shadow-sm bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                    <Clock className="w-3 h-3" />
+                    <span>SCHEDULED</span>
+                  </span>
+                ) : isFinalizing ? (
+                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider flex items-center space-x-1 shadow-sm bg-brand-600 text-white animate-pulse">
+                    <RefreshCw className="w-3 h-3 animate-spin" />
+                    <span>FINALIZING</span>
+                  </span>
+                ) : null}
 
-              {wsSyncState === 'INITIAL_SYNC' && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/40 text-[11px] font-mono font-bold animate-pulse">
-                  <RefreshCw className="w-2.5 h-2.5 text-indigo-400 animate-spin shrink-0" />
-                  <span>INITIAL SYNC</span>
-                </span>
-              )}
-            </div>
+                {wsSyncState === 'INITIAL_SYNC' && (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/40 text-[11px] font-mono font-bold animate-pulse">
+                    <RefreshCw className="w-2.5 h-2.5 text-indigo-400 animate-spin shrink-0" />
+                    <span>INITIAL SYNC</span>
+                  </span>
+                )}
+              </div>
+            )}
 
             <div className="flex flex-col gap-0.5">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-lg sm:text-xl md:text-2xl font-display tracking-tight text-white uppercase font-black">
+                <h1 className="text-lg sm:text-xl md:text-2xl font-display tracking-tight text-white uppercase font-black leading-tight">
                   {['faculty', 'staff', 'professor', 'faculty mentor', 'staff mentor', 'faculty_mentor', 'staff_mentor'].includes((user?.role || '').trim().toLowerCase()) ? (
                     <>
                       MY <span className="text-slate-300 font-bold">{activeSessionObj?.contestName || 'WEEKLY CONTEST'}</span>
@@ -2733,8 +2741,8 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
               </div>
             </div>
 
-            <div className="flex items-center flex-wrap gap-2 text-[11px] text-slate-300 font-bold tracking-wide pt-1.5 border-t border-white/10">
-              <span className="text-indigo-300">
+            <div className="flex items-center flex-wrap gap-2 text-[11px] text-slate-300 font-semibold tracking-wide pt-2 border-t border-white/10">
+              <span className="text-indigo-300/95">
                 {isLive ? (
                   <>Last Updated: {liveTelemetry?.lastUpdatedIst || 'Syncing...'} (Next in <NextUpdateTicker initialSec={nextUpdateTicker} />)</>
                 ) : (
@@ -2746,8 +2754,9 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
               </span>
               {!isLive && activeSessionObj?.status && (
                 <>
-                  <span className="text-slate-200">
-                    Last synced: {sessionMetrics?.last_synced || sessionMetrics?.generatedAtIST || sessionMetrics?.lastUpdated || activeSessionObj?.sessionDate || 'Live'}
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/[0.06] border border-white/10 text-[10.5px] font-semibold text-slate-200">
+                    <Clock className="w-3 h-3 text-indigo-400 shrink-0" />
+                    <span>Last synced: {sessionMetrics?.last_synced || sessionMetrics?.generatedAtIST || sessionMetrics?.lastUpdated || activeSessionObj?.sessionDate || 'Live'}</span>
                   </span>
                   {solverDelta && (
                     <span className={`inline-flex items-center gap-1 font-mono text-[10px] px-2 py-0.5 rounded-full ${solverDelta.delta > 0
@@ -2762,99 +2771,68 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
             </div>
           </div>
 
-          {/* Right Controls: Unified Responsive Session Selector & Live Monitor Toggle */}
-          <div className="w-full lg:w-auto flex flex-col sm:flex-row items-stretch sm:items-center gap-2 bg-white/[0.06] dark:bg-slate-900/50 p-2 sm:p-1.5 rounded-xl sm:rounded-2xl border border-white/10 backdrop-blur-md shadow-md shrink-0">
+          {/* Right Controls: Clean Unified Session Selector & Delete Control */}
+          <div className="w-full lg:w-auto flex items-center gap-2 shrink-0">
+            <div className="min-w-0 flex-1 sm:min-w-[300px] lg:w-[340px]">
+              <GlobalFilter
+                options={displaySessions.map((s) => {
+                  const statusUp = (s.status || '').toUpperCase();
+                  const isCompleted = statusUp.includes('FINAL') || statusUp.includes('COMPLET');
+                  const isScheduled = statusUp.includes('SCHEDULE');
 
-            {/* Session Dropdown Selector with Delete Option */}
-            <div className="flex items-center gap-1.5 flex-1 min-w-0 w-full sm:min-w-[280px]">
-              <div className="min-w-0 flex-1">
-                <GlobalFilter
-                  options={displaySessions.map((s) => {
-                    const statusUp = (s.status || '').toUpperCase();
-                    const isCompleted = statusUp.includes('FINAL') || statusUp.includes('COMPLET');
-                    const isScheduled = statusUp.includes('SCHEDULE');
-
-                    let rawDate = s.sessionDate || '';
-                    let formattedDate = rawDate;
-                    if (rawDate.includes('-')) {
-                      const parts = rawDate.split('-');
-                      if (parts.length === 3 && parts[0].length === 4) {
-                        formattedDate = `${parts[2]}.${parts[1]}.${parts[0]}`;
-                      }
+                  let rawDate = s.sessionDate || '';
+                  let formattedDate = rawDate;
+                  if (rawDate.includes('-')) {
+                    const parts = rawDate.split('-');
+                    if (parts.length === 3 && parts[0].length === 4) {
+                      formattedDate = `${parts[2]}.${parts[1]}.${parts[0]}`;
                     }
+                  }
 
-                    return {
-                      value: String(s.sessionId),
-                      label: `${formattedDate} — ${s.contestName}`,
-                      pillText: isScheduled ? 'SCHEDULED' : (isCompleted ? 'FINALIZED' : (statusUp || 'ACTIVE')),
-                      pillColorClass: isScheduled
-                        ? 'bg-amber-500/20 text-amber-300 border-amber-500/30'
-                        : (isCompleted
-                          ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
-                          : 'bg-indigo-500/20 text-indigo-300 border-indigo-500/30')
-                    };
-                  })}
-                  value={selectedSessionId ? String(selectedSessionId) : ''}
-                  onChange={(val) => handleSelectSession(Number(val))}
-                  hideIcon={true}
-                  placeholder="[ Select Session ]"
-                  searchPlaceholder="Search contest session..."
-                  showSearch={true}
-                  variant="dark"
-                  className="w-full !rounded-xl border border-white/15 !shadow-sm !bg-slate-900/80 hover:!bg-slate-800/90 !text-white text-xs font-bold"
-                  dropdownWidth="w-full sm:w-[320px]"
-                />
-              </div>
-
-              {(user?.role?.toLowerCase().includes('admin') || user?.role?.toLowerCase() === 'system admin') && activeSessionObj && (
-                <DeleteSessionControl
-                  session={activeSessionObj}
-                  onDeleted={async (deletedId, label) => {
-                    await fetchInitialContestData();
-                    setNotification({
-                      isOpen: true,
-                      type: 'success',
-                      title: 'Session Deleted',
-                      message: `Successfully deleted contest session ${label}.`
-                    });
-                  }}
-                  onWarning={(title, message) => {
-                    setNotification({
-                      isOpen: true,
-                      type: 'warning',
-                      title,
-                      message
-                    });
-                  }}
-                />
-              )}
+                  return {
+                    value: String(s.sessionId),
+                    label: `${formattedDate} — ${s.contestName}`,
+                    pillText: isScheduled ? 'SCHEDULED' : (isCompleted ? 'FINALIZED' : (statusUp || 'ACTIVE')),
+                    pillColorClass: isScheduled
+                      ? 'bg-amber-500/20 text-amber-300 border-amber-500/30'
+                      : (isCompleted
+                        ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
+                        : 'bg-indigo-500/20 text-indigo-300 border-indigo-500/30')
+                  };
+                })}
+                value={selectedSessionId ? String(selectedSessionId) : ''}
+                onChange={(val) => handleSelectSession(Number(val))}
+                hideIcon={true}
+                placeholder="[ Select Session ]"
+                searchPlaceholder="Search contest session..."
+                showSearch={true}
+                variant="dark"
+                className="w-full !rounded-xl sm:!rounded-2xl border border-white/15 hover:border-indigo-400/50 !shadow-sm !bg-slate-900/90 hover:!bg-slate-800/95 !text-white text-xs font-bold"
+                dropdownWidth="w-full sm:w-[340px]"
+              />
             </div>
 
-            {/* Admin Live Monitor Toggle — Responsive Pill Button */}
-            {(user?.role?.toLowerCase().includes('admin') || user?.role?.toLowerCase() === 'system admin') && (
-              <button
-                onClick={() => {
-                  if (!showAdminMonitor) {
-                    setShowAdminMonitor(true);
-                    setAdminSubTab('live_monitor');
-                    requestAnimationFrame(() => {
-                      requestAnimationFrame(() => {
-                        adminMonitorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                      });
-                    });
-                  } else {
-                    setShowAdminMonitor(false);
-                  }
+            {(user?.role?.toLowerCase().includes('admin') || user?.role?.toLowerCase() === 'system admin') && activeSessionObj && (
+              <DeleteSessionControl
+                session={activeSessionObj}
+                onDeleted={async (deletedId, label) => {
+                  await fetchInitialContestData();
+                  setNotification({
+                    isOpen: true,
+                    type: 'success',
+                    title: 'Session Deleted',
+                    message: `Successfully deleted contest session ${label}.`
+                  });
                 }}
-                className={`flex items-center justify-center gap-1.5 px-3 py-2 text-xs sm:text-[11px] font-bold uppercase tracking-wider rounded-xl transition-all cursor-pointer border active:scale-[0.98] whitespace-nowrap shadow-sm shrink-0 w-full sm:w-auto ${showAdminMonitor
-                  ? 'bg-rose-600/90 hover:bg-rose-600 text-white border-rose-500/50 shadow-rose-900/30'
-                  : 'bg-slate-800/90 hover:bg-slate-800 text-emerald-400 hover:text-white border-emerald-500/30 hover:border-emerald-500/60'
-                  }`}
-                title="Toggle Live Contest Monitor"
-              >
-                <Activity className={`w-3.5 h-3.5 ${showAdminMonitor ? 'text-white' : 'text-emerald-400 animate-pulse'}`} />
-                <span>{showAdminMonitor ? 'Hide Monitor' : 'Live Monitor'}</span>
-              </button>
+                onWarning={(title, message) => {
+                  setNotification({
+                    isOpen: true,
+                    type: 'warning',
+                    title,
+                    message
+                  });
+                }}
+              />
             )}
           </div>
         </div>
@@ -3020,6 +2998,15 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                   {liveTelemetry?.workerState || 'READY'}
                 </span>
               </span>
+              <button
+                type="button"
+                onClick={() => setShowAdminMonitor(false)}
+                className="w-8 h-8 rounded-xl bg-slate-800/90 hover:bg-rose-600 text-slate-300 hover:text-white border border-slate-700 hover:border-rose-500/50 flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                title="Close Operations Panel"
+                aria-label="Close Operations Panel"
+              >
+                <X className="w-4 h-4" />
+              </button>
             </div>
           </div>
 
@@ -4659,7 +4646,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
               const isSingle = deptCards.length === 1;
 
               return (
-                <div className={`grid ${isSingle ? 'grid-cols-1 sm:grid-cols-2 max-w-sm' : 'grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5'} gap-2.5 sm:gap-4 w-full min-w-0`}>
+                <div className={`grid ${isSingle ? 'grid-cols-1' : 'grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5'} gap-2.5 sm:gap-4 w-full min-w-0`}>
                   {deptCards}
                 </div>
               );
@@ -4739,7 +4726,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
               return (
                 <div className="space-y-2.5">
                   {/* Mobile-Only Toggle Bar (Hidden on Desktop 'lg:hidden') */}
-                  <div className="flex items-center justify-between gap-2.5 lg:hidden pt-0.5">
+                  <div className="flex items-center justify-between gap-2 lg:hidden pt-0.5">
                     <button
                       type="button"
                       onClick={() => {
@@ -4747,10 +4734,10 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                         setShowMobileStats(next);
                         try { localStorage.setItem('wc_show_mobile_stats', String(next)); } catch { }
                       }}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-slate-200/90 dark:border-white/10 text-xs font-black text-slate-700 dark:text-slate-200 shadow-2xs hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer active:scale-95 touch-manipulation shrink-0"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 text-[11.5px] font-bold text-slate-700 dark:text-slate-200 shadow-2xs hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer active:scale-95 touch-manipulation shrink-0"
                     >
-                      <Layers className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
-                      <span>{showMobileStats ? 'Hide Overview Cards' : 'Overview Cards'}</span>
+                      <Layers className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400 shrink-0" />
+                      <span>{showMobileStats ? 'Hide Overview' : 'Overview Cards'}</span>
                       <span className="text-[10px] font-bold text-slate-400">({cardCount})</span>
                       {showMobileStats ? (
                         <ChevronUp className="w-3.5 h-3.5 text-slate-400 shrink-0" />
@@ -4758,83 +4745,77 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                         <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                       )}
                     </button>
-                    {!showMobileStats && (
-                      <span className="inline-flex items-center shrink-0 text-[10px] sm:text-[11px] font-mono font-bold text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-slate-800/80 px-2 py-1 rounded-lg border border-slate-200/80 dark:border-slate-700/80">
-                        <span>{stats.attendedRows}/{stats.totalRows} Verified ({stats.totalParticipationPct}%)</span>
-                        {solverDelta && solverDelta.delta > 0 && (
-                          <span className="ml-1 text-emerald-600 dark:text-emerald-400 font-extrabold">
-                            (+{solverDelta.delta})
-                          </span>
-                        )}
-                      </span>
-                    )}
+                    <span className="inline-flex items-center shrink-0 text-[10.5px] font-mono font-bold text-slate-600 dark:text-slate-300 bg-slate-100/90 dark:bg-slate-800/80 px-2.5 py-1 rounded-full border border-slate-200/80 dark:border-slate-700/80">
+                      <span>{stats.attendedRows}/{stats.totalRows} Verified ({stats.totalParticipationPct}%)</span>
+                      {solverDelta && solverDelta.delta > 0 && (
+                        <span className="ml-1 text-emerald-600 dark:text-emerald-400 font-extrabold">
+                          (+{solverDelta.delta})
+                        </span>
+                      )}
+                    </span>
                   </div>
 
                   {/* Grid: Hidden on mobile when collapsed, ALWAYS grid on desktop (lg:grid) */}
-                  <div className={`${showMobileStats ? 'grid' : 'hidden lg:grid'} grid-cols-2 sm:grid-cols-3 ${showVirtualCard ? 'lg:grid-cols-6' : 'lg:grid-cols-5'} gap-2.5 sm:gap-3 w-full min-w-0 animate-fade-in`}>
+                  <div className={`${showMobileStats ? 'grid' : 'hidden lg:grid'} grid-cols-2 sm:grid-cols-3 ${showVirtualCard ? 'lg:grid-cols-6' : 'lg:grid-cols-5'} gap-2 sm:gap-3 w-full min-w-0 animate-fade-in`}>
                     {/* Card 1: Total Students */}
                     <button
                       type="button"
                       onClick={() => setSelectedAttendanceFilter('ALL')}
-                      className={`h-20 sm:h-24 p-2.5 sm:p-3.5 rounded-xl sm:rounded-2xl glass-panel text-center transition-all duration-300 hover:-translate-y-0.5 hover:shadow-glass cursor-pointer flex flex-col justify-between relative overflow-hidden group min-w-0 w-full touch-manipulation active:scale-[0.98] ${selectedAttendanceFilter === 'ALL'
-                        ? 'border-2 border-brand-500 ring-1 ring-inset ring-brand-500/30 shadow-md bg-brand-500/10'
-                        : 'border border-slate-200/80 dark:border-navy-700/80 hover:border-brand-400/50 shadow-2xs'
+                      className={`p-3 sm:p-3.5 rounded-2xl bg-white/95 dark:bg-navy-900/80 text-left transition-all duration-200 hover:-translate-y-0.5 hover:shadow-sm cursor-pointer flex flex-col justify-between gap-2 relative overflow-hidden group min-w-0 w-full touch-manipulation active:scale-[0.98] ${selectedAttendanceFilter === 'ALL'
+                        ? 'border-2 border-brand-500 ring-1 ring-inset ring-brand-500/20 shadow-sm bg-brand-50/40 dark:bg-brand-500/10'
+                        : 'border border-slate-200/80 dark:border-navy-700/80 hover:border-brand-400/60 shadow-2xs'
                         }`}
                     >
-                      <div className="flex items-center justify-between w-full">
-                        <span className="text-[9px] sm:text-[10px] font-extrabold uppercase text-slate-500 dark:text-slate-400 tracking-wider">Total</span>
-                        <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-md sm:rounded-lg bg-slate-500/10 flex items-center justify-center text-slate-600 dark:text-slate-300 group-hover:scale-110 transition-transform">
-                          <Users className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-                        </div>
+                      <div className="flex items-center justify-between gap-1.5 w-full">
+                        <span className="text-[10px] font-black uppercase text-slate-600 dark:text-slate-300 tracking-wider">
+                          Total
+                        </span>
+                        <span className="text-[9px] font-bold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-white/5 px-1.5 py-0.5 rounded-md uppercase tracking-wider">
+                          Enrolled
+                        </span>
                       </div>
-                      <div className="flex items-baseline justify-between w-full">
-                        <p className="text-xl sm:text-2xl lg:text-3xl font-black font-mono tracking-tight text-slate-900 dark:text-white leading-none">
-                          <AnimatedNumber value={stats.totalRows} />
-                        </p>
-                        <span className="text-[8px] sm:text-[9px] font-bold text-slate-400 uppercase tracking-widest">Enrolled</span>
-                      </div>
+                      <p className="text-xl sm:text-2xl lg:text-3xl font-black font-mono tracking-tight text-slate-900 dark:text-white leading-none">
+                        <AnimatedNumber value={stats.totalRows} />
+                      </p>
                     </button>
 
                     {/* Card 2: Public Attended */}
                     <button
                       type="button"
                       onClick={() => toggleAttendanceFilter('PUBLIC_ATTENDED')}
-                      className={`h-20 sm:h-24 p-2.5 sm:p-3.5 rounded-xl sm:rounded-2xl glass-panel text-center transition-all duration-300 hover:-translate-y-0.5 hover:shadow-glass cursor-pointer flex flex-col justify-between relative overflow-hidden group min-w-0 w-full touch-manipulation active:scale-[0.98] ${selectedAttendanceFilter === 'PUBLIC_ATTENDED'
-                        ? 'border-2 border-emerald-500 ring-1 ring-inset ring-emerald-500/30 shadow-md bg-emerald-500/15'
+                      className={`p-3 sm:p-3.5 rounded-2xl bg-white/95 dark:bg-navy-900/80 text-left transition-all duration-200 hover:-translate-y-0.5 hover:shadow-sm cursor-pointer flex flex-col justify-between gap-2 relative overflow-hidden group min-w-0 w-full touch-manipulation active:scale-[0.98] ${selectedAttendanceFilter === 'PUBLIC_ATTENDED'
+                        ? 'border-2 border-emerald-500 ring-1 ring-inset ring-emerald-500/20 shadow-sm bg-emerald-50/50 dark:bg-emerald-500/15'
                         : 'border border-slate-200/80 dark:border-navy-700/80 hover:border-emerald-500/50 shadow-2xs'
                         }`}
                     >
-                      <div className="flex items-center justify-between w-full">
-                        <span className="text-[9px] sm:text-[10px] font-extrabold uppercase text-emerald-600 dark:text-emerald-400 tracking-wider flex items-center">
+                      <div className="flex items-center justify-between gap-1.5 w-full">
+                        <span className="text-[10px] font-black uppercase text-emerald-600 dark:text-emerald-400 tracking-wider">
                           Public
                         </span>
-                        <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-md sm:rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-500">
-                          <Award className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-                        </div>
+                        <span className="text-[9px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-500/10 px-1.5 py-0.5 rounded-md uppercase tracking-wider">
+                          Verified
+                        </span>
                       </div>
-                      <div className="flex items-baseline justify-between w-full">
-                        <div className="flex items-baseline gap-1 sm:gap-1.5 flex-wrap">
-                          <p className="text-xl sm:text-2xl lg:text-3xl font-black font-mono tracking-tight text-emerald-600 dark:text-emerald-400 leading-none">
-                            <AnimatedNumber value={stats.attendedRows} />
-                          </p>
-                          {solverDelta && solverDelta.delta > 0 && (
-                            <span
-                              title={`+{solverDelta.delta} new solvers added (from ${solverDelta.prev} to ${solverDelta.current})`}
-                              className="inline-flex items-center px-1 py-0.5 rounded text-[8px] sm:text-[10px] font-black font-mono bg-emerald-500 text-white shadow-xs shadow-emerald-500/40 animate-pulse"
-                            >
-                              +{solverDelta.delta} NEW
-                            </span>
-                          )}
-                          {solverDelta && solverDelta.delta === 0 && (
-                            <span
-                              title="No new solvers added. Roster is up to date."
-                              className="inline-flex items-center px-1 py-0.5 rounded text-[8px] sm:text-[9px] font-bold font-mono bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700"
-                            >
-                              +0
-                            </span>
-                          )}
-                        </div>
-                        <span className="text-[8px] sm:text-[9px] font-bold text-emerald-600/70 dark:text-emerald-400/60 uppercase tracking-widest">Verified</span>
+                      <div className="flex items-baseline gap-1.5 flex-wrap">
+                        <p className="text-xl sm:text-2xl lg:text-3xl font-black font-mono tracking-tight text-emerald-600 dark:text-emerald-400 leading-none">
+                          <AnimatedNumber value={stats.attendedRows} />
+                        </p>
+                        {solverDelta && solverDelta.delta > 0 && (
+                          <span
+                            title={`+${solverDelta.delta} new solvers added (from ${solverDelta.prev} to ${solverDelta.current})`}
+                            className="inline-flex items-center px-1.5 py-0.5 rounded-md text-[9px] font-black font-mono bg-emerald-500 text-white shadow-xs shadow-emerald-500/30 animate-pulse"
+                          >
+                            +{solverDelta.delta} NEW
+                          </span>
+                        )}
+                        {solverDelta && solverDelta.delta === 0 && (
+                          <span
+                            title="No new solvers added. Roster is up to date."
+                            className="inline-flex items-center px-1 py-0.5 rounded text-[9px] font-bold font-mono bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700"
+                          >
+                            +0
+                          </span>
+                        )}
                       </div>
                     </button>
 
@@ -4843,25 +4824,22 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                       <button
                         type="button"
                         onClick={() => toggleAttendanceFilter('VIRTUAL_ATTENDED')}
-                        className={`h-20 sm:h-24 p-2.5 sm:p-3.5 rounded-xl sm:rounded-2xl glass-panel text-center transition-all duration-300 hover:-translate-y-0.5 hover:shadow-glass cursor-pointer flex flex-col justify-between relative overflow-hidden group min-w-0 w-full touch-manipulation active:scale-[0.98] ${selectedAttendanceFilter === 'VIRTUAL_ATTENDED'
-                          ? 'border-2 border-purple-500 ring-1 ring-inset ring-purple-500/30 shadow-md bg-purple-500/15'
+                        className={`p-3 sm:p-3.5 rounded-2xl bg-white/95 dark:bg-navy-900/80 text-left transition-all duration-200 hover:-translate-y-0.5 hover:shadow-sm cursor-pointer flex flex-col justify-between gap-2 relative overflow-hidden group min-w-0 w-full touch-manipulation active:scale-[0.98] ${selectedAttendanceFilter === 'VIRTUAL_ATTENDED'
+                          ? 'border-2 border-purple-500 ring-1 ring-inset ring-purple-500/20 shadow-sm bg-purple-50/50 dark:bg-purple-500/15'
                           : 'border border-slate-200/80 dark:border-navy-700/80 hover:border-purple-500/50 shadow-2xs'
                           }`}
                       >
-                        <div className="flex items-center justify-between w-full">
-                          <span className="text-[9px] sm:text-[10px] font-extrabold uppercase text-purple-600 dark:text-purple-400 tracking-wider flex items-center gap-1">
+                        <div className="flex items-center justify-between gap-1.5 w-full">
+                          <span className="text-[10px] font-black uppercase text-purple-600 dark:text-purple-400 tracking-wider">
                             Virtual
                           </span>
-                          <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-md sm:rounded-lg bg-purple-500/10 flex items-center justify-center text-purple-500">
-                            <CheckCircle2 className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-                          </div>
+                          <span className="text-[9px] font-bold text-purple-700 dark:text-purple-300 bg-purple-50 dark:bg-purple-500/10 px-1.5 py-0.5 rounded-md uppercase tracking-wider">
+                            Practice
+                          </span>
                         </div>
-                        <div className="flex items-baseline justify-between w-full">
-                          <p className="text-xl sm:text-2xl lg:text-3xl font-black font-mono tracking-tight text-purple-600 dark:text-purple-400 leading-none">
-                            <AnimatedNumber value={stats.virtualRows} />
-                          </p>
-                          <span className="text-[8px] sm:text-[9px] font-bold text-purple-600/70 dark:text-purple-400/60 uppercase tracking-widest">Practice</span>
-                        </div>
+                        <p className="text-xl sm:text-2xl lg:text-3xl font-black font-mono tracking-tight text-purple-600 dark:text-purple-400 leading-none">
+                          <AnimatedNumber value={stats.virtualRows} />
+                        </p>
                       </button>
                     )}
 
@@ -4869,23 +4847,22 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                     <button
                       type="button"
                       onClick={() => toggleAttendanceFilter('PUBLIC_NOT_ATTENDED')}
-                      className={`h-20 sm:h-24 p-2.5 sm:p-3.5 rounded-xl sm:rounded-2xl glass-panel text-center transition-all duration-300 hover:-translate-y-0.5 hover:shadow-glass cursor-pointer flex flex-col justify-between relative overflow-hidden group min-w-0 w-full touch-manipulation active:scale-[0.98] ${selectedAttendanceFilter === 'PUBLIC_NOT_ATTENDED'
-                        ? 'border-2 border-rose-500 ring-1 ring-inset ring-rose-500/30 shadow-md bg-rose-500/15'
+                      className={`p-3 sm:p-3.5 rounded-2xl bg-white/95 dark:bg-navy-900/80 text-left transition-all duration-200 hover:-translate-y-0.5 hover:shadow-sm cursor-pointer flex flex-col justify-between gap-2 relative overflow-hidden group min-w-0 w-full touch-manipulation active:scale-[0.98] ${selectedAttendanceFilter === 'PUBLIC_NOT_ATTENDED'
+                        ? 'border-2 border-rose-500 ring-1 ring-inset ring-rose-500/20 shadow-sm bg-rose-50/50 dark:bg-rose-500/15'
                         : 'border border-slate-200/80 dark:border-navy-700/80 hover:border-rose-500/50 shadow-2xs'
                         }`}
                     >
-                      <div className="flex items-center justify-between w-full">
-                        <span className="text-[9px] sm:text-[10px] font-extrabold uppercase text-rose-600 dark:text-rose-400 tracking-wider">Absent</span>
-                        <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-md sm:rounded-lg bg-rose-500/15 flex items-center justify-center text-rose-500 group-hover:scale-110 transition-transform">
-                          <UserX className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-                        </div>
+                      <div className="flex items-center justify-between gap-1.5 w-full">
+                        <span className="text-[10px] font-black uppercase text-rose-600 dark:text-rose-400 tracking-wider">
+                          Absent
+                        </span>
+                        <span className="text-[9px] font-bold text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-500/10 px-1.5 py-0.5 rounded-md uppercase tracking-wider">
+                          Inactive
+                        </span>
                       </div>
-                      <div className="flex items-baseline justify-between w-full">
-                        <p className="text-xl sm:text-2xl lg:text-3xl font-black font-mono tracking-tight text-rose-600 dark:text-rose-400 leading-none">
-                          <AnimatedNumber value={stats.notAttendedRows} />
-                        </p>
-                        <span className="text-[8px] sm:text-[9px] font-bold text-rose-600/70 dark:text-rose-400/60 uppercase tracking-widest">Inactive</span>
-                      </div>
+                      <p className="text-xl sm:text-2xl lg:text-3xl font-black font-mono tracking-tight text-rose-600 dark:text-rose-400 leading-none">
+                        <AnimatedNumber value={stats.notAttendedRows} />
+                      </p>
                     </button>
 
                     {/* Card 5: Data Errors */}
@@ -4896,46 +4873,51 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                         setShowDetailedView(true);
                         setSubTab('error_board');
                       }}
-                      className={`h-20 sm:h-24 p-2.5 sm:p-3.5 rounded-xl sm:rounded-2xl glass-panel text-center transition-all duration-300 hover:-translate-y-0.5 hover:shadow-glass cursor-pointer flex flex-col justify-between relative overflow-hidden group min-w-0 w-full touch-manipulation active:scale-[0.98] ${selectedAttendanceFilter === 'DATA_ERROR'
-                        ? 'border-2 border-amber-500 ring-1 ring-inset ring-amber-500/30 shadow-md bg-amber-500/15'
+                      className={`p-3 sm:p-3.5 rounded-2xl bg-white/95 dark:bg-navy-900/80 text-left transition-all duration-200 hover:-translate-y-0.5 hover:shadow-sm cursor-pointer flex flex-col justify-between gap-2 relative overflow-hidden group min-w-0 w-full touch-manipulation active:scale-[0.98] ${selectedAttendanceFilter === 'DATA_ERROR'
+                        ? 'border-2 border-amber-500 ring-1 ring-inset ring-amber-500/20 shadow-sm bg-amber-50/50 dark:bg-amber-500/15'
                         : 'border border-slate-200/80 dark:border-navy-700/80 hover:border-amber-500/50 shadow-2xs'
                         }`}
                     >
-                      <div className="flex items-center justify-between w-full">
-                        <span className="text-[9px] sm:text-[10px] font-extrabold uppercase text-amber-600 dark:text-amber-400 tracking-wider">Errors</span>
-                        <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-md sm:rounded-lg bg-amber-500/15 flex items-center justify-center text-amber-500 group-hover:scale-110 transition-transform">
-                          <AlertTriangle className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-                        </div>
+                      <div className="flex items-center justify-between gap-1.5 w-full">
+                        <span className="text-[10px] font-black uppercase text-amber-600 dark:text-amber-400 tracking-wider">
+                          Errors
+                        </span>
+                        <span className="text-[9px] font-bold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-500/10 px-1.5 py-0.5 rounded-md uppercase tracking-wider">
+                          Fixes
+                        </span>
                       </div>
-                      <div className="flex items-baseline justify-between w-full">
-                        <p className="text-xl sm:text-2xl lg:text-3xl font-black font-mono tracking-tight text-amber-600 dark:text-amber-400 leading-none">
-                          <AnimatedNumber value={stats.errorRows} />
-                        </p>
-                        <span className="text-[8px] sm:text-[9px] font-bold text-amber-600/70 dark:text-amber-400/60 uppercase tracking-widest">Fixes</span>
-                      </div>
+                      <p className="text-xl sm:text-2xl lg:text-3xl font-black font-mono tracking-tight text-amber-600 dark:text-amber-400 leading-none">
+                        <AnimatedNumber value={stats.errorRows} />
+                      </p>
                     </button>
 
                     {/* Card 6: Participation (count = public + virtual) */}
                     <button
                       type="button"
                       onClick={() => toggleAttendanceFilter('ALL_ATTENDED')}
-                      className={`h-20 sm:h-24 p-2.5 sm:p-3.5 rounded-xl sm:rounded-2xl glass-panel text-center transition-all duration-300 hover:-translate-y-0.5 hover:shadow-glass cursor-pointer flex flex-col justify-between relative overflow-hidden group min-w-0 w-full touch-manipulation active:scale-[0.98] ${!showVirtualCard ? 'col-span-2 sm:col-span-1' : ''
+                      className={`p-3 sm:p-3.5 rounded-2xl bg-white/95 dark:bg-navy-900/80 text-left transition-all duration-200 hover:-translate-y-0.5 hover:shadow-sm cursor-pointer relative overflow-hidden group min-w-0 w-full touch-manipulation active:scale-[0.98] ${!showVirtualCard
+                        ? 'col-span-2 sm:col-span-1 flex items-center justify-between sm:flex-col sm:items-stretch sm:justify-between gap-2'
+                        : 'flex flex-col justify-between gap-2'
                         } ${selectedAttendanceFilter === 'ALL_ATTENDED'
-                          ? 'border-2 border-indigo-500 ring-1 ring-inset ring-indigo-500/30 shadow-md bg-indigo-500/15'
+                          ? 'border-2 border-indigo-500 ring-1 ring-inset ring-indigo-500/20 shadow-sm bg-indigo-50/50 dark:bg-indigo-500/15'
                           : 'border border-slate-200/80 dark:border-navy-700/80 hover:border-indigo-500/50 shadow-2xs'
                         }`}
                     >
-                      <div className="flex items-center justify-between w-full">
-                        <span className="text-[9px] sm:text-[10px] font-extrabold uppercase text-indigo-600 dark:text-indigo-400 tracking-wider">Overall</span>
-                        <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-md sm:rounded-lg bg-indigo-500/15 flex items-center justify-center text-indigo-500 group-hover:scale-110 transition-transform">
-                          <TrendingUp className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-                        </div>
+                      <div className="flex items-center justify-between gap-1.5 sm:w-full">
+                        <span className="text-[10px] font-black uppercase text-indigo-600 dark:text-indigo-400 tracking-wider">
+                          Overall
+                        </span>
+                        <span className="hidden sm:inline-flex text-[9px] font-black font-mono text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-500/10 px-1.5 py-0.5 rounded-md border border-emerald-200/80 dark:border-emerald-500/20">
+                          {stats.totalParticipationPct}%
+                        </span>
                       </div>
-                      <div className="flex items-baseline justify-between w-full">
+                      <div className="flex items-center gap-2 sm:justify-between">
                         <p className="text-xl sm:text-2xl lg:text-3xl font-black font-mono tracking-tight text-indigo-600 dark:text-indigo-400 leading-none">
                           <AnimatedNumber value={stats.attendedRows + stats.virtualRows} />
                         </p>
-                        <span className="text-[9px] sm:text-[10px] font-black font-mono text-emerald-500 bg-emerald-500/10 px-1.5 py-0.5 rounded-md border border-emerald-500/20">{stats.totalParticipationPct}%</span>
+                        <span className="sm:hidden text-[10px] font-black font-mono text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-200/80 dark:border-emerald-500/20">
+                          {stats.totalParticipationPct}%
+                        </span>
                       </div>
                     </button>
                   </div>
@@ -4944,71 +4926,77 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
             })()}
 
             {/* Feature Spotlight: Quick Statistics + Trend (Sparkline) + Top Performers */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 sm:gap-4">
               {/* Card 1: Quick Statistics Progress Bars */}
-              <div className="p-5 sm:p-6 rounded-3xl glass-panel shadow-glass hover:border-white/20 transition-all duration-300 space-y-4">
-                <div className="flex items-center justify-between border-b border-slate-200/70 dark:border-white/[0.08] pb-3">
-                  <h4 className="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white flex items-center gap-2">
-                    <div className="w-6 h-6 rounded-lg bg-indigo-500/15 text-indigo-500 flex items-center justify-center">
+              <div className="p-4 sm:p-5 rounded-2xl sm:rounded-3xl bg-white/95 dark:bg-navy-900/75 border border-slate-200/80 dark:border-white/[0.08] shadow-sm transition-all duration-200 space-y-3.5">
+                <div className="flex items-center justify-between border-b border-slate-100 dark:border-white/[0.08] pb-2.5">
+                  <h4 className="text-[11px] sm:text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white flex items-center gap-2">
+                    <div className="w-6 h-6 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
                       <Layers className="w-3.5 h-3.5" />
                     </div>
                     <span>Participation Distribution</span>
                   </h4>
-                  <span className="text-[10px] font-mono font-bold text-slate-400 px-2.5 py-1 rounded-lg bg-white/5 border border-white/5">
+                  <span className="text-[10px] font-mono font-bold text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded-full bg-slate-100 dark:bg-white/[0.06] border border-slate-200/80 dark:border-white/10">
                     Total: {stats.totalRows}
                   </span>
                 </div>
 
-                <div className="space-y-3.5">
+                <div className="space-y-3">
                   <div>
-                    <div className="flex justify-between text-xs font-extrabold mb-1.5">
-                      <span className="text-emerald-500 dark:text-emerald-400 flex items-center gap-1.5">
-                        <span>PUBLIC ATTENDED ({stats.attendedRows})</span>
+                    <div className="flex justify-between items-center text-[11px] font-bold mb-1">
+                      <span className="text-emerald-700 dark:text-emerald-400">
+                        Public Attended
                       </span>
-                      <span className="text-slate-900 dark:text-white font-mono">{stats.publicPct}%</span>
+                      <span className="text-slate-700 dark:text-slate-200 font-mono font-bold">
+                        {stats.attendedRows} <span className="text-slate-400 font-normal">·</span> {stats.publicPct}%
+                      </span>
                     </div>
-                    <div className="w-full bg-slate-100 dark:bg-white/[0.06] rounded-full h-2 overflow-hidden">
-                      <div className="bg-gradient-to-r from-emerald-500 to-teal-400 h-2 rounded-full transition-all duration-700 shadow-sm" style={{ width: `${stats.publicPct}%` }}></div>
+                    <div className="w-full bg-slate-100 dark:bg-white/[0.06] rounded-full h-1.5 overflow-hidden">
+                      <div className="bg-gradient-to-r from-emerald-500 to-teal-400 h-1.5 rounded-full transition-all duration-700" style={{ width: `${stats.publicPct}%` }}></div>
                     </div>
                   </div>
 
                   <div>
-                    <div className="flex justify-between text-xs font-extrabold mb-1.5">
-                      <span className="text-purple-500 dark:text-purple-400 flex items-center gap-1.5">
-                        <span>VIRTUAL PRACTICE ({stats.virtualRows})</span>
+                    <div className="flex justify-between items-center text-[11px] font-bold mb-1">
+                      <span className="text-purple-700 dark:text-purple-400">
+                        Virtual Practice
                       </span>
-                      <span className="text-slate-900 dark:text-white font-mono">{stats.virtualPct}%</span>
+                      <span className="text-slate-700 dark:text-slate-200 font-mono font-bold">
+                        {stats.virtualRows} <span className="text-slate-400 font-normal">·</span> {stats.virtualPct}%
+                      </span>
                     </div>
-                    <div className="w-full bg-slate-100 dark:bg-white/[0.06] rounded-full h-2 overflow-hidden">
-                      <div className="bg-brand-600 h-2 rounded-full transition-all duration-700" style={{ width: `${stats.virtualPct}%` }}></div>
+                    <div className="w-full bg-slate-100 dark:bg-white/[0.06] rounded-full h-1.5 overflow-hidden">
+                      <div className="bg-brand-600 h-1.5 rounded-full transition-all duration-700" style={{ width: `${stats.virtualPct}%` }}></div>
                     </div>
                   </div>
 
                   <div>
-                    <div className="flex justify-between text-xs font-extrabold mb-1.5">
-                      <span className="text-rose-500 dark:text-rose-400 flex items-center gap-1.5">
-                        <span>NOT ATTENDED ({stats.notAttendedRows})</span>
+                    <div className="flex justify-between items-center text-[11px] font-bold mb-1">
+                      <span className="text-rose-600 dark:text-rose-400">
+                        Not Attended
                       </span>
-                      <span className="text-slate-900 dark:text-white font-mono">{stats.notAttendedPct}%</span>
+                      <span className="text-slate-700 dark:text-slate-200 font-mono font-bold">
+                        {stats.notAttendedRows} <span className="text-slate-400 font-normal">·</span> {stats.notAttendedPct}%
+                      </span>
                     </div>
-                    <div className="w-full bg-slate-100 dark:bg-white/[0.06] rounded-full h-2 overflow-hidden">
-                      <div className="bg-gradient-to-r from-rose-400 to-rose-500 h-2 rounded-full transition-all duration-700 shadow-sm" style={{ width: `${stats.notAttendedPct}%` }}></div>
+                    <div className="w-full bg-slate-100 dark:bg-white/[0.06] rounded-full h-1.5 overflow-hidden">
+                      <div className="bg-gradient-to-r from-rose-400 to-rose-500 h-1.5 rounded-full transition-all duration-700" style={{ width: `${stats.notAttendedPct}%` }}></div>
                     </div>
                   </div>
                 </div>
               </div>
 
               {/* Card 2: Contest Participation Trend & Growth with Inline Sparkline */}
-              <div className="p-5 sm:p-6 rounded-3xl glass-panel shadow-glass relative overflow-hidden flex flex-col justify-between space-y-4 border border-indigo-500/20 dark:border-indigo-500/30 transition-all duration-300 hover:border-indigo-500/40">
-                <div className="absolute top-0 right-0 w-32 h-32 bg-indigo-500/10 rounded-full blur-2xl pointer-events-none" />
-                <div className="flex items-center justify-between border-b border-slate-200/80 dark:border-white/10 pb-3 relative z-10">
-                  <h4 className="text-xs font-black uppercase tracking-wider text-indigo-600 dark:text-indigo-400 flex items-center gap-2">
-                    <div className="w-6 h-6 rounded-lg bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+              <div className="p-4 sm:p-5 rounded-2xl sm:rounded-3xl bg-white/95 dark:bg-navy-900/75 border border-slate-200/80 dark:border-indigo-500/30 shadow-sm relative overflow-hidden flex flex-col justify-between space-y-3 transition-all duration-200">
+                <div className="absolute top-0 right-0 w-28 h-28 bg-indigo-500/10 rounded-full blur-2xl pointer-events-none" />
+                <div className="flex items-center justify-between border-b border-slate-100 dark:border-white/10 pb-2.5 relative z-10">
+                  <h4 className="text-[11px] sm:text-xs font-black uppercase tracking-wider text-indigo-700 dark:text-indigo-400 flex items-center gap-2">
+                    <div className="w-6 h-6 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
                       <TrendingUp className="w-3.5 h-3.5" />
                     </div>
                     <span>Participation Trend</span>
                   </h4>
-                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[10px] font-black border border-emerald-500/30 shadow-2xs">
+                  <span className="px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[10px] font-black border border-emerald-200/80 dark:border-emerald-500/30">
                     {comparison?.participationGrowthPct !== undefined
                       ? `${comparison.participationGrowthPct >= 0 ? '+' : ''}${comparison.participationGrowthPct.toFixed(1)}% Growth`
                       : `${stats.totalParticipationPct}% Active`}
@@ -5018,46 +5006,46 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                 <div className="flex items-center justify-between gap-3 relative z-10">
                   <div className="space-y-1">
                     <div className="flex items-baseline gap-2">
-                      <span className="text-3xl sm:text-4xl font-black text-slate-900 dark:text-white font-mono">{stats.totalParticipationPct}%</span>
-                      <span className="text-xs font-bold text-indigo-600 dark:text-indigo-300 uppercase tracking-wider">Active Solved</span>
+                      <span className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white font-mono">{stats.totalParticipationPct}%</span>
+                      <span className="text-[11px] font-bold text-indigo-600 dark:text-indigo-300 uppercase tracking-wider">Active Solved</span>
                     </div>
                     <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-snug font-medium">
                       <b className="text-slate-900 dark:text-white font-bold">{stats.attendedRows} Public</b>
                       {stats.virtualRows > 0 ? (
                         <> + <b className="text-purple-600 dark:text-purple-300 font-bold">{stats.virtualRows} Virtual</b> participants</>
                       ) : (
-                        <> Verified participants</>
+                        <> verified participants</>
                       )}
                     </p>
                   </div>
 
                   {/* Inline SVG Sparkline */}
-                  <div className="shrink-0 bg-slate-100/80 dark:bg-white/5 p-2 rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-inner">
+                  <div className="shrink-0 bg-slate-50 dark:bg-white/5 p-2 rounded-xl border border-slate-200/80 dark:border-white/10">
                     <Sparkline data={comparison?.historyTrend && comparison.historyTrend.length > 0 ? comparison.historyTrend : [Number(stats.totalParticipationPct || 0)]} color="#6366f1" />
                   </div>
                 </div>
 
-                <div className="w-full bg-slate-100 dark:bg-white/10 rounded-full h-2 overflow-hidden shadow-inner relative z-10">
-                  <div className="bg-gradient-to-r from-emerald-500 via-teal-400 to-indigo-500 h-2 rounded-full shadow-md transition-all duration-700" style={{ width: `${stats.totalParticipationPct}%` }}></div>
+                <div className="w-full bg-slate-100 dark:bg-white/10 rounded-full h-1.5 overflow-hidden relative z-10">
+                  <div className="bg-gradient-to-r from-emerald-500 via-teal-400 to-indigo-500 h-1.5 rounded-full transition-all duration-700" style={{ width: `${stats.totalParticipationPct}%` }}></div>
                 </div>
               </div>
 
               {/* Card 3: Top Performers Spotlight */}
-              <div className="p-5 sm:p-6 rounded-3xl glass-panel shadow-glass hover:border-white/20 transition-all duration-300 space-y-3">
-                <div className="flex items-center justify-between border-b border-slate-200/70 dark:border-white/[0.08] pb-3">
-                  <h4 className="text-xs font-black uppercase tracking-wider text-amber-600 dark:text-amber-400 flex items-center gap-2">
-                    <div className="w-6 h-6 rounded-lg bg-amber-500/15 text-amber-500 flex items-center justify-center">
+              <div className="p-4 sm:p-5 rounded-2xl sm:rounded-3xl bg-white/95 dark:bg-navy-900/75 border border-slate-200/80 dark:border-white/[0.08] shadow-sm transition-all duration-200 space-y-3">
+                <div className="flex items-center justify-between border-b border-slate-100 dark:border-white/[0.08] pb-2.5">
+                  <h4 className="text-[11px] sm:text-xs font-black uppercase tracking-wider text-amber-600 dark:text-amber-400 flex items-center gap-2">
+                    <div className="w-6 h-6 rounded-lg bg-amber-500/10 text-amber-500 flex items-center justify-center">
                       <Award className="w-3.5 h-3.5" />
                     </div>
                     <span>Top Performers Spotlight</span>
                   </h4>
-                  <span className="text-[10px] font-bold text-slate-400">Live Global Rank</span>
+                  <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400">Live Global Rank</span>
                 </div>
 
                 <div className="space-y-2">
                   {stats.topPerformers.length > 0 ? (
                     stats.topPerformers.map((p, idx) => (
-                      <div key={idx} className="flex items-center justify-between p-2.5 rounded-2xl bg-white/5 dark:bg-white/[0.03] border border-white/[0.06] text-xs transition-all hover:bg-white/[0.08] hover:scale-[1.01]">
+                      <div key={idx} className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50/90 dark:bg-white/[0.03] border border-slate-200/70 dark:border-white/[0.06] text-xs transition-all hover:bg-slate-100/80 dark:hover:bg-white/[0.08]">
                         <div className="flex items-center space-x-2.5">
                           <span className={`w-6 h-6 rounded-xl flex items-center justify-center font-black text-[11px] shadow-sm ${idx === 0 ? 'bg-gradient-to-br from-amber-400 to-orange-400 text-slate-950 font-bold' :
                             idx === 1 ? 'bg-gradient-to-br from-slate-200 to-slate-400 text-slate-900 font-bold' : 'bg-gradient-to-br from-amber-700 to-amber-900 text-white font-bold'

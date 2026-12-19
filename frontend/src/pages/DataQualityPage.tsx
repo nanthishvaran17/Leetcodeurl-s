@@ -468,9 +468,6 @@ export const DataQualityPage: React.FC<DataQualityPageProps> = ({ onNavigateTab,
         >
           <div className="flex items-center justify-between gap-1 min-w-0">
             <span className="text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300 truncate">Health Score</span>
-            <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-xl bg-emerald-500/15 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-              <ShieldCheck className="w-3.5 h-3.5" />
-            </div>
           </div>
           <p className="text-xl sm:text-3xl font-black text-emerald-700 dark:text-emerald-300 tracking-tight my-1.5 sm:my-2 truncate leading-none">{healthScore}%</p>
           <span className="inline-flex items-center text-[9px] sm:text-[10px] font-black text-emerald-800 dark:text-emerald-300 bg-emerald-500/10 px-2.5 py-1 rounded-lg sm:rounded-full w-fit border border-emerald-500/20 truncate max-w-full">
@@ -489,9 +486,6 @@ export const DataQualityPage: React.FC<DataQualityPageProps> = ({ onNavigateTab,
         >
           <div className="flex items-center justify-between gap-1 min-w-0">
             <span className="text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300 truncate">Valid Profiles</span>
-            <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-xl bg-brand-500/15 border border-brand-500/20 text-brand-600 dark:text-brand-400 flex items-center justify-center shrink-0">
-              <CheckCircle2 className="w-3.5 h-3.5" />
-            </div>
           </div>
           <p className="text-xl sm:text-3xl font-black text-slate-950 dark:text-white tracking-tight my-1.5 sm:my-2 truncate leading-none">
             {data?.valid_profiles || 0}
@@ -513,9 +507,6 @@ export const DataQualityPage: React.FC<DataQualityPageProps> = ({ onNavigateTab,
         >
           <div className="flex items-center justify-between gap-1 min-w-0">
             <span className="text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300 truncate">Missing Links</span>
-            <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-xl bg-amber-500/15 border border-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-              <AlertCircle className="w-3.5 h-3.5" />
-            </div>
           </div>
           <p className="text-xl sm:text-3xl font-black text-amber-700 dark:text-amber-300 tracking-tight my-1.5 sm:my-2 truncate leading-none">{data?.missing_links || 0}</p>
           <span className="inline-flex items-center text-[9px] sm:text-[10px] font-black text-amber-800 dark:text-amber-300 bg-amber-500/10 px-2.5 py-1 rounded-lg sm:rounded-full w-fit border border-amber-500/20 truncate max-w-full">
@@ -534,9 +525,6 @@ export const DataQualityPage: React.FC<DataQualityPageProps> = ({ onNavigateTab,
         >
           <div className="flex items-center justify-between gap-1 min-w-0">
             <span className="text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300 truncate">Not Found</span>
-            <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-xl bg-rose-500/15 border border-rose-500/20 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
-              <UserX className="w-3.5 h-3.5" />
-            </div>
           </div>
           <p className="text-xl sm:text-3xl font-black text-rose-700 dark:text-rose-300 tracking-tight my-1.5 sm:my-2 truncate leading-none">{data?.profile_not_found || 0}</p>
           <span className="inline-flex items-center text-[9px] sm:text-[10px] font-black text-rose-800 dark:text-rose-300 bg-rose-500/10 px-2.5 py-1 rounded-lg sm:rounded-full w-fit border border-rose-500/20 truncate max-w-full">
@@ -555,18 +543,12 @@ export const DataQualityPage: React.FC<DataQualityPageProps> = ({ onNavigateTab,
         >
           <div className="flex items-center justify-between gap-2 min-w-0">
             <div className="flex items-center sm:justify-between w-full gap-2">
-              <div className="w-7 h-7 sm:hidden rounded-xl bg-slate-500/15 border border-slate-500/20 text-slate-700 dark:text-slate-300 flex items-center justify-center shrink-0">
-                <Wifi className="w-3.5 h-3.5" />
-              </div>
               <div className="space-y-0.5 sm:space-y-0">
                 <span className="text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300 truncate block">Network / Sync</span>
                 <span className="inline-flex sm:hidden items-center text-[9px] font-black text-slate-700 dark:text-slate-300 bg-slate-500/10 px-2 py-0.5 rounded-md border border-slate-500/20 truncate">
                   Retry Failed Checks
                 </span>
               </div>
-            </div>
-            <div className="hidden sm:flex w-6 h-6 sm:w-7 sm:h-7 rounded-xl bg-slate-500/15 border border-slate-500/20 text-slate-700 dark:text-slate-300 items-center justify-center shrink-0">
-              <Wifi className="w-3.5 h-3.5" />
             </div>
           </div>
           <p className="text-xl sm:text-3xl font-black text-slate-800 dark:text-slate-200 tracking-tight my-0 sm:my-2 truncate leading-none">{data?.network_errors || 0}</p>

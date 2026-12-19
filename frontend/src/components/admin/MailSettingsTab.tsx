@@ -7,7 +7,6 @@ import {
   RotateCcw,
   Save,
   CheckCircle2,
-  Sparkles,
   Settings2,
   Lock,
   Loader2,
@@ -17,6 +16,8 @@ import {
   ChevronRight,
   SlidersHorizontal,
   Edit3,
+  Image as ImageIcon,
+  Plus,
 } from 'lucide-react';
 import api from '../../services/api';
 import { useNotification } from '../../context/NotificationContext';
@@ -29,10 +30,31 @@ interface EmailTemplateDraft {
   enabled: boolean;
   subject: string;
   title: string;
+  greeting: string;
   intro: string;
+  notice_heading: string;
   notice: string;
+  closing: string;
+  signature_name: string;
+  signature_org: string;
   cta_label: string;
 }
+
+type DraftTextField = Exclude<keyof EmailTemplateDraft, 'enabled'>;
+
+const TEMPLATE_DRAFT_COMPARE_KEYS: (keyof EmailTemplateDraft)[] = [
+  'enabled',
+  'subject',
+  'title',
+  'greeting',
+  'intro',
+  'notice_heading',
+  'notice',
+  'closing',
+  'signature_name',
+  'signature_org',
+  'cta_label',
+];
 
 interface EmailTemplateItem {
   id: string;
@@ -43,6 +65,7 @@ interface EmailTemplateItem {
   can_disable: boolean;
   has_cta: boolean;
   variables: string[];
+  editable_fields?: DraftTextField[];
   sample_context: Record<string, string>;
   defaults: EmailTemplateDraft;
   current: EmailTemplateDraft;
@@ -50,13 +73,27 @@ interface EmailTemplateItem {
 }
 
 interface EmailBrandingConfig {
+  show_logo: string;
+  logo_url: string;
   institution_title: string;
   system_subtitle: string;
   footer_tagline: string;
   footer_disclaimer: string;
-  signature_name: string;
-  signature_org: string;
+  footer_copyright: string;
 }
+
+const DEFAULT_NEC_LOGO_URL =
+  'https://raw.githubusercontent.com/nanthishvaran17/Leetcodeurl-s/main/docs/assets/nec_25_years_logo.png';
+
+const BRANDING_COMPARE_KEYS: (keyof EmailBrandingConfig)[] = [
+  'show_logo',
+  'logo_url',
+  'institution_title',
+  'system_subtitle',
+  'footer_tagline',
+  'footer_disclaimer',
+  'footer_copyright',
+];
 
 interface MailSettingsTabProps {
   onOpenSmtpConfig?: () => void;
@@ -97,30 +134,30 @@ export const MailSettingsTab: React.FC<MailSettingsTabProps> = ({ onOpenSmtpConf
   const [templates, setTemplates] = useState<EmailTemplateItem[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
   const [branding, setBranding] = useState<EmailBrandingConfig>({
+    show_logo: 'true',
+    logo_url: DEFAULT_NEC_LOGO_URL,
     institution_title: '',
     system_subtitle: '',
     footer_tagline: '',
     footer_disclaimer: '',
-    signature_name: '',
-    signature_org: '',
+    footer_copyright: '',
   });
   const [savedBranding, setSavedBranding] = useState<EmailBrandingConfig | null>(null);
+  const [showOptionalSignature, setShowOptionalSignature] = useState(false);
 
   const [loading, setLoading] = useState(true);
   const [selectedId, setSelectedId] = useState<string>('staff_created');
   const [draft, setDraft] = useState<EmailTemplateDraft | null>(null);
-  const [activeField, setActiveField] = useState<'subject' | 'title' | 'intro' | 'notice' | 'cta_label'>('intro');
+  const [activeField, setActiveField] = useState<DraftTextField>('intro');
 
   const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
   const [editorTab, setEditorTab] = useState<'edit' | 'preview'>('edit');
 
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<string>('ALL');
-  const [showBrandingDrawer, setShowBrandingDrawer] = useState(false);
 
   const [savingTemplate, setSavingTemplate] = useState(false);
   const [resettingTemplate, setResettingTemplate] = useState(false);
-  const [savingBranding, setSavingBranding] = useState(false);
 
   const [previewData, setPreviewData] = useState<{ subject: string; title: string; html: string } | null>(null);
   const [loadingPreview, setLoadingPreview] = useState(false);
@@ -129,9 +166,7 @@ export const MailSettingsTab: React.FC<MailSettingsTabProps> = ({ onOpenSmtpConf
   const [sendingTest, setSendingTest] = useState(false);
 
   useEscapeKey(() => {
-    if (showBrandingDrawer) {
-      setShowBrandingDrawer(false);
-    } else if (isMobileDrawerOpen) {
+    if (isMobileDrawerOpen) {
       setIsMobileDrawerOpen(false);
     }
   });
@@ -151,6 +186,7 @@ export const MailSettingsTab: React.FC<MailSettingsTabProps> = ({ onOpenSmtpConf
         const current = list.find((t) => t.id === selectedId) || list[0];
         setSelectedId(current.id);
         setDraft({ ...current.current });
+        setShowOptionalSignature(false);
       }
     } catch (err: unknown) {
       const detail = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
@@ -172,10 +208,11 @@ export const MailSettingsTab: React.FC<MailSettingsTabProps> = ({ onOpenSmtpConf
   );
 
   const fetchPreview = useCallback(
-    async (tplId: string, currentDraft: EmailTemplateDraft) => {
+    async (tplId: string, currentDraft: EmailTemplateDraft, currentBranding?: EmailBrandingConfig) => {
       setLoadingPreview(true);
       try {
-        const res = await api.post(`/settings/email-templates/${tplId}/preview`, currentDraft);
+        const payload = currentBranding ? { ...currentDraft, branding: currentBranding } : currentDraft;
+        const res = await api.post(`/settings/email-templates/${tplId}/preview`, payload);
         setPreviewData(res.data);
       } catch (err: unknown) {
         const detail = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
@@ -190,6 +227,8 @@ export const MailSettingsTab: React.FC<MailSettingsTabProps> = ({ onOpenSmtpConf
   const openTemplateEditor = (tpl: EmailTemplateItem, openMobileDrawer: boolean) => {
     setSelectedId(tpl.id);
     setDraft({ ...tpl.current });
+    setActiveField('intro');
+    setShowOptionalSignature(false);
     setEditorTab('edit');
     setPreviewData(null);
     if (openMobileDrawer) {
@@ -214,27 +253,14 @@ export const MailSettingsTab: React.FC<MailSettingsTabProps> = ({ onOpenSmtpConf
   const hasUnsavedTemplateChanges = useMemo(() => {
     if (!selectedTemplate || !draft) return false;
     const cur = selectedTemplate.current;
-    return (
-      cur.enabled !== draft.enabled ||
-      cur.subject !== draft.subject ||
-      cur.title !== draft.title ||
-      cur.intro !== draft.intro ||
-      cur.notice !== draft.notice ||
-      cur.cta_label !== draft.cta_label
+    const tplDirty = TEMPLATE_DRAFT_COMPARE_KEYS.some(
+      (key) => (cur[key] ?? '') !== (draft[key] ?? '')
     );
-  }, [selectedTemplate, draft]);
-
-  const hasUnsavedBrandingChanges = useMemo(() => {
-    if (!savedBranding) return false;
-    return (
-      savedBranding.institution_title !== branding.institution_title ||
-      savedBranding.system_subtitle !== branding.system_subtitle ||
-      savedBranding.footer_tagline !== branding.footer_tagline ||
-      savedBranding.footer_disclaimer !== branding.footer_disclaimer ||
-      savedBranding.signature_name !== branding.signature_name ||
-      savedBranding.signature_org !== branding.signature_org
-    );
-  }, [branding, savedBranding]);
+    const brandDirty = savedBranding
+      ? BRANDING_COMPARE_KEYS.some((k) => (savedBranding[k] ?? '') !== (branding[k] ?? ''))
+      : false;
+    return tplDirty || brandDirty;
+  }, [selectedTemplate, draft, branding, savedBranding]);
 
   const customizedCount = useMemo(
     () => templates.filter((t) => t.is_customized).length,
@@ -258,7 +284,7 @@ export const MailSettingsTab: React.FC<MailSettingsTabProps> = ({ onOpenSmtpConf
   const handleSwitchEditorTab = (tab: 'edit' | 'preview') => {
     setEditorTab(tab);
     if (tab === 'preview' && selectedTemplate && draft) {
-      fetchPreview(selectedTemplate.id, draft);
+      fetchPreview(selectedTemplate.id, draft, branding);
     }
   };
 
@@ -270,13 +296,22 @@ export const MailSettingsTab: React.FC<MailSettingsTabProps> = ({ onOpenSmtpConf
     }
     setSavingTemplate(true);
     try {
-      const res = await api.put(`/settings/email-templates/${selectedTemplate.id}`, draft);
+      const res = await api.put(`/settings/email-templates/${selectedTemplate.id}`, {
+        ...draft,
+        branding,
+      });
       const updated: EmailTemplateItem = res.data?.template;
       if (updated) {
         setTemplates((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
         setDraft({ ...updated.current });
       }
-      notify.success(`Saved '${selectedTemplate.name}' mail template.`, '', { category: 'ADMIN' });
+      if (res.data?.branding) {
+        setBranding(res.data.branding);
+        setSavedBranding(res.data.branding);
+      } else {
+        setSavedBranding({ ...branding });
+      }
+      notify.success(`Saved '${selectedTemplate.name}' & updated server mail config.`, '', { category: 'ADMIN' });
     } catch (err: unknown) {
       const detail = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
       notify.error(detail || 'Failed to save email template.', '', { category: 'ADMIN' });
@@ -294,8 +329,9 @@ export const MailSettingsTab: React.FC<MailSettingsTabProps> = ({ onOpenSmtpConf
       if (resetItem) {
         setTemplates((prev) => prev.map((t) => (t.id === resetItem.id ? resetItem : t)));
         setDraft({ ...resetItem.current });
+        setShowOptionalSignature(false);
         if (editorTab === 'preview') {
-          fetchPreview(resetItem.id, resetItem.current);
+          fetchPreview(resetItem.id, resetItem.current, branding);
         }
       }
       notify.success(`Reset '${selectedTemplate.name}' back to default.`, '', { category: 'ADMIN' });
@@ -304,23 +340,6 @@ export const MailSettingsTab: React.FC<MailSettingsTabProps> = ({ onOpenSmtpConf
       notify.error(detail || 'Failed to reset email template.', '', { category: 'ADMIN' });
     } finally {
       setResettingTemplate(false);
-    }
-  };
-
-  const handleSaveBranding = async () => {
-    setSavingBranding(true);
-    try {
-      const res = await api.put('/settings/email-branding', branding);
-      const saved = res.data?.branding || branding;
-      setBranding(saved);
-      setSavedBranding(saved);
-      notify.success('Global mail branding & footer updated.', '', { category: 'ADMIN' });
-      setShowBrandingDrawer(false);
-    } catch (err: unknown) {
-      const detail = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
-      notify.error(detail || 'Failed to update mail branding.', '', { category: 'ADMIN' });
-    } finally {
-      setSavingBranding(false);
     }
   };
 
@@ -335,7 +354,7 @@ export const MailSettingsTab: React.FC<MailSettingsTabProps> = ({ onOpenSmtpConf
     try {
       const res = await api.post(`/settings/email-templates/${selectedTemplate.id}/test-send`, {
         recipient,
-        draft,
+        draft: { ...draft, branding },
       });
       notify.success(res.data?.message || `Test email sent to ${recipient}`, '', { category: 'ADMIN' });
     } catch (err: unknown) {
@@ -360,6 +379,26 @@ export const MailSettingsTab: React.FC<MailSettingsTabProps> = ({ onOpenSmtpConf
         </div>
       );
     }
+
+    const visibleFields = new Set<DraftTextField>(
+      selectedTemplate.editable_fields && selectedTemplate.editable_fields.length > 0
+        ? selectedTemplate.editable_fields
+        : [
+            'subject',
+            'title',
+            'intro',
+            ...(selectedTemplate.has_cta ? (['cta_label'] as DraftTextField[]) : []),
+          ]
+    );
+    const hasNoticeHeading = visibleFields.has('notice_heading');
+    const hasNoticeBody = visibleFields.has('notice');
+    const hasDefaultSignature =
+      visibleFields.has('closing') ||
+      visibleFields.has('signature_name') ||
+      visibleFields.has('signature_org') ||
+      Boolean(draft.closing?.trim() || draft.signature_name?.trim() || draft.signature_org?.trim());
+    const hasSignatureSection = hasDefaultSignature || showOptionalSignature;
+    const isLogoVisible = String(branding.show_logo || 'true').toLowerCase() !== 'false';
 
     return (
       <div className="flex flex-col h-full min-h-0">
@@ -494,6 +533,99 @@ export const MailSettingsTab: React.FC<MailSettingsTabProps> = ({ onOpenSmtpConf
               )}
 
               <div className="space-y-4">
+                {/* 1. Top Email Header & Logo */}
+                <div className="p-3.5 rounded-xl bg-slate-50/80 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 text-xs font-extrabold text-slate-800 dark:text-slate-100">
+                      <ImageIcon className="w-3.5 h-3.5 text-brand-500 shrink-0" />
+                      <span>Email Header &amp; Logo</span>
+                    </div>
+                    <label className="inline-flex items-center gap-2 text-[11px] font-bold text-slate-600 dark:text-slate-300 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={isLogoVisible}
+                        onChange={(e) =>
+                          setBranding((prev) => ({
+                            ...prev,
+                            show_logo: e.target.checked ? 'true' : 'false',
+                          }))
+                        }
+                        className="rounded border-slate-300 text-brand-600 focus:ring-brand-500"
+                      />
+                      <span>Show Logo</span>
+                    </label>
+                  </div>
+
+                  {isLogoVisible && (
+                    <div className="flex items-center gap-3">
+                      <img
+                        src={branding.logo_url || DEFAULT_NEC_LOGO_URL}
+                        alt="Email Logo Preview"
+                        className="w-11 h-11 rounded-full object-cover border border-slate-200 dark:border-slate-700 bg-slate-900 shrink-0"
+                      />
+                      <div className="flex-1 min-w-0 space-y-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                            Logo Image URL
+                          </label>
+                          {branding.logo_url && branding.logo_url !== DEFAULT_NEC_LOGO_URL && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setBranding((prev) => ({ ...prev, logo_url: DEFAULT_NEC_LOGO_URL }))
+                              }
+                              className="!min-h-0 text-[11px] font-bold text-brand-600 dark:text-brand-400 hover:underline cursor-pointer"
+                            >
+                              Reset Default Logo
+                            </button>
+                          )}
+                        </div>
+                        <input
+                          type="url"
+                          value={branding.logo_url}
+                          onChange={(e) =>
+                            setBranding((prev) => ({ ...prev, logo_url: e.target.value }))
+                          }
+                          className={inputCls}
+                          placeholder="https://.../logo.png"
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">
+                        Header Institution Title
+                      </label>
+                      <input
+                        type="text"
+                        value={branding.institution_title}
+                        onChange={(e) =>
+                          setBranding((prev) => ({ ...prev, institution_title: e.target.value }))
+                        }
+                        className={inputCls}
+                        placeholder="NANDHA ENGINEERING COLLEGE (AUTONOMOUS)"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">
+                        Header System Subtitle
+                      </label>
+                      <input
+                        type="text"
+                        value={branding.system_subtitle}
+                        onChange={(e) =>
+                          setBranding((prev) => ({ ...prev, system_subtitle: e.target.value }))
+                        }
+                        className={inputCls}
+                        placeholder="LeetCode Intelligence System"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* 2. Subject & Email Body */}
                 <div>
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">
                     Email Subject Line
@@ -523,6 +655,22 @@ export const MailSettingsTab: React.FC<MailSettingsTabProps> = ({ onOpenSmtpConf
                   />
                 </div>
 
+                {visibleFields.has('greeting') && (
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">
+                      Greeting Line
+                    </label>
+                    <input
+                      type="text"
+                      value={draft.greeting ?? ''}
+                      onFocus={() => setActiveField('greeting')}
+                      onChange={(e) => setDraft({ ...draft, greeting: e.target.value })}
+                      className={inputCls}
+                      placeholder="e.g. Dear {student_name},"
+                    />
+                  </div>
+                )}
+
                 <div>
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">
                     Main Message Content
@@ -538,20 +686,124 @@ export const MailSettingsTab: React.FC<MailSettingsTabProps> = ({ onOpenSmtpConf
                   />
                 </div>
 
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">
-                    Notice / Action Note <span className="font-normal text-slate-400">(optional)</span>
-                  </label>
-                  <AutoGrowTextarea
-                    minRows={4}
-                    minHeightPx={132}
-                    value={draft.notice}
-                    onFocus={() => setActiveField('notice')}
-                    onChange={(e) => setDraft({ ...draft, notice: e.target.value })}
-                    className={textareaCls}
-                    placeholder="Security notice or follow-up instructions..."
-                  />
-                </div>
+                {hasNoticeHeading && hasNoticeBody && (
+                  <div className="space-y-3 p-3.5 rounded-xl bg-slate-50/70 dark:bg-slate-900/50 border border-slate-200/80 dark:border-slate-800">
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">
+                        Notice / Action Box Title
+                      </label>
+                      <input
+                        type="text"
+                        value={draft.notice_heading ?? ''}
+                        onFocus={() => setActiveField('notice_heading')}
+                        onChange={(e) => setDraft({ ...draft, notice_heading: e.target.value })}
+                        className={inputCls}
+                        placeholder="e.g. Action Item & Next Steps"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">
+                        Notice / Action Note
+                      </label>
+                      <AutoGrowTextarea
+                        minRows={4}
+                        minHeightPx={132}
+                        value={draft.notice}
+                        onFocus={() => setActiveField('notice')}
+                        onChange={(e) => setDraft({ ...draft, notice: e.target.value })}
+                        className={textareaCls}
+                        placeholder="Security notice or follow-up instructions..."
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {!hasNoticeHeading && hasNoticeBody && (
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">
+                      Notice / Security Note
+                    </label>
+                    <AutoGrowTextarea
+                      minRows={4}
+                      minHeightPx={132}
+                      value={draft.notice}
+                      onFocus={() => setActiveField('notice')}
+                      onChange={(e) => setDraft({ ...draft, notice: e.target.value })}
+                      className={textareaCls}
+                      placeholder="Security notice or follow-up instructions..."
+                    />
+                  </div>
+                )}
+
+                {hasSignatureSection ? (
+                  <div className="space-y-3 p-3.5 rounded-xl bg-slate-50/70 dark:bg-slate-900/50 border border-slate-200/80 dark:border-slate-800">
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">
+                        Closing / Regards Line
+                      </label>
+                      <input
+                        type="text"
+                        value={draft.closing ?? ''}
+                        onFocus={() => setActiveField('closing')}
+                        onChange={(e) => setDraft({ ...draft, closing: e.target.value })}
+                        className={inputCls}
+                        placeholder="e.g. Best regards,"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">
+                          Signer / Team Name
+                        </label>
+                        <input
+                          type="text"
+                          value={draft.signature_name ?? ''}
+                          onFocus={() => setActiveField('signature_name')}
+                          onChange={(e) => setDraft({ ...draft, signature_name: e.target.value })}
+                          className={inputCls}
+                          placeholder="e.g. Nandha LeetCode Intelligence"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">
+                          Signer Organization
+                        </label>
+                        <input
+                          type="text"
+                          value={draft.signature_org ?? ''}
+                          onFocus={() => setActiveField('signature_org')}
+                          onChange={(e) => setDraft({ ...draft, signature_org: e.target.value })}
+                          className={inputCls}
+                          placeholder="e.g. Nandha Engineering College (Autonomous)"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowOptionalSignature(true);
+                      setDraft((prev) =>
+                        prev
+                          ? {
+                              ...prev,
+                              closing: prev.closing || 'Best regards,',
+                              signature_name: prev.signature_name || 'Nandha LeetCode Intelligence',
+                              signature_org:
+                                prev.signature_org || 'Nandha Engineering College (Autonomous)',
+                            }
+                          : prev
+                      );
+                    }}
+                    className="!min-h-0 inline-flex items-center gap-1.5 text-xs font-bold text-brand-600 dark:text-brand-400 hover:underline cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Add Closing / Regards &amp; Signature to this mail</span>
+                  </button>
+                )}
 
                 {selectedTemplate.has_cta && (
                   <div>
@@ -568,6 +820,56 @@ export const MailSettingsTab: React.FC<MailSettingsTabProps> = ({ onOpenSmtpConf
                     />
                   </div>
                 )}
+
+                {/* 3. Email Footer & Copyright */}
+                <div className="p-3.5 rounded-xl bg-slate-50/80 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 space-y-3">
+                  <div className="text-xs font-extrabold text-slate-800 dark:text-slate-100">
+                    Email Footer &amp; Copyright
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">
+                      Footer Tagline
+                    </label>
+                    <input
+                      type="text"
+                      value={branding.footer_tagline}
+                      onChange={(e) =>
+                        setBranding((prev) => ({ ...prev, footer_tagline: e.target.value }))
+                      }
+                      className={inputCls}
+                      placeholder="Student Performance • Contest Intelligence • Analytics • Reports"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">
+                      Footer Disclaimer
+                    </label>
+                    <AutoGrowTextarea
+                      minRows={2}
+                      minHeightPx={76}
+                      value={branding.footer_disclaimer}
+                      onChange={(e) =>
+                        setBranding((prev) => ({ ...prev, footer_disclaimer: e.target.value }))
+                      }
+                      className={textareaCls}
+                      placeholder="This is an automated system-generated email. Please do not reply to this message."
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">
+                      Copyright Line
+                    </label>
+                    <input
+                      type="text"
+                      value={branding.footer_copyright}
+                      onChange={(e) =>
+                        setBranding((prev) => ({ ...prev, footer_copyright: e.target.value }))
+                      }
+                      className={inputCls}
+                      placeholder="© 2026 NANDHA ENGINEERING COLLEGE (AUTONOMOUS). All rights reserved."
+                    />
+                  </div>
+                </div>
               </div>
 
               {/* Test Send Strip */}
@@ -576,19 +878,19 @@ export const MailSettingsTab: React.FC<MailSettingsTabProps> = ({ onOpenSmtpConf
                   <SlidersHorizontal className="w-3.5 h-3.5 text-brand-500" />
                   <span>Send Test Mail</span>
                 </div>
-                <div className="flex flex-col sm:flex-row gap-2.5">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
                   <input
                     type="email"
                     value={testRecipient}
                     onChange={(e) => setTestRecipient(e.target.value)}
                     placeholder="admin@nandhaengg.org"
-                    className="flex-1 h-12 px-4 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm sm:text-[15px] font-medium text-slate-900 dark:text-white focus:outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-500/15"
+                    className="w-full sm:flex-1 shrink-0 h-11 sm:h-12 px-4 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm sm:text-[15px] font-medium text-slate-900 dark:text-white focus:outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-500/15"
                   />
                   <button
                     type="button"
                     onClick={handleTestSend}
                     disabled={sendingTest}
-                    className="h-12 px-5 rounded-xl bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 dark:hover:bg-slate-700 text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50 shrink-0"
+                    className="w-full sm:w-auto h-11 sm:h-12 px-5 rounded-xl bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 dark:hover:bg-slate-700 text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50 shrink-0"
                   >
                     {sendingTest ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
                     <span>{sendingTest ? 'Sending...' : 'Send Test'}</span>
@@ -670,26 +972,18 @@ export const MailSettingsTab: React.FC<MailSettingsTabProps> = ({ onOpenSmtpConf
             </div>
           </div>
 
-          <div className="flex items-center gap-2 flex-wrap shrink-0">
-            <button
-              type="button"
-              onClick={() => setShowBrandingDrawer(true)}
-              className="h-9 px-3 rounded-xl text-xs font-bold border bg-slate-50 dark:bg-navy-950 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-navy-700 hover:bg-slate-100 dark:hover:bg-navy-800 inline-flex items-center gap-1.5 transition-colors cursor-pointer"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-brand-500" />
-              <span>Header &amp; Footer Branding</span>
-            </button>
-            {onOpenSmtpConfig && (
+          {onOpenSmtpConfig && (
+            <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
                 onClick={onOpenSmtpConfig}
-                className="h-9 px-3 rounded-xl text-xs font-bold border border-slate-200 dark:border-navy-700 bg-white dark:bg-navy-950 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-navy-800 inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="h-9 px-3.5 rounded-xl text-xs font-bold border border-slate-200 dark:border-navy-700 bg-white dark:bg-navy-950 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-navy-800 inline-flex items-center gap-1.5 transition-colors cursor-pointer"
               >
                 <Settings2 className="w-3.5 h-3.5 text-brand-500" />
                 <span>SMTP &amp; Gateway</span>
               </button>
-            )}
-          </div>
+            </div>
+          )}
         </div>
       </div>
 
@@ -828,136 +1122,6 @@ export const MailSettingsTab: React.FC<MailSettingsTabProps> = ({ onOpenSmtpConf
               Edit Email Template
             </h2>
             {renderEditorBody(true)}
-          </div>
-        </GlobalModalBackdrop>
-      )}
-
-      {/* Global Header & Footer Branding Drawer */}
-      {showBrandingDrawer && (
-        <GlobalModalBackdrop
-          isOpen={showBrandingDrawer}
-          onClose={() => setShowBrandingDrawer(false)}
-          className="flex items-end sm:items-center justify-center p-0 sm:p-4"
-          ariaLabelledBy="mail-branding-drawer-title"
-        >
-          <div
-            data-bottom-sheet="true"
-            className="w-full sm:max-w-xl max-h-[90dvh] flex flex-col rounded-t-3xl sm:rounded-2xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden animate-slide-up"
-          >
-            <SwipeHandle
-              onClose={() => setShowBrandingDrawer(false)}
-              className="pt-2.5 pb-1 sm:hidden shrink-0"
-              pillClassName="bg-slate-300 dark:bg-slate-700"
-            />
-            <div className="px-4 sm:px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 bg-slate-50 dark:bg-slate-900 shrink-0">
-              <div className="flex items-center gap-2 min-w-0">
-                <Sparkles className="w-4 h-4 text-brand-500 shrink-0" />
-                <h3 id="mail-branding-drawer-title" className="text-sm font-black text-slate-900 dark:text-white truncate">
-                  Global Mail Header &amp; Footer Branding
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowBrandingDrawer(false)}
-                className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-500 hover:bg-slate-200 dark:hover:bg-slate-800 cursor-pointer shrink-0"
-                aria-label="Close branding settings"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3.5 min-h-0">
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Applies across every institutional email header, signature block, and footer.
-              </p>
-              <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
-                  Institution Header Title
-                </label>
-                <input
-                  type="text"
-                  value={branding.institution_title}
-                  onChange={(e) => setBranding((prev) => ({ ...prev, institution_title: e.target.value }))}
-                  className={inputCls}
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
-                  System Subtitle
-                </label>
-                <input
-                  type="text"
-                  value={branding.system_subtitle}
-                  onChange={(e) => setBranding((prev) => ({ ...prev, system_subtitle: e.target.value }))}
-                  className={inputCls}
-                />
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
-                    Signature Name
-                  </label>
-                  <input
-                    type="text"
-                    value={branding.signature_name}
-                    onChange={(e) => setBranding((prev) => ({ ...prev, signature_name: e.target.value }))}
-                    className={inputCls}
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
-                    Signature Organization
-                  </label>
-                  <input
-                    type="text"
-                    value={branding.signature_org}
-                    onChange={(e) => setBranding((prev) => ({ ...prev, signature_org: e.target.value }))}
-                    className={inputCls}
-                  />
-                </div>
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
-                  Footer Tagline
-                </label>
-                <input
-                  type="text"
-                  value={branding.footer_tagline}
-                  onChange={(e) => setBranding((prev) => ({ ...prev, footer_tagline: e.target.value }))}
-                  className={inputCls}
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
-                  Footer Disclaimer
-                </label>
-                <AutoGrowTextarea
-                  minRows={2}
-                  value={branding.footer_disclaimer}
-                  onChange={(e) => setBranding((prev) => ({ ...prev, footer_disclaimer: e.target.value }))}
-                  className={textareaCls}
-                />
-              </div>
-            </div>
-
-            <div className="px-4 sm:px-5 py-3 bg-slate-50 dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 flex items-center justify-end gap-2 shrink-0 pb-[max(0.875rem,env(safe-area-inset-bottom,0.875rem))] sm:pb-3">
-              <button
-                type="button"
-                onClick={() => setShowBrandingDrawer(false)}
-                className="h-10 px-4 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleSaveBranding}
-                disabled={savingBranding || !hasUnsavedBrandingChanges}
-                className="h-10 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
-              >
-                {savingBranding ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
-                <span>Save Branding</span>
-              </button>
-            </div>
           </div>
         </GlobalModalBackdrop>
       )}

@@ -2319,7 +2319,6 @@ export const HODCommandCenter: React.FC = () => {
           }}
         >
           <div className="flex items-center justify-center gap-1.5 min-w-0 w-full">
-            <Users size={13} className="text-slate-400 dark:text-slate-500 shrink-0" />
             <span className="text-[11px] font-semibold tracking-wide text-slate-500 dark:text-slate-400 truncate">Total Staff</span>
           </div>
           <div className="my-1.5 min-w-0 w-full">
@@ -2343,7 +2342,6 @@ export const HODCommandCenter: React.FC = () => {
           }}
         >
           <div className="flex items-center justify-center gap-1.5 min-w-0 w-full">
-            <BookOpen size={13} className="text-slate-400 dark:text-slate-500 shrink-0" />
             <span className="text-[11px] font-semibold tracking-wide text-slate-500 dark:text-slate-400 truncate">Total Students</span>
           </div>
           <div className="my-1.5 min-w-0 w-full">
@@ -2369,7 +2367,6 @@ export const HODCommandCenter: React.FC = () => {
           }}
         >
           <div className="flex items-center justify-center gap-1.5 min-w-0 w-full">
-            <UserCheck size={13} className="text-brand-500/80 shrink-0" />
             <span className="text-[11px] font-semibold tracking-wide text-slate-500 dark:text-slate-400 truncate">Allocated</span>
           </div>
           <div className="my-1.5 min-w-0 w-full">
@@ -2397,7 +2394,6 @@ export const HODCommandCenter: React.FC = () => {
           }}
         >
           <div className="flex items-center justify-center gap-1.5 min-w-0 w-full">
-            <CheckCircle2 size={13} className="text-emerald-500 shrink-0" />
             <span className="text-[11px] font-semibold tracking-wide text-slate-500 dark:text-slate-400 truncate">Completed</span>
           </div>
           <div className="my-1.5 min-w-0 w-full">
@@ -2425,7 +2421,6 @@ export const HODCommandCenter: React.FC = () => {
           }}
         >
           <div className="flex items-center justify-center gap-1.5 min-w-0 w-full">
-            <Clock size={13} className="text-amber-500 shrink-0" />
             <span className="text-[11px] font-semibold tracking-wide text-slate-500 dark:text-slate-400 truncate">Pending</span>
           </div>
           <div className="my-1.5 min-w-0 w-full">

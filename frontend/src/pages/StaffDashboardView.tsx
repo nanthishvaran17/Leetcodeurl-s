@@ -635,9 +635,6 @@ NEC LeetCode Intelligence Portal`;
             <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">
               My Assigned
             </span>
-            <div className="p-1.5 rounded-xl bg-brand-500/10 text-brand-600 dark:text-brand-400 shrink-0">
-              <Users className="w-4 h-4" />
-            </div>
           </div>
           <div className="flex items-baseline gap-1.5 flex-wrap">
             <h3 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight font-display">
@@ -668,9 +665,6 @@ NEC LeetCode Intelligence Portal`;
             <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">
               Active
             </span>
-            <div className="p-1.5 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 shrink-0">
-              <CheckCircle2 className="w-4 h-4" />
-            </div>
           </div>
           <div className="flex items-baseline gap-1.5 flex-wrap">
             <h3 className="text-2xl sm:text-3xl font-extrabold text-emerald-600 dark:text-emerald-400 tracking-tight font-display">
@@ -699,9 +693,6 @@ NEC LeetCode Intelligence Portal`;
             <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">
               Completed
             </span>
-            <div className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 shrink-0">
-              <Award className="w-4 h-4" />
-            </div>
           </div>
           <div className="flex items-baseline gap-1.5 flex-wrap">
             <h3 className="text-2xl sm:text-3xl font-extrabold text-emerald-600 dark:text-emerald-400 tracking-tight font-display">
@@ -727,9 +718,6 @@ NEC LeetCode Intelligence Portal`;
             <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">
               Attention
             </span>
-            <div className="p-1.5 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 shrink-0">
-              <Clock className="w-4 h-4" />
-            </div>
           </div>
           <div className="flex items-baseline gap-1.5 flex-wrap">
             <h3 className="text-2xl sm:text-3xl font-extrabold text-amber-600 dark:text-amber-400 tracking-tight font-display">
@@ -755,9 +743,6 @@ NEC LeetCode Intelligence Portal`;
             <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">
               Unresponsive
             </span>
-            <div className="p-1.5 rounded-xl bg-orange-500/10 text-orange-600 dark:text-orange-400 shrink-0">
-              <Moon className="w-4 h-4" />
-            </div>
           </div>
           <div className="flex items-baseline gap-1.5 flex-wrap">
             <h3 className="text-2xl sm:text-3xl font-extrabold text-orange-600 dark:text-orange-400 tracking-tight font-display">
@@ -783,9 +768,6 @@ NEC LeetCode Intelligence Portal`;
             <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">
               At Risk
             </span>
-            <div className="p-1.5 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 shrink-0">
-              <AlertTriangle className="w-4 h-4" />
-            </div>
           </div>
           <div className="flex items-baseline gap-1.5 flex-wrap">
             <h3 className="text-2xl sm:text-3xl font-extrabold text-rose-600 dark:text-rose-400 tracking-tight font-display">
@@ -811,9 +793,6 @@ NEC LeetCode Intelligence Portal`;
             <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">
               Avg Progress
             </span>
-            <div className="p-1.5 rounded-xl bg-sky-500/10 text-sky-600 dark:text-sky-400 shrink-0">
-              <BarChart3 className="w-4 h-4" />
-            </div>
           </div>
           <div className="flex items-baseline gap-1.5 flex-wrap">
             <h3 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight font-display">

@@ -145,7 +145,6 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
   // Live System Pulse Collapsible State
   const [isPulseExpanded, setIsPulseExpanded] = useState<boolean>(false);
   const [hostTelemetry, setHostTelemetry] = useState<ServerTelemetryData | null>(null);
-  const [refreshingHost, setRefreshingHost] = useState<boolean>(false);
 
   // Emergency Alert Watchdog & 1-Click Send-to-All-People Broadcast State
   const [emergencyState, setEmergencyState] = useState<{ watchdog: any; incidents: any[]; mutedFaults: any[]; autoApplyPatches: boolean }>({
@@ -567,7 +566,6 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
   }, []);
 
   const refreshHostTelemetry = useCallback(async () => {
-    setRefreshingHost(true);
     try {
       const res = await api.get('/settings/server-telemetry');
       const payload = res.data?.serverTelemetry || (res.data?.disk ? res.data : null);
@@ -576,8 +574,6 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
       }
     } catch (err) {
       console.error('Host telemetry refresh error:', err);
-    } finally {
-      setRefreshingHost(false);
     }
   }, []);
 
@@ -616,11 +612,14 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
     }
   }, []);
 
-  // Live Probe All Services Handler
+  // Live Probe All Services + Host Telemetry Handler
   const handleProbeAllServices = async () => {
     setRefreshing(true);
     try {
-      const res = await api.post('/settings/probe-services');
+      const [res] = await Promise.all([
+        api.post('/settings/probe-services'),
+        refreshHostTelemetry(),
+      ]);
       if (res.data?.services) {
         setData((prev: any) => ({
           ...prev,
@@ -1159,7 +1158,7 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
               className="flex items-center gap-1.5 px-3 py-1.5 min-h-[40px] rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-navy-800 border border-slate-200 dark:border-slate-800 transition-all cursor-pointer disabled:opacity-50"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
-              <span>{refreshing ? 'Probing...' : 'Probe All Services'}</span>
+              <span>{refreshing ? 'Probing...' : 'Probe & Refresh'}</span>
             </button>
 
             <button
@@ -1204,8 +1203,6 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
             <ServerTelemetryPanel
               compact
               telemetry={hostTelemetry || data?.serverTelemetry}
-              onRefresh={refreshHostTelemetry}
-              refreshing={refreshingHost}
             />
           </div>
         )}
@@ -1241,9 +1238,8 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
 
             {/* Live AWS Server Storage, RAM, CPU Load & Reboot/Update Status */}
             <ServerTelemetryPanel
+              embedded
               telemetry={hostTelemetry || data?.serverTelemetry}
-              onRefresh={refreshHostTelemetry}
-              refreshing={refreshingHost}
             />
 
             {/* Bottom Action Bar for Quick Collapse */}

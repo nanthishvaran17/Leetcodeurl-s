@@ -945,39 +945,38 @@ export const AuditLogPage: React.FC = () => {
               </tbody>
             </table>
 
-            {/* Mobile Cards View */}
-            <div className="md:hidden p-3 sm:p-4 space-y-3 bg-slate-50/60 dark:bg-navy-950/40">
+            {/* Mobile Cards View — Compact scannable cards */}
+            <div className="md:hidden p-2.5 space-y-2 bg-slate-50/60 dark:bg-navy-950/40">
               {logs.map((log) => {
                 const actionStyle = getActionStyle(log.action);
                 return (
                   <div
                     key={`mob-${log.id}`}
                     onClick={() => setSelectedLog(log)}
-                    className="p-4 rounded-2xl bg-white dark:bg-navy-900 border border-slate-200/80 dark:border-navy-800 shadow-xs hover:shadow-md cursor-pointer transition-all active:scale-[0.98] touch-manipulation space-y-3"
+                    className="p-2.5 rounded-xl bg-white dark:bg-navy-900 border border-slate-200/80 dark:border-navy-800 shadow-2xs hover:shadow-sm cursor-pointer transition-all active:scale-[0.99] touch-manipulation space-y-1.5"
                   >
-                    {/* Header: Checkbox + Audit ID & Status + Quick Delete */}
-                    <div className="flex items-center justify-between gap-2 border-b border-slate-100 dark:border-navy-800 pb-2">
-                      <div className="flex items-center space-x-2 min-w-0">
+                    {/* Row 1: Checkbox + Audit ID + Action + Status + Delete */}
+                    <div className="flex items-center justify-between gap-1.5">
+                      <div className="flex items-center gap-1.5 min-w-0">
                         {isAdmin && (
                           <input
                             type="checkbox"
                             checked={selectedIds.has(log.id)}
                             onChange={(e) => toggleSelect(log.id, e as any)}
                             onClick={(e) => e.stopPropagation()}
-                            className="w-4 h-4 rounded text-rose-600 focus:ring-rose-500 cursor-pointer accent-rose-600 shrink-0"
+                            className="w-3.5 h-3.5 rounded text-rose-600 focus:ring-rose-500 cursor-pointer accent-rose-600 shrink-0"
                           />
                         )}
-                        <Eye className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
-                        <span className="font-mono font-extrabold text-indigo-600 dark:text-indigo-400 text-xs truncate">{log.audit_id}</span>
+                        <span className="font-mono font-extrabold text-indigo-600 dark:text-indigo-400 text-[11px] truncate">{log.audit_id}</span>
                       </div>
-                      <div className="flex items-center gap-1.5 shrink-0">
+                      <div className="flex items-center gap-1 shrink-0">
                         {log.status === 'SUCCESS' ? (
-                          <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-50 text-emerald-700 border border-emerald-200/80 dark:bg-emerald-950/60 dark:text-emerald-400 dark:border-emerald-800">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9.5px] font-black bg-emerald-50 text-emerald-700 border border-emerald-200/80 dark:bg-emerald-950/60 dark:text-emerald-400 dark:border-emerald-800">
                             <CheckCircle2 className="w-2.5 h-2.5" />
                             <span>SUCCESS</span>
                           </span>
                         ) : (
-                          <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-rose-50 text-rose-700 border border-rose-200/80 dark:bg-rose-950/60 dark:text-rose-400 dark:border-rose-800">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9.5px] font-black bg-rose-50 text-rose-700 border border-rose-200/80 dark:bg-rose-950/60 dark:text-rose-400 dark:border-rose-800">
                             <AlertTriangle className="w-2.5 h-2.5" />
                             <span>{log.status}</span>
                           </span>
@@ -986,7 +985,7 @@ export const AuditLogPage: React.FC = () => {
                           <button
                             type="button"
                             onClick={(e) => handleDeleteSingle(log, e)}
-                            className="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 cursor-pointer transition-colors"
+                            className="!min-h-0 p-1 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 cursor-pointer transition-colors"
                             title="Delete this log"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -995,40 +994,34 @@ export const AuditLogPage: React.FC = () => {
                       </div>
                     </div>
 
-                    {/* Action & Admin Row */}
-                    <div className="flex items-center justify-between gap-2">
-                      <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[10px] font-black uppercase font-mono border ${actionStyle.bg}`}>
+                    {/* Row 2: Action badge + Role + Description inline */}
+                    <div className="flex items-center justify-between gap-1.5">
+                      <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[9.5px] font-black uppercase font-mono border truncate max-w-[70%] ${actionStyle.bg}`}>
                         {actionStyle.icon}
-                        <span>{log.action}</span>
+                        <span className="truncate">{log.action}</span>
                       </span>
-
-                      <span className={`inline-flex items-center px-2 py-0.5 rounded-lg text-[10px] font-black border ${getRoleStyle(log.admin_role)}`}>
+                      <span className={`inline-flex items-center px-1.5 py-0.5 rounded-md text-[9.5px] font-black border shrink-0 ${getRoleStyle(log.admin_role)}`}>
                         {formatRoleBadge(log.admin_role)}
                       </span>
                     </div>
 
-                    {/* Description Box */}
-                    <div className="p-2.5 rounded-xl bg-slate-50/90 dark:bg-navy-950/70 border border-slate-100 dark:border-navy-800">
-                      <p className="font-bold text-slate-800 dark:text-slate-100 text-xs leading-relaxed line-clamp-2">
+                    <div className="px-2 py-1 rounded-lg bg-slate-50/90 dark:bg-navy-950/70 border border-slate-100 dark:border-navy-800">
+                      <p className="font-semibold text-slate-800 dark:text-slate-100 text-[11.5px] leading-snug line-clamp-1">
                         {log.description || '—'}
                       </p>
                     </div>
 
-                    {/* Footer: Admin info & Timestamp */}
-                    <div className="flex flex-col gap-1.5 pt-1 text-[11px]">
-                      <div className="flex items-center justify-between gap-2 min-w-0">
-                        <div className="flex items-center space-x-2 min-w-0 flex-1">
-                          <div className="w-6 h-6 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 flex items-center justify-center shrink-0">
-                            <User className="w-3 h-3" />
-                          </div>
-                          <span className="font-black text-slate-900 dark:text-white truncate whitespace-nowrap" title={log.admin_name}>{log.admin_name}</span>
-                        </div>
-                        <span className="font-mono font-bold text-slate-700 dark:text-slate-300 text-[10px] bg-slate-100 dark:bg-navy-800 px-2 py-1 rounded-lg shrink-0 whitespace-nowrap border border-slate-200/60 dark:border-navy-700">
-                          {formatAuditDate(log.created_at)}
-                        </span>
+                    {/* Row 3: Compact Footer — Actor & Timestamp on one line */}
+                    <div className="flex items-center justify-between gap-2 text-[10px] pt-0.5">
+                      <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                        <User className="w-3 h-3 text-indigo-500 shrink-0" />
+                        <span className="font-extrabold text-slate-900 dark:text-white shrink-0">{log.admin_name}</span>
+                        {log.admin_email && (
+                          <span className="font-mono text-slate-500 dark:text-slate-400 truncate">· {log.admin_email}</span>
+                        )}
                       </div>
-                      <span className="text-[11px] font-mono text-slate-700 dark:text-slate-300 truncate whitespace-nowrap block w-full" title={log.admin_email}>
-                        {log.admin_email}
+                      <span className="font-mono font-bold text-slate-600 dark:text-slate-300 text-[9.5px] bg-slate-100 dark:bg-navy-800 px-1.5 py-0.5 rounded shrink-0 whitespace-nowrap">
+                        {formatAuditDate(log.created_at)}
                       </span>
                     </div>
                   </div>
@@ -1039,29 +1032,36 @@ export const AuditLogPage: React.FC = () => {
         )}
       </div>
 
-      {/* Audit Entry Detail Inspection Modal — Mounted via Portal to document.body */}
+      {/* Audit Entry Detail Inspection Modal — Mobile-first bottom sheet */}
       {selectedLog && typeof document !== 'undefined' && createPortal(
         <div
           role="dialog"
           aria-modal="true"
           aria-label={`Audit log detail for ${selectedLog.audit_id}`}
-          className="modal-overlay-responsive animate-modal-backdrop"
+          className="fixed inset-0 z-[100] bg-slate-950/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-modal-backdrop"
           onClick={(e) => {
             if (e.target === e.currentTarget) setSelectedLog(null);
           }}
         >
-          <div className="modal-container-responsive max-w-xl w-full max-h-[85vh] sm:max-h-[90vh] flex flex-col bg-white dark:bg-navy-950 border border-slate-200 dark:border-navy-800 rounded-3xl shadow-2xl animate-modal-content overflow-hidden">
+          <div
+            data-bottom-sheet="true"
+            className="w-full sm:max-w-xl max-h-[90dvh] sm:max-h-[88vh] flex flex-col bg-white dark:bg-navy-950 border-t sm:border border-slate-200 dark:border-navy-800 rounded-t-3xl sm:rounded-3xl shadow-2xl animate-modal-content overflow-hidden"
+          >
             {/* Mobile Drag Indicator */}
-            <SwipeHandle onClose={() => setSelectedLog(null)} className="py-2" pillClassName="bg-slate-300 dark:bg-slate-700 hover:bg-slate-400" />
+            <SwipeHandle
+              onClose={() => setSelectedLog(null)}
+              className="pt-2.5 pb-1 sm:hidden shrink-0"
+              pillClassName="bg-slate-300 dark:bg-slate-700 hover:bg-slate-400"
+            />
 
             {/* Modal Header */}
-            <div className="flex items-center justify-between p-5 sm:p-6 pb-4 border-b border-slate-100 dark:border-navy-800 flex-shrink-0">
-              <div className="flex items-center space-x-2.5">
-                <div className="p-2 rounded-xl bg-gradient-to-br from-indigo-100 to-violet-100 dark:from-indigo-900/40 dark:to-violet-900/40 text-indigo-600 dark:text-indigo-400 border border-indigo-200/60 dark:border-indigo-700/40">
-                  <ShieldAlert className="w-5 h-5" />
+            <div className="flex items-center justify-between px-4 py-3 sm:px-6 sm:py-4 border-b border-slate-100 dark:border-navy-800 flex-shrink-0 gap-2">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="p-2 rounded-xl bg-gradient-to-br from-indigo-100 to-violet-100 dark:from-indigo-900/40 dark:to-violet-900/40 text-indigo-600 dark:text-indigo-400 border border-indigo-200/60 dark:border-indigo-700/40 shrink-0">
+                  <ShieldAlert className="w-4 h-4 sm:w-5 sm:h-5" />
                 </div>
-                <div>
-                  <h3 className="text-base font-black text-slate-900 dark:text-white font-mono">
+                <div className="min-w-0">
+                  <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white font-mono truncate">
                     {selectedLog.audit_id}
                   </h3>
                   <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
@@ -1072,16 +1072,17 @@ export const AuditLogPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setSelectedLog(null)}
-                className="p-2 min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-navy-800 transition-all cursor-pointer touch-manipulation active:scale-90"
+                className="w-9 h-9 flex items-center justify-center rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-navy-800 transition-all cursor-pointer touch-manipulation active:scale-90 shrink-0"
+                aria-label="Close audit event details"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4 sm:w-5 sm:h-5" />
               </button>
             </div>
 
             {/* Scrollable Body */}
-            <div className="p-5 sm:p-6 overflow-y-auto flex-1 space-y-3.5 text-xs custom-scrollbar">
+            <div className="p-3.5 sm:p-5 overflow-y-auto flex-1 space-y-2.5 sm:space-y-3.5 text-xs custom-scrollbar min-h-0">
               {/* Status + Action row */}
-              <div className="flex items-center gap-2 flex-wrap">
+              <div className="flex items-center gap-1.5 flex-wrap">
                 {(() => {
                   const actionStyle = getActionStyle(selectedLog.action);
                   return (
@@ -1092,12 +1093,12 @@ export const AuditLogPage: React.FC = () => {
                   );
                 })()}
                 {selectedLog.status === 'SUCCESS' ? (
-                  <span className="inline-flex items-center space-x-1 px-2.5 py-1 rounded-lg text-[10px] font-black bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-black bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
                     <CheckCircle2 className="w-3 h-3" />
                     <span>SUCCESS</span>
                   </span>
                 ) : (
-                  <span className="inline-flex items-center space-x-1 px-2.5 py-1 rounded-lg text-[10px] font-black bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-black bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
                     <AlertTriangle className="w-3 h-3" />
                     <span>{selectedLog.status}</span>
                   </span>
@@ -1108,51 +1109,51 @@ export const AuditLogPage: React.FC = () => {
               </div>
 
               {/* Admin Identity Card */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 rounded-2xl bg-slate-50 dark:bg-navy-900/80 border border-slate-150 dark:border-navy-700/60">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3 p-3 sm:p-4 rounded-xl sm:rounded-2xl bg-slate-50 dark:bg-navy-900/80 border border-slate-200/70 dark:border-navy-700/60">
                 <div className="min-w-0">
-                  <span className="font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider text-[10px]">Administrator</span>
-                  <div className="font-black text-slate-900 dark:text-white text-sm mt-1 truncate whitespace-nowrap" title={selectedLog.admin_name}>{selectedLog.admin_name}</div>
-                  <div className="text-slate-700 dark:text-slate-300 text-[11px] font-semibold font-mono mt-0.5 truncate whitespace-nowrap" title={selectedLog.admin_email}>{selectedLog.admin_email}</div>
+                  <span className="font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-[10px]">Administrator</span>
+                  <div className="font-black text-slate-900 dark:text-white text-sm mt-0.5 truncate" title={selectedLog.admin_name}>{selectedLog.admin_name}</div>
+                  <div className="text-slate-600 dark:text-slate-300 text-[11px] font-semibold font-mono mt-0.5 truncate" title={selectedLog.admin_email}>{selectedLog.admin_email}</div>
                 </div>
-                <div className="min-w-0">
-                  <span className="font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider text-[10px]">IP Address</span>
-                  <div className="font-black text-slate-900 dark:text-white text-sm mt-1 font-mono truncate whitespace-nowrap">{selectedLog.ip_address || '127.0.0.1'}</div>
-                  <div className="text-slate-700 dark:text-slate-300 text-[11px] font-semibold mt-0.5 truncate whitespace-nowrap">{formatAuditDate(selectedLog.created_at)}</div>
+                <div className="min-w-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-200/60 dark:border-navy-800">
+                  <span className="font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-[10px]">IP Address</span>
+                  <div className="font-black text-slate-900 dark:text-white text-sm mt-0.5 font-mono truncate">{selectedLog.ip_address || '127.0.0.1'}</div>
+                  <div className="text-slate-600 dark:text-slate-300 text-[11px] font-semibold mt-0.5 truncate">{formatAuditDate(selectedLog.created_at)}</div>
                 </div>
               </div>
 
               {/* Event Description */}
-              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-navy-900/80 border border-slate-150 dark:border-navy-700/60 space-y-1.5">
-                <span className="font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider text-[10px]">Event Summary</span>
-                <div className="font-bold text-slate-800 dark:text-slate-200 text-xs leading-relaxed">
+              <div className="p-3 sm:p-4 rounded-xl sm:rounded-2xl bg-slate-50 dark:bg-navy-900/80 border border-slate-200/70 dark:border-navy-700/60 space-y-1">
+                <span className="font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-[10px]">Event Summary</span>
+                <div className="font-bold text-slate-800 dark:text-slate-200 text-xs leading-relaxed break-words">
                   {selectedLog.details || selectedLog.description || selectedLog.action}
                 </div>
               </div>
 
               {/* Target Metadata */}
               {(selectedLog.target_type || selectedLog.target_id) && (
-                <div className="grid grid-cols-2 gap-3 p-4 rounded-2xl bg-slate-50 dark:bg-navy-900/80 border border-slate-150 dark:border-navy-700/60">
-                  <div>
-                    <span className="font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider text-[10px]">Target Resource</span>
-                    <div className="font-mono font-black text-indigo-600 dark:text-indigo-400 text-xs mt-1">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 p-3 sm:p-4 rounded-xl sm:rounded-2xl bg-slate-50 dark:bg-navy-900/80 border border-slate-200/70 dark:border-navy-700/60">
+                  <div className="min-w-0">
+                    <span className="font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-[10px]">Target Resource</span>
+                    <div className="font-mono font-black text-indigo-600 dark:text-indigo-400 text-xs mt-0.5 break-words">
                       {selectedLog.target_type || 'System Resource'} {selectedLog.target_id ? `(#${selectedLog.target_id})` : ''}
                     </div>
                   </div>
-                  <div>
-                    <span className="font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider text-[10px]">Classification</span>
-                    <div className="font-mono font-black text-slate-800 dark:text-slate-200 text-xs mt-1">{selectedLog.action_type || 'GENERAL'}</div>
+                  <div className="min-w-0">
+                    <span className="font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-[10px]">Classification</span>
+                    <div className="font-mono font-black text-slate-800 dark:text-slate-200 text-xs mt-0.5 break-words">{selectedLog.action_type || 'GENERAL'}</div>
                   </div>
                 </div>
               )}
 
               {/* User Agent / Device Signature */}
               {selectedLog.user_agent && (
-                <div className="p-4 rounded-2xl bg-slate-50 dark:bg-navy-900/80 border border-slate-150 dark:border-navy-700/60 space-y-1.5">
-                  <span className="font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider text-[10px] flex items-center gap-1">
+                <div className="p-3 sm:p-4 rounded-xl sm:rounded-2xl bg-slate-50 dark:bg-navy-900/80 border border-slate-200/70 dark:border-navy-700/60 space-y-1">
+                  <span className="font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-[10px] flex items-center gap-1">
                     <Laptop className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400" />
                     <span>Device Signature</span>
                   </span>
-                  <div className="font-mono font-semibold text-[10.5px] text-slate-600 dark:text-slate-300 break-all leading-tight">
+                  <div className="font-mono font-medium text-[11px] text-slate-600 dark:text-slate-300 break-words leading-relaxed">
                     {selectedLog.user_agent}
                   </div>
                 </div>
@@ -1160,16 +1161,16 @@ export const AuditLogPage: React.FC = () => {
 
               {/* Detailed Key-Value Event Payload Grid */}
               {selectedLog.metadata && Object.keys(selectedLog.metadata).length > 0 && (
-                <div className="p-4 rounded-2xl bg-slate-50 dark:bg-navy-900/80 border border-slate-150 dark:border-navy-700/60 space-y-2">
-                  <span className="font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider text-[10px] flex items-center gap-1">
+                <div className="p-3 sm:p-4 rounded-xl sm:rounded-2xl bg-slate-50 dark:bg-navy-900/80 border border-slate-200/70 dark:border-navy-700/60 space-y-2">
+                  <span className="font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-[10px] flex items-center gap-1">
                     <Terminal className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400" />
                     <span>Event Attributes ({Object.keys(selectedLog.metadata).length})</span>
                   </span>
-                  <div className="grid grid-cols-2 gap-2 text-[11px]">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
                     {Object.entries(selectedLog.metadata).map(([key, val]) => (
-                      <div key={key} className="p-2.5 rounded-xl bg-white dark:bg-navy-950 border border-slate-200 dark:border-navy-800 flex flex-col justify-center">
-                        <span className="text-[9px] font-bold uppercase text-slate-700 dark:text-slate-300 font-mono tracking-wider">{key}</span>
-                        <span className="font-mono font-bold text-slate-800 dark:text-slate-200 break-all mt-0.5">
+                      <div key={key} className="p-2.5 rounded-xl bg-white dark:bg-navy-950 border border-slate-200 dark:border-navy-800 flex flex-col justify-center min-w-0">
+                        <span className="text-[9.5px] font-bold uppercase text-slate-500 dark:text-slate-400 font-mono tracking-wider truncate">{key}</span>
+                        <span className="font-mono font-bold text-slate-800 dark:text-slate-200 break-words mt-0.5">
                           {typeof val === 'object' ? JSON.stringify(val) : String(val)}
                         </span>
                       </div>
@@ -1180,12 +1181,12 @@ export const AuditLogPage: React.FC = () => {
 
               {/* Metadata JSON Raw Inspector */}
               {selectedLog.metadata && Object.keys(selectedLog.metadata).length > 0 && (
-                <div className="p-4 rounded-2xl bg-slate-950 text-slate-200 border border-slate-800 space-y-1.5 font-mono shadow-md">
+                <div className="p-3 sm:p-4 rounded-xl sm:rounded-2xl bg-slate-950 text-slate-200 border border-slate-800 space-y-1.5 font-mono shadow-md">
                   <span className="font-bold text-slate-400 uppercase tracking-wider text-[10px] flex items-center gap-1">
                     <Terminal className="w-3 h-3 text-emerald-400" />
                     <span>Raw Payload (JSON)</span>
                   </span>
-                  <pre className="text-[10.5px] text-emerald-400 font-bold overflow-x-auto p-2.5 bg-black/60 rounded-xl max-h-48 no-scrollbar leading-relaxed">
+                  <pre className="text-[10.5px] text-emerald-400 font-bold overflow-x-auto p-2.5 bg-black/60 rounded-xl max-h-44 no-scrollbar leading-relaxed">
                     {JSON.stringify(selectedLog.metadata, null, 2)}
                   </pre>
                 </div>
@@ -1193,23 +1194,25 @@ export const AuditLogPage: React.FC = () => {
             </div>
 
             {/* Modal Footer */}
-            <div className="p-4 px-6 border-t border-slate-100 dark:border-navy-800/80 flex items-center justify-between bg-slate-50/50 dark:bg-navy-900/40 flex-shrink-0">
+            <div className="px-4 py-3 sm:px-6 sm:py-3.5 border-t border-slate-100 dark:border-navy-800/80 flex items-center justify-between gap-2.5 bg-slate-50/80 dark:bg-navy-900/60 flex-shrink-0 pb-[max(0.875rem,env(safe-area-inset-bottom,0.875rem))] sm:pb-3.5">
               {isAdmin ? (
                 <button
                   type="button"
                   onClick={() => handleDeleteSingle(selectedLog)}
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[44px] bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 dark:hover:bg-rose-900/60 text-rose-600 dark:text-rose-300 border border-rose-200 dark:border-rose-800 font-bold rounded-2xl text-xs transition-colors cursor-pointer shadow-xs active:scale-95"
+                  className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 sm:px-4 h-10 sm:h-11 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 dark:hover:bg-rose-900/60 text-rose-600 dark:text-rose-300 border border-rose-200 dark:border-rose-800 font-bold rounded-xl sm:rounded-2xl text-xs transition-colors cursor-pointer shadow-xs active:scale-95"
                 >
-                  <Trash2 className="w-4 h-4 text-rose-500" />
-                  <span>Delete Log (Free Space)</span>
+                  <Trash2 className="w-4 h-4 text-rose-500 shrink-0" />
+                  <span className="sm:hidden">Delete Log</span>
+                  <span className="hidden sm:inline">Delete Log (Free Space)</span>
                 </button>
-              ) : <div />}
+              ) : <div className="hidden sm:block" />}
               <button
                 type="button"
                 onClick={() => setSelectedLog(null)}
-                className="px-6 py-2.5 min-h-[44px] bg-slate-900 dark:bg-navy-800 hover:bg-slate-800 dark:hover:bg-navy-700 text-white font-black rounded-2xl text-xs transition-colors cursor-pointer shadow-md touch-manipulation active:scale-95"
+                className="flex-1 sm:flex-initial inline-flex items-center justify-center px-5 sm:px-6 h-10 sm:h-11 bg-slate-900 dark:bg-navy-800 hover:bg-slate-800 dark:hover:bg-navy-700 text-white font-black rounded-xl sm:rounded-2xl text-xs transition-colors cursor-pointer shadow-md touch-manipulation active:scale-95"
               >
-                Close Inspection
+                <span className="sm:hidden">Close</span>
+                <span className="hidden sm:inline">Close Inspection</span>
               </button>
             </div>
           </div>

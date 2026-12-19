@@ -2336,7 +2336,8 @@ def send_manual_report_email(
     year_label = "All Years" if year == "ALL" else f"{year} Year"
     att_label = "Public Attended" if attendance == "PUBLIC_ATTENDED" else ("Virtual Attended" if attendance == "VIRTUAL_ATTENDED" else ("Not Attended" if attendance == "PUBLIC_NOT_ATTENDED" else "All Attendance"))
 
-    from backend.services.email_template_registry import resolve_email_template
+    from html import escape as _html_escape
+    from backend.services.email_template_registry import resolve_email_template, _render_optional_signature
     tpl = resolve_email_template("weekly_report_dispatch", {
         "contest_name": contest_name,
         "department": dept_label,
@@ -2353,9 +2354,22 @@ def send_manual_report_email(
 
     title = tpl["title"] if tpl["is_customized"] else "LeetCode Weekly Performance Tracker"
     intro_p = tpl["intro_html"] if tpl["is_customized"] else f"Please find attached the official performance report for <strong>{contest_name}</strong>."
+    greeting_html = (
+        f'<p style="margin-top: 0; margin-bottom: 16px; font-size: 15px; color: #1e293b;">{tpl["greeting_html"]}</p>'
+        if tpl["greeting_text"].strip() else ""
+    )
+    notice_heading_prefix = (
+        f'<strong style="display:block;margin-bottom:4px;">{_html_escape(tpl["notice_heading"].strip())}</strong>'
+        if tpl["notice_heading"].strip() else ""
+    )
+    notice_block = (
+        f'<div class="security-notice">{notice_heading_prefix}{tpl["notice_html"]}</div>'
+        if tpl["notice_text"].strip() else ""
+    )
+    sig_html = _render_optional_signature(tpl["closing_html"], tpl["signature_name"], tpl["signature_org"])
     
     content = f"""
-    <p style="margin-top: 0;">Dear Sir/Madam,</p>
+    {greeting_html}
     <p>{intro_p}</p>
     
     {custom_block}
@@ -2408,6 +2422,8 @@ def send_manual_report_email(
             {attached_docs_html}
         </ul>
     </p>
+    {notice_block}
+    {sig_html}
     """
 
     portal_base = (getattr(settings, "FRONTEND_ORIGIN", None) or "https://nandha-leetcode.duckdns.org").strip().rstrip("/")

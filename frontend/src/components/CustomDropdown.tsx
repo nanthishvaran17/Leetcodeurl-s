@@ -111,6 +111,17 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
     }
   }, [isOpen, value, values, isMulti, selectableOptions]);
 
+  const desktopMinWidth = React.useMemo(() => {
+    const hasRichOptions = selectableOptions.some(
+      (opt) => Boolean(opt.badge && !opt.hidePill) || Boolean(opt.sublabel) || opt.label.length > 22
+    );
+    const longestLabelChars = selectableOptions.reduce((max, opt) => Math.max(max, opt.label.length), 0);
+    if (!hasRichOptions) {
+      return Math.min(340, Math.max(210, longestLabelChars * 7 + 80));
+    }
+    return Math.min(420, Math.max(280, longestLabelChars * 6 + 150));
+  }, [selectableOptions]);
+
   const updateCoords = useCallback(() => {
     if (dropdownRef.current) {
       const rect = dropdownRef.current.getBoundingClientRect();
@@ -120,23 +131,24 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
       const spaceAbove = rect.top - 60; // 60px safe area for top headers
       
       // Calculate how much space the options would actually take (approx 44px per option)
-      const estimatedHeight = Math.min(selectableOptions.length * 44 + 16, 256); // max 256px
+      const maxPopoverHeight = 320;
+      const estimatedHeight = Math.min(selectableOptions.length * 44 + 16, maxPopoverHeight);
       
       let top = rect.bottom + 4;
-      let maxHeight = Math.max(100, spaceBelow); // default down
+      let maxHeight = Math.max(120, spaceBelow); // default down
       let transformOrigin = 'top';
 
       // If space below is not enough for the full estimated height, and space above is greater
       if ((forceDirection === 'auto' && spaceBelow < estimatedHeight && spaceAbove > spaceBelow) || forceDirection === 'up') {
         // Open upwards
-        maxHeight = Math.max(100, spaceAbove);
+        maxHeight = Math.max(120, spaceAbove);
         top = rect.top - Math.min(estimatedHeight, maxHeight) - 4;
         transformOrigin = 'bottom';
       }
       
       if (forceDirection === 'down') {
         // Force downwards regardless of viewport space (relies on scrollable container)
-        maxHeight = 256; 
+        maxHeight = maxPopoverHeight; 
         top = rect.bottom + 4;
         transformOrigin = 'top';
       }
@@ -146,9 +158,10 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
       let left = rect.left;
 
       if (viewportWidth < 640 || width >= viewportWidth - 48) {
-        width = Math.min(viewportWidth - 24, Math.max(rect.width, 260));
+        width = Math.min(viewportWidth - 24, Math.max(rect.width, 280));
         left = Math.max(12, Math.round((viewportWidth - width) / 2));
       } else {
+        width = Math.min(viewportWidth - 24, Math.max(rect.width, desktopMinWidth));
         if (align === 'right') {
           left = rect.right - width;
         }
@@ -159,7 +172,7 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
         top: Math.max(8, top),
         left,
         width,
-        maxHeight: Math.min(maxHeight, 256),
+        maxHeight: Math.min(maxHeight, maxPopoverHeight),
         transformOrigin
       };
       
@@ -169,7 +182,7 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
         setCoords(newCoords);
       }
     }
-  }, [selectableOptions.length]);
+  }, [selectableOptions.length, desktopMinWidth, align, forceDirection]);
 
   const handleSelect = (optionValue: string) => {
     if (isMulti) {
@@ -399,11 +412,11 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
                 top: `${coords.top}px`,
                 left: `${coords.left}px`,
                 width: `${coords.width}px`,
-                maxHeight: coords.maxHeight ? `${coords.maxHeight}px` : '256px',
+                maxHeight: coords.maxHeight ? `${coords.maxHeight}px` : '320px',
                 transformOrigin: coords.transformOrigin || 'top',
                 zIndex: 99999999
               }}
-              className="overflow-y-auto rounded-2xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border border-slate-200/90 dark:border-slate-800 shadow-[0_25px_60px_-15px_rgba(0,0,0,0.3)] p-2 space-y-1 focus:outline-none scrollbar-thin"
+              className={`overflow-y-auto overflow-x-hidden rounded-2xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border border-slate-200/90 dark:border-slate-800 shadow-[0_25px_60px_-15px_rgba(0,0,0,0.3)] p-2 space-y-1 focus:outline-none scrollbar-thin ${menuWidthClass || ''}`}
             >
               {selectableOptions.map((opt, idx) => {
                 const isSelected = isOptionSelected(opt.value);
@@ -416,17 +429,17 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
                     type="button"
                     onClick={() => handleSelect(opt.value)}
                     onMouseEnter={() => setFocusedIndex(idx)}
-                    className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-left text-xs font-bold transition-all duration-200 cursor-pointer group active:scale-[0.98] touch-manipulation border ${
+                    className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-left text-xs font-bold transition-colors duration-150 cursor-pointer group active:scale-[0.99] touch-manipulation border ${
                       isSelected
                         ? 'bg-indigo-600 dark:bg-indigo-600 text-white border-indigo-500 shadow-md shadow-indigo-500/20 font-black'
                         : isFocused
-                        ? 'bg-brand-50/90 dark:bg-slate-800/90 text-brand-900 dark:text-brand-300 border-brand-500/30 scale-[1.01] shadow-xs'
+                        ? 'bg-brand-50/90 dark:bg-slate-800/90 text-brand-900 dark:text-brand-300 border-brand-500/30 shadow-xs'
                         : 'bg-white dark:bg-slate-900 border-slate-100 dark:border-slate-800/60 text-slate-800 dark:text-slate-200 hover:bg-brand-50/60 dark:hover:bg-slate-800/60 hover:border-brand-500/20'
                     }`}
                   >
-                    <div className="flex items-center space-x-2.5 min-w-0 pr-2 w-full">
+                    <div className="flex items-center gap-2.5 min-w-0 flex-1">
                       {OptIcon && (
-                        <div className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 border transition-all duration-200 ${
+                        <div className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 border transition-colors duration-150 ${
                           isSelected
                             ? 'bg-white/20 border-white/30 text-white'
                             : 'bg-brand-500/10 dark:bg-brand-500/20 text-brand-600 dark:text-brand-400 border-brand-500/20'
@@ -436,7 +449,7 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
                       )}
 
                       {opt.badge && !opt.hidePill && (
-                        <span className={`shrink-0 px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider transition-all ${
+                        <span className={`shrink-0 px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider whitespace-nowrap transition-colors ${
                           isSelected
                             ? 'bg-white/20 text-white border border-white/30'
                             : opt.badgeColor || 'bg-brand-500/15 text-brand-700 dark:text-brand-300 border border-brand-500/30'
@@ -445,12 +458,12 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
                         </span>
                       )}
 
-                      <div className="flex flex-col min-w-0 w-full">
-                        <span className={`break-words leading-snug text-xs text-left ${isSelected ? 'font-black text-white' : 'font-extrabold text-slate-900 dark:text-slate-100 group-hover:text-brand-600'}`}>
+                      <div className="flex flex-col min-w-0 flex-1">
+                        <span className={`leading-snug text-xs text-left whitespace-normal break-words ${isSelected ? 'font-black text-white' : 'font-extrabold text-slate-900 dark:text-slate-100 group-hover:text-brand-600'}`}>
                           {opt.label}
                         </span>
                         {opt.sublabel && (
-                          <span className={`text-[10px] font-bold break-words leading-snug text-left ${
+                          <span className={`text-[10px] font-bold leading-snug text-left whitespace-normal break-words ${
                             isSelected ? 'text-indigo-100' : 'text-slate-700 dark:text-slate-200'
                           }`}>
                             {opt.sublabel}
@@ -459,22 +472,24 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
                       </div>
                     </div>
 
-                    <div className="flex items-center space-x-1.5 shrink-0 ml-1.5">
-                      {opt.count !== undefined && (
-                        <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-md ${
-                          isSelected
-                            ? 'bg-white/20 text-white border border-white/30'
-                            : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700'
-                        }`}>
-                          {opt.count}
-                        </span>
-                      )}
-                      {isSelected && (
-                        <div className="p-1 rounded-full bg-white/20 border border-white/40 shadow-xs shrink-0">
-                          <Check className="w-3.5 h-3.5 text-white stroke-[3.5]" />
-                        </div>
-                      )}
-                    </div>
+                    {(opt.count !== undefined || isSelected) && (
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {opt.count !== undefined && (
+                          <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-md ${
+                            isSelected
+                              ? 'bg-white/20 text-white border border-white/30'
+                              : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700'
+                          }`}>
+                            {opt.count}
+                          </span>
+                        )}
+                        {isSelected && (
+                          <div className="p-1 rounded-full bg-white/20 border border-white/40 shadow-xs shrink-0">
+                            <Check className="w-3.5 h-3.5 text-white stroke-[3.5]" />
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </button>
                 );
               })}

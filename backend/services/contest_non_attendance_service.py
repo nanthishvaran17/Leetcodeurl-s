@@ -44,7 +44,8 @@ def build_non_attendance_email_content(
     Constructs the official, clean academic non-attendance notification.
     Guaranteed: ZERO emojis, ZERO decorative icons, ZERO marketing graphics.
     """
-    from backend.services.email_template_registry import resolve_email_template, get_email_branding
+    from html import escape as _html_escape
+    from backend.services.email_template_registry import resolve_email_template, get_email_branding, _render_optional_signature
     clean_username = str(leetcode_username).strip() or "N/A"
     tpl = resolve_email_template("contest_non_attendance", {
         "student_name": student_name,
@@ -57,11 +58,30 @@ def build_non_attendance_email_content(
     branding = get_email_branding()
     subject = tpl["subject"]
     title = tpl["title"]
+    greeting_html = (
+        f'<p style="margin-top: 0; margin-bottom: 16px; font-size: 15px; color: #1e293b;">{tpl["greeting_html"]}</p>'
+        if tpl["greeting_text"].strip() else ""
+    )
+    notice_heading_safe = _html_escape(tpl["notice_heading"].strip() or "Required Action")
+    notice_card_html = (
+        f"""<div style="background-color: #ffffff; border: 1px solid #cbd5e1; border-left: 4px solid #475569; border-radius: 4px; padding: 14px 16px; margin-bottom: 24px;">
+        <h4 style="margin: 0 0 8px 0; color: #0f172a; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">
+            {notice_heading_safe}
+        </h4>
+        <p style="margin: 0; font-size: 13px; color: #334155; line-height: 1.5;">
+            {tpl['notice_html']}
+        </p>
+    </div>"""
+        if tpl["notice_text"].strip() else ""
+    )
+    sig_html = _render_optional_signature(
+        tpl["closing_html"],
+        tpl["signature_name"] or branding["signature_name"],
+        tpl["signature_org"] or branding["signature_org"],
+    )
 
     content = f"""
-    <p style="margin-top: 0; margin-bottom: 16px; font-size: 15px; color: #1e293b;">
-        Dear {student_name},
-    </p>
+    {greeting_html}
     <p style="margin-top: 0; margin-bottom: 20px; font-size: 14px; color: #334155; line-height: 1.6;">
         {tpl['intro_html']}
     </p>
@@ -98,24 +118,8 @@ def build_non_attendance_email_content(
         </table>
     </div>
 
-    <div style="background-color: #ffffff; border: 1px solid #cbd5e1; border-left: 4px solid #475569; border-radius: 4px; padding: 14px 16px; margin-bottom: 24px;">
-        <h4 style="margin: 0 0 8px 0; color: #0f172a; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">
-            Required Action
-        </h4>
-        <p style="margin: 0; font-size: 13px; color: #334155; line-height: 1.5;">
-            {tpl['notice_html']}
-        </p>
-    </div>
-
-    <p style="margin-top: 24px; margin-bottom: 4px; font-size: 14px; color: #475569;">
-        Regards,
-    </p>
-    <p style="margin-top: 0; margin-bottom: 2px; font-size: 14px; font-weight: 700; color: #0f172a;">
-        {branding['signature_name']}
-    </p>
-    <p style="margin-top: 0; font-size: 13px; color: #64748b;">
-        {branding['signature_org']}
-    </p>
+    {notice_card_html}
+    {sig_html}
     """
 
     html_body = generate_professional_template(title, content)

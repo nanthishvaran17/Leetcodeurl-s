@@ -81,10 +81,10 @@ export const Navbar: React.FC<NavbarProps> = ({
   return (
     <>
       <header
-        className="sticky top-0 z-40 bg-white dark:bg-[#111827] border-b border-slate-200 dark:border-slate-800 shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-colors pt-safe-top"
+        className="sticky top-0 z-40 bg-white/95 dark:bg-[#111827]/95 backdrop-blur-md border-b border-slate-200/90 dark:border-slate-800 shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-colors pt-safe-top"
       >
         <div className="w-full max-w-full mx-auto px-3 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between min-h-[56px] sm:min-h-[60px] py-1.5 gap-2 sm:gap-4">
+          <div className="flex items-center justify-between min-h-[56px] sm:min-h-[60px] py-2 gap-2 sm:gap-4">
 
             {/* Left: Hamburger Button + Institutional Branding */}
             <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
@@ -92,7 +92,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-                  className="p-2 flex-shrink-0 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-brand-600 dark:hover:text-brand-400 transition-colors cursor-pointer w-10 h-10 flex items-center justify-center border border-transparent hover:border-slate-200 dark:hover:border-slate-700"
+                  className="p-2 flex-shrink-0 rounded-full text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-brand-600 dark:hover:text-brand-400 transition-colors cursor-pointer w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center border border-transparent hover:border-slate-200/80 dark:hover:border-slate-700"
                   title="Toggle Navigation Menu"
                   aria-label="Toggle Navigation Menu"
                   aria-expanded={isSidebarOpen}
@@ -103,9 +103,9 @@ export const Navbar: React.FC<NavbarProps> = ({
 
               <button
                 type="button"
-                onClick={() => setActiveTab(isAuthenticated ? 'dashboard' : 'landing')}
+                onClick={() => setActiveTab('landing')}
                 className="flex items-center gap-2 sm:gap-2.5 cursor-pointer group min-w-0 select-none pl-0.5 text-left rounded-lg focus:outline-none"
-                aria-label={isAuthenticated ? 'Return to Dashboard' : 'Go to Home Overview'}
+                aria-label="Go to Home Overview"
               >
                 <CollegeLogo size={30} className="w-7 h-7 sm:w-8 sm:h-8 shrink-0" />
                 <div className="flex flex-col justify-center min-w-0">
@@ -129,19 +129,21 @@ export const Navbar: React.FC<NavbarProps> = ({
             </div>
 
             {/* Right: Actions */}
-            <div className="flex items-center gap-2 sm:gap-2.5 lg:gap-3 flex-shrink-0 pr-0.5 sm:pr-0">
+            <div className="flex items-center gap-1.5 sm:gap-2.5 lg:gap-3 flex-shrink-0">
 
-              {/* Quick Search Button (Mobile & Desktop) */}
+              {/* Quick Search Pill (Mobile & Desktop) */}
               <button
                 type="button"
                 onClick={() => window.dispatchEvent(new CustomEvent('open_command_palette'))}
-                className="flex items-center justify-center gap-1.5 w-10 h-10 sm:w-auto sm:h-10 sm:px-3 rounded-xl bg-slate-100/90 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:text-brand-600 dark:hover:text-brand-400 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200/90 dark:border-slate-700 transition-colors cursor-pointer touch-manipulation select-none flex-shrink-0"
+                className="group flex items-center justify-center gap-1.5 h-9 sm:h-10 w-9 min-[360px]:w-auto min-[360px]:px-3 sm:px-3.5 rounded-full bg-slate-100/80 dark:bg-slate-800/80 text-slate-600 dark:text-slate-200 hover:text-brand-700 dark:hover:text-blue-300 hover:bg-blue-50/90 dark:hover:bg-blue-950/50 border border-slate-200/80 dark:border-slate-700/80 hover:border-brand-300/80 dark:hover:border-blue-800/70 transition-all cursor-pointer touch-manipulation select-none flex-shrink-0 active:scale-95"
                 title="Search Students & Commands (Ctrl+K)"
                 aria-label="Quick Search"
               >
-                <Search className="w-[18px] h-[18px] sm:w-4 sm:h-4 text-brand-600 dark:text-brand-400 shrink-0" />
-                <span className="hidden sm:inline text-xs font-semibold text-slate-700 dark:text-slate-200">Search</span>
-                <kbd className="hidden md:inline-flex items-center px-1.5 py-0.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded text-xs font-mono text-slate-600 dark:text-slate-300 ml-0.5">
+                <Search className="w-4 h-4 text-brand-600 dark:text-brand-400 shrink-0 transition-transform group-hover:scale-105" />
+                <span className="hidden min-[360px]:inline text-[11.5px] sm:text-xs font-semibold text-slate-600 dark:text-slate-200 group-hover:text-brand-700 dark:group-hover:text-blue-300">
+                  Search
+                </span>
+                <kbd className="hidden md:inline-flex items-center px-1.5 py-0.5 bg-white/90 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-md text-[10px] font-mono font-semibold text-slate-500 dark:text-slate-300 ml-0.5">
                   Ctrl+K
                 </kbd>
               </button>
@@ -150,7 +152,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <button
                 type="button"
                 onClick={() => setShowSyncModal(true)}
-                className="hidden md:flex items-center justify-center gap-2 px-3 h-10 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer flex-shrink-0"
+                className="hidden md:flex items-center justify-center gap-2 px-3.5 h-10 rounded-full bg-slate-100/80 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80 hover:bg-blue-50/90 dark:hover:bg-blue-950/50 hover:border-brand-300/80 dark:hover:border-blue-800/70 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-all cursor-pointer flex-shrink-0 active:scale-95"
                 title="View Sync Engine Status"
                 aria-label="Sync Status"
               >
@@ -168,14 +170,18 @@ export const Navbar: React.FC<NavbarProps> = ({
                       e.stopPropagation();
                       setShowNotifications(prev => !prev);
                     }}
-                    className="relative flex-shrink-0 w-10 h-10 rounded-xl bg-slate-100/90 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:text-brand-600 dark:hover:text-brand-400 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200/90 dark:border-slate-700 transition-colors cursor-pointer flex items-center justify-center touch-manipulation select-none"
+                    className={`relative flex-shrink-0 w-9 h-9 sm:w-10 sm:h-10 rounded-full border transition-all cursor-pointer flex items-center justify-center touch-manipulation select-none active:scale-95 ${
+                      showNotifications
+                        ? 'bg-blue-50 dark:bg-blue-950/60 border-brand-300 dark:border-blue-800 text-brand-700 dark:text-blue-300 shadow-xs'
+                        : 'bg-slate-100/80 dark:bg-slate-800/80 border-slate-200/80 dark:border-slate-700/80 text-slate-600 dark:text-slate-200 hover:bg-blue-50/90 dark:hover:bg-blue-950/50 hover:text-brand-700 dark:hover:text-blue-300 hover:border-brand-300/80 dark:hover:border-blue-800/70'
+                    }`}
                     title={`Notifications ${unreadCount > 0 ? `(${unreadCount} unread)` : ''}`}
                     aria-label={`Notifications ${unreadCount > 0 ? `(${unreadCount} unread)` : ''}`}
                     aria-expanded={showNotifications}
                   >
-                    <Bell className="w-[18px] h-[18px]" />
+                    <Bell className={`w-4 h-4 sm:w-[18px] sm:h-[18px] ${showNotifications ? 'stroke-[2.2px]' : ''}`} />
                     {unreadCount > 0 && (
-                      <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 bg-rose-600 text-white text-[10px] font-bold leading-none tabular-nums rounded-full border-2 border-white dark:border-[#111827] shadow-xs flex items-center justify-center pointer-events-none">
+                      <span className="absolute -top-0.5 -right-0.5 min-w-[17px] h-[17px] px-1 bg-rose-600 text-white text-[9.5px] font-bold leading-none tabular-nums rounded-full ring-2 ring-white dark:ring-[#111827] shadow-xs flex items-center justify-center pointer-events-none">
                         {unreadCount > 9 ? '9+' : unreadCount}
                       </span>
                     )}

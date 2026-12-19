@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { Edit3, X, CheckCircle, CheckCircle2, XCircle, Loader2, AlertTriangle, WifiOff, Save, Building2, User, Mail, Phone, Calendar, Plus, Trash2, ExternalLink, Trophy, RefreshCw, School, ChevronDown, ChevronUp, ShieldCheck, Globe } from 'lucide-react';
+import { Edit3, X, CheckCircle2, XCircle, Loader2, AlertTriangle, WifiOff, Save, Building2, User, Calendar, Plus, Trash2, ExternalLink, Trophy, RefreshCw, School, ChevronDown, ChevronUp, ShieldCheck, Globe } from 'lucide-react';
 import { isValidWhatsAppPhone, formatE164Phone } from '../utils/phoneUtils';
 import { deriveStudentCollege } from '../utils/filterUtils';
 import api, { clearApiCache } from '../services/api';
@@ -10,6 +10,7 @@ import { useNotification } from '../context/NotificationContext';
 import { CustomDropdown } from './CustomDropdown';
 import { useScrollLock } from '../hooks/useScrollLock';
 import { SwipeHandle } from './SwipeHandle';
+import { DelayedUppercaseInput } from './ui/DelayedUppercaseInput';
 
 export interface StudentEditOverlayProps {
   isOpen: boolean;
@@ -29,16 +30,16 @@ type LcValidationState =
   | { status: 'idle' }
   | { status: 'validating'; username?: string }
   | {
-      status: 'valid';
-      username: string;
-      canonical_url: string;
-      total_solved?: number;
-      easy_solved?: number;
-      medium_solved?: number;
-      hard_solved?: number;
-      contest_rating?: number;
-      ranking?: number;
-    }
+    status: 'valid';
+    username: string;
+    canonical_url: string;
+    total_solved?: number;
+    easy_solved?: number;
+    medium_solved?: number;
+    hard_solved?: number;
+    contest_rating?: number;
+    ranking?: number;
+  }
   | { status: 'not_found'; message: string; username?: string }
   | { status: 'invalid_format'; message: string }
   | { status: 'identity_mismatch'; message: string }
@@ -63,14 +64,14 @@ function LcValidationChip({
 
   if (state.status === 'validating') {
     return (
-      <div className="mt-3 p-3.5 rounded-2xl bg-gradient-to-r from-amber-500/10 via-orange-500/10 to-amber-500/5 dark:from-amber-950/40 dark:via-orange-950/30 dark:to-amber-950/20 border border-amber-500/30 flex items-center gap-3 text-xs text-amber-800 dark:text-amber-300 shadow-xs">
-        <div className="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center shrink-0">
+      <div className="mt-2.5 p-3 rounded-xl bg-amber-50/90 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 flex items-center gap-3 text-xs text-amber-800 dark:text-amber-300">
+        <div className="w-8 h-8 rounded-lg bg-amber-500/15 flex items-center justify-center shrink-0">
           <Loader2 className="w-4 h-4 animate-spin text-amber-600 dark:text-amber-400" />
         </div>
         <div className="flex-1 min-w-0">
-          <p className="font-black tracking-tight">Live Fetching LeetCode Stats...</p>
+          <p className="font-semibold">Checking LeetCode profile...</p>
           <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5 truncate">
-            Verifying profile &amp; syncing solved problems, contest rating, and global rank.
+            Fetching solved count, contest rating, and rank.
           </p>
         </div>
       </div>
@@ -105,13 +106,13 @@ function LcValidationChip({
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-xs sm:text-sm font-black text-slate-900 dark:text-white tracking-tight truncate">
-                  LeetCode Account Verified
+                <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white tracking-tight truncate">
+                  Profile verified
                 </span>
                 {isUrlSynced ? (
-                  <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 inline-flex items-center gap-1 shrink-0">
+                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 inline-flex items-center gap-1 shrink-0">
                     <CheckCircle2 className="w-2.5 h-2.5 text-emerald-500" />
-                    URL Synced
+                    URL synced
                   </span>
                 ) : onApplyCanonical ? (
                   <button
@@ -120,9 +121,9 @@ function LcValidationChip({
                       e.stopPropagation();
                       onApplyCanonical(state.canonical_url, state.username);
                     }}
-                    className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white transition-all shadow-xs cursor-pointer inline-flex items-center gap-1 active:scale-95 shrink-0"
+                    className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white transition-all shadow-xs cursor-pointer inline-flex items-center gap-1 active:scale-95 shrink-0"
                   >
-                    <span>Sync URL</span>
+                    <span>Use official URL</span>
                   </button>
                 ) : null}
               </div>
@@ -261,13 +262,13 @@ function LcValidationChip({
 
   if (state.status === 'not_found') {
     return (
-      <div className="mt-2.5 p-3 rounded-xl bg-rose-500/10 dark:bg-rose-950/30 border border-rose-500/30 flex items-start justify-between gap-2 text-xs text-rose-700 dark:text-rose-300">
+      <div className="mt-2.5 p-3 rounded-xl bg-rose-50/90 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800/50 flex items-start justify-between gap-2 text-xs text-rose-700 dark:text-rose-300">
         <div className="flex items-start gap-2">
           <XCircle className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
           <div>
-            <p className="font-bold">No LeetCode Account Found</p>
+            <p className="font-semibold">Profile not found</p>
             <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">
-              LeetCode did not find an active profile for this username. Please verify the URL or spelling before adding.
+              Couldn&apos;t find a LeetCode account for this username. Double-check the spelling or URL.
             </p>
           </div>
         </div>
@@ -287,12 +288,12 @@ function LcValidationChip({
 
   if (state.status === 'invalid_format') {
     return (
-      <div className="mt-2.5 p-3 rounded-xl bg-amber-500/10 dark:bg-amber-950/30 border border-amber-500/30 flex items-start gap-2 text-xs text-amber-700 dark:text-amber-300">
+      <div className="mt-2.5 p-3 rounded-xl bg-amber-50/90 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 flex items-start gap-2 text-xs text-amber-800 dark:text-amber-300">
         <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
         <div>
-          <p className="font-bold">Invalid Profile URL Format</p>
+          <p className="font-semibold">Invalid profile URL</p>
           <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">
-            Use standard format: <code className="font-mono bg-amber-500/20 px-1 py-0.5 rounded">https://leetcode.com/u/username/</code> or just the username handle.
+            Enter a link like <code className="font-mono bg-amber-500/15 px-1 py-0.5 rounded">https://leetcode.com/u/username/</code> or just the username.
           </p>
         </div>
       </div>
@@ -301,12 +302,12 @@ function LcValidationChip({
 
   if (state.status === 'identity_mismatch') {
     return (
-      <div className="mt-2.5 p-3 rounded-xl bg-orange-500/10 dark:bg-orange-950/30 border border-orange-500/30 flex items-start gap-2 text-xs text-orange-700 dark:text-orange-300">
+      <div className="mt-2.5 p-3 rounded-xl bg-orange-50/90 dark:bg-orange-950/30 border border-orange-200 dark:border-orange-800/50 flex items-start gap-2 text-xs text-orange-800 dark:text-orange-300">
         <AlertTriangle className="w-4 h-4 text-orange-500 shrink-0 mt-0.5" />
         <div>
-          <p className="font-bold">Identity Mismatch Warning</p>
+          <p className="font-semibold">Username mismatch</p>
           <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">
-            LeetCode profile returned a different username. Check that this link belongs to this student.
+            This link points to a different LeetCode username. Make sure it belongs to this student.
           </p>
         </div>
       </div>
@@ -315,13 +316,13 @@ function LcValidationChip({
 
   if (state.status === 'rate_limited') {
     return (
-      <div className="mt-2.5 p-3 rounded-xl bg-purple-500/10 dark:bg-purple-950/30 border border-purple-500/30 flex items-start justify-between gap-2 text-xs text-purple-700 dark:text-purple-300">
+      <div className="mt-2.5 p-3 rounded-xl bg-purple-50/90 dark:bg-purple-950/30 border border-purple-200 dark:border-purple-800/50 flex items-start justify-between gap-2 text-xs text-purple-800 dark:text-purple-300">
         <div className="flex items-start gap-2">
           <AlertTriangle className="w-4 h-4 text-purple-500 shrink-0 mt-0.5" />
           <div>
-            <p className="font-bold">LeetCode Rate-Limited</p>
+            <p className="font-semibold">Too many requests</p>
             <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">
-              Too many requests to LeetCode API. Please wait a moment and click verify again.
+              LeetCode is rate-limiting checks right now. Wait a few seconds and try again.
             </p>
           </div>
         </div>
@@ -341,13 +342,13 @@ function LcValidationChip({
 
   if (state.status === 'network_error' || state.status === 'fetch_failed') {
     return (
-      <div className="mt-2.5 p-3 rounded-xl bg-slate-500/10 dark:bg-slate-800/40 border border-slate-500/30 flex items-start justify-between gap-2 text-xs text-slate-700 dark:text-slate-300">
+      <div className="mt-2.5 p-3 rounded-xl bg-slate-100/90 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 flex items-start justify-between gap-2 text-xs text-slate-700 dark:text-slate-300">
         <div className="flex items-start gap-2">
           <WifiOff className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" />
           <div>
-            <p className="font-bold">Could Not Reach LeetCode</p>
+            <p className="font-semibold">Connection issue</p>
             <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-              {state.message || 'Network timeout or LeetCode service is temporarily unreachable.'}
+              {state.message || 'Could not reach LeetCode right now. Please try again shortly.'}
             </p>
           </div>
         </div>
@@ -355,7 +356,7 @@ function LcValidationChip({
           <button
             type="button"
             onClick={onRetry}
-            className="p-1.5 rounded-lg bg-slate-200 dark:bg-navy-800 text-slate-700 dark:text-slate-200 hover:bg-slate-300 transition-colors shrink-0 flex items-center gap-1 font-bold text-[10px]"
+            className="p-1.5 rounded-lg bg-slate-200 dark:bg-navy-800 text-slate-700 dark:text-slate-200 hover:bg-slate-300 transition-colors shrink-0 flex items-center gap-1 font-semibold text-[10px]"
           >
             <RefreshCw className="w-3 h-3" />
             <span>Retry</span>
@@ -366,6 +367,52 @@ function LcValidationChip({
   }
 
   return null;
+}
+
+function AutoGrowUrlTextarea({
+  value,
+  onChange,
+  placeholder,
+  ariaLabel,
+  className,
+}: {
+  value: string;
+  onChange: (val: string) => void;
+  placeholder: string;
+  ariaLabel: string;
+  className: string;
+}) {
+  const ref = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const syncHeight = () => {
+      el.style.height = 'auto';
+      el.style.height = `${Math.max(40, el.scrollHeight)}px`;
+    };
+    syncHeight();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(syncHeight);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [value]);
+
+  return (
+    <textarea
+      ref={ref}
+      value={value}
+      onChange={(e) => onChange(e.target.value.replace(/[\r\n]+/g, ''))}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') e.preventDefault();
+      }}
+      placeholder={placeholder}
+      rows={1}
+      wrap="soft"
+      aria-label={ariaLabel}
+      className={className}
+    />
+  );
 }
 
 const generateEmailFromRegNo = (regNo: string) => {
@@ -550,8 +597,8 @@ export const StudentEditOverlay: React.FC<StudentEditOverlayProps> = ({
     const rawAccounts = Array.isArray(stData.secondary_accounts) && stData.secondary_accounts.length > 0
       ? stData.secondary_accounts
       : Array.isArray(stData.leetcode_accounts) && stData.leetcode_accounts.length > 0
-      ? stData.leetcode_accounts
-      : [];
+        ? stData.leetcode_accounts
+        : [];
     let initSecAccounts: SecondaryAccountItem[] = rawAccounts
       .map((acc: any) => ({
         id: acc?.id,
@@ -876,32 +923,32 @@ export const StudentEditOverlay: React.FC<StudentEditOverlayProps> = ({
     const targetId = student?.id || student?.student_id || student?.reg_no || student?.register_number || student?.register_no;
     if (!student || !targetId || isSaving) return;
 
-    const trimmedName = name.trim();
+    const trimmedName = name.trim().toUpperCase();
     const trimmedRegNo = regNo.trim().toUpperCase();
 
     if (!trimmedName) {
-      setErrorMessage('Student Full Name is required.');
+      setErrorMessage('Please enter the student’s full name.');
       return;
     }
 
     if (!trimmedRegNo) {
-      setErrorMessage('Register Number is required.');
+      setErrorMessage('Please enter a register number.');
       return;
     }
 
     const emailRegex = /^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$/;
     if (email.trim() && !emailRegex.test(email.trim())) {
-      setErrorMessage('Please enter a valid personal email address (e.g. name@domain.com).');
+      setErrorMessage('Enter a valid personal email (for example, name@gmail.com).');
       return;
     }
 
     if (institutionalEmail.trim() && !emailRegex.test(institutionalEmail.trim())) {
-      setErrorMessage('Please enter a valid institutional email address (e.g. 7322...@nandhaengg.org).');
+      setErrorMessage('Enter a valid college email (for example, 7322...@nandhaengg.org).');
       return;
     }
 
     if (phoneNumber.trim() && !isValidWhatsAppPhone(phoneNumber.trim())) {
-      setErrorMessage('Please enter a valid 10-digit WhatsApp mobile number (e.g. +91 9876543210).');
+      setErrorMessage('Enter a valid 10-digit mobile number (for example, +91 9876543210).');
       return;
     }
 
@@ -952,7 +999,7 @@ export const StudentEditOverlay: React.FC<StudentEditOverlayProps> = ({
 
       // 2. Clear API client cache & roster caches
       clearApiCache();
-      import('../utils/rosterCache').then(m => m.clearAllStudentCaches()).catch(() => {});
+      import('../utils/rosterCache').then(m => m.clearAllStudentCaches()).catch(() => { });
       localStorage.removeItem('nec_leetcode_students_cache');
 
       // 3. Invalidate & update React Query across all roles
@@ -1033,9 +1080,8 @@ export const StudentEditOverlay: React.FC<StudentEditOverlayProps> = ({
         className="w-full max-w-full sm:max-w-2xl h-auto max-h-[88dvh] sm:max-h-[88vh] bg-white dark:bg-navy-950 rounded-t-[32px] sm:rounded-3xl shadow-2xl border-t sm:border border-slate-700/40 dark:border-navy-700/60 text-slate-900 dark:text-slate-100 antialiased flex flex-col relative overflow-hidden animate-modal-content"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* iOS-Style Fixed Header with Pull Handle & Top Gap */}
-        <div className="px-4 sm:px-6 pt-2 pb-2.5 sm:py-4 bg-gradient-to-r from-navy-950 via-slate-900 to-indigo-950 text-white flex flex-col border-b border-slate-800 shrink-0 z-20 shadow-md">
-          {/* iOS Pull Handle / Grabber Pill */}
+        {/* Header */}
+        <div className="px-4 sm:px-6 pt-2 pb-3 sm:py-4 bg-gradient-to-r from-navy-950 via-slate-900 to-indigo-950 text-white flex flex-col border-b border-slate-800 shrink-0 z-20 shadow-md">
           <SwipeHandle
             onClose={handleAttemptClose}
             className="mb-1 py-1"
@@ -1043,15 +1089,17 @@ export const StudentEditOverlay: React.FC<StudentEditOverlayProps> = ({
           />
 
           <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-2.5 sm:space-x-3 min-w-0">
-              <div className="p-2 rounded-xl bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 shrink-0">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="p-2 rounded-xl bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 shrink-0">
                 <Edit3 className="w-4 h-4 sm:w-5 sm:h-5" />
               </div>
               <div className="min-w-0">
-                <h3 id="edit-student-dialog-title" className="text-sm sm:text-base font-black text-white tracking-tight truncate">EDIT STUDENT RECORD</h3>
-                <p className="text-[11px] sm:text-xs text-slate-200 font-mono font-semibold truncate">
-                  <span className="text-white">{student.reg_no || student.register_number || 'ID: ' + student.id}</span>
-                  {name && <span className="text-indigo-100 font-sans font-semibold"> | {name}</span>}
+                <h3 id="edit-student-dialog-title" className="text-sm sm:text-base font-bold text-white tracking-tight truncate">
+                  Edit Student Profile
+                </h3>
+                <p className="text-[11px] sm:text-xs text-slate-300 font-medium truncate">
+                  <span className="font-mono text-white">{student.reg_no || student.register_number || `ID: ${student.id}`}</span>
+                  {name && <span className="text-indigo-200"> · {name}</span>}
                 </p>
               </div>
             </div>
@@ -1059,56 +1107,54 @@ export const StudentEditOverlay: React.FC<StudentEditOverlayProps> = ({
               type="button"
               onClick={handleAttemptClose}
               title="Close"
-              className="p-2 rounded-xl bg-white/10 hover:bg-rose-500/80 active:scale-95 transition-all cursor-pointer min-h-[44px] min-w-[44px] flex items-center justify-center shrink-0 ml-2 touch-manipulation"
+              aria-label="Close modal"
+              className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/10 hover:bg-white/20 active:scale-95 transition-all cursor-pointer flex items-center justify-center shrink-0 ml-2 touch-manipulation"
             >
-              <X className="w-5 h-5" />
+              <X className="w-4 h-4 sm:w-5 sm:h-5" />
             </button>
           </div>
         </div>
 
         {/* Scrollable Form Content */}
         <form id="edit-student-form" data-student-edit-form onSubmit={handleSave} className="flex flex-col flex-1 min-h-0 relative">
-          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain [touch-action:pan-y] [-webkit-overflow-scrolling:touch] custom-scrollbar p-3 sm:p-6 space-y-3 sm:space-y-5">
+          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain [touch-action:pan-y] [-webkit-overflow-scrolling:touch] custom-scrollbar p-4 sm:p-6 space-y-4 sm:space-y-5">
             {errorMessage && (
-              <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 text-xs font-bold flex items-center space-x-2 animate-shake">
-                <AlertTriangle className="w-4 h-4 shrink-0" />
+              <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800/60 text-rose-700 dark:text-rose-300 text-xs font-semibold flex items-center gap-2 animate-shake">
+                <AlertTriangle className="w-4 h-4 shrink-0 text-rose-500" />
                 <span>{errorMessage}</span>
               </div>
             )}
 
-            {/* Section 1: Student Information */}
-            <div className="space-y-2 sm:space-y-3.5">
-              <div className="flex items-center space-x-2 border-b border-slate-100 dark:border-navy-800 pb-1.5">
-                <span className="flex items-center justify-center w-5 h-5 rounded-md bg-indigo-500 text-white font-black text-[10px]">1</span>
-                <h4 className="text-xs font-black text-indigo-600 dark:text-indigo-400 uppercase tracking-wider flex items-center gap-1.5">
-                  <User className="w-3.5 h-3.5" /> Student Information
+            {/* Section 1: Student Details */}
+            <div className="space-y-3 sm:space-y-3.5">
+              <div className="flex items-center gap-2 border-b border-slate-100 dark:border-navy-800 pb-2">
+                <User className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
+                <h4 className="text-xs font-bold text-slate-800 dark:text-slate-100 uppercase tracking-wider">
+                  Student Details
                 </h4>
               </div>
 
               <div className="space-y-1">
-                <label className="text-xs font-extrabold text-slate-800 dark:text-slate-100">
-                  Student Full Name <span className="text-rose-500">*</span>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200">
+                  Full Name <span className="text-rose-500">*</span>
                 </label>
-                <input
-                  type="text"
+                <DelayedUppercaseInput
                   value={name}
-                  onChange={(e) => setName(e.target.value)}
+                  onValueChange={setName}
                   required
-                  placeholder="e.g. NANTHISHVARAN M"
-                  className="w-full max-w-full box-border h-10 sm:h-10 px-3.5 text-sm sm:text-xs bg-white dark:bg-navy-900 border border-slate-300 dark:border-navy-600 rounded-xl sm:rounded-2xl text-slate-900 dark:text-white font-bold outline-none focus-visible:outline-none focus:border-indigo-500 focus:ring-0 transition-all shadow-xs"
+                  placeholder="e.g. AARATHANA L"
+                  className="w-full max-w-full box-border h-10 px-3.5 text-sm sm:text-xs bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-700 rounded-xl text-slate-900 dark:text-white font-medium placeholder:text-slate-400 outline-none focus-visible:outline-none focus:border-indigo-500 focus:ring-0 transition-colors shadow-2xs"
                 />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-3.5">
                 <div className="space-y-1">
-                  <label className="text-xs font-extrabold text-slate-800 dark:text-slate-100">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200">
                     Register Number <span className="text-rose-500">*</span>
                   </label>
-                  <input
-                    type="text"
+                  <DelayedUppercaseInput
                     value={regNo}
-                    onChange={(e) => {
-                      const val = e.target.value;
+                    onValueChange={(val) => {
                       setRegNo(val);
                       const autoYear = resolveYearLevelFromRegNo(val, yearLevel);
                       setYearLevel(autoYear);
@@ -1121,84 +1167,87 @@ export const StudentEditOverlay: React.FC<StudentEditOverlayProps> = ({
                       }
                     }}
                     required
-                    placeholder="e.g. 732223CS101"
-                    className="w-full max-w-full box-border h-10 sm:h-10 px-3.5 text-sm sm:text-xs font-mono bg-white dark:bg-navy-900 border border-slate-300 dark:border-navy-600 rounded-xl sm:rounded-2xl text-slate-900 dark:text-white font-bold outline-none focus-visible:outline-none focus:border-indigo-500 focus:ring-0 transition-all shadow-xs"
+                    placeholder="e.g. 732225CC001"
+                    className="w-full max-w-full box-border h-10 px-3.5 text-sm sm:text-xs font-mono bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-700 rounded-xl text-slate-900 dark:text-white font-medium placeholder:text-slate-400 outline-none focus-visible:outline-none focus:border-indigo-500 focus:ring-0 transition-colors shadow-2xs"
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-xs font-extrabold text-slate-800 dark:text-slate-100">Personal Email</label>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200">Personal Email</label>
                   <input
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="e.g. student@gmail.com"
-                    className="w-full max-w-full box-border h-10 sm:h-10 px-3.5 text-sm sm:text-xs bg-white dark:bg-navy-900 border border-slate-300 dark:border-navy-600 rounded-xl sm:rounded-2xl text-slate-900 dark:text-white font-bold outline-none focus-visible:outline-none focus:border-indigo-500 focus:ring-0 transition-all shadow-xs"
+                    placeholder="student@gmail.com"
+                    className="w-full max-w-full box-border h-10 px-3.5 text-sm sm:text-xs bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-700 rounded-xl text-slate-900 dark:text-white font-medium placeholder:text-slate-400 outline-none focus-visible:outline-none focus:border-indigo-500 focus:ring-0 transition-colors shadow-2xs"
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-3.5">
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
-                    <Phone className="w-3.5 h-3.5 text-emerald-500" />
-                    <span>WhatsApp / Mobile Number</span>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200">
+                    WhatsApp / Mobile
                   </label>
                   <input
                     type="tel"
                     inputMode="tel"
                     value={phoneNumber}
                     onChange={(e) => { setPhoneNumber(e.target.value); hasUserEditedRef.current = true; hasPhoneEditedRef.current = true; }}
-                    placeholder="+91 9876543210"
-                    className="w-full max-w-full box-border h-10 sm:h-10 px-3.5 text-sm sm:text-xs font-mono bg-white dark:bg-navy-950 border border-slate-200 dark:border-navy-700 rounded-xl sm:rounded-2xl text-slate-900 dark:text-white font-bold outline-none focus-visible:outline-none focus:border-emerald-500 focus:ring-0 transition-all shadow-xs"
+                    placeholder="+91 98765 43210"
+                    className="w-full max-w-full box-border h-10 px-3.5 text-sm sm:text-xs font-mono bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-700 rounded-xl text-slate-900 dark:text-white font-medium placeholder:text-slate-400 outline-none focus-visible:outline-none focus:border-indigo-500 focus:ring-0 transition-colors shadow-2xs"
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-xs font-extrabold text-slate-800 dark:text-slate-100 flex items-center justify-between">
+                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center justify-between gap-2">
                     <span>Institutional Email <span className="text-rose-500">*</span></span>
-                    {emailStatus === 'generated' && <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-extrabold bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded border border-emerald-300 dark:border-emerald-700">ASSIGNED</span>}
-                    {emailStatus === 'needs_verification' && <span className="text-[10px] text-amber-600 dark:text-amber-400 font-extrabold bg-amber-50 dark:bg-amber-950/60 px-2 py-0.5 rounded border border-amber-300 dark:border-amber-700">NEEDS VERIFICATION</span>}
+                    {emailStatus === 'generated' && (
+                      <span className="text-[10px] text-emerald-700 dark:text-emerald-300 font-semibold bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800">
+                        Auto-filled
+                      </span>
+                    )}
+                    {emailStatus === 'needs_verification' && (
+                      <span className="text-[10px] text-amber-700 dark:text-amber-300 font-semibold bg-amber-50 dark:bg-amber-950/60 px-2 py-0.5 rounded-full border border-amber-200 dark:border-amber-800">
+                        Check email
+                      </span>
+                    )}
                   </label>
-                  <div className="relative flex items-center">
-                    <input
-                      type="email"
-                      value={institutionalEmail}
-                      readOnly
-                      placeholder="Auto-generated from Register Number"
-                      className="w-full max-w-full box-border h-10 px-3.5 text-sm sm:text-xs font-mono bg-white dark:bg-navy-950 border border-slate-200 dark:border-navy-700 rounded-xl sm:rounded-2xl text-slate-900 dark:text-white font-bold outline-none shadow-xs"
-                    />
-                  </div>
+                  <input
+                    type="email"
+                    value={institutionalEmail}
+                    readOnly
+                    placeholder="Auto-filled from register number"
+                    className="w-full max-w-full box-border h-10 px-3.5 text-sm sm:text-xs font-mono bg-slate-50/90 dark:bg-navy-900/60 border border-slate-200 dark:border-navy-700 rounded-xl text-slate-600 dark:text-slate-300 font-medium outline-none cursor-default"
+                  />
                 </div>
               </div>
 
               {/* College Campus Selection */}
-              <div>
-                <label className="block text-xs font-extrabold text-slate-800 dark:text-slate-100 mb-1.5">
-                  College Campus <span className="text-rose-500 font-black">*</span>
+              <div className="space-y-1.5">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200">
+                  College Campus <span className="text-rose-500">*</span>
                 </label>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-2 gap-2.5">
                   <button
                     type="button"
                     onClick={() => { setCollege('NEC'); hasUserEditedRef.current = true; }}
-                    className={`h-11 sm:h-10 px-3 rounded-xl sm:rounded-2xl border text-xs font-black flex items-center justify-center gap-2 transition-all cursor-pointer ${
-                      college === 'NEC'
-                        ? 'bg-indigo-600 text-white border-indigo-600 shadow-md ring-2 ring-indigo-500/20'
-                        : 'bg-slate-50 dark:bg-navy-900 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-navy-700 hover:bg-slate-100 dark:hover:bg-navy-800'
-                    }`}
+                    className={`h-10 px-3 rounded-xl border text-xs font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer ${college === 'NEC'
+                        ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                        : 'bg-white dark:bg-navy-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-navy-700 hover:bg-slate-50 dark:hover:bg-navy-800'
+                      }`}
                   >
-                    <School className="w-3.5 h-3.5" />
-                    <span>NEC (Nandha Engg)</span>
+                    <School className="w-3.5 h-3.5 shrink-0" />
+                    <span className="truncate">NEC (Nandha Engg)</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => { setCollege('NCT'); hasUserEditedRef.current = true; }}
-                    className={`h-11 sm:h-10 px-3 rounded-xl sm:rounded-2xl border text-xs font-black flex items-center justify-center gap-2 transition-all cursor-pointer ${
-                      college === 'NCT'
-                        ? 'bg-teal-600 text-white border-teal-600 shadow-md ring-2 ring-teal-500/20'
-                        : 'bg-slate-50 dark:bg-navy-900 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-navy-700 hover:bg-slate-100 dark:hover:bg-navy-800'
-                    }`}
+                    className={`h-10 px-3 rounded-xl border text-xs font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer ${college === 'NCT'
+                        ? 'bg-teal-600 text-white border-teal-600 shadow-sm'
+                        : 'bg-white dark:bg-navy-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-navy-700 hover:bg-slate-50 dark:hover:bg-navy-800'
+                      }`}
                   >
-                    <School className="w-3.5 h-3.5" />
-                    <span>NCT (Nandha Tech)</span>
+                    <School className="w-3.5 h-3.5 shrink-0" />
+                    <span className="truncate">NCT (Nandha Tech)</span>
                   </button>
                 </div>
               </div>
@@ -1207,9 +1256,9 @@ export const StudentEditOverlay: React.FC<StudentEditOverlayProps> = ({
                 <CustomDropdown
                   id="edit-student-dept-select"
                   label="Department *"
-                  labelClassName="block text-xs font-extrabold text-slate-800 dark:text-slate-100 mb-1"
+                  labelClassName="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1"
                   menuWidthClass="w-full min-w-full"
-                  triggerClassName="w-full h-11 sm:h-10 flex items-center justify-between px-3.5 rounded-xl sm:rounded-2xl border border-slate-300 dark:border-navy-600 bg-white dark:bg-navy-900 text-slate-900 dark:text-white text-sm sm:text-xs font-bold hover:border-slate-400 dark:hover:border-navy-500 shadow-xs cursor-pointer"
+                  triggerClassName="w-full h-10 flex items-center justify-between px-3.5 rounded-xl border border-slate-200 dark:border-navy-700 bg-white dark:bg-navy-900 text-slate-900 dark:text-white text-sm sm:text-xs font-medium hover:border-slate-300 dark:hover:border-navy-600 shadow-2xs cursor-pointer"
                   options={departments.map((d: any, index: number) => {
                     const badgeColors = [
                       'bg-purple-500/10 text-purple-600 border-purple-500/20',
@@ -1231,14 +1280,14 @@ export const StudentEditOverlay: React.FC<StudentEditOverlayProps> = ({
                   icon={Building2}
                 />
 
-                <div className="grid grid-cols-2 gap-2.5 sm:gap-3.5 items-end">
+                <div className="grid grid-cols-2 gap-3 items-end">
                   <CustomDropdown
                     id="edit-student-year-select"
                     label="Year Level *"
                     hideTriggerBadge={true}
-                    labelClassName="block text-xs font-extrabold text-slate-800 dark:text-slate-100 mb-1"
+                    labelClassName="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1"
                     menuWidthClass="w-full min-w-full"
-                    triggerClassName="w-full h-11 sm:h-10 flex items-center justify-between px-3 sm:px-3.5 rounded-xl sm:rounded-2xl border border-slate-300 dark:border-navy-600 bg-white dark:bg-navy-900 text-slate-900 dark:text-white text-sm sm:text-xs font-bold hover:border-slate-400 dark:hover:border-navy-500 shadow-xs cursor-pointer"
+                    triggerClassName="w-full h-10 flex items-center justify-between px-3 sm:px-3.5 rounded-xl border border-slate-200 dark:border-navy-700 bg-white dark:bg-navy-900 text-slate-900 dark:text-white text-sm sm:text-xs font-medium hover:border-slate-300 dark:hover:border-navy-600 shadow-2xs cursor-pointer"
                     options={[
                       { value: "1", label: "1st Year", badge: "I YEAR", icon: Calendar },
                       { value: "2", label: "2nd Year", badge: "II YEAR", icon: Calendar },
@@ -1250,8 +1299,8 @@ export const StudentEditOverlay: React.FC<StudentEditOverlayProps> = ({
                     icon={Calendar}
                   />
                   <div className="space-y-1">
-                    <label className="block text-xs font-extrabold text-slate-800 dark:text-slate-100">
-                      12th Cut-off Score
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200">
+                      12th Cutoff
                     </label>
                     <input
                       type="number"
@@ -1260,20 +1309,20 @@ export const StudentEditOverlay: React.FC<StudentEditOverlayProps> = ({
                       max="200"
                       value={twelfthCutoff}
                       onChange={(e) => setTwelfthCutoff(e.target.value)}
-                      placeholder="e.g. 185.50"
-                      className="w-full max-w-full box-border h-10 sm:h-10 px-3 sm:px-3.5 text-sm sm:text-xs font-mono bg-white dark:bg-navy-900 border border-slate-300 dark:border-navy-600 rounded-xl sm:rounded-2xl text-slate-900 dark:text-white font-bold outline-none focus-visible:outline-none focus:border-amber-500 focus:ring-0 shadow-xs"
+                      placeholder="e.g. 185.5"
+                      className="w-full max-w-full box-border h-10 px-3 sm:px-3.5 text-sm sm:text-xs font-mono bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-700 rounded-xl text-slate-900 dark:text-white font-medium placeholder:text-slate-400 outline-none focus-visible:outline-none focus:border-indigo-500 focus:ring-0 shadow-2xs"
                     />
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2.5 sm:gap-3.5">
+                <div className="grid grid-cols-2 gap-3">
                   <CustomDropdown
                     id="edit-student-gender-select"
                     label="Gender"
                     hideTriggerBadge={true}
-                    labelClassName="block text-xs font-extrabold text-slate-800 dark:text-slate-100 mb-1"
+                    labelClassName="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1"
                     menuWidthClass="w-full min-w-full"
-                    triggerClassName="w-full h-11 sm:h-10 flex items-center justify-between px-3 sm:px-3.5 rounded-xl sm:rounded-2xl border border-slate-300 dark:border-navy-600 bg-white dark:bg-navy-900 text-slate-900 dark:text-white text-sm sm:text-xs font-bold hover:border-slate-400 dark:hover:border-navy-500 shadow-xs cursor-pointer"
+                    triggerClassName="w-full h-10 flex items-center justify-between px-3 sm:px-3.5 rounded-xl border border-slate-200 dark:border-navy-700 bg-white dark:bg-navy-900 text-slate-900 dark:text-white text-sm sm:text-xs font-medium hover:border-slate-300 dark:hover:border-navy-600 shadow-2xs cursor-pointer"
                     options={[
                       { value: "Male", label: "Male", badge: "MALE", badgeColor: "bg-blue-500/10 text-blue-600 border border-blue-500/20" },
                       { value: "Female", label: "Female", badge: "FEMALE", badgeColor: "bg-pink-500/10 text-pink-600 border border-pink-500/20" }
@@ -1283,11 +1332,11 @@ export const StudentEditOverlay: React.FC<StudentEditOverlayProps> = ({
                   />
                   <CustomDropdown
                     id="edit-student-accommodation-select"
-                    label="Accommodation Type"
+                    label="Accommodation"
                     hideTriggerBadge={true}
-                    labelClassName="block text-xs font-extrabold text-slate-800 dark:text-slate-100 mb-1"
+                    labelClassName="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1"
                     menuWidthClass="w-full min-w-full"
-                    triggerClassName="w-full h-11 sm:h-10 flex items-center justify-between px-3 sm:px-3.5 rounded-xl sm:rounded-2xl border border-slate-300 dark:border-navy-600 bg-white dark:bg-navy-900 text-slate-900 dark:text-white text-sm sm:text-xs font-bold hover:border-slate-400 dark:hover:border-navy-500 shadow-xs cursor-pointer"
+                    triggerClassName="w-full h-10 flex items-center justify-between px-3 sm:px-3.5 rounded-xl border border-slate-200 dark:border-navy-700 bg-white dark:bg-navy-900 text-slate-900 dark:text-white text-sm sm:text-xs font-medium hover:border-slate-300 dark:hover:border-navy-600 shadow-2xs cursor-pointer"
                     options={[
                       { value: "Day Scholar", label: "Day Scholar", badge: "DAY SCHOLAR" },
                       { value: "Hostel", label: "Hostel", badge: "HOSTEL" }
@@ -1299,64 +1348,57 @@ export const StudentEditOverlay: React.FC<StudentEditOverlayProps> = ({
               </div>
             </div>
 
-            {/* Section 2: Primary LeetCode Account */}
-            <div className="p-3 sm:p-4 rounded-2xl bg-amber-50/40 dark:bg-amber-950/20 border border-amber-200/50 dark:border-amber-800/40 shadow-xs space-y-2 sm:space-y-3">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center space-x-2">
-                  <span className="flex items-center justify-center w-5 h-5 rounded-md bg-amber-500 text-white font-black text-[10px]">2</span>
-                  <h4 className="text-xs font-black text-amber-700 dark:text-amber-300 uppercase tracking-wide">Primary LeetCode Account</h4>
-                </div>
-                <span className="px-2 py-0.5 text-[10px] font-black uppercase rounded-md bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
-                  Primary
-                </span>
+            {/* Section 2: LeetCode Account */}
+            <div className="p-3.5 sm:p-4 rounded-2xl bg-amber-50/40 dark:bg-amber-950/20 border border-amber-200/70 dark:border-amber-800/40 space-y-3">
+              <div>
+                <h4 className="text-xs font-bold text-amber-800 dark:text-amber-300 uppercase tracking-wider">
+                  LeetCode Account
+                </h4>
+                <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">
+                  Used to sync solved problems, contest ratings, and weekly progress.
+                </p>
               </div>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed font-medium">
-                Used for live problem-solving metrics, weekly progress reports, and institutional rankings.
-              </p>
 
               <div className="min-w-0 space-y-1">
-                <label className="text-xs font-bold text-slate-700 dark:text-slate-200">LeetCode Username Handle</label>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200">Username</label>
                 <input
                   type="text"
                   value={username}
                   onChange={(e) => handleUsernameChange(e.target.value)}
-                  placeholder="e.g. nanthish_17"
-                  className="w-full min-w-0 max-w-full box-border h-10 px-3.5 text-sm sm:text-xs font-mono bg-white dark:bg-navy-950 border border-slate-200 dark:border-navy-700 rounded-xl sm:rounded-2xl text-slate-900 dark:text-white font-bold outline-none focus-visible:outline-none focus:border-amber-500 focus:ring-0 shadow-xs"
+                  placeholder="e.g. ka_nizzu29"
+                  className="w-full min-w-0 max-w-full box-border h-10 px-3.5 text-sm sm:text-xs font-mono bg-white dark:bg-navy-950 border border-slate-200 dark:border-navy-700 rounded-xl text-slate-900 dark:text-white font-medium placeholder:text-slate-400 outline-none focus-visible:outline-none focus:border-amber-500 focus:ring-0 shadow-2xs"
                 />
               </div>
-              <div className="space-y-2 pt-1.5">
+              <div className="space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
-                  <label className="text-xs font-bold text-slate-700 dark:text-slate-200">LeetCode Profile URL</label>
+                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-200">Profile URL</label>
                   <button
                     type="button"
                     onClick={() => executeValidation(leetcodeUrl || username)}
                     disabled={lcValidation.status === 'validating'}
-                    className="px-3 py-1.5 text-[11px] font-black rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white shadow-sm shadow-amber-500/25 transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50 active:scale-95"
-                    title="Live fetch profile stats from LeetCode"
+                    className="px-3 py-1.5 text-[11px] font-bold rounded-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white shadow-xs transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50 active:scale-95"
+                    title="Check profile and fetch live LeetCode stats"
                   >
                     {lcValidation.status === 'validating' ? (
                       <>
                         <Loader2 className="w-3.5 h-3.5 animate-spin text-white" />
-                        <span>Verifying...</span>
+                        <span>Checking...</span>
                       </>
                     ) : (
                       <>
                         <ShieldCheck className="w-3.5 h-3.5 text-white" />
-                        <span>Verify &amp; Fetch Live</span>
+                        <span>Verify &amp; Fetch</span>
                       </>
                     )}
                   </button>
                 </div>
                 <div className="relative min-w-0 w-full">
-                  <Globe className="w-4 h-4 text-amber-500/80 absolute left-3.5 top-2.5 pointer-events-none" />
-                  <textarea
+                  <AutoGrowUrlTextarea
                     value={leetcodeUrl}
-                    onChange={(e) => handleUrlChange(e.target.value)}
+                    onChange={handleUrlChange}
                     placeholder="https://leetcode.com/u/username/"
-                    rows={2}
-                    wrap="soft"
-                    aria-label="LeetCode Profile URL"
-                    className="w-full min-w-0 max-w-full box-border h-14 min-h-14 max-h-14 py-2 pl-10 pr-3.5 text-sm sm:text-xs leading-5 [overflow-wrap:anywhere] [word-break:break-all] whitespace-pre-wrap resize-none overflow-y-auto bg-white dark:bg-navy-950 border border-slate-200 dark:border-navy-700 rounded-xl sm:rounded-2xl text-slate-900 dark:text-white font-bold outline-none focus-visible:outline-none focus:ring-0 focus:border-amber-500 shadow-xs font-mono transition-all"
+                    ariaLabel="LeetCode Profile URL"
+                    className="w-full min-w-0 max-w-full box-border min-h-[40px] py-2.5 px-3.5 text-sm sm:text-xs leading-5 [overflow-wrap:anywhere] [word-break:break-all] whitespace-pre-wrap resize-none overflow-hidden bg-white dark:bg-navy-950 border border-slate-200 dark:border-navy-700 rounded-xl text-slate-900 dark:text-white font-medium placeholder:text-slate-400 outline-none focus-visible:outline-none focus:ring-0 focus:border-amber-500 shadow-2xs font-mono transition-colors"
                   />
                 </div>
                 <LcValidationChip
@@ -1369,94 +1411,95 @@ export const StudentEditOverlay: React.FC<StudentEditOverlayProps> = ({
             </div>
 
             {/* Section 3: Secondary LeetCode Accounts */}
-            <div className="p-3 sm:p-4 rounded-2xl bg-indigo-50/40 dark:bg-indigo-950/20 border border-indigo-200/50 dark:border-indigo-800/40 shadow-xs space-y-2.5 sm:space-y-3 mt-3 sm:mt-5">
-              <div className="flex items-center justify-between flex-wrap gap-2">
-                <div className="flex items-center space-x-2">
-                  <span className="flex items-center justify-center w-5 h-5 rounded-md bg-indigo-500 text-white font-black text-[10px]">3</span>
-                  <h4 className="text-xs font-black text-indigo-700 dark:text-indigo-300 uppercase tracking-wide">Secondary LeetCode Accounts</h4>
+            <div className="p-3.5 sm:p-4 rounded-2xl bg-slate-50/80 dark:bg-indigo-950/20 border border-slate-200/80 dark:border-indigo-800/40 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h4 className="text-xs font-bold text-slate-800 dark:text-indigo-300 uppercase tracking-wider">
+                    Other LeetCode Accounts
+                  </h4>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                    Optional backup or practice accounts linked to this student.
+                  </p>
                 </div>
                 <button
                   type="button"
                   onClick={handleAddSecondaryAccount}
-                  className="px-2.5 py-1.5 text-[10px] font-black uppercase rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs transition-all cursor-pointer flex items-center space-x-1 min-h-[38px] active:scale-95"
+                  className="px-3 py-1.5 text-[11px] font-bold rounded-full bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs transition-all cursor-pointer flex items-center gap-1 shrink-0 active:scale-95"
                 >
-                  <Plus className="w-3 h-3" />
-                  <span>Add Secondary</span>
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Add</span>
                 </button>
               </div>
 
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed font-medium">
-                Tracked for live contest participation and integrity verification.
-              </p>
-
               {secondaryAccounts.length > 0 ? (
-                <div className="space-y-3">
+                <div className="space-y-2.5">
                   {secondaryAccounts.map((acc, idx) => (
-                    <div key={idx} className="p-3 rounded-xl bg-white dark:bg-navy-950 border border-indigo-100 dark:border-navy-700 space-y-2.5 shadow-xs relative">
+                    <div key={idx} className="p-3 rounded-xl bg-white dark:bg-navy-950 border border-slate-200 dark:border-navy-700 space-y-2.5 shadow-2xs relative">
                       <div className="flex items-center justify-between">
-                        <span className="text-[10px] font-black uppercase tracking-wider text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/60 px-2 py-0.5 rounded-md border border-indigo-200/50 dark:border-indigo-800/40">
-                          Account #{idx + 1}
+                        <span className="text-[11px] font-semibold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/60 px-2.5 py-0.5 rounded-full border border-indigo-200/60 dark:border-indigo-800/40">
+                          Account {idx + 1}
                         </span>
                         <button
                           type="button"
                           onClick={() => handleRemoveSecondaryAccount(idx)}
-                          className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-all cursor-pointer min-h-[40px] min-w-[40px] flex items-center justify-center active:scale-95"
-                          title="Remove Account"
+                          className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-all cursor-pointer min-h-[36px] min-w-[36px] flex items-center justify-center active:scale-95"
+                          title="Remove account"
+                          aria-label={`Remove account ${idx + 1}`}
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
                       </div>
 
                       <div className="space-y-1">
-                        <label className="text-xs font-bold text-slate-700 dark:text-slate-200">Secondary Username</label>
+                        <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200">Username</label>
                         <input
                           type="text"
                           value={acc.username}
                           onChange={(e) => handleSecondaryUsernameChange(idx, e.target.value)}
                           placeholder="e.g. user_contest_alt"
-                          className="w-full max-w-full box-border h-10 px-3 text-xs font-mono bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 rounded-xl text-slate-900 dark:text-white font-bold outline-none focus-visible:outline-none focus:border-indigo-500 focus:ring-0"
+                          className="w-full max-w-full box-border h-10 px-3 text-xs font-mono bg-slate-50/70 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 rounded-xl text-slate-900 dark:text-white font-medium placeholder:text-slate-400 outline-none focus-visible:outline-none focus:border-indigo-500 focus:ring-0"
                         />
                       </div>
 
                       <div className="space-y-1">
-                        <label className="text-xs font-bold text-slate-700 dark:text-slate-200">Secondary Profile URL</label>
-                        <input
-                          type="text"
+                        <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200">Profile URL</label>
+                        <AutoGrowUrlTextarea
                           value={acc.url}
-                          onChange={(e) => handleSecondaryUrlChange(idx, e.target.value)}
+                          onChange={(val) => handleSecondaryUrlChange(idx, val)}
                           placeholder="https://leetcode.com/u/user_contest_alt/"
-                          className="w-full max-w-full box-border h-10 px-3 text-xs bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 rounded-xl text-slate-900 dark:text-white font-bold outline-none focus-visible:outline-none focus:border-indigo-500 focus:ring-0"
+                          ariaLabel={`Secondary Profile URL ${idx + 1}`}
+                          className="w-full min-w-0 max-w-full box-border min-h-[40px] py-2.5 px-3 text-xs leading-5 [overflow-wrap:anywhere] [word-break:break-all] whitespace-pre-wrap resize-none overflow-hidden bg-slate-50/70 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 rounded-xl text-slate-900 dark:text-white font-medium placeholder:text-slate-400 outline-none focus-visible:outline-none focus:border-indigo-500 focus:ring-0 font-mono transition-colors"
                         />
                       </div>
                     </div>
                   ))}
                 </div>
               ) : (
-                <div className="p-3.5 rounded-xl bg-white/60 dark:bg-navy-950/60 border border-dashed border-slate-300 dark:border-navy-700 text-center space-y-2">
-                  <span className="block text-[11px] text-slate-500 dark:text-slate-400 font-medium">No secondary LeetCode accounts linked.</span>
+                <div className="p-3 rounded-xl bg-white/70 dark:bg-navy-950/60 border border-dashed border-slate-200 dark:border-navy-700 text-center">
+                  <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">No extra accounts added.</span>
                 </div>
               )}
             </div>
             {/* Extra safe area spacer so last field clears cleanly and scrolls above keyboard */}
-            <div className="h-8 sm:h-4"></div>
+            <div className="h-6 sm:h-2"></div>
           </div>
 
-          {/* Dedicated Fixed Bottom Action Bar: Solid Opaque (No light blur bleed) */}
+          {/* Dedicated Fixed Bottom Action Bar: Solid Opaque */}
           <div
-            className="shrink-0 px-4 py-3 sm:px-6 sm:py-3.5 bg-white dark:bg-navy-950 border-t border-slate-200 dark:border-navy-800 flex items-center justify-between z-50 shadow-[0_-4px_20px_rgba(0,0,0,0.08)] dark:shadow-[0_-4px_20px_rgba(0,0,0,0.4)] gap-3 w-full pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pb-3.5"
+            className="shrink-0 px-4 py-3 sm:px-6 sm:py-3.5 bg-white dark:bg-navy-950 border-t border-slate-200 dark:border-navy-800 flex items-center justify-between z-50 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] dark:shadow-[0_-4px_20px_rgba(0,0,0,0.4)] gap-3 w-full pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pb-3.5"
           >
             <button
               type="button"
               onClick={handleAttemptClose}
               disabled={isSaving}
-              className="flex-1 sm:flex-initial px-4 py-3 sm:px-6 sm:py-2.5 rounded-xl sm:rounded-2xl border border-slate-300 dark:border-navy-700 bg-white dark:bg-navy-900 text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-navy-800 active:scale-95 transition-all cursor-pointer min-h-[48px] flex items-center justify-center shadow-xs touch-manipulation"
+              className="flex-1 sm:flex-initial px-4 py-2.5 sm:px-6 rounded-xl border border-slate-200 dark:border-navy-700 bg-white dark:bg-navy-900 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-navy-800 active:scale-95 transition-all cursor-pointer min-h-[44px] flex items-center justify-center touch-manipulation"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSaving}
-              className="flex-1 sm:flex-initial px-5 py-3 sm:px-7 sm:py-2.5 rounded-xl sm:rounded-2xl bg-gradient-to-r from-indigo-600 via-indigo-600 to-indigo-700 hover:from-indigo-500 hover:to-indigo-600 active:scale-95 text-white text-xs sm:text-sm font-black shadow-lg shadow-indigo-500/25 flex items-center justify-center space-x-2 disabled:opacity-50 cursor-pointer transition-all min-h-[48px] touch-manipulation"
+              className="flex-1 sm:flex-initial px-5 py-2.5 sm:px-7 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-xs sm:text-sm font-bold shadow-sm shadow-indigo-500/25 flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer transition-all min-h-[44px] touch-manipulation"
             >
               {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
               <span>{isSaving ? 'Saving...' : 'Save Changes'}</span>
@@ -1469,20 +1512,22 @@ export const StudentEditOverlay: React.FC<StudentEditOverlayProps> = ({
           <div className="absolute inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm sm:rounded-3xl">
             <div className="w-full max-w-sm rounded-2xl bg-white dark:bg-navy-950 p-6 shadow-2xl space-y-4 text-center border border-slate-200 dark:border-navy-700">
               <AlertTriangle className="w-10 h-10 text-amber-500 mx-auto" />
-              <h4 className="text-sm font-black text-slate-900 dark:text-white">Discard Changes?</h4>
-              <p className="text-xs text-slate-500 dark:text-slate-400">You have unsaved changes. Are you sure you want to discard them?</p>
+              <div className="space-y-1">
+                <h4 className="text-sm font-bold text-slate-900 dark:text-white">Discard unsaved changes?</h4>
+                <p className="text-xs text-slate-500 dark:text-slate-400">Your edits haven&apos;t been saved yet. Leave without saving?</p>
+              </div>
               <div className="flex gap-3">
                 <button
                   type="button"
                   onClick={() => setShowUnsavedPrompt(false)}
-                  className="flex-1 py-2.5 rounded-xl bg-white dark:bg-navy-900 border border-slate-300 dark:border-navy-700 hover:bg-slate-100 dark:hover:bg-navy-800 text-xs font-bold text-slate-700 dark:text-slate-200 min-h-[42px] cursor-pointer touch-manipulation active:scale-95 shadow-2xs"
+                  className="flex-1 py-2.5 rounded-xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-700 hover:bg-slate-50 dark:hover:bg-navy-800 text-xs font-semibold text-slate-700 dark:text-slate-200 min-h-[42px] cursor-pointer touch-manipulation active:scale-95"
                 >
-                  Stay
+                  Keep editing
                 </button>
                 <button
                   type="button"
                   onClick={() => { setShowUnsavedPrompt(false); onClose(); }}
-                  className="flex-1 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-xs font-bold text-white min-h-[42px] cursor-pointer touch-manipulation active:scale-95"
+                  className="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-xs font-semibold text-white min-h-[42px] cursor-pointer touch-manipulation active:scale-95"
                 >
                   Discard
                 </button>

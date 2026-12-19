@@ -502,15 +502,15 @@ export const StudentIntelligenceProfileModal: React.FC<StudentIntelligenceProfil
   };
 
   const tabs = [
-    { id: 'overview', label: '1. Overview', icon: Activity },
-    { id: 'dsa', label: '2. DSA Breakdown', icon: Brain },
-    { id: 'contests', label: '3. Contests', icon: Award },
-    { id: 'activity', label: '4. Heatmap', icon: Calendar },
-    { id: 'submissions', label: `5. Submissions (${submissions.length})`, icon: FileText },
-    { id: 'badges', label: `6. Badges (${badges.length})`, icon: Award },
-    { id: 'languages', label: '7. Languages', icon: CheckCircle2 },
-    { id: 'topics', label: '8. Topics & Skills', icon: Target },
-    { id: 'telemetry', label: '9. Data Quality', icon: ShieldCheck }
+    { id: 'overview', label: 'Overview', icon: Activity },
+    { id: 'dsa', label: 'Problems', icon: Brain },
+    { id: 'contests', label: 'Contests', icon: Award },
+    { id: 'activity', label: 'Activity', icon: Calendar },
+    { id: 'submissions', label: `Submissions (${submissions.length})`, icon: FileText },
+    { id: 'badges', label: `Badges (${badges.length})`, icon: Award },
+    { id: 'languages', label: 'Languages', icon: CheckCircle2 },
+    { id: 'topics', label: 'Topics', icon: Target },
+    { id: 'telemetry', label: 'Sync Status', icon: ShieldCheck }
   ];
 
   return typeof document !== 'undefined'
@@ -532,47 +532,43 @@ export const StudentIntelligenceProfileModal: React.FC<StudentIntelligenceProfil
           {/* Native iOS-style Drag Pill Handle for Mobile */}
           <SwipeHandle
             onClose={onClose}
-            className="sm:hidden pt-2.5 pb-1 bg-gradient-to-r from-slate-900 via-navy-950 to-indigo-950 shrink-0"
-            pillClassName="bg-white/40 hover:bg-white/60"
+            className="sm:hidden pt-2.5 pb-1 bg-[#111622] shrink-0"
+            pillClassName="bg-white/30 hover:bg-white/50"
           />
 
-          {/* 1. TOP HERO HEADER & IDENTITY - ELEGANT PERFECTLY ALIGNED HEADER */}
-          <div className="bg-gradient-to-r from-slate-900 via-navy-950 to-indigo-950 text-white px-3.5 sm:px-6 py-3 sm:py-4 border-b border-indigo-500/20 shrink-0 relative z-10 shadow-lg">
+          {/* 1. TOP HERO HEADER & IDENTITY */}
+          <div className="bg-[#111622] text-white px-3.5 sm:px-6 py-3 sm:py-4 border-b border-white/[0.08] shrink-0 relative z-10">
             <div className="flex items-start sm:items-center justify-between gap-2.5 sm:gap-4 min-w-0">
               {/* Avatar & Student Name */}
               <div className="flex items-start sm:items-center gap-2.5 sm:gap-3.5 min-w-0 flex-1">
                 <button
                   onClick={onClose}
-                  className="hidden sm:flex p-2 rounded-full bg-white/10 hover:bg-white/20 active:bg-white/30 text-slate-200 hover:text-white transition-all cursor-pointer shrink-0 shadow-md"
+                  className="hidden sm:flex p-2 rounded-full bg-white/[0.08] hover:bg-white/[0.16] active:bg-white/25 text-slate-200 hover:text-white transition-all cursor-pointer shrink-0"
                   title="Back"
                 >
                   <ArrowLeft className="w-4 h-4" />
                 </button>
 
-                <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-gradient-to-tr from-brand-600 via-indigo-600 to-purple-600 text-white flex items-center justify-center font-black text-base sm:text-xl shadow-md border-2 border-white/20 shrink-0 mt-0.5 sm:mt-0">
+                <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-brand-600 text-white flex items-center justify-center font-black text-base sm:text-xl border border-brand-400/40 shrink-0 mt-0.5 sm:mt-0">
                   {st.name ? st.name.charAt(0).toUpperCase() : (initialStudent?.name?.charAt(0)?.toUpperCase() || 'S')}
                 </div>
 
-                <div className="min-w-0 flex-1 space-y-0.5">
-                  {/* Line 1: Name + Reg No + Category Badge */}
+                <div className="min-w-0 flex-1 space-y-1">
+                  {/* Line 1: Name + Reg No */}
                   <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap min-w-0">
                     <h2 className="text-sm sm:text-lg font-black text-white tracking-tight leading-snug break-words">
                       {st.name || initialStudent?.name || 'Student Profile'}
                     </h2>
 
                     {(st.reg_no || initialStudent?.reg_no) && (
-                      <span className="font-mono font-black text-amber-300 text-[10px] sm:text-xs bg-amber-950/70 px-1.5 sm:px-2 py-0.5 rounded-md border border-amber-500/40 shrink-0">
+                      <span className="font-mono font-bold text-amber-300 text-[10px] sm:text-xs bg-amber-500/15 px-2 py-0.5 rounded-md border border-amber-400/30 shrink-0">
                         {st.reg_no || initialStudent?.reg_no}
                       </span>
                     )}
-
-                    <span className="hidden md:inline-flex px-2 py-0.5 rounded-full bg-brand-500/20 text-brand-300 border border-brand-400/30 text-[10px] font-black uppercase tracking-wider shrink-0">
-                      Institutional Intelligence
-                    </span>
                   </div>
 
                   {/* Line 2: Department, Batch, Section, Cutoff */}
-                  <div className="text-[10px] sm:text-xs text-slate-200 font-semibold flex items-center gap-1 sm:gap-1.5 flex-wrap leading-tight sm:leading-snug min-w-0 pt-0.5">
+                  <div className="text-[11px] sm:text-xs text-slate-300 font-medium flex items-center gap-1.5 flex-wrap leading-tight sm:leading-snug min-w-0">
                     {(() => {
                       const dept = st.department || st.dept_code || initialStudent?.department?.name || initialStudent?.department?.code || initialStudent?.dept;
                       const rawBatch = st.batch || st.year_level || initialStudent?.batch || initialStudent?.year_level;
@@ -583,10 +579,10 @@ export const StudentIntelligenceProfileModal: React.FC<StudentIntelligenceProfil
                       const cutoffStr = cutoffVal !== null && cutoffVal !== undefined && cutoffVal !== '' && !isNaN(Number(cutoffVal)) ? `Cutoff: ${Number(cutoffVal).toFixed(1)}` : null;
 
                       const metaParts = [
-                        dept ? <span key="dept" className="text-white font-bold leading-tight">{dept}</span> : null,
-                        batchStr ? <span key="batch" className="text-slate-200 font-medium bg-white/10 px-1.5 py-0.5 rounded text-[10px] sm:text-[11px]">{batchStr}</span> : null,
-                        secStr ? <span key="sec" className="text-slate-200 font-medium bg-white/10 px-1.5 py-0.5 rounded text-[10px] sm:text-[11px]">{secStr}</span> : null,
-                        cutoffStr ? <span key="cutoff" className="text-cyan-300 font-mono font-bold bg-cyan-950/60 px-1.5 py-0.5 rounded border border-cyan-500/30 text-[10px] sm:text-[11px]">{cutoffStr}</span> : null
+                        dept ? <span key="dept" className="text-slate-100 font-semibold leading-tight">{dept}</span> : null,
+                        batchStr ? <span key="batch" className="text-slate-200 font-medium bg-white/[0.08] px-1.5 py-0.5 rounded text-[10px] sm:text-[11px]">{batchStr}</span> : null,
+                        secStr ? <span key="sec" className="text-slate-200 font-medium bg-white/[0.08] px-1.5 py-0.5 rounded text-[10px] sm:text-[11px]">{secStr}</span> : null,
+                        cutoffStr ? <span key="cutoff" className="text-cyan-300 font-mono font-semibold bg-cyan-500/15 px-1.5 py-0.5 rounded border border-cyan-400/25 text-[10px] sm:text-[11px]">{cutoffStr}</span> : null
                       ].filter(Boolean);
 
                       return metaParts.map((part, idx) => (
@@ -600,14 +596,14 @@ export const StudentIntelligenceProfileModal: React.FC<StudentIntelligenceProfil
               </div>
 
               {/* Header Action Buttons */}
-              <div className="flex items-center gap-2 sm:gap-3 shrink-0 self-start sm:self-center">
+              <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 self-start sm:self-center">
                 {st.leetcode_url && (
                   <a
                     href={st.leetcode_url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="hidden xl:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/30 text-xs font-bold transition-all cursor-pointer shadow-xs"
-                    title="Primary LeetCode Account"
+                    className="hidden xl:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-400/30 text-xs font-bold transition-all cursor-pointer"
+                    title="Open LeetCode Profile"
                   >
                     <ExternalLink className="w-3.5 h-3.5" />
                     <span>@{st.username || 'LeetCode'}</span>
@@ -616,8 +612,8 @@ export const StudentIntelligenceProfileModal: React.FC<StudentIntelligenceProfil
 
                 <button
                   onClick={() => setShowEditOverlay(true)}
-                  className="p-1.5 sm:px-3.5 sm:py-2 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-black text-xs shadow-md shadow-amber-500/20 transition-all cursor-pointer flex items-center justify-center gap-1.5 shrink-0 hover:scale-105 active:scale-95"
-                  title="Edit Student Record"
+                  className="w-8 h-8 sm:w-auto sm:h-auto sm:px-3 sm:py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-400/30 font-bold text-xs transition-all cursor-pointer flex items-center justify-center gap-1.5 shrink-0 active:scale-95"
+                  title="Edit Student Details"
                 >
                   <Edit3 className="w-3.5 h-3.5" />
                   <span className="hidden sm:inline">Edit</span>
@@ -626,17 +622,17 @@ export const StudentIntelligenceProfileModal: React.FC<StudentIntelligenceProfil
                 <button
                   onClick={handleRefreshStudent}
                   disabled={refreshing}
-                  className="p-1.5 sm:px-3.5 sm:py-2 rounded-full bg-brand-600 hover:bg-brand-500 disabled:opacity-50 text-white text-xs font-extrabold shadow-sm transition-all cursor-pointer flex items-center justify-center gap-1.5 shrink-0"
-                  title="Live Refresh LeetCode Data"
+                  className="w-8 h-8 sm:w-auto sm:h-auto sm:px-3 sm:py-1.5 rounded-xl bg-brand-600 hover:bg-brand-500 disabled:opacity-50 text-white text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 shrink-0 active:scale-95"
+                  title="Refresh LeetCode Stats"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
-                  <span className="hidden sm:inline">{refreshing ? 'Syncing...' : 'Live Refresh'}</span>
+                  <span className="hidden sm:inline">{refreshing ? 'Syncing...' : 'Sync'}</span>
                 </button>
 
                 <button
                   onClick={handlePrintDossier}
-                  className="hidden sm:flex px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 font-bold text-xs transition-all cursor-pointer items-center justify-center gap-1.5 border border-white/20 shadow-xs shrink-0"
-                  title="Print Dossier"
+                  className="hidden sm:flex px-3 py-1.5 rounded-xl bg-white/[0.08] hover:bg-white/[0.16] text-slate-200 font-bold text-xs transition-all cursor-pointer items-center justify-center gap-1.5 border border-white/10 shrink-0"
+                  title="Print Profile"
                 >
                   <FileText className="w-3.5 h-3.5" />
                   <span>Print</span>
@@ -644,8 +640,8 @@ export const StudentIntelligenceProfileModal: React.FC<StudentIntelligenceProfil
 
                 <button
                   onClick={onClose}
-                  className="p-1.5 sm:p-2 rounded-full bg-white/10 hover:bg-white/20 active:bg-white/30 text-slate-200 hover:text-white transition-all cursor-pointer shrink-0 shadow-md flex items-center justify-center"
-                  title="Close Modal"
+                  className="w-8 h-8 sm:p-2 rounded-xl bg-white/[0.08] hover:bg-white/[0.16] active:bg-white/25 text-slate-200 hover:text-white transition-all cursor-pointer shrink-0 flex items-center justify-center border border-white/10"
+                  title="Close"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -653,8 +649,8 @@ export const StudentIntelligenceProfileModal: React.FC<StudentIntelligenceProfil
             </div>
           </div>
 
-          {/* TAB SELECTOR NAVIGATION BAR - HORIZONTAL SWIPE ON MOBILE, RESPONSIVE GRID ON TABLET/DESKTOP */}
-          <div className="bg-slate-100/90 dark:bg-[#0B0F19]/90 backdrop-blur-md px-3 sm:px-6 py-2 border-b border-slate-200/80 dark:border-white/10 flex sm:grid sm:grid-cols-4 lg:grid-cols-5 overflow-x-auto no-scrollbar scrollbar-none gap-1.5 sm:gap-2 shrink-0 sticky top-0 z-50 touch-pan-x">
+          {/* TAB SELECTOR NAVIGATION BAR */}
+          <div className="bg-white dark:bg-[#0B0F19] px-3 sm:px-6 py-2.5 border-b border-slate-200/80 dark:border-white/10 flex items-center overflow-x-auto no-scrollbar scrollbar-none gap-1.5 sm:gap-2 shrink-0 sticky top-0 z-50 touch-pan-x">
             {tabs.map((tab) => {
               const isActive = activeTab === tab.id;
               return (
@@ -664,13 +660,13 @@ export const StudentIntelligenceProfileModal: React.FC<StudentIntelligenceProfil
                     setActiveTab(tab.id as any);
                     document.getElementById('modal-content-body')?.scrollTo({ top: 0, behavior: 'smooth' });
                   }}
-                  className={`px-3 py-2 rounded-xl text-[11px] sm:text-xs font-black transition-all cursor-pointer flex items-center justify-start gap-1.5 shrink-0 sm:shrink sm:w-full whitespace-nowrap shadow-2xs touch-manipulation active:scale-95 ${isActive
-                    ? 'bg-gradient-to-r from-brand-600 via-indigo-600 to-purple-600 text-white shadow-md shadow-brand-500/20 border border-brand-500/30 scale-[1.02] z-10'
-                    : 'bg-white dark:bg-[#121827] hover:bg-slate-200/70 dark:hover:bg-[#1a233a] text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-white/10'
+                  className={`px-3 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 shrink-0 whitespace-nowrap touch-manipulation active:scale-95 ${isActive
+                    ? 'bg-brand-600 text-white shadow-xs'
+                    : 'bg-slate-100/80 dark:bg-[#121827] hover:bg-slate-200/70 dark:hover:bg-[#1a233a] text-slate-700 dark:text-slate-300 border border-slate-200/70 dark:border-white/10'
                     }`}
                 >
-                  <tab.icon className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-white' : 'text-brand-600 dark:text-brand-400'}`} />
-                  <span className="truncate text-left">{tab.label}</span>
+                  <tab.icon className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-white' : 'text-slate-500 dark:text-slate-400'}`} />
+                  <span>{tab.label}</span>
                 </button>
               );
             })}
@@ -679,42 +675,41 @@ export const StudentIntelligenceProfileModal: React.FC<StudentIntelligenceProfil
           {/* 2. MAIN CONTENT BODY (SEAMLESS LIGHT & DARK THEME) */}
           <div
             id="modal-content-body"
-            className="flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y p-4 sm:p-6 bg-slate-50/70 dark:bg-[#070A14] text-slate-900 dark:text-slate-100 flex flex-col gap-6 pb-[max(6rem,env(safe-area-inset-bottom,24px))] scroll-smooth custom-scrollbar print:max-h-none print:overflow-visible print:bg-white print:p-0 print:pb-0"
+            className="flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y p-4 sm:p-6 bg-slate-50/70 dark:bg-[#070A14] text-slate-900 dark:text-slate-100 flex flex-col gap-5 pb-[max(6rem,env(safe-area-inset-bottom,24px))] scroll-smooth custom-scrollbar print:max-h-none print:overflow-visible print:bg-white print:p-0 print:pb-0"
           >
             {loading ? (
               <div className="py-24 flex flex-col items-center justify-center gap-3">
-                <RefreshCw className="w-10 h-10 text-brand-600 dark:text-brand-400 animate-spin" />
-                <p className="text-sm font-extrabold text-slate-900 dark:text-white">
-                  Compiling complete student intelligence ledger...
+                <RefreshCw className="w-9 h-9 text-brand-600 dark:text-brand-400 animate-spin" />
+                <p className="text-sm font-bold text-slate-900 dark:text-white">
+                  Loading student profile...
                 </p>
-                <p className="text-xs text-slate-500 dark:text-slate-400 font-extrabold">Loading DSA metrics, contest ratings, submissions, and badges</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">Fetching solved problems, contest ratings, and activity</p>
               </div>
             ) : (
               <>
-                {/* TAB 1: EXECUTIVE PERFORMANCE KPI DASHBOARD */}
+                {/* TAB 1: PERFORMANCE SUMMARY */}
                 {activeTab === 'overview' && (
                   <div id="overview" className="space-y-4 animate-fade-in scroll-mt-20">
-                    <div className="flex flex-wrap items-start sm:items-center justify-between gap-3">
-                      <h3 className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
-                        <Activity className="w-4 h-4 text-brand-600 dark:text-brand-400" />
-                        <span>1. Executive Performance KPI Dashboard</span>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h3 className="text-xs sm:text-sm font-extrabold text-slate-800 dark:text-slate-100 tracking-tight">
+                        Performance Summary
                       </h3>
-                      <span className={`text-[11px] font-black font-sans px-3 py-1 rounded-full border shadow-2xs ${intelData?.data_quality?.profile_verified === false
+                      <span className={`text-[11px] font-bold font-sans px-2.5 py-0.5 rounded-full border ${intelData?.data_quality?.profile_verified === false
                         ? 'text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-500/30'
                         : 'text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-500/30'
                         }`}>
-                        {intelData?.data_quality?.profile_verified === false ? 'Pending Verification' : 'Official LeetCode Synced Data'}
+                        {intelData?.data_quality?.profile_verified === false ? 'Pending Verification' : 'Synced with LeetCode'}
                       </span>
                     </div>
 
-                    <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
+                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
                       {/* KPI 1: Total Solved */}
-                      <div className="col-span-2 bg-white dark:bg-[#0c1424] p-4 sm:p-5 rounded-3xl border border-slate-200/90 dark:border-white/10 shadow-sm hover:shadow-md hover:border-brand-300 transition-all flex flex-col items-center text-center">
-                        <span className="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider block">Total Solved</span>
-                        <div className="text-2xl sm:text-3xl font-black text-slate-950 dark:text-white font-sans tracking-tight tabular-nums">
+                      <div className="bg-white dark:bg-[#0c1424] p-3.5 sm:p-5 rounded-2xl border border-slate-200/90 dark:border-white/10 shadow-xs hover:border-brand-300 transition-all flex flex-col items-center justify-center text-center">
+                        <span className="text-[10px] sm:text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">Total Solved</span>
+                        <div className="text-2xl sm:text-3xl font-black text-slate-950 dark:text-white font-sans tracking-tight tabular-nums mt-1">
                           {totalSolved}
                         </div>
-                        <div className="flex justify-center items-center gap-1 text-[11px] font-extrabold font-sans tracking-tight pt-1">
+                        <div className="flex justify-center items-center gap-1.5 text-[11px] font-bold font-sans tracking-tight pt-1">
                           <span className="text-emerald-600 dark:text-emerald-400">{easySolved}E</span>
                           <span className="text-amber-600 dark:text-amber-400">{mediumSolved}M</span>
                           <span className="text-rose-600 dark:text-rose-400">{hardSolved}H</span>
@@ -722,62 +717,61 @@ export const StudentIntelligenceProfileModal: React.FC<StudentIntelligenceProfil
                       </div>
 
                       {/* KPI 2: Acceptance Rate */}
-                      <div className="col-span-2 bg-white dark:bg-[#0c1424] p-4 sm:p-5 rounded-3xl border border-slate-200/90 dark:border-white/10 shadow-sm hover:shadow-md hover:border-brand-300 transition-all flex flex-col items-center text-center">
-                        <span className="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider block">Acceptance Rate</span>
-                        <div className="text-2xl sm:text-3xl font-black text-slate-950 dark:text-white font-sans tracking-tight tabular-nums">
-                          {coding.acceptance_rate || 'N/A'}
+                      <div className="bg-white dark:bg-[#0c1424] p-3.5 sm:p-5 rounded-2xl border border-slate-200/90 dark:border-white/10 shadow-xs hover:border-brand-300 transition-all flex flex-col items-center justify-center text-center">
+                        <span className="text-[10px] sm:text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">Acceptance Rate</span>
+                        <div className="text-2xl sm:text-3xl font-black text-slate-950 dark:text-white font-sans tracking-tight tabular-nums mt-1">
+                          {acceptanceRateVal && acceptanceRateVal !== 'N/A' ? acceptanceRateVal : '—'}
                         </div>
-                        <div className="text-[11px] text-slate-500 dark:text-slate-400 font-black truncate pt-1">
-                          {coding.total_submissions ? `${coding.total_submissions} Total Submissions` : 'Profile Synchronized'}
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400 font-medium truncate max-w-full pt-1">
+                          {coding.total_submissions ? `${coding.total_submissions} Submissions` : 'Synced Profile'}
                         </div>
                       </div>
 
                       {/* KPI 3: Contest Rating */}
                       <div
-                        className="col-span-2 bg-purple-50/60 dark:bg-purple-950/25 p-4 sm:p-5 rounded-3xl border border-purple-200/80 dark:border-purple-500/20 shadow-sm hover:shadow-md hover:border-purple-300 transition-all flex flex-col items-center text-center cursor-pointer"
+                        className="bg-purple-50/50 dark:bg-purple-950/20 p-3.5 sm:p-5 rounded-2xl border border-purple-200/80 dark:border-purple-500/20 shadow-xs hover:border-purple-300 transition-all flex flex-col items-center justify-center text-center cursor-pointer"
                         title={rawRatingVal && !isNaN(Number(rawRatingVal)) ? `Exact Rating: ${Number(rawRatingVal).toFixed(3)}` : undefined}
                       >
-                        <span className="text-[10px] font-black text-purple-700 dark:text-purple-300 uppercase tracking-wider block">Contest Rating</span>
-                        <div className="text-2xl sm:text-3xl font-black text-purple-950 dark:text-purple-100 font-sans tracking-tight tabular-nums">
+                        <span className="text-[10px] sm:text-[11px] font-bold text-purple-700 dark:text-purple-300 uppercase tracking-wider block">Contest Rating</span>
+                        <div className="text-2xl sm:text-3xl font-black text-purple-950 dark:text-purple-100 font-sans tracking-tight tabular-nums mt-1">
                           {contestRatingVal}
                         </div>
-                        <div className="text-[11px] text-purple-700/80 dark:text-purple-300/80 font-black truncate pt-1">
-                          {contestsAttendedVal && contestsAttendedVal !== '0' ? `${contestsAttendedVal} Contests Attended` : 'Verified Profile'}
+                        <div className="text-[11px] text-purple-700/80 dark:text-purple-300/80 font-semibold truncate max-w-full pt-1">
+                          {contestsAttendedVal && contestsAttendedVal !== '0' && contestsAttendedVal !== '—' ? `${contestsAttendedVal} Contests` : 'Contest Profile'}
                         </div>
                       </div>
 
                       {/* KPI 4: Global Rank */}
-                      <div className="col-span-2 bg-blue-50/60 dark:bg-blue-950/25 p-4 sm:p-5 rounded-3xl border border-blue-200/80 dark:border-blue-500/20 shadow-sm hover:shadow-md hover:border-blue-300 transition-all flex flex-col items-center text-center">
-                        <span className="text-[10px] font-black text-blue-700 dark:text-blue-300 uppercase tracking-wider block">Global Rank</span>
-                        <div className="text-xl sm:text-2xl font-black text-blue-950 dark:text-blue-100 font-sans tracking-tight tabular-nums truncate w-full text-center">
+                      <div className="bg-blue-50/50 dark:bg-blue-950/20 p-3.5 sm:p-5 rounded-2xl border border-blue-200/80 dark:border-blue-500/20 shadow-xs hover:border-blue-300 transition-all flex flex-col items-center justify-center text-center">
+                        <span className="text-[10px] sm:text-[11px] font-bold text-blue-700 dark:text-blue-300 uppercase tracking-wider block">Global Rank</span>
+                        <div className="text-xl sm:text-2xl font-black text-blue-950 dark:text-blue-100 font-sans tracking-tight tabular-nums truncate w-full text-center mt-1">
                           {globalRankVal}
                         </div>
-                        <div className="text-[11px] text-blue-700/80 dark:text-blue-300/80 font-black truncate pt-1">
-                          {topPercentageVal && topPercentageVal !== 'N/A' ? `Top ${topPercentageVal}` : 'N/A'}
+                        <div className="text-[11px] text-blue-700/80 dark:text-blue-300/80 font-semibold truncate max-w-full pt-1">
+                          {topPercentageVal && topPercentageVal !== 'N/A' ? `Top ${topPercentageVal}` : 'Global Standing'}
                         </div>
                       </div>
                     </div>
 
                     {/* Secondary Student Activity Row */}
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                      <div className="bg-white dark:bg-[#0c1424] p-4 rounded-3xl border border-slate-200/90 dark:border-white/10 shadow-sm hover:shadow-md transition-all flex flex-col items-center text-center">
-                        <span className="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider block">Active Coding Days</span>
-                        <div className="text-xl font-black text-slate-900 dark:text-white font-sans tracking-tight mt-0.5">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3">
+                      <div className="bg-white dark:bg-[#0c1424] p-3.5 sm:p-4 rounded-2xl border border-slate-200/90 dark:border-white/10 shadow-xs flex flex-col items-center justify-center text-center">
+                        <span className="text-[10px] sm:text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">Active Days</span>
+                        <div className="text-lg sm:text-xl font-black text-slate-900 dark:text-white font-sans tracking-tight mt-0.5">
                           {activity.active_days ?? coding.active_days ?? 0} Days
                         </div>
                       </div>
 
-                      <div className="bg-white dark:bg-[#0c1424] p-4 rounded-3xl border border-slate-200/90 dark:border-white/10 shadow-sm hover:shadow-md transition-all flex flex-col items-center text-center">
-                        <span className="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider block">Activity Streak</span>
-                        <div className="text-xl font-black text-amber-600 dark:text-amber-400 font-sans tracking-tight mt-0.5 flex justify-center items-center gap-1">
-                          <Activity className="w-4 h-4 text-amber-500" />
-                          <span>{activity.current_streak ?? 0} Days</span>
+                      <div className="bg-white dark:bg-[#0c1424] p-3.5 sm:p-4 rounded-2xl border border-slate-200/90 dark:border-white/10 shadow-xs flex flex-col items-center justify-center text-center">
+                        <span className="text-[10px] sm:text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">Current Streak</span>
+                        <div className="text-lg sm:text-xl font-black text-amber-600 dark:text-amber-400 font-sans tracking-tight mt-0.5">
+                          {activity.current_streak ?? 0} Days
                         </div>
                       </div>
 
-                      <div className="bg-white dark:bg-[#0c1424] p-4 rounded-3xl border border-slate-200/90 dark:border-white/10 shadow-sm hover:shadow-md transition-all flex flex-col items-center text-center">
-                        <span className="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider block">Primary Language</span>
-                        <div className="text-base font-black text-brand-600 dark:text-brand-400 font-sans tracking-tight mt-1 truncate w-full text-center">
+                      <div className="col-span-2 sm:col-span-1 bg-white dark:bg-[#0c1424] p-3.5 sm:p-4 rounded-2xl border border-slate-200/90 dark:border-white/10 shadow-xs flex flex-col items-center justify-center text-center">
+                        <span className="text-[10px] sm:text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">Primary Language</span>
+                        <div className="text-base sm:text-lg font-black text-brand-600 dark:text-brand-400 font-sans tracking-tight mt-0.5 truncate w-full text-center">
                           {intelData?.primary_language || '—'}
                         </div>
                       </div>
@@ -788,34 +782,33 @@ export const StudentIntelligenceProfileModal: React.FC<StudentIntelligenceProfil
                 {/* TAB 2: DSA / PROBLEM-SOLVING DIFFICULTY INTELLIGENCE */}
                 {activeTab === 'dsa' && (
                   <div id="dsa" className="bg-white dark:bg-[#0c1424] p-4 sm:p-6 rounded-3xl border border-slate-200/90 dark:border-white/10 shadow-sm space-y-6 animate-fade-in scroll-mt-20">
-                    <div className="flex flex-wrap items-start sm:items-center justify-between gap-3">
-                      <h3 className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
-                        <Brain className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-                        <span>2. DSA / Problem-Solving Intelligence</span>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h3 className="text-xs sm:text-sm font-extrabold text-slate-800 dark:text-slate-100 tracking-tight">
+                        Problem-Solving Breakdown
                       </h3>
-                      <span className="text-[11px] font-black text-slate-700 dark:text-slate-300 font-sans bg-slate-100 dark:bg-white/5 px-3 py-1 rounded-full border border-slate-200 dark:border-white/10">Real-Time Solved Data</span>
+                      <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300 font-sans bg-slate-100 dark:bg-white/5 px-2.5 py-0.5 rounded-full border border-slate-200 dark:border-white/10">Solved Problems</span>
                     </div>
 
                     {/* Primary KPI Summary Row */}
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
-                      <div className="p-4 rounded-3xl bg-indigo-50/60 dark:bg-indigo-950/25 border border-indigo-200/80 dark:border-indigo-500/20 hover:border-indigo-300 transition-all">
-                        <span className="text-[10px] font-black text-indigo-700 dark:text-indigo-300 uppercase tracking-wider block">Total Solved</span>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 text-center">
+                      <div className="p-3.5 sm:p-4 rounded-2xl bg-indigo-50/50 dark:bg-indigo-950/20 border border-indigo-200/80 dark:border-indigo-500/20">
+                        <span className="text-[10px] font-bold text-indigo-700 dark:text-indigo-300 uppercase tracking-wider block">Total Solved</span>
                         <div className="text-2xl font-black text-indigo-950 dark:text-indigo-100 font-sans tracking-tight tabular-nums mt-0.5">{totalSolved}</div>
                       </div>
 
-                      <div className="p-4 rounded-3xl bg-blue-50/60 dark:bg-blue-950/25 border border-blue-200/80 dark:border-blue-500/20 hover:border-blue-300 transition-all">
-                        <span className="text-[10px] font-black text-blue-700 dark:text-blue-300 uppercase tracking-wider block">Total Submissions</span>
-                        <div className="text-2xl font-black text-blue-950 dark:text-blue-100 font-sans tracking-tight tabular-nums mt-0.5">{totalSubmissions > 0 ? totalSubmissions : 'Synced'}</div>
+                      <div className="p-3.5 sm:p-4 rounded-2xl bg-blue-50/50 dark:bg-blue-950/20 border border-blue-200/80 dark:border-blue-500/20">
+                        <span className="text-[10px] font-bold text-blue-700 dark:text-blue-300 uppercase tracking-wider block">Submissions</span>
+                        <div className="text-2xl font-black text-blue-950 dark:text-blue-100 font-sans tracking-tight tabular-nums mt-0.5">{totalSubmissions > 0 ? totalSubmissions : '—'}</div>
                       </div>
 
-                      <div className="p-4 rounded-3xl bg-emerald-50/60 dark:bg-emerald-950/25 border border-emerald-200/80 dark:border-emerald-500/20 hover:border-emerald-300 transition-all">
-                        <span className="text-[10px] font-black text-emerald-700 dark:text-emerald-300 uppercase tracking-wider block">Active Coding Days</span>
+                      <div className="p-3.5 sm:p-4 rounded-2xl bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-200/80 dark:border-emerald-500/20">
+                        <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-300 uppercase tracking-wider block">Active Days</span>
                         <div className="text-2xl font-black text-emerald-950 dark:text-emerald-100 font-sans tracking-tight tabular-nums mt-0.5">{activeDaysCount} Days</div>
                       </div>
 
-                      <div className="p-4 rounded-3xl bg-amber-50/60 dark:bg-amber-950/25 border border-amber-200/80 dark:border-amber-500/20 hover:border-amber-300 transition-all">
-                        <span className="text-[10px] font-black text-amber-700 dark:text-amber-300 uppercase tracking-wider block">Acceptance Rate</span>
-                        <div className="text-2xl font-black text-amber-950 dark:text-amber-100 font-sans tracking-tight tabular-nums mt-0.5">{acceptanceRateVal}</div>
+                      <div className="p-3.5 sm:p-4 rounded-2xl bg-amber-50/50 dark:bg-amber-950/20 border border-amber-200/80 dark:border-amber-500/20">
+                        <span className="text-[10px] font-bold text-amber-700 dark:text-amber-300 uppercase tracking-wider block">Acceptance</span>
+                        <div className="text-2xl font-black text-amber-950 dark:text-amber-100 font-sans tracking-tight tabular-nums mt-0.5">{acceptanceRateVal && acceptanceRateVal !== 'N/A' ? acceptanceRateVal : '—'}</div>
                       </div>
                     </div>
 
@@ -828,23 +821,23 @@ export const StudentIntelligenceProfileModal: React.FC<StudentIntelligenceProfil
                             Sum: {easySolved} Easy + {mediumSolved} Medium + {hardSolved} Hard = {totalSolved} Total
                           </span>
                         </div>
-                        <div className="grid grid-cols-3 gap-3 text-center">
-                          <div className="p-4 rounded-3xl bg-emerald-50/60 dark:bg-emerald-950/25 border border-emerald-200/80 dark:border-emerald-500/20 hover:border-emerald-300 transition-all">
-                            <span className="text-[10px] font-black text-emerald-700 dark:text-emerald-300 uppercase">Easy</span>
-                            <div className="text-3xl font-black text-emerald-950 dark:text-emerald-100 font-sans tracking-tight tabular-nums mt-1">{easySolved}</div>
-                            <span className="text-[11px] font-black text-emerald-600 dark:text-emerald-400">{easyPct}% of total</span>
+                        <div className="grid grid-cols-3 gap-2 sm:gap-3 text-center">
+                          <div className="p-3 sm:p-4 rounded-2xl bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-200/80 dark:border-emerald-500/20">
+                            <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-300 uppercase">Easy</span>
+                            <div className="text-2xl sm:text-3xl font-black text-emerald-950 dark:text-emerald-100 font-sans tracking-tight tabular-nums mt-0.5">{easySolved}</div>
+                            <span className="text-[10px] sm:text-[11px] font-bold text-emerald-600 dark:text-emerald-400">{easyPct}% of total</span>
                           </div>
 
-                          <div className="p-4 rounded-3xl bg-amber-50/60 dark:bg-amber-950/25 border border-amber-200/80 dark:border-amber-500/20 hover:border-amber-300 transition-all">
-                            <span className="text-[10px] font-black text-amber-700 dark:text-amber-300 uppercase">Medium</span>
-                            <div className="text-3xl font-black text-amber-950 dark:text-amber-100 font-sans tracking-tight tabular-nums mt-1">{mediumSolved}</div>
-                            <span className="text-[11px] font-black text-amber-600 dark:text-amber-400">{mediumPct}% of total</span>
+                          <div className="p-3 sm:p-4 rounded-2xl bg-amber-50/50 dark:bg-amber-950/20 border border-amber-200/80 dark:border-amber-500/20">
+                            <span className="text-[10px] font-bold text-amber-700 dark:text-amber-300 uppercase">Medium</span>
+                            <div className="text-2xl sm:text-3xl font-black text-amber-950 dark:text-amber-100 font-sans tracking-tight tabular-nums mt-0.5">{mediumSolved}</div>
+                            <span className="text-[10px] sm:text-[11px] font-bold text-amber-600 dark:text-amber-400">{mediumPct}% of total</span>
                           </div>
 
-                          <div className="p-4 rounded-3xl bg-rose-50/60 dark:bg-rose-950/25 border border-rose-200/80 dark:border-rose-500/20 hover:border-rose-300 transition-all">
-                            <span className="text-[10px] font-black text-rose-700 dark:text-rose-300 uppercase">Hard</span>
-                            <div className="text-3xl font-black text-rose-950 dark:text-rose-100 font-sans tracking-tight tabular-nums mt-1">{hardSolved}</div>
-                            <span className="text-[11px] font-black text-rose-600 dark:text-rose-400">{hardPct}% of total</span>
+                          <div className="p-3 sm:p-4 rounded-2xl bg-rose-50/50 dark:bg-rose-950/20 border border-rose-200/80 dark:border-rose-500/20">
+                            <span className="text-[10px] font-bold text-rose-700 dark:text-rose-300 uppercase">Hard</span>
+                            <div className="text-2xl sm:text-3xl font-black text-rose-950 dark:text-rose-100 font-sans tracking-tight tabular-nums mt-0.5">{hardSolved}</div>
+                            <span className="text-[10px] sm:text-[11px] font-bold text-rose-600 dark:text-rose-400">{hardPct}% of total</span>
                           </div>
                         </div>
 
@@ -915,9 +908,8 @@ export const StudentIntelligenceProfileModal: React.FC<StudentIntelligenceProfil
                 {activeTab === 'contests' && (
                   <div id="contests" className="bg-white dark:bg-[#0c1424] p-4 sm:p-6 rounded-3xl border border-slate-200/90 dark:border-white/10 shadow-sm space-y-6 animate-fade-in scroll-mt-20">
                     <div className="flex flex-wrap items-start sm:items-center justify-between gap-3">
-                      <h3 className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
-                        <Award className="w-4 h-4 text-purple-600 dark:text-purple-400" />
-                        <span>3. Contest Intelligence &amp; Rating Progression</span>
+                      <h3 className="text-xs sm:text-sm font-extrabold text-slate-800 dark:text-slate-100 tracking-tight">
+                        Contest History &amp; Rating
                       </h3>
                       <span className="text-[11px] font-black text-purple-900 dark:text-purple-300 font-sans tracking-tight bg-purple-50 dark:bg-purple-950/40 px-3 py-1 rounded-full border border-purple-200 dark:border-purple-500/30">
                         {bestRatingVal ? `Peak Rating: ${bestRatingVal}` : 'Official Contest Record'}
@@ -1075,12 +1067,11 @@ export const StudentIntelligenceProfileModal: React.FC<StudentIntelligenceProfil
                 {activeTab === 'activity' && (
                   <div id="activity" className="bg-white dark:bg-[#0c1424] p-4 sm:p-6 rounded-3xl border border-slate-200/90 dark:border-white/10 shadow-sm space-y-6 animate-fade-in scroll-mt-20">
                     <div className="flex flex-wrap items-start sm:items-center justify-between gap-3">
-                      <h3 className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
-                        <Calendar className="w-4 h-4 text-amber-500" />
-                        <span>4. Coding Activity Calendar &amp; Consistency</span>
+                      <h3 className="text-xs sm:text-sm font-extrabold text-slate-800 dark:text-slate-100 tracking-tight">
+                        Coding Activity &amp; Streaks
                       </h3>
-                      <span className="text-[11px] font-black text-amber-900 dark:text-amber-300 font-sans tracking-tight bg-amber-50 dark:bg-amber-950/40 px-3 py-1 rounded-xl border border-amber-200 dark:border-amber-500/30">
-                        Active Days: {activity.active_days ?? coding.active_days ?? 'N/A'}
+                      <span className="text-[11px] font-bold text-amber-900 dark:text-amber-300 font-sans tracking-tight bg-amber-50 dark:bg-amber-950/40 px-2.5 py-0.5 rounded-full border border-amber-200 dark:border-amber-500/30">
+                        Active Days: {activity.active_days ?? coding.active_days ?? 0}
                       </span>
                     </div>
 
@@ -1170,11 +1161,10 @@ export const StudentIntelligenceProfileModal: React.FC<StudentIntelligenceProfil
                   <div id="submissions" className="bg-white dark:bg-[#0c1424] p-4 sm:p-6 rounded-3xl border border-slate-200/90 dark:border-white/10 shadow-sm space-y-4 animate-fade-in scroll-mt-20">
                     <div className="flex items-center justify-between flex-wrap gap-2">
                       <div>
-                        <h3 className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
-                          <FileText className="w-4 h-4 text-brand-600 dark:text-brand-400" />
-                          <span>5. Recent Submissions &amp; Problem Solves ({submissions.length} items)</span>
+                        <h3 className="text-xs sm:text-sm font-extrabold text-slate-800 dark:text-slate-100 tracking-tight">
+                          Recent Accepted Solves ({submissions.length})
                         </h3>
-                        <p className="text-[11px] text-slate-500 dark:text-slate-400 font-bold mt-0.5">Verified real-time solved problems log from LeetCode profile</p>
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium mt-0.5">Latest solved problems from LeetCode</p>
                       </div>
 
                       <input
@@ -1307,11 +1297,10 @@ export const StudentIntelligenceProfileModal: React.FC<StudentIntelligenceProfil
                   <div id="badges" className="bg-white dark:bg-[#0c1424] p-4 sm:p-6 rounded-3xl border border-slate-200/90 dark:border-white/10 shadow-sm space-y-5 animate-fade-in scroll-mt-20">
                     <div className="flex flex-wrap items-start sm:items-center justify-between gap-3">
                       <div>
-                        <h3 className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
-                          <Award className="w-4 h-4 text-amber-500" />
-                          <span>6. Earned Badges &amp; Achievements</span>
+                        <h3 className="text-xs sm:text-sm font-extrabold text-slate-800 dark:text-slate-100 tracking-tight">
+                          Badges &amp; Milestones
                         </h3>
-                        <p className="text-[11px] text-slate-500 dark:text-slate-400 font-bold mt-0.5">Verified LeetCode badges ordered by rank &amp; milestone tier</p>
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium mt-0.5">Earned LeetCode achievement badges</p>
                       </div>
                       <span className="px-3 py-1 rounded-xl bg-amber-500/10 text-amber-800 dark:text-amber-300 border border-amber-500/30 text-xs font-black font-sans tracking-tight">
                         Total Badges: {badges.length}
@@ -1368,11 +1357,10 @@ export const StudentIntelligenceProfileModal: React.FC<StudentIntelligenceProfil
                   <div id="languages" className="bg-white dark:bg-[#0c1424] p-4 sm:p-6 rounded-3xl border border-slate-200/90 dark:border-white/10 shadow-sm space-y-5 animate-fade-in scroll-mt-20">
                     <div className="flex flex-wrap items-start sm:items-center justify-between gap-3">
                       <div>
-                        <h3 className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
-                          <CheckCircle2 className="w-4 h-4 text-amber-500" />
-                          <span>7. Language Intelligence</span>
+                        <h3 className="text-xs sm:text-sm font-extrabold text-slate-800 dark:text-slate-100 tracking-tight">
+                          Programming Languages
                         </h3>
-                        <p className="text-[11px] text-slate-500 dark:text-slate-400 font-bold mt-0.5">Multi-language problem-solving distribution &amp; proficiency</p>
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium mt-0.5">Problems solved by programming language</p>
                       </div>
                       <span className="px-3 py-1 rounded-xl bg-amber-500/10 text-amber-800 dark:text-amber-300 border border-amber-500/30 text-xs font-black font-sans tracking-tight">
                         Primary: {intelData?.primary_language || '—'}
@@ -1429,11 +1417,10 @@ export const StudentIntelligenceProfileModal: React.FC<StudentIntelligenceProfil
                   <div id="topics" className="bg-white dark:bg-[#0c1424] p-4 sm:p-6 rounded-3xl border border-slate-200/90 dark:border-white/10 shadow-sm space-y-5 animate-fade-in scroll-mt-20">
                     <div className="flex flex-wrap items-start sm:items-center justify-between gap-3">
                       <div>
-                        <h3 className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
-                          <Target className="w-4 h-4 text-brand-600 dark:text-brand-400" />
-                          <span>8. Topic &amp; Skill Intelligence</span>
+                        <h3 className="text-xs sm:text-sm font-extrabold text-slate-800 dark:text-slate-100 tracking-tight">
+                          Topics &amp; Skills
                         </h3>
-                        <p className="text-[11px] text-slate-500 dark:text-slate-400 font-bold mt-0.5">Categorized DSA problem-solving mastery breakdown</p>
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium mt-0.5">Problems solved across DSA topics</p>
                       </div>
                       <span className="px-3 py-1 rounded-xl bg-brand-500/10 text-brand-700 dark:text-brand-300 border border-brand-500/30 text-xs font-black font-sans tracking-tight">
                         DSA Proficiency
@@ -1492,68 +1479,57 @@ export const StudentIntelligenceProfileModal: React.FC<StudentIntelligenceProfil
                 {/* TAB 9: DATA QUALITY & TELEMETRY AUDIT */}
                 {activeTab === 'telemetry' && (
                   <div id="telemetry" className="space-y-4 animate-fade-in scroll-mt-20">
-                    <div className="flex flex-wrap items-start sm:items-center justify-between gap-3">
-                      <h3 className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
-                        <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                        <span>9. Data Quality &amp; Telemetry Audit</span>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h3 className="text-xs sm:text-sm font-extrabold text-slate-800 dark:text-slate-100 tracking-tight">
+                        Account &amp; Sync Details
                       </h3>
-                      <span className={`text-[11px] font-black font-sans px-3 py-1 rounded-full border shadow-2xs flex items-center gap-1.5 ${intelData?.data_quality?.profile_verified === false
+                      <span className={`text-[11px] font-bold font-sans px-2.5 py-0.5 rounded-full border ${intelData?.data_quality?.profile_verified === false
                         ? 'text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-500/30'
                         : 'text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-500/30'
                         }`}>
-                        {intelData?.data_quality?.profile_verified === false ? 'Verification Pending' : 'Official LeetCode Synced Telemetry'}
+                        {intelData?.data_quality?.profile_verified === false ? 'Pending Verification' : 'Verified Account'}
                       </span>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                       {/* Audit Card 1: Data Verification */}
-                      <div className="bg-white dark:bg-[#0c1424] p-5 rounded-3xl border border-slate-200/90 dark:border-white/10 shadow-sm space-y-2">
-                        <div className="flex items-center justify-between">
-                          <span className="text-xs font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider">Verification Status</span>
-                          <CheckCircle className={`w-5 h-5 ${intelData?.data_quality?.profile_verified === false ? 'text-amber-500' : 'text-emerald-600 dark:text-emerald-400'}`} />
-                        </div>
-                        <div className={`text-2xl font-black font-sans tracking-tight ${intelData?.data_quality?.profile_verified === false ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
+                      <div className="bg-white dark:bg-[#0c1424] p-4 sm:p-5 rounded-2xl border border-slate-200/90 dark:border-white/10 shadow-xs space-y-1.5">
+                        <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">Verification Status</span>
+                        <div className={`text-xl sm:text-2xl font-black font-sans tracking-tight ${intelData?.data_quality?.profile_verified === false ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
                           {st.fetch_status || (intelData?.data_quality?.profile_verified === false ? 'Pending' : 'Verified')}
                         </div>
-                        <p className="text-xs text-slate-600 dark:text-slate-400 font-bold leading-relaxed">
-                          Official LeetCode API &amp; Institutional Database Telemetry Audit.
+                        <p className="text-xs text-slate-500 dark:text-slate-400 font-medium leading-relaxed">
+                          Latest profile verification status.
                         </p>
                       </div>
 
                       {/* Audit Card 2: Fetch Latency */}
-                      <div className="bg-white dark:bg-[#0c1424] p-5 rounded-3xl border border-slate-200/90 dark:border-white/10 shadow-sm space-y-2">
-                        <div className="flex items-center justify-between">
-                          <span className="text-xs font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider">Fetch Latency</span>
-                          <Activity className="w-5 h-5 text-amber-500" />
-                        </div>
-                        <div className="text-2xl font-black text-amber-600 dark:text-amber-400 font-sans tracking-tight tabular-nums">
+                      <div className="bg-white dark:bg-[#0c1424] p-4 sm:p-5 rounded-2xl border border-slate-200/90 dark:border-white/10 shadow-xs space-y-1.5">
+                        <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">Load Time</span>
+                        <div className="text-xl sm:text-2xl font-black text-amber-600 dark:text-amber-400 font-sans tracking-tight tabular-nums">
                           {fetchLatency ? `${fetchLatency} ms` : (intelData?.fetch_details?.fetch_duration || '—')}
                         </div>
-                        <p className="text-xs text-slate-600 dark:text-slate-400 font-bold leading-relaxed">
-                          High-speed indexed cached ledger query response benchmark.
+                        <p className="text-xs text-slate-500 dark:text-slate-400 font-medium leading-relaxed">
+                          Response time for profile lookup.
                         </p>
                       </div>
 
                       {/* Audit Card 3: Synchronization Timestamp */}
-                      <div className="bg-white dark:bg-[#0c1424] p-5 rounded-3xl border border-slate-200/90 dark:border-white/10 shadow-sm space-y-2">
-                        <div className="flex items-center justify-between">
-                          <span className="text-xs font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider">Last Synced</span>
-                          <RefreshCw className="w-5 h-5 text-indigo-500" />
-                        </div>
+                      <div className="bg-white dark:bg-[#0c1424] p-4 sm:p-5 rounded-2xl border border-slate-200/90 dark:border-white/10 shadow-xs space-y-1.5">
+                        <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">Last Updated</span>
                         <div className="text-base font-black text-slate-950 dark:text-white font-sans tracking-tight">
                           {st.last_synced || lastFetchTime || '—'}
                         </div>
-                        <p className="text-xs text-slate-600 dark:text-slate-400 font-bold leading-relaxed">
-                          Live synchronization timestamp with official LeetCode engine.
+                        <p className="text-xs text-slate-500 dark:text-slate-400 font-medium leading-relaxed">
+                          Most recent sync from LeetCode.
                         </p>
                       </div>
                     </div>
 
                     {/* Account Connections & Audit Control */}
-                    <div className="bg-white dark:bg-[#0c1424] p-5 rounded-3xl border border-slate-200/90 dark:border-white/10 shadow-sm space-y-4">
-                      <h4 className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
-                        <Database className="w-4 h-4 text-brand-600 dark:text-brand-400" />
-                        <span>Registered LeetCode Accounts Audit</span>
+                    <div className="bg-white dark:bg-[#0c1424] p-4 sm:p-5 rounded-2xl border border-slate-200/90 dark:border-white/10 shadow-xs space-y-4">
+                      <h4 className="text-xs font-extrabold text-slate-900 dark:text-white uppercase tracking-wider">
+                        Linked LeetCode Accounts
                       </h4>
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

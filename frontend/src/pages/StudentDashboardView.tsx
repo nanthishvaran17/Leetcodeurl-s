@@ -161,7 +161,6 @@ export const StudentDashboardView: React.FC = () => {
                   <span className="text-[10.5px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">
                     Total Solved
                   </span>
-                  <Award className="w-4 h-4 text-slate-400 dark:text-slate-500 shrink-0" />
                 </div>
                 <h3 className="text-2xl sm:text-3xl font-display font-bold text-slate-900 dark:text-white tracking-tight tabular-nums">
                   {reportedTotal}
@@ -179,7 +178,6 @@ export const StudentDashboardView: React.FC = () => {
                   <span className="text-[10.5px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">
                     Contest Rating
                   </span>
-                  <Star className="w-4 h-4 text-amber-500/80 shrink-0" />
                 </div>
                 <h3 className="text-2xl sm:text-3xl font-display font-bold text-slate-900 dark:text-white tracking-tight tabular-nums">
                   {formatContestRating(studentData.stats?.contest_rating ?? (studentData as any).contest_rating, 'Unrated')}
@@ -197,7 +195,6 @@ export const StudentDashboardView: React.FC = () => {
                   <span className="text-[10.5px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">
                     Weekly Progress
                   </span>
-                  <TrendingUp className="w-4 h-4 text-emerald-500/80 shrink-0" />
                 </div>
                 {hasActivityData ? (
                   <h3 className="text-2xl sm:text-3xl font-display font-bold text-emerald-600 dark:text-emerald-400 tracking-tight tabular-nums">
@@ -219,7 +216,6 @@ export const StudentDashboardView: React.FC = () => {
                   <span className="text-[10.5px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">
                     Active Streak
                   </span>
-                  <Activity className="w-4 h-4 text-brand-600 dark:text-brand-400 shrink-0" />
                 </div>
                 {hasActivityData ? (
                   <h3 className="text-2xl sm:text-3xl font-display font-bold text-slate-900 dark:text-white tracking-tight tabular-nums">

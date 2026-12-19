@@ -14,7 +14,6 @@ import {
 } from '../services/intelligenceService';
 const BulkWhatsAppModal = React.lazy(() => import('../components/BulkWhatsAppModal').then(m => ({ default: m.BulkWhatsAppModal })));
 const StudentWhatsAppModal = React.lazy(() => import('../components/StudentWhatsAppModal').then(m => ({ default: m.StudentWhatsAppModal })));
-const IDCardGenerator = React.lazy(() => import('../components/IDCardGenerator').then(m => ({ default: m.IDCardGenerator })));
 import { StudentCodingProfileView } from '../components/StudentCodingProfileView';
 import { GlobalFilter } from '../components/GlobalFilter';
 import { SwipeHandle } from '../components/SwipeHandle';
@@ -773,7 +772,7 @@ interface ActionKPICardProps {
   label: string;
   value: number;
   subtitle: string;
-  icon: React.ReactNode;
+  icon?: React.ReactNode;
   active: boolean;
   onClick: () => void;
   tone: 'rose' | 'amber' | 'blue' | 'emerald';
@@ -816,7 +815,7 @@ const KPI_TONE_CLASSES: Record<ActionKPICardProps['tone'], {
   },
 };
 
-const ActionKPICard: React.FC<ActionKPICardProps> = ({ label, value, subtitle, icon, active, onClick, tone }) => {
+const ActionKPICard: React.FC<ActionKPICardProps> = ({ label, value, subtitle, active, onClick, tone }) => {
   const cls = KPI_TONE_CLASSES[tone];
   return (
     <button
@@ -827,7 +826,6 @@ const ActionKPICard: React.FC<ActionKPICardProps> = ({ label, value, subtitle, i
     >
       {active && <div className={`absolute top-0 left-1/2 -translate-x-1/2 w-12 h-1 ${cls.bar} rounded-b-full`} />}
       <div className={`flex items-center justify-center gap-1.5 w-full text-[11px] sm:text-xs font-black uppercase tracking-wider ${cls.title}`}>
-        {icon}
         <span className="truncate">{label}</span>
       </div>
       <div className={`text-2xl sm:text-3xl font-black font-mono tabular-nums leading-tight my-1 sm:my-1.5 ${cls.num}`}>
@@ -840,14 +838,14 @@ const ActionKPICard: React.FC<ActionKPICardProps> = ({ label, value, subtitle, i
   );
 };
 
-// Unified Student View & Pass Modal 
+// Unified Student View Modal
 const StudentViewModal: React.FC<{
   item: FacultyActionItem;
-  initialTab?: 'pass' | 'profile' | 'timeline';
+  initialTab?: 'profile' | 'timeline';
   onClose: () => void;
   onOpenUpdate?: () => void;
-}> = ({ item, initialTab = 'pass', onClose, onOpenUpdate }) => {
-  const [activeViewTab, setActiveViewTab] = useState<'pass' | 'profile' | 'timeline'>(initialTab);
+}> = ({ item, initialTab = 'profile', onClose, onOpenUpdate }) => {
+  const [activeViewTab, setActiveViewTab] = useState<'profile' | 'timeline'>(initialTab);
   const [events, setEvents] = useState<ActionTimelineEvent[]>([]);
   const [timelineLoading, setTimelineLoading] = useState(true);
 
@@ -926,17 +924,6 @@ const StudentViewModal: React.FC<{
         {/* Navigation Tabs (Mobile-friendly horizontal scroll) */}
         <div className="flex items-center gap-2 px-3 sm:px-5 py-2.5 bg-slate-50/80 dark:bg-navy-950/40 border-b border-slate-100 dark:border-navy-800/80 shrink-0 overflow-x-auto no-scrollbar scroll-smooth">
           <button
-            onClick={() => setActiveViewTab('pass')}
-            className={`flex items-center justify-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl text-xs font-black transition-all cursor-pointer shrink-0 ${activeViewTab === 'pass'
-              ? 'bg-emerald-500 text-white shadow-md shadow-emerald-500/25'
-              : 'text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/50 dark:hover:bg-navy-800/60 font-bold'
-              }`}
-          >
-            <Award size={13} className="shrink-0" />
-            <span className="whitespace-nowrap">Digital Performance Pass</span>
-          </button>
-
-          <button
             onClick={() => setActiveViewTab('profile')}
             className={`flex items-center justify-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl text-xs font-black transition-all cursor-pointer shrink-0 ${activeViewTab === 'profile'
               ? 'bg-brand-500 text-white shadow-md shadow-brand-500/25'
@@ -961,27 +948,6 @@ const StudentViewModal: React.FC<{
 
         {/* Tab Content Body */}
         <div className="flex-1 overflow-y-auto p-3 sm:p-6 space-y-6 custom-scrollbar bg-white dark:bg-transparent">
-          {activeViewTab === 'pass' && (
-            <div className="space-y-4">
-              <React.Suspense fallback={<div className="p-8 text-center text-slate-400 animate-pulse">Generating pass preview...</div>}>
-                <IDCardGenerator
-                  studentName={item.student_name}
-                  regNo={item.reg_no}
-                  deptName={item.department_name}
-                  yearLevel={item.year_level}
-                  totalSolved={item.total_solved}
-                  contestRating={item.current_rating}
-                  easySolved={item.easy_solved ?? 0}
-                  mediumSolved={item.medium_solved ?? 0}
-                  hardSolved={item.hard_solved ?? 0}
-                  officialContests={item.contests_attended ?? 0}
-                  streakCount={item.max_streak ?? 0}
-                  leetcodeUsername={item.leetcode_username}
-                />
-              </React.Suspense>
-            </div>
-          )}
-
           {activeViewTab === 'profile' && (
             <div className="space-y-4">
               <StudentCodingProfileView studentId={item.student_id} />

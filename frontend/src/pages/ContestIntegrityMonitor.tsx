@@ -353,9 +353,6 @@ export const ContestIntegrityMonitor: React.FC = () => {
                 Action required
               </p>
             </div>
-            <div className="w-8 h-8 sm:w-11 sm:h-11 rounded-xl bg-white dark:bg-navy-900 border border-rose-200 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 flex items-center justify-center shadow-xs shrink-0 ml-1.5 sm:ml-2">
-              <Clock size={17} className="animate-pulse sm:w-[19px] sm:h-[19px]" />
-            </div>
           </div>
 
           {/* Card 2: Under Investigation */}
@@ -376,9 +373,6 @@ export const ContestIntegrityMonitor: React.FC = () => {
               <p className="text-[10px] sm:text-[11px] font-semibold text-amber-700/90 dark:text-amber-400 truncate">
                 Missing ID link
               </p>
-            </div>
-            <div className="w-8 h-8 sm:w-11 sm:h-11 rounded-xl bg-white dark:bg-navy-900 border border-amber-200 dark:border-amber-900/60 text-amber-600 dark:text-amber-400 flex items-center justify-center shadow-xs shrink-0 ml-1.5 sm:ml-2">
-              <User size={17} className="sm:w-[19px] sm:h-[19px]" />
             </div>
           </div>
 
@@ -401,9 +395,6 @@ export const ContestIntegrityMonitor: React.FC = () => {
                 Closed cases
               </p>
             </div>
-            <div className="w-8 h-8 sm:w-11 sm:h-11 rounded-xl bg-white dark:bg-navy-900 border border-emerald-200 dark:border-emerald-900/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shadow-xs shrink-0 ml-1.5 sm:ml-2">
-              <CheckCircle size={17} className="sm:w-[19px] sm:h-[19px]" />
-            </div>
           </div>
 
           {/* Card 4: Total Flagged */}
@@ -424,9 +415,6 @@ export const ContestIntegrityMonitor: React.FC = () => {
               <p className="text-[10px] sm:text-[11px] font-semibold text-blue-700/90 dark:text-blue-400 truncate">
                 Multi-account audit
               </p>
-            </div>
-            <div className="w-8 h-8 sm:w-11 sm:h-11 rounded-xl bg-white dark:bg-navy-900 border border-blue-200 dark:border-blue-900/60 text-blue-600 dark:text-blue-400 flex items-center justify-center shadow-xs shrink-0 ml-1.5 sm:ml-2">
-              <ShieldAlert size={17} className="sm:w-[19px] sm:h-[19px]" />
             </div>
           </div>
         </div>

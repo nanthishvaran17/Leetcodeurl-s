@@ -25,6 +25,7 @@ const MobileFilterDrawer = React.lazy(() => import('../components/MobileFilterDr
 import { normalizeDepartment, normalizeAcademicYear, formatDepartmentCode, formatStudentYearBadge } from '../utils/filterUtils';
 import { isGlobalAccessRole } from '../services/auth/authTypes';
 import { ModernSearchInput } from '../components/ui/ModernSearchInput';
+import { DelayedUppercaseInput } from '../components/ui/DelayedUppercaseInput';
 
 // Validation state machine 
 type LcValidationState =
@@ -499,8 +500,8 @@ export const StudentMasterPage: React.FC<StudentMasterPageProps> = ({
     setLoading(true);
     try {
       await api.post('/students', {
-        reg_no: regNo,
-        name,
+        reg_no: regNo.trim().toUpperCase(),
+        name: name.trim().toUpperCase(),
         department_id: deptId,
         year_level: yearLevel,
         college: collegeType,
@@ -1054,10 +1055,9 @@ export const StudentMasterPage: React.FC<StudentMasterPageProps> = ({
                       <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">
                         Register Number <span className="text-rose-500 font-black">*</span>
                       </label>
-                      <input
-                        type="text"
+                      <DelayedUppercaseInput
                         value={regNo}
-                        onChange={(e) => setRegNo(e.target.value)}
+                        onValueChange={setRegNo}
                         placeholder="e.g. 732224CC001"
                         required
                         className="w-full h-11 px-3.5 rounded-xl border border-slate-300 hover:border-brand-500/40 dark:border-slate-700 dark:hover:border-slate-600 bg-white dark:bg-navy-900 text-xs sm:text-sm font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 placeholder:font-normal focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 transition-all shadow-2xs"
@@ -1068,10 +1068,9 @@ export const StudentMasterPage: React.FC<StudentMasterPageProps> = ({
                       <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">
                         Student Name <span className="text-rose-500 font-black">*</span>
                       </label>
-                      <input
-                        type="text"
+                      <DelayedUppercaseInput
                         value={name}
-                        onChange={(e) => setName(e.target.value)}
+                        onValueChange={setName}
                         placeholder="e.g. AJAY A"
                         required
                         className="w-full h-11 px-3.5 rounded-xl border border-slate-300 hover:border-brand-500/40 dark:border-slate-700 dark:hover:border-slate-600 bg-white dark:bg-navy-900 text-xs sm:text-sm font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 placeholder:font-normal focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 transition-all shadow-2xs"

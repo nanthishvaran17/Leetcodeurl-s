@@ -13,7 +13,6 @@ import { DownloadState } from '../services/download/downloadTypes';
 import { ExportStatus } from '../components/ExportStatus';
 import { deriveYearLevelFromRegNo, formatDepartmentCode, deriveDepartmentFromRegNo } from '../utils/filterUtils';
 
-import { IDCardGenerator } from '../components/IDCardGenerator';
 import { StudentPlacementAndContestOverview } from '../components/StudentPlacementAndContestOverview';
 import { StudentEditOverlay } from '../components/StudentEditOverlay';
 const StudentAuditModal = React.lazy(() => import('../components/StudentAuditModal').then(m => ({ default: m.StudentAuditModal })));
@@ -879,8 +878,8 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ student,
                   </div>
                 </div>
 
-                {/* Skill Radar & Digital Student Pass */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {/* DSA Skill Radar */}
+                <div>
                   {isChartsReady ? (
                     <SkillRadarChart skills={detail?.dsa_skills} totalSolved={detail?.stats?.total_solved || 0} />
                   ) : (
@@ -888,25 +887,6 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ student,
                       <span className="text-slate-600 dark:text-slate-300 font-bold text-xs">Loading Radar...</span>
                     </div>
                   )}
-                  <IDCardGenerator
-                    studentName={detail?.name || ''}
-                    regNo={detail?.reg_no || ''}
-                    deptName={detail?.department?.name || ''}
-                    yearLevel={detail?.year_level || ''}
-                    totalSolved={detail?.stats?.total_solved || 0}
-                    collegeRank={detail?.college_rank || 0}
-                    streakCount={detail?.lc_activity?.current_streak ?? detail?.streak_count ?? 0}
-                    leetcodeUsername={detail?.username || detail?.leetcode_username || ''}
-                    contestRating={detail?.stats?.contest_rating || 0}
-                    easySolved={detail?.stats?.easy_solved || 0}
-                    mediumSolved={detail?.stats?.medium_solved || 0}
-                    hardSolved={detail?.stats?.hard_solved || 0}
-                    lastVerifiedAt={detail?.stats?.last_verified_at || detail?.last_verified_at || null}
-                    officialContests={detail?.lc_contest_standing?.attended_count ?? detail?.stats?.official_contests ?? 0}
-                    virtualContests={detail?.stats?.virtual_contests ?? 0}
-                    verificationSource={(detail?.username || detail?.leetcode_username) && detail?.stats?.status !== 'PENDING_USERNAME' && detail?.stats?.status !== 'INVALID_USERNAME' ? 'LEETCODE API' : 'PENDING'}
-                    credentialStatus={(detail?.username || detail?.leetcode_username) && detail?.stats?.status !== 'PENDING_USERNAME' && detail?.stats?.status !== 'INVALID_USERNAME' ? 'VERIFIED' : 'PENDING AUTHORIZATION'}
-                  />
                 </div>
 
                 {/* Achievement Badge Shelf */}
