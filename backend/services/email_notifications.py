@@ -6,19 +6,31 @@ from backend.config import settings
 logger = logging.getLogger(__name__)
 
 from backend.services.email_templates import generate_professional_template
+from backend.services.email_template_registry import resolve_email_template, get_email_branding
 
 
 def notify_staff_created(staff_email: str, staff_name: str, role: str, username: str, setup_token: str):
     """Sends a welcome email with secure setup link to newly created staff."""
-    title = "Nandha Engineering College — Institutional Account Created"
+    tpl = resolve_email_template("staff_created", {
+        "staff_name": staff_name,
+        "role": role,
+        "staff_email": staff_email,
+        "username": username,
+    })
+    if not tpl["enabled"]:
+        logger.info(f"[NOTIFY] Skipping staff_created email (disabled by Admin Mail Settings) for {staff_email}")
+        return
+    branding = get_email_branding()
+    title = tpl["title"]
     setup_url = f"{settings.FRONTEND_ORIGIN}/setup-account?token={setup_token}"
+    notice_html = f'<div class="security-notice">{tpl["notice_html"]}</div>' if tpl["notice_text"].strip() else ""
 
     content = f"""
-    <p style="margin-top: 0; font-weight: bold;">NANDHA ENGINEERING COLLEGE (AUTONOMOUS)</p>
-    <p style="font-weight: bold;">LeetCode Intelligence System</p>
+    <p style="margin-top: 0; font-weight: bold;">{branding['institution_title'].upper()}</p>
+    <p style="font-weight: bold;">{branding['system_subtitle']}</p>
     <br/>
     <p>Dear {staff_name},</p>
-    <p>Your institutional account has been successfully created.</p>
+    <p>{tpl['intro_html']}</p>
     <br/>
     <p><strong>Account Details:</strong></p>
     <table class="data-table" role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%;">
@@ -40,18 +52,15 @@ def notify_staff_created(staff_email: str, staff_name: str, role: str, username:
         </tr>
     </table>
 
-    <div class="security-notice">
-        For security, your password is not included in this email.
-    </div>
-    
-    <p style="margin-top: 15px; color: #334155; font-size: 14px;">If you did not expect this account, please contact the system administrator.</p>
+    {notice_html}
     """
 
-    action_button = f'<a href="{setup_url}" class="btn" target="_blank" style="display: inline-block; background-color: #2563eb; color: #ffffff !important; text-decoration: none; padding: 14px 28px; border-radius: 6px; font-weight: bold; font-size: 16px; text-align: center; min-width: 220px;">Set Up My Account</a>'
+    cta_text = tpl["cta_label"] or "Set Up My Account"
+    action_button = f'<a href="{setup_url}" class="btn" target="_blank" style="display: inline-block; background-color: #2563eb; color: #ffffff !important; text-decoration: none; padding: 14px 28px; border-radius: 6px; font-weight: bold; font-size: 16px; text-align: center; min-width: 220px;">{cta_text}</a>'
     html_body = generate_professional_template(title, content, action_button, fallback_url=setup_url)
 
     logger.info(f"[NOTIFY] Sending staff creation email to {staff_email} with setup_url: {setup_url}")
-    send_email(staff_email, title, html_body=html_body)
+    send_email(staff_email, tpl["subject"], html_body=html_body)
 
 
 def notify_staff_updated(staff_email: str, staff_name: str, changes: dict):
@@ -59,26 +68,39 @@ def notify_staff_updated(staff_email: str, staff_name: str, changes: dict):
     if not changes:
         return
 
-    title = "Your Institutional Profile has been Updated"
+    tpl = resolve_email_template("staff_updated", {"staff_name": staff_name})
+    if not tpl["enabled"]:
+        return
+
+    title = tpl["title"]
     changes_html = "".join([f'<tr><td>{k.replace("_", " ").title()}</td><td style="word-break: break-word;">{v}</td></tr>' for k, v in changes.items()])
+    notice_html = f'<div class="security-notice">{tpl["notice_html"]}</div>' if tpl["notice_text"].strip() else ""
 
     content = f"""
     <p style="margin-top: 0;">Dear {staff_name},</p>
-    <p>Your institutional profile has been recently updated by the administrator. Please review the changes below:</p>
+    <p>{tpl['intro_html']}</p>
 
     <table class="data-table" role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%;">
         {changes_html}
     </table>
+    {notice_html}
     """
 
     html_body = generate_professional_template(title, content)
-    send_email(staff_email, "Account Profile Updated", html_body=html_body)
+    send_email(staff_email, tpl["subject"], html_body=html_body)
 
 
 def notify_password_changed(staff_email: str, staff_name: str, new_password: Optional[str] = None):
     from backend.time_utils import now_ist
     timestamp = now_ist().strftime("%Y-%m-%d %H:%M:%S IST")
-    title = "Temporary Password Issued" if new_password else "Password Changed Successfully"
+    tpl = resolve_email_template("password_changed", {
+        "staff_name": staff_name,
+        "staff_email": staff_email,
+        "timestamp": timestamp,
+    })
+    if not tpl["enabled"] and not new_password:
+        return
+    title = "Temporary Password Issued" if new_password else tpl["title"]
 
     if new_password:
         pwd_box = f"""
@@ -97,26 +119,27 @@ def notify_password_changed(staff_email: str, staff_name: str, new_password: Opt
         </div>
         """
 
+    notice_footer = tpl["notice_html"] or "If you did not perform this action, please contact the system administrator immediately."
     content = f"""
     <p style="margin-top: 0;">Dear {staff_name},</p>
-    <p>Your LeetCode Intelligence System password was updated.</p>
+    <p>{tpl['intro_html']}</p>
     <br/>
     <p><strong>Account:</strong> {staff_email}</p>
     <p><strong>Date & Time:</strong> {timestamp}</p>
     
     {pwd_box}
-    <p>If you did not perform this action, please contact the system administrator immediately.</p>
+    <p>{notice_footer}</p>
     """
     html_body = generate_professional_template(title, content)
-    subject = "Security Alert: Temporary Password Issued" if new_password else "Security Alert: Password Changed"
+    subject = "Security Alert: Temporary Password Issued" if new_password else tpl["subject"]
     send_email(staff_email, subject, html_body=html_body)
 
 
 def notify_forgot_password_otp(staff_email: str, otp: str):
-    title = "Password Recovery OTP"
+    tpl = resolve_email_template("forgot_password_otp", {"otp": otp, "staff_email": staff_email})
+    title = tpl["title"]
     content = f"""
-    <p style="margin-top: 0;">A password recovery request was initiated for your account.</p>
-    <p>Use the following 6-digit One Time Password (OTP) to reset your password:</p>
+    <p style="margin-top: 0;">{tpl['intro_html']}</p>
 
     <div style="text-align: center; margin: 28px 0;">
         <div style="font-size: 32px; font-weight: bold; letter-spacing: 8px; color: #1e293b; background: #f1f5f9; padding: 16px 24px; border-radius: 8px; display: inline-block; max-width: 100%; box-sizing: border-box; word-break: break-all;">
@@ -124,20 +147,30 @@ def notify_forgot_password_otp(staff_email: str, otp: str):
         </div>
     </div>
 
-    <p>This OTP is valid for 15 minutes. <strong>Do not share this code with anyone.</strong></p>
+    <p>{tpl['notice_html']}</p>
     """
     html_body = generate_professional_template(title, content)
-    send_email(staff_email, "Password Recovery OTP", html_body=html_body)
+    send_email(staff_email, tpl["subject"], html_body=html_body)
 
 
 def notify_student_created(student_email: str, student_name: str, reg_no: str, department: str, year: str):
     if not student_email:
         return
 
-    title = "Student Registration Successful"
+    tpl = resolve_email_template("student_created", {
+        "student_name": student_name,
+        "reg_no": reg_no,
+        "department": department,
+        "year": year,
+    })
+    if not tpl["enabled"]:
+        return
+
+    title = tpl["title"]
+    notice_html = f'<div class="security-notice">{tpl["notice_html"]}</div>' if tpl["notice_text"].strip() else ""
     content = f"""
     <p style="margin-top: 0;">Dear {student_name},</p>
-    <p>Your student profile has been registered in the LeetCode Tracker System.</p>
+    <p>{tpl['intro_html']}</p>
 
     <table class="data-table" role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%;">
         <tr><td>Name</td><td>{student_name}</td></tr>
@@ -145,37 +178,60 @@ def notify_student_created(student_email: str, student_name: str, reg_no: str, d
         <tr><td>Department</td><td>{department}</td></tr>
         <tr><td>Academic Year</td><td>{year}</td></tr>
     </table>
+    {notice_html}
     """
     html_body = generate_professional_template(title, content)
-    send_email(student_email, "Student Account Registered", html_body=html_body)
+    send_email(student_email, tpl["subject"], html_body=html_body)
 
 
 def notify_student_updated(recipient_email: str, recipient_name: str, student_name: str, reg_no: str, changes: dict):
     if not changes:
         return
 
-    title = "Student Record Updated"
+    tpl = resolve_email_template("student_updated", {
+        "recipient_name": recipient_name,
+        "student_name": student_name,
+        "reg_no": reg_no,
+    })
+    if not tpl["enabled"]:
+        return
+
+    title = tpl["title"]
     changes_html = "".join([f'<tr><td>{k.replace("_", " ").title()}</td><td style="word-break: break-word;">{v}</td></tr>' for k, v in changes.items()])
+    notice_html = f'<div class="security-notice">{tpl["notice_html"]}</div>' if tpl["notice_text"].strip() else ""
 
     content = f"""
     <p style="margin-top: 0;">Dear {recipient_name},</p>
-    <p>The institutional record for student <strong>{student_name} ({reg_no})</strong> has been updated.</p>
+    <p>{tpl['intro_html']}</p>
 
     <table class="data-table" role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%;">
         {changes_html}
     </table>
+    {notice_html}
     """
     html_body = generate_professional_template(title, content)
-    send_email(recipient_email, f"Student Record Updated: {student_name}", html_body=html_body)
+    send_email(recipient_email, tpl["subject"], html_body=html_body)
 
 
 def notify_faculty_allocation(faculty_email: str, faculty_name: str, students: List[dict]):
     if not students:
         return
 
-    title = "New Student Mentorship Allocation"
+    tpl = resolve_email_template("faculty_allocation", {
+        "faculty_name": faculty_name,
+        "student_count": str(len(students)),
+    })
+    if not tpl["enabled"]:
+        return
 
-    if len(students) == 1:
+    title = tpl["title"]
+
+    if tpl["is_customized"] and tpl["intro_text"].strip():
+        content = f"""
+        <p style="margin-top: 0;">Dear {faculty_name},</p>
+        <p>{tpl['intro_html']}</p>
+        """
+    elif len(students) == 1:
         content = f"""
         <p style="margin-top: 0;">Dear {faculty_name},</p>
         <p>A new student has been assigned to your mentoring portfolio.</p>
@@ -196,6 +252,7 @@ def notify_faculty_allocation(faculty_email: str, faculty_name: str, students: L
             </tr>
         """
 
+    notice_p = tpl["notice_html"] or "Please log in to the faculty portal to review your updated student list."
     content += f"""
         <table class="data-table" role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%;">
             <thead>
@@ -209,27 +266,40 @@ def notify_faculty_allocation(faculty_email: str, faculty_name: str, students: L
                 {table_rows}
             </tbody>
         </table>
-        <p>Please log in to the faculty portal to review your updated student list.</p>
+        <p>{notice_p}</p>
     """
 
     portal_url = f"{settings.FRONTEND_ORIGIN}/faculty"
-    action_button = f'<a href="{portal_url}" class="btn" target="_blank">View Portfolio</a>'
+    cta_text = tpl["cta_label"] or "View Portfolio"
+    action_button = f'<a href="{portal_url}" class="btn" target="_blank">{cta_text}</a>'
 
     html_body = generate_professional_template(title, content, action_button, fallback_url=portal_url)
-    send_email(faculty_email, "Student Allocation Updated", html_body=html_body)
+    send_email(faculty_email, tpl["subject"], html_body=html_body)
 
 
 def notify_faculty_unallocation(faculty_email: str, faculty_name: str, students: List[dict]):
     if not students:
         return
 
-    title = "Student Mentorship Removed"
+    tpl = resolve_email_template("faculty_unallocation", {
+        "faculty_name": faculty_name,
+        "student_count": str(len(students)),
+    })
+    if not tpl["enabled"]:
+        return
+
+    title = tpl["title"]
+    intro_line = tpl["intro_html"] if (tpl["is_customized"] and tpl["intro_text"].strip()) else (
+        "The following student has been removed from your mentoring portfolio."
+        if len(students) == 1
+        else f"<strong>{len(students)} students</strong> have been removed from your mentoring portfolio."
+    )
 
     if len(students) == 1:
         s = students[0]
         content = f"""
         <p style="margin-top: 0;">Dear {faculty_name},</p>
-        <p>The following student has been removed from your mentoring portfolio.</p>
+        <p>{intro_line}</p>
         <table class="data-table" role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%;">
             <tr><td>Name</td><td>{s.get('name')}</td></tr>
             <tr><td>Register Number</td><td>{s.get('reg_no')}</td></tr>
@@ -239,21 +309,27 @@ def notify_faculty_unallocation(faculty_email: str, faculty_name: str, students:
     else:
         content = f"""
         <p style="margin-top: 0;">Dear {faculty_name},</p>
-        <p><strong>{len(students)} students</strong> have been removed from your mentoring portfolio.</p>
+        <p>{intro_line}</p>
         """
 
     html_body = generate_professional_template(title, content)
-    send_email(faculty_email, "Student Mentorship Updated", html_body=html_body)
+    send_email(faculty_email, tpl["subject"], html_body=html_body)
 
 
 def notify_default_password_reset(staff_email: str, staff_name: str, temp_password: str):
     """Sends a notification to a staff member about their password being reset to a temporary default."""
-    title = "Administrative Password Reset"
+    tpl = resolve_email_template("password_reset_admin", {
+        "staff_name": staff_name,
+        "staff_email": staff_email,
+    })
+    if not tpl["enabled"]:
+        return
+    title = tpl["title"]
     portal_url = f"{settings.FRONTEND_ORIGIN}/"
 
     content = f"""
     <p style="margin-top: 0;">Dear {staff_name},</p>
-    <p>Your institutional account password has been reset by the system administrator.</p>
+    <p>{tpl['intro_html']}</p>
 
     <table class="data-table" role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%;">
         <tr>
@@ -263,29 +339,41 @@ def notify_default_password_reset(staff_email: str, staff_name: str, temp_passwo
     </table>
 
     <div class="security-notice">
-        <strong>Mandatory Action Required:</strong> Please use the "Forgot Password" feature on the portal to securely set your new password. Your current sessions have been invalidated.
+        {tpl['notice_html']}
     </div>
     """
 
-    action_button = f'<a href="{portal_url}" class="btn" target="_blank">Login to Reset Password</a>'
+    cta_text = tpl["cta_label"] or "Login to Reset Password"
+    action_button = f'<a href="{portal_url}" class="btn" target="_blank">{cta_text}</a>'
 
     html_body = generate_professional_template(title, content, action_button, fallback_url=portal_url)
-    send_email(staff_email, "Account Password Reset (Action Required)", html_body=html_body)
+    send_email(staff_email, tpl["subject"], html_body=html_body)
 
 def notify_admin_staff_created(admin_email: str, staff_data: dict, admin_data: dict, event_data: dict):
     """Sends a detailed, professional institutional email to the administrator when a staff account is created."""
     import datetime
     from backend.time_utils import ensure_ist, now_utc
 
-    title = "Staff Account Created Successfully"
-    subject_line = f"Staff Account Created | {staff_data.get('full_name', '')} | Nandha Engineering College"
-    
-    # Safe getters
     staff_name = staff_data.get('full_name')
     role = staff_data.get('role')
     department = staff_data.get('department')
     email = staff_data.get('email')
     account_status = staff_data.get('status', 'Active')
+    created_by = admin_data.get('created_by')
+
+    tpl = resolve_email_template("admin_staff_created", {
+        "staff_name": staff_name or "",
+        "role": role or "",
+        "department": department or "",
+        "email": email or "",
+        "created_by": created_by or "",
+    })
+    if not tpl["enabled"]:
+        return
+
+    branding = get_email_branding()
+    title = tpl["title"]
+    subject_line = tpl["subject"]
     
     # Canonical timezone conversion to IST (Asia/Kolkata)
     raw_created_at = staff_data.get('created_at')
@@ -363,11 +451,11 @@ def notify_admin_staff_created(admin_email: str, staff_data: dict, admin_data: d
     
     content = f"""
     <div style="text-align:center; margin-bottom:32px;">
-        <h2 style="margin:0; font-size:20px; color:#1e293b; letter-spacing:-0.5px;">Nandha Engineering College</h2>
-        <p style="margin:4px 0 0 0; font-size:14px; color:#64748b; font-weight:500;">LeetCode Intelligence System</p>
+        <h2 style="margin:0; font-size:20px; color:#1e293b; letter-spacing:-0.5px;">{branding['institution_title']}</h2>
+        <p style="margin:4px 0 0 0; font-size:14px; color:#64748b; font-weight:500;">{branding['system_subtitle']}</p>
     </div>
     
-    <p style="color:#334155; font-size:15px; line-height:1.6;">A new staff account has been successfully created in the Nandha Engineering College LeetCode Intelligence System.</p>
+    <p style="color:#334155; font-size:15px; line-height:1.6;">{tpl['intro_html']}</p>
     
     <div style="margin-top:32px;">
         <h4 style="color:#0f172a; margin:0 0 12px 0; font-size:14px; text-transform:uppercase; letter-spacing:0.5px; border-bottom:1px solid #e2e8f0; padding-bottom:8px;">Staff Account Details</h4>
@@ -386,13 +474,14 @@ def notify_admin_staff_created(admin_email: str, staff_data: dict, admin_data: d
     
     <div class="security-notice" style="margin-top:32px; background:#fff1f2; border:1px solid #fecdd3; padding:16px; border-radius:6px; box-sizing:border-box; width:100%; max-width:100%;">
         <h4 style="margin:0 0 8px 0; color:#be123c; font-size:13px; text-transform:uppercase;">Security Notice</h4>
-        <p style="margin:0; font-size:13px; color:#9f1239; line-height:1.5;">For security reasons, passwords, OTPs, authentication tokens, API keys, and other confidential credentials must never be included in this email. If any account information is incorrect, the Administrator can review and update the account from the administration panel.</p>
+        <p style="margin:0; font-size:13px; color:#9f1239; line-height:1.5;">{tpl['notice_html']}</p>
     </div>
     {audit_html}
     """
     
     portal_url = f"{settings.FRONTEND_ORIGIN}/settings"
-    action_button = f'<a href="{portal_url}" class="btn" style="display:inline-block; background-color:#2563eb; color:#ffffff; padding:14px 28px; text-decoration:none; border-radius:6px; font-weight:bold; font-size:15px; text-align:center; min-width:200px; box-sizing:border-box;">View Staff Account</a>'
+    cta_text = tpl["cta_label"] or "View Staff Account"
+    action_button = f'<a href="{portal_url}" class="btn" style="display:inline-block; background-color:#2563eb; color:#ffffff; padding:14px 28px; text-decoration:none; border-radius:6px; font-weight:bold; font-size:15px; text-align:center; min-width:200px; box-sizing:border-box;">{cta_text}</a>'
     
     html_body = generate_professional_template(title, content, action_button, fallback_url=settings.FRONTEND_ORIGIN)
     send_email(admin_email, subject_line, html_body=html_body)
@@ -408,20 +497,33 @@ def notify_reporting_manager_staff_assigned(manager_email: str, manager_name: st
     staff_email = staff_data.get('email') or "N/A"
     created_by = admin_data.get('created_by') or "Institutional Administration"
 
-    title = "New Staff Member Assigned Under Your Reporting Line"
-    subject = f"Staff Assigned | {staff_name} ({staff_role}) | Nandha Engineering College"
+    tpl = resolve_email_template("reporting_manager_assigned", {
+        "manager_name": manager_name,
+        "manager_role": manager_role,
+        "staff_name": staff_name,
+        "staff_role": staff_role,
+        "staff_dept": staff_dept,
+        "staff_email": staff_email,
+        "created_by": created_by,
+    })
+    if not tpl["enabled"]:
+        return
+
+    branding = get_email_branding()
+    title = tpl["title"]
+    subject = tpl["subject"]
 
     content = f"""
     <div style="text-align:center; margin-bottom:24px;">
-        <h2 style="margin:0; font-size:20px; color:#1e293b; letter-spacing:-0.5px;">Nandha Engineering College</h2>
-        <p style="margin:4px 0 0 0; font-size:14px; color:#64748b; font-weight:500;">LeetCode Intelligence System</p>
+        <h2 style="margin:0; font-size:20px; color:#1e293b; letter-spacing:-0.5px;">{branding['institution_title']}</h2>
+        <p style="margin:4px 0 0 0; font-size:14px; color:#64748b; font-weight:500;">{branding['system_subtitle']}</p>
     </div>
 
     <p style="color:#334155; font-size:15px; line-height:1.6;">
         Dear <strong>{manager_name}</strong> ({manager_role}),
     </p>
     <p style="color:#334155; font-size:14px; line-height:1.6;">
-        A new staff account has been created and assigned to report directly to you.
+        {tpl['intro_html']}
     </p>
 
     <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:16px; margin:20px 0;">
@@ -450,12 +552,13 @@ def notify_reporting_manager_staff_assigned(manager_email: str, manager_name: st
     </div>
 
     <p style="color:#64748b; font-size:12px; margin-top:16px;">
-        As their designated Reporting Manager, you can monitor their assigned students, review verification requests, and coordinate departmental mentoring activities.
+        {tpl['notice_html']}
     </p>
     """
 
     portal_url = f"{settings.FRONTEND_ORIGIN}/settings"
-    action_button = f'<a href="{portal_url}" class="btn" style="display:inline-block; background-color:#4f46e5; color:#ffffff; padding:12px 24px; text-decoration:none; border-radius:6px; font-weight:bold; font-size:14px; text-align:center;">View in Portal</a>'
+    cta_text = tpl["cta_label"] or "View in Portal"
+    action_button = f'<a href="{portal_url}" class="btn" style="display:inline-block; background-color:#4f46e5; color:#ffffff; padding:12px 24px; text-decoration:none; border-radius:6px; font-weight:bold; font-size:14px; text-align:center;">{cta_text}</a>'
     html_body = generate_professional_template(title, content, action_button, fallback_url=settings.FRONTEND_ORIGIN)
 
     send_email(manager_email, subject, html_body=html_body)

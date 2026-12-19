@@ -44,17 +44,26 @@ def build_non_attendance_email_content(
     Constructs the official, clean academic non-attendance notification.
     Guaranteed: ZERO emojis, ZERO decorative icons, ZERO marketing graphics.
     """
-    subject = "Weekly LeetCode Contest — Non-Attendance Notification"
-    title = "Contest Participation Verification"
-
+    from backend.services.email_template_registry import resolve_email_template, get_email_branding
     clean_username = str(leetcode_username).strip() or "N/A"
+    tpl = resolve_email_template("contest_non_attendance", {
+        "student_name": student_name,
+        "contest_name": contest_name,
+        "contest_date": contest_date,
+        "start_time": start_time,
+        "end_time": end_time,
+        "leetcode_username": clean_username,
+    })
+    branding = get_email_branding()
+    subject = tpl["subject"]
+    title = tpl["title"]
 
     content = f"""
     <p style="margin-top: 0; margin-bottom: 16px; font-size: 15px; color: #1e293b;">
         Dear {student_name},
     </p>
     <p style="margin-top: 0; margin-bottom: 20px; font-size: 14px; color: #334155; line-height: 1.6;">
-        The participation verification for the following official LeetCode Weekly Contest has been completed.
+        {tpl['intro_html']}
     </p>
 
     <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 16px 20px; margin-bottom: 24px;">
@@ -93,11 +102,8 @@ def build_non_attendance_email_content(
         <h4 style="margin: 0 0 8px 0; color: #0f172a; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">
             Required Action
         </h4>
-        <p style="margin: 0 0 10px 0; font-size: 13px; color: #334155; line-height: 1.5;">
-            If you were unable to participate in the contest, please contact your Account Coordinator, Faculty Coordinator, or Contest Proctor and provide the reason for your non-attendance.
-        </p>
         <p style="margin: 0; font-size: 13px; color: #334155; line-height: 1.5;">
-            If you believe this status is incorrect, please contact the appropriate coordinator for verification.
+            {tpl['notice_html']}
         </p>
     </div>
 
@@ -105,10 +111,10 @@ def build_non_attendance_email_content(
         Regards,
     </p>
     <p style="margin-top: 0; margin-bottom: 2px; font-size: 14px; font-weight: 700; color: #0f172a;">
-        Nandha LeetCode Intelligence
+        {branding['signature_name']}
     </p>
     <p style="margin-top: 0; font-size: 13px; color: #64748b;">
-        Contest Monitoring System
+        {branding['signature_org']}
     </p>
     """
 

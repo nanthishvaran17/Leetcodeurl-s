@@ -1,3 +1,4 @@
+import html as _html
 from typing import Optional
 from backend.config import settings
 
@@ -7,6 +8,23 @@ def generate_professional_template(title: str, content: str, action_button: Opti
     Optimized for Gmail (Android/Mobile/Desktop), Outlook (Desktop/Web), Apple Mail, and mobile screens (320px-430px).
     """
     logo_url = "cid:nec_logo.png"
+    institution_title = settings.COLLEGE_NAME
+    system_subtitle = "LeetCode Intelligence System"
+    footer_tagline = "Student Performance &bull; Contest Intelligence &bull; Analytics &bull; Reports"
+    footer_disclaimer = "This is an automated system-generated email.<br/>Please do not reply to this message."
+    try:
+        from backend.services.email_template_registry import get_email_branding
+        branding = get_email_branding()
+        institution_title = _html.escape(branding.get("institution_title") or settings.COLLEGE_NAME)
+        system_subtitle = _html.escape(branding.get("system_subtitle") or system_subtitle)
+        raw_tagline = (branding.get("footer_tagline") or "").strip()
+        if raw_tagline:
+            footer_tagline = _html.escape(raw_tagline)
+        raw_disc = (branding.get("footer_disclaimer") or "").strip()
+        if raw_disc:
+            footer_disclaimer = _html.escape(raw_disc).replace("\n", "<br/>")
+    except Exception:
+        pass
 
     button_html = ""
     if action_button:
@@ -350,9 +368,9 @@ def generate_professional_template(title: str, content: str, action_button: Opti
                 <table role="presentation" class="email-container" align="center" border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width: 600px; width: 100%; margin: 0 auto; background-color: #ffffff; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);">
                     <tr>
                         <td class="header" style="background-color: #0f172a; padding: 24px; text-align: center; border-bottom: 4px solid #3b82f6;">
-                            <img src="{logo_url}" alt="{settings.COLLEGE_NAME} Logo" class="header-logo" width="96" height="96" style="width:96px; max-width:96px; height:96px; margin:0 auto 12px auto; display:block; border-radius:50%; border:2px solid rgba(56,189,248,0.35); outline:none; text-decoration:none;" />
-                            <h1 style="color: #ffffff; margin: 0; font-size: 18px; font-weight: 700; letter-spacing: 0.5px; line-height: 1.4; word-break: break-word; overflow-wrap: anywhere;">{settings.COLLEGE_NAME}</h1>
-                            <div class="sub-header" style="color: #38bdf8; margin: 4px 0 0 0; font-size: 14px; font-weight: 500;">LeetCode Intelligence System</div>
+                            <img src="{logo_url}" alt="{institution_title} Logo" class="header-logo" width="96" height="96" style="width:96px; max-width:96px; height:96px; margin:0 auto 12px auto; display:block; border-radius:50%; border:2px solid rgba(56,189,248,0.35); outline:none; text-decoration:none;" />
+                            <h1 style="color: #ffffff; margin: 0; font-size: 18px; font-weight: 700; letter-spacing: 0.5px; line-height: 1.4; word-break: break-word; overflow-wrap: anywhere;">{institution_title}</h1>
+                            <div class="sub-header" style="color: #38bdf8; margin: 4px 0 0 0; font-size: 14px; font-weight: 500;">{system_subtitle}</div>
                         </td>
                     </tr>
                     <tr>
@@ -364,10 +382,10 @@ def generate_professional_template(title: str, content: str, action_button: Opti
                     </tr>
                     <tr>
                         <td class="footer" style="background-color: #f8fafc; padding: 20px 16px; text-align: center; font-size: 13px; color: #334155; border-top: 1px solid #e2e8f0; line-height: 1.5; word-break: break-word; overflow-wrap: anywhere;">
-                            <p style="margin: 0 0 4px 0; font-size: 13px; font-weight: 700; color: #1e293b; line-height: 1.5;">{settings.COLLEGE_NAME} &bull; LeetCode Intelligence System</p>
-                            <p style="margin: 0 0 12px 0; font-size: 12px; font-weight: 600; color: #475569; line-height: 1.5;">Student Performance &bull; Contest Intelligence &bull; Analytics &bull; Reports</p>
-                            <p style="margin: 0 0 4px 0; font-size: 12px; font-weight: 500; color: #334155; line-height: 1.5;">This is an automated system-generated email.<br/>Please do not reply to this message.</p>
-                            <p style="margin: 10px 0 0 0; font-size: 12px; font-weight: 500; color: #334155; line-height: 1.5;">&copy; 2026 {settings.COLLEGE_NAME}. All rights reserved.</p>
+                            <p style="margin: 0 0 4px 0; font-size: 13px; font-weight: 700; color: #1e293b; line-height: 1.5;">{institution_title} &bull; {system_subtitle}</p>
+                            <p style="margin: 0 0 12px 0; font-size: 12px; font-weight: 600; color: #475569; line-height: 1.5;">{footer_tagline}</p>
+                            <p style="margin: 0 0 4px 0; font-size: 12px; font-weight: 500; color: #334155; line-height: 1.5;">{footer_disclaimer}</p>
+                            <p style="margin: 10px 0 0 0; font-size: 12px; font-weight: 500; color: #334155; line-height: 1.5;">&copy; 2026 {institution_title}. All rights reserved.</p>
                         </td>
                     </tr>
                 </table>

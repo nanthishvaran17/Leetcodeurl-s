@@ -329,14 +329,14 @@ export const DepartmentDashboard: React.FC<DepartmentDashboardProps> = ({ onSele
     <div className="space-y-3 sm:space-y-6 pb-40 sm:pb-24 animate-fade-in">
 
       {/* Action Header Bar */}
-      <div className="rounded-xl bg-white dark:bg-navy-900 text-slate-900 dark:text-white p-5 sm:p-8 border border-slate-200 dark:border-white/[0.08] shadow-sm">
+      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-[#111622] text-white p-5 sm:p-8 border border-white/[0.08] shadow-sm">
 
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-2 max-w-2xl">
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight leading-tight text-slate-900 dark:text-white">
-              Department &amp; Academic <span className="text-brand-600 dark:text-brand-400">Year Dashboard</span>
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight leading-tight text-white">
+              Department &amp; Academic <span className="text-brand-400">Year Dashboard</span>
             </h1>
-            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-medium leading-relaxed">
+            <p className="text-xs sm:text-sm text-slate-300 font-medium leading-relaxed">
               Filter students by Department, Academic Year, Name &amp; Performance side-by-side
             </p>
           </div>

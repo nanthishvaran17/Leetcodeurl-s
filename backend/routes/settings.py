@@ -1588,3 +1588,159 @@ def correct_year_levels_from_reg_no(
         "mapping_applied": BATCH_YEAR_MAP,
         "updated_sample": updated[:30],
     }
+
+
+def _require_admin_mail_manager(current_user: Any, db: Session) -> None:
+    user_role = (getattr(current_user, "role", "") or "").strip().lower()
+    is_admin = user_role in ["admin", "administrator", "super admin", "super_admin", "principal"]
+    if is_admin:
+        return
+    if user_role == "management":
+        mgmt_row = db.query(AdminSettingsModel).filter(AdminSettingsModel.key == "ALLOW_MANAGEMENT_ADMIN_SETTINGS").first()
+        if mgmt_row and str(mgmt_row.value).strip().lower() in ["true", "1", "yes"]:
+            return
+    raise HTTPException(status_code=403, detail="System Administrator authorization required for Mail Settings.")
+
+
+@router.get("/email-templates")
+def get_email_templates_catalog(
+    db: Session = Depends(get_db),
+    current_user = Depends(get_current_user),
+):
+    _require_admin_mail_manager(current_user, db)
+    from backend.services.email_template_registry import (
+        list_email_templates_with_state,
+        get_email_branding,
+    )
+    templates = list_email_templates_with_state(db=db)
+    branding = get_email_branding(db=db)
+    categories = []
+    for item in templates:
+        cat = item.get("category", "General")
+        if cat not in categories:
+            categories.append(cat)
+    return {
+        "templates": templates,
+        "branding": branding,
+        "categories": categories,
+    }
+
+
+@router.put("/email-branding")
+def update_email_branding_endpoint(
+    payload: Dict[str, Any] = Body(...),
+    db: Session = Depends(get_db),
+    current_user = Depends(get_current_user),
+):
+    _require_admin_mail_manager(current_user, db)
+    from backend.services.email_template_registry import save_email_branding
+    branding = save_email_branding(payload or {}, db=db)
+    db.add(AuditLog(
+        user_id=current_user.id,
+        user_name=current_user.username,
+        action="UPDATE_EMAIL_BRANDING",
+        details="Updated global email header/footer branding settings.",
+    ))
+    db.commit()
+    return {"status": "success", "branding": branding}
+
+
+@router.put("/email-templates/{template_id}")
+def update_email_template_endpoint(
+    template_id: str,
+    payload: Dict[str, Any] = Body(...),
+    db: Session = Depends(get_db),
+    current_user = Depends(get_current_user),
+):
+    _require_admin_mail_manager(current_user, db)
+    from backend.services.email_template_registry import save_template_override
+    try:
+        updated = save_template_override(template_id, payload or {}, db=db)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    db.add(AuditLog(
+        user_id=current_user.id,
+        user_name=current_user.username,
+        action="UPDATE_EMAIL_TEMPLATE",
+        details=f"Updated email template '{template_id}'",
+    ))
+    db.commit()
+    return {"status": "success", "template": updated}
+
+
+@router.post("/email-templates/{template_id}/reset")
+def reset_email_template_endpoint(
+    template_id: str,
+    db: Session = Depends(get_db),
+    current_user = Depends(get_current_user),
+):
+    _require_admin_mail_manager(current_user, db)
+    from backend.services.email_template_registry import reset_template_override
+    try:
+        reset_item = reset_template_override(template_id, db=db)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    db.add(AuditLog(
+        user_id=current_user.id,
+        user_name=current_user.username,
+        action="RESET_EMAIL_TEMPLATE",
+        details=f"Reset email template '{template_id}' to institutional default",
+    ))
+    db.commit()
+    return {"status": "success", "template": reset_item}
+
+
+@router.post("/email-templates/{template_id}/preview")
+def preview_email_template_endpoint(
+    template_id: str,
+    payload: Optional[Dict[str, Any]] = Body(None),
+    db: Session = Depends(get_db),
+    current_user = Depends(get_current_user),
+):
+    _require_admin_mail_manager(current_user, db)
+    from backend.services.email_template_registry import render_template_preview
+    try:
+        preview = render_template_preview(template_id, draft=payload or None, db=db)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    return preview
+
+
+@router.post("/email-templates/{template_id}/test-send")
+def test_send_email_template_endpoint(
+    template_id: str,
+    payload: Optional[Dict[str, Any]] = Body(None),
+    db: Session = Depends(get_db),
+    current_user = Depends(get_current_user),
+):
+    _require_admin_mail_manager(current_user, db)
+    from backend.services.email_template_registry import render_template_preview
+    from backend.services.email_service import send_email, validate_recipient_email
+    from backend.config import settings as app_settings
+
+    body = payload or {}
+    cleaned_recipient = (body.get("recipient") or getattr(current_user, "email", None) or app_settings.ADMIN_EMAIL or "").strip().lower()
+    valid, _status_code, err_msg = validate_recipient_email(cleaned_recipient)
+    if not valid or not cleaned_recipient:
+        raise HTTPException(status_code=400, detail=err_msg or "Valid test recipient email is required.")
+
+    try:
+        rendered = render_template_preview(template_id, draft=body.get("draft") or body, db=db)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+
+    test_subject = f"[TEST PREVIEW] {rendered['subject']}"
+    html_for_send = rendered["html"].replace(
+        "https://raw.githubusercontent.com/nanthishvaran17/Leetcodeurl-s/main/docs/assets/nec_25_years_logo.png",
+        "cid:nec_logo.png",
+    )
+    ok, res_msg = send_email(cleaned_recipient, test_subject, html_body=html_for_send)
+    if not ok:
+        raise HTTPException(status_code=500, detail=f"Test email failed: {res_msg}")
+
+    return {
+        "status": "success",
+        "message": f"Test email sent to {cleaned_recipient}",
+        "recipient": cleaned_recipient,
+        "provider": res_msg,
+    }

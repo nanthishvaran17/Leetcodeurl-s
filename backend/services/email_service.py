@@ -2336,8 +2336,13 @@ def send_manual_report_email(
     year_label = "All Years" if year == "ALL" else f"{year} Year"
     att_label = "Public Attended" if attendance == "PUBLIC_ATTENDED" else ("Virtual Attended" if attendance == "VIRTUAL_ATTENDED" else ("Not Attended" if attendance == "PUBLIC_NOT_ATTENDED" else "All Attendance"))
 
+    from backend.services.email_template_registry import resolve_email_template
+    tpl = resolve_email_template("weekly_report_dispatch", {
+        "contest_name": contest_name,
+        "department": dept_label,
+    })
     test_badge = " [TEST RUN]" if is_safe_test else ""
-    subject = f"{test_badge}Nandha Engineering College — {contest_name} Performance Report"
+    subject = f"{test_badge}{tpl['subject']}" if tpl["is_customized"] else f"{test_badge}Nandha Engineering College — {contest_name} Performance Report"
 
     custom_block = f"<div style='background: #f0fdf4; border-left: 4px solid #16a34a; padding: 12px; margin: 15px 0; font-style: italic; color: #166534;'>{custom_message}</div>" if custom_message else ""
 
@@ -2346,11 +2351,12 @@ def send_manual_report_email(
         for fname, fbytes in attachments_bundle
     ])
 
-    title = "LeetCode Weekly Performance Tracker"
+    title = tpl["title"] if tpl["is_customized"] else "LeetCode Weekly Performance Tracker"
+    intro_p = tpl["intro_html"] if tpl["is_customized"] else f"Please find attached the official performance report for <strong>{contest_name}</strong>."
     
     content = f"""
     <p style="margin-top: 0;">Dear Sir/Madam,</p>
-    <p>Please find attached the official performance report for <strong>{contest_name}</strong>.</p>
+    <p>{intro_p}</p>
     
     {custom_block}
 
@@ -2406,7 +2412,8 @@ def send_manual_report_email(
 
     portal_base = (getattr(settings, "FRONTEND_ORIGIN", None) or "https://nandha-leetcode.duckdns.org").strip().rstrip("/")
     portal_url = f"{portal_base}/"
-    action_btn = f'<a href="{portal_url}" class="btn" target="_blank" style="display:inline-block; background-color:#2563eb; color:#ffffff !important; padding:12px 26px; text-decoration:none; border-radius:6px; font-weight:bold; font-size:15px;">Open Live Portal</a>'
+    cta_text = tpl["cta_label"] or "Open Live Portal"
+    action_btn = f'<a href="{portal_url}" class="btn" target="_blank" style="display:inline-block; background-color:#2563eb; color:#ffffff !important; padding:12px 26px; text-decoration:none; border-radius:6px; font-weight:bold; font-size:15px;">{cta_text}</a>'
     body_html = generate_professional_template(title, content, action_button=action_btn, fallback_url=portal_url)
 
     os.environ.get("SMTP_HOST") or getattr(settings, "SMTP_HOST", "smtp.gmail.com")

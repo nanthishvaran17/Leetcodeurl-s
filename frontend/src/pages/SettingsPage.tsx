@@ -16,6 +16,7 @@ const StaffManagement = React.lazy(() => import('../components/admin/StaffManage
 const RecycleBinSection = React.lazy(() => import('../components/admin/RecycleBinSection').then(m => ({ default: m.RecycleBinSection })));
 const AdminStaffAllocationPanel = React.lazy(() => import('../components/AdminStaffAllocationPanel').then(m => ({ default: m.AdminStaffAllocationPanel })));
 const StaffVerificationSection = React.lazy(() => import('../components/StaffVerificationSection').then(m => ({ default: m.StaffVerificationSection })));
+const MailSettingsTab = React.lazy(() => import('../components/admin/MailSettingsTab').then(m => ({ default: m.MailSettingsTab })));
 const NotificationPreferencesSection = React.lazy(() => import('../components/NotificationPreferencesSection').then(m => ({ default: m.NotificationPreferencesSection })));
 const AccountProfileSettings = React.lazy(() => import('../components/AccountProfileSettings').then(m => ({ default: m.AccountProfileSettings })));
 import { useNotification } from '../context/NotificationContext';
@@ -866,16 +867,14 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
 
           {/* Live Host Storage, RAM, Load & Updates Strip */}
           {!isProbesExpanded && (
-            <div className="px-3 sm:px-4 pb-3.5 pt-0">
-              <ServerTelemetryPanel
-                compact
-                telemetry={serverTelemetry || systemHealth?.serverTelemetry}
-                onRefresh={refreshHostTelemetry}
-                onRestart={isAdmin ? restartHost : undefined}
-                refreshing={refreshingHost}
-                restarting={restartingHost}
-              />
-            </div>
+            <ServerTelemetryPanel
+              compact
+              telemetry={serverTelemetry || systemHealth?.serverTelemetry}
+              onRefresh={refreshHostTelemetry}
+              onRestart={isAdmin ? restartHost : undefined}
+              refreshing={refreshingHost}
+              restarting={restartingHost}
+            />
           )}
 
           {/* Expandable Probes Body */}
@@ -986,6 +985,7 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
             {[
               { id: 'staff', label: 'Staff Management', icon: Shield },
               { id: 'staff_verification', label: 'Staff Verification', icon: UserCheck },
+              ...(isSettingsAllowed ? [{ id: 'mail_settings', label: 'Mail Settings', icon: Mail }] : []),
               { id: 'allocation', label: 'Student Allocation', icon: Layers },
               ...(isAdmin ? [{ id: 'recycle_bin', label: 'Recycle Bin', icon: Trash2 }] : []),
               { id: 'automation', label: 'Weekly Automation', icon: Clock },
@@ -1056,6 +1056,13 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
         {activeSectionFilter === 'staff_verification' && (
           <React.Suspense fallback={<div className="p-8 text-center text-slate-400 animate-pulse">Loading verification suite...</div>}>
             <StaffVerificationSection />
+          </React.Suspense>
+        )}
+
+        {/* SECTION: ADMIN MAIL SETTINGS & TEMPLATE EDITOR */}
+        {activeSectionFilter === 'mail_settings' && isSettingsAllowed && (
+          <React.Suspense fallback={<div className="p-8 text-center text-slate-400 animate-pulse">Loading Mail Settings & Templates...</div>}>
+            <MailSettingsTab onOpenSmtpConfig={() => setActiveSectionFilter('smtp')} />
           </React.Suspense>
         )}
 
@@ -1990,9 +1997,19 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
                   Institutional SMTP gateway parameters, admin recipient routing, and real-time delivery diagnostics.
                 </p>
               </div>
-              <span className="text-[10px] font-mono font-black text-slate-400 uppercase bg-slate-100 dark:bg-navy-900 px-2.5 py-1 rounded-lg whitespace-nowrap shrink-0">
-                SECTION V
-              </span>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setActiveSectionFilter('mail_settings')}
+                  className="px-3 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <Mail className="w-3.5 h-3.5" />
+                  <span>Edit Mail Templates</span>
+                </button>
+                <span className="text-[10px] font-mono font-black text-slate-400 uppercase bg-slate-100 dark:bg-navy-900 px-2.5 py-1 rounded-lg whitespace-nowrap shrink-0">
+                  SECTION V
+                </span>
+              </div>
             </div>
 
             <div className="space-y-4 text-xs">

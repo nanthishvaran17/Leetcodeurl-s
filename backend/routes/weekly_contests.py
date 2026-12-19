@@ -3985,15 +3985,26 @@ def send_contest_student_reminders(
             </div>
             """
 
-        subject = f"Weekly LeetCode Contest Reminder — {contest_name} | {student.name} ({student.reg_no})"
-        title = "Weekly LeetCode Contest Reminder"
+        from backend.services.email_template_registry import resolve_email_template
+        tpl = resolve_email_template("contest_reminder", {
+            "student_name": student.name,
+            "reg_no": student.reg_no,
+            "contest_name": contest_name,
+            "contest_date": contest_date,
+            "status_display": status_display,
+            "solved": solved_str,
+        })
+        if not tpl["enabled"]:
+            continue
+        subject = tpl["subject"]
+        title = tpl["title"]
 
         content_html = f"""
         <p style="margin-top: 0; margin-bottom: 16px; font-size: 15px; color: #1e293b;">
             Dear <strong>{student.name}</strong>,
         </p>
         <p style="margin-top: 0; margin-bottom: 20px; font-size: 14px; color: #334155; line-height: 1.6;">
-            This is an official update regarding your participation status in the weekly institutional coding contest.
+            {tpl['intro_html']}
         </p>
 
         {custom_note_html}
