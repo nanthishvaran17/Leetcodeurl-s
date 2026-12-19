@@ -82,6 +82,8 @@ def test_admin_email_template_crud_preview_and_branding():
             assert "Dr. A. Ramanathan" in preview_json["subject"]
             assert "Activate Account" in preview_json["html"]
             assert "Faculty Mentor" in preview_json["html"]
+            assert "Account Details:" in preview_json["html"]
+            assert "/setup-account?token=" in preview_json["html"]
 
             # 4. Update global branding and verify generate_professional_template uses it
             brand_res = client.put(

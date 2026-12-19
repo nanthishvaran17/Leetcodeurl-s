@@ -602,13 +602,313 @@ def resolve_email_template(
     }
 
 
+def _build_real_preview_content(
+    template_id: str,
+    ctx: Dict[str, Any],
+    intro_html: str,
+    notice_html: str,
+    cta_label: str,
+    branding: Dict[str, str],
+) -> tuple[str, Optional[str], Optional[str]]:
+    """
+    Constructs the exact HTML inner content, action button, and fallback URL
+    matching the live email sender functions 1:1 so Live Preview & Test Send
+    never drift from production emails.
+    """
+    esc = lambda v: html.escape("" if v is None else str(v), quote=True)
+    portal_base = (settings.FRONTEND_ORIGIN or "https://nandha-leetcode.duckdns.org").strip().rstrip("/")
+    notice_block = f'<div class="security-notice">{notice_html}</div>' if notice_html.strip() else ""
+
+    if template_id == "staff_created":
+        setup_url = f"{portal_base}/setup-account?token=sample-setup-token"
+        content = f"""
+        <p style="margin-top: 0;">Dear {esc(ctx.get('staff_name'))},</p>
+        <p>{intro_html}</p>
+        <p><strong>Account Details:</strong></p>
+        <table class="data-table" role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%;">
+            <tr><td>Name</td><td>{esc(ctx.get('staff_name'))}</td></tr>
+            <tr><td>Role</td><td>{esc(ctx.get('role'))}</td></tr>
+            <tr><td>Email</td><td>{esc(ctx.get('staff_email'))}</td></tr>
+            <tr><td>Username</td><td>{esc(ctx.get('username'))}</td></tr>
+        </table>
+        {notice_block}
+        """
+        btn_label = esc(cta_label.strip() or "Set Up My Account")
+        action_btn = (
+            f'<a href="{setup_url}" class="btn" target="_blank" '
+            f'style="display: inline-block; background-color: #2563eb; color: #ffffff !important; '
+            f'text-decoration: none; padding: 14px 28px; border-radius: 6px; font-weight: bold; '
+            f'font-size: 16px; text-align: center; min-width: 220px;">{btn_label}</a>'
+        )
+        return content, action_btn, setup_url
+
+    if template_id == "admin_staff_created":
+        label_style = "padding:10px 12px; border-bottom:1px solid #e2e8f0; color:#64748b; font-weight:600; font-size:11px; text-transform:uppercase; letter-spacing:0.5px; width:35%; background-color:#f8fafc; vertical-align:top;"
+        value_style = "padding:10px 12px; border-bottom:1px solid #e2e8f0; color:#0f172a; font-weight:600; font-size:14px; vertical-align:top; word-break:break-word; overflow-wrap:anywhere;"
+        details_html = f"""
+        <table role="presentation" border="0" cellpadding="0" cellspacing="0" class="data-table" style="width:100%; border-collapse:separate; border-spacing:0; border:1px solid #e2e8f0; border-radius:6px; margin:16px 0; overflow:hidden; table-layout:fixed;">
+            <tr><td class="stack-label" style="{label_style}">STAFF NAME</td><td class="stack-value safe-wrap" style="{value_style}">{esc(ctx.get('staff_name'))}</td></tr>
+            <tr><td class="stack-label" style="{label_style}">DESIGNATION / ROLE</td><td class="stack-value safe-wrap" style="{value_style}">{esc(ctx.get('role'))}</td></tr>
+            <tr><td class="stack-label" style="{label_style}">DEPARTMENT</td><td class="stack-value safe-wrap" style="{value_style}">{esc(ctx.get('department'))}</td></tr>
+            <tr><td class="stack-label" style="{label_style}">EMAIL ADDRESS</td><td class="stack-value safe-wrap" style="{value_style}">{esc(ctx.get('email'))}</td></tr>
+            <tr><td class="stack-label" style="{label_style}">ACCOUNT STATUS</td><td class="stack-value safe-wrap" style="{value_style}"><span style="color:#16a34a; font-weight:bold;">Active</span></td></tr>
+        </table>
+        """
+        acc_html = f"""
+        <table role="presentation" border="0" cellpadding="0" cellspacing="0" class="data-table" style="width:100%; border-collapse:separate; border-spacing:0; border:1px solid #e2e8f0; border-radius:6px; margin:16px 0; overflow:hidden; table-layout:fixed;">
+            <tr><td class="stack-label" style="{label_style}">CREATED BY</td><td class="stack-value safe-wrap" style="{value_style}">{esc(ctx.get('created_by'))}</td></tr>
+            <tr><td class="stack-label" style="{label_style}">CREATED ON</td><td class="stack-value safe-wrap" style="{value_style}">19 December 2026, 11:30 AM IST</td></tr>
+        </table>
+        """
+        content = f"""
+        <div style="text-align:center; margin-bottom:24px;">
+            <h2 style="margin:0; font-size:20px; color:#1e293b; letter-spacing:-0.5px;">{esc(branding['institution_title'])}</h2>
+            <p style="margin:4px 0 0 0; font-size:14px; color:#64748b; font-weight:500;">{esc(branding['system_subtitle'])}</p>
+        </div>
+        <p style="color:#334155; font-size:15px; line-height:1.6;">{intro_html}</p>
+        <div style="margin-top:24px;">
+            <h4 style="color:#0f172a; margin:0 0 10px 0; font-size:14px; text-transform:uppercase; letter-spacing:0.5px; border-bottom:1px solid #e2e8f0; padding-bottom:6px;">Staff Account Details</h4>
+            {details_html}
+        </div>
+        <div style="margin-top:20px;">
+            <h4 style="color:#0f172a; margin:0 0 10px 0; font-size:14px; text-transform:uppercase; letter-spacing:0.5px; border-bottom:1px solid #e2e8f0; padding-bottom:6px;">Account Information</h4>
+            {acc_html}
+        </div>
+        <div class="security-notice" style="margin-top:24px; background:#fff1f2; border:1px solid #fecdd3; padding:16px; border-radius:6px; box-sizing:border-box; width:100%;">
+            <h4 style="margin:0 0 8px 0; color:#be123c; font-size:13px; text-transform:uppercase;">Security Notice</h4>
+            <p style="margin:0; font-size:13px; color:#9f1239; line-height:1.5;">{notice_html}</p>
+        </div>
+        """
+        portal_url = f"{portal_base}/settings"
+        btn_label = esc(cta_label.strip() or "View Staff Account")
+        action_btn = f'<a href="{portal_url}" class="btn" style="display:inline-block; background-color:#2563eb; color:#ffffff; padding:14px 28px; text-decoration:none; border-radius:6px; font-weight:bold; font-size:15px; text-align:center; min-width:200px;">{btn_label}</a>'
+        return content, action_btn, portal_base
+
+    if template_id == "reporting_manager_assigned":
+        content = f"""
+        <div style="text-align:center; margin-bottom:24px;">
+            <h2 style="margin:0; font-size:20px; color:#1e293b; letter-spacing:-0.5px;">{esc(branding['institution_title'])}</h2>
+            <p style="margin:4px 0 0 0; font-size:14px; color:#64748b; font-weight:500;">{esc(branding['system_subtitle'])}</p>
+        </div>
+        <p style="color:#334155; font-size:15px; line-height:1.6;">Dear <strong>{esc(ctx.get('manager_name'))}</strong> ({esc(ctx.get('manager_role'))}),</p>
+        <p style="color:#334155; font-size:14px; line-height:1.6;">{intro_html}</p>
+        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:16px; margin:20px 0;">
+            <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%; border-collapse:collapse; font-size:13px;">
+                <tr><td style="padding:8px 0; color:#64748b; font-weight:600; width:35%;">Staff Name:</td><td style="padding:8px 0; color:#0f172a; font-weight:700;">{esc(ctx.get('staff_name'))}</td></tr>
+                <tr><td style="padding:8px 0; color:#64748b; font-weight:600;">Designation / Role:</td><td style="padding:8px 0; color:#4f46e5; font-weight:700;">{esc(ctx.get('staff_role'))}</td></tr>
+                <tr><td style="padding:8px 0; color:#64748b; font-weight:600;">Department:</td><td style="padding:8px 0; color:#0f172a; font-weight:600;">{esc(ctx.get('staff_dept'))}</td></tr>
+                <tr><td style="padding:8px 0; color:#64748b; font-weight:600;">Email Address:</td><td style="padding:8px 0; color:#0f172a; font-family:monospace;">{esc(ctx.get('staff_email'))}</td></tr>
+                <tr><td style="padding:8px 0; color:#64748b; font-weight:600;">Assigned By:</td><td style="padding:8px 0; color:#0f172a; font-weight:600;">{esc(ctx.get('created_by'))}</td></tr>
+            </table>
+        </div>
+        <p style="color:#64748b; font-size:12px; margin-top:16px;">{notice_html}</p>
+        """
+        portal_url = f"{portal_base}/settings"
+        btn_label = esc(cta_label.strip() or "View in Portal")
+        action_btn = f'<a href="{portal_url}" class="btn" style="display:inline-block; background-color:#4f46e5; color:#ffffff; padding:12px 24px; text-decoration:none; border-radius:6px; font-weight:bold; font-size:14px; text-align:center;">{btn_label}</a>'
+        return content, action_btn, portal_base
+
+    if template_id == "staff_updated":
+        content = f"""
+        <p style="margin-top: 0;">Dear {esc(ctx.get('staff_name'))},</p>
+        <p>{intro_html}</p>
+        <table class="data-table" role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%;">
+            <tr><td>Role</td><td>Faculty Mentor</td></tr>
+            <tr><td>Department</td><td>Computer Science &amp; Engineering</td></tr>
+        </table>
+        {notice_block}
+        """
+        return content, None, None
+
+    if template_id == "password_reset_admin":
+        portal_url = f"{portal_base}/"
+        content = f"""
+        <p style="margin-top: 0;">Dear {esc(ctx.get('staff_name'))},</p>
+        <p>{intro_html}</p>
+        <table class="data-table" role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%;">
+            <tr><td>Institutional Email</td><td style="word-break: break-all;"><strong>{esc(ctx.get('staff_email'))}</strong></td></tr>
+        </table>
+        {notice_block}
+        """
+        btn_label = esc(cta_label.strip() or "Login to Reset Password")
+        action_btn = f'<a href="{portal_url}" class="btn" target="_blank">{btn_label}</a>'
+        return content, action_btn, portal_url
+
+    if template_id == "password_changed":
+        content = f"""
+        <p style="margin-top: 0;">Dear {esc(ctx.get('staff_name'))},</p>
+        <p>{intro_html}</p>
+        <p><strong>Account:</strong> {esc(ctx.get('staff_email'))}</p>
+        <p><strong>Date &amp; Time:</strong> {esc(ctx.get('timestamp'))}</p>
+        <div class="security-notice">For your security, your password is never displayed or sent by email.</div>
+        <p>{notice_html}</p>
+        """
+        return content, None, None
+
+    if template_id == "forgot_password_otp":
+        content = f"""
+        <p style="margin-top: 0;">{intro_html}</p>
+        <div style="text-align: center; margin: 28px 0;">
+            <div style="font-size: 32px; font-weight: bold; letter-spacing: 8px; color: #1e293b; background: #f1f5f9; padding: 16px 24px; border-radius: 8px; display: inline-block; max-width: 100%; box-sizing: border-box;">
+                {esc(ctx.get('otp'))}
+            </div>
+        </div>
+        <p>{notice_html}</p>
+        """
+        return content, None, None
+
+    if template_id == "student_created":
+        content = f"""
+        <p style="margin-top: 0;">Dear {esc(ctx.get('student_name'))},</p>
+        <p>{intro_html}</p>
+        <table class="data-table" role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%;">
+            <tr><td>Name</td><td>{esc(ctx.get('student_name'))}</td></tr>
+            <tr><td>Register Number</td><td>{esc(ctx.get('reg_no'))}</td></tr>
+            <tr><td>Department</td><td>{esc(ctx.get('department'))}</td></tr>
+            <tr><td>Academic Year</td><td>{esc(ctx.get('year'))}</td></tr>
+        </table>
+        {notice_block}
+        """
+        return content, None, None
+
+    if template_id == "student_updated":
+        content = f"""
+        <p style="margin-top: 0;">Dear {esc(ctx.get('recipient_name'))},</p>
+        <p>{intro_html}</p>
+        <table class="data-table" role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%;">
+            <tr><td>LeetCode Username</td><td>karthik_dev</td></tr>
+            <tr><td>Academic Year</td><td>IV Year</td></tr>
+        </table>
+        {notice_block}
+        """
+        return content, None, None
+
+    if template_id == "faculty_allocation":
+        portal_url = f"{portal_base}/faculty"
+        content = f"""
+        <p style="margin-top: 0;">Dear {esc(ctx.get('faculty_name'))},</p>
+        <p>{intro_html}</p>
+        <table class="data-table" role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%;">
+            <thead>
+                <tr>
+                    <th style="text-align: left; padding: 10px 12px; border-bottom: 2px solid #cbd5e1; background-color: #f8fafc; color: #475569; font-weight: 600; font-size: 13px;">Student Name</th>
+                    <th style="text-align: left; padding: 10px 12px; border-bottom: 2px solid #cbd5e1; background-color: #f8fafc; color: #475569; font-weight: 600; font-size: 13px;">Register Number</th>
+                    <th style="text-align: left; padding: 10px 12px; border-bottom: 2px solid #cbd5e1; background-color: #f8fafc; color: #475569; font-weight: 600; font-size: 13px;">Academic Year</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr><td style="padding: 10px 12px; border-bottom: 1px solid #e2e8f0;">Karthik S</td><td style="padding: 10px 12px; border-bottom: 1px solid #e2e8f0;">23CSR045</td><td style="padding: 10px 12px; border-bottom: 1px solid #e2e8f0;">IV Year</td></tr>
+            </tbody>
+        </table>
+        <p>{notice_html or 'Please log in to the faculty portal to review your updated student list.'}</p>
+        """
+        btn_label = esc(cta_label.strip() or "View Portfolio")
+        action_btn = f'<a href="{portal_url}" class="btn" target="_blank">{btn_label}</a>'
+        return content, action_btn, portal_url
+
+    if template_id == "faculty_unallocation":
+        content = f"""
+        <p style="margin-top: 0;">Dear {esc(ctx.get('faculty_name'))},</p>
+        <p>{intro_html}</p>
+        <table class="data-table" role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%;">
+            <tr><td>Name</td><td>Karthik S</td></tr>
+            <tr><td>Register Number</td><td>23CSR045</td></tr>
+            <tr><td>Department</td><td>CSE</td></tr>
+        </table>
+        {notice_block}
+        """
+        return content, None, None
+
+    if template_id == "contest_non_attendance":
+        content = f"""
+        <p style="margin-top: 0; margin-bottom: 16px; font-size: 15px; color: #1e293b;">Dear {esc(ctx.get('student_name'))},</p>
+        <p style="margin-top: 0; margin-bottom: 20px; font-size: 14px; color: #334155; line-height: 1.6;">{intro_html}</p>
+        <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 16px 20px; margin-bottom: 24px;">
+            <h4 style="margin: 0 0 14px 0; color: #0f172a; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid #e2e8f0; padding-bottom: 8px;">Contest Details</h4>
+            <table style="width: 100%; border-collapse: collapse; font-size: 14px;">
+                <tr><td style="padding: 6px 0; color: #64748b; width: 40%; font-weight: 600;">Contest:</td><td style="padding: 6px 0; color: #0f172a; font-weight: 600;">{esc(ctx.get('contest_name'))}</td></tr>
+                <tr><td style="padding: 6px 0; color: #64748b; font-weight: 600;">Contest Date:</td><td style="padding: 6px 0; color: #0f172a;">{esc(ctx.get('contest_date'))}</td></tr>
+                <tr><td style="padding: 6px 0; color: #64748b; font-weight: 600;">Official Contest Window:</td><td style="padding: 6px 0; color: #0f172a;">{esc(ctx.get('start_time'))} &ndash; {esc(ctx.get('end_time'))} IST</td></tr>
+                <tr><td style="padding: 6px 0; color: #64748b; font-weight: 600;">LeetCode Username:</td><td style="padding: 6px 0; color: #0f172a; font-family: monospace;">{esc(ctx.get('leetcode_username'))}</td></tr>
+                <tr><td style="padding: 6px 0; color: #64748b; font-weight: 600;">Participation Status:</td><td style="padding: 6px 0; color: #b91c1c; font-weight: 700;">Not Attended</td></tr>
+                <tr><td style="padding: 6px 0; color: #64748b; font-weight: 600; vertical-align: top;">Verification Status:</td><td style="padding: 6px 0; color: #334155; line-height: 1.5;">No valid public contest participation evidence was found during the official contest window.</td></tr>
+            </table>
+        </div>
+        <div style="background-color: #ffffff; border: 1px solid #cbd5e1; border-left: 4px solid #475569; border-radius: 4px; padding: 14px 16px; margin-bottom: 24px;">
+            <h4 style="margin: 0 0 8px 0; color: #0f172a; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">Required Action</h4>
+            <p style="margin: 0; font-size: 13px; color: #334155; line-height: 1.5;">{notice_html}</p>
+        </div>
+        <p style="margin-top: 24px; margin-bottom: 4px; font-size: 14px; color: #475569;">Regards,</p>
+        <p style="margin-top: 0; margin-bottom: 2px; font-size: 14px; font-weight: 700; color: #0f172a;">{esc(branding['signature_name'])}</p>
+        <p style="margin-top: 0; font-size: 13px; color: #64748b;">{esc(branding['signature_org'])}</p>
+        """
+        return content, None, None
+
+    if template_id == "contest_reminder":
+        content = f"""
+        <p style="margin-top: 0; margin-bottom: 16px; font-size: 15px; color: #1e293b;">Dear <strong>{esc(ctx.get('student_name'))}</strong>,</p>
+        <p style="margin-top: 0; margin-bottom: 20px; font-size: 14px; color: #334155; line-height: 1.6;">{intro_html}</p>
+        <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 18px 20px; margin-bottom: 24px;">
+            <h4 style="margin: 0 0 14px 0; color: #0f172a; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid #e2e8f0; padding-bottom: 8px;">Contest Participation Summary</h4>
+            <table style="width: 100%; border-collapse: collapse; font-size: 14px;">
+                <tr><td style="padding: 6px 0; color: #64748b; width: 35%; font-weight: 600;">Student Name:</td><td style="padding: 6px 0; color: #0f172a; font-weight: 600;">{esc(ctx.get('student_name'))}</td></tr>
+                <tr><td style="padding: 6px 0; color: #64748b; font-weight: 600;">Roll / Reg No:</td><td style="padding: 6px 0; color: #0f172a; font-family: monospace;">{esc(ctx.get('reg_no'))}</td></tr>
+                <tr><td style="padding: 6px 0; color: #64748b; font-weight: 600;">Contest:</td><td style="padding: 6px 0; color: #0f172a; font-weight: 600;">{esc(ctx.get('contest_name'))}</td></tr>
+                <tr><td style="padding: 6px 0; color: #64748b; font-weight: 600;">Contest Date:</td><td style="padding: 6px 0; color: #0f172a;">{esc(ctx.get('contest_date'))} (08:00 &ndash; 09:30 IST)</td></tr>
+                <tr><td style="padding: 6px 0; color: #64748b; font-weight: 600;">Participation Status:</td><td style="padding: 6px 0; color: #9333ea; font-weight: 800;">{esc(ctx.get('status_display'))}</td></tr>
+                <tr><td style="padding: 6px 0; color: #64748b; font-weight: 600;">Problems Solved:</td><td style="padding: 6px 0; color: #0f172a; font-weight: 700;">{esc(ctx.get('solved'))}</td></tr>
+            </table>
+        </div>
+        {notice_block}
+        <p style="margin-top: 24px; margin-bottom: 4px; font-size: 14px; color: #475569;">Best regards,</p>
+        <p style="margin-top: 0; margin-bottom: 2px; font-size: 14px; font-weight: 700; color: #0f172a;">{esc(branding['signature_name'])}</p>
+        <p style="margin-top: 0; font-size: 13px; color: #64748b;">{esc(branding['signature_org'])}</p>
+        """
+        return content, None, None
+
+    if template_id == "weekly_report_dispatch":
+        portal_url = f"{portal_base}/"
+        content = f"""
+        <p style="margin-top: 0;">Dear Sir/Madam,</p>
+        <p>{intro_html}</p>
+        <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; margin: 20px 0;">
+            <h4 style="margin: 0 0 12px 0; color: #0f172a; font-size: 14px; text-transform: uppercase; letter-spacing: 0.5px;">Report Scope &amp; Summary</h4>
+            <table class="data-table" role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%;">
+                <tr><td>Contest Name</td><td>{esc(ctx.get('contest_name'))}</td></tr>
+                <tr><td>Department</td><td>{esc(ctx.get('department'))}</td></tr>
+                <tr><td>Academic Year</td><td>All Years</td></tr>
+                <tr><td>Total Evaluated Students</td><td style="color: #0284c7; font-weight: bold;">318 Students</td></tr>
+                <tr><td>Public Attended</td><td style="color: #16a34a; font-weight: bold;">278</td></tr>
+                <tr><td>Public Not Attended</td><td style="color: #dc2626; font-weight: bold;">40</td></tr>
+            </table>
+        </div>
+        {notice_block}
+        """
+        btn_label = esc(cta_label.strip() or "Open Live Portal")
+        action_btn = f'<a href="{portal_url}" class="btn" target="_blank" style="display:inline-block; background-color:#2563eb; color:#ffffff !important; padding:12px 26px; text-decoration:none; border-radius:6px; font-weight:bold; font-size:15px;">{btn_label}</a>'
+        return content, action_btn, portal_url
+
+    sample_rows = "".join(
+        f'<tr><td>{esc(k.replace("_", " ").title())}</td><td>{esc(v)}</td></tr>'
+        for k, v in ctx.items()
+    )
+    content = f"""
+    <p style="margin-top: 0;">Dear User,</p>
+    <p style="line-height: 1.6; color: #334155;">{intro_html}</p>
+    <table class="data-table" role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%; margin: 16px 0;">{sample_rows}</table>
+    {notice_block}
+    """
+    return content, None, None
+
+
 def render_template_preview(
     template_id: str,
     draft: Optional[Dict[str, Any]] = None,
     db: Optional[Any] = None,
 ) -> Dict[str, str]:
     """
-    Renders a full HTML email preview using either the saved template or unsaved editor draft values.
+    Renders a full HTML email preview using either the saved template or unsaved editor draft values,
+    mirroring the exact production email body for that template.
     """
     from backend.services.email_templates import generate_professional_template
 
@@ -638,43 +938,20 @@ def render_template_preview(
         cta_label = resolved["cta_label"]
 
     branding = get_email_branding(db=db)
-
-    sample_rows = "".join(
-        f'<tr><td>{html.escape(k.replace("_", " ").title())}</td><td>{html.escape(str(v))}</td></tr>'
-        for k, v in ctx.items()
+    content, action_btn, fallback = _build_real_preview_content(
+        template_id=template_id,
+        ctx=ctx,
+        intro_html=intro_html,
+        notice_html=notice_html,
+        cta_label=cta_label,
+        branding=branding,
     )
-    table_html = (
-        f'<table class="data-table" role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%; margin: 16px 0;">{sample_rows}</table>'
-        if sample_rows else ""
-    )
-    notice_block = (
-        f'<div class="security-notice">{notice_html}</div>'
-        if notice_html.strip() else ""
-    )
-    content = f"""
-    <p style="margin-top: 0;">Dear {html.escape(str(ctx.get('staff_name') or ctx.get('student_name') or ctx.get('faculty_name') or ctx.get('manager_name') or 'User'))},</p>
-    <p style="line-height: 1.6; color: #334155;">{intro_html}</p>
-    {table_html}
-    {notice_block}
-    <p style="margin-top: 20px; margin-bottom: 2px; font-weight: 700; color: #0f172a;">{html.escape(branding['signature_name'])}</p>
-    <p style="margin-top: 0; font-size: 13px; color: #64748b;">{html.escape(branding['signature_org'])}</p>
-    """
-
-    portal_url = f"{settings.FRONTEND_ORIGIN}/"
-    action_btn = None
-    fallback = None
-    if defn.get("has_cta") and cta_label.strip():
-        action_btn = (
-            f'<a href="{portal_url}" class="btn" target="_blank" '
-            f'style="display:inline-block;background-color:#2563eb;color:#ffffff !important;'
-            f'text-decoration:none;padding:13px 26px;border-radius:6px;font-weight:bold;font-size:15px;">'
-            f'{html.escape(cta_label)}</a>'
-        )
-        fallback = portal_url
 
     html_doc = generate_professional_template(title, content, action_button=action_btn, fallback_url=fallback)
-    # Replace cid logo in browser iframe preview with clean inline badge fallback so image isn't broken in <iframe srcDoc>
-    html_doc = html_doc.replace('src="cid:nec_logo.png"', 'src="https://raw.githubusercontent.com/nanthishvaran17/Leetcodeurl-s/main/docs/assets/nec_25_years_logo.png"')
+    html_doc = html_doc.replace(
+        'src="cid:nec_logo.png"',
+        'src="https://raw.githubusercontent.com/nanthishvaran17/Leetcodeurl-s/main/docs/assets/nec_25_years_logo.png"',
+    )
     return {
         "subject": subject,
         "title": title,

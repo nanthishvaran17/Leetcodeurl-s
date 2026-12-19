@@ -63,16 +63,19 @@ interface MailSettingsTabProps {
 }
 
 const AutoGrowTextarea: React.FC<
-  React.TextareaHTMLAttributes<HTMLTextAreaElement> & { minRows?: number }
-> = ({ minRows = 2, value, className = '', style, onChange, ...rest }) => {
+  React.TextareaHTMLAttributes<HTMLTextAreaElement> & { minRows?: number; minHeightPx?: number }
+> = ({ minRows = 3, minHeightPx = 96, value, className = '', style, onChange, ...rest }) => {
   const ref = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    el.style.height = 'auto';
-    el.style.height = `${Math.max(el.scrollHeight, minRows * 24 + 20)}px`;
-  }, [value, minRows]);
+    const raf = window.requestAnimationFrame(() => {
+      const el = ref.current;
+      if (!el) return;
+      el.style.height = 'auto';
+      el.style.height = `${Math.max(el.scrollHeight + 4, minHeightPx)}px`;
+    });
+    return () => window.cancelAnimationFrame(raf);
+  }, [value, minRows, minHeightPx]);
 
   return (
     <textarea
@@ -81,7 +84,7 @@ const AutoGrowTextarea: React.FC<
       value={value}
       onChange={onChange}
       className={className}
-      style={{ overflowY: 'hidden', ...style }}
+      style={{ minHeight: `${minHeightPx}px`, ...style }}
       {...rest}
     />
   );
@@ -344,10 +347,10 @@ export const MailSettingsTab: React.FC<MailSettingsTabProps> = ({ onOpenSmtpConf
   };
 
   const inputCls =
-    'w-full h-11 px-3.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-medium text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-500/15 dark:focus:border-brand-400 transition-colors';
+    'w-full h-12 px-4 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm sm:text-[15px] font-medium text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-500/15 dark:focus:border-brand-400 transition-colors';
 
   const textareaCls =
-    'w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm leading-relaxed font-medium text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-500/15 dark:focus:border-brand-400 transition-colors resize-none';
+    'w-full px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm sm:text-[15px] leading-relaxed font-medium text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-500/15 dark:focus:border-brand-400 transition-colors resize-y';
 
   const renderEditorBody = (isDrawer: boolean) => {
     if (!selectedTemplate || !draft) {
@@ -459,7 +462,7 @@ export const MailSettingsTab: React.FC<MailSettingsTabProps> = ({ onOpenSmtpConf
                   <iframe
                     title="Email Template Live Preview"
                     srcDoc={previewData.html}
-                    className="w-full h-[460px] rounded-xl border border-slate-200 dark:border-slate-800 bg-white"
+                    className="w-full h-[520px] sm:h-[560px] rounded-xl border border-slate-200 dark:border-slate-800 bg-white"
                     sandbox="allow-same-origin"
                   />
                 </>
@@ -497,6 +500,7 @@ export const MailSettingsTab: React.FC<MailSettingsTabProps> = ({ onOpenSmtpConf
                   </label>
                   <AutoGrowTextarea
                     minRows={2}
+                    minHeightPx={84}
                     value={draft.subject}
                     onFocus={() => setActiveField('subject')}
                     onChange={(e) => setDraft({ ...draft, subject: e.target.value })}
@@ -524,7 +528,8 @@ export const MailSettingsTab: React.FC<MailSettingsTabProps> = ({ onOpenSmtpConf
                     Main Message Content
                   </label>
                   <AutoGrowTextarea
-                    minRows={3}
+                    minRows={4}
+                    minHeightPx={120}
                     value={draft.intro}
                     onFocus={() => setActiveField('intro')}
                     onChange={(e) => setDraft({ ...draft, intro: e.target.value })}
@@ -538,7 +543,8 @@ export const MailSettingsTab: React.FC<MailSettingsTabProps> = ({ onOpenSmtpConf
                     Notice / Action Note <span className="font-normal text-slate-400">(optional)</span>
                   </label>
                   <AutoGrowTextarea
-                    minRows={3}
+                    minRows={4}
+                    minHeightPx={132}
                     value={draft.notice}
                     onFocus={() => setActiveField('notice')}
                     onChange={(e) => setDraft({ ...draft, notice: e.target.value })}
@@ -565,26 +571,26 @@ export const MailSettingsTab: React.FC<MailSettingsTabProps> = ({ onOpenSmtpConf
               </div>
 
               {/* Test Send Strip */}
-              <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 space-y-2">
+              <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 space-y-2.5">
                 <div className="flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-200">
                   <SlidersHorizontal className="w-3.5 h-3.5 text-brand-500" />
                   <span>Send Test Mail</span>
                 </div>
-                <div className="flex flex-col sm:flex-row gap-2">
+                <div className="flex flex-col sm:flex-row gap-2.5">
                   <input
                     type="email"
                     value={testRecipient}
                     onChange={(e) => setTestRecipient(e.target.value)}
                     placeholder="admin@nandhaengg.org"
-                    className="flex-1 h-10 px-3.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs sm:text-sm font-medium text-slate-900 dark:text-white focus:outline-none focus:border-brand-600"
+                    className="flex-1 h-12 px-4 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm sm:text-[15px] font-medium text-slate-900 dark:text-white focus:outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-500/15"
                   />
                   <button
                     type="button"
                     onClick={handleTestSend}
                     disabled={sendingTest}
-                    className="h-10 px-4 rounded-xl bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 dark:hover:bg-slate-700 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 shrink-0"
+                    className="h-12 px-5 rounded-xl bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 dark:hover:bg-slate-700 text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50 shrink-0"
                   >
-                    {sendingTest ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+                    {sendingTest ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
                     <span>{sendingTest ? 'Sending...' : 'Send Test'}</span>
                   </button>
                 </div>

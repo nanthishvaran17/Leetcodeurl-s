@@ -26,12 +26,8 @@ def notify_staff_created(staff_email: str, staff_name: str, role: str, username:
     notice_html = f'<div class="security-notice">{tpl["notice_html"]}</div>' if tpl["notice_text"].strip() else ""
 
     content = f"""
-    <p style="margin-top: 0; font-weight: bold;">{branding['institution_title'].upper()}</p>
-    <p style="font-weight: bold;">{branding['system_subtitle']}</p>
-    <br/>
-    <p>Dear {staff_name},</p>
+    <p style="margin-top: 0;">Dear {staff_name},</p>
     <p>{tpl['intro_html']}</p>
-    <br/>
     <p><strong>Account Details:</strong></p>
     <table class="data-table" role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%;">
         <tr>
