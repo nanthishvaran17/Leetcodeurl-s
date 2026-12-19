@@ -529,7 +529,7 @@ export const StaffManagement: React.FC = () => {
             type="button"
             onClick={() => fetchStaff(true)}
             disabled={loading || refreshing}
-            className="h-10 px-3 rounded-xl border border-slate-200 dark:border-navy-700 bg-white dark:bg-navy-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-navy-800 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-95 disabled:opacity-50"
+            className="h-10 px-3 rounded-xl border border-slate-200 dark:border-navy-700 bg-white dark:bg-navy-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-navy-800 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
             title="Refresh staff directory"
           >
             <RefreshCcw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin text-indigo-500' : ''}`} />
@@ -538,7 +538,7 @@ export const StaffManagement: React.FC = () => {
           <button
             type="button"
             onClick={() => setShowModal(true)}
-            className="flex-1 sm:flex-initial h-10 flex items-center justify-center gap-2 px-4 bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-500 hover:to-indigo-500 text-white rounded-xl font-bold text-xs shadow-md shadow-brand-500/20 transition-all cursor-pointer active:scale-[0.98]"
+            className="flex-1 sm:flex-initial h-10 flex items-center justify-center gap-2 px-4 bg-brand-600 hover:bg-brand-700 text-white rounded-xl font-bold text-xs shadow-xs transition-colors cursor-pointer"
           >
             <UserPlus className="w-4 h-4" />
             <span>Add Staff Member</span>
@@ -548,20 +548,19 @@ export const StaffManagement: React.FC = () => {
 
       {/* Quick Interactive KPI Strip */}
       {!loading && !errorState && staffList.length > 0 && (
-        <div className="grid grid-cols-4 gap-1.5 sm:gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
           <button
             type="button"
             onClick={clearAllFilters}
-            className={`text-center flex flex-col items-center justify-center py-2.5 px-1.5 sm:p-3 rounded-xl sm:rounded-2xl border transition-all cursor-pointer active:scale-[0.98] ${
-              statusFilter === 'ALL' && roleFilter === 'ALL' && deptFilter === 'ALL' && menteeFilterMode === 'OFF'
-                ? 'bg-indigo-50/70 dark:bg-indigo-950/30 border-indigo-300/80 dark:border-indigo-700/60 shadow-2xs'
+            className={`text-left sm:text-center flex flex-col justify-between p-3 rounded-2xl border transition-colors cursor-pointer ${statusFilter === 'ALL' && roleFilter === 'ALL' && deptFilter === 'ALL' && menteeFilterMode === 'OFF'
+                ? 'bg-indigo-50/70 dark:bg-indigo-950/30 border-indigo-300 dark:border-indigo-700/60'
                 : 'bg-white dark:bg-navy-900/70 border-slate-200/80 dark:border-navy-700/80 hover:border-indigo-300'
-            }`}
+              }`}
           >
-            <span className="text-[8.5px] sm:text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 block leading-tight">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Total
             </span>
-            <span className="text-base sm:text-lg font-black text-slate-900 dark:text-white leading-tight block mt-1">
+            <span className="text-lg font-black tabular-nums text-slate-900 dark:text-white mt-0.5">
               {summaryStats.total}
             </span>
           </button>
@@ -569,16 +568,15 @@ export const StaffManagement: React.FC = () => {
           <button
             type="button"
             onClick={() => setStatusFilter(prev => (prev === 'ACTIVE' ? 'ALL' : 'ACTIVE'))}
-            className={`text-center flex flex-col items-center justify-center py-2.5 px-1.5 sm:p-3 rounded-xl sm:rounded-2xl border transition-all cursor-pointer active:scale-[0.98] ${
-              statusFilter === 'ACTIVE'
-                ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-400 dark:border-emerald-700 ring-2 ring-emerald-500/20'
+            className={`text-left sm:text-center flex flex-col justify-between p-3 rounded-2xl border transition-colors cursor-pointer ${statusFilter === 'ACTIVE'
+                ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-400 dark:border-emerald-700 ring-1 ring-emerald-500/20'
                 : 'bg-white dark:bg-navy-900/70 border-slate-200/80 dark:border-navy-700/80 hover:border-emerald-300'
-            }`}
+              }`}
           >
-            <span className="text-[8.5px] sm:text-[10px] font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400 block leading-tight">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
               Active
             </span>
-            <span className="text-base sm:text-lg font-black text-emerald-700 dark:text-emerald-300 leading-tight block mt-1">
+            <span className="text-lg font-black tabular-nums text-emerald-700 dark:text-emerald-300 mt-0.5">
               {summaryStats.activeCount}
             </span>
           </button>
@@ -586,16 +584,15 @@ export const StaffManagement: React.FC = () => {
           <button
             type="button"
             onClick={() => setStatusFilter(prev => (prev === 'SUSPENDED' ? 'ALL' : 'SUSPENDED'))}
-            className={`text-center flex flex-col items-center justify-center py-2.5 px-1.5 sm:p-3 rounded-xl sm:rounded-2xl border transition-all cursor-pointer active:scale-[0.98] ${
-              statusFilter === 'SUSPENDED'
-                ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-400 dark:border-rose-700 ring-2 ring-rose-500/20'
+            className={`text-left sm:text-center flex flex-col justify-between p-3 rounded-2xl border transition-colors cursor-pointer ${statusFilter === 'SUSPENDED'
+                ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-400 dark:border-rose-700 ring-1 ring-rose-500/20'
                 : 'bg-white dark:bg-navy-900/70 border-slate-200/80 dark:border-navy-700/80 hover:border-rose-300'
-            }`}
+              }`}
           >
-            <span className="text-[8.5px] sm:text-[10px] font-black uppercase tracking-wider text-rose-600 dark:text-rose-400 block leading-tight">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400">
               Suspended
             </span>
-            <span className="text-base sm:text-lg font-black text-rose-700 dark:text-rose-300 leading-tight block mt-1">
+            <span className="text-lg font-black tabular-nums text-rose-700 dark:text-rose-300 mt-0.5">
               {summaryStats.suspendedCount}
             </span>
           </button>
@@ -603,34 +600,31 @@ export const StaffManagement: React.FC = () => {
           <button
             type="button"
             onClick={handleToggleMenteesFilter}
-            className={`text-center flex flex-col items-center justify-center py-2 px-1.5 sm:p-3 rounded-xl sm:rounded-2xl border transition-all cursor-pointer active:scale-[0.98] ${
-              menteeFilterMode !== 'OFF'
-                ? 'bg-indigo-50 dark:bg-indigo-950/40 border-indigo-400 dark:border-indigo-700 ring-2 ring-indigo-500/20'
+            className={`text-left sm:text-center flex flex-col justify-between p-3 rounded-2xl border transition-colors cursor-pointer ${menteeFilterMode !== 'OFF'
+                ? 'bg-indigo-50 dark:bg-indigo-950/40 border-indigo-400 dark:border-indigo-700 ring-1 ring-indigo-500/20'
                 : 'bg-white dark:bg-navy-900/70 border-slate-200/80 dark:border-navy-700/80 hover:border-indigo-300'
-            }`}
+              }`}
             title="Filter mentors with assigned mentees"
           >
-            <span className="text-[8.5px] sm:text-[10px] font-black uppercase tracking-wider text-indigo-600 dark:text-indigo-400 block leading-tight">
-              Mentees
-            </span>
-            <span className="text-base sm:text-lg font-black text-indigo-700 dark:text-indigo-300 leading-tight block mt-0.5">
+            <div className="flex items-center sm:justify-center gap-1.5">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+                Mentees
+              </span>
+              <span className="text-[10px] font-semibold text-slate-400 dark:text-slate-500">
+                ({summaryStats.activeMentorCount} {summaryStats.activeMentorCount === 1 ? 'mentor' : 'mentors'})
+              </span>
+            </div>
+            <span className="text-lg font-black tabular-nums text-indigo-700 dark:text-indigo-300 mt-0.5">
               {summaryStats.totalMentees}
-            </span>
-            <span className="text-[9px] sm:text-[10px] font-bold text-slate-500 dark:text-slate-400 leading-tight mt-0.5">
-              {summaryStats.activeMentorCount} {summaryStats.activeMentorCount === 1 ? 'mentor' : 'mentors'}
             </span>
           </button>
         </div>
       )}
 
       {/* Unified Filter, Search & View Switcher Toolbar */}
-      <div className="space-y-2.5 p-2.5 sm:p-3.5 bg-slate-50/90 dark:bg-navy-950/60 rounded-2xl border border-slate-200/80 dark:border-navy-700">
-        {/* Role Pills (All Institutional Roles, Wrap Cleanly on Mobile) */}
-        <div className="flex items-center gap-1.5 px-0.5 text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
-          <Users className="w-3.5 h-3.5 text-indigo-500" />
-          <span>Filter by role</span>
-        </div>
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter staff by role">
+      <div className="space-y-2.5 p-3 sm:p-3.5 bg-white dark:bg-navy-900/90 rounded-2xl border border-slate-200/90 dark:border-navy-700 shadow-2xs">
+        {/* Role Pills (Single-row scrollable on mobile, only non-zero or active roles) */}
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 sm:flex-wrap" role="group" aria-label="Filter staff by role">
           {[
             { id: 'ALL' as RoleFilter, label: 'All', count: summaryStats.total },
             { id: 'FACULTY' as RoleFilter, label: 'Faculty', count: summaryStats.roleCounts.FACULTY },
@@ -642,32 +636,32 @@ export const StaffManagement: React.FC = () => {
             { id: 'MANAGEMENT' as RoleFilter, label: 'Management', count: summaryStats.roleCounts.MANAGEMENT },
             { id: 'ADMIN' as RoleFilter, label: 'Admins', count: summaryStats.roleCounts.ADMIN },
             { id: 'SUPER_ADMIN' as RoleFilter, label: 'Super Admin', count: summaryStats.roleCounts.SUPER_ADMIN }
-          ].map((tab) => {
-            const active = roleFilter === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setRoleFilter(tab.id)}
-                className={`!min-h-0 px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-black transition-all cursor-pointer shrink-0 inline-flex items-center gap-1.5 active:scale-95 ${
-                  active
-                    ? 'bg-brand-600 text-white shadow-sm shadow-brand-500/25'
-                    : 'bg-white dark:bg-navy-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-navy-700 border border-slate-200/80 dark:border-navy-700'
-                }`}
-              >
-                <span>{tab.label}</span>
-                <span
-                  className={`px-1.5 py-0.2 rounded-md text-[10px] font-black ${
-                    active
-                      ? 'bg-white/20 text-white'
-                      : 'bg-slate-100 dark:bg-navy-900 text-slate-500 dark:text-slate-400'
-                  }`}
+          ]
+            .filter((tab) => tab.id === 'ALL' || roleFilter === tab.id || tab.count > 0)
+            .map((tab) => {
+              const active = roleFilter === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setRoleFilter(tab.id)}
+                  className={`!min-h-0 h-8 px-2.5 sm:px-3 rounded-xl text-xs font-bold transition-colors cursor-pointer shrink-0 inline-flex items-center gap-1.5 whitespace-nowrap ${active
+                      ? 'bg-brand-600 text-white shadow-2xs'
+                      : 'bg-slate-100/80 dark:bg-navy-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-navy-700'
+                    }`}
                 >
-                  {tab.count}
-                </span>
-              </button>
-            );
-          })}
+                  <span>{tab.label}</span>
+                  <span
+                    className={`px-1.5 py-0.2 rounded-md text-[10px] font-bold tabular-nums ${active
+                        ? 'bg-white/20 text-white'
+                        : 'bg-white dark:bg-navy-900 text-slate-500 dark:text-slate-400'
+                      }`}
+                  >
+                    {tab.count}
+                  </span>
+                </button>
+              );
+            })}
         </div>
 
         {/* Full-Width Search + Controls */}
@@ -680,7 +674,7 @@ export const StaffManagement: React.FC = () => {
               onChange={(e) => setSearchQuery(e.target.value)}
               autoComplete="off"
               spellCheck={false}
-              className="w-full h-10 pl-9 pr-8 text-xs font-bold rounded-xl border border-slate-200 dark:border-navy-700 hover:border-indigo-300 bg-white dark:bg-navy-900 text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all"
+              className="w-full h-10 pl-9 pr-8 text-xs sm:text-sm font-medium rounded-xl border border-slate-200 dark:border-navy-700 hover:border-indigo-300 bg-slate-50/80 dark:bg-navy-950 text-slate-900 dark:text-white focus:bg-white dark:focus:bg-navy-900 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-colors"
             />
             <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-indigo-500 dark:text-indigo-400">
               <Search className="w-4 h-4 stroke-[2.2]" />
@@ -702,11 +696,10 @@ export const StaffManagement: React.FC = () => {
             <button
               type="button"
               onClick={() => setShowExtraFilters(prev => !prev)}
-              className={`h-9 sm:h-10 px-3 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 transition-all cursor-pointer shrink-0 ${
-                showExtraFilters || deptFilter !== 'ALL' || sortMode !== 'NAME_ASC'
+              className={`h-9 sm:h-10 px-3 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 transition-all cursor-pointer shrink-0 ${showExtraFilters || deptFilter !== 'ALL' || sortMode !== 'NAME_ASC'
                   ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border-indigo-300 dark:border-indigo-700'
                   : 'bg-white dark:bg-navy-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-navy-700 hover:bg-slate-100 dark:hover:bg-navy-800'
-              }`}
+                }`}
               title="Department & Sort Filters"
             >
               <Filter className="w-3.5 h-3.5" />
@@ -718,11 +711,10 @@ export const StaffManagement: React.FC = () => {
               <button
                 type="button"
                 onClick={() => handleMobileViewChange('list')}
-                className={`h-8 px-2.5 rounded-lg flex items-center gap-1 text-[11px] font-bold transition-all cursor-pointer ${
-                  mobileView === 'list'
+                className={`h-8 px-2.5 rounded-lg flex items-center gap-1 text-[11px] font-bold transition-all cursor-pointer ${mobileView === 'list'
                     ? 'bg-indigo-600 text-white shadow-2xs'
                     : 'text-slate-500 dark:text-slate-400 hover:text-slate-800'
-                }`}
+                  }`}
                 title="Compact Directory List"
                 aria-label="Directory List View"
               >
@@ -732,11 +724,10 @@ export const StaffManagement: React.FC = () => {
               <button
                 type="button"
                 onClick={() => handleMobileViewChange('cards')}
-                className={`h-8 px-2.5 rounded-lg flex items-center gap-1 text-[11px] font-bold transition-all cursor-pointer ${
-                  mobileView === 'cards'
+                className={`h-8 px-2.5 rounded-lg flex items-center gap-1 text-[11px] font-bold transition-all cursor-pointer ${mobileView === 'cards'
                     ? 'bg-indigo-600 text-white shadow-2xs'
                     : 'text-slate-500 dark:text-slate-400 hover:text-slate-800'
-                }`}
+                  }`}
                 title="Detailed Cards View"
                 aria-label="Detailed Cards View"
               >
@@ -771,11 +762,10 @@ export const StaffManagement: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setDeptFilter('ALL')}
-                  className={`px-2.5 py-1 rounded-xl text-[11px] font-bold border transition-all cursor-pointer active:scale-95 ${
-                    deptFilter === 'ALL'
+                  className={`px-2.5 py-1 rounded-xl text-[11px] font-bold border transition-all cursor-pointer active:scale-95 ${deptFilter === 'ALL'
                       ? 'bg-indigo-600 text-white border-indigo-600 shadow-2xs'
                       : 'bg-white dark:bg-navy-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-navy-700 hover:bg-slate-100'
-                  }`}
+                    }`}
                 >
                   All Depts
                 </button>
@@ -786,11 +776,10 @@ export const StaffManagement: React.FC = () => {
                       key={dept}
                       type="button"
                       onClick={() => setDeptFilter(prev => (prev === dept ? 'ALL' : dept))}
-                      className={`px-2.5 py-1 rounded-xl text-[11px] font-black uppercase tracking-wide border transition-all cursor-pointer active:scale-95 ${
-                        selected
+                      className={`px-2.5 py-1 rounded-xl text-[11px] font-black uppercase tracking-wide border transition-all cursor-pointer active:scale-95 ${selected
                           ? 'bg-indigo-600 text-white border-indigo-600 shadow-2xs'
                           : 'bg-white dark:bg-navy-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-navy-700 hover:bg-slate-100'
-                      }`}
+                        }`}
                     >
                       {dept}
                     </button>
@@ -817,11 +806,10 @@ export const StaffManagement: React.FC = () => {
                       key={opt.id}
                       type="button"
                       onClick={() => setSortMode(opt.id)}
-                      className={`px-2.5 py-1 rounded-xl text-[11px] font-bold border transition-all cursor-pointer active:scale-95 ${
-                        selected
+                      className={`px-2.5 py-1 rounded-xl text-[11px] font-bold border transition-all cursor-pointer active:scale-95 ${selected
                           ? 'bg-brand-600 text-white border-brand-600 shadow-2xs'
                           : 'bg-white dark:bg-navy-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-navy-700 hover:bg-slate-100'
-                      }`}
+                        }`}
                     >
                       {opt.label}
                     </button>
@@ -889,11 +877,10 @@ export const StaffManagement: React.FC = () => {
         {!loading && errorState && (
           <div className="bg-white dark:bg-navy-800 rounded-2xl border border-slate-200 dark:border-navy-700 p-12 text-center space-y-4">
             <div
-              className={`w-14 h-14 rounded-2xl flex items-center justify-center mx-auto ${
-                errorState.type === 'FORBIDDEN'
+              className={`w-14 h-14 rounded-2xl flex items-center justify-center mx-auto ${errorState.type === 'FORBIDDEN'
                   ? 'bg-amber-100 dark:bg-amber-500/20 text-amber-600'
                   : 'bg-rose-100 dark:bg-rose-500/20 text-rose-600'
-              }`}
+                }`}
             >
               <AlertCircle className="w-7 h-7" />
             </div>
@@ -982,9 +969,8 @@ export const StaffManagement: React.FC = () => {
                         <div
                           key={staff.id}
                           onClick={() => setViewingStaff(staff)}
-                          className={`p-3 transition-colors active:bg-slate-50 dark:active:bg-navy-800/70 cursor-pointer ${
-                            !staff.is_active ? 'bg-rose-50/30 dark:bg-rose-950/10' : ''
-                          }`}
+                          className={`p-3 transition-colors active:bg-slate-50 dark:active:bg-navy-800/70 cursor-pointer ${!staff.is_active ? 'bg-rose-50/30 dark:bg-rose-950/10' : ''
+                            }`}
                         >
                           <div className="flex items-start gap-2.5">
                             {/* Avatar */}
@@ -1037,20 +1023,20 @@ export const StaffManagement: React.FC = () => {
                                 )}
                               </div>
 
-                              {/* Full Readable ID + Email + Phone (NEVER squeezed!) */}
-                              <div className="pt-0.5 space-y-0.5 text-[11px]">
-                                <div className="flex items-center gap-1.5 flex-wrap">
+                              {/* Full Readable ID + Phone + Email (Clean & Uncluttered) */}
+                              <div className="pt-0.5 space-y-1 text-[11px]">
+                                <div className="flex items-center gap-2.5 flex-wrap text-slate-600 dark:text-slate-300">
                                   <button
                                     type="button"
                                     onClick={(e) => handleCopyValue(instId, `id:${staff.id}`, 'Staff ID', e)}
-                                    className="!min-h-0 inline-flex items-center gap-1 font-mono font-bold text-[10px] text-indigo-700 dark:text-indigo-300 bg-indigo-50/80 dark:bg-indigo-950/50 px-1.5 py-0.5 rounded border border-indigo-200/60 dark:border-indigo-800/60 active:scale-95 cursor-pointer"
+                                    className="!min-h-0 inline-flex items-center gap-1 font-mono font-semibold text-[11px] text-slate-600 dark:text-slate-300 hover:text-brand-600 dark:hover:text-brand-400 cursor-pointer"
                                     title="Tap to copy Institutional ID"
                                   >
                                     <span>{instId}</span>
                                     {copiedKey === `id:${staff.id}` ? (
-                                      <Check className="w-2.5 h-2.5 text-emerald-500" />
+                                      <Check className="w-3 h-3 text-emerald-500" />
                                     ) : (
-                                      <Copy className="w-2.5 h-2.5 opacity-60" />
+                                      <Copy className="w-3 h-3 opacity-50" />
                                     )}
                                   </button>
 
@@ -1058,17 +1044,17 @@ export const StaffManagement: React.FC = () => {
                                     <a
                                       href={`tel:${formatE164Phone(staff.phone_number)}`}
                                       onClick={(e) => e.stopPropagation()}
-                                      className="!min-h-0 inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50/80 dark:bg-emerald-950/40 px-1.5 py-0.5 rounded border border-emerald-200/70 dark:border-emerald-800/60"
+                                      className="!min-h-0 inline-flex items-center gap-1 text-[11px] font-medium text-slate-600 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-emerald-400"
                                     >
-                                      <Phone className="w-2.5 h-2.5" />
+                                      <Phone className="w-3 h-3 text-emerald-600 dark:text-emerald-400 shrink-0" />
                                       <span>{phoneDisplay}</span>
                                     </a>
                                   )}
                                 </div>
 
-                                <div className="flex items-start gap-1.5 text-slate-600 dark:text-slate-300 min-w-0">
-                                  <Mail className="w-3 h-3 text-slate-400 shrink-0 mt-0.5" />
-                                  <span className="font-medium break-all leading-snug" title={emailStr}>
+                                <div className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400 min-w-0">
+                                  <Mail className="w-3 h-3 text-slate-400 shrink-0" />
+                                  <span className="font-medium truncate" title={emailStr}>
                                     {emailStr}
                                   </span>
                                 </div>
@@ -1083,20 +1069,20 @@ export const StaffManagement: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => handleOpenEditModal(staff)}
-                                className="w-9 h-9 rounded-xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/60 text-indigo-600 dark:text-indigo-400 border border-indigo-200/70 dark:border-indigo-800/70 flex items-center justify-center active:scale-95 transition-all cursor-pointer"
+                                className="w-8 h-8 rounded-lg hover:bg-indigo-50 dark:hover:bg-indigo-950/60 text-slate-500 hover:text-indigo-600 dark:text-slate-400 dark:hover:text-indigo-400 border border-slate-200 dark:border-navy-700 flex items-center justify-center transition-colors cursor-pointer"
                                 title="Edit Staff Account"
                                 aria-label={`Edit ${displayName}`}
                               >
-                                <Edit2 className="w-4 h-4" />
+                                <Edit2 className="w-3.5 h-3.5" />
                               </button>
                               <button
                                 type="button"
                                 onClick={() => setActionSheetStaff(staff)}
-                                className="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-navy-800 dark:hover:bg-navy-700 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-navy-700 flex items-center justify-center active:scale-95 transition-all cursor-pointer"
+                                className="w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-navy-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-navy-700 flex items-center justify-center transition-colors cursor-pointer"
                                 title="More Staff Actions"
                                 aria-label={`Actions for ${displayName}`}
                               >
-                                <MoreVertical className="w-4 h-4" />
+                                <MoreVertical className="w-3.5 h-3.5" />
                               </button>
                             </div>
                           </div>
@@ -1127,11 +1113,10 @@ export const StaffManagement: React.FC = () => {
                           className="relative rounded-2xl p-3.5 bg-white dark:bg-navy-900 border border-slate-200/90 dark:border-navy-700 shadow-xs transition-all active:scale-[0.99] cursor-pointer space-y-3 overflow-hidden"
                         >
                           <div
-                            className={`absolute top-0 left-0 right-0 h-0.5 ${
-                              staff.is_active
+                            className={`absolute top-0 left-0 right-0 h-0.5 ${staff.is_active
                                 ? 'bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500'
                                 : 'bg-rose-500'
-                            }`}
+                              }`}
                           />
 
                           {/* Header */}
@@ -1169,11 +1154,10 @@ export const StaffManagement: React.FC = () => {
                                 </div>
 
                                 <span
-                                  className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase shrink-0 border ${
-                                    staff.is_active
+                                  className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase shrink-0 border ${staff.is_active
                                       ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800'
                                       : 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-800'
-                                  }`}
+                                    }`}
                                 >
                                   {staff.is_active ? 'Active' : 'Suspended'}
                                 </span>
@@ -1268,11 +1252,10 @@ export const StaffManagement: React.FC = () => {
                               type="button"
                               disabled={isSelf}
                               onClick={() => setTogglingStatusStaff(staff)}
-                              className={`h-9 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 border active:scale-95 transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
-                                staff.is_active
+                              className={`h-9 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 border active:scale-95 transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${staff.is_active
                                   ? 'bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200/80 dark:border-amber-800/60'
                                   : 'bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200/80 dark:border-emerald-800/60'
-                              }`}
+                                }`}
                             >
                               {staff.is_active ? <UserX className="w-3.5 h-3.5" /> : <RefreshCcw className="w-3.5 h-3.5" />}
                               <span>{staff.is_active ? 'Hold' : 'Enable'}</span>
@@ -1376,7 +1359,7 @@ export const StaffManagement: React.FC = () => {
                                           onClick={(e) => e.stopPropagation()}
                                           className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 hover:underline inline-flex items-center gap-1"
                                         >
- | {phoneDisplay}
+                                          | {phoneDisplay}
                                         </a>
                                       )}
                                     </div>
@@ -1451,11 +1434,10 @@ export const StaffManagement: React.FC = () => {
                                   type="button"
                                   disabled={isSelf}
                                   onClick={() => setTogglingStatusStaff(staff)}
-                                  className={`p-2 rounded-xl transition-all cursor-pointer shadow-2xs inline-flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed ${
-                                    staff.is_active
+                                  className={`p-2 rounded-xl transition-all cursor-pointer shadow-2xs inline-flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed ${staff.is_active
                                       ? 'text-amber-700 hover:bg-amber-100 hover:text-amber-800 bg-amber-50 border border-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:hover:bg-amber-500/20 dark:border-amber-500/30'
                                       : 'text-emerald-700 hover:bg-emerald-100 hover:text-emerald-800 bg-emerald-50 border border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:hover:bg-emerald-500/20 dark:border-emerald-500/30'
-                                  }`}
+                                    }`}
                                   title={isSelf ? 'Cannot suspend your own account' : staff.is_active ? 'Suspend Account' : 'Activate Account'}
                                 >
                                   {staff.is_active ? <UserX className="w-4 h-4" /> : <RefreshCcw className="w-4 h-4" />}
@@ -1548,396 +1530,393 @@ export const StaffManagement: React.FC = () => {
             onClose={() => setActionSheetStaff(null)}
             className="flex items-end justify-center p-0 sm:p-4"
           >
-                  <div
-                    className="w-full max-w-md bg-white dark:bg-navy-950 rounded-t-3xl sm:rounded-3xl border-t sm:border border-slate-200 dark:border-navy-700 shadow-2xl overflow-hidden pb-6"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <SwipeHandle onClose={() => setActionSheetStaff(null)} className="pt-2.5 pb-1" />
+            <div
+              className="w-full max-w-md bg-white dark:bg-navy-950 rounded-t-3xl sm:rounded-3xl border-t sm:border border-slate-200 dark:border-navy-700 shadow-2xl overflow-hidden pb-6"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <SwipeHandle onClose={() => setActionSheetStaff(null)} className="pt-2.5 pb-1" />
 
-                    {/* Staff Header */}
-                    <div className="px-5 pt-2 pb-4 border-b border-slate-100 dark:border-navy-800 flex items-start gap-3">
-                      {renderAvatar(s, displayName, initials, instId, 'w-12 h-12')}
-                      <div className="min-w-0 flex-1">
-                        <h3 className="font-black text-base text-slate-900 dark:text-white leading-snug break-words">{displayName}</h3>
-                        <p className="text-xs font-mono font-bold text-indigo-600 dark:text-indigo-400 break-all">{instId}</p>
-                        {s.email && (
-                          <p className="text-[11px] font-semibold text-slate-700 dark:text-slate-200 break-all mt-0.5">{s.email}</p>
-                        )}
-                        <div className="flex items-center gap-1 mt-1.5 flex-wrap">
-                          <span className={`px-1.5 py-0.2 rounded text-[9px] font-bold border ${getRoleBadgeClasses(s.role || 'Staff', 'compact')}`}>
-                            {s.role || 'Staff'}
-                          </span>
-                          {deptBadges.map((d, i) => (
-                            <span key={i} className={`px-1.5 py-0.2 rounded text-[9px] font-black uppercase border ${getDeptBadgeClasses(d)}`}>
-                              {d}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => setActionSheetStaff(null)}
-                        className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-navy-800 text-slate-500 flex items-center justify-center cursor-pointer shrink-0"
-                      >
-                        <X className="w-4 h-4" />
-                      </button>
-                    </div>
-
-                    {/* Quick Contact Grid */}
-                    <div className="px-5 pt-4 grid grid-cols-4 gap-2">
-                      {hasPhone ? (
-                        <a
-                          href={`tel:${formatE164Phone(s.phone_number)}`}
-                          className="flex flex-col items-center justify-center gap-1 py-2.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/60 text-[11px] font-bold active:scale-95 transition-transform"
-                        >
-                          <Phone className="w-4 h-4" />
-                          <span>Call</span>
-                        </a>
-                      ) : (
-                        <div className="flex flex-col items-center justify-center gap-1 py-2.5 rounded-2xl bg-slate-50 dark:bg-navy-900 text-slate-400 border border-slate-200/60 dark:border-navy-800 text-[11px] font-bold opacity-50">
-                          <Phone className="w-4 h-4" />
-                          <span>No Phone</span>
-                        </div>
-                      )}
-
-                      {hasWhatsApp ? (
-                        <a
-                          href={buildWhatsAppDirectUrl(s.phone_number)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex flex-col items-center justify-center gap-1 py-2.5 rounded-2xl bg-green-50 dark:bg-green-950/40 text-green-700 dark:text-green-300 border border-green-200/70 dark:border-green-800/60 text-[11px] font-bold active:scale-95 transition-transform"
-                        >
-                          <MessageCircle className="w-4 h-4" />
-                          <span>WhatsApp</span>
-                        </a>
-                      ) : (
-                        <div className="flex flex-col items-center justify-center gap-1 py-2.5 rounded-2xl bg-slate-50 dark:bg-navy-900 text-slate-400 border border-slate-200/60 dark:border-navy-800 text-[11px] font-bold opacity-50">
-                          <MessageCircle className="w-4 h-4" />
-                          <span>WhatsApp</span>
-                        </div>
-                      )}
-
-                      {s.email ? (
-                        <a
-                          href={`mailto:${s.email}`}
-                          className="flex flex-col items-center justify-center gap-1 py-2.5 rounded-2xl bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 border border-sky-200/70 dark:border-sky-800/60 text-[11px] font-bold active:scale-95 transition-transform"
-                        >
-                          <Mail className="w-4 h-4" />
-                          <span>Email</span>
-                        </a>
-                      ) : (
-                        <div className="flex flex-col items-center justify-center gap-1 py-2.5 rounded-2xl bg-slate-50 dark:bg-navy-900 text-slate-400 border border-slate-200/60 dark:border-navy-800 text-[11px] font-bold opacity-50">
-                          <Mail className="w-4 h-4" />
-                          <span>No Email</span>
-                        </div>
-                      )}
-
-                      <button
-                        type="button"
-                        onClick={(e) => handleCopyValue(s.email || instId, `sheet:${s.id}`, s.email ? 'Email' : 'Staff ID', e)}
-                        className="flex flex-col items-center justify-center gap-1 py-2.5 rounded-2xl bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/60 text-[11px] font-bold active:scale-95 transition-transform cursor-pointer"
-                      >
-                        {copiedKey === `sheet:${s.id}` ? <Check className="w-4 h-4 text-emerald-500" /> : <Copy className="w-4 h-4" />}
-                        <span>{copiedKey === `sheet:${s.id}` ? 'Copied' : 'Copy Mail'}</span>
-                      </button>
-                    </div>
-
-                    {/* Action List */}
-                    <div className="px-5 pt-3 space-y-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setActionSheetStaff(null);
-                          setViewingStaff(s);
-                        }}
-                        className="w-full h-11 px-4 rounded-2xl bg-slate-100/90 hover:bg-slate-200 dark:bg-navy-900 dark:hover:bg-navy-800 text-slate-800 dark:text-white text-xs font-extrabold flex items-center justify-between cursor-pointer active:scale-[0.99] transition-all"
-                      >
-                        <span className="flex items-center gap-2.5">
-                          <Eye className="w-4 h-4 text-indigo-500" />
-                          <span>View Full Profile &amp; Mentees</span>
-                        </span>
-                        <ChevronRight className="w-4 h-4 text-slate-400" />
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setActionSheetStaff(null);
-                          handleOpenEditModal(s);
-                        }}
-                        className="w-full h-11 px-4 rounded-2xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 text-xs font-extrabold flex items-center justify-between border border-indigo-200/70 dark:border-indigo-800/70 cursor-pointer active:scale-[0.99] transition-all"
-                      >
-                        <span className="flex items-center gap-2.5">
-                          <Edit2 className="w-4 h-4" />
-                          <span>Edit Account, Role &amp; Department</span>
-                        </span>
-                        <ChevronRight className="w-4 h-4 opacity-60" />
-                      </button>
-
-                      <button
-                        type="button"
-                        disabled={isSelf}
-                        onClick={() => {
-                          setActionSheetStaff(null);
-                          setTogglingStatusStaff(s);
-                        }}
-                        className={`w-full h-11 px-4 rounded-2xl text-xs font-extrabold flex items-center justify-between border cursor-pointer active:scale-[0.99] transition-all disabled:opacity-40 disabled:cursor-not-allowed ${
-                          s.is_active
-                            ? 'bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200/70 dark:border-amber-800/60'
-                            : 'bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200/70 dark:border-emerald-800/60'
-                        }`}
-                      >
-                        <span className="flex items-center gap-2.5">
-                          {s.is_active ? <UserX className="w-4 h-4" /> : <RefreshCcw className="w-4 h-4" />}
-                          <span>{s.is_active ? 'Suspend Staff Account' : 'Activate Staff Account'}</span>
-                        </span>
-                        <ChevronRight className="w-4 h-4 opacity-60" />
-                      </button>
-
-                      <button
-                        type="button"
-                        disabled={isSelf || !canDeleteStaff}
-                        onClick={() => {
-                          setActionSheetStaff(null);
-                          setDeletingStaff(s);
-                        }}
-                        className="w-full h-11 px-4 rounded-2xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 text-xs font-extrabold flex items-center justify-between border border-rose-200/70 dark:border-rose-800/60 cursor-pointer active:scale-[0.99] transition-all disabled:opacity-40 disabled:cursor-not-allowed"
-                      >
-                        <span className="flex items-center gap-2.5">
-                          <Trash2 className="w-4 h-4" />
-                          <span>{isSelf ? 'Cannot Delete Own Account' : 'Delete Staff Account'}</span>
-                        </span>
-                        <ChevronRight className="w-4 h-4 opacity-60" />
-                      </button>
-                    </div>
+              {/* Staff Header */}
+              <div className="px-5 pt-2 pb-4 border-b border-slate-100 dark:border-navy-800 flex items-start gap-3">
+                {renderAvatar(s, displayName, initials, instId, 'w-12 h-12')}
+                <div className="min-w-0 flex-1">
+                  <h3 className="font-black text-base text-slate-900 dark:text-white leading-snug break-words">{displayName}</h3>
+                  <p className="text-xs font-mono font-bold text-indigo-600 dark:text-indigo-400 break-all">{instId}</p>
+                  {s.email && (
+                    <p className="text-[11px] font-semibold text-slate-700 dark:text-slate-200 break-all mt-0.5">{s.email}</p>
+                  )}
+                  <div className="flex items-center gap-1 mt-1.5 flex-wrap">
+                    <span className={`px-1.5 py-0.2 rounded text-[9px] font-bold border ${getRoleBadgeClasses(s.role || 'Staff', 'compact')}`}>
+                      {s.role || 'Staff'}
+                    </span>
+                    {deptBadges.map((d, i) => (
+                      <span key={i} className={`px-1.5 py-0.2 rounded text-[9px] font-black uppercase border ${getDeptBadgeClasses(d)}`}>
+                        {d}
+                      </span>
+                    ))}
                   </div>
-                </GlobalModalBackdrop>
-              );
-            })()}
-
-            {/* Suspend / Activate Confirmation Dialog */}
-            {togglingStatusStaff && (
-              <GlobalModalBackdrop
-                isOpen={true}
-                zIndex={999999}
-                onClose={() => !isTogglingStatus && setTogglingStatusStaff(null)}
-                className="flex items-center justify-center p-4"
-              >
-                <div
-                  className="bg-white dark:bg-navy-950 rounded-3xl w-full max-w-md overflow-hidden shadow-2xl border border-slate-200 dark:border-navy-700 p-6 text-center space-y-5"
-                  onClick={(e) => e.stopPropagation()}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActionSheetStaff(null)}
+                  className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-navy-800 text-slate-500 flex items-center justify-center cursor-pointer shrink-0"
                 >
-                  <div
-                    className={`w-16 h-16 rounded-2xl flex items-center justify-center mx-auto shadow-lg ${
-                      togglingStatusStaff.is_active
-                        ? 'bg-amber-100 dark:bg-amber-500/20 text-amber-600 dark:text-amber-400 shadow-amber-500/20'
-                        : 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 shadow-emerald-500/20'
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* Quick Contact Grid */}
+              <div className="px-5 pt-4 grid grid-cols-4 gap-2">
+                {hasPhone ? (
+                  <a
+                    href={`tel:${formatE164Phone(s.phone_number)}`}
+                    className="flex flex-col items-center justify-center gap-1 py-2.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/60 text-[11px] font-bold active:scale-95 transition-transform"
+                  >
+                    <Phone className="w-4 h-4" />
+                    <span>Call</span>
+                  </a>
+                ) : (
+                  <div className="flex flex-col items-center justify-center gap-1 py-2.5 rounded-2xl bg-slate-50 dark:bg-navy-900 text-slate-400 border border-slate-200/60 dark:border-navy-800 text-[11px] font-bold opacity-50">
+                    <Phone className="w-4 h-4" />
+                    <span>No Phone</span>
+                  </div>
+                )}
+
+                {hasWhatsApp ? (
+                  <a
+                    href={buildWhatsAppDirectUrl(s.phone_number)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex flex-col items-center justify-center gap-1 py-2.5 rounded-2xl bg-green-50 dark:bg-green-950/40 text-green-700 dark:text-green-300 border border-green-200/70 dark:border-green-800/60 text-[11px] font-bold active:scale-95 transition-transform"
+                  >
+                    <MessageCircle className="w-4 h-4" />
+                    <span>WhatsApp</span>
+                  </a>
+                ) : (
+                  <div className="flex flex-col items-center justify-center gap-1 py-2.5 rounded-2xl bg-slate-50 dark:bg-navy-900 text-slate-400 border border-slate-200/60 dark:border-navy-800 text-[11px] font-bold opacity-50">
+                    <MessageCircle className="w-4 h-4" />
+                    <span>WhatsApp</span>
+                  </div>
+                )}
+
+                {s.email ? (
+                  <a
+                    href={`mailto:${s.email}`}
+                    className="flex flex-col items-center justify-center gap-1 py-2.5 rounded-2xl bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 border border-sky-200/70 dark:border-sky-800/60 text-[11px] font-bold active:scale-95 transition-transform"
+                  >
+                    <Mail className="w-4 h-4" />
+                    <span>Email</span>
+                  </a>
+                ) : (
+                  <div className="flex flex-col items-center justify-center gap-1 py-2.5 rounded-2xl bg-slate-50 dark:bg-navy-900 text-slate-400 border border-slate-200/60 dark:border-navy-800 text-[11px] font-bold opacity-50">
+                    <Mail className="w-4 h-4" />
+                    <span>No Email</span>
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  onClick={(e) => handleCopyValue(s.email || instId, `sheet:${s.id}`, s.email ? 'Email' : 'Staff ID', e)}
+                  className="flex flex-col items-center justify-center gap-1 py-2.5 rounded-2xl bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/60 text-[11px] font-bold active:scale-95 transition-transform cursor-pointer"
+                >
+                  {copiedKey === `sheet:${s.id}` ? <Check className="w-4 h-4 text-emerald-500" /> : <Copy className="w-4 h-4" />}
+                  <span>{copiedKey === `sheet:${s.id}` ? 'Copied' : 'Copy Mail'}</span>
+                </button>
+              </div>
+
+              {/* Action List */}
+              <div className="px-5 pt-3 space-y-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActionSheetStaff(null);
+                    setViewingStaff(s);
+                  }}
+                  className="w-full h-11 px-4 rounded-2xl bg-slate-100/90 hover:bg-slate-200 dark:bg-navy-900 dark:hover:bg-navy-800 text-slate-800 dark:text-white text-xs font-extrabold flex items-center justify-between cursor-pointer active:scale-[0.99] transition-all"
+                >
+                  <span className="flex items-center gap-2.5">
+                    <Eye className="w-4 h-4 text-indigo-500" />
+                    <span>View Full Profile &amp; Mentees</span>
+                  </span>
+                  <ChevronRight className="w-4 h-4 text-slate-400" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActionSheetStaff(null);
+                    handleOpenEditModal(s);
+                  }}
+                  className="w-full h-11 px-4 rounded-2xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 text-xs font-extrabold flex items-center justify-between border border-indigo-200/70 dark:border-indigo-800/70 cursor-pointer active:scale-[0.99] transition-all"
+                >
+                  <span className="flex items-center gap-2.5">
+                    <Edit2 className="w-4 h-4" />
+                    <span>Edit Account, Role &amp; Department</span>
+                  </span>
+                  <ChevronRight className="w-4 h-4 opacity-60" />
+                </button>
+
+                <button
+                  type="button"
+                  disabled={isSelf}
+                  onClick={() => {
+                    setActionSheetStaff(null);
+                    setTogglingStatusStaff(s);
+                  }}
+                  className={`w-full h-11 px-4 rounded-2xl text-xs font-extrabold flex items-center justify-between border cursor-pointer active:scale-[0.99] transition-all disabled:opacity-40 disabled:cursor-not-allowed ${s.is_active
+                      ? 'bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200/70 dark:border-amber-800/60'
+                      : 'bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200/70 dark:border-emerald-800/60'
                     }`}
-                  >
-                    {togglingStatusStaff.is_active ? <UserX className="w-8 h-8" /> : <CheckCircle className="w-8 h-8" />}
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <h3 className="text-xl font-black text-slate-900 dark:text-white">
-                      {togglingStatusStaff.is_active ? 'Suspend Staff Account?' : 'Activate Staff Account?'}
-                    </h3>
-                    <p className="text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300 leading-relaxed">
-                      {togglingStatusStaff.is_active
-                        ? 'This staff member will immediately lose login access until re-activated.'
-                        : 'This will restore full portal login and mentoring access for this staff member.'}
-                    </p>
-                  </div>
-
-                  <div className="p-3.5 bg-slate-50 dark:bg-navy-900 rounded-2xl border border-slate-200/80 dark:border-navy-800 text-left space-y-1.5 text-xs">
-                    <div className="flex justify-between items-center gap-2">
-                      <span className="text-slate-500 font-bold shrink-0">Staff:</span>
-                      <span className="font-extrabold text-slate-900 dark:text-white break-words text-right">
-                        {formatStaffName(togglingStatusStaff.full_name, togglingStatusStaff.username)}
-                      </span>
-                    </div>
-                    <div className="flex justify-between items-center gap-2">
-                      <span className="text-slate-500 font-bold">Role:</span>
-                      <span className="font-black text-indigo-600 dark:text-indigo-400">{togglingStatusStaff.role}</span>
-                    </div>
-                  </div>
-
-                  <div className="flex gap-3 pt-1">
-                    <button
-                      type="button"
-                      disabled={isTogglingStatus}
-                      onClick={() => setTogglingStatusStaff(null)}
-                      className="flex-1 px-4 py-2.5 rounded-xl font-extrabold text-xs bg-white dark:bg-navy-900 text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-navy-800 border border-slate-300 dark:border-navy-700 shadow-2xs transition-colors cursor-pointer min-h-[42px]"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="button"
-                      disabled={isTogglingStatus}
-                      onClick={confirmToggleStatus}
-                      className={`flex-1 px-4 py-2.5 rounded-xl font-black text-xs text-white shadow-lg flex items-center justify-center gap-1.5 transition-all cursor-pointer disabled:opacity-50 ${
-                        togglingStatusStaff.is_active
-                          ? 'bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 shadow-amber-500/30'
-                          : 'bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 shadow-emerald-500/30'
-                      }`}
-                    >
-                      {isTogglingStatus ? (
-                        <>
-                          <RefreshCcw className="w-3.5 h-3.5 animate-spin" />
-                          <span>Updating...</span>
-                        </>
-                      ) : (
-                        <span>{togglingStatusStaff.is_active ? 'Yes, Suspend' : 'Yes, Activate'}</span>
-                      )}
-                    </button>
-                  </div>
-                </div>
-              </GlobalModalBackdrop>
-            )}
-
-            {/* Delete Staff Confirmation Dialog */}
-            {deletingStaff && (
-              <GlobalModalBackdrop
-                isOpen={true}
-                zIndex={999999}
-                onClose={() => !isDeleting && setDeletingStaff(null)}
-                className="flex items-center justify-center p-4"
-              >
-                <div
-                  className="bg-white dark:bg-navy-950 rounded-3xl w-full max-w-md overflow-hidden shadow-2xl border border-rose-200/80 dark:border-rose-900/60 p-6 text-center space-y-5"
-                  onClick={(e) => e.stopPropagation()}
                 >
-                  <div className="w-16 h-16 bg-rose-100 dark:bg-rose-500/20 text-rose-600 dark:text-rose-400 rounded-2xl flex items-center justify-center mx-auto shadow-lg shadow-rose-500/20">
-                    <Trash2 className="w-8 h-8" />
-                  </div>
+                  <span className="flex items-center gap-2.5">
+                    {s.is_active ? <UserX className="w-4 h-4" /> : <RefreshCcw className="w-4 h-4" />}
+                    <span>{s.is_active ? 'Suspend Staff Account' : 'Activate Staff Account'}</span>
+                  </span>
+                  <ChevronRight className="w-4 h-4 opacity-60" />
+                </button>
 
-                  <div className="space-y-2">
-                    <h3 className="text-xl font-black text-slate-900 dark:text-white tracking-tight">Move Staff to Recycle Bin?</h3>
-                    <p className="text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 leading-relaxed">
-                      This account will be deactivated and moved to the <span className="text-rose-600 dark:text-rose-400 font-black">Admin Recycle Bin</span>. An Administrator can restore it anytime without recreating it, or delete it permanently later.
-                    </p>
-                  </div>
-
-                  <div className="p-4 bg-rose-50/70 dark:bg-rose-950/40 rounded-2xl border border-rose-200/80 dark:border-rose-900/50 text-left space-y-2.5">
-                    <div className="flex justify-between items-start text-xs gap-2">
-                      <span className="text-slate-700 dark:text-slate-300 font-bold shrink-0">Staff:</span>
-                      <span className="font-extrabold text-slate-900 dark:text-white break-words text-right">
-                        {formatStaffName(deletingStaff.full_name, deletingStaff.username)}
-                      </span>
-                    </div>
-                    <div className="flex justify-between items-start text-xs gap-2">
-                      <span className="text-slate-700 dark:text-slate-300 font-bold shrink-0">Official Email:</span>
-                      <span className="font-extrabold text-slate-900 dark:text-white break-all text-right">{deletingStaff.email}</span>
-                    </div>
-                    <div className="flex justify-between items-center text-xs gap-2">
-                      <span className="text-slate-700 dark:text-slate-300 font-bold">Role:</span>
-                      <span className="font-black text-indigo-700 dark:text-indigo-300 bg-indigo-100/80 dark:bg-indigo-900/50 px-2 py-0.5 rounded-md border border-indigo-200 dark:border-indigo-800">
-                        {deletingStaff.role}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="flex gap-3 pt-2">
-                    <button
-                      type="button"
-                      disabled={isDeleting}
-                      onClick={() => setDeletingStaff(null)}
-                      className="flex-1 px-4 py-2.5 rounded-xl font-extrabold text-xs bg-slate-200/90 dark:bg-navy-800 text-slate-800 dark:text-slate-100 hover:bg-slate-300 dark:hover:bg-navy-700 transition-colors cursor-pointer border border-slate-300 dark:border-navy-700 shadow-2xs"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="button"
-                      disabled={isDeleting}
-                      onClick={confirmDeleteStaff}
-                      className="flex-1 px-4 py-2.5 rounded-xl font-black text-xs bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 text-white shadow-lg shadow-rose-500/30 flex items-center justify-center space-x-1.5 transition-all cursor-pointer disabled:opacity-50"
-                    >
-                      {isDeleting ? (
-                        <>
-                          <RefreshCcw className="w-3.5 h-3.5 animate-spin" />
-                          <span>Deleting...</span>
-                        </>
-                      ) : (
-                        <>
-                          <Trash2 className="w-3.5 h-3.5" />
-                          <span>Move to Recycle Bin</span>
-                        </>
-                      )}
-                    </button>
-                  </div>
-                </div>
-              </GlobalModalBackdrop>
-            )}
-
-            {/* Full Screen Photo Lightbox */}
-            {previewingPhoto && (
-              <GlobalModalBackdrop
-                isOpen={true}
-                zIndex={999999}
-                className="flex items-center justify-center p-4"
-                onClose={() => setPreviewingPhoto(null)}
-              >
-                <div
-                  className="relative w-full max-w-md bg-white dark:bg-navy-950 rounded-[2rem] overflow-hidden p-1 shadow-2xl shadow-brand-500/20 animate-scale-up border border-slate-200 dark:border-navy-800 flex flex-col group"
-                  onClick={(e) => e.stopPropagation()}
+                <button
+                  type="button"
+                  disabled={isSelf || !canDeleteStaff}
+                  onClick={() => {
+                    setActionSheetStaff(null);
+                    setDeletingStaff(s);
+                  }}
+                  className="w-full h-11 px-4 rounded-2xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 text-xs font-extrabold flex items-center justify-between border border-rose-200/70 dark:border-rose-800/60 cursor-pointer active:scale-[0.99] transition-all disabled:opacity-40 disabled:cursor-not-allowed"
                 >
-                  <div className="absolute top-0 inset-x-0 h-32 bg-gradient-to-br from-brand-600 via-indigo-600 to-purple-600 opacity-90 rounded-t-[1.8rem]" />
+                  <span className="flex items-center gap-2.5">
+                    <Trash2 className="w-4 h-4" />
+                    <span>{isSelf ? 'Cannot Delete Own Account' : 'Delete Staff Account'}</span>
+                  </span>
+                  <ChevronRight className="w-4 h-4 opacity-60" />
+                </button>
+              </div>
+            </div>
+          </GlobalModalBackdrop>
+        );
+      })()}
 
-                  <button
-                    type="button"
-                    onClick={() => setPreviewingPhoto(null)}
-                    className="absolute top-4 right-4 text-white hover:bg-white/20 p-2 rounded-full backdrop-blur-md cursor-pointer transition-all z-10 shadow-sm"
-                  >
-                    <X className="w-5 h-5" />
-                  </button>
+      {/* Suspend / Activate Confirmation Dialog */}
+      {togglingStatusStaff && (
+        <GlobalModalBackdrop
+          isOpen={true}
+          zIndex={999999}
+          onClose={() => !isTogglingStatus && setTogglingStatusStaff(null)}
+          className="flex items-center justify-center p-4"
+        >
+          <div
+            className="bg-white dark:bg-navy-950 rounded-3xl w-full max-w-md overflow-hidden shadow-2xl border border-slate-200 dark:border-navy-700 p-6 text-center space-y-5"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div
+              className={`w-16 h-16 rounded-2xl flex items-center justify-center mx-auto shadow-lg ${togglingStatusStaff.is_active
+                  ? 'bg-amber-100 dark:bg-amber-500/20 text-amber-600 dark:text-amber-400 shadow-amber-500/20'
+                  : 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 shadow-emerald-500/20'
+                }`}
+            >
+              {togglingStatusStaff.is_active ? <UserX className="w-8 h-8" /> : <CheckCircle className="w-8 h-8" />}
+            </div>
 
-                  <div className="relative z-10 mt-12 flex flex-col items-center pb-6">
-                    <div className="relative p-1 bg-white dark:bg-navy-950 rounded-[2rem] shadow-xl">
-                      <div className="absolute inset-0 bg-gradient-to-tr from-brand-400 to-indigo-400 rounded-[2rem] blur-md opacity-60 animate-pulse" />
-                      <div className="w-40 h-40 rounded-3xl overflow-hidden bg-black flex items-center justify-center relative z-10 border-4 border-white dark:border-navy-900 shadow-lg">
-                        <img
-                          src={previewingPhoto.url}
-                          alt={previewingPhoto.name}
-                          className="w-full h-full object-cover transition-transform duration-500 hover:scale-110"
-                        />
-                      </div>
-                    </div>
+            <div className="space-y-1.5">
+              <h3 className="text-xl font-black text-slate-900 dark:text-white">
+                {togglingStatusStaff.is_active ? 'Suspend Staff Account?' : 'Activate Staff Account?'}
+              </h3>
+              <p className="text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300 leading-relaxed">
+                {togglingStatusStaff.is_active
+                  ? 'This staff member will immediately lose login access until re-activated.'
+                  : 'This will restore full portal login and mentoring access for this staff member.'}
+              </p>
+            </div>
 
-                    <div className="mt-6 text-center space-y-2 px-6">
-                      <h2 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">{previewingPhoto.name}</h2>
-                      <div className="inline-flex items-center justify-center px-3 py-1 bg-indigo-50 dark:bg-indigo-500/10 border border-indigo-100 dark:border-indigo-500/20 rounded-full">
-                        <span className="text-xs font-black uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
-                          {previewingPhoto.id} | {previewingPhoto.role}
-                        </span>
-                      </div>
-                    </div>
+            <div className="p-3.5 bg-slate-50 dark:bg-navy-900 rounded-2xl border border-slate-200/80 dark:border-navy-800 text-left space-y-1.5 text-xs">
+              <div className="flex justify-between items-center gap-2">
+                <span className="text-slate-500 font-bold shrink-0">Staff:</span>
+                <span className="font-extrabold text-slate-900 dark:text-white break-words text-right">
+                  {formatStaffName(togglingStatusStaff.full_name, togglingStatusStaff.username)}
+                </span>
+              </div>
+              <div className="flex justify-between items-center gap-2">
+                <span className="text-slate-500 font-bold">Role:</span>
+                <span className="font-black text-indigo-600 dark:text-indigo-400">{togglingStatusStaff.role}</span>
+              </div>
+            </div>
 
-                    <div className="mt-6 w-full px-6">
-                      <div className="grid grid-cols-2 gap-3">
-                        <div className="flex flex-col items-center justify-center p-3 rounded-2xl bg-slate-50 dark:bg-navy-900 border border-slate-100 dark:border-navy-800">
-                          <Building2 className="w-5 h-5 text-emerald-500 mb-1.5" />
-                          <span className="text-[10px] uppercase font-black text-slate-600 dark:text-slate-300">Institutional</span>
-                          <span className="text-xs font-bold text-slate-800 dark:text-slate-200 leading-tight break-words w-full text-center">
-                            Verified Staff
-                          </span>
-                        </div>
-                        <div className="flex flex-col items-center justify-center p-3 rounded-2xl bg-slate-50 dark:bg-navy-900 border border-slate-100 dark:border-navy-800">
-                          <Lock className="w-5 h-5 text-brand-500 mb-1.5" />
-                          <span className="text-[10px] uppercase font-black text-slate-600 dark:text-slate-300">Security</span>
-                          <span className="text-xs font-bold text-slate-800 dark:text-slate-200">Active Profile</span>
-                        </div>
-                      </div>
-                    </div>
+            <div className="flex gap-3 pt-1">
+              <button
+                type="button"
+                disabled={isTogglingStatus}
+                onClick={() => setTogglingStatusStaff(null)}
+                className="flex-1 px-4 py-2.5 rounded-xl font-extrabold text-xs bg-white dark:bg-navy-900 text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-navy-800 border border-slate-300 dark:border-navy-700 shadow-2xs transition-colors cursor-pointer min-h-[42px]"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={isTogglingStatus}
+                onClick={confirmToggleStatus}
+                className={`flex-1 px-4 py-2.5 rounded-xl font-black text-xs text-white shadow-lg flex items-center justify-center gap-1.5 transition-all cursor-pointer disabled:opacity-50 ${togglingStatusStaff.is_active
+                    ? 'bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 shadow-amber-500/30'
+                    : 'bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 shadow-emerald-500/30'
+                  }`}
+              >
+                {isTogglingStatus ? (
+                  <>
+                    <RefreshCcw className="w-3.5 h-3.5 animate-spin" />
+                    <span>Updating...</span>
+                  </>
+                ) : (
+                  <span>{togglingStatusStaff.is_active ? 'Yes, Suspend' : 'Yes, Activate'}</span>
+                )}
+              </button>
+            </div>
+          </div>
+        </GlobalModalBackdrop>
+      )}
 
-                    <div className="mt-6 border-t border-slate-100 dark:border-navy-800 w-full pt-4 flex justify-center">
-                      <div className="text-[10px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-widest flex items-center gap-1.5">
-                        <Shield className="w-3.5 h-3.5" />
-                        Official Admin Control Center
-                      </div>
-                    </div>
+      {/* Delete Staff Confirmation Dialog */}
+      {deletingStaff && (
+        <GlobalModalBackdrop
+          isOpen={true}
+          zIndex={999999}
+          onClose={() => !isDeleting && setDeletingStaff(null)}
+          className="flex items-center justify-center p-4"
+        >
+          <div
+            className="bg-white dark:bg-navy-950 rounded-3xl w-full max-w-md overflow-hidden shadow-2xl border border-rose-200/80 dark:border-rose-900/60 p-6 text-center space-y-5"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="w-16 h-16 bg-rose-100 dark:bg-rose-500/20 text-rose-600 dark:text-rose-400 rounded-2xl flex items-center justify-center mx-auto shadow-lg shadow-rose-500/20">
+              <Trash2 className="w-8 h-8" />
+            </div>
+
+            <div className="space-y-2">
+              <h3 className="text-xl font-black text-slate-900 dark:text-white tracking-tight">Move Staff to Recycle Bin?</h3>
+              <p className="text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 leading-relaxed">
+                This account will be deactivated and moved to the <span className="text-rose-600 dark:text-rose-400 font-black">Admin Recycle Bin</span>. An Administrator can restore it anytime without recreating it, or delete it permanently later.
+              </p>
+            </div>
+
+            <div className="p-4 bg-rose-50/70 dark:bg-rose-950/40 rounded-2xl border border-rose-200/80 dark:border-rose-900/50 text-left space-y-2.5">
+              <div className="flex justify-between items-start text-xs gap-2">
+                <span className="text-slate-700 dark:text-slate-300 font-bold shrink-0">Staff:</span>
+                <span className="font-extrabold text-slate-900 dark:text-white break-words text-right">
+                  {formatStaffName(deletingStaff.full_name, deletingStaff.username)}
+                </span>
+              </div>
+              <div className="flex justify-between items-start text-xs gap-2">
+                <span className="text-slate-700 dark:text-slate-300 font-bold shrink-0">Official Email:</span>
+                <span className="font-extrabold text-slate-900 dark:text-white break-all text-right">{deletingStaff.email}</span>
+              </div>
+              <div className="flex justify-between items-center text-xs gap-2">
+                <span className="text-slate-700 dark:text-slate-300 font-bold">Role:</span>
+                <span className="font-black text-indigo-700 dark:text-indigo-300 bg-indigo-100/80 dark:bg-indigo-900/50 px-2 py-0.5 rounded-md border border-indigo-200 dark:border-indigo-800">
+                  {deletingStaff.role}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex gap-3 pt-2">
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={() => setDeletingStaff(null)}
+                className="flex-1 px-4 py-2.5 rounded-xl font-extrabold text-xs bg-slate-200/90 dark:bg-navy-800 text-slate-800 dark:text-slate-100 hover:bg-slate-300 dark:hover:bg-navy-700 transition-colors cursor-pointer border border-slate-300 dark:border-navy-700 shadow-2xs"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={confirmDeleteStaff}
+                className="flex-1 px-4 py-2.5 rounded-xl font-black text-xs bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 text-white shadow-lg shadow-rose-500/30 flex items-center justify-center space-x-1.5 transition-all cursor-pointer disabled:opacity-50"
+              >
+                {isDeleting ? (
+                  <>
+                    <RefreshCcw className="w-3.5 h-3.5 animate-spin" />
+                    <span>Deleting...</span>
+                  </>
+                ) : (
+                  <>
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>Move to Recycle Bin</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </GlobalModalBackdrop>
+      )}
+
+      {/* Full Screen Photo Lightbox */}
+      {previewingPhoto && (
+        <GlobalModalBackdrop
+          isOpen={true}
+          zIndex={999999}
+          className="flex items-center justify-center p-4"
+          onClose={() => setPreviewingPhoto(null)}
+        >
+          <div
+            className="relative w-full max-w-md bg-white dark:bg-navy-950 rounded-[2rem] overflow-hidden p-1 shadow-2xl shadow-brand-500/20 animate-scale-up border border-slate-200 dark:border-navy-800 flex flex-col group"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="absolute top-0 inset-x-0 h-32 bg-gradient-to-br from-brand-600 via-indigo-600 to-purple-600 opacity-90 rounded-t-[1.8rem]" />
+
+            <button
+              type="button"
+              onClick={() => setPreviewingPhoto(null)}
+              className="absolute top-4 right-4 text-white hover:bg-white/20 p-2 rounded-full backdrop-blur-md cursor-pointer transition-all z-10 shadow-sm"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            <div className="relative z-10 mt-12 flex flex-col items-center pb-6">
+              <div className="relative p-1 bg-white dark:bg-navy-950 rounded-[2rem] shadow-xl">
+                <div className="absolute inset-0 bg-gradient-to-tr from-brand-400 to-indigo-400 rounded-[2rem] blur-md opacity-60 animate-pulse" />
+                <div className="w-40 h-40 rounded-3xl overflow-hidden bg-black flex items-center justify-center relative z-10 border-4 border-white dark:border-navy-900 shadow-lg">
+                  <img
+                    src={previewingPhoto.url}
+                    alt={previewingPhoto.name}
+                    className="w-full h-full object-cover transition-transform duration-500 hover:scale-110"
+                  />
+                </div>
+              </div>
+
+              <div className="mt-6 text-center space-y-2 px-6">
+                <h2 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">{previewingPhoto.name}</h2>
+                <div className="inline-flex items-center justify-center px-3 py-1 bg-indigo-50 dark:bg-indigo-500/10 border border-indigo-100 dark:border-indigo-500/20 rounded-full">
+                  <span className="text-xs font-black uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+                    {previewingPhoto.id} | {previewingPhoto.role}
+                  </span>
+                </div>
+              </div>
+
+              <div className="mt-6 w-full px-6">
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="flex flex-col items-center justify-center p-3 rounded-2xl bg-slate-50 dark:bg-navy-900 border border-slate-100 dark:border-navy-800">
+                    <Building2 className="w-5 h-5 text-emerald-500 mb-1.5" />
+                    <span className="text-[10px] uppercase font-black text-slate-600 dark:text-slate-300">Institutional</span>
+                    <span className="text-xs font-bold text-slate-800 dark:text-slate-200 leading-tight break-words w-full text-center">
+                      Verified Staff
+                    </span>
+                  </div>
+                  <div className="flex flex-col items-center justify-center p-3 rounded-2xl bg-slate-50 dark:bg-navy-900 border border-slate-100 dark:border-navy-800">
+                    <Lock className="w-5 h-5 text-brand-500 mb-1.5" />
+                    <span className="text-[10px] uppercase font-black text-slate-600 dark:text-slate-300">Security</span>
+                    <span className="text-xs font-bold text-slate-800 dark:text-slate-200">Active Profile</span>
                   </div>
                 </div>
-              </GlobalModalBackdrop>
-            )}
+              </div>
+
+              <div className="mt-6 border-t border-slate-100 dark:border-navy-800 w-full pt-4 flex justify-center">
+                <div className="text-[10px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-widest flex items-center gap-1.5">
+                  <Shield className="w-3.5 h-3.5" />
+                  Official Admin Control Center
+                </div>
+              </div>
+            </div>
+          </div>
+        </GlobalModalBackdrop>
+      )}
 
       {/* Staff Detail Drawer (Mobile Sheet & Desktop Drawer) */}
       {viewingStaff && (

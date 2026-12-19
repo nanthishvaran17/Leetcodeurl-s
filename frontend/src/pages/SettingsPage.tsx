@@ -864,9 +864,9 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
             </div>
           </div>
 
-          {/* Live AWS Host Storage, RAM, Load & Updates Strip */}
+          {/* Live Host Storage, RAM, Load & Updates Strip */}
           {!isProbesExpanded && (
-            <div className="px-3 sm:px-5 pb-3 pt-0">
+            <div className="px-3 sm:px-4 pb-3.5 pt-0">
               <ServerTelemetryPanel
                 compact
                 telemetry={serverTelemetry || systemHealth?.serverTelemetry}
