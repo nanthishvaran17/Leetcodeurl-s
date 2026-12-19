@@ -17,6 +17,7 @@ interface PremiumDepartmentSelectProps {
   variant?: 'default' | 'dark' | 'glass';
   compact?: boolean;
   showAllDepartments?: boolean;
+  size?: 'default' | 'studio';
 }
 
 const PremiumDepartmentSelect: React.FC<PremiumDepartmentSelectProps> = ({ 
@@ -28,7 +29,8 @@ const PremiumDepartmentSelect: React.FC<PremiumDepartmentSelectProps> = ({
   dropdownWidth = 'min-w-[320px] max-w-[480px]',
   variant = 'default',
   compact = false,
-  showAllDepartments = false
+  showAllDepartments = false,
+  size = 'default'
 }) => {
   const { departments, allDepartments, isHodScope, isGlobalAccess } = useDepartments();
   const { user } = useAuth();
@@ -109,6 +111,7 @@ const PremiumDepartmentSelect: React.FC<PremiumDepartmentSelectProps> = ({
       searchPlaceholder="Search department..."
       variant={variant}
       compact={compact}
+      size={size}
     />
   );
 };

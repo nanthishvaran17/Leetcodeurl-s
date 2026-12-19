@@ -29,6 +29,7 @@ export interface GlobalFilterProps {
   searchPlaceholder?: string;
   variant?: 'default' | 'dark' | 'glass';
   compact?: boolean;
+  size?: 'default' | 'studio';
 }
 
 export interface DepartmentTheme {
@@ -397,7 +398,8 @@ export const GlobalFilter: React.FC<GlobalFilterProps> = ({
   showSearch = true,
   searchPlaceholder,
   variant = 'default',
-  compact = false
+  compact = false,
+  size = 'default',
 }) => {
 
   const [isOpen, setIsOpen] = useState(false);
@@ -589,8 +591,10 @@ export const GlobalFilter: React.FC<GlobalFilterProps> = ({
       {/* Optional Top Label */}
       {label && (
         <label className={clsx(
-          "block text-[11px] font-black uppercase tracking-wider truncate flex items-center justify-between h-4 leading-4 m-0 p-0",
-          (variant === 'dark' || variant === 'glass') ? "text-slate-200" : "text-slate-800 dark:text-slate-100"
+          size === 'studio'
+            ? "block text-xs font-black uppercase tracking-wider truncate h-4 leading-4 m-0 p-0 text-slate-600 dark:text-slate-400"
+            : "block text-[11px] font-black uppercase tracking-wider truncate flex items-center justify-between h-4 leading-4 m-0 p-0",
+          size !== 'studio' && ((variant === 'dark' || variant === 'glass') ? "text-slate-200" : "text-slate-800 dark:text-slate-100")
         )}>
           <span>{label}</span>
         </label>
@@ -602,65 +606,110 @@ export const GlobalFilter: React.FC<GlobalFilterProps> = ({
           ref={triggerRef}
           type="button"
           onClick={() => setIsOpen(!isOpen)}
-          className={twMerge(
-            "relative w-full flex items-center justify-between transition-all duration-200 outline-none select-none cursor-pointer text-left group",
-            className?.includes('border-0') || className?.includes('border-none') ? "border-0 border-transparent" : "border",
-            compact 
-              ? "px-2.5 py-1 h-9 min-h-[36px] rounded-xl"
-              : "px-3 py-1.5 h-10 min-h-[40px] sm:px-3.5 sm:py-2 sm:h-11 sm:min-h-[44px] rounded-xl sm:rounded-2xl",
-            variant === 'dark'
-              ? `bg-navy-900/90 text-white ${className?.includes('border-0') ? 'border-transparent' : 'border-white/[0.08] hover:border-brand-500/50'} shadow-subtle backdrop-blur-md`
-              : variant === 'glass'
-              ? `bg-white/15 dark:bg-white/[0.04] text-white ${className?.includes('border-0') ? 'border-transparent' : 'border-white/20 hover:border-white/35'} shadow-glass backdrop-blur-xl`
-              : `bg-white/95 dark:bg-navy-950/95 ${className?.includes('border-0') ? 'border-transparent' : 'border-slate-200 dark:border-white/[0.08] hover:border-brand-500/40'} text-slate-900 dark:text-white shadow-subtle hover:shadow-md backdrop-blur-sm`,
-            isOpen 
-              ? (className?.includes('border-0') ? "ring-2 ring-brand-500/30 shadow-md" : "border-brand-500/70 ring-2 ring-brand-500/20 shadow-md") 
-              : "",
-            className
-          )}
+          title={selectedOption ? selectedOption.label : placeholder}
+          className={size === 'studio'
+            ? twMerge(
+                `w-full flex items-center gap-2.5 px-3.5 py-2.5 h-12 min-h-[48px] rounded-2xl bg-white dark:bg-navy-950 border-2 text-left transition-all duration-200 focus:outline-none cursor-pointer ${
+                  isOpen
+                    ? 'border-brand-500 ring-4 ring-brand-500/15 shadow-lg shadow-brand-500/10'
+                    : 'border-slate-200 dark:border-slate-700 hover:border-brand-400 dark:hover:border-brand-500 shadow-sm hover:shadow-md'
+                }`,
+                className
+              )
+            : twMerge(
+                "relative w-full flex items-center justify-between transition-all duration-200 outline-none select-none cursor-pointer text-left group",
+                className?.includes('border-0') || className?.includes('border-none') ? "border-0 border-transparent" : "border",
+                compact 
+                  ? "px-2.5 py-1 h-9 min-h-[36px] rounded-xl"
+                  : "px-3 py-1.5 h-10 min-h-[40px] sm:px-3.5 sm:py-2 sm:h-11 sm:min-h-[44px] rounded-xl sm:rounded-2xl",
+                variant === 'dark'
+                  ? `bg-navy-900/90 text-white ${className?.includes('border-0') ? 'border-transparent' : 'border-white/[0.08] hover:border-brand-500/50'} shadow-subtle backdrop-blur-md`
+                  : variant === 'glass'
+                  ? `bg-white/15 dark:bg-white/[0.04] text-white ${className?.includes('border-0') ? 'border-transparent' : 'border-white/20 hover:border-white/35'} shadow-glass backdrop-blur-xl`
+                  : `bg-white/95 dark:bg-navy-950/95 ${className?.includes('border-0') ? 'border-transparent' : 'border-slate-200 dark:border-white/[0.08] hover:border-brand-500/40'} text-slate-900 dark:text-white shadow-subtle hover:shadow-md backdrop-blur-sm`,
+                isOpen 
+                  ? (className?.includes('border-0') ? "ring-2 ring-brand-500/30 shadow-md" : "border-brand-500/70 ring-2 ring-brand-500/20 shadow-md") 
+                  : "",
+                className
+              )}
         >
-          <div className="flex items-center space-x-1.5 overflow-hidden min-w-0 flex-1 pr-1">
-            {!hideIcon && (selectedOption?.icon || icon) && (
-              <div className={clsx(
-                "flex items-center justify-center shrink-0 transition-colors border",
-                compact ? "w-4 h-4 rounded text-xs" : "w-5 h-5 rounded-md",
-                triggerTheme.iconBg,
-                isOpen ? "border-brand-400" : (variant === 'dark' || variant === 'glass' ? "border-slate-700/60" : "border-slate-300 dark:border-navy-700")
-              )}>
-                <span className={isOpen ? "text-brand-400 font-bold" : triggerTheme.iconColor}>
+          {size === 'studio' ? (
+            <>
+              {!hideIcon && (selectedOption?.icon || icon) && (
+                <div className={clsx(
+                  "p-1.5 rounded-xl transition-all duration-200 shrink-0 flex items-center justify-center",
+                  isOpen ? "bg-brand-500 text-white" : "bg-brand-500/10 text-brand-600 dark:text-brand-400"
+                )}>
                   {selectedOption?.icon || icon}
+                </div>
+              )}
+
+              {selectedOption?.hidePill !== true && (
+                <span className={clsx(
+                  "text-[10px] font-black px-2 py-0.5 rounded-md shrink-0 border uppercase tracking-wider",
+                  triggerTheme.badgeBg, triggerTheme.badgeText, triggerTheme.badgeBorder
+                )}>
+                  {getPillText(selectedOption)}
+                </span>
+              )}
+
+              <span className="text-xs font-bold text-slate-900 dark:text-white truncate flex-1 text-left">
+                {selectedOption ? selectedOption.label : placeholder}
+              </span>
+
+              <ChevronDown
+                className={clsx(
+                  "w-4 h-4 text-slate-400 transition-transform duration-300 shrink-0",
+                  isOpen ? "rotate-180 text-brand-500" : ""
+                )}
+              />
+            </>
+          ) : (
+            <>
+              <div className="flex items-center space-x-1.5 overflow-hidden min-w-0 flex-1 pr-1">
+                {!hideIcon && (selectedOption?.icon || icon) && (
+                  <div className={clsx(
+                    "flex items-center justify-center shrink-0 transition-colors border",
+                    compact ? "w-4 h-4 rounded text-xs" : "w-5 h-5 rounded-md",
+                    triggerTheme.iconBg,
+                    isOpen ? "border-brand-400" : (variant === 'dark' || variant === 'glass' ? "border-slate-700/60" : "border-slate-300 dark:border-navy-700")
+                  )}>
+                    <span className={isOpen ? "text-brand-400 font-bold" : triggerTheme.iconColor}>
+                      {selectedOption?.icon || icon}
+                    </span>
+                  </div>
+                )}
+                
+                {selectedOption?.hidePill !== true && (
+                  <div className={clsx(
+                    "shrink-0 font-black uppercase tracking-wider border",
+                    compact ? "text-[9px] px-1 py-0.2 rounded" : "text-[10px] px-1.5 py-0.5 rounded-md",
+                    triggerTheme.badgeBg, triggerTheme.badgeText, triggerTheme.badgeBorder
+                  )}>
+                    {getPillText(selectedOption)}
+                  </div>
+                )}
+                
+                <span className={clsx(
+                  "font-black truncate flex-1 text-left",
+                  compact ? "text-[11px] sm:text-xs" : "text-xs",
+                  (variant === 'dark' || variant === 'glass') ? "text-white" : "text-slate-900 dark:text-white"
+                )}>
+                  {selectedOption ? selectedOption.label : placeholder}
                 </span>
               </div>
-            )}
-            
-            {selectedOption?.hidePill !== true && (
-              <div className={clsx(
-                "shrink-0 font-black uppercase tracking-wider border",
-                compact ? "text-[9px] px-1 py-0.2 rounded" : "text-[10px] px-1.5 py-0.5 rounded-md",
-                triggerTheme.badgeBg, triggerTheme.badgeText, triggerTheme.badgeBorder
-              )}>
-                {getPillText(selectedOption)}
-              </div>
-            )}
-            
-            <span className={clsx(
-              "font-black truncate flex-1 text-left",
-              compact ? "text-[11px] sm:text-xs" : "text-xs",
-              (variant === 'dark' || variant === 'glass') ? "text-white" : "text-slate-900 dark:text-white"
-            )}>
-              {selectedOption ? selectedOption.label : placeholder}
-            </span>
-          </div>
 
-          <ChevronDown 
-            className={clsx(
-              "shrink-0 transition-transform duration-200",
-              compact ? "w-3.5 h-3.5 ml-0.5" : "w-4 h-4 ml-1",
-              isOpen 
-                ? "rotate-180 text-brand-400" 
-                : (variant === 'dark' || variant === 'glass') ? "text-slate-300 group-hover:text-white" : "text-slate-700 dark:text-slate-300"
-            )} 
-          />
+              <ChevronDown 
+                className={clsx(
+                  "shrink-0 transition-transform duration-200",
+                  compact ? "w-3.5 h-3.5 ml-0.5" : "w-4 h-4 ml-1",
+                  isOpen 
+                    ? "rotate-180 text-brand-400" 
+                    : (variant === 'dark' || variant === 'glass') ? "text-slate-300 group-hover:text-white" : "text-slate-700 dark:text-slate-300"
+                )} 
+              />
+            </>
+          )}
         </button>
 
         {/* MOBILE BOTTOM SHEET PORTAL (< 768px / Touch devices) */}

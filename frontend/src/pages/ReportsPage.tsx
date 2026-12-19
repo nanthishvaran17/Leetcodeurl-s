@@ -911,11 +911,11 @@ export const ReportsPage: React.FC = () => {
             </div>
 
             {/* DESKTOP / TABLET STUDIO GRID (>= 640px) */}
-            <div className={`hidden sm:grid sm:grid-cols-2 ${isGlobalAccess ? 'lg:grid-cols-5' : 'lg:grid-cols-4'} gap-4 p-5 bg-slate-50 dark:bg-[#070b14] border border-slate-200 dark:border-white/[0.08] rounded-2xl shadow-inner items-start relative ${rptTypeOpen || rptYearOpen || rptSessionOpen ? 'z-[100]' : 'z-20'}`}>
+            <div className={`hidden sm:grid sm:grid-cols-2 ${isGlobalAccess ? 'lg:grid-cols-5' : 'lg:grid-cols-4'} gap-4 p-5 bg-slate-50 dark:bg-[#070b14] border border-slate-200 dark:border-white/[0.08] rounded-2xl shadow-inner items-start relative ${rptTypeOpen || rptCollegeOpen || rptYearOpen || rptSessionOpen ? 'z-[100]' : 'z-20'}`}>
 
               {/* 1. Report Type — Premium Dropdown with Custom Colored Badges */}
               <div className={`flex flex-col space-y-1.5 min-w-0 w-full relative transition-all ${rptTypeOpen ? 'z-[100]' : 'z-[10]'}`}>
-                <span className="block text-xs font-black uppercase text-slate-600 dark:text-slate-400 tracking-wider truncate">
+                <span className="block text-xs font-black uppercase text-slate-600 dark:text-slate-400 tracking-wider truncate h-4 leading-4">
                   Report Type
                 </span>
                 <div className={`relative ${rptTypeOpen ? 'z-30' : 'z-10'}`}>
@@ -1087,6 +1087,7 @@ export const ReportsPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => { setRptTypeOpen(p => !p); setRptCollegeOpen(false); setRptYearOpen(false); setRptScopeOpen(false); setRptSessionOpen(false); }}
+                          title={currentOpt ? currentOpt.label : selectedReportType}
                           className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 h-12 min-h-[48px] rounded-2xl bg-white dark:bg-navy-950 border-2 text-left transition-all duration-200 focus:outline-none cursor-pointer ${rptTypeOpen
                             ? 'border-brand-500 ring-4 ring-brand-500/15 shadow-lg shadow-brand-500/10'
                             : 'border-slate-200 dark:border-slate-700 hover:border-brand-400 dark:hover:border-brand-500 shadow-sm hover:shadow-md'
@@ -1317,11 +1318,12 @@ export const ReportsPage: React.FC = () => {
                 const currentCampus = campusOptions.find(c => c.value === selectedCollege) || campusOptions[0];
                 return (
                   <div className={`flex flex-col space-y-1.5 min-w-0 w-full relative transition-all ${rptCollegeOpen ? 'z-[100]' : 'z-[10]'}`}>
-                    <span className="block text-xs font-black uppercase text-slate-600 dark:text-slate-400 tracking-wider truncate">College Campus</span>
+                    <span className="block text-xs font-black uppercase text-slate-600 dark:text-slate-400 tracking-wider truncate h-4 leading-4">College Campus</span>
                     <div className={`relative ${rptCollegeOpen ? 'z-30' : 'z-10'}`}>
                       <button
                         type="button"
                         onClick={() => { setRptCollegeOpen(p => !p); setRptTypeOpen(false); setRptYearOpen(false); setRptScopeOpen(false); setRptSessionOpen(false); }}
+                        title={currentCampus.label}
                         className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 h-12 min-h-[48px] rounded-2xl bg-white dark:bg-navy-950 border-2 text-left transition-all duration-200 focus:outline-none cursor-pointer ${rptCollegeOpen
                           ? 'border-brand-500 ring-4 ring-brand-500/15 shadow-lg shadow-brand-500/10'
                           : 'border-slate-200 dark:border-slate-700 hover:border-brand-400 dark:hover:border-brand-500 shadow-sm hover:shadow-md'
@@ -1336,7 +1338,7 @@ export const ReportsPage: React.FC = () => {
                         <span className="text-xs font-bold text-slate-900 dark:text-white truncate flex-1">
                           {currentCampus.label}
                         </span>
-                        <ChevronDown className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-300 shrink-0 ${rptCollegeOpen ? 'rotate-180 text-brand-500' : ''}`} />
+                        <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform duration-300 shrink-0 ${rptCollegeOpen ? 'rotate-180 text-brand-500' : ''}`} />
                       </button>
 
                       {rptCollegeOpen && (
@@ -1447,17 +1449,19 @@ export const ReportsPage: React.FC = () => {
                     selectedDept={effectiveDept}
                     onChange={setSelectedDept}
                     label="Department"
-                    className="!w-full"
+                    size="studio"
                     showAllDepartments={!isHodUser && !isStaffUser}
                     useIdAsValue={false}
                   />
                 </div>
               ) : (
                 <div className="flex flex-col space-y-1.5 min-w-0 w-full z-[10]">
-                  <span className="block text-xs font-black uppercase text-slate-600 dark:text-slate-400 tracking-wider truncate">Department</span>
-                  <div className="flex items-center gap-2.5 px-3.5 py-2.5 h-12 min-h-[48px] rounded-2xl bg-white dark:bg-navy-950 border-2 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-bold text-sm shadow-sm">
-                    <Building2 className="w-4 h-4 text-brand-500 shrink-0" />
-                    <span className="truncate" title={formatDepartmentName(effectiveDept)}>
+                  <span className="block text-xs font-black uppercase text-slate-600 dark:text-slate-400 tracking-wider truncate h-4 leading-4">Department</span>
+                  <div className="flex items-center gap-2.5 px-3.5 py-2.5 h-12 min-h-[48px] rounded-2xl bg-white dark:bg-navy-950 border-2 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white font-bold text-xs shadow-sm">
+                    <div className="p-1.5 rounded-xl bg-brand-500/10 text-brand-600 dark:text-brand-400 shrink-0">
+                      <Building2 className="w-4 h-4" />
+                    </div>
+                    <span className="truncate flex-1" title={formatDepartmentName(effectiveDept)}>
                       {effectiveDept === 'ALL' ? 'Assigned Department' : effectiveDept}
                     </span>
                     <span className="ml-auto text-[10px] font-black uppercase px-2 py-0.5 rounded-md bg-brand-500/10 text-brand-600 dark:text-brand-400 shrink-0">Assigned</span>
@@ -1467,17 +1471,18 @@ export const ReportsPage: React.FC = () => {
 
               {/* 3. Year / Batch — Premium Dropdown */}
               <div className={`flex flex-col space-y-1.5 min-w-0 w-full relative transition-all ${rptYearOpen ? 'z-[100]' : 'z-[10]'}`}>
-                <span className="block text-xs font-black uppercase text-slate-600 dark:text-slate-400 tracking-wider truncate">Year / Batch</span>
+                <span className="block text-xs font-black uppercase text-slate-600 dark:text-slate-400 tracking-wider truncate h-4 leading-4">Year / Batch</span>
                 <div className={`relative ${rptYearOpen ? 'z-30' : 'z-10'}`}>
                   <button
                     type="button"
                     onClick={() => { setRptYearOpen(p => !p); setRptCollegeOpen(false); setRptTypeOpen(false); setRptScopeOpen(false); setRptSessionOpen(false); }}
+                    title={selectedYear === 'ALL' ? 'All Academic Years' : selectedYear === '1' ? '1st Year' : selectedYear === '2' ? '2nd Year' : selectedYear === '3' ? '3rd Year' : '4th Year'}
                     className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 h-12 min-h-[48px] rounded-2xl bg-white dark:bg-navy-950 border-2 text-left transition-all duration-200 focus:outline-none cursor-pointer ${rptYearOpen
                       ? 'border-brand-500 ring-4 ring-brand-500/15 shadow-lg shadow-brand-500/10'
                       : 'border-slate-200 dark:border-slate-700 hover:border-brand-400 dark:hover:border-brand-500 shadow-sm hover:shadow-md'
                       }`}
                   >
-                    <div className="p-1.5 rounded-xl bg-brand-500/10 text-brand-600 dark:text-brand-400 shrink-0">
+                    <div className={`p-1.5 rounded-xl transition-all duration-200 shrink-0 ${rptYearOpen ? 'bg-brand-500 text-white' : 'bg-brand-500/10 text-brand-600 dark:text-brand-400'}`}>
                       <GraduationCap className="w-4 h-4" />
                     </div>
                     {selectedYear === 'ALL' ? (
@@ -1492,7 +1497,7 @@ export const ReportsPage: React.FC = () => {
                     <span className="text-xs font-bold text-slate-900 dark:text-white truncate flex-1">
                       {selectedYear === 'ALL' ? 'All Academic Years' : selectedYear === '1' ? '1st Year' : selectedYear === '2' ? '2nd Year' : selectedYear === '3' ? '3rd Year' : '4th Year'}
                     </span>
-                    <ChevronDown className={`w-3.5 h-3.5 text-slate-400 transition-transform shrink-0 ${rptYearOpen ? 'rotate-180 text-brand-500' : ''}`} />
+                    <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform duration-300 shrink-0 ${rptYearOpen ? 'rotate-180 text-brand-500' : ''}`} />
                   </button>
                   {rptYearOpen && (
                     isMobile ? (
@@ -1606,7 +1611,7 @@ export const ReportsPage: React.FC = () => {
 
               {/* 4. Report Date / Snapshot — Premium Dropdown */}
               <div className={`flex flex-col space-y-1.5 min-w-0 w-full relative transition-all ${rptSessionOpen ? 'z-[100]' : 'z-[10]'}`}>
-                <span className="block text-xs font-black uppercase text-slate-600 dark:text-slate-400 tracking-wider truncate">Report Date</span>
+                <span className="block text-xs font-black uppercase text-slate-600 dark:text-slate-400 tracking-wider truncate h-4 leading-4">Report Date</span>
                 <div className={`relative ${rptSessionOpen ? 'z-50' : 'z-10'}`}>
                   <button
                     type="button"
@@ -1616,7 +1621,7 @@ export const ReportsPage: React.FC = () => {
                       : 'border-slate-200 dark:border-slate-700 hover:border-brand-400 dark:hover:border-brand-500 shadow-sm hover:shadow-md'
                       }`}
                   >
-                    <div className="p-1.5 rounded-xl bg-brand-500/10 text-brand-600 dark:text-brand-400 shrink-0">
+                    <div className={`p-1.5 rounded-xl transition-all duration-200 shrink-0 ${rptSessionOpen ? 'bg-brand-500 text-white' : 'bg-brand-500/10 text-brand-600 dark:text-brand-400'}`}>
                       <Clock className="w-4 h-4" />
                     </div>
                     {(() => {
@@ -1645,7 +1650,7 @@ export const ReportsPage: React.FC = () => {
                         </>
                       );
                     })()}
-                    <ChevronDown className={`w-3.5 h-3.5 text-slate-400 transition-transform shrink-0 ${rptSessionOpen ? 'rotate-180 text-brand-500' : ''}`} />
+                    <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform duration-300 shrink-0 ${rptSessionOpen ? 'rotate-180 text-brand-500' : ''}`} />
                   </button>
                   {rptSessionOpen && (
                     isMobile ? (
