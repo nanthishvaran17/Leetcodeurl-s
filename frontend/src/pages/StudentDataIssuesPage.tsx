@@ -737,9 +737,9 @@ export const StudentDataIssuesPage: React.FC = () => {
       <div className="relative overflow-hidden rounded-3xl bg-[#111622] text-white p-4 sm:p-6 md:p-8 shadow-sm border border-white/[0.08] w-full max-w-full min-w-0">
 
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-          <div className="space-y-2.5 max-w-2xl">
-            <h1 className="text-2xl sm:text-3xl md:text-4xl font-black tracking-tight text-white">
-              Student Data Issues & <span className="text-slate-300 font-bold">Recovery Center</span>
+          <div className="space-y-2.5 max-w-2xl min-w-0">
+            <h1 className="text-[20px] sm:text-3xl md:text-4xl font-black tracking-tight leading-tight text-white">
+              Data Issues &amp; <span className="text-slate-300 font-bold">Recovery</span>
             </h1>
 
             <p className="text-xs md:text-sm text-slate-300 font-bold tracking-wide">

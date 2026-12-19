@@ -468,7 +468,7 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ student,
                 handleLiveFetch();
               }}
               disabled={isLiveFetching}
-              className={`h-9 sm:h-10 px-3 sm:px-3.5 rounded-lg font-semibold text-xs flex items-center justify-center space-x-1.5 transition-colors min-w-0 disabled:opacity-50 cursor-pointer border ${syncSuccess
+              className={`h-9 sm:h-10 px-3 sm:px-3.5 rounded-xl font-semibold text-xs flex items-center justify-center space-x-1.5 transition-colors min-w-0 disabled:opacity-50 cursor-pointer border ${syncSuccess
                   ? 'bg-emerald-600 text-white border-emerald-500'
                   : 'bg-brand-600 hover:bg-brand-700 text-white border-brand-500'
                 }`}
@@ -539,7 +539,7 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ student,
               <button
                 type="button"
                 onClick={() => { triggerHaptic('light'); setShowMobileMenu(prev => !prev); }}
-                className="p-1.5 sm:p-2 min-w-[34px] min-h-[34px] sm:min-w-[40px] sm:min-h-[40px] rounded-xl bg-white/[0.08] active:bg-white/[0.20] hover:bg-white/[0.14] text-white border border-white/10 flex items-center justify-center cursor-pointer active:scale-90 transition-transform duration-100 touch-manipulation"
+                className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-white/[0.08] active:bg-white/[0.20] hover:bg-white/[0.14] text-white border border-white/10 flex items-center justify-center cursor-pointer active:scale-90 transition-transform duration-100 touch-manipulation"
                 title="More Actions"
               >
                 <MoreVertical className="w-4 h-4 text-white" />
@@ -550,10 +550,10 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ student,
             <button
               type="button"
               onClick={() => onBack()}
-              className="p-1.5 sm:p-2 min-w-[34px] min-h-[34px] sm:min-w-[40px] sm:min-h-[40px] flex items-center justify-center rounded-xl bg-white/[0.08] hover:bg-white/[0.16] text-slate-200 hover:text-white border border-white/10 shrink-0 cursor-pointer transition active:scale-95 touch-manipulation"
+              className="w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center rounded-xl bg-white/[0.08] hover:bg-white/[0.16] text-slate-200 hover:text-white border border-white/10 shrink-0 cursor-pointer transition active:scale-95 touch-manipulation"
               title="Close modal"
             >
-              <X className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
+              <X className="w-4 h-4" />
             </button>
           </div>
         </div>
@@ -709,7 +709,7 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ student,
       </div>
 
       {/* Scrollable Body Content */}
-      <div className="px-3 sm:px-6 pt-3 pb-24 sm:pb-6 overflow-y-auto overflow-x-hidden overscroll-contain flex-1 min-h-0 space-y-4 sm:space-y-6 custom-scrollbar bg-slate-50/70 dark:bg-navy-950">
+      <div className="px-3 sm:px-6 pt-3 pb-24 sm:pb-6 overflow-y-auto overflow-x-hidden overscroll-contain flex-1 min-h-0 space-y-3.5 sm:space-y-5 custom-scrollbar bg-slate-50/70 dark:bg-navy-950">
         <AnimatePresence mode="wait">
           <motion.div
             key={activeTab}
@@ -717,7 +717,7 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ student,
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.15, ease: 'easeOut' }}
-            className="space-y-6 w-full"
+            className="space-y-3.5 sm:space-y-5 w-full"
           >
             {activeTab === 'overview' && (
               <>
@@ -726,34 +726,42 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ student,
                   const is404 = syncStatus.includes('invalid') || syncStatus.includes('404') || syncStatus.includes('not_found');
                   if (!is404) return null;
                   return (
-                    <div className="bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800/80 rounded-2xl p-4 flex items-center justify-between text-rose-800 dark:text-rose-200 font-bold text-xs mb-5 shadow-sm">
-                      <div className="flex items-center space-x-3">
-                        <div className="p-2 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 shrink-0">
-                          <AlertCircle className="w-5 h-5" />
+                    <div className="bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800/80 rounded-2xl p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-rose-800 dark:text-rose-200 font-bold text-xs shadow-sm">
+                      <div className="flex items-start sm:items-center space-x-3 min-w-0">
+                        <div className="p-2 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5 sm:mt-0">
+                          <AlertCircle className="w-4 h-4 sm:w-5 sm:h-5" />
                         </div>
-                        <div>
-                          <p className="font-black text-sm text-rose-900 dark:text-rose-100">LeetCode Profile Not Found (404 Error)</p>
-                          <p className="font-medium text-rose-700 dark:text-rose-300 text-xs mt-0.5">
-                            The handle <span className="font-mono font-bold">@{detail?.username || 'unknown'}</span> was not found on LeetCode. No static/fake counts are generated; only genuine verified solved counts are displayed.
+                        <div className="min-w-0">
+                          <p className="font-black text-xs sm:text-sm text-rose-900 dark:text-rose-100">LeetCode Profile Not Found (404)</p>
+                          <p className="font-medium text-rose-700 dark:text-rose-300 text-[11px] sm:text-xs mt-0.5 leading-relaxed">
+                            The handle <span className="font-mono font-bold">@{detail?.username || 'unknown'}</span> was not found on LeetCode. Only genuine verified solved counts are shown.
                           </p>
                         </div>
                       </div>
+                      <button
+                        type="button"
+                        onClick={() => setShowEditOverlay(true)}
+                        className="w-full sm:w-auto h-9 px-3.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold inline-flex items-center justify-center gap-1.5 shrink-0 transition-colors cursor-pointer active:scale-95 shadow-xs"
+                      >
+                        <Edit3 className="w-3.5 h-3.5" />
+                        <span>Fix Handle</span>
+                      </button>
                     </div>
                   );
                 })()}
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-5">
 
                   {/* Left Section: Rankings & Activity (7 columns) */}
-                  <div className="lg:col-span-7 bg-white dark:bg-[#111622] rounded-2xl sm:rounded-3xl border border-slate-200/90 dark:border-white/[0.08] p-4 sm:p-6 shadow-sm relative overflow-hidden transition-all duration-300">
+                  <div className="lg:col-span-7 bg-white dark:bg-[#111622] rounded-2xl sm:rounded-3xl border border-slate-200/90 dark:border-white/[0.08] p-3.5 sm:p-6 shadow-sm relative overflow-hidden transition-all duration-300">
 
-                    <div className="flex items-center justify-between mb-5 relative z-10">
+                    <div className="flex items-center justify-between mb-3.5 sm:mb-5 relative z-10">
                       <div className="flex items-center space-x-2.5">
                         <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center text-white shadow-md shadow-amber-500/20">
                           <Award className="w-4 h-4" />
                         </div>
                         <div>
-                          <h4 className="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white">Rankings & Activity</h4>
-                          <p className="text-[10px] font-bold text-slate-600 dark:text-slate-300">Institutional standing & cadence</p>
+                          <h4 className="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white">Rankings &amp; Activity</h4>
+                          <p className="text-[10px] font-bold text-slate-600 dark:text-slate-300">Institutional standing &amp; cadence</p>
                         </div>
                       </div>
                       <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-white/5 text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-white/10">
@@ -761,52 +769,57 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ student,
                       </span>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-3 sm:gap-3.5 relative z-10">
-                      {[
-                        {
-                          key: 'college_rank',
-                          label: 'College Rank',
-                          value: detail?.college_rank || '—',
-                          cardClass: 'border-amber-200/70 dark:border-amber-900/50 hover:border-amber-300 dark:hover:border-amber-700/70',
-                          labelClass: 'text-amber-600 dark:text-amber-400',
-                          valueClass: 'text-slate-900 dark:text-white',
-                        },
-                        {
-                          key: 'dept_rank',
-                          label: 'Dept Rank',
-                          value: detail?.dept_rank || '—',
-                          cardClass: 'border-indigo-200/70 dark:border-indigo-900/50 hover:border-indigo-300 dark:hover:border-indigo-700/70',
-                          labelClass: 'text-indigo-600 dark:text-indigo-400',
-                          valueClass: 'text-slate-900 dark:text-white',
-                        },
-                        {
-                          key: 'weekly_progress',
-                          label: 'Weekly Progress',
-                          value: `+${detail?.weekly_progress || 0}`,
-                          unit: 'solved',
-                          cardClass: 'border-emerald-200/70 dark:border-emerald-900/50 hover:border-emerald-300 dark:hover:border-emerald-700/70',
-                          labelClass: 'text-emerald-600 dark:text-emerald-400',
-                          valueClass: 'text-emerald-600 dark:text-emerald-400',
-                        },
-                        {
-                          key: 'active_streak',
-                          label: 'Active Streak',
-                          value: detail?.lc_activity?.current_streak || detail?.streak_count || 0,
-                          unit: 'Days',
-                          cardClass: 'border-orange-200/70 dark:border-orange-900/50 hover:border-orange-300 dark:hover:border-orange-700/70',
-                          labelClass: 'text-orange-600 dark:text-orange-400',
-                          valueClass: 'text-orange-600 dark:text-orange-400',
-                        },
-                      ].map((card) => (
+                    <div className="grid grid-cols-2 gap-2.5 sm:gap-3.5 relative z-10">
+                      {(() => {
+                        const streakVal = Number(detail?.lc_activity?.current_streak ?? detail?.streak_count ?? 0);
+                        const collegeRank = detail?.college_rank;
+                        const deptRank = detail?.dept_rank;
+                        return [
+                          {
+                            key: 'college_rank',
+                            label: 'College Rank',
+                            value: collegeRank ? `#${collegeRank}` : 'Unranked',
+                            cardClass: 'border-amber-200/70 dark:border-amber-900/50 hover:border-amber-300 dark:hover:border-amber-700/70',
+                            labelClass: 'text-amber-600 dark:text-amber-400',
+                            valueClass: collegeRank ? 'text-slate-900 dark:text-white text-xl sm:text-[26px]' : 'text-slate-400 dark:text-slate-500 text-sm sm:text-base font-bold',
+                          },
+                          {
+                            key: 'dept_rank',
+                            label: 'Dept Rank',
+                            value: deptRank ? `#${deptRank}` : 'Unranked',
+                            cardClass: 'border-indigo-200/70 dark:border-indigo-900/50 hover:border-indigo-300 dark:hover:border-indigo-700/70',
+                            labelClass: 'text-indigo-600 dark:text-indigo-400',
+                            valueClass: deptRank ? 'text-slate-900 dark:text-white text-xl sm:text-[26px]' : 'text-slate-400 dark:text-slate-500 text-sm sm:text-base font-bold',
+                          },
+                          {
+                            key: 'weekly_progress',
+                            label: 'Weekly Progress',
+                            value: `+${detail?.weekly_progress || 0}`,
+                            unit: 'solved',
+                            cardClass: 'border-emerald-200/70 dark:border-emerald-900/50 hover:border-emerald-300 dark:hover:border-emerald-700/70',
+                            labelClass: 'text-emerald-600 dark:text-emerald-400',
+                            valueClass: 'text-emerald-600 dark:text-emerald-400 text-2xl sm:text-[26px]',
+                          },
+                          {
+                            key: 'active_streak',
+                            label: 'Active Streak',
+                            value: streakVal,
+                            unit: streakVal === 1 ? 'Day' : 'Days',
+                            cardClass: 'border-orange-200/70 dark:border-orange-900/50 hover:border-orange-300 dark:hover:border-orange-700/70',
+                            labelClass: 'text-orange-600 dark:text-orange-400',
+                            valueClass: 'text-orange-600 dark:text-orange-400 text-2xl sm:text-[26px]',
+                          },
+                        ];
+                      })().map((card) => (
                         <div
                           key={card.key}
-                          className={`bg-gradient-to-b from-white to-slate-50/70 dark:from-navy-900 dark:to-navy-950/60 px-3.5 py-4 sm:px-4 sm:py-5 rounded-2xl border shadow-[0_2px_10px_-3px_rgba(15,23,42,0.06)] dark:shadow-none hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 flex flex-col items-center justify-center text-center gap-2 ${card.cardClass}`}
+                          className={`bg-gradient-to-b from-white to-slate-50/70 dark:from-navy-900 dark:to-navy-950/60 px-3 py-3 sm:px-4 sm:py-4.5 rounded-2xl border shadow-[0_2px_10px_-3px_rgba(15,23,42,0.06)] dark:shadow-none hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 flex flex-col items-center justify-center text-center gap-1.5 min-h-[76px] sm:min-h-[88px] ${card.cardClass}`}
                         >
                           <p className={`text-[10px] sm:text-[11px] font-extrabold uppercase tracking-widest truncate max-w-full ${card.labelClass}`}>
                             {card.label}
                           </p>
                           <div className="flex items-baseline justify-center gap-1.5 whitespace-nowrap">
-                            <span className={`text-2xl sm:text-[26px] font-display font-extrabold tracking-tight tabular-nums leading-none ${card.valueClass}`}>
+                            <span className={`font-display font-extrabold tracking-tight tabular-nums leading-none ${card.valueClass}`}>
                               {card.value}
                             </span>
                             {card.unit && (

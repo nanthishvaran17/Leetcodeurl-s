@@ -276,36 +276,36 @@ export const DataQualityPage: React.FC<DataQualityPageProps> = ({ onNavigateTab,
   return (
     <div className="w-full max-w-full min-w-0 overflow-x-hidden space-y-5 sm:space-y-6 animate-fade-in pb-32 sm:pb-20 font-sans">
       {/* Hero Banner */}
-      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-white dark:bg-navy-900 text-slate-900 dark:text-white p-4 sm:p-7 md:p-8 shadow-sm border border-slate-200 dark:border-white/[0.08] w-full min-w-0">
+      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-[#111622] text-white p-4 sm:p-7 md:p-8 shadow-sm border border-white/[0.08] w-full min-w-0">
 
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4 sm:gap-6 min-w-0">
           <div className="space-y-2 sm:space-y-3 flex-1 min-w-0">
             {/* Mobile Top Strip: Badge + Audit Time */}
             <div className="flex items-center justify-between gap-2 flex-wrap min-w-0">
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-brand-50 dark:bg-brand-500/20 border border-brand-200 dark:border-brand-400/30 text-brand-700 dark:text-brand-300 text-[10px] sm:text-xs font-black tracking-wider leading-none">
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-brand-500/20 border border-brand-400/30 text-brand-300 text-[10px] sm:text-xs font-black tracking-wider leading-none">
                 <span>PROFILE DATA CHECK</span>
               </div>
               {lastAuditTime && (
-                <div className="flex sm:hidden items-center space-x-1.5 px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-white/10 border border-slate-200 dark:border-white/15 text-slate-700 dark:text-slate-200 text-[10px] font-mono font-bold shadow-xs shrink-0">
-                  <Clock className="w-3 h-3 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                <div className="flex sm:hidden items-center space-x-1.5 px-2.5 py-1 rounded-xl bg-white/10 border border-white/15 text-slate-200 text-[10px] font-mono font-bold shadow-xs shrink-0">
+                  <Clock className="w-3 h-3 text-emerald-400 shrink-0" />
                   <span>{lastAuditTime}</span>
                 </div>
               )}
             </div>
 
-            <h1 className="text-xl sm:text-3xl md:text-4xl font-black tracking-tight leading-tight text-slate-900 dark:text-white">
-              Data Quality &amp; <span className="text-slate-600 dark:text-slate-300 font-bold">Profile Health</span>
+            <h1 className="text-xl sm:text-3xl md:text-4xl font-black tracking-tight leading-tight text-white">
+              Data Quality &amp; <span className="text-slate-300 font-bold">Profile Health</span>
             </h1>
 
-            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-medium tracking-wide line-clamp-2 sm:line-clamp-none leading-relaxed">
+            <p className="text-xs sm:text-sm text-slate-300 font-medium tracking-wide line-clamp-2 sm:line-clamp-none leading-relaxed">
               Monitor missing links, invalid profile URLs, profile not found errors, and network issues across all student records.
             </p>
           </div>
 
           <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3 w-full lg:w-auto min-w-0 pt-1 sm:pt-0">
             {lastAuditTime && (
-              <div className="hidden sm:flex items-center space-x-2 px-3 py-2 rounded-2xl bg-slate-100 dark:bg-white/10 border border-slate-200 dark:border-white/15 text-slate-700 dark:text-slate-200 text-xs font-mono font-bold shadow-xs">
-                <Clock className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+              <div className="hidden sm:flex items-center space-x-2 px-3 py-2 rounded-2xl bg-white/10 border border-white/15 text-slate-200 text-xs font-mono font-bold shadow-xs">
+                <Clock className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                 <span>Audited: {lastAuditTime}</span>
               </div>
             )}
@@ -318,7 +318,7 @@ export const DataQualityPage: React.FC<DataQualityPageProps> = ({ onNavigateTab,
                 className={`w-full sm:w-auto px-4 py-2.5 min-h-[42px] sm:min-h-[44px] text-xs font-black rounded-2xl border transition-all flex items-center justify-center space-x-1.5 cursor-pointer active:scale-95 shadow-xs touch-manipulation ${
                   showFilters
                     ? 'bg-amber-500 hover:bg-amber-600 text-slate-950 border-amber-400 shadow-md shadow-amber-500/20'
-                    : 'bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/20 text-slate-800 dark:text-white border-slate-200 dark:border-white/20'
+                    : 'bg-white/10 hover:bg-white/20 active:bg-white/25 text-white border-white/20 backdrop-blur-md'
                 }`}
                 title={showFilters ? 'Hide filter controls' : 'Show filter controls'}
               >
@@ -335,9 +335,9 @@ export const DataQualityPage: React.FC<DataQualityPageProps> = ({ onNavigateTab,
                 type="button"
                 onClick={() => fetchQualityData(true)}
                 disabled={refreshing}
-                className="w-full sm:w-auto px-4 py-2.5 min-h-[42px] sm:min-h-[44px] bg-brand-600 hover:bg-brand-700 text-white text-xs font-black rounded-2xl border border-brand-600 transition-all flex items-center justify-center space-x-1.5 cursor-pointer active:scale-95 shadow-xs touch-manipulation disabled:opacity-50"
+                className="w-full sm:w-auto px-4 py-2.5 min-h-[42px] sm:min-h-[44px] bg-white/10 hover:bg-white/20 active:bg-white/25 text-white text-xs font-black rounded-2xl border border-white/20 transition-all backdrop-blur-md flex items-center justify-center space-x-1.5 cursor-pointer active:scale-95 shadow-xs touch-manipulation disabled:opacity-50"
               >
-                <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''} shrink-0`} />
+                <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''} shrink-0 text-brand-300`} />
                 <span>{refreshing ? 'Auditing...' : 'Run Audit'}</span>
               </button>
             </div>
