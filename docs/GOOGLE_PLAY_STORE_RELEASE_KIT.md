@@ -117,15 +117,15 @@ To comply with Google Play App Access requirements:
 
 ### 6. Release Signing Configuration & Keystore Setup
 
-The application uses an authoritative Android release keystore:
-- **Keystore File:** `frontend/android/nandha-release-key.jks`
-- **Key Alias:** `nandha-key`
-- **Signing Algorithm:** RSA 2048-bit with V1 (JAR) and V2 (Full APK) signing enabled.
-- **Environment Variables for CI/CD:**
-  - `KEYSTORE_PATH`: Path to the `.jks` file.
-  - `KEYSTORE_STORE_PASSWORD`: Keystore store password.
-  - `KEYSTORE_KEY_ALIAS`: `nandha-key`
-  - `KEYSTORE_KEY_PASSWORD`: Keystore key password.
+Release signing material must stay out of Git. The Android release workflow restores the keystore to the runner's temporary directory and removes it after the build.
+
+Configure these GitHub Actions repository secrets before running the release workflow:
+- `ANDROID_KEYSTORE_BASE64`: Base64-encoded release keystore file.
+- `KEYSTORE_STORE_PASSWORD`: Keystore store password.
+- `KEYSTORE_KEY_ALIAS`: Alias for the signing key.
+- `KEYSTORE_KEY_PASSWORD`: Signing key password.
+
+The workflow sets `KEYSTORE_PATH` to the temporary keystore file. It fails with a clear error if a required secret is missing or the keystore/password is invalid; it does not use a committed key or fallback password. When rotating a keystore that has signed distributed APKs, confirm the platform's signing-key upgrade process first so existing installations can continue receiving updates.
 
 ---
 

@@ -1374,7 +1374,7 @@ const MainAppContent: React.FC = () => {
 
             <div className={`w-full max-w-full min-w-0 mx-auto relative flex flex-col overflow-x-clip box-border ${activeTab === 'messages'
               ? 'flex-1 min-h-0 pt-0 pb-0 px-0 max-w-full overflow-hidden h-full'
-              : 'pt-2 sm:pt-4 pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))] sm:pb-8 md:pb-12 px-2.5 sm:px-6 lg:px-8 w-full max-w-full mx-auto'
+              : 'pt-3 sm:pt-4 pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))] sm:pb-8 md:pb-12 px-3 sm:px-6 lg:px-8 w-full max-w-full mx-auto'
               }`}>
 
               {/* Slide-out Sidebar Drawer */}

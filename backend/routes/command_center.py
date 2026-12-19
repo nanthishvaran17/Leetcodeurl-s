@@ -956,6 +956,13 @@ def get_faculty_workload(
 
         resolved_role = fac.mentoring_role or fac.role or "Faculty Mentor"
 
+        from backend.services.faculty_assignment_service import RECOMMENDED_FACULTY_STUDENT_RATIO
+        workload_status = (
+            "OVERLOADED"
+            if count > RECOMMENDED_FACULTY_STUDENT_RATIO
+            else ("AT_RATIO" if count == RECOMMENDED_FACULTY_STUDENT_RATIO else "NORMAL")
+        )
+
         workload.append({
             "faculty_id": fac.id,
             "faculty_name": fac.full_name or fac.username,
@@ -981,6 +988,8 @@ def get_faculty_workload(
             "conversion_rate_pct": conversion_rate_pct,
             "total_mentee_solves": total_solves,
             "avg_solves_per_mentee": avg_solves,
+            "max_capacity": RECOMMENDED_FACULTY_STUDENT_RATIO,
+            "workload_status": workload_status,
             "is_allocated": bool(count > 0),
             "allocation_status": "ALLOCATED" if count > 0 else "UNALLOCATED",
             "students": students_summary

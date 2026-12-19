@@ -7,8 +7,8 @@ android {
         applicationId "org.nandhaengg.leetcodesync"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 118
-        versionName "4.7.5"
+        versionCode 119
+        versionName "4.7.6"
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
@@ -23,10 +23,15 @@ android {
     }
     signingConfigs {
         release {
-            def signingStorePath = System.getenv("KEYSTORE_PATH") ?: project.findProperty("KEYSTORE_PATH")
-            def signingStorePassword = System.getenv("KEYSTORE_STORE_PASSWORD") ?: project.findProperty("KEYSTORE_STORE_PASSWORD")
-            def signingKeyAlias = System.getenv("KEYSTORE_KEY_ALIAS") ?: project.findProperty("KEYSTORE_KEY_ALIAS")
-            def signingKeyPassword = System.getenv("KEYSTORE_KEY_PASSWORD") ?: project.findProperty("KEYSTORE_KEY_PASSWORD")
+            def keystoreProps = new Properties()
+            def keystorePropsFile = rootProject.file("keystore.properties")
+            if (keystorePropsFile.exists()) {
+                keystorePropsFile.withInputStream { keystoreProps.load(it) }
+            }
+            def signingStorePath = keystoreProps.getProperty("KEYSTORE_PATH") ?: System.getenv("KEYSTORE_PATH") ?: project.findProperty("KEYSTORE_PATH")
+            def signingStorePassword = keystoreProps.getProperty("KEYSTORE_STORE_PASSWORD") ?: System.getenv("KEYSTORE_STORE_PASSWORD") ?: project.findProperty("KEYSTORE_STORE_PASSWORD")
+            def signingKeyAlias = keystoreProps.getProperty("KEYSTORE_KEY_ALIAS") ?: System.getenv("KEYSTORE_KEY_ALIAS") ?: project.findProperty("KEYSTORE_KEY_ALIAS")
+            def signingKeyPassword = keystoreProps.getProperty("KEYSTORE_KEY_PASSWORD") ?: System.getenv("KEYSTORE_KEY_PASSWORD") ?: project.findProperty("KEYSTORE_KEY_PASSWORD")
             if (signingStorePath) {
                 storeFile file(signingStorePath)
             }
@@ -69,11 +74,16 @@ android {
 gradle.taskGraph.whenReady {
     def releaseTasks = gradle.taskGraph.allTasks.findAll { it.name.toLowerCase().contains("release") }
     if (releaseTasks) {
+        def keystoreProps = new Properties()
+        def keystorePropsFile = rootProject.file("keystore.properties")
+        if (keystorePropsFile.exists()) {
+            keystorePropsFile.withInputStream { keystoreProps.load(it) }
+        }
         def requiredSigning = [
-            "KEYSTORE_PATH": System.getenv("KEYSTORE_PATH") ?: project.findProperty("KEYSTORE_PATH"),
-            "KEYSTORE_STORE_PASSWORD": System.getenv("KEYSTORE_STORE_PASSWORD") ?: project.findProperty("KEYSTORE_STORE_PASSWORD"),
-            "KEYSTORE_KEY_ALIAS": System.getenv("KEYSTORE_KEY_ALIAS") ?: project.findProperty("KEYSTORE_KEY_ALIAS"),
-            "KEYSTORE_KEY_PASSWORD": System.getenv("KEYSTORE_KEY_PASSWORD") ?: project.findProperty("KEYSTORE_KEY_PASSWORD")
+            "KEYSTORE_PATH": keystoreProps.getProperty("KEYSTORE_PATH") ?: System.getenv("KEYSTORE_PATH") ?: project.findProperty("KEYSTORE_PATH"),
+            "KEYSTORE_STORE_PASSWORD": keystoreProps.getProperty("KEYSTORE_STORE_PASSWORD") ?: System.getenv("KEYSTORE_STORE_PASSWORD") ?: project.findProperty("KEYSTORE_STORE_PASSWORD"),
+            "KEYSTORE_KEY_ALIAS": keystoreProps.getProperty("KEYSTORE_KEY_ALIAS") ?: System.getenv("KEYSTORE_KEY_ALIAS") ?: project.findProperty("KEYSTORE_KEY_ALIAS"),
+            "KEYSTORE_KEY_PASSWORD": keystoreProps.getProperty("KEYSTORE_KEY_PASSWORD") ?: System.getenv("KEYSTORE_KEY_PASSWORD") ?: project.findProperty("KEYSTORE_KEY_PASSWORD")
         ]
         def missingSigning = requiredSigning.findAll { key, value -> !value }.keySet()
         if (missingSigning) {

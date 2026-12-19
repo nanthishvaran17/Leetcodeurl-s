@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="https://nandha-leetcode.duckdns.org"><img alt="Live Platform" src="docs/assets/badges/live_platform.svg"></a>
-  <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/releases/latest"><img alt="Version 4.7.5" src="https://img.shields.io/badge/Release-v4.7.5-blue.svg?style=flat-square"></a>
+  <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/releases/latest"><img alt="Version 4.7.6" src="https://img.shields.io/badge/Release-v4.7.6-blue.svg?style=flat-square"></a>
   <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/tree/main/releases/android"><img alt="Download Android APK" src="docs/assets/badges/android_apk.svg"></a>
   <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/CODE_OF_CONDUCT.md"><img alt="Code of Conduct" src="https://img.shields.io/badge/Code%20of%20Conduct-v2.1-4baaaa.svg?style=flat-square"></a>
   <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/CONTRIBUTING.md"><img alt="Contributing" src="https://img.shields.io/badge/PRs-Welcome-brightgreen.svg?style=flat-square"></a>
@@ -35,15 +35,26 @@
 </div>
 
 > [!IMPORTANT]
-> ### 📢 What's New in Version 4.7.5 (Platform Release — December 16, 2026 | Build 118)
+> ### 📢 What's New in Version 4.7.6 (Platform Release — December 19, 2026 | Build 119)
+> - **🧭 Mobile App Bar & Full-Height Sidebar Overhaul (`Navbar.tsx`, `Sidebar.tsx`, `App.tsx`)**: Anchored the mobile navigation drawer edge-to-edge (`100dvh`, `rounded-r-2xl`), fixed bottom-card scroll overlap, added distinct role/status badge colors, added an authenticated user/Sign-Out strip in the sidebar, unified mobile top-bar alignment with `CollegeLogo`, and repositioned the notification `9+` badge cleanly onto the outer corner of the bell button.
+> - **👥 HOD Mentorship & 1:20 Ratio Allocation Fix (`HODCommandCenter.tsx`, `command_center.py`)**: Returned `max_capacity: 20` and `workload_status` from `/api/command-center/faculty/workload`, fixed overloaded mentor progress bar coloring, connected **Auto-Distribute** & **Manual Assign** actions in the Pending Queue, and replaced clipped mentee scroll boxes with expandable/searchable mentee lists.
+> - **🪪 Staff Identity Verification & Management (`staff_verification.py`, `StaffVerificationSection.tsx`, `CreateStaffModal.tsx`, `AccountProfileSettings.tsx`)**: Enhanced staff verification review flows, role/department assignment controls, and Android `keystore.properties` release signing support.
+>
+> **Previous Highlights (v4.7.5 | Build 118):**
 > - **🛰️ Live AWS EC2 Telemetry & In-App Restart Control (`ServerTelemetryPanel.tsx`, `SettingsPage.tsx`, `SystemHealthPage.tsx`, `settings.py`, `system_health.py`, `server_restart_service.py`)**: Surfaced live AWS EC2 storage, RAM, swap, CPU load, and OS update telemetry in Admin Settings & System Health, fixed the Firestore health check, and added an Admin-gated EC2 restart control with an in-app confirmation dialog and availability warnings.
 > - **✅ Strict Contest Rating & Zero-Fallback Accuracy (`constants.py`, `excel_exporter.py`, `weekly_performance_pdf_exporter.py`, `report_data_service.py`, `weekly_intelligence_service.py`, `hr_candidate_finder.py`, `analytics.py`, `command_center.py`, `ComparePage.tsx`, `HRCandidateFinderPage.tsx`, `StudentProfilePage.tsx`, `IDCardGenerator.tsx`)**: Enforced `resolve_authentic_contest_rating()` so unrated or unverified rows strictly render `—`/`None` in all reports, and eliminated remaining dummy fallbacks across HR Candidate Finder, Compare Arena, 360° Student Profile, and HOD Command Center.
 > - **📱 Full Signed Capacitor Android APK (`v4.7.5`, Build 118, `15.87 MB`)**: Rebuilt `frontend/dist`, synced Capacitor 7 (`npx cap sync android`), verified APK Signature Scheme v2 + `versionCode 118` (`minSdk 24`, `targetSdk 36`), and synchronized all APK download targets (`/nandha-leetcode.apk`, `/api/download/apk`, `/api/downloads/apk`).
 >
+> **Post-Build 118 Maintenance (December 18, 2026):**
+> - **🧭 Admin & Staff Workflow Updates (`AdminStaffAllocationPanel.tsx`, `StaffVerificationSection.tsx`, `StaffManagement.tsx`, `SettingsPage.tsx`)**: Made student row-range selection exact by default, improved staff review and management flows, clarified account deactivation, and removed the System Configuration JSON import/export controls.
+> - **📱 Mobile Interaction Updates (`StaffActivityLogsModal.tsx`, `index.css`, `mobile-auth.html`)**: Improved the activity-log bottom sheet and drawer scrolling, and disabled pinch-to-zoom across mobile pages and drawers.
+> - **📧 Static Email Branding (`email_templates.py`, `email_service.py`)**: Uses a cached optimized PNG logo for inline email branding, with a self-hosted `/email_logo.png` fallback instead of an animated GIF.
+> - **🔐 Secure Android Release Signing (`android_apk.yml`, `build.gradle`)**: Release builds now restore the signing keystore from GitHub Actions secrets in a temporary location; signing passwords are no longer provided as workflow defaults.
+>
 > **Previous Highlights (v4.7.4 | Build 117):**
 > - **✅ 100% Live LeetCode Parity & Strict Report Rating Integrity (`WC 510–532`)**: Removed legacy startup `AUTHENTIC_COUNTS` overwrite hooks in `weekly_session_manager.py`, enforced `resolve_authentic_contest_rating()` across Excel/PDF exporters and report services (`excel_exporter.py`, `weekly_performance_pdf_exporter.py`, `report_data_service.py`, `weekly_intelligence_service.py`, `constants.py`) so unrated or unverified accounts strictly render `—`/`None`, quarantined shared handles (`DATA_ERROR`), eliminated fabricated fallback defaults, and enforced canonical synthetic test-student exclusions across all dashboards and analytics.
 > - **🔔 Reliable Notification & Chat Delete + Below-Navbar Portal Toasts (`main.tsx`, `NotificationContext.tsx`, `GlobalNotificationContext.tsx`, `NotificationPanel.tsx`, `NotificationCenter.tsx`, `ConversationList.tsx`, `MessagesPage.tsx`, `notifications.py`, `messaging_service.py`)**: Fixed `ConditionalNotificationCenter` unmounting confirmation modals (`confirmAction`), wired `api` auth/CORS headers + `event_id` delete matching across broadcast WebSocket notifications, added touch `stopPropagation()`, guarded `FOR_ME` chat deletions against background polls, and routed messaging toasts into the root `document.body` portal below the mobile header.
-> - **📧 0ms Inline Animated Email Emblem & Direct SMTP MIME Fix (`email_templates.py`, `email_service.py`, `emergency_alert_service.py`)**: Replaced slow external `catbox.moe` logo fetches with inline animated `cid:nec_logo.gif` / `/email_logo.gif`, fixed `MIMEImage` imports, and wrapped `multipart/related` inside `multipart/mixed` for attachment emails.
+> - **📧 Cached Static Email Logo & Direct SMTP MIME Fix (`email_templates.py`, `email_service.py`, `emergency_alert_service.py`)**: Replaced external logo fetching with a cached optimized PNG attached as `cid:nec_logo.png`, added the self-hosted `/email_logo.png` fallback, and corrected MIME structure for attachment emails.
 > - **📱 Full Signed Capacitor Android APK (`v4.7.4`, Build 117, `15.87 MB`)**: Rebuilt `frontend/dist` and signed Release APK (`minSdk 24`, `targetSdk 36`), and prioritized git-tracked Build 117 APKs in `/api/download/apk` (`main.py`).
 >
 > **Previous Highlights (v4.7.3 | Build 113):**

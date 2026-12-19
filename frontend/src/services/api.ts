@@ -6,8 +6,8 @@ export const getAuthHeaders = async () => {
   let jwtToken = null;
   try {
     jwtToken = localStorage.getItem('token');
-  } catch (e) {}
-  
+  } catch (e) { }
+
   if (jwtToken) {
     return { Authorization: `Bearer ${jwtToken}` };
   }
@@ -18,7 +18,7 @@ export const getAuthHeaders = async () => {
       const token = await auth.currentUser.getIdToken();
       if (token) return { Authorization: `Bearer ${token}` };
     }
-  } catch (_e) {}
+  } catch (_e) { }
   return { Authorization: '' };
 };
 
@@ -81,7 +81,7 @@ export const getCachedData = (key: string, url?: string, allowStaleIfOffline: bo
         return parsed.data;
       }
     }
-  } catch (_e) {}
+  } catch (_e) { }
   return null;
 };
 
@@ -96,7 +96,7 @@ export const setCachedData = (key: string, data: any) => {
       if (serialized.length < 160_000) {
         sessionStorage.setItem(`swr_${key}`, serialized);
       }
-    } catch (_e) {}
+    } catch (_e) { }
   };
   if ('requestIdleCallback' in window) {
     (window as any).requestIdleCallback(persist, { timeout: 1500 });
@@ -114,7 +114,7 @@ export const clearApiCache = () => {
     Object.keys(sessionStorage).forEach(k => {
       if (k.startsWith('swr_')) sessionStorage.removeItem(k);
     });
-  } catch (_e) {}
+  } catch (_e) { }
 };
 
 const CASCADE_MUTATION_RESOURCES = ['students', 'sync', 'contests', 'sessions', 'data-issues', 'departments'];
@@ -160,7 +160,7 @@ export const invalidateApiCache = (urlOrPattern?: string) => {
         sessionStorage.removeItem(k);
       }
     });
-  } catch (_e) {}
+  } catch (_e) { }
 };
 
 export const getRequestKey = (url: string, config?: any): string => {
@@ -176,7 +176,7 @@ export const getRequestKey = (url: string, config?: any): string => {
         _cachedUserScope = 'public';
       }
     }
-  } catch (e) {}
+  } catch (e) { }
   return `get:${_cachedUserScope}:${url}:${params}`;
 };
 
@@ -236,15 +236,15 @@ api.interceptors.request.use(async (config) => {
       urlPath.startsWith('/health') ||
       urlPath.startsWith('/system-health') ||
       urlPath.startsWith('/departments');
-    
+
     if (!isAuthOrPublicRoute) {
       let jwtToken = null;
       let hasUserSession = false;
       try {
         jwtToken = localStorage.getItem('token');
         hasUserSession = Boolean(localStorage.getItem('user'));
-      } catch (e) {}
-      
+      } catch (e) { }
+
       if (jwtToken && !config.headers.Authorization) {
         config.headers.Authorization = `Bearer ${jwtToken}`;
       } else if (!jwtToken && hasUserSession && !config.headers.Authorization) {
@@ -272,7 +272,7 @@ if (typeof window !== 'undefined') {
       const now = Date.now();
       if (!lastPing || now - parseInt(lastPing) > 7 * 60 * 1000) {
         localStorage.setItem('last_health_ping', now.toString());
-        originalGet.call(api, '/health').catch(() => {});
+        originalGet.call(api, '/health').catch(() => { });
       }
     }
   }, 60 * 1000); // Check every minute, but ping at most once every 7 minutes globally across tabs
@@ -299,7 +299,7 @@ export const globalLogout = () => {
   localStorage.removeItem('token');
   localStorage.removeItem('user');
   clearApiCache();
-  
+
   // Prevent infinite reload loops if we're already on login or landing
   if (window.location.pathname !== '/login' && window.location.pathname !== '/') {
     window.location.href = '/login';
@@ -320,7 +320,7 @@ api.interceptors.response.use(
         if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
           response.data = JSON.parse(trimmed);
         }
-      } catch (_e) {}
+      } catch (_e) { }
     }
 
     // If a state-mutating request (POST, PUT, PATCH, DELETE) succeeds, automatically invalidate stale GET cache
@@ -394,7 +394,7 @@ api.interceptors.response.use(
               try {
                 localStorage.setItem('token', newToken);
                 window.dispatchEvent(new CustomEvent('nec_token_refreshed', { detail: newToken }));
-              } catch (_) {}
+              } catch (_) { }
               config.headers['Authorization'] = 'Bearer ' + newToken;
               processQueue(null, newToken);
               resolve(api(config));
@@ -440,8 +440,14 @@ api.interceptors.response.use(
 // Stale-While-Revalidate GET Override for extreme speed
 const originalGet = api.get;
 api.get = async function (url: string, config?: any) {
-  // Never cache live sync endpoints or command-center operational queries
-  if (url.includes('/sync/status') || url.includes('/sync/jobs') || url.includes('/command-center/students')) {
+  // Never cache live sync endpoints, command-center operational queries, staff verification, or binary blob responses
+  if (
+    url.includes('/sync/status') ||
+    url.includes('/sync/jobs') ||
+    url.includes('/command-center/students') ||
+    url.includes('/staff-verification') ||
+    config?.responseType === 'blob'
+  ) {
     return originalGet.call(api, url, config);
   }
 
@@ -458,7 +464,7 @@ api.get = async function (url: string, config?: any) {
       cached = responseCache.get(key);
     }
   }
-  
+
   // URL-based cancellation (only if explicitly requested via config.cancelPrior or if caller passed a signal)
   const baseUrl = url.split('?')[0];
   if (config?.cancelPrior && !inFlightRequests.has(key)) {
@@ -471,7 +477,7 @@ api.get = async function (url: string, config?: any) {
     if (!config) config = {};
     config.signal = controller.signal;
   }
-  
+
   // If we have any cache, return it IMMEDIATELY
   if (cached) {
     // If it's stale (older than this URL's TTL), fetch fresh data in background silently
@@ -492,7 +498,7 @@ api.get = async function (url: string, config?: any) {
           .finally(() => {
             inFlightRequests.delete(key);
             if (activeControllers.get(baseUrl)?.controller.signal === config?.signal) {
-                activeControllers.delete(baseUrl);
+              activeControllers.delete(baseUrl);
             }
           });
         inFlightRequests.set(key, req);
@@ -512,31 +518,31 @@ api.get = async function (url: string, config?: any) {
     setCachedData(key, res.data); // Store only data in cache
     return res;
   }).catch(err => {
-      if (axios.isCancel(err) || err?.name === 'CanceledError' || err?.code === 'ERR_CANCELED') {
-        // Request was cancelled (e.g. fast tab navigation, debounced search, or component unmount)
-        // STRICT GUARD: Must throw immediately and NEVER broadcast api_network_offline!
-        throw err;
-      }
-      // OFFLINE RESILIENCE: Only trigger offline event if the browser is genuinely offline
-      const isBrowserOffline = typeof navigator !== 'undefined' && !navigator.onLine;
-      if (isBrowserOffline) {
-        if (typeof window !== 'undefined') {
-          window.dispatchEvent(new CustomEvent('api_network_offline'));
-        }
-        const offlineData = getCachedData(key, url, true);
-        if (offlineData !== null) {
-          console.warn(`[OFFLINE_SERVE] Serving cached response for ${url}`);
-          return { data: offlineData, status: 200, statusText: 'OK (Offline Cache)', headers: { 'x-offline-cache': 'true' }, config: config || {} } as any;
-        }
-      }
+    if (axios.isCancel(err) || err?.name === 'CanceledError' || err?.code === 'ERR_CANCELED') {
+      // Request was cancelled (e.g. fast tab navigation, debounced search, or component unmount)
+      // STRICT GUARD: Must throw immediately and NEVER broadcast api_network_offline!
       throw err;
+    }
+    // OFFLINE RESILIENCE: Only trigger offline event if the browser is genuinely offline
+    const isBrowserOffline = typeof navigator !== 'undefined' && !navigator.onLine;
+    if (isBrowserOffline) {
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('api_network_offline'));
+      }
+      const offlineData = getCachedData(key, url, true);
+      if (offlineData !== null) {
+        console.warn(`[OFFLINE_SERVE] Serving cached response for ${url}`);
+        return { data: offlineData, status: 200, statusText: 'OK (Offline Cache)', headers: { 'x-offline-cache': 'true' }, config: config || {} } as any;
+      }
+    }
+    throw err;
   }).finally(() => {
     inFlightRequests.delete(key);
     if (activeControllers.get(baseUrl)?.controller.signal === config?.signal) {
-        activeControllers.delete(baseUrl);
+      activeControllers.delete(baseUrl);
     }
   });
-  
+
   inFlightRequests.set(key, req);
   return req;
 };
@@ -550,7 +556,7 @@ const getActiveUserTriggerTag = (fallback = 'admin'): string => {
       const name = u.full_name || u.name || u.displayName || u.username || (u.email ? u.email.split('@')[0] : null);
       if (name) return name;
     }
-  } catch (e) {}
+  } catch (e) { }
   return fallback;
 };
 
@@ -605,7 +611,7 @@ export const logActivity = async (action: string, description?: string, details?
       description: description || action,
       metadata: details
     }).catch(() => null);
-  } catch (_e) {}
+  } catch (_e) { }
 };
 
 export default api;

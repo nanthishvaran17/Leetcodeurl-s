@@ -36,16 +36,52 @@ jobs:
           npm run build
           npx cap sync android
 
-      - name: Make Gradle Executable & Build APK & Play Store AAB Bundle
+      - name: Restore Android Release Signing Key
+        shell: bash
         env:
-          KEYSTORE_STORE_PASSWORD: ${{ secrets.KEYSTORE_STORE_PASSWORD || 'NEC@2024secure' }}
-          KEYSTORE_KEY_PASSWORD: ${{ secrets.KEYSTORE_KEY_PASSWORD || 'NEC@2024secure' }}
-          KEYSTORE_KEY_ALIAS: ${{ secrets.KEYSTORE_KEY_ALIAS || 'nandha-key' }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_STORE_PASSWORD: ${{ secrets.KEYSTORE_STORE_PASSWORD }}
+          KEYSTORE_KEY_ALIAS: ${{ secrets.KEYSTORE_KEY_ALIAS }}
+          KEYSTORE_KEY_PASSWORD: ${{ secrets.KEYSTORE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          missing=()
+          for name in ANDROID_KEYSTORE_BASE64 KEYSTORE_STORE_PASSWORD KEYSTORE_KEY_ALIAS KEYSTORE_KEY_PASSWORD; do
+            if [[ -z "${!name:-}" ]]; then
+              missing+=("$name")
+            fi
+          done
+          if ((${#missing[@]})); then
+            echo "::error::Configure the required GitHub Actions secrets: ${missing[*]}"
+            exit 1
+          fi
+
+          keystore_file="$RUNNER_TEMP/nandha-release-key.jks"
+          if ! printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$keystore_file"; then
+            echo "::error::ANDROID_KEYSTORE_BASE64 is not valid base64."
+            exit 1
+          fi
+          chmod 600 "$keystore_file"
+          if ! keytool -list -keystore "$keystore_file" -storepass "$KEYSTORE_STORE_PASSWORD" >/dev/null 2>&1; then
+            echo "::error::The configured Android keystore or store password is invalid."
+            exit 1
+          fi
+          echo "KEYSTORE_PATH=$keystore_file" >> "$GITHUB_ENV"
+
+      - name: Build APK & Play Store AAB Bundle
+        env:
+          KEYSTORE_STORE_PASSWORD: ${{ secrets.KEYSTORE_STORE_PASSWORD }}
+          KEYSTORE_KEY_ALIAS: ${{ secrets.KEYSTORE_KEY_ALIAS }}
+          KEYSTORE_KEY_PASSWORD: ${{ secrets.KEYSTORE_KEY_PASSWORD }}
           GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m"
         run: |
           cd frontend/android
           chmod +x gradlew
           ./gradlew assembleRelease bundleRelease --no-daemon --max-workers=2 || (sleep 25 && ./gradlew assembleRelease bundleRelease --no-daemon --max-workers=2)
+
+      - name: Remove Android Release Signing Key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/nandha-release-key.jks"
 
       - name: Upload Play Store AAB Bundle
         uses: actions/upload-artifact@v4
@@ -64,12 +100,15 @@ jobs:
           if-no-files-found: warn
 
       - name: Rename Release Outputs for Distribution
+        id: release_meta
         if: success()
         run: |
           VERSION=$(node -p "require('./frontend/package.json').version")
           VERSION_CODE=$(grep -E "versionCode[[:space:]]+[0-9]+" frontend/android/app/build.gradle | head -n1 | awk '{print $2}')
           echo "APP_VERSION=$VERSION" >> $GITHUB_ENV
           echo "APP_VERSION_CODE=${VERSION_CODE:-110}" >> $GITHUB_ENV
+          echo "app_version=$VERSION" >> $GITHUB_OUTPUT
+          echo "app_version_code=${VERSION_CODE:-110}" >> $GITHUB_OUTPUT
           mkdir -p dist-release
           cp frontend/android/app/build/outputs/apk/release/app-release.apk dist-release/Nandha_LeetCode_Intelligence_v${VERSION}_latest.apk
           cp frontend/android/app/build/outputs/apk/release/app-release.apk dist-release/nandha-leetcode.apk
@@ -79,17 +118,17 @@ jobs:
         uses: softprops/action-gh-release@v2
         if: success()
         with:
-          tag_name: v${{ env.APP_VERSION }}
-          name: "Nandha LeetCode Intelligence v${{ env.APP_VERSION }} (Production Release)"
+          tag_name: v${{ steps.release_meta.outputs.app_version }}
+          name: "Nandha LeetCode Intelligence v${{ steps.release_meta.outputs.app_version }} (Production Release)"
           body: |
-            ### 🚀 Official Production Release v${{ env.APP_VERSION }} (VersionCode ${{ env.APP_VERSION_CODE }})
+            ### 🚀 Official Production Release v${{ steps.release_meta.outputs.app_version }} (VersionCode ${{ steps.release_meta.outputs.app_version_code }})
             - **⚡ Cold-Load Speed & Pure GPU Animations (v4.7.3)**: `95–99` GTmetrix/Lighthouse cold-load speed, gated Firebase & Framer Motion out of unauthenticated `/`, and restored the `0% → 100%` rotating-logo splash + staggered login transitions via pure GPU CSS.
             - **🔒 Strict RBAC Mentee Scoping**: Scoped Live Sync Engine telemetry & triggers strictly to allocated mentees (Staff) or authorized departments (HOD), fixed single-line desktop Staff Mentoring Safe Delivery Desk banner, and normalized Roman year labels (`III Year`).
             - **🔐 Biometric Unlock & Save Password**: Persistent device biometric quick unlock, Android Hardware Keystore credential vault (`NativeBiometric`), OS `Save Password?` prompt, cold-launch Biometric / PIN unlock with Password fallback, and `USE_BIOMETRIC` permissions.
             - **📱 Mobile Zero-Whitespace & Unclipped Search Inputs**: Eliminated redundant bottom whitespace, narrow-screen right-edge strips (`setUseWideViewPort` + `overflow-x: clip`), search-box text clipping, and square focus outlines across Android 320px–480px displays.
             - **🔔 Complete RBAC Mobile Push Notifications (FCM)**: Auto resume token re-sync, Android channels, Friday Old-vs-New weekly growth alerts, Same-Day 100+ Solve surge alerts, Daily Role Yesterday-vs-Today solve increases, & role-scoped Absentee rosters.
             - **🛰️ Canonical Real Client IP & Reliability**: True client IP detection behind Nginx/proxies + zero-500 non-blocking backend & cron hardening.
-            - **📱 Production Android Release v${{ env.APP_VERSION }}**: Native Capacitor 7 Release APK with full APK Signature Scheme v2 & v3 + 4-byte zipalign, verified across Android 11–16.
+            - **📱 Production Android Release v${{ steps.release_meta.outputs.app_version }}**: Native Capacitor 7 Release APK with full APK Signature Scheme v2 & v3 + 4-byte zipalign, verified across Android 11–16.
             - **Target SDK 36 (Android 16)** Google Play Ready
             - **ProGuard / R8 Optimization** active lean release APK
             - **Restricted permissions removed** for 100% Play Store policy compliance

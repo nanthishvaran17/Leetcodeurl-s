@@ -241,11 +241,16 @@ const StaffAllocationModal: React.FC<{
   const [selectedDeptId, setSelectedDeptId] = useState<number>(deptId || departments[0]?.id || 0);
   const [workload, setWorkload] = useState<FacultyWorkloadItem[]>([]);
   const [unassignedStudents, setUnassignedStudents] = useState<StudentRecord[]>([]);
+  const [unassignedTotal, setUnassignedTotal] = useState<number>(0);
   const [selectedUnassigned, setSelectedUnassigned] = useState<number[]>([]);
   const [targetFacultyId, setTargetFacultyId] = useState<number | null>(null);
+  const [unassignedSearch, setUnassignedSearch] = useState<string>('');
+  const [expandedFacultyIds, setExpandedFacultyIds] = useState<Record<number, boolean>>({});
+  const [menteeSearchByFaculty, setMenteeSearchByFaculty] = useState<Record<number, string>>({});
   const [loading, setLoading] = useState<boolean>(true);
   const [actionLoading, setActionLoading] = useState<boolean>(false);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const manualSectionRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const nextDept = deptId || departments[0]?.id || 0;
@@ -262,39 +267,63 @@ const StaffAllocationModal: React.FC<{
     setLoading(true);
     setMessage(null);
     try {
-      const wRes = await getFacultyWorkload(selectedDeptId);
+      const [wRes, uRes] = await Promise.all([
+        getFacultyWorkload(selectedDeptId),
+        getCommandCenterStudents({
+          dept_id: selectedDeptId,
+          allocation_filter: 'UNASSIGNED',
+          page_size: 200
+        })
+      ]);
       setWorkload(wRes.faculty_workload || []);
-
-      const uRes = await getCommandCenterStudents({
-        dept_id: selectedDeptId,
-        allocation_filter: 'UNASSIGNED',
-        page_size: 50
-      });
-      setUnassignedStudents(uRes.students || []);
+      const fetchedUnassigned = uRes.students || [];
+      setUnassignedStudents(fetchedUnassigned);
+      setUnassignedTotal(typeof uRes.total === 'number' ? uRes.total : fetchedUnassigned.length);
       setSelectedUnassigned([]);
     } catch (e: any) {
       console.error('Workload load failed:', e);
+      setMessage({ type: 'error', text: e?.response?.data?.detail || 'Failed to load faculty workload and unassigned queue.' });
     } finally {
       setLoading(false);
     }
   }, [selectedDeptId]);
 
   useEffect(() => {
-    if (isOpen) {
-      loadData();
-      document.body.style.overflow = 'hidden';
-    }
+    if (!isOpen) return;
+    loadData();
+    document.body.style.overflow = 'hidden';
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
     return () => {
       document.body.style.overflow = '';
+      window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isOpen, selectedDeptId, loadData]);
+  }, [isOpen, selectedDeptId, loadData, onClose]);
+
+  const filteredUnassigned = useMemo(() => {
+    const q = unassignedSearch.trim().toLowerCase();
+    if (!q) return unassignedStudents;
+    return unassignedStudents.filter(s =>
+      (s.name || '').toLowerCase().includes(q) ||
+      (s.reg_no || '').toLowerCase().includes(q)
+    );
+  }, [unassignedStudents, unassignedSearch]);
 
   const handleAutoDistribute = async () => {
+    if (!selectedDeptId) return;
     setActionLoading(true);
     setMessage(null);
     try {
       const res = await autoDistributeDepartment(selectedDeptId);
-      setMessage({ type: 'success', text: `Auto-distribution complete: ${res.assigned_count || 0} students assigned across faculty mentors.` });
+      const count = res.allocated_count ?? res.assigned_count ?? 0;
+      setMessage({
+        type: 'success',
+        text: count > 0
+          ? `Auto-distribution complete: ${count} student${count === 1 ? '' : 's'} assigned across faculty mentors.`
+          : (res.message || 'All students in this department are already assigned.')
+      });
       await loadData();
       onRefreshAll();
     } catch (e: any) {
@@ -310,7 +339,7 @@ const StaffAllocationModal: React.FC<{
     setMessage(null);
     try {
       await assignStudentsBatch(targetFacultyId, selectedUnassigned);
-      setMessage({ type: 'success', text: `Successfully allocated ${selectedUnassigned.length} students to mentor.` });
+      setMessage({ type: 'success', text: `Successfully allocated ${selectedUnassigned.length} student${selectedUnassigned.length === 1 ? '' : 's'} to mentor.` });
       await loadData();
       onRefreshAll();
     } catch (e: any) {
@@ -321,14 +350,16 @@ const StaffAllocationModal: React.FC<{
   };
 
   const handleUnassignStudent = async (facultyId: number, studentId: number) => {
+    if (actionLoading) return;
     setActionLoading(true);
+    setMessage(null);
     try {
       await unassignStudentsBatch(facultyId, [studentId]);
-      setMessage({ type: 'success', text: 'Student unassigned and returned to queue.' });
+      setMessage({ type: 'success', text: 'Student unassigned and returned to pending queue.' });
       await loadData();
       onRefreshAll();
     } catch (e: any) {
-      setMessage({ type: 'error', text: 'Unassign failed.' });
+      setMessage({ type: 'error', text: e?.response?.data?.detail || 'Unassign failed.' });
     } finally {
       setActionLoading(false);
     }
@@ -337,247 +368,347 @@ const StaffAllocationModal: React.FC<{
   if (!isOpen) return null;
 
   return createPortal(
-    <div className="modal-overlay-responsive z-[999999] animate-fade-in" onClick={e => e.target === e.currentTarget && onClose()}>
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="HOD Faculty Mentorship and Student Allocation Manager"
+      data-modal-active="true"
+      className="modal-overlay-responsive z-[999999] animate-fade-in"
+      onClick={e => e.target === e.currentTarget && onClose()}
+    >
       <div className="modal-container-responsive mobile-responsive-modal bg-white dark:bg-navy-950 border border-slate-200 dark:border-navy-700 w-full max-w-4xl max-h-[92vh] sm:max-h-[90vh]">
         {/* Mobile Swipe Drag Handle */}
-        <SwipeHandle onClose={onClose} className="pt-2 pb-1 mt-1 mb-1" pillClassName="bg-slate-300 dark:bg-navy-700 hover:bg-slate-400" />
+        <SwipeHandle onClose={onClose} className="sm:hidden pt-2 pb-1 mt-1 mb-0 shrink-0" pillClassName="bg-slate-300 dark:bg-navy-700 hover:bg-slate-400" />
+
         {/* Modal Header */}
-        <div className="p-4 sm:p-5 border-b border-slate-100 dark:border-navy-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-brand-50 text-brand-600 shrink-0">
-              <Users size={18} />
+        <div className="p-4 sm:p-5 border-b border-slate-200/80 dark:border-navy-800 flex flex-col gap-3 shrink-0 bg-white dark:bg-navy-950">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-start gap-3 min-w-0">
+              <div className="p-2.5 rounded-xl bg-brand-50 dark:bg-brand-500/15 text-brand-600 dark:text-brand-400 shrink-0 border border-brand-100 dark:border-brand-500/25">
+                <Users size={18} />
+              </div>
+              <div className="min-w-0">
+                <h3 className="font-display text-sm sm:text-base font-bold text-slate-900 dark:text-white leading-snug">
+                  HOD Faculty Mentorship &amp; Student Allocation Manager
+                </h3>
+                <p className="text-xs text-slate-600 dark:text-slate-400 leading-snug mt-0.5">
+                  Tracks and balances institutional 1:20 faculty-to-student mentor ratio
+                </p>
+              </div>
             </div>
-            <div className="min-w-0">
-              <h3 className="font-display text-sm sm:text-base font-bold text-slate-900 dark:text-white leading-snug">
-                HOD Faculty Mentorship & Student Allocation Manager
-              </h3>
-              <p className="text-xs text-slate-700 dark:text-slate-400 leading-snug">Enforces institutional 1:20 faculty-to-student mentor ratio</p>
-            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close Allocation Manager"
+              className="p-2 rounded-xl bg-slate-100 dark:bg-navy-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-navy-700 shrink-0 w-9 h-9 flex items-center justify-center transition-colors cursor-pointer border border-slate-200 dark:border-navy-700"
+            >
+              <X size={18} />
+            </button>
           </div>
-          <div className="flex items-center justify-between sm:justify-end gap-3 w-full sm:w-auto pr-1">
-            <div className="flex-1 sm:flex-initial min-w-0 relative max-w-[260px] sm:max-w-[300px]">
+
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div className="w-full sm:w-72 min-w-0 relative">
               <GlobalFilter
                 value={selectedDeptId.toString()}
                 onChange={val => setSelectedDeptId(Number(val))}
-                dropdownWidth="w-64 sm:w-72"
-                align="right"
+                dropdownWidth="w-full sm:w-72"
+                align="left"
                 options={departments.map((d: any) => ({ value: String(d.id), label: d.name, pillText: d.code }))}
                 icon={<Building2 className="w-4 h-4" />}
               />
             </div>
-            <button onClick={onClose} className="p-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-navy-800 shrink-0 touch-target-min flex items-center justify-center"><X size={18} /></button>
+            <div className="flex items-center gap-2 text-[11px] font-semibold text-slate-500 dark:text-slate-400 shrink-0">
+              <span>{workload.length} Faculty Mentor{workload.length === 1 ? '' : 's'}</span>
+              <span>·</span>
+              <span className={unassignedTotal > 0 ? 'text-amber-700 dark:text-amber-400 font-bold' : 'text-emerald-600 dark:text-emerald-400 font-bold'}>
+                {unassignedTotal} Unassigned
+              </span>
+            </div>
           </div>
         </div>
 
         {/* Modal Body */}
-        <div className="p-4 sm:p-5 overflow-y-auto overflow-x-hidden space-y-5 flex-1 text-xs">
+        <div className="p-4 sm:p-5 overflow-y-auto overflow-x-hidden space-y-5 flex-1 min-h-0 text-xs">
           {message && (
-            <div className={`p-3 rounded-xl font-medium ${message.type === 'success' ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-rose-50 text-rose-800 border border-rose-200'}`}>
-              {message.text}
+            <div className={`p-3 rounded-xl font-semibold flex items-center justify-between gap-2 ${message.type === 'success' ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60' : 'bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-300 border border-rose-200 dark:border-rose-800/60'}`}>
+              <span>{message.text}</span>
+              <button type="button" onClick={() => setMessage(null)} className="p-1 rounded-md hover:bg-black/5 dark:hover:bg-white/10 shrink-0 cursor-pointer" aria-label="Dismiss notice">
+                <X size={14} />
+              </button>
             </div>
           )}
 
-          {/* Quick Actions Bar */}
-          <div className="p-4 rounded-2xl bg-gradient-to-r from-amber-500/10 via-amber-500/5 to-transparent border border-amber-500/20 dark:border-amber-500/30 flex items-center justify-between shadow-2xs">
-            <div className="flex items-center gap-3">
-              <div className="p-2.5 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 shrink-0">
-                <UserX className="w-4 h-4" />
+          {/* Unassigned Queue Banner */}
+          <div className="p-3.5 sm:p-4 rounded-2xl bg-gradient-to-r from-amber-500/10 via-amber-500/5 to-transparent border border-amber-500/25 dark:border-amber-500/30 space-y-3 shadow-2xs">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="p-2.5 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 shrink-0">
+                  <UserX className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <div className="font-black text-slate-900 dark:text-white text-xs uppercase tracking-wider font-display">
+                    Unassigned Students Queue
+                  </div>
+                  <div className="text-xs text-slate-700 dark:text-slate-300 font-medium mt-0.5">
+                    {unassignedTotal > 0
+                      ? 'Students waiting for faculty mentor allocation'
+                      : 'All active students in this department are allocated'}
+                  </div>
+                </div>
               </div>
-              <div>
-                <div className="font-black text-slate-900 dark:text-white text-xs uppercase tracking-wider font-display">Unassigned Students Queue</div>
-                <div className="text-xs text-slate-700 dark:text-slate-200 font-bold">Students waiting for faculty mentor allocation</div>
-              </div>
+              <span className={`px-3 py-1.5 rounded-full font-extrabold text-[11px] uppercase tracking-wider whitespace-nowrap shrink-0 border ${unassignedTotal > 0
+                  ? 'bg-amber-500/15 text-amber-900 dark:text-amber-300 border-amber-500/30'
+                  : 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border-emerald-500/30'
+                }`}>
+                {unassignedTotal} {unassignedTotal > 0 ? 'Pending' : 'Clear'}
+              </span>
             </div>
-            <span className="px-3.5 py-1.5 rounded-full bg-amber-500/15 text-amber-900 dark:text-amber-300 border border-amber-500/30 font-black text-xs uppercase tracking-wider flex items-center gap-2 shadow-2xs">
-              {unassignedStudents.length} Pending
-            </span>
+
+            {unassignedTotal > 0 && (
+              <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-amber-500/20">
+                <button
+                  type="button"
+                  disabled={actionLoading || workload.length === 0}
+                  onClick={handleAutoDistribute}
+                  className="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs transition shadow-xs disabled:opacity-50 cursor-pointer inline-flex items-center gap-1.5"
+                >
+                  {actionLoading ? <Loader2 size={13} className="animate-spin" /> : <Shuffle size={13} />}
+                  <span>Auto-Distribute ({unassignedTotal})</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => manualSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                  className="px-3.5 py-2 rounded-xl bg-white dark:bg-navy-900 hover:bg-slate-50 dark:hover:bg-navy-800 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-navy-700 font-bold text-xs transition cursor-pointer inline-flex items-center gap-1.5"
+                >
+                  <UserPlus size={13} className="text-brand-600 dark:text-brand-400" />
+                  <span>Manual Assign Below</span>
+                </button>
+              </div>
+            )}
           </div>
 
           {/* Faculty Workload Grid */}
           <div className="space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <h4 className="font-black text-slate-900 dark:text-white text-xs uppercase tracking-wider flex items-center gap-2 font-display">
-                <Users className="w-4 h-4 text-brand-500" />
+                <Users className="w-4 h-4 text-brand-500 shrink-0" />
                 <span>Faculty Mentoring Distribution</span>
               </h4>
-              <span className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-navy-800 text-slate-800 dark:text-slate-200 font-extrabold text-[11px] uppercase tracking-wider border border-slate-300 dark:border-navy-600">
+              <span className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-navy-800 text-slate-800 dark:text-slate-200 font-extrabold text-[10.5px] uppercase tracking-wider border border-slate-300 dark:border-navy-600 whitespace-nowrap shrink-0">
                 1:20 Ideal Ratio Target
               </span>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {workload.map(fac => {
-                const count = fac.assigned_students || 0;
-                const maxCapacity = (fac.max_capacity && fac.max_capacity > 0) ? fac.max_capacity : null;
-                const pct = maxCapacity ? Math.min(100, Math.round((count / maxCapacity) * 100)) : 100;
-                const initials = (fac.faculty_name || 'FC')
-                  .split(' ')
-                  .filter(Boolean)
-                  .map(n => n[0])
-                  .join('')
-                  .substring(0, 2)
-                  .toUpperCase();
+            {loading ? (
+              <div className="py-12 flex flex-col items-center justify-center gap-2.5 text-slate-500 dark:text-slate-400">
+                <Loader2 className="w-6 h-6 animate-spin text-brand-600" />
+                <span className="text-xs font-semibold">Loading faculty workload &amp; mentee lists...</span>
+              </div>
+            ) : workload.length === 0 ? (
+              <div className="p-6 rounded-2xl border border-dashed border-slate-300 dark:border-navy-700 text-center text-slate-600 dark:text-slate-400 font-medium">
+                No faculty mentors found for this department.
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {workload.map(fac => {
+                  const count = fac.assigned_students || 0;
+                  const targetCapacity = (fac.max_capacity && fac.max_capacity > 0) ? fac.max_capacity : 20;
+                  const pct = Math.min(100, Math.round((count / targetCapacity) * 100));
+                  const initials = (fac.faculty_name || 'FC')
+                    .split(' ')
+                    .filter(Boolean)
+                    .map(n => n[0])
+                    .join('')
+                    .substring(0, 2)
+                    .toUpperCase();
 
-                const isOverloaded = Boolean(maxCapacity && count > maxCapacity);
-                const isAtRatio = fac.workload_status === 'AT_RATIO';
+                  const isOverloaded = count > targetCapacity;
+                  const isAtRatio = count === targetCapacity;
+                  const mentees = fac.students || [];
+                  const isExpanded = Boolean(expandedFacultyIds[fac.faculty_id]);
+                  const menteeQuery = (menteeSearchByFaculty[fac.faculty_id] || '').trim().toLowerCase();
+                  const filteredMentees = menteeQuery
+                    ? mentees.filter(m =>
+                        (m.name || '').toLowerCase().includes(menteeQuery) ||
+                        (m.reg_no || '').toLowerCase().includes(menteeQuery)
+                      )
+                    : mentees;
+                  const visibleMentees = isExpanded ? filteredMentees : filteredMentees.slice(0, 8);
 
-                const badgeStyle = isOverloaded
-                  ? 'bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/30'
-                  : isAtRatio
-                    ? 'bg-brand-500/10 text-brand-700 dark:text-brand-300 border-brand-500/30'
-                    : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30';
-
-                const dotColor = isOverloaded ? 'bg-rose-500' : isAtRatio ? 'bg-brand-500' : 'bg-emerald-500';
-
-                const progressFillStyle = isOverloaded
-                  ? 'bg-gradient-to-r from-rose-500 via-pink-500 to-rose-400 shadow-xs shadow-rose-500/20'
-                  : count > 0
-                    ? 'bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-400 shadow-xs shadow-emerald-500/20'
-                    : 'bg-slate-300 dark:bg-navy-700';
-
-                return (
-                  <div
-                    key={fac.faculty_id}
-                    className="p-4 sm:p-5 rounded-2xl border border-slate-200/80 dark:border-navy-700/80 bg-white/95 dark:bg-navy-900/95 shadow-2xs hover:shadow-md hover:border-slate-300 dark:hover:border-navy-600 transition-all duration-200 space-y-4 group relative overflow-hidden"
-                  >
-                    {/* Header: Avatar, Info & Status */}
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-500 via-indigo-600 to-purple-600 text-white font-black text-xs flex items-center justify-center shadow-xs shrink-0 font-display group-hover:scale-105 transition-transform duration-200">
-                          {initials}
-                        </div>
-                        <div className="min-w-0">
-                          <div className="font-black text-slate-900 dark:text-white font-display text-sm break-words leading-snug">
-                            {fac.faculty_name}
+                  return (
+                    <div
+                      key={fac.faculty_id}
+                      className="p-4 sm:p-5 rounded-2xl border border-slate-200/90 dark:border-navy-700/80 bg-white dark:bg-navy-900/95 shadow-2xs hover:border-slate-300 dark:hover:border-navy-600 transition-colors space-y-3.5 group relative overflow-hidden"
+                    >
+                      {/* Header: Avatar, Info & Status */}
+                      <div className="flex items-start justify-between gap-2.5">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-500 via-indigo-600 to-purple-600 text-white font-black text-xs flex items-center justify-center shadow-xs shrink-0 font-display">
+                            {initials}
                           </div>
-                          <div className="text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1 mt-0.5">
-                            <Mail className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400 shrink-0" />
-                            <span className="break-all">{fac.email}</span>
+                          <div className="min-w-0">
+                            <div className="font-black text-slate-900 dark:text-white font-display text-sm break-words leading-snug">
+                              {fac.faculty_name}
+                            </div>
+                            <div className="text-xs font-medium text-slate-600 dark:text-slate-300 flex items-center gap-1 mt-0.5">
+                              <Mail className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400 shrink-0" />
+                              <span className="truncate">{fac.email}</span>
+                            </div>
                           </div>
                         </div>
+
+                        <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold border whitespace-nowrap shrink-0 ${isOverloaded
+                            ? 'bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/30'
+                            : isAtRatio
+                              ? 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30'
+                              : count > 0
+                                ? 'bg-brand-500/10 text-brand-700 dark:text-brand-300 border-brand-500/30'
+                                : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
+                          }`}>
+                          {count}/{targetCapacity} {isOverloaded ? 'Over 1:20' : isAtRatio ? 'At Target' : 'Assigned'}
+                        </span>
                       </div>
 
-                      <span className={`px-2.5 py-1 rounded-full text-xs font-bold border flex items-center gap-1.5 shrink-0 ${isOverloaded
-                          ? 'bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/30'
-                          : maxCapacity && count === maxCapacity
-                            ? 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30'
-                            : count > 0
-                              ? 'bg-brand-500/10 text-brand-700 dark:text-brand-300 border-brand-500/30'
-                              : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
-                        }`}>
-                        {maxCapacity ? `${count}/${maxCapacity} (${pct}%)` : `${count} Assigned`}
-                      </span>
-                    </div>
-
-                    {/* Mentorship Workload Section */}
-                    <div className="p-3 rounded-xl bg-slate-50 dark:bg-navy-950/80 border border-slate-200 dark:border-navy-800 space-y-2">
-                      <div className="flex justify-between items-center text-xs">
-                        <span className="flex items-center gap-1.5 uppercase tracking-wider text-xs font-bold text-slate-800 dark:text-slate-100">
-                          <Activity className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400" />
-                          Mentorship Workload
-                        </span>
-                        <span className="font-mono font-bold text-xs text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-                          <span className="text-brand-600 dark:text-brand-400">{count}</span> {maxCapacity ? `/ ${maxCapacity} slots` : 'assigned'}
-                          {maxCapacity !== null && (
-                            <span className={`text-xs font-sans font-bold px-1.5 py-0.5 rounded ${maxCapacity - count > 0
-                                ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
-                                : 'bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800'
+                      {/* Mentorship Workload Section */}
+                      <div className="p-3 rounded-xl bg-slate-50 dark:bg-navy-950/80 border border-slate-200 dark:border-navy-800 space-y-2">
+                        <div className="flex justify-between items-center gap-2 text-xs">
+                          <span className="flex items-center gap-1.5 uppercase tracking-wider text-[11px] font-bold text-slate-800 dark:text-slate-100">
+                            <Activity className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400 shrink-0" />
+                            <span>Mentorship Workload</span>
+                          </span>
+                          <span className="font-mono font-bold text-xs text-slate-800 dark:text-slate-200 flex items-center gap-1.5 whitespace-nowrap">
+                            <span className={isOverloaded ? 'text-rose-600 dark:text-rose-400' : 'text-brand-600 dark:text-brand-400'}>{count}</span>
+                            <span>/ {targetCapacity} target</span>
+                            <span className={`text-[10.5px] font-sans font-bold px-1.5 py-0.5 rounded border ${isOverloaded
+                                ? 'bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800'
+                                : isAtRatio
+                                  ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800'
+                                  : 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
                               }`}>
-                              {maxCapacity - count > 0 ? `${maxCapacity - count} free` : 'Full'}
+                              {isOverloaded ? `+${count - targetCapacity} over` : isAtRatio ? 'Full' : `${targetCapacity - count} free`}
                             </span>
-                          )}
-                        </span>
-                      </div>
+                          </span>
+                        </div>
 
-                      {/* Segmented Slot Blocks Indicator */}
-                      {maxCapacity !== null && (
-                        <div className="flex gap-1 h-3.5 items-center">
-                          {Array.from({ length: maxCapacity }).map((_, idx) => {
+                        {/* Segmented Slot Blocks Indicator */}
+                        <div className="flex gap-0.5 h-2.5 items-center">
+                          {Array.from({ length: targetCapacity }).map((_, idx) => {
                             const isSlotFilled = idx < count;
                             return (
                               <div
                                 key={idx}
-                                title={`Slot ${idx + 1}: ${isSlotFilled ? (fac.students?.[idx]?.name || 'Assigned Mentee') : 'Available Slot'}`}
-                                className={`flex-1 h-full rounded transition-colors ${isSlotFilled
+                                title={`Slot ${idx + 1}: ${isSlotFilled ? (mentees[idx]?.name || 'Assigned Mentee') : 'Available Slot'}`}
+                                className={`flex-1 h-full rounded-sm transition-colors ${isSlotFilled
                                     ? isOverloaded
                                       ? 'bg-rose-500'
-                                      : count === maxCapacity
+                                      : isAtRatio
                                         ? 'bg-amber-500'
                                         : 'bg-emerald-500'
-                                    : 'bg-slate-200 dark:bg-navy-800 border border-slate-300/60 dark:border-navy-700'
+                                    : 'bg-slate-200 dark:bg-navy-800'
                                   }`}
                               />
                             );
                           })}
                         </div>
-                      )}
 
-                      {/* Micro progress line */}
-                      <div className="w-full h-1.5 rounded-full bg-slate-200 dark:bg-navy-900 overflow-hidden">
-                        <div
-                          className={`h-full rounded-full transition-all duration-300 ${isOverloaded
-                              ? 'bg-rose-500'
-                              : maxCapacity && count === maxCapacity
-                                ? 'bg-amber-500'
-                                : count > 0
-                                  ? 'bg-emerald-500'
-                                  : 'bg-transparent'
-                            }`}
-                          style={{ width: `${Math.min(100, pct)}%` }}
-                        />
-                      </div>
-                    </div>
-
-                    {/* Assigned Mentees Section */}
-                    <div className="pt-2 border-t border-slate-200 dark:border-navy-800 space-y-2">
-                      <div className="flex items-center justify-between text-xs font-bold text-slate-800 dark:text-slate-100 uppercase tracking-wider">
-                        <span>Assigned Mentees ({fac.students?.length || 0})</span>
-                        {maxCapacity !== null && fac.students && fac.students.length > 0 && (
-                          <span className="text-xs text-slate-700 dark:text-slate-200 font-semibold">
-                            {Math.max(0, maxCapacity - count)} slots available
-                          </span>
-                        )}
+                        {/* Micro progress line */}
+                        <div className="w-full h-1.5 rounded-full bg-slate-200 dark:bg-navy-900 overflow-hidden">
+                          <div
+                            className={`h-full rounded-full transition-all duration-300 ${isOverloaded
+                                ? 'bg-rose-500'
+                                : isAtRatio
+                                  ? 'bg-amber-500'
+                                  : count > 0
+                                    ? 'bg-emerald-500'
+                                    : 'bg-transparent'
+                              }`}
+                            style={{ width: `${Math.min(100, pct)}%` }}
+                          />
+                        </div>
                       </div>
 
-                      {fac.students && fac.students.length > 0 ? (
-                        <div className="flex flex-wrap gap-2 max-h-36 overflow-y-auto p-1 custom-scrollbar content-start">
-                          {fac.students.map(s => (
-                            <span
-                              key={s.id}
-                              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white dark:bg-navy-800 border border-slate-200 dark:border-navy-700 text-xs font-semibold text-slate-700 dark:text-slate-300"
+                      {/* Assigned Mentees Section */}
+                      <div className="pt-2 border-t border-slate-200 dark:border-navy-800 space-y-2.5">
+                        <div className="flex items-center justify-between gap-2 text-xs font-bold text-slate-800 dark:text-slate-100 uppercase tracking-wider">
+                          <span>Assigned Mentees ({mentees.length})</span>
+                          {mentees.length > 8 && (
+                            <button
+                              type="button"
+                              onClick={() => setExpandedFacultyIds(prev => ({ ...prev, [fac.faculty_id]: !prev[fac.faculty_id] }))}
+                              className="!min-h-0 px-2 py-0.5 rounded-md text-[11px] font-bold normal-case tracking-normal text-brand-600 dark:text-brand-400 hover:bg-brand-50 dark:hover:bg-brand-500/10 transition-colors cursor-pointer"
                             >
-                              <span className="w-4 h-4 rounded-full bg-brand-500/10 text-brand-600 dark:text-brand-400 text-xs font-bold flex items-center justify-center shrink-0">
-                                {s.name ? s.name.charAt(0).toUpperCase() : 'S'}
+                              {isExpanded ? 'Show fewer' : `View all ${mentees.length}`}
+                            </button>
+                          )}
+                        </div>
+
+                        {isExpanded && mentees.length > 10 && (
+                          <div className="relative">
+                            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                            <input
+                              type="text"
+                              value={menteeSearchByFaculty[fac.faculty_id] || ''}
+                              onChange={e => setMenteeSearchByFaculty(prev => ({ ...prev, [fac.faculty_id]: e.target.value }))}
+                              placeholder="Filter mentees by name or reg no..."
+                              className="w-full !min-h-[34px] pl-8 pr-3 py-1.5 rounded-lg bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 text-xs text-slate-800 dark:text-slate-200 focus:border-brand-500"
+                            />
+                          </div>
+                        )}
+
+                        {mentees.length > 0 ? (
+                          <div className={`flex flex-wrap gap-1.5 ${isExpanded ? 'max-h-56 overflow-y-auto pr-1 custom-scrollbar' : ''}`}>
+                            {visibleMentees.map(s => (
+                              <span
+                                key={s.id}
+                                title={`${s.name}${s.reg_no ? ` (${s.reg_no})` : ''}`}
+                                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-50 dark:bg-navy-800 border border-slate-200 dark:border-navy-700 text-xs font-semibold text-slate-700 dark:text-slate-200 max-w-full"
+                              >
+                                <span className="w-4 h-4 rounded-full bg-brand-500/15 text-brand-700 dark:text-brand-300 text-[10px] font-bold flex items-center justify-center shrink-0">
+                                  {s.name ? s.name.charAt(0).toUpperCase() : 'S'}
+                                </span>
+                                <span className="truncate max-w-[115px]">{s.name}</span>
+                                <button
+                                  type="button"
+                                  disabled={actionLoading}
+                                  onClick={() => handleUnassignStudent(fac.faculty_id, s.id)}
+                                  title={`Unassign ${s.name}`}
+                                  aria-label={`Unassign ${s.name}`}
+                                  className="!min-h-0 !min-w-0 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 p-0.5 rounded transition-colors flex items-center justify-center hover:bg-rose-50 dark:hover:bg-rose-500/10 cursor-pointer disabled:opacity-40"
+                                >
+                                  <X size={12} strokeWidth={2.5} />
+                                </button>
                               </span>
-                              <span className="truncate max-w-[110px]">{s.name}</span>
+                            ))}
+                            {!isExpanded && filteredMentees.length > 8 && (
                               <button
                                 type="button"
-                                onClick={() => handleUnassignStudent(fac.faculty_id, s.id)}
-                                title="Unassign mentee"
-                                aria-label={`Unassign ${s.name}`}
-                                className="!min-h-0 !min-w-0 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 p-1 rounded-md transition-colors flex items-center justify-center hover:bg-rose-50 dark:hover:bg-rose-500/10 cursor-pointer"
+                                onClick={() => setExpandedFacultyIds(prev => ({ ...prev, [fac.faculty_id]: true }))}
+                                className="!min-h-0 inline-flex items-center px-2.5 py-1 rounded-lg bg-brand-50 dark:bg-brand-500/10 border border-brand-200 dark:border-brand-500/25 text-xs font-bold text-brand-700 dark:text-brand-300 hover:bg-brand-100 dark:hover:bg-brand-500/20 cursor-pointer"
                               >
-                                <X size={12} strokeWidth={2.5} />
+                                +{filteredMentees.length - 8} more
                               </button>
-                            </span>
-                          ))}
-                        </div>
-                      ) : (
-                        <div className="text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-2 py-2.5 px-3.5 rounded-lg border border-emerald-200 dark:border-emerald-900/40 bg-emerald-50/60 dark:bg-emerald-950/20">
-                          <UserCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                          <span>{maxCapacity !== null ? `No mentees assigned — ${maxCapacity} slots ready for allocation` : 'No mentees assigned yet'}</span>
-                        </div>
-                      )}
+                            )}
+                            {filteredMentees.length === 0 && (
+                              <span className="text-xs text-slate-500 dark:text-slate-400 py-1">No matching mentees found.</span>
+                            )}
+                          </div>
+                        ) : (
+                          <div className="text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-2 py-2.5 px-3.5 rounded-lg border border-emerald-200 dark:border-emerald-900/40 bg-emerald-50/60 dark:bg-emerald-950/20">
+                            <UserCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                            <span>No mentees assigned — {targetCapacity} target slots available</span>
+                          </div>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                );
-              })}
-            </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           {/* Unassigned Students Selection Box */}
           {unassignedStudents.length > 0 && (
-            <div className="p-5 rounded-2xl border border-slate-200/80 dark:border-navy-700/80 bg-white/95 dark:bg-navy-900/95 space-y-4 shadow-2xs">
+            <div ref={manualSectionRef} className="p-4 sm:p-5 rounded-2xl border border-slate-200/90 dark:border-navy-700/80 bg-white dark:bg-navy-900/95 space-y-4 shadow-2xs">
               <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-3 border-b border-slate-100 dark:border-navy-800 pb-3">
                 <div className="flex items-center gap-2.5">
                   <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 shrink-0">
@@ -587,59 +718,78 @@ const StaffAllocationModal: React.FC<{
                     <h4 className="font-black text-slate-900 dark:text-white text-sm font-display leading-tight">
                       Manual Student Allocation
                     </h4>
-                    <p className="text-[11px] text-slate-600 dark:text-slate-300 font-medium">Select pending students to assign to a faculty mentor</p>
+                    <p className="text-[11px] text-slate-600 dark:text-slate-300 font-medium">
+                      Select pending students ({unassignedTotal > unassignedStudents.length ? `showing ${unassignedStudents.length} of ${unassignedTotal}` : `${unassignedStudents.length} available`}) to assign to a faculty mentor
+                    </p>
                   </div>
                 </div>
                 <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 w-full sm:w-auto">
                   <div className="flex-1 sm:flex-initial min-w-0 relative">
                     <GlobalFilter
                       value={targetFacultyId?.toString() || ""}
-                      onChange={val => setTargetFacultyId(Number(val))}
+                      onChange={val => setTargetFacultyId(val ? Number(val) : null)}
                       dropdownWidth="w-full sm:w-64"
                       align="right"
                       options={[
                         { value: "", label: "Select target faculty..." },
-                        ...workload.map((f: any) => ({ value: String(f.faculty_id), label: `${f.faculty_name} (${f.assigned_students}/20)` }))
+                        ...workload.map((f: any) => ({ value: String(f.faculty_id), label: `${f.faculty_name} (${f.assigned_students}/${f.max_capacity || 20})` }))
                       ]}
                       icon={<User className="w-4 h-4" />}
                     />
                   </div>
                   <button
+                    type="button"
                     disabled={!targetFacultyId || selectedUnassigned.length === 0 || actionLoading}
                     onClick={handleBatchAssign}
-                    className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs disabled:opacity-40 transition shadow-sm cursor-pointer flex items-center justify-center gap-1.5 active:scale-95"
+                    className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs disabled:opacity-40 transition shadow-sm cursor-pointer flex items-center justify-center gap-1.5 active:scale-95 whitespace-nowrap"
                   >
-                    <UserCheck size={14} />
-                    Assign ({selectedUnassigned.length})
+                    {actionLoading ? <Loader2 size={14} className="animate-spin" /> : <UserCheck size={14} />}
+                    <span>Assign ({selectedUnassigned.length})</span>
                   </button>
                 </div>
               </div>
 
-              {/* Select All Controls */}
-              <div className="flex items-center justify-between py-1">
-                <label className="flex items-center gap-2.5 cursor-pointer select-none">
+              {/* Search & Select All Controls */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 py-1">
+                <div className="relative flex-1 max-w-sm">
+                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
-                    type="checkbox"
-                    checked={selectedUnassigned.length === unassignedStudents.length && unassignedStudents.length > 0}
-                    onChange={e => {
-                      if (e.target.checked) setSelectedUnassigned(unassignedStudents.map(s => s.id));
-                      else setSelectedUnassigned([]);
-                    }}
-                    className="w-4 h-4 rounded-md border-slate-300 text-brand-600 focus:ring-brand-500 cursor-pointer"
+                    type="text"
+                    value={unassignedSearch}
+                    onChange={e => setUnassignedSearch(e.target.value)}
+                    placeholder="Search pending students by name or reg no..."
+                    className="w-full !min-h-[36px] pl-8 pr-3 py-1.5 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 text-xs text-slate-800 dark:text-slate-200"
                   />
-                  <span className="text-xs font-extrabold text-slate-700 dark:text-slate-300">
-                    Select All ({unassignedStudents.length} Students)
-                  </span>
-                </label>
-                {selectedUnassigned.length > 0 && (
-                  <span className="px-2.5 py-0.5 rounded-full bg-brand-500/10 text-brand-600 dark:text-brand-400 font-extrabold text-xs">
-                    {selectedUnassigned.length} selected
-                  </span>
-                )}
+                </div>
+                <div className="flex items-center justify-between sm:justify-end gap-3">
+                  <label className="flex items-center gap-2 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={filteredUnassigned.length > 0 && filteredUnassigned.every(s => selectedUnassigned.includes(s.id))}
+                      onChange={e => {
+                        const visibleIds = filteredUnassigned.map(s => s.id);
+                        if (e.target.checked) {
+                          setSelectedUnassigned(prev => Array.from(new Set([...prev, ...visibleIds])));
+                        } else {
+                          setSelectedUnassigned(prev => prev.filter(id => !visibleIds.includes(id)));
+                        }
+                      }}
+                      className="w-4 h-4 rounded-md border-slate-300 text-brand-600 focus:ring-brand-500 cursor-pointer"
+                    />
+                    <span className="text-xs font-extrabold text-slate-700 dark:text-slate-300">
+                      Select All ({filteredUnassigned.length})
+                    </span>
+                  </label>
+                  {selectedUnassigned.length > 0 && (
+                    <span className="px-2.5 py-0.5 rounded-full bg-brand-500/10 text-brand-600 dark:text-brand-400 font-extrabold text-xs whitespace-nowrap">
+                      {selectedUnassigned.length} selected
+                    </span>
+                  )}
+                </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 max-h-80 overflow-y-auto pt-1 pr-1 custom-scrollbar">
-                {unassignedStudents.map(s => {
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-72 overflow-y-auto pt-1 pr-1 custom-scrollbar">
+                {filteredUnassigned.map(s => {
                   const isChecked = selectedUnassigned.includes(s.id);
                   return (
                     <label
@@ -662,21 +812,30 @@ const StaffAllocationModal: React.FC<{
                         <div className="truncate text-slate-900 dark:text-white font-extrabold text-xs leading-snug">
                           {s.name}
                         </div>
-                        <div className="text-[11px] font-bold text-amber-700 dark:text-amber-400 mt-0.5 font-mono">
+                        <div className="text-[11px] font-bold text-amber-700 dark:text-amber-400 mt-0.5 font-mono truncate">
                           {s.reg_no}
                         </div>
                       </div>
                     </label>
                   );
                 })}
+                {filteredUnassigned.length === 0 && (
+                  <div className="col-span-full py-4 text-center text-xs text-slate-500 dark:text-slate-400">
+                    No pending students match "{unassignedSearch}".
+                  </div>
+                )}
               </div>
             </div>
           )}
         </div>
 
         {/* Footer */}
-        <div className="p-4 border-t border-slate-100 dark:border-navy-800 flex justify-end gap-2">
-          <button onClick={onClose} className="px-5 py-2.5 rounded-xl bg-slate-100 dark:bg-navy-800 hover:bg-slate-200 dark:hover:bg-navy-700 text-slate-700 dark:text-slate-300 font-extrabold text-xs transition shadow-2xs cursor-pointer">
+        <div className="p-3.5 sm:p-4 border-t border-slate-200/80 dark:border-navy-800 flex justify-end gap-2 shrink-0 bg-white dark:bg-navy-950">
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-5 py-2.5 rounded-xl bg-slate-100 dark:bg-navy-800 hover:bg-slate-200 dark:hover:bg-navy-700 text-slate-700 dark:text-slate-200 font-extrabold text-xs transition shadow-2xs cursor-pointer"
+          >
             Close Manager
           </button>
         </div>

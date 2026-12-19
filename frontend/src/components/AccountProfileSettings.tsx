@@ -53,6 +53,7 @@ import {
 } from '../utils/timezone';
 
 const AppPreferencesTab = React.lazy(() => import('./settings/AppPreferencesTab'));
+const StaffVerificationSection = React.lazy(() => import('./StaffVerificationSection').then(m => ({ default: m.StaffVerificationSection })));
 
 const getCroppedImg = (imageSrc: string, pixelCrop: any): Promise<string> => {
   const canvas = document.createElement('canvas');
@@ -751,6 +752,7 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
   // Role-Aware Access Control: Only Faculty/Staff/Mentors have assigned mentees.
   // Administrators, Superadmins, Principals, Directors manage the institution and do not have personal mentees.
   const rawRole = (user?.role || '').trim().toLowerCase();
+  const isStudentRole = rawRole.includes('student');
   const isStaffMentor = useMemo(() => {
     const isExplicitAdminOrExec = ['admin', 'superadmin', 'super admin', 'administrator', 'principal', 'management', 'director', 'student'].some(r => rawRole.includes(r));
     if (isExplicitAdminOrExec) return false;
@@ -758,7 +760,7 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
   }, [rawRole]);
 
   // Master Tabs: 'menu' (Default Native Hub matching mockup) + 5 Primary Categories + Specialized Modules
-  const [activeTab, setActiveTab] = useState<'menu' | 'profile' | 'security' | 'privacy' | 'notifications' | 'preferences' | 'id_card' | 'mentorship' | 'help'>('menu');
+  const [activeTab, setActiveTab] = useState<'menu' | 'profile' | 'security' | 'privacy' | 'notifications' | 'preferences' | 'id_card' | 'staff_verification' | 'mentorship' | 'help'>('menu');
   const [isDesktopViewport, setIsDesktopViewport] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
   );
@@ -873,12 +875,15 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
     setExpandedCards(prev => ({ ...prev, [key]: !prev[key] }));
   };
 
-  // Prevent non-staff from remaining on mentorship tab
+  // Prevent non-staff from remaining on mentorship or staff verification tab
   useEffect(() => {
     if (!isStaffMentor && activeTab === 'mentorship') {
       setActiveTab('profile');
     }
-  }, [isStaffMentor, activeTab]);
+    if (isStudentRole && activeTab === 'staff_verification') {
+      setActiveTab('profile');
+    }
+  }, [isStaffMentor, isStudentRole, activeTab]);
 
   // Mentee Modal State
   const [selectedMentee, setSelectedMentee] = useState<{ name: string, regNo: string, att: string, solved: number, actionType: 'View' | 'Intervene' | 'Warn' } | null>(null);
@@ -2152,7 +2157,38 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
     }
   };
 
-  const isStudentRole = rawRole.includes('student');
+  const staffVerificationStatus = ((user as any)?.staff_verification_status || 'NOT_SUBMITTED').toUpperCase();
+  const isStaffVerified = staffVerificationStatus === 'VERIFIED';
+  const verificationBadgeMeta = useMemo(() => {
+    if (staffVerificationStatus === 'VERIFIED') {
+      return {
+        label: 'VERIFIED',
+        cls: 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/80',
+      };
+    }
+    if (staffVerificationStatus === 'PENDING') {
+      return {
+        label: 'PENDING',
+        cls: 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800/80',
+      };
+    }
+    if (staffVerificationStatus === 'UNDER_REVIEW') {
+      return {
+        label: 'IN REVIEW',
+        cls: 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800/80',
+      };
+    }
+    if (staffVerificationStatus === 'REJECTED') {
+      return {
+        label: 'REJECTED',
+        cls: 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800/80',
+      };
+    }
+    return {
+      label: 'UNVERIFIED',
+      cls: 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700',
+    };
+  }, [staffVerificationStatus]);
   const institutionalId = (user as any)?.institutional_id || (
     isStudentRole
       ? ((user as any)?.reg_no ? `NEC-PASS-2026-${(user as any).reg_no}` : `NEC-STUDENT-${user?.id ? String(user.id).padStart(3, '0') : '001'}`)
@@ -3941,6 +3977,33 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                 <ChevronRight className="w-4 h-4 text-slate-400 dark:text-zinc-500 group-hover:translate-x-0.5 transition-transform shrink-0" />
               </button>
 
+              {/* 3. Staff Identity Verification (All Staff / HOD / Admin / Executive Roles) */}
+              {!isStudentRole && (
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('staff_verification')}
+                  className="w-full flex items-center justify-between p-3.5 sm:p-4 hover:bg-slate-50/80 dark:hover:bg-white/[0.03] active:bg-slate-100/70 dark:active:bg-white/[0.05] transition-colors text-left group cursor-pointer"
+                >
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div className="w-9 h-9 rounded-xl bg-slate-100/90 dark:bg-white/[0.06] text-slate-700 dark:text-zinc-200 border border-slate-200/80 dark:border-white/[0.08] flex items-center justify-center shrink-0 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+                      <ShieldCheck className="w-5 h-5" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-[14px] font-semibold text-slate-900 dark:text-zinc-100 transition-colors flex items-center gap-2">
+                        <span>Staff Verification</span>
+                        <span className={`px-1.5 py-0.5 rounded-md text-[9px] font-bold uppercase tracking-wider border ${verificationBadgeMeta.cls}`}>
+                          {verificationBadgeMeta.label}
+                        </span>
+                      </div>
+                      <div className="text-xs font-normal text-slate-500 dark:text-zinc-400 leading-snug">
+                        Employee ID, institutional proof &amp; approval status
+                      </div>
+                    </div>
+                  </div>
+                  <ChevronRight className="w-4 h-4 text-slate-400 dark:text-zinc-500 group-hover:translate-x-0.5 transition-transform shrink-0" />
+                </button>
+              )}
+
               {/* Optional: Staff Mentorship Hub */}
               {isStaffMentor && (
                 <button
@@ -4250,10 +4313,22 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                   </div>
 
                   <div className="flex items-center gap-2 pt-2 border-t border-slate-100 dark:border-navy-800">
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-wider bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/80 shrink-0">
-                      <Check className="w-3 h-3 stroke-[3]" />
-                      <span>VERIFIED</span>
-                    </span>
+                    {isStudentRole || isStaffVerified ? (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-wider bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/80 shrink-0">
+                        <Check className="w-3 h-3 stroke-[3]" />
+                        <span>VERIFIED</span>
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('staff_verification')}
+                        title="Open Staff Verification"
+                        className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-wider border shrink-0 cursor-pointer hover:opacity-90 transition-opacity ${verificationBadgeMeta.cls}`}
+                      >
+                        <ShieldCheck className="w-3 h-3" />
+                        <span>{verificationBadgeMeta.label}</span>
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => setActiveTab('profile')}
@@ -4274,6 +4349,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                     { id: 'notifications', label: 'Notifications', desc: 'Push, email & WhatsApp alerts', icon: Bell, color: 'text-amber-600 dark:text-amber-400', bg: 'bg-amber-50 dark:bg-amber-950/60' },
                     { id: 'preferences', label: 'App Preferences', desc: 'Language, theme, display', icon: Sliders, color: 'text-sky-600 dark:text-sky-400', bg: 'bg-sky-50 dark:bg-sky-950/60' },
                     { id: 'id_card', label: 'Digital ID Card', desc: 'PVC badge, QR verification', icon: FileBadge, color: 'text-cyan-600 dark:text-cyan-400', bg: 'bg-cyan-50 dark:bg-cyan-950/60', badge: 'PVC BADGE' },
+                    ...(!isStudentRole ? [{ id: 'staff_verification', label: 'Staff Verification', desc: 'ID proof & approval status', icon: ShieldCheck, color: 'text-indigo-600 dark:text-indigo-400', bg: 'bg-indigo-50 dark:bg-indigo-950/60', badge: verificationBadgeMeta.label }] : []),
                     ...(isStaffMentor ? [{ id: 'mentorship', label: 'Mentorship Hub', desc: 'Assigned student progress', icon: GraduationCap, color: 'text-amber-600 dark:text-amber-400', bg: 'bg-amber-50 dark:bg-amber-950/60', badge: 'FACULTY' }] : []),
                     { id: 'help', label: 'Help & Support', desc: 'Campus IT desk & FAQs', icon: HelpCircle, color: 'text-brand-600 dark:text-brand-400', bg: 'bg-slate-100 dark:bg-navy-800' },
                   ].map(item => {
@@ -4429,6 +4505,15 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                       icon: FileBadge,
                       iconGradient: 'from-cyan-500 to-blue-600 shadow-cyan-500/25',
                       tintBg: 'from-cyan-50/70 via-white to-white dark:from-cyan-950/30 dark:via-navy-900 dark:to-navy-900',
+                    },
+                    staff_verification: {
+                      mobileTitle: 'Staff Verification',
+                      mobileDesc: 'Identity & ID proof',
+                      desktopTitle: 'Institutional Staff Verification',
+                      desktopDesc: 'Submit your employee credentials and optional ID proof, or review pending staff records.',
+                      icon: ShieldCheck,
+                      iconGradient: 'from-indigo-500 to-brand-600 shadow-indigo-500/25',
+                      tintBg: 'from-indigo-50/70 via-white to-white dark:from-indigo-950/30 dark:via-navy-900 dark:to-navy-900',
                     },
                     mentorship: {
                       mobileTitle: 'Staff Mentorship',
@@ -6969,6 +7054,17 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                         </div>
                       </div>
 
+                    </div>
+                  )}
+
+                  {/* ========================================================================= */}
+                  {/* TAB: STAFF VERIFICATION (STAFF / HOD / ADMIN / EXECUTIVE ROLES) */}
+                  {/* ========================================================================= */}
+                  {!isStudentRole && effectiveTab === 'staff_verification' && (
+                    <div className="animate-fade-in">
+                      <React.Suspense fallback={<div className="p-8 text-center text-slate-400 animate-pulse">Loading verification suite...</div>}>
+                        <StaffVerificationSection />
+                      </React.Suspense>
                     </div>
                   )}
 

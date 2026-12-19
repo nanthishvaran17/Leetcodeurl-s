@@ -6,6 +6,7 @@ const SyncStatusModal = lazy(() => import('./SyncStatusModal').then(m => ({ defa
 const SignOutConfirmModal = lazy(() => import('./SignOutConfirmModal').then(m => ({ default: m.SignOutConfirmModal })));
 import { NotificationPanel } from './NotificationPanel';
 import { useGlobalNotifications } from '../context/GlobalNotificationContext';
+import { CollegeLogo } from './CollegeLogo';
 
 interface NavbarProps {
   currentSessionStatus?: string;
@@ -80,18 +81,18 @@ export const Navbar: React.FC<NavbarProps> = ({
   return (
     <>
       <header
-        className="sticky top-0 z-40 bg-white dark:bg-[#111827] border-b border-slate-200 dark:border-slate-800 transition-colors pt-safe-top"
+        className="sticky top-0 z-40 bg-white dark:bg-[#111827] border-b border-slate-200 dark:border-slate-800 shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-colors pt-safe-top"
       >
         <div className="w-full max-w-full mx-auto px-3 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between min-h-[54px] sm:min-h-[58px] py-1.5 gap-2 sm:gap-4">
+          <div className="flex items-center justify-between min-h-[56px] sm:min-h-[60px] py-1.5 gap-2 sm:gap-4">
 
-            {/* Left: Hamburger Button (Mobile/Tablet) + Branding */}
-            <div className="flex items-center gap-1.5 sm:gap-3 min-w-0 flex-1">
+            {/* Left: Hamburger Button + Institutional Branding */}
+            <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
               {(isAuthenticated || activeTab === "public") && (
                 <button
                   type="button"
                   onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-                  className="p-2 flex-shrink-0 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-brand-600 dark:hover:text-brand-400 transition-colors cursor-pointer w-10 h-10 flex items-center justify-center border border-transparent hover:border-slate-200 dark:hover:border-slate-700"
+                  className="p-2 flex-shrink-0 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-brand-600 dark:hover:text-brand-400 transition-colors cursor-pointer w-10 h-10 flex items-center justify-center border border-transparent hover:border-slate-200 dark:hover:border-slate-700"
                   title="Toggle Navigation Menu"
                   aria-label="Toggle Navigation Menu"
                   aria-expanded={isSidebarOpen}
@@ -102,17 +103,18 @@ export const Navbar: React.FC<NavbarProps> = ({
 
               <button
                 type="button"
-                onClick={() => setActiveTab('landing')}
-                className="flex items-center cursor-pointer group min-w-0 select-none pl-0.5 sm:pl-1 text-left rounded-lg focus:outline-none"
-                aria-label="Go to Home Overview"
+                onClick={() => setActiveTab(isAuthenticated ? 'dashboard' : 'landing')}
+                className="flex items-center gap-2 sm:gap-2.5 cursor-pointer group min-w-0 select-none pl-0.5 text-left rounded-lg focus:outline-none"
+                aria-label={isAuthenticated ? 'Return to Dashboard' : 'Go to Home Overview'}
               >
+                <CollegeLogo size={30} className="w-7 h-7 sm:w-8 sm:h-8 shrink-0" />
                 <div className="flex flex-col justify-center min-w-0">
-                  <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
-                    <span className="font-bold text-[15px] sm:text-base leading-tight tracking-tight text-slate-900 dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors whitespace-nowrap font-display">
+                  <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+                    <span className="font-bold text-[14.5px] sm:text-base leading-tight tracking-tight text-slate-900 dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors truncate font-display">
                       LeetCode <span className="text-brand-600 dark:text-brand-400">Tracker</span>
                     </span>
                     {(freshness?.total_students || menteesCount !== null) ? (
-                      <span className="hidden sm:inline-flex px-2 py-0.5 text-xs font-semibold rounded-md bg-blue-50 dark:bg-blue-950/60 text-brand-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800/60 whitespace-nowrap flex-shrink-0 items-center">
+                      <span className="hidden sm:inline-flex px-2 py-0.5 text-[11px] font-semibold rounded-md bg-blue-50 dark:bg-blue-950/60 text-brand-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800/60 whitespace-nowrap flex-shrink-0 items-center">
                         {menteesCount !== null && menteesCount > 0
                           ? `${menteesCount} Mentees`
                           : `${freshness?.total_students || 0} Students`}
@@ -127,13 +129,13 @@ export const Navbar: React.FC<NavbarProps> = ({
             </div>
 
             {/* Right: Actions */}
-            <div className="flex items-center gap-2 sm:gap-3 lg:gap-3.5 flex-shrink-0">
+            <div className="flex items-center gap-2 sm:gap-2.5 lg:gap-3 flex-shrink-0 pr-0.5 sm:pr-0">
 
               {/* Quick Search Button (Mobile & Desktop) */}
               <button
                 type="button"
                 onClick={() => window.dispatchEvent(new CustomEvent('open_command_palette'))}
-                className="flex items-center justify-center gap-1.5 w-10 h-10 sm:w-auto sm:h-10 sm:px-3 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:text-brand-600 dark:hover:text-brand-400 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer touch-manipulation select-none flex-shrink-0"
+                className="flex items-center justify-center gap-1.5 w-10 h-10 sm:w-auto sm:h-10 sm:px-3 rounded-xl bg-slate-100/90 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:text-brand-600 dark:hover:text-brand-400 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200/90 dark:border-slate-700 transition-colors cursor-pointer touch-manipulation select-none flex-shrink-0"
                 title="Search Students & Commands (Ctrl+K)"
                 aria-label="Quick Search"
               >
@@ -144,14 +146,16 @@ export const Navbar: React.FC<NavbarProps> = ({
                 </kbd>
               </button>
 
-              {/* Sync Status Button */}
+              {/* Sync Status Button (Tablet & Desktop) */}
               <button
                 type="button"
                 onClick={() => setShowSyncModal(true)}
-                className="hidden lg:flex items-center justify-center space-x-2 px-3.5 h-10 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer flex-shrink-0"
+                className="hidden md:flex items-center justify-center gap-2 px-3 h-10 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer flex-shrink-0"
+                title="View Sync Engine Status"
+                aria-label="Sync Status"
               >
-                <Activity className={`w-4 h-4 ${currentSessionStatus === 'ACTIVE' ? 'text-emerald-600 dark:text-emerald-400' : 'text-brand-600 dark:text-brand-400'}`} />
-                <span>Sync Status</span>
+                <Activity className={`w-4 h-4 ${currentSessionStatus === 'RUNNING' ? 'text-amber-500 animate-pulse' : currentSessionStatus === 'ACTIVE' ? 'text-emerald-600 dark:text-emerald-400' : 'text-brand-600 dark:text-brand-400'}`} />
+                <span className="hidden lg:inline">Sync Status</span>
               </button>
 
               {/* Notifications */}
@@ -164,19 +168,17 @@ export const Navbar: React.FC<NavbarProps> = ({
                       e.stopPropagation();
                       setShowNotifications(prev => !prev);
                     }}
-                    className="relative flex-shrink-0 w-10 h-10 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:text-brand-600 dark:hover:text-brand-400 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer flex items-center justify-center touch-manipulation select-none"
+                    className="relative flex-shrink-0 w-10 h-10 rounded-xl bg-slate-100/90 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:text-brand-600 dark:hover:text-brand-400 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200/90 dark:border-slate-700 transition-colors cursor-pointer flex items-center justify-center touch-manipulation select-none"
                     title={`Notifications ${unreadCount > 0 ? `(${unreadCount} unread)` : ''}`}
                     aria-label={`Notifications ${unreadCount > 0 ? `(${unreadCount} unread)` : ''}`}
                     aria-expanded={showNotifications}
                   >
-                    <span className="relative inline-flex items-center justify-center">
-                      <Bell className="w-[18px] h-[18px]" />
-                      {unreadCount > 0 && (
-                        <span className="absolute -top-2 -right-2.5 min-w-[17px] h-[17px] px-1 bg-rose-600 text-white text-[10px] font-bold leading-none tabular-nums rounded-full border-2 border-slate-100 dark:border-slate-800 flex items-center justify-center">
-                          {unreadCount > 9 ? '9+' : unreadCount}
-                        </span>
-                      )}
-                    </span>
+                    <Bell className="w-[18px] h-[18px]" />
+                    {unreadCount > 0 && (
+                      <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 bg-rose-600 text-white text-[10px] font-bold leading-none tabular-nums rounded-full border-2 border-white dark:border-[#111827] shadow-xs flex items-center justify-center pointer-events-none">
+                        {unreadCount > 9 ? '9+' : unreadCount}
+                      </span>
+                    )}
                   </button>
                   <NotificationPanel
                     isOpen={showNotifications}
@@ -189,7 +191,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 </div>
               )}
 
-              {/* Auth Profile / Login */}
+              {/* Auth Profile / Login (Desktop) */}
               {isAuthenticated && user ? (
                 <div className="hidden sm:flex items-center space-x-2 pl-2 border-l border-slate-200 dark:border-slate-700">
                   <button
@@ -232,7 +234,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <button
                   type="button"
                   onClick={onOpenLogin}
-                  className="px-4 h-[40px] rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-semibold text-xs transition-colors flex items-center space-x-1.5 cursor-pointer flex-shrink-0 touch-manipulation"
+                  className="px-3 sm:px-4 h-9 sm:h-[40px] rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-semibold text-xs transition-colors flex items-center space-x-1.5 cursor-pointer flex-shrink-0 touch-manipulation"
                 >
                   <User className="w-4 h-4" />
                   <span className="hidden sm:inline">Portal Sign In</span>
