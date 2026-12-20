@@ -1,7 +1,12 @@
 import { useEffect, useRef } from 'react';
 
-// Global LIFO stack of escape handlers to cleanly handle nested modals, drawers, and overlays
-const escStack: Array<() => void> = [];
+interface EscEntry {
+  handler: () => void;
+  handleBackButton: boolean;
+}
+
+// Global LIFO stack of escape / back handlers to cleanly handle nested modals, drawers, and overlays
+const escStack: Array<EscEntry> = [];
 
 if (typeof window !== 'undefined') {
   window.addEventListener(
@@ -16,11 +21,11 @@ if (typeof window !== 'undefined') {
           }
 
           // Execute topmost handler in the stack
-          const topHandler = escStack[escStack.length - 1];
-          if (topHandler) {
+          const topEntry = escStack[escStack.length - 1];
+          if (topEntry) {
             e.preventDefault();
             e.stopPropagation();
-            topHandler();
+            topEntry.handler();
           }
         }
       }
@@ -30,30 +35,60 @@ if (typeof window !== 'undefined') {
 }
 
 /**
- * Universal hook to bind an Escape key handler for any modal, drawer, dialog, or popup.
+ * Executes the topmost mobile hardware back handler on the LIFO stack.
+ * Returns true if an active overlay/modal/drawer consumed the back press.
+ */
+export function executeTopBackHandler(): boolean {
+  for (let i = escStack.length - 1; i >= 0; i -= 1) {
+    const entry = escStack[i];
+    if (entry && entry.handleBackButton) {
+      if (typeof document !== 'undefined') {
+        const activeEl = document.activeElement as HTMLElement | null;
+        if (activeEl && typeof activeEl.blur === 'function') {
+          activeEl.blur();
+        }
+      }
+      entry.handler();
+      return true;
+    }
+  }
+  return false;
+}
+
+export interface UseEscapeKeyOptions {
+  handleBackButton?: boolean;
+}
+
+/**
+ * Universal hook to bind an Escape key and mobile native back-button handler for any modal, drawer, dialog, or popup.
  * Automatically pushes to and pops from a global LIFO stack so nested modals close one by one.
  * 
- * @param onClose Callback to run when Escape is pressed
+ * @param onClose Callback to run when Escape or hardware back is pressed
  * @param isEnabled Whether the escape handler is currently active (defaults to true)
+ * @param options Optional configuration (set handleBackButton: false for non-blocking banners/toasts)
  */
-export function useEscapeKey(onClose?: () => void, isEnabled = true) {
+export function useEscapeKey(onClose?: () => void, isEnabled = true, options?: UseEscapeKeyOptions) {
   const handlerRef = useRef(onClose);
   handlerRef.current = onClose;
+  const handleBackButton = options?.handleBackButton ?? true;
 
   useEffect(() => {
     if (!isEnabled || !onClose) return;
 
-    const handler = () => {
-      handlerRef.current?.();
+    const entry: EscEntry = {
+      handler: () => {
+        handlerRef.current?.();
+      },
+      handleBackButton,
     };
 
-    escStack.push(handler);
+    escStack.push(entry);
 
     return () => {
-      const idx = escStack.lastIndexOf(handler);
+      const idx = escStack.lastIndexOf(entry);
       if (idx !== -1) {
         escStack.splice(idx, 1);
       }
     };
-  }, [isEnabled, Boolean(onClose)]);
+  }, [isEnabled, Boolean(onClose), handleBackButton]);
 }

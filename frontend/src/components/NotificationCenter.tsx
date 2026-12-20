@@ -16,6 +16,7 @@ import {
   Bell
 } from 'lucide-react';
 import { useNotification, ToastNotification } from '../context/NotificationContext';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 
 const ToastItem: React.FC<{ toast: ToastNotification; onDismiss: (id: string) => void }> = ({ toast, onDismiss }) => {
   const [isPaused, setIsPaused] = useState(false);
@@ -215,19 +216,8 @@ const ToastItem: React.FC<{ toast: ToastNotification; onDismiss: (id: string) =>
 export const NotificationCenter: React.FC = () => {
   const { toasts, notify, confirmDialogState, dismissConfirm } = useNotification();
 
-  // Keyboard accessibility for confirm dialog
-  useEffect(() => {
-    if (!confirmDialogState.isOpen) return;
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        dismissConfirm(false);
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [confirmDialogState.isOpen, dismissConfirm]);
+  // Keyboard & mobile native back-button accessibility for confirm dialog (LIFO stack)
+  useEscapeKey(() => dismissConfirm(false), Boolean(confirmDialogState.isOpen));
 
   const confirmOptions = confirmDialogState.options;
 

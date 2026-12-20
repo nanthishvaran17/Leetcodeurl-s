@@ -10,6 +10,8 @@ import { PushNotifications } from '@capacitor/push-notifications';
 import { downloadManager } from '../services/download/downloadManager';
 import { useNotification } from '../context/NotificationContext';
 import { playWhatsAppPop, playAppleGlassChime, playTechKnockDing } from '../utils/audioChime';
+import { useEscapeKey } from '../hooks/useEscapeKey';
+import { useScrollLock } from '../hooks/useScrollLock';
 
 import { API_BASE_URL } from '../config/apiConfig';
 
@@ -577,6 +579,10 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({ isOpen, on
     }
   };
 
+  useScrollLock(isOpen);
+  useEscapeKey(onClose, isOpen);
+  useEscapeKey(() => setActiveFileModal(null), Boolean(isOpen && activeFileModal));
+
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       // Do not close if clicking the notification trigger (bell button) or confirm dialog modal
@@ -587,18 +593,11 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({ isOpen, on
         onClose();
       }
     };
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    };
     if (isOpen) {
       document.addEventListener('mousedown', handleClickOutside);
-      document.addEventListener('keydown', handleKeyDown);
     }
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
-      document.removeEventListener('keydown', handleKeyDown);
     };
   }, [isOpen, onClose]);
 
@@ -668,7 +667,7 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({ isOpen, on
     <>
       <AnimatePresence>
         {isOpen && (
-          <div className="fixed inset-0 z-[100050] pointer-events-auto">
+          <div className="fixed inset-0 z-[100050] pointer-events-auto" data-modal-active="true">
             {/* Backdrop for desktop click outside */}
             <motion.div
               initial={{ opacity: 0 }}

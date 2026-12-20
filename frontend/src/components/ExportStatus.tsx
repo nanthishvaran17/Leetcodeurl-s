@@ -11,7 +11,7 @@ interface ExportStatusProps {
 }
 
 export const ExportStatus: React.FC<ExportStatusProps> = ({ state, onRetry, onClose }) => {
-  useEscapeKey(onClose, Boolean(onClose && state && state.status !== 'IDLE'));
+  useEscapeKey(onClose, Boolean(onClose && state && state.status !== 'IDLE'), { handleBackButton: false });
 
   const isFailed = Boolean(
     state && ['FAILED', 'CANCELLED', 'EXPIRED', 'UNAUTHORIZED', 'FORBIDDEN'].includes(state.status)

@@ -1,7 +1,8 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { LogOut, X } from 'lucide-react';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 
 interface SignOutConfirmModalProps {
   isOpen: boolean;
@@ -25,17 +26,8 @@ export const SignOutConfirmModal: React.FC<SignOutConfirmModalProps> = ({
   onConfirm,
   user
 }) => {
-  // Keyboard listener: Escape to close
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
+  // Escape key & mobile native back button to close
+  useEscapeKey(onClose, isOpen);
 
   if (typeof document === 'undefined') return null;
 

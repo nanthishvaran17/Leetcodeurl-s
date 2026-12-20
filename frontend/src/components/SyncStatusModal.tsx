@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import ReactDOM from 'react-dom';
 import { useScrollLock } from '../hooks/useScrollLock';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 import { Activity, RefreshCw, X, AlertTriangle, CheckCircle2, Clock, ShieldCheck, Database, UserCheck, AlertCircle, XCircle } from 'lucide-react';
 import { getSyncStatus, getDataFreshness } from '../services/api';
 import { useLiveLeaderboard } from '../hooks/useLiveLeaderboard';
@@ -134,8 +135,9 @@ export const SyncStatusModal: React.FC<SyncStatusModalProps> = ({ isOpen, onClos
   };
 
   useScrollLock(isOpen);
+  useEscapeKey(onClose, isOpen);
 
-  // Keyboard ESC Key listener & Polling fallback (2s while running, 15s otherwise)
+  // Polling fallback (2s while running, 15s otherwise)
   useEffect(() => {
     if (!isOpen) return;
 
@@ -145,16 +147,8 @@ export const SyncStatusModal: React.FC<SyncStatusModalProps> = ({ isOpen, onClos
       fetchStatus(false);
     }, syncStatus?.is_running ? 2000 : 15000);
 
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-
     return () => {
       clearInterval(pollInterval);
-      window.removeEventListener('keydown', handleKeyDown);
     };
   }, [isOpen, syncStatus?.is_running]);
 

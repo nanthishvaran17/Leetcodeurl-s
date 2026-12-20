@@ -9,6 +9,7 @@ import { studentLiveStore } from '../stores/studentLiveStore';
 import { useNotification } from '../context/NotificationContext';
 import { CustomDropdown } from './CustomDropdown';
 import { useScrollLock } from '../hooks/useScrollLock';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 import { SwipeHandle } from './SwipeHandle';
 import { DelayedUppercaseInput } from './ui/DelayedUppercaseInput';
 
@@ -790,17 +791,14 @@ export const StudentEditOverlay: React.FC<StudentEditOverlayProps> = ({
     }
   }, [hasUnsavedChanges, onClose]);
 
-  // Handle ESC key
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (isOpen && e.key === 'Escape') {
-        e.preventDefault();
-        handleAttemptClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, handleAttemptClose]);
+  // Register ESC + mobile native back button via LIFO stack
+  useEscapeKey(() => {
+    if (showUnsavedPrompt) {
+      setShowUnsavedPrompt(false);
+    } else {
+      handleAttemptClose();
+    }
+  }, isOpen);
 
   // Lock body scroll reliably while modal is open via reference-counted hook
   useScrollLock(isOpen);

@@ -28,7 +28,7 @@ const BackToTopButton = safeLazy(() => import('./components/BackToTopButton').th
 const PullToRefresh = safeLazy(() => import('./components/PullToRefresh').then(m => ({ default: m.PullToRefresh })));
 const SwipeHandle = safeLazy(() => import('./components/SwipeHandle').then(m => ({ default: m.SwipeHandle })));
 const OfflineIndicatorBanner = safeLazy(() => import('./components/OfflineIndicatorBanner').then(m => ({ default: m.OfflineIndicatorBanner })));
-import { useEscapeKey } from './hooks/useEscapeKey';
+import { useEscapeKey, executeTopBackHandler } from './hooks/useEscapeKey';
 import { ExitAppConfirmModal, ExitBackHintToast } from './components/ExitAppConfirmModal';
 import { isPageAllowedForUser } from './utils/roleAccess';
 
@@ -648,6 +648,10 @@ const MainAppContent: React.FC = () => {
     };
   }, [login]);
 
+  const { registerEscHandler, pushContext, popContext, executeEscHandler } = useKeyboardContext();
+  const executeEscHandlerRef = useRef(executeEscHandler);
+  executeEscHandlerRef.current = executeEscHandler;
+
   // Handle Capacitor Android Hardware Back Button & Gestures
   useEffect(() => {
     let backListenerHandle: any = null;
@@ -663,6 +667,10 @@ const MainAppContent: React.FC = () => {
 
           if (showExitConfirmModal) {
             setShowExitConfirmModal(false);
+          } else if (executeTopBackHandler()) {
+            // Handled by topmost open overlay/panel/modal on the LIFO stack (e.g. NotificationPanel, confirm dialog, drawers)
+          } else if (executeEscHandlerRef.current?.()) {
+            // Handled by KeyboardContext modal/drawer stack (e.g. HRCandidateFinder modal, CommandPalette, AI Assistant)
           } else if (showShareModal) {
             setShowShareModal(false);
           } else if (showMobileFilterDrawer) {
@@ -1053,8 +1061,7 @@ const MainAppContent: React.FC = () => {
     }
   }, [selectedStudent]);
 
-  // Global Keyboard Shortcuts & Pro SaaS UX System
-  const { registerEscHandler, pushContext, popContext } = useKeyboardContext();
+  // Register App-level modals with KeyboardContext
 
   useEffect(() => {
     let unregister: (() => void) | null = null;
