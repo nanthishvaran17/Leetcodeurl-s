@@ -10,16 +10,6 @@ const LazyNotificationCenter = React.lazy(loadNotificationCenter)
 
 const ConditionalNotificationCenter: React.FC = () => {
   const { toasts, confirmDialogState } = useNotification()
-  React.useEffect(() => {
-    const win = window as any
-    if (win && typeof win['requestIdleCallback'] === 'function') {
-      const id = win['requestIdleCallback'](() => { void loadNotificationCenter() }, { timeout: 2500 })
-      return () => win['cancelIdleCallback']?.(id)
-    }
-    const timer = setTimeout(() => { void loadNotificationCenter() }, 1200)
-    return () => clearTimeout(timer)
-  }, [])
-
   if ((!toasts || toasts.length === 0) && !confirmDialogState?.isOpen) return null
   return (
     <React.Suspense fallback={null}>

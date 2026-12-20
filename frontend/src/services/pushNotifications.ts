@@ -98,10 +98,10 @@ export const ANDROID_CHANNELS: Channel[] = [
 export const createAndroidChannels = async () => {
   if (!isNativeMobile() || Capacitor.getPlatform() !== 'android') return;
   try {
-    for (const channel of ANDROID_CHANNELS) {
-      await PushNotifications.createChannel(channel);
-    }
-    console.log('[Push] 6 Native Android Notification Channels configured successfully.');
+    if (localStorage.getItem('nec_push_channels_v') === '4.7.8') return;
+    await Promise.all(ANDROID_CHANNELS.map((channel) => PushNotifications.createChannel(channel)));
+    localStorage.setItem('nec_push_channels_v', '4.7.8');
+    console.log('[Push] Native Android Notification Channels configured.');
   } catch (err) {
     console.warn('[Push] Android channel setup note:', err);
   }

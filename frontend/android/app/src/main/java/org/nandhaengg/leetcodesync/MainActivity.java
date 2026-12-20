@@ -45,8 +45,8 @@ public class MainActivity extends BridgeActivity {
                 settings.setCacheMode(android.webkit.WebSettings.LOAD_DEFAULT);
                 settings.setUseWideViewPort(true);
                 settings.setLoadWithOverviewMode(true);
-                // Hardware accelerated layer for 120Hz smooth scrolling
-                webView.setLayerType(android.view.View.LAYER_TYPE_HARDWARE, null);
+                // Let Chromium's native GPU compositor render directly without an extra View offscreen FBO layer
+                webView.setLayerType(android.view.View.LAYER_TYPE_NONE, null);
                 webView.setOverScrollMode(android.view.View.OVER_SCROLL_IF_CONTENT_SCROLLS);
                 if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
                     android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true);

@@ -28,8 +28,6 @@ const api = axios.create({
   withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
-    'Bypass-Tunnel-Reminder': 'true', // Bypasses localtunnel's "Click to Continue" warning page
-    'X-App-Origin': 'capacitor://localhost'
   },
 });
 
@@ -208,17 +206,18 @@ api.interceptors.request.use(async (config) => {
     }
   }
 
-  // Fix: Provide the actual Origin header for Capacitor requests to pass backend CSRF validation.
-  // CapacitorHttp native fetch drops the Origin header in some WebView versions.
-  // We use window.location.origin to supply the real origin (not hardcoded).
-  if (isCapacitorNative()) {
-    const originVal = (window.location.origin && window.location.origin !== 'null') ? window.location.origin : 'capacitor://localhost';
-    config.headers['Origin'] = originVal;
-    config.headers['X-App-Origin'] = originVal;
-    config.headers['X-Capacitor-Platform'] = 'android';
-  } else if (isElectron()) {
-    config.headers['X-App-Origin'] = 'capacitor://localhost';
-    config.headers['X-Electron-Platform'] = 'windows';
+  // Attach Capacitor/Electron CSRF hints only on mutating requests so public GET calls avoid extra CORS preflights.
+  const reqMethod = (config.method || 'get').toUpperCase();
+  const isMutatingMethod = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(reqMethod);
+  if (isMutatingMethod) {
+    if (isCapacitorNative()) {
+      const originVal = (window.location.origin && window.location.origin !== 'null') ? window.location.origin : 'capacitor://localhost';
+      config.headers['X-App-Origin'] = originVal;
+      config.headers['X-Capacitor-Platform'] = 'android';
+    } else if (isElectron()) {
+      config.headers['X-App-Origin'] = 'capacitor://localhost';
+      config.headers['X-Electron-Platform'] = 'windows';
+    }
   }
 
   try {

@@ -67,18 +67,38 @@ export function getCachedStudents(userScope?: string | number): any[] {
   return [];
 }
 
+let _pendingRosterSaveTimer: number | null = null;
+
 export function saveCachedStudents(students: any[], userScope?: string | number): void {
   if (typeof window === 'undefined' || !Array.isArray(students)) return;
-  try {
-    const u = getLoggedInUser();
-    const effectiveScope = userScope !== undefined ? String(userScope) : (u?.id ? String(u.id) : null);
-    // For faculty: always store with user-scoped key. Backend already enforces the correct student boundary.
-    const key = effectiveScope ? `nec_cached_students_${effectiveScope}` : 'nec_cached_students';
-    localStorage.setItem(key, JSON.stringify(students));
-    localStorage.setItem(`${key}_timestamp`, new Date().toISOString());
-    localStorage.setItem('nec_cache_version', CACHE_VERSION);
-  } catch (e) {
-    console.warn('Could not save cached students to localStorage:', e);
+  const u = getLoggedInUser();
+  const effectiveScope = userScope !== undefined ? String(userScope) : (u?.id ? String(u.id) : null);
+  const key = effectiveScope ? `nec_cached_students_${effectiveScope}` : 'nec_cached_students';
+
+  const persist = () => {
+    try {
+      localStorage.setItem(key, JSON.stringify(students));
+      localStorage.setItem(`${key}_timestamp`, new Date().toISOString());
+      localStorage.setItem('nec_cache_version', CACHE_VERSION);
+    } catch (e) {
+      console.warn('Could not save cached students to localStorage:', e);
+    }
+  };
+
+  if (_pendingRosterSaveTimer !== null) {
+    window.clearTimeout(_pendingRosterSaveTimer);
+    _pendingRosterSaveTimer = null;
+  }
+
+  // Defer heavy JSON.stringify + localStorage write off the UI frame on mobile WebViews
+  const win = window as any;
+  if (typeof win.requestIdleCallback === 'function') {
+    win.requestIdleCallback(persist, { timeout: 1500 });
+  } else {
+    _pendingRosterSaveTimer = window.setTimeout(() => {
+      _pendingRosterSaveTimer = null;
+      persist();
+    }, 60);
   }
 }
 

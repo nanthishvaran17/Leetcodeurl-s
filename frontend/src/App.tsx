@@ -160,45 +160,51 @@ const PageSkeleton = () => (
 const MainAppContent: React.FC = () => {
   const { user, isAuthenticated, login } = useAuth();
 
-  // Initialize System & Download Notification listeners on native boot or once authenticated on web
+  // Initialize System & Download Notification listeners on native boot (deferred off critical first paint)
   useEffect(() => {
     if (!Capacitor.isNativePlatform() && !isAuthenticated) return;
-    import('./services/systemNotification').then(({ initSystemNotificationListeners }) => {
-      initSystemNotificationListeners();
-    }).catch(err => console.warn('[SystemNotification] Init note:', err));
+    const timer = setTimeout(() => {
+      import('./services/systemNotification').then(({ initSystemNotificationListeners }) => {
+        initSystemNotificationListeners();
+      }).catch(err => console.warn('[SystemNotification] Init note:', err));
 
-    import('./services/download/downloadNotification').then(({ downloadNotification }) => {
-      downloadNotification.initNotificationListeners();
-    }).catch(err => console.warn('[DownloadNotification] Init note:', err));
+      import('./services/download/downloadNotification').then(({ downloadNotification }) => {
+        downloadNotification.initNotificationListeners();
+      }).catch(err => console.warn('[DownloadNotification] Init note:', err));
+    }, Capacitor.isNativePlatform() ? 900 : 100);
+    return () => clearTimeout(timer);
   }, [isAuthenticated]);
 
   // Initialize Native Mobile & Web Push Notifications
   useEffect(() => {
-    // 1. Setup listeners early on native mobile boot, or on web only once authenticated (avoids loading 62KB Firebase Messaging on cold /)
-    if (Capacitor.isNativePlatform() || isAuthenticated) {
-      import('./services/pushNotifications').then(({ listenForForegroundMessages }) => {
-        listenForForegroundMessages();
-      }).catch(err => console.warn('[PUSH] Listener init note:', err));
-    }
+    const timer = setTimeout(() => {
+      // 1. Setup listeners early on native mobile boot, or on web only once authenticated
+      if (Capacitor.isNativePlatform() || isAuthenticated) {
+        import('./services/pushNotifications').then(({ listenForForegroundMessages }) => {
+          listenForForegroundMessages();
+        }).catch(err => console.warn('[PUSH] Listener init note:', err));
+      }
 
-    // 2. Register & bind push token once authenticated (prevents overwriting device token with anonymous_device)
-    if (isAuthenticated && user) {
-      import('./services/pushNotifications').then(({ requestPushPermissionAndSync }) => {
-        const isStudent = Boolean((user as any).reg_no || (user as any).registerNo || String(user.role || '').toLowerCase().includes('student'));
-        const fallbackId = user.id ? (isStudent ? `STUDENT_${user.id}` : `STAFF_${user.id}`) : user.uid;
-        const primaryIdentifier = String(
-          user.email ||
-          (user as any).reg_no ||
-          (user as any).registerNo ||
-          user.username ||
-          fallbackId ||
-          ''
-        );
-        if (primaryIdentifier) {
-          requestPushPermissionAndSync(primaryIdentifier);
-        }
-      }).catch(err => console.warn('[PUSH] Push registration note:', err));
-    }
+      // 2. Register & bind push token once authenticated
+      if (isAuthenticated && user) {
+        import('./services/pushNotifications').then(({ requestPushPermissionAndSync }) => {
+          const isStudent = Boolean((user as any).reg_no || (user as any).registerNo || String(user.role || '').toLowerCase().includes('student'));
+          const fallbackId = user.id ? (isStudent ? `STUDENT_${user.id}` : `STAFF_${user.id}`) : user.uid;
+          const primaryIdentifier = String(
+            user.email ||
+            (user as any).reg_no ||
+            (user as any).registerNo ||
+            user.username ||
+            fallbackId ||
+            ''
+          );
+          if (primaryIdentifier) {
+            requestPushPermissionAndSync(primaryIdentifier);
+          }
+        }).catch(err => console.warn('[PUSH] Push registration note:', err));
+      }
+    }, Capacitor.isNativePlatform() ? 1100 : 200);
+    return () => clearTimeout(timer);
   }, [isAuthenticated, user]);
 
   // Instant 0ms Route & Data Warmup Engine: Staggered preloading only when authenticated
@@ -215,7 +221,9 @@ const MainAppContent: React.FC = () => {
     if (p.startsWith('/admin') || p.startsWith('/verify')) return false;
     try {
       const isNative = Boolean((window as any).Capacitor?.isNativePlatform?.() || window.location.protocol === 'capacitor:' || window.location.protocol === 'app:');
-      if (!isNative && sessionStorage.getItem('nec_splash_seen') === '1') {
+      // Native APK already renders Android SplashScreen during WebView init — skip redundant JS overlay
+      if (isNative) return false;
+      if (sessionStorage.getItem('nec_splash_seen') === '1') {
         return false;
       }
     } catch { }

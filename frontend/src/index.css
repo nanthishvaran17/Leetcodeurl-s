@@ -2724,8 +2724,6 @@ html.theme-switching *::after {
   /* GPU-accelerate touch scrolling and remove touch event delay */
   .perspective-1000 {
     touch-action: pan-y !important;
-    content-visibility: auto !important;
-    contain-intrinsic-size: 0 360px !important;
   }
 
   /* Solid background overlays without blur overhead */

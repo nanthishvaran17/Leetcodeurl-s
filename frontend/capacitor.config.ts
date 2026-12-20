@@ -6,15 +6,13 @@ const config: CapacitorConfig = {
   webDir: 'dist',
   plugins: {
     SplashScreen: {
-      launchShowDuration: 800,
+      launchShowDuration: 150,
+      launchFadeOutDuration: 150,
       launchAutoHide: true,
       backgroundColor: "#ffffff",
       androidSplashResourceName: "splash",
       androidScaleType: "CENTER_CROP",
-      showSpinner: true,
-      androidSpinnerStyle: "small",
-      iosSpinnerStyle: "small",
-      spinnerColor: "#3b82f6",
+      showSpinner: false,
       splashFullScreen: true,
       splashImmersive: true,
     },

@@ -254,7 +254,7 @@ export const GlobalNotificationProvider: React.FC<{ children: ReactNode }> = ({ 
     }
     try {
       const res = await api.get('/notifications', {
-        params: { limit: 100, _t: Date.now() },
+        params: { limit: 100 },
       });
       const data = res.data || {};
       const items = (data.items || [])

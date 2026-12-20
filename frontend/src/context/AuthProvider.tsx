@@ -513,6 +513,24 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           return;
         }
 
+        // Fast-path valid backend-issued JWT sessions: skip downloading ~196KB Firebase Auth SDK during mobile boot
+        if (!isMobileRedirect && !isDeepLinkActive && storedToken && storedUser) {
+          let isFirebaseIdToken = false;
+          try {
+            const jwtParts = storedToken.split('.');
+            if (jwtParts.length === 3) {
+              let b64 = jwtParts[1].replace(/-/g, '+').replace(/_/g, '/');
+              while (b64.length % 4) b64 += '=';
+              const claims = JSON.parse(atob(b64));
+              isFirebaseIdToken = Boolean(claims?.firebase || (typeof claims?.iss === 'string' && claims.iss.includes('securetoken.google.com')));
+            }
+          } catch (_e) { }
+          if (!isFirebaseIdToken) {
+            if (isMounted) setAuthState('AUTHORIZED');
+            return;
+          }
+        }
+
         if (isMobileRedirect) {
           console.log('[MOBILE AUTH] Returning from mobile Google redirect flow');
           setAuthState('AUTH_REDIRECT_PROCESSING');
