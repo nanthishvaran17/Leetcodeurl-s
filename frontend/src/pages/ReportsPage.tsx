@@ -170,12 +170,14 @@ export const ReportsPage: React.FC = () => {
 
   const { pushContext, popContext, registerEscHandler } = useKeyboardContext();
   useEscapeKey(() => {
+    if (rptTypeOpen) { setRptTypeOpen(false); return; }
+    if (rptSessionOpen) { setRptSessionOpen(false); return; }
     if (moreFormatsOpen) { setMoreFormatsOpen(false); return; }
     if (deleteModalItem) { setDeleteModalItem(null); return; }
     if (showCertModal) { setShowCertModal(false); return; }
-    if (activeUniversalPreviewId) { setActiveUniversalPreviewId(null); return; }
     if (showSyncModal) { setShowSyncModal(false); return; }
-  }, Boolean(moreFormatsOpen || deleteModalItem || showCertModal || activeUniversalPreviewId || showSyncModal));
+    if (activeTab !== 'reports') { setActiveTab('reports'); return; }
+  }, Boolean(rptTypeOpen || rptSessionOpen || moreFormatsOpen || deleteModalItem || showCertModal || showSyncModal || activeTab !== 'reports'));
 
   useScrollLock(Boolean(deleteModalItem || showCertModal || activeUniversalPreviewId || showSyncModal));
 

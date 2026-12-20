@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useKeyboardContext } from '../context/KeyboardContext';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 import { useAuth } from '../context/AuthContext';
 import {
   X,
@@ -464,6 +465,7 @@ export const AIAssistantWidget: React.FC<AIAssistantWidgetProps> = ({
   };
 
   const { pushContext, popContext, registerEscHandler } = useKeyboardContext();
+  useEscapeKey(handleCloseWidget, isOpen);
 
   useEffect(() => {
     const handleOpen = () => setIsOpen(true);

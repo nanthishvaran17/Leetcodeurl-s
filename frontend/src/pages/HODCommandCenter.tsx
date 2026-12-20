@@ -1515,6 +1515,20 @@ export const HODCommandCenter: React.FC = () => {
 
   const { pushContext, popContext, registerEscHandler } = useKeyboardContext();
 
+  const isInlineOverlayOpen = Boolean(
+    confirmUnassignTarget || showWhatIfModal || showAIModal ||
+    showMethodologyModal || selectedSkillGap || selectedYearBenchmark
+  );
+
+  useEscapeKey(() => {
+    if (confirmUnassignTarget) setConfirmUnassignTarget(null);
+    else if (showWhatIfModal) setShowWhatIfModal(false);
+    else if (showAIModal) setShowAIModal(false);
+    else if (showMethodologyModal) setShowMethodologyModal(false);
+    else if (selectedSkillGap) setSelectedSkillGap(null);
+    else if (selectedYearBenchmark) setSelectedYearBenchmark(null);
+  }, isInlineOverlayOpen);
+
   const isAnyModalOrDrawerOpen = Boolean(
     selectedStudentDetail || selectedStaffDetail || selectedDeptIntelligence ||
     showStaffAllocationModal || showReportHubModal || showMethodologyModal ||

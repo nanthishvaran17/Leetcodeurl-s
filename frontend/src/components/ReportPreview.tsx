@@ -1616,6 +1616,8 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
 
   const [showFormatPicker, setShowFormatPicker] = useState(false);
 
+  useEscapeKey(() => setShowFormatPicker(false), showFormatPicker);
+
 
 
   // Unified download metadata resolver for Excel, PDF, and Word documents

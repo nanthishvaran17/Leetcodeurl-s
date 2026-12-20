@@ -245,6 +245,10 @@ const MainAppContent: React.FC = () => {
     return 'landing';
   });
   const [previousTab, setPreviousTab] = useState<string | null>(null);
+  const tabHistoryRef = useRef<string[]>([]);
+  const isPoppingTabRef = useRef<boolean>(false);
+  const activeTabRef = useRef<string>(activeTab);
+  activeTabRef.current = activeTab;
   const [isNavigating, setIsNavigating] = useState(false);
   const [isAppLocked, setIsAppLocked] = useState(false);
   const [isBiometricError, setIsBiometricError] = useState(false);
@@ -290,6 +294,7 @@ const MainAppContent: React.FC = () => {
   }, [isAuthenticated]);
 
   useEffect(() => {
+    isPoppingTabRef.current = false;
     setIsNavigating(true);
     const timer = setTimeout(() => setIsNavigating(false), 120);
     return () => clearTimeout(timer);
@@ -710,6 +715,10 @@ const MainAppContent: React.FC = () => {
             setShowAlertCenterModal(false);
           } else if (showImportModal) {
             setShowImportModal(false);
+          } else if (tabHistoryRef.current.length > 0) {
+            const prevTab = tabHistoryRef.current.pop()!;
+            isPoppingTabRef.current = true;
+            setActiveTab(prevTab);
           } else if (isAuthenticated && activeTab !== 'landing' && activeTab !== 'dashboard') {
             setActiveTab(isAuthenticated ? 'dashboard' : 'landing');
           } else if (!isAuthenticated && activeTab !== 'landing') {
@@ -762,6 +771,31 @@ const MainAppContent: React.FC = () => {
     activeTab,
     isAuthenticated
   ]);
+
+  // Web/Mobile Browser Back Navigation Sync: syncs React activeTab when Chrome/PWA Back pops #/<tab>
+  useEffect(() => {
+    if (typeof window === 'undefined' || Capacitor.isNativePlatform()) return;
+    const handleWebTabPopState = (e: PopStateEvent) => {
+      if (executeEscHandlerRef.current?.()) {
+        return;
+      }
+      const stateTab = e.state && typeof e.state.__necTab === 'string' ? e.state.__necTab : null;
+      const hashMatch = window.location.hash.match(/^#\/([a-z0-9-]+)/i);
+      const hashTab = hashMatch ? hashMatch[1] : null;
+      const targetTab = stateTab || hashTab || (isAuthenticated ? 'dashboard' : 'landing');
+      if (targetTab && targetTab !== activeTabRef.current) {
+        if (!isAuthenticated && targetTab !== 'landing' && targetTab !== 'public' && targetTab !== 'profile') {
+          setActiveTab('landing');
+          return;
+        }
+        isPoppingTabRef.current = true;
+        setActiveTab(targetTab);
+        window.scrollTo(0, 0);
+      }
+    };
+    window.addEventListener('popstate', handleWebTabPopState);
+    return () => window.removeEventListener('popstate', handleWebTabPopState);
+  }, [isAuthenticated]);
 
   // Native Edge Swipe to Open Sidebar (Left-to-Right swipe) & Swipe Left to Close on Mobile
   const isSidebarOpenRef = useRef(isSidebarOpen);
@@ -1029,9 +1063,25 @@ const MainAppContent: React.FC = () => {
     }
     // Warm target route chunk immediately on navigation intent so lazy Suspense resolves fast
     prefetchRoute(tab);
+    const prev = activeTabRef.current;
+    if (prev && prev !== tab && !isPoppingTabRef.current) {
+      if (tab === 'dashboard' || tab === 'landing') {
+        tabHistoryRef.current = [];
+      } else {
+        const last = tabHistoryRef.current[tabHistoryRef.current.length - 1];
+        if (last !== prev) {
+          tabHistoryRef.current = [...tabHistoryRef.current.slice(-19), prev];
+        }
+      }
+    }
+    isPoppingTabRef.current = false;
     setActiveTab(tab);
     try {
-      if (window.history && window.history.replaceState) {
+      if (!Capacitor.isNativePlatform() && window.history && window.history.pushState) {
+        if (prev !== tab) {
+          window.history.pushState({ __necTab: tab }, '', `#/${tab}`);
+        }
+      } else if (window.history && window.history.replaceState) {
         window.history.replaceState(null, '', `#/${tab}`);
       } else {
         window.location.hash = `#/${tab}`;

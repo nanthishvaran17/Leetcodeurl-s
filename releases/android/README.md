@@ -1,18 +1,19 @@
 # Nandha LeetCode Tracker — Android Release Archive
 
-Latest Release: **v4.7.9 (VersionCode 123)**  
+Latest Release: **v4.7.9 (VersionCode 125)**  
 **Authoritative Live Sync:** December 20, 2026 (Fully Synchronized & Production Signed)  
 
 ### Production Build Outputs:
 - **Play Store Bundle (AAB):** `Nandha-LeetCode-PlayStore-Release.aab` (built via GitHub Actions Release CI)
-- **Signed Release APK:** `Nandha-LeetCode-Tracker-Latest.apk` (`15,844,969` bytes / `15.84 MB`, SHA-256: `50F441DB949654FEF0BC536D25BFCE154CBDF3F347B5C1967DFDD45E29B939C1`)
+- **Signed Release APK:** `Nandha-LeetCode-Tracker-Latest.apk` (`15,845,344` bytes / `15.85 MB`, SHA-256: `6FC212E0159C69413A24F83DB786B3B7DF5CE4ECB9D50CC2A0BDEAAB662CA31C`)
 - **Direct Download Links:**
   - [Nandha_LeetCode_Intelligence_v4.7.9_latest.apk (GitHub Release)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/download/v4.7.9/Nandha_LeetCode_Intelligence_v4.7.9_latest.apk)
   - [Nandha-LeetCode-Tracker-Latest.apk (Git Repo)](./Nandha-LeetCode-Tracker-Latest.apk)
   - [nandha-leetcode.apk (Git Repo)](./nandha-leetcode.apk)
 
-### Changelog v4.7.9 (Latest Production — Build 123 Milestone)
-- **📱 Universal Mobile Native Back Button (`useEscapeKey.ts`, `App.tsx`, 25+ Modals/Drawers/Sheets)**: Connected all page modals, preview sheets, filter drawers, and bottom-sheet dropdowns to the global LIFO `useEscapeKey` stack and removed conflicting listener handlers so Android Back closes only the topmost active overlay instead of jumping back to Home.
+### Changelog v4.7.9 (Latest Production — Build 125 Milestone)
+- **📱 App-Wide Mobile Native Back & Chrome/PWA `popstate` Guard (`useEscapeKey.ts`, `App.tsx`, `ReportsPage.tsx`, `ReportPreview.tsx`, `FacultyActionCenter.tsx`, `HODCommandCenter.tsx`, `HRCandidateFinderPage.tsx`, `WeeklyContestPage.tsx`, `SystemHealthPage.tsx`, `CommandPalette.tsx`, `KeyboardShortcutsModal.tsx`, `AIAssistantWidget.tsx`, `AllocationConfirmationModal.tsx`, `AppPreferencesTab.tsx`)**: Connected all page modals, preview sheets, filter drawers, sub-tabs, and dropdowns to the global LIFO `useEscapeKey` stack with Chrome/PWA `popstate` history guards and removed redundant raw `Escape` listeners so Android Back and mobile browser Back close only the topmost active overlay or step back through tab history cleanly.
+- **📱 Production APK v4.7.9 (Build 125)**: Built `frontend/dist`, synced Capacitor (`npx cap sync android`), compiled via Gradle `assembleRelease` (`versionCode 125`, `versionName 4.7.9`), verified APK Signature Scheme v2 (`CN=Nandha Engineering College, OU=CSE, O=Nandha Engineering College, L=Erode, ST=Tamil Nadu, C=IN`), and synchronized across `releases/android/`, `frontend/public/`, `frontend/dist/`, `/api/download/apk`, and `/api/download/latest-apk`.
 - **📊 Sunday Live Contest Report Accuracy (`contest_performance_service.py`, `reports.py`, `ReportsPage.tsx`)**: Fixed `SUNDAY_LIVE_CONTEST` title/metadata (`SUNDAY LIVE CONTEST — WEEKLY CONTEST 533`), prevented historical problem-count/rank leakage onto `NOT_ATTENDED` rows, enforced `session_date <= today_ist` and campus filters, and removed duplicate preview POST triggers.
 - **✨ Executive Table & Filter UI Upgrades (`WeeklyContestPage.tsx`, `LeaderboardTable.tsx`, `FastStudentRow.tsx`, `DepartmentDashboard.tsx`, `ReportsPage.tsx`)**: Upgraded the Student Matrix command toolbar and architectural table header, removed all decorative UI dots, widened `Dept / Year` so `CSE(CS)` renders cleanly without truncation, and unified leaderboard header typography.
 - **📱 Production APK v4.7.9 (Build 123)**: Built `frontend/dist`, synced Capacitor (`npx cap sync android`), compiled via Gradle `assembleRelease` (`versionCode 123`, `versionName 4.7.9`), verified APK Signature Scheme v2 (`CN=Nandha Engineering College, OU=CSE, O=Nandha Engineering College, L=Erode, ST=Tamil Nadu, C=IN`), and synchronized across `releases/android/`, `frontend/public/`, `frontend/dist/`, `/api/download/apk`, and `/api/download/latest-apk`.

@@ -1885,24 +1885,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
   const isModalOpen = Boolean(editingStudent || deletingStudent || showPreviewModal || showEmailModal);
   useScrollLock(isModalOpen);
 
-  useEffect(() => {
-    if (isModalOpen) {
-      const handleKeyDown = (e: KeyboardEvent) => {
-        if (e.key === 'Escape') {
-          if (!isSavingStudent && !isDeletingStudent) {
-            setEditingStudent(null);
-            setDeletingStudent(null);
-            setShowPreviewModal(false);
-            setShowEmailModal(false);
-          }
-        }
-      };
-      window.addEventListener('keydown', handleKeyDown);
-      return () => {
-        window.removeEventListener('keydown', handleKeyDown);
-      };
-    }
-  }, [isModalOpen, editingStudent, deletingStudent, showPreviewModal, showEmailModal, isSavingStudent, isDeletingStudent]);
+  useEscapeKey(() => setSubTab('matrix'), showDetailedView && subTab !== 'matrix');
 
   const downloadReportFile = async (format: string) => {
     if (!selectedSessionId) {

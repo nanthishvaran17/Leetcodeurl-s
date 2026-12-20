@@ -19,6 +19,7 @@ import { GlobalFilter } from '../components/GlobalFilter';
 import { SwipeHandle } from '../components/SwipeHandle';
 import { ModernSearchInput } from '../components/ui/ModernSearchInput';
 import { useKeyboardContext } from '../context/KeyboardContext';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 import { useDepartments } from '../contexts/DepartmentContext';
 import { useAuth } from '../context/AuthContext';
 import axios from 'axios';
@@ -198,18 +199,8 @@ const CustomSelect: React.FC<{
     }
   }, [open, isMobile]);
 
-  // Handle escape key
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && open) {
-        setOpen(false);
-      }
-    };
-    if (open) {
-      window.addEventListener('keydown', handleKeyDown);
-    }
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [open]);
+  // Handle escape / mobile back
+  useEscapeKey(() => setOpen(false), open);
 
   // Close on outside click for desktop
   useEffect(() => {
@@ -1588,6 +1579,11 @@ export const FacultyActionCenter: React.FC = () => {
   // Modals
   const [updateItem, setUpdateItem] = useState<FacultyActionItem | null>(null);
   const [viewItem, setViewItem] = useState<FacultyActionItem | null>(null);
+
+  useEscapeKey(() => {
+    if (updateItem) setUpdateItem(null);
+    else if (viewItem) setViewItem(null);
+  }, Boolean(updateItem || viewItem));
 
   const { pushContext, popContext, registerEscHandler } = useKeyboardContext();
 

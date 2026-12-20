@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { UserCheck, X, Check, AlertCircle, ArrowRight, RefreshCcw, Shield, Users, CheckCircle2 } from 'lucide-react';
 import { GlobalModalBackdrop } from '../GlobalModalBackdrop';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
 import { formatStaffName } from '../../utils/staffRoleUtils';
 
 export interface AllocationConfirmationModalProps {
@@ -43,16 +44,9 @@ export const AllocationConfirmationModal: React.FC<AllocationConfirmationModalPr
     }
   }, [isOpen]);
 
-  // Handle ESC key to close
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !submitting && isOpen) {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, submitting, onClose]);
+  useEscapeKey(() => {
+    if (!submitting) onClose();
+  }, isOpen && !submitting);
 
   if (!isOpen || !targetStaff) return null;
 

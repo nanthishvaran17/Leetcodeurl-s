@@ -656,6 +656,7 @@ export const HRCandidateFinderPage: React.FC = () => {
 
   useScrollLock(Boolean(selectedCandidate));
   useScrollLock(isMobileFilterOpen);
+  useEscapeKey(() => setIsMobileFilterOpen(false), isMobileFilterOpen);
 
   useEffect(() => {
     return () => {

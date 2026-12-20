@@ -28,6 +28,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
 import api, { invalidateApiCache } from '../../services/api';
 import {
   useTheme,
@@ -125,6 +126,8 @@ const IdentityTimezoneHeader: React.FC<{
     }
   }, [user?.profile_metadata?.timezone, lastLocalTimezoneEditRef]);
 
+  useEscapeKey(() => setIsTimezoneDropdownOpen(false), isTimezoneDropdownOpen);
+
   useEffect(() => {
     if (!isTimezoneDropdownOpen) return;
     const handleOutside = (e: MouseEvent) => {
@@ -132,14 +135,9 @@ const IdentityTimezoneHeader: React.FC<{
         setIsTimezoneDropdownOpen(false);
       }
     };
-    const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setIsTimezoneDropdownOpen(false);
-    };
     document.addEventListener('mousedown', handleOutside);
-    document.addEventListener('keydown', handleEsc);
     return () => {
       document.removeEventListener('mousedown', handleOutside);
-      document.removeEventListener('keydown', handleEsc);
     };
   }, [isTimezoneDropdownOpen]);
 

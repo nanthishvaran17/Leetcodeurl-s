@@ -162,6 +162,8 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
 
   useEscapeKey(() => setSelectedAuditDetail(null), Boolean(selectedAuditDetail));
   useEscapeKey(() => setShowBroadcastModal(false), showBroadcastModal);
+  useEscapeKey(() => setShowTrustModal(false), showTrustModal);
+  useEscapeKey(() => setShowCommandPalette(false), showCommandPalette);
   const [broadcastTitle, setBroadcastTitle] = useState<string>(
     'Platform Update — Nandha LeetCode Tracker'
   );

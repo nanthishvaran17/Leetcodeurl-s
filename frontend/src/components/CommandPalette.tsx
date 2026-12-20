@@ -28,6 +28,7 @@ import {
   QrCode
 } from 'lucide-react';
 import { useKeyboardContext } from '../context/KeyboardContext';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 import { SwipeHandle } from './SwipeHandle';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
@@ -163,6 +164,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
   }, [isOpen]);
 
   // Context & ESC handling (independent from search state to prevent auto-clearing input while typing)
+  useEscapeKey(() => onCloseRef.current(), isOpen);
   useEffect(() => {
     if (!isOpen) return;
 
