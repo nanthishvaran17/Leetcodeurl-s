@@ -1054,13 +1054,13 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
       setIsNativeMobile(isNative);
       if (isNative) {
         import('@capgo/capacitor-native-biometric').then(({ NativeBiometric }) => {
-          NativeBiometric.isAvailable().then(result => {
+          NativeBiometric.isAvailable({ useFallback: true }).then(result => {
             setNativeBiometricAvailable(Boolean(result.isAvailable));
             if (result.isAvailable) {
               const type = (result as any).biometryType;
-              if (type === 1 || type === 'fingerprint' || type === 'touchId') {
+              if (type === 1 || type === 3 || type === 'fingerprint' || type === 'touchId') {
                 setBiometricTypeName('Fingerprint Sensor');
-              } else if (type === 2 || type === 'faceId') {
+              } else if (type === 2 || type === 4 || type === 'faceId' || type === 'faceAuthentication') {
                 setBiometricTypeName('Face Unlock');
               } else {
                 setBiometricTypeName('Device Biometrics (Fingerprint / Face)');
@@ -1078,6 +1078,20 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
     }
   }, []);
 
+  const enrollDeviceBiometricSilently = async () => {
+    try {
+      const res = await api.post('/auth/biometric/device-enroll', {}, { timeout: 8000 });
+      if (res.data?.device_key) {
+        localStorage.setItem('nec_device_biometric_key', res.data.device_key);
+      }
+      const id = (user?.email || user?.username || '').trim().toLowerCase();
+      if (id) {
+        localStorage.setItem('nec_remembered_username', id);
+        localStorage.setItem('nec_biometric_saved_user', id);
+      }
+    } catch { }
+  };
+
   const handleTestNativeBiometric = async () => {
     try {
       setIsVerifyingBiometric(true);
@@ -1085,9 +1099,12 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
       await NativeBiometric.verifyIdentity({
         reason: 'Verify biometric security for your college portal session',
         title: 'Device Biometric Test',
-        subtitle: 'Touch fingerprint sensor or scan face'
+        subtitle: 'Touch fingerprint sensor, scan face, or enter PIN',
+        useFallback: true,
+        maxAttempts: 5
       });
-      notify.success('Biometric authentication verified successfully on this device!', '', { category: 'ADMIN' });
+      await enrollDeviceBiometricSilently();
+      notify.success('Biometric authentication verified & linked to quick login on this device!', '', { category: 'ADMIN' });
     } catch (err: any) {
       console.warn('Biometric test cancelled or failed:', err);
       notify.error(err?.message || 'Biometric verification cancelled or not recognized.', '', { category: 'ADMIN' });
@@ -1099,6 +1116,9 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
   const handleToggleBiometricLock = (enabled: boolean) => {
     setBiometricAppLock(enabled);
     localStorage.setItem('biometric_app_lock', enabled ? 'true' : 'false');
+    if (enabled && nativeBiometricAvailable) {
+      enrollDeviceBiometricSilently();
+    }
     notify.success(
       enabled
         ? 'Biometric app lock enabled! Your app will require fingerprint/face unlock when launched.'

@@ -2536,6 +2536,7 @@ def verify_2fa_login_challenge(
             "section_id": user.section_id,
             "require_password_change": getattr(user, "require_password_change", False),
             "profile_photo": getattr(user, "profile_photo", None) or "",
+            **_get_management_permission_flags(db),
             **dept_scope
         }
     }
@@ -2913,6 +2914,7 @@ def admin_verify_otp(data: AdminVerifyOTPRequest, request: Request, response: Re
             "section_id": user.section_id,
             "require_password_change": getattr(user, "require_password_change", False),
             "profile_photo": getattr(user, "profile_photo", None) or "",
+            **_get_management_permission_flags(db),
             **dept_scope
         }
     }
@@ -3586,6 +3588,7 @@ async def device_biometric_login(request: Request, response: Response, db: Sessi
             "section_id": user.section_id,
             "require_password_change": getattr(user, "require_password_change", False),
             "profile_photo": getattr(user, "profile_photo", None) or "",
+            **_get_management_permission_flags(db),
             **dept_scope
         }
     }

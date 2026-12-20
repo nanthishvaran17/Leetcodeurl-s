@@ -252,7 +252,11 @@ const MainAppContent: React.FC = () => {
 
   useEffect(() => {
     if (isAuthenticated) {
-      if (skipNextBiometricLockRef.current) {
+      const skipOnce = sessionStorage.getItem('nec_skip_bio_lock_once') === '1';
+      if (skipOnce) {
+        sessionStorage.removeItem('nec_skip_bio_lock_once');
+      }
+      if (skipNextBiometricLockRef.current || skipOnce) {
         skipNextBiometricLockRef.current = false;
         setIsAppLocked(false);
         return;
@@ -525,6 +529,9 @@ const MainAppContent: React.FC = () => {
               sessionStorage.setItem('emergency_broadcast_incident_id', incId);
               window.dispatchEvent(new CustomEvent('open_emergency_broadcast', { detail: { incidentId: incId } }));
             }
+            if (hParams.get('openApproval') === '1') {
+              window.dispatchEvent(new CustomEvent('open_sunday_report_approval_modal'));
+            }
           } catch (_e) { }
         }
         if (tab && tab !== 'main-content') {
@@ -545,23 +552,26 @@ const MainAppContent: React.FC = () => {
       const routeStr = e?.detail?.route || '';
       if (!routeStr) return;
       const [pathOnly, queryPart] = routeStr.split('?');
+      if (queryPart) {
+        try {
+          const params = new URLSearchParams(queryPart);
+          const convId = params.get('conversationId') || params.get('conversation_id');
+          if (convId) {
+            sessionStorage.setItem('target_conversation_id', convId);
+            window.dispatchEvent(new CustomEvent('open_conversation', { detail: { conversationId: convId } }));
+          }
+          const incId = params.get('incident_id') || params.get('emergency_broadcast');
+          if (incId) {
+            sessionStorage.setItem('emergency_broadcast_incident_id', incId);
+            window.dispatchEvent(new CustomEvent('open_emergency_broadcast', { detail: { incidentId: incId } }));
+          }
+          if (params.get('openApproval') === '1') {
+            window.dispatchEvent(new CustomEvent('open_sunday_report_approval_modal'));
+          }
+        } catch (_e) { }
+      }
       const cleanRoute = normalizeRouteAlias(pathOnly.replace('/api', '').replace('#/', '').replace('/', '').trim());
       if (cleanRoute && cleanRoute !== 'main-content') {
-        if (queryPart) {
-          try {
-            const params = new URLSearchParams(queryPart);
-            const convId = params.get('conversationId') || params.get('conversation_id');
-            if (convId) {
-              sessionStorage.setItem('target_conversation_id', convId);
-              window.dispatchEvent(new CustomEvent('open_conversation', { detail: { conversationId: convId } }));
-            }
-            const incId = params.get('incident_id') || params.get('emergency_broadcast');
-            if (incId) {
-              sessionStorage.setItem('emergency_broadcast_incident_id', incId);
-              window.dispatchEvent(new CustomEvent('open_emergency_broadcast', { detail: { incidentId: incId } }));
-            }
-          } catch (_e) { }
-        }
         setActiveTab(cleanRoute);
       }
     };

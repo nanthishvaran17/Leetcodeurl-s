@@ -248,7 +248,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
     return `${maskedName}@${domain}`;
   };
 
-  const persistCredentialsForSaveAndBiometric = async (cleanUser: string, cleanPass: string, fullName?: string) => {
+  const persistCredentialsForSaveAndBiometric = async (cleanUser: string, cleanPass: string, fullName?: string, accessToken?: string) => {
     // 1. Trigger OS / Chrome / Android Password Manager "Save password?" prompt
     try {
       const PasswordCredentialCtor = (window as any).PasswordCredential;
@@ -265,9 +265,11 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
     // 2. Persist identifier locally; store passwords only in Capacitor native hardware keystore (never plaintext in localStorage)
     if (rememberMe) {
       try {
-        localStorage.setItem('nec_remembered_username', cleanUser);
+        if (cleanUser) {
+          localStorage.setItem('nec_remembered_username', cleanUser);
+          localStorage.setItem('nec_biometric_saved_user', cleanUser);
+        }
         localStorage.removeItem('nec_remembered_password');
-        localStorage.setItem('nec_biometric_saved_user', cleanUser);
       } catch { }
 
       if (isCapacitorNative()) {
@@ -285,8 +287,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
         } catch { }
       }
 
-      // Silently enroll persistent server-side device biometric token
-      api.post('/auth/biometric/device-enroll').then(r => {
+      // Silently enroll persistent server-side device biometric token (pass fresh token to avoid 401 before AuthContext persists it)
+      const authHeaders = accessToken ? { Authorization: `Bearer ${accessToken}` } : undefined;
+      api.post('/auth/biometric/device-enroll', {}, { headers: authHeaders, timeout: 8000 }).then(r => {
         if (r.data?.device_key) localStorage.setItem('nec_device_biometric_key', r.data.device_key);
       }).catch(() => { });
     } else {
@@ -324,6 +327,14 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
           const bioRes = await api.post('/auth/biometric/device-login', { device_key: deviceKey }, { timeout: 30000 });
           if (bioRes.data?.access_token) {
             setSuccessMsg('Biometric sign-in verified!');
+            const loggedUser = (bioRes.data.user?.email || bioRes.data.user?.username || savedBioUser || '').trim().toLowerCase();
+            if (loggedUser) {
+              try {
+                localStorage.setItem('nec_remembered_username', loggedUser);
+                localStorage.setItem('nec_biometric_saved_user', loggedUser);
+              } catch { }
+            }
+            sessionStorage.setItem('nec_skip_bio_lock_once', '1');
             login(bioRes.data.access_token, bioRes.data.user);
             onSuccess();
             return;
@@ -352,8 +363,13 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
           return;
         }
         if (loginRes.data?.access_token) {
+          sessionStorage.setItem('nec_skip_bio_lock_once', '1');
           login(loginRes.data.access_token, loginRes.data.user);
-          api.post('/auth/biometric/device-enroll').then(r => {
+          api.post(
+            '/auth/biometric/device-enroll',
+            {},
+            { headers: { Authorization: `Bearer ${loginRes.data.access_token}` }, timeout: 8000 }
+          ).then(r => {
             if (r.data?.device_key) localStorage.setItem('nec_device_biometric_key', r.data.device_key);
           }).catch(() => { });
           onSuccess();
@@ -389,6 +405,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
       const verRes = await api.post('/auth/passkey/login-verify', assertion);
       if (verRes.data?.access_token) {
         setSuccessMsg('Passkey verified! Signing in...');
+        sessionStorage.setItem('nec_skip_bio_lock_once', '1');
         login(verRes.data.access_token, verRes.data.user);
         onSuccess();
       } else {
@@ -401,6 +418,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
       setAuthStatusText('');
     }
   };
+
+  const bioQuickSignInRef = useRef(handleBiometricQuickSignIn);
+  bioQuickSignInRef.current = handleBiometricQuickSignIn;
 
   // Load remembered username (and purge any legacy plaintext password key) on mount
   useEffect(() => {
@@ -431,7 +451,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
             setHasSavedBiometric(ready);
             if (ready && !bioAutoPromptedRef.current && localStorage.getItem('biometric_app_lock') !== 'false') {
               bioAutoPromptedRef.current = true;
-              setTimeout(() => { handleBiometricQuickSignIn(true); }, 350);
+              setTimeout(() => { bioQuickSignInRef.current(true); }, 350);
             }
           }
         } catch { }
@@ -439,7 +459,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
     } else {
       setWebPasskeySupported(typeof window !== 'undefined' && typeof window.PublicKeyCredential === 'function');
     }
-  }, [handleBiometricQuickSignIn]);
+  }, []);
 
 
 
@@ -488,7 +508,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
       if (res.data?.access_token) {
         setAuthStatusText('Authenticating...');
         setSuccessMsg('Authentication verified. Directing to workspace...');
-        await persistCredentialsForSaveAndBiometric(cleanUser, cleanPass, res.data.user?.full_name);
+        await persistCredentialsForSaveAndBiometric(cleanUser, cleanPass, res.data.user?.full_name, res.data.access_token);
+        sessionStorage.setItem('nec_skip_bio_lock_once', '1');
         login(res.data.access_token, res.data.user);
         onSuccess();
       }
@@ -575,8 +596,11 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
       if (res.data && res.data.access_token) {
         setAuthStatusText('Authentication verified - Directing to workspace...');
         setSuccessMsg('OTP verified successfully!');
+        const otpUserIdentifier = (res.data.user?.email || otpEmail.trim() || res.data.user?.username || '').toLowerCase();
+        await persistCredentialsForSaveAndBiometric(otpUserIdentifier, '', res.data.user?.full_name, res.data.access_token);
+        sessionStorage.setItem('nec_skip_bio_lock_once', '1');
         login(res.data.access_token, res.data.user);
-        setTimeout(() => { onSuccess(); }, 480);
+        onSuccess();
         return;
       }
     } catch (err: any) {
@@ -647,9 +671,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
       if (res.data?.access_token) {
         setAuthStatusText('Authentication verified - Directing to workspace...');
         setSuccessMsg('2FA verified successfully!');
-        await persistCredentialsForSaveAndBiometric(username.trim(), password, res.data.user?.full_name);
+        await persistCredentialsForSaveAndBiometric(username.trim(), password, res.data.user?.full_name, res.data.access_token);
+        sessionStorage.setItem('nec_skip_bio_lock_once', '1');
         login(res.data.access_token, res.data.user);
-        setTimeout(() => { onSuccess(); }, 480);
+        onSuccess();
       }
     } catch (err: any) {
       triggerShake();
@@ -1199,7 +1224,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
                     </form>
                   ) : (
                     <>
-                      {nativeBioAvailable && hasSavedBiometric && (
+                      {nativeBioAvailable && hasSavedBiometric ? (
                         <div className="mb-2.5 px-2.5 py-2 rounded-xl border border-sky-200/80 dark:border-sky-500/30 bg-sky-50/75 dark:bg-sky-950/30 flex items-center justify-between gap-2.5">
                           <div className="flex items-center gap-2 min-w-0">
                             <div className="w-7 h-7 rounded-lg bg-[#0284C7] text-white flex items-center justify-center shrink-0 shadow-xs">
@@ -1216,12 +1241,19 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
                             type="button"
                             disabled={biometricLoading || loading}
                             onClick={() => handleBiometricQuickSignIn(false)}
-                            className="px-2.5 py-1 rounded-lg bg-[#0284C7] hover:bg-[#0369A1] text-white text-[11px] font-bold shrink-0 transition-colors disabled:opacity-60 cursor-pointer"
+                            className="no-tap-scale px-2.5 py-1 rounded-lg bg-[#0284C7] hover:bg-[#0369A1] text-white text-[11px] font-bold shrink-0 transition-colors disabled:opacity-60 cursor-pointer"
                           >
                             {biometricLoading ? 'Verifying...' : 'Unlock'}
                           </button>
                         </div>
-                      )}
+                      ) : nativeBioAvailable ? (
+                        <div className="mb-2.5 px-2.5 py-1.5 rounded-xl border border-slate-200/80 dark:border-slate-700/60 bg-slate-50/80 dark:bg-slate-800/40 flex items-center gap-2">
+                          <Fingerprint size={14} className="text-[#0284C7] shrink-0" />
+                          <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">
+                            {biometricLabel} available — sign in once with Remember me to activate quick unlock.
+                          </span>
+                        </div>
+                      ) : null}
                       <form name="login" method="post" action="/auth/login" onSubmit={handlePasswordLogin} noValidate>
                         <div className="field">
                           <label htmlFor="userId">Institutional Email or User ID</label>
