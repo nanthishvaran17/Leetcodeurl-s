@@ -130,11 +130,10 @@ const ToastItem: React.FC<{ toast: ToastNotification; onDismiss: (id: string) =>
 
   return (
     <motion.div
-      layout
-      initial={{ opacity: 0, y: -20, scale: 0.94, filter: 'blur(4px)' }}
-      animate={{ opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' }}
-      exit={{ opacity: 0, y: -16, scale: 0.92, filter: 'blur(2px)', transition: { duration: 0.18, ease: 'easeIn' } }}
-      transition={{ type: 'spring', stiffness: 480, damping: 30 }}
+      initial={{ opacity: 0, y: -16, scale: 0.96 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      exit={{ opacity: 0, y: -12, scale: 0.95, transition: { duration: 0.16, ease: 'easeIn' } }}
+      transition={{ duration: 0.18, ease: 'easeOut' }}
       className={`pointer-events-auto relative shrink-0 w-full overflow-hidden rounded-2xl p-3 sm:p-3.5 border transition-all duration-200 hover:-translate-y-0.5 select-none ${style.bg} ${style.ringGlow}`}
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
@@ -243,7 +242,7 @@ export const NotificationCenter: React.FC = () => {
         aria-live="polite"
         aria-atomic="true"
       >
-        <AnimatePresence mode="popLayout">
+        <AnimatePresence initial={false}>
           {[...toasts].reverse().map((toast) => (
             <ToastItem key={toast.id} toast={toast} onDismiss={notify.dismiss} />
           ))}

@@ -5,7 +5,6 @@ import { ArrowLeft, ExternalLink, Award, Lightbulb, RefreshCw, FileText, Edit3, 
 import { triggerHaptic } from '../utils/haptics';
 import { formatContestRating } from '../utils/ratingUtils';
 import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip, Legend } from 'recharts';
-import { motion, AnimatePresence } from 'framer-motion';
 import api, { clearApiCache } from '../services/api';
 import { SkillRadarChart } from '../components/SkillRadarChart';
 import { BadgeShelf } from '../components/BadgeShelf';
@@ -564,27 +563,16 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ student,
         </div>
 
         {/* Portaled Bottom Sheet — renders outside clipping overflow-hidden header */}
-        {showMobileMenu && createPortal(
-          <AnimatePresence>
-            <motion.div
-              key="mobile-more-backdrop"
-              className="fixed inset-0 z-[1000000] flex flex-col justify-end"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.15 }}
-              onClick={() => { triggerHaptic('light'); setShowMobileMenu(false); }}
+        {showMobileMenu && typeof document !== 'undefined' && createPortal(
+          <div
+            className="fixed inset-0 z-[1000000] flex flex-col justify-end animate-fade-in"
+            onClick={() => { triggerHaptic('light'); setShowMobileMenu(false); }}
+          >
+            <div className="absolute inset-0 bg-black/55 backdrop-blur-sm" />
+            <div
+              onClick={e => e.stopPropagation()}
+              className="relative w-full bg-white dark:bg-navy-950 rounded-t-3xl border-t border-slate-200 dark:border-white/10 shadow-2xl px-4 pt-3 pb-[max(2rem,env(safe-area-inset-bottom,2rem))] space-y-1.5 animate-slide-up-drawer"
             >
-              <div className="absolute inset-0 bg-black/55 backdrop-blur-sm" />
-              <motion.div
-                key="mobile-more-sheet"
-                initial={{ y: '100%' }}
-                animate={{ y: 0 }}
-                exit={{ y: '100%' }}
-                transition={{ type: 'spring', stiffness: 380, damping: 38, mass: 0.8 }}
-                onClick={e => e.stopPropagation()}
-                className="relative w-full bg-white dark:bg-navy-950 rounded-t-3xl border-t border-slate-200 dark:border-white/10 shadow-2xl px-4 pt-3 pb-[max(2rem,env(safe-area-inset-bottom,2rem))] space-y-1.5"
-              >
                 {/* Drag Handle */}
                 <div className="w-10 h-1 rounded-full bg-slate-300 dark:bg-white/20 mx-auto mb-3" />
 
@@ -661,9 +649,8 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ student,
                     Cancel
                   </button>
                 </div>
-              </motion.div>
-            </motion.div>
-          </AnimatePresence>,
+            </div>
+          </div>,
           document.body
         )}
       </div>
@@ -710,14 +697,9 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ student,
 
       {/* Scrollable Body Content */}
       <div className="px-3 sm:px-6 pt-3 pb-24 sm:pb-6 overflow-y-auto overflow-x-hidden overscroll-contain flex-1 min-h-0 space-y-3.5 sm:space-y-5 custom-scrollbar bg-slate-50/70 dark:bg-navy-950">
-        <AnimatePresence mode="wait">
-          <motion.div
+          <div
             key={activeTab}
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.15, ease: 'easeOut' }}
-            className="space-y-3.5 sm:space-y-5 w-full"
+            className="space-y-3.5 sm:space-y-5 w-full animate-fade-in"
           >
             {activeTab === 'overview' && (
               <>
@@ -1061,8 +1043,7 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ student,
                 />
               )}
             </React.Suspense>
-          </motion.div>
-        </AnimatePresence>
+          </div>
       </div>
 
       <React.Suspense fallback={null}>

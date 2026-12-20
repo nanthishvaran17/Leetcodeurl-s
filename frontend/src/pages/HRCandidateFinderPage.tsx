@@ -2617,12 +2617,14 @@ export const HRCandidateFinderPage: React.FC = () => {
           <div className="flex items-center gap-2.5">
             {activeChips.length > 0 && (
               <span className="px-2.5 py-1 rounded-full bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 text-[11px] font-black">
-                {activeChips.length} Criteria Active
+                {`${activeChips.length} Criteria Active`}
               </span>
             )}
             {searched && (
               <div className="text-xs font-bold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-navy-950 px-3 py-1 rounded-xl border border-slate-200/80 dark:border-navy-800">
-                Filtered Matches: <span className="text-blue-600 dark:text-blue-400 font-black">{filteredCandidates.length}</span> candidates
+                <span>Filtered Matches: </span>
+                <span className="text-blue-600 dark:text-blue-400 font-black">{filteredCandidates.length}</span>
+                <span> candidates</span>
               </div>
             )}
           </div>
@@ -2656,7 +2658,7 @@ export const HRCandidateFinderPage: React.FC = () => {
               Candidate Results
             </h3>
             <p className="text-xs text-slate-500 font-medium">
-              {filteredCandidates.length} candidates match your recruitment criteria
+              {`${filteredCandidates.length} candidates match your recruitment criteria`}
             </p>
           </div>
 
@@ -2793,18 +2795,18 @@ export const HRCandidateFinderPage: React.FC = () => {
           </div>
 
           {loading ? (
-            <div className="py-16 flex flex-col items-center gap-3">
+            <div key="candidates-loading" className="py-16 flex flex-col items-center gap-3">
               <RefreshCw className="w-8 h-8 text-blue-600 animate-spin" />
               <p className="text-xs font-bold text-slate-500">Scanning candidate database...</p>
             </div>
           ) : displayCandidates.length === 0 ? (
-            <div className="py-16 flex flex-col items-center gap-3">
+            <div key="candidates-empty" className="py-16 flex flex-col items-center gap-3">
               <Search className="w-10 h-10 text-slate-300" />
               <p className="text-sm font-bold text-slate-600 dark:text-slate-400">No candidates match specified criteria</p>
               <p className="text-xs text-slate-400">Try relaxing search parameters above</p>
             </div>
           ) : (
-            <>
+            <div key="candidates-results-body">
               {/* DESKTOP & TABLET FULL TABLE VIEW (>= 768px) */}
               <div className="hidden md:block overflow-x-auto">
                 <table className="w-full text-left text-xs whitespace-nowrap table-fixed">
@@ -2950,12 +2952,12 @@ export const HRCandidateFinderPage: React.FC = () => {
                                 <span className="text-slate-300 dark:text-slate-700">•</span>
                                 <span className="tabular-nums">{c.batch}</span>
                                 {c.twelfth_cutoff !== null && c.twelfth_cutoff !== undefined && (
-                                  <>
+                                  <span className="inline-flex items-center gap-1.5">
                                     <span className="text-slate-300 dark:text-slate-700">•</span>
                                     <span className="text-cyan-700 dark:text-cyan-300 font-bold tabular-nums">
-                                      Cutoff {Number(c.twelfth_cutoff).toFixed(1)}
+                                      {`Cutoff ${Number(c.twelfth_cutoff).toFixed(1)}`}
                                     </span>
-                                  </>
+                                  </span>
                                 )}
                               </div>
                             </div>
@@ -3041,9 +3043,7 @@ export const HRCandidateFinderPage: React.FC = () => {
                                     <span className="break-all font-semibold text-indigo-700 dark:text-indigo-300">@{c.username}</span>
                                   )}
                                   {c.reg_no && (
-                                    <>
-                                      <span className="text-slate-600 dark:text-slate-300 font-bold tracking-tight">{c.reg_no}</span>
-                                    </>
+                                    <span className="text-slate-600 dark:text-slate-300 font-bold tracking-tight">{c.reg_no}</span>
                                   )}
                                 </div>
                               </div>
@@ -3183,10 +3183,17 @@ export const HRCandidateFinderPage: React.FC = () => {
               {displayCandidates.length > 0 && (
                 <div className="flex flex-col sm:flex-row items-center justify-between gap-4 px-4 py-3 border-t border-slate-100 dark:border-navy-800 bg-slate-50 dark:bg-navy-900">
                   <div className="text-xs font-semibold text-slate-500 dark:text-navy-300 min-w-0 break-words text-center sm:text-left">
-                    Showing <span className="text-slate-900 dark:text-white font-bold">{Math.min((currentPage - 1) * itemsPerPage + 1, displayCandidates.length)}</span> to <span className="text-slate-900 dark:text-white font-bold">{Math.min(currentPage * itemsPerPage, displayCandidates.length)}</span> of <span className="text-slate-900 dark:text-white font-bold">{displayCandidates.length}</span> candidates
+                    <span>Showing </span>
+                    <span className="text-slate-900 dark:text-white font-bold">{Math.min((currentPage - 1) * itemsPerPage + 1, displayCandidates.length)}</span>
+                    <span> to </span>
+                    <span className="text-slate-900 dark:text-white font-bold">{Math.min(currentPage * itemsPerPage, displayCandidates.length)}</span>
+                    <span> of </span>
+                    <span className="text-slate-900 dark:text-white font-bold">{displayCandidates.length}</span>
+                    <span> candidates</span>
                   </div>
                   <div className="flex items-center gap-1 bg-white dark:bg-navy-800 rounded-lg p-1 border border-slate-200 dark:border-navy-700">
                     <button
+                      type="button"
                       onClick={() => {
                         setCurrentPage(p => Math.max(1, p - 1));
                         tableRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -3197,9 +3204,10 @@ export const HRCandidateFinderPage: React.FC = () => {
                       <ChevronLeft size={16} />
                     </button>
                     <div className="px-2 text-xs font-bold text-slate-700 dark:text-slate-200 min-w-[3rem] text-center">
-                      {currentPage} / {Math.max(1, Math.ceil(displayCandidates.length / itemsPerPage))}
+                      {`${currentPage} / ${Math.max(1, Math.ceil(displayCandidates.length / itemsPerPage))}`}
                     </div>
                     <button
+                      type="button"
                       onClick={() => {
                         setCurrentPage(p => Math.min(Math.ceil(displayCandidates.length / itemsPerPage), p + 1));
                         tableRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -3212,7 +3220,7 @@ export const HRCandidateFinderPage: React.FC = () => {
                   </div>
                 </div>
               )}
-            </>
+            </div>
           )}
         </div>
       </div>

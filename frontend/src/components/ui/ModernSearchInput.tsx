@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo, useImperativeHandle } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { Search, X, Loader2 } from 'lucide-react';
 import {
   formatDepartmentCode,
@@ -384,15 +383,10 @@ export const ModernSearchInput = React.forwardRef<HTMLInputElement, ModernSearch
       </div>
 
       {/* Real-time Autocomplete Suggestions Dropdown */}
-      <AnimatePresence>
-        {enableAutocomplete && isOpen && inputValue.trim().length > 0 && (
-          <motion.div
-            initial={{ opacity: 0, y: 6, scale: 0.99 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 6, scale: 0.99 }}
-            transition={{ duration: 0.15, ease: 'easeOut' }}
-            className={`absolute top-full left-0 right-0 mt-2 z-50 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0b0f19] shadow-lg overflow-hidden max-h-80 sm:max-h-96 flex flex-col ${dropdownClassName}`}
-          >
+      {enableAutocomplete && isOpen && inputValue.trim().length > 0 && (
+        <div
+          className={`absolute top-full left-0 right-0 mt-2 z-50 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0b0f19] shadow-lg overflow-hidden max-h-80 sm:max-h-96 flex flex-col animate-fade-in ${dropdownClassName}`}
+        >
             {/* Header info bar */}
             <div className="px-3.5 py-2.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-[#111827]">
               <span className="text-xs font-bold uppercase tracking-wider text-brand-700 dark:text-brand-300 flex items-center space-x-1.5">
@@ -473,18 +467,15 @@ export const ModernSearchInput = React.forwardRef<HTMLInputElement, ModernSearch
                               <HighlightMatch text={regNo} query={inputValue} />
                             </span>
                             {(student.username || student.leetcode_username) && (
-                              <>
-                                <span className="font-mono text-amber-600 dark:text-amber-400 font-bold whitespace-nowrap">
-                                  @<HighlightMatch text={student.username || student.leetcode_username} query={inputValue} />
-                                </span>
-                              </>
+                              <span className="font-mono text-amber-600 dark:text-amber-400 font-bold whitespace-nowrap">
+                                <span>@</span>
+                                <HighlightMatch text={student.username || student.leetcode_username} query={inputValue} />
+                              </span>
                             )}
                             {academicYear && (
-                              <>
-                                <span className="font-semibold text-slate-600 dark:text-slate-400 whitespace-nowrap">
-                                  {academicYear}
-                                </span>
-                              </>
+                              <span className="font-semibold text-slate-600 dark:text-slate-400 whitespace-nowrap">
+                                {academicYear}
+                              </span>
                             )}
                           </div>
                         </div>
@@ -509,9 +500,8 @@ export const ModernSearchInput = React.forwardRef<HTMLInputElement, ModernSearch
                 })}
               </div>
             )}
-          </motion.div>
-        )}
-      </AnimatePresence>
+        </div>
+      )}
     </div>
   );
 });
