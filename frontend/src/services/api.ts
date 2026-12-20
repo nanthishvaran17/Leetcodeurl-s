@@ -24,7 +24,7 @@ export const getAuthHeaders = async () => {
 
 const api = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 45000,
+  timeout: 20000,
   withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
@@ -295,18 +295,25 @@ const processQueue = (error: any, token: string | null = null) => {
   failedQueue = [];
 };
 
+let _lastGlobalLogoutAt = 0;
+
 export const globalLogout = () => {
-  localStorage.removeItem('token');
-  localStorage.removeItem('user');
+  const now = Date.now();
+  if (now - _lastGlobalLogoutAt < 1500) return;
+  _lastGlobalLogoutAt = now;
+
+  try {
+    localStorage.removeItem('token');
+    localStorage.removeItem('access_token');
+    localStorage.removeItem('user');
+  } catch (_e) { }
   clearApiCache();
 
-  // Prevent infinite reload loops if we're already on login or landing
-  if (window.location.pathname !== '/login' && window.location.pathname !== '/') {
-    window.location.href = '/login';
-  } else if (window.location.pathname === '/login') {
-    // We are already on login, but we want to ensure any stuck auth state is cleared
-    // without triggering a full page reload loop
+  if (typeof window !== 'undefined') {
     window.dispatchEvent(new Event('auth_logout'));
+    if (window.location.pathname !== '/login' && window.location.pathname !== '/' && !isCapacitorNative() && !isElectron()) {
+      window.location.href = '/login';
+    }
   }
 };
 
@@ -367,6 +374,9 @@ api.interceptors.response.use(
 
     // --- 1. HANDLE AUTHENTICATION FAILURES (401) ---
     if (error.response && error.response.status === 401) {
+      if (config._retry) {
+        return Promise.reject(error);
+      }
       if (isRefreshing) {
         return new Promise((resolve, reject) => {
           failedQueue.push({ resolve, reject });
@@ -379,40 +389,37 @@ api.interceptors.response.use(
       config._retry = true;
       isRefreshing = true;
 
-      return new Promise(async (resolve, reject) => {
-        // Attempt silent refresh using Firebase SDK
-        try {
-          const fbMod = await getFirebaseModule();
-          const auth = fbMod?.getAuthInstance?.() || fbMod?.getOrInitAuth?.();
-          if (!auth?.currentUser) {
-            processQueue(new Error('No current user'), null);
-            globalLogout();
-            return reject(new Error('No current user'));
-          }
-          auth.currentUser.getIdToken(true)
-            .then((newToken: string) => {
-              try {
-                localStorage.setItem('token', newToken);
-                window.dispatchEvent(new CustomEvent('nec_token_refreshed', { detail: newToken }));
-              } catch (_) { }
-              config.headers['Authorization'] = 'Bearer ' + newToken;
-              processQueue(null, newToken);
-              resolve(api(config));
-            })
-            .catch((err: any) => {
-              processQueue(err, null);
-              globalLogout();
-              reject(err);
-            })
-            .finally(() => {
-              isRefreshing = false;
-            });
-        } catch (err) {
-          processQueue(err, null);
+      try {
+        const fbMod = await Promise.race([
+          getFirebaseModule(),
+          new Promise<null>((resolve) => setTimeout(() => resolve(null), 2500))
+        ]);
+        const auth = fbMod?.getAuthInstance?.() || fbMod?.getOrInitAuth?.();
+        if (!auth?.currentUser) {
+          const authErr = new Error('Session expired or unauthenticated');
+          processQueue(authErr, null);
           globalLogout();
-          reject(err);
+          return Promise.reject(authErr);
         }
-      });
+
+        const newToken: string = await Promise.race([
+          auth.currentUser.getIdToken(true),
+          new Promise<never>((_, rej) => setTimeout(() => rej(new Error('Token refresh timed out')), 4000))
+        ]);
+        try {
+          localStorage.setItem('token', newToken);
+          window.dispatchEvent(new CustomEvent('nec_token_refreshed', { detail: newToken }));
+        } catch (_) { }
+        config.headers['Authorization'] = 'Bearer ' + newToken;
+        processQueue(null, newToken);
+        return await api(config);
+      } catch (err) {
+        processQueue(err, null);
+        globalLogout();
+        return Promise.reject(err);
+      } finally {
+        isRefreshing = false;
+      }
     }
 
     // --- 2. HANDLE NETWORK COLD STARTS / GATEWAY ERRORS (Auto-retry up to 3 times for cold-starts/502 Bad Gateway) ---

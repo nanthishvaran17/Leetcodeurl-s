@@ -180,25 +180,29 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } catch (_err) {}
   }, [clearAuthError]);
 
-  // Standard logout handler
+  // Standard logout handler (clears local session immediately so UI never stalls in loading state)
   const logout = useCallback(async () => {
-    setAuthState('AUTHENTICATING');
-    // Unregister device push token before clearing auth token so closed-app pushes stop for signed-out account
-    try {
-      const { unregisterDeviceOnLogout } = await import('../services/pushNotifications');
-      await unregisterDeviceOnLogout();
-    } catch (_e) {}
+    const prevToken = token || (() => {
+      try { return localStorage.getItem('token'); } catch { return null; }
+    })();
+
     setToken(null);
     setUser(null);
-    localStorage.removeItem('token');
-    localStorage.removeItem('access_token');
-    localStorage.removeItem('user');
-    localStorage.removeItem('admin_user');
-    localStorage.removeItem(USER_TIMEZONE_STORAGE_KEY);
-    localStorage.removeItem(LAST_ACTIVITY_KEY);
+    clearAuthError();
+    setAuthState('AUTH_UNAUTHENTICATED');
+
+    try {
+      localStorage.removeItem('token');
+      localStorage.removeItem('access_token');
+      localStorage.removeItem('user');
+      localStorage.removeItem('admin_user');
+      localStorage.removeItem(USER_TIMEZONE_STORAGE_KEY);
+      localStorage.removeItem(LAST_ACTIVITY_KEY);
+      sessionStorage.clear();
+    } catch (_e) { }
+
     studentLiveStore.clear();
     clearAdminOtpVerification();
-    sessionStorage.clear();
     clearApiCache();
     clearContestCache();
     // Flush all React Query in-memory cache to prevent stale data leaking to next session
@@ -209,26 +213,29 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       window.dispatchEvent(new CustomEvent('departments_changed'));
     }
 
-    try {
-      await api.post('/auth/logout');
-    } catch (_err) {
-      // Ignore API logout errors
-    }
+    // Best-effort server/push cleanup in background (bounded so it never blocks UI)
+    void (async () => {
+      try {
+        const { unregisterDeviceOnLogout } = await import('../services/pushNotifications');
+        await Promise.race([unregisterDeviceOnLogout(), new Promise((r) => setTimeout(r, 1500))]);
+      } catch (_e) { }
 
-    try {
-      const { getOrInitAuth } = await import('../services/firebase');
-      const { signOut: firebaseSignOut } = await import('firebase/auth');
-      const activeAuth = getOrInitAuth();
-      if (activeAuth) {
-        await firebaseSignOut(activeAuth);
+      if (prevToken) {
+        try {
+          await api.post('/auth/logout', {}, { headers: { Authorization: `Bearer ${prevToken}` }, timeout: 3000 });
+        } catch (_err) { }
       }
-    } catch (_err) {
-      // Ignore Firebase signout errors
-    }
 
-    clearAuthError();
-    setAuthState('AUTH_UNAUTHENTICATED');
-  }, [clearAuthError]);
+      try {
+        const { getOrInitAuth } = await import('../services/firebase');
+        const { signOut: firebaseSignOut } = await import('firebase/auth');
+        const activeAuth = getOrInitAuth();
+        if (activeAuth?.currentUser) {
+          await firebaseSignOut(activeAuth);
+        }
+      } catch (_err) { }
+    })();
+  }, [token, clearAuthError]);
 
   // Automatic 1-Hour Inactivity Timeout & Session Termination Monitor
   useEffect(() => {
