@@ -732,10 +732,11 @@ class NotificationService:
                         prefs_map[str(p.user_id).lower()] = p
 
                 # Filter out tokens where user opted out of non-critical notification categories
+                bypass_mute = eff_priority == "critical" or bool(metadata and metadata.get("bypass_category_mute"))
                 active_tokens = []
                 for t_obj in active_tokens_raw:
                     user_pref = prefs_map.get(str(t_obj.user_id).lower())
-                    if user_pref:
+                    if user_pref and not bypass_mute:
                         if not user_pref.push_enabled:
                             continue
                         if user_pref.categories_json:

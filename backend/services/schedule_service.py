@@ -1,3 +1,4 @@
+import os
 import json
 import uuid
 import datetime
@@ -63,6 +64,34 @@ def _is_synthetic_staff_email(email: Optional[str], username: Optional[str] = No
         return True
     local = em.split("@", 1)[0]
     return any(local.startswith(p) or un.startswith(p) for p in _SYNTHETIC_PREFIXES)
+
+
+def _collect_real_admin_emails(db: Session) -> List[str]:
+    """
+    Returns deduplicated active real Administrator email addresses (excluding synthetic test admins),
+    always including settings.ADMIN_EMAIL when valid and non-synthetic.
+    """
+    emails: List[str] = []
+    seen: set[str] = set()
+    admin_roles = {"admin", "administrator", "super_admin", "super admin", "superadmin"}
+
+    for u in db.query(User).filter(User.is_active == True).all():
+        role_val = str(u.role or "").strip().lower()
+        if role_val not in admin_roles:
+            continue
+        em = str(u.email or "").strip()
+        if not em or _is_synthetic_staff_email(em, u.username):
+            continue
+        if em.lower() not in seen:
+            seen.add(em.lower())
+            emails.append(em)
+
+    cfg_admin = str(getattr(settings, "ADMIN_EMAIL", "") or "").strip()
+    if cfg_admin and not _is_synthetic_staff_email(cfg_admin) and cfg_admin.lower() not in seen:
+        seen.add(cfg_admin.lower())
+        emails.append(cfg_admin)
+
+    return emails
 
 
 def _collect_recipient_specs(
@@ -895,6 +924,11 @@ async def prepare_weekly_approval_prompt(
     today_iso = now_ist.strftime("%Y-%m-%d")
 
     existing = _load_approval_state(db)
+    already_emailed_today = bool(
+        existing
+        and existing.get("scheduled_date") == today_iso
+        and existing.get("admin_alert_email_sent")
+    )
     if (
         not force_refresh
         and existing
@@ -953,6 +987,7 @@ async def prepare_weekly_approval_prompt(
 
     report_only_specs = _collect_recipient_specs(db, config, include_all_staff=False)
     all_staff_specs = _collect_recipient_specs(db, config, include_all_staff=True)
+    real_admin_emails = _collect_real_admin_emails(db)
 
     payload = {
         "status": "AWAITING_APPROVAL",
@@ -978,27 +1013,96 @@ async def prepare_weekly_approval_prompt(
             }
             for s in all_staff_specs
         ],
+        "notified_admins": real_admin_emails,
+        "admin_alert_email_sent": already_emailed_today,
+        "fcm_dispatched_count": 0,
     }
     _save_approval_state(db, payload)
     _broadcast_approval_ws("SUNDAY_REPORT_APPROVAL_READY", payload)
 
+    deep_link_route = "/?openApproval=1"
+    base_site_url = (os.environ.get("BASE_SITE_URL") or "https://nandha-leetcode.duckdns.org").rstrip("/")
+    approval_portal_url = f"{base_site_url}{deep_link_route}"
+
+    fcm_dispatched_total = 0
     try:
         from backend.services.notification_service import NotificationService
-        NotificationService.emit_event(
-            event_type="REPORT_AVAILABLE",
-            title=f"09:50 AM Weekly Contest Excels Ready — Confirm & Send ({contest_name})",
-            body=(
-                f"{len(dept_summaries)} department Excel reports ({payload['total_students']} verified students) are ready. "
-                f"Tap to review and confirm sending to staff & department coordinators."
-            ),
-            priority="high",
-            recipient_scope="ROLE",
-            recipient_target="ADMIN",
-            route="/settings?section=mail",
-            event_id=f"sunday_0950_approval_{today_iso}_{session.id if session else 0}",
-        )
+        event_suffix = f"_{int(now_ist.timestamp())}" if force_refresh else ""
+        for admin_email in real_admin_emails:
+            notif_res = NotificationService.emit_event(
+                event_type="REPORT_AVAILABLE",
+                title=f"09:50 AM Excels Ready — Tap to Confirm & Send ({contest_name})",
+                body=(
+                    f"{len(dept_summaries)} dept Excel reports ({payload['total_students']} verified students) are ready. "
+                    f"Tap to choose staff recipients and click Send Mail."
+                ),
+                priority="critical",
+                recipient_scope="USER",
+                recipient_target=admin_email,
+                route=deep_link_route,
+                metadata={"bypass_category_mute": True, "open_approval": True},
+                event_id=f"sunday_0950_approval_{today_iso}_{session.id if session else 0}_{admin_email}{event_suffix}",
+            )
+            fcm_dispatched_total += int((notif_res or {}).get("fcm_dispatched", 0) or 0)
     except Exception as _notif_err:
         logger.debug(f"[SCHEDULE] Approval notification note: {_notif_err}")
+
+    admin_email_sent_now = False
+    if not already_emailed_today and real_admin_emails:
+        try:
+            from backend.services.email_service import send_email
+
+            dept_rows_html = "".join(
+                f"<tr>"
+                f"<td><strong>{d['dept']}</strong></td>"
+                f"<td style='font-size:12px;'>{d['filename']}</td>"
+                f"<td>{d['students']}</td>"
+                f"<td>{d['official_attended']}</td>"
+                f"</tr>"
+                for d in dept_summaries
+            ) or "<tr><td colspan='4'>Verified department workbooks ready in Admin popup</td></tr>"
+
+            subject = f"09:50 AM Alert: Confirm & Send {contest_name} Weekly Contest Reports"
+            title = f"Action Required: Weekly Contest Excels Ready ({contest_name})"
+            content = f"""
+            <p style="font-size: 14px; color: #334155; line-height: 1.6;">
+                Dear Administrator,<br><br>
+                The <strong>09:50 AM IST Sunday Weekly Contest Department Excel Workbooks</strong> for <strong>{contest_name}</strong> ({session_date}) are verified and waiting for your confirmation.
+            </p>
+            <div style="background:#fef3c7;border:1px solid #f59e0b;border-radius:10px;padding:12px 16px;margin:16px 0;color:#92400e;font-size:13px;">
+                <strong>Zero bulk emails sent yet.</strong> Staff, HODs, and Coordinators will receive department Excels only after you review the checklist and click <strong>Send Mail</strong> in the app popup.
+            </div>
+            <div style="margin: 20px 0; text-align: center;">
+                <a href="{approval_portal_url}" style="display:inline-block;background:#1d4ed8;color:#ffffff;font-weight:700;font-size:14px;padding:12px 24px;border-radius:10px;text-decoration:none;">
+                    Open App &amp; Confirm Send
+                </a>
+            </div>
+            <table class="data-table" role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%;">
+                <tr>
+                    <th>Dept</th><th>Excel Workbook</th><th>Strength</th><th>Official</th>
+                </tr>
+                {dept_rows_html}
+            </table>
+            <p style="font-size: 12px; color: #64748b; margin-top: 16px;">
+                Verified Total: <strong>{payload['total_students']}</strong> students across <strong>{len(dept_summaries)}</strong> department(s) | Prepared Recipients: <strong>{len(all_staff_specs)}</strong>.
+            </p>
+            """
+            body_html = generate_professional_template(title, content)
+            for admin_email in real_admin_emails:
+                ok, _err = send_email(
+                    recipient=admin_email,
+                    subject=subject,
+                    html_body=body_html,
+                    attachments=None,
+                )
+                if ok:
+                    admin_email_sent_now = True
+        except Exception as _mail_err:
+            logger.warning(f"[SCHEDULE] Admin 09:50 reminder email error: {_mail_err}")
+
+    payload["fcm_dispatched_count"] = fcm_dispatched_total
+    payload["admin_alert_email_sent"] = already_emailed_today or admin_email_sent_now
+    _save_approval_state(db, payload)
 
     return payload
 

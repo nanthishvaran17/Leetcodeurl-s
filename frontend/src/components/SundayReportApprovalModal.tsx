@@ -105,7 +105,23 @@ export const SundayReportApprovalModal: React.FC = () => {
       return;
     }
 
-    void checkPendingApproval(false);
+    const searchParams = new URLSearchParams(window.location.search || '');
+    const hashQuery = (window.location.hash || '').split('?')[1] || '';
+    const hashParams = new URLSearchParams(hashQuery);
+    const shouldForceOpenFromLink =
+      searchParams.get('openApproval') === '1' || hashParams.get('openApproval') === '1';
+
+    if (shouldForceOpenFromLink) {
+      if (searchParams.has('openApproval')) {
+        searchParams.delete('openApproval');
+        const nextSearch = searchParams.toString();
+        const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}${window.location.hash || ''}`;
+        window.history.replaceState(null, '', nextUrl);
+      }
+      void checkPendingApproval(true);
+    } else {
+      void checkPendingApproval(false);
+    }
 
     const handleWsReady = (e: Event) => {
       const payload = (e as CustomEvent<ApprovalPayload>)?.detail;

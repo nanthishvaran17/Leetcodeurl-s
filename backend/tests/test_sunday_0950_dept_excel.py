@@ -254,6 +254,8 @@ def test_0950_approval_gate_never_auto_emails_and_confirms_to_real_staff():
         db.commit()
 
         db.add_all([
+            User(username="real_admin", email="real.admin@nandhaengg.org", hashed_password="x", role="Admin", is_active=True),
+            User(username="iso_admin", email="iso_admin@college.edu", hashed_password="x", role="Admin", is_active=True),
             User(username="hod_it", email="hod.it@nandhaengg.org", hashed_password="x", role="HOD", department_id=d_it.id, is_active=True),
             User(username="fac_cs", email="sharma@nandhaengg.org", hashed_password="x", role="Faculty", department_id=d_cs.id, is_active=True),
             User(username="fake_staff", email="iso_staff_a@college.edu", hashed_password="x", role="Faculty", department_id=d_cs.id, is_active=True),
@@ -292,10 +294,17 @@ def test_0950_approval_gate_never_auto_emails_and_confirms_to_real_staff():
                 "metrics": {"officialAttended": 1},
             }, f"NEC_WC533_{dept.replace('(', '-').replace(')', '')}_All-Yrs_20Dec2026"
 
+        notif_calls = []
+
+        def fake_emit_event(**kwargs):
+            notif_calls.append(kwargs)
+            return {"status": "SUCCESS", "fcm_dispatched": 1}
+
         with patch("backend.services.schedule_service.datetime") as mock_dt, \
              patch("backend.routes.reports._get_dataset_for_id", side_effect=fake_get_dataset), \
              patch("backend.exporters.excel_exporter.export_excel_from_dataset", return_value=b"XLSX"), \
-             patch("backend.services.email_service.send_email", side_effect=fake_send_email):
+             patch("backend.services.email_service.send_email", side_effect=fake_send_email), \
+             patch("backend.services.notification_service.NotificationService.emit_event", side_effect=fake_emit_event):
             mock_dt.datetime.now.side_effect = lambda tz=None: now_ist if tz else datetime.datetime.now(datetime.timezone.utc)
             mock_dt.timezone = datetime.timezone
             mock_dt.timedelta = datetime.timedelta
@@ -304,12 +313,31 @@ def test_0950_approval_gate_never_auto_emails_and_confirms_to_real_staff():
 
             prompt = asyncio.run(prepare_weekly_approval_prompt(db))
             assert prompt["status"] == "AWAITING_APPROVAL"
-            assert prompt["all_staff_recipients_count"] == 3  # Admin + hod.it + sharma (synthetic excluded)
-            assert len(sent_calls) == 0  # ZERO emails before Admin clicks Confirm!
+            assert prompt["all_staff_recipients_count"] == 4  # real.admin + Admin recipient + hod.it + sharma (synthetic excluded)
+            assert prompt["admin_alert_email_sent"] is True
+            assert prompt["fcm_dispatched_count"] >= 1
+
+            # 09:50 prep sends ONLY short reminder email (0 Excel attachments) to real Admin(s) — zero staff/HOD emails!
+            assert all(c["filenames"] == [] for c in sent_calls)
+            alert_recipients = {c["recipient"] for c in sent_calls}
+            assert "real.admin@nandhaengg.org" in alert_recipients
+            assert "iso_admin@college.edu" not in alert_recipients
+            assert "hod.it@nandhaengg.org" not in alert_recipients
+            assert "sharma@nandhaengg.org" not in alert_recipients
+
+            # FCM push deep-links straight into popup and excludes synthetic admins
+            assert any(n.get("recipient_target") == "real.admin@nandhaengg.org" and n.get("route") == "/?openApproval=1" for n in notif_calls)
+            assert not any(n.get("recipient_target") == "iso_admin@college.edu" for n in notif_calls)
+
+            # Second force_refresh on same day must NOT duplicate the Admin reminder email
+            pre_count = len(sent_calls)
+            asyncio.run(prepare_weekly_approval_prompt(db, force_refresh=True))
+            assert len(sent_calls) == pre_count
 
             pending = asyncio.run(get_pending_approval_prompt(db))
             assert pending["has_pending"] is True
 
+            sent_calls.clear()
             res = asyncio.run(confirm_and_send_weekly_reports(db, include_all_staff=True, selected_emails=["hod.it@nandhaengg.org"]))
             assert res["success"] is True
 
