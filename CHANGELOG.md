@@ -11,8 +11,8 @@
 
 [![Keep a Changelog](https://img.shields.io/badge/Changelog-Keep%20a%20Changelog%20v1.1.0-orange.svg?style=flat-square)](https://keepachangelog.com/en/1.1.0/)
 [![Semantic Versioning](https://img.shields.io/badge/SemVer-2.0.0-blue.svg?style=flat-square)](https://semver.org/spec/v2.0.0.html)
-[![Current Production Release](https://img.shields.io/badge/Release-v4.7.5-success.svg?style=flat-square)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases)
-[![Android APK](https://img.shields.io/badge/Android%20APK-v4.7.5%20Signed-green.svg?style=flat-square)](releases/android/nandha-leetcode.apk)
+[![Current Production Release](https://img.shields.io/badge/Release-v4.7.9-success.svg?style=flat-square)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases)
+[![Android APK](https://img.shields.io/badge/Android%20APK-v4.7.9%20Signed-green.svg?style=flat-square)](releases/android/nandha-leetcode.apk)
 [![Windows Setup EXE](https://img.shields.io/badge/Windows%20Setup-v4.7.3%20EXE-blueviolet.svg?style=flat-square)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/download/v4.7.3/Nandha_LeetCode_Intelligence_v4.7.3_Setup.exe)
 [![CI/CD Autopilot Pipeline](https://img.shields.io/badge/Autopilot%20CI%2FCD-Active%205--Phase-blue.svg?style=flat-square)](.github/workflows/sunday_autopilot.yml)
 
@@ -40,12 +40,27 @@ All notable institutional updates, architectural milestones, bug fixes, and secu
 
 * **Formatting Standard:** Adheres strictly to [Keep a Changelog v1.1.0](https://keepachangelog.com/en/1.1.0/).
 * **Versioning Scheme:** Governed by [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) (`MAJOR.MINOR.PATCH`).
-* **Android Release Tracking:** Every minor/patch release maps to an immutable, sequentially incremented `versionCode` (Current: `versionCode 118`).
+* **Android Release Tracking:** Every minor/patch release maps to an immutable, sequentially incremented `versionCode` (Current: `versionCode 126`).
 * **Audit Trail:** Backed by cryptographically signed Git commits and automated continuous verification pipelines.
 
 ---
 
 ## Version 4.7.x — High-Speed Pure ASGI, Live FCM Push & Forensic Replay (Current)
+
+### [4.7.9] - 2026-12-20 (Production Release — Build 123–126 Milestone)
+- **📱 App-Wide Mobile Native Back, Chrome `popstate` Guards & Exit App Flow (`SundayReportApprovalModal.tsx`, `useEscapeKey.ts`, `App.tsx`, `AccountProfileSettings.tsx`, `ReportsPage.tsx`, `ReportPreview.tsx`, `FacultyActionCenter.tsx`, `HODCommandCenter.tsx`, `HRCandidateFinderPage.tsx`, `WeeklyContestPage.tsx`, `SystemHealthPage.tsx`, `CommandPalette.tsx`, `KeyboardShortcutsModal.tsx`, `AIAssistantWidget.tsx`, `AllocationConfirmationModal.tsx`, `AppPreferencesTab.tsx`, `ExitAppConfirmModal.tsx`)**: Fixed the root-mounted `SundayReportApprovalModal` `useEscapeKey` guard (`isOpen && !sending`), connected all page modals, preview sheets, filter drawers, mobile sub-tabs, and bottom-sheet dropdowns to the global LIFO `useEscapeKey` + web `popstate` stack, synced browser tab history, and restored clean 2-tap root `"Press back again to exit"` + Exit confirmation behavior on Android.
+- **📊 Sunday Live Contest Report Accuracy & Matrix UI (`contest_performance_service.py`, `reports.py`, `ReportsPage.tsx`, `WeeklyContestPage.tsx`, `LeaderboardTable.tsx`, `FastStudentRow.tsx`)**: Fixed `SUNDAY_LIVE_CONTEST` metadata (`Weekly Contest 533`), prevented historical problem-count/rank leakage on `NOT_ATTENDED` rows, enforced `session_date <= today_ist` and campus filters, upgraded the Student Matrix toolbar/headers, widened `Dept / Year` (`CSE(CS)`), and removed decorative UI dots.
+- **🔐 Biometric App Lock & Scheduler Approval Auto-Open (`auth.py`, `scheduler.py`, `notifications.py`, `SundayReportApprovalModal.tsx`)**: Repaired biometric device enrollment, prevented double App Lock on launch, added `?openApproval=1` email approval modal auto-open with critical mute bypass, and built/signed Capacitor 7 APK `v4.7.9` (`versionCode 126`, `15,845,413` bytes, SHA-256 `53AA8A3FBC1E2C83D006F3F673EAF09026795399CF7F224695BAD2AFC5C9997E`).
+
+### [4.7.8] - 2026-12-19 (Production Release — Build 121–122 Milestone)
+- **🛡️ Role Page Access Control (`RoleAccessControlTab.tsx`, `role_access_registry.py`, `AuthProvider.tsx`, `Sidebar.tsx`, `MobileBottomNav.tsx`)**: Added per-role page access matrix controls for all 10 roles with live WebSocket + no-cache session enforcement.
+- **📊 Upgraded Student Analytics & Curved Pill Bottom Nav (`IndividualAnalyticsDashboard.tsx`, `MobileBottomNav.tsx`)**: Redesigned Difficulty Progression & Live Profile Summary charts and restored the signature `rounded-full` floating bottom island navigation bar.
+
+### [4.7.7] - 2026-12-19 (Production Release — Build 120 Milestone)
+- **🧑‍💼 Clean 3-Step Staff Creation Modal (`CreateStaffModal.tsx`, `index.css`)**: Rebuilt staff onboarding into a 3-step workflow with fixed-position password toggles (`no-tap-scale`) and synced Capacitor 7 (`versionCode 120`).
+
+### [4.7.6] - 2026-12-18 (Production Release — Build 119 Milestone)
+- **🧭 Mobile App Bar, Full-Height Sidebar & HOD 1:20 Ratio Allocation (`Navbar.tsx`, `Sidebar.tsx`, `HODCommandCenter.tsx`, `command_center.py`)**: Anchored mobile navigation drawer edge-to-edge (`100dvh`), fixed HOD 1:20 workload bars & Auto-Distribute/Manual Assign actions, and enhanced staff verification workflows.
 
 ### [4.7.5] - 2026-12-16 (Production Release — Build 118 Milestone)
 - **🛰️ Live AWS EC2 Telemetry & In-App Restart Control (`ServerTelemetryPanel.tsx`, `SettingsPage.tsx`, `SystemHealthPage.tsx`, `settings.py`, `system_health.py`, `server_restart_service.py`)**: Surfaced live AWS EC2 storage, RAM, swap, CPU load, and OS update telemetry in Admin Settings & System Health, fixed the Firestore health check, and added an Admin-gated EC2 restart control with an in-app confirmation dialog and availability warnings.
