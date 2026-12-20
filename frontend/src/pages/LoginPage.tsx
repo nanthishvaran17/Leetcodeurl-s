@@ -1260,13 +1260,14 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
                             />
                             <button
                               type="button"
-                              className="toggle-visibility cursor-pointer z-10"
+                              className="toggle-visibility no-tap-scale cursor-pointer z-10"
                               onMouseDown={(e) => e.preventDefault()}
                               onClick={(e) => {
                                 e.preventDefault();
                                 setShowPassword(prev => !prev);
                               }}
                               aria-label={showPassword ? "Hide password" : "Show password"}
+                              aria-pressed={showPassword}
                             >
                               {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
                             </button>
@@ -1591,13 +1592,14 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
                         />
                         <button
                           type="button"
-                          className="toggle-visibility cursor-pointer z-10"
+                          className="toggle-visibility no-tap-scale cursor-pointer z-10"
                           onMouseDown={(e) => e.preventDefault()}
                           onClick={(e) => {
                             e.preventDefault();
                             setShowPassword(prev => !prev);
                           }}
                           aria-label={showPassword ? "Hide password" : "Show password"}
+                          aria-pressed={showPassword}
                         >
                           {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
                         </button>

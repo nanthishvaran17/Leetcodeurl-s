@@ -652,28 +652,40 @@
 .toggle-visibility {
   position: absolute;
   right: 6px;
-  top: 50%;
-  transform: translateY(-50%);
+  top: 0;
+  bottom: 0;
+  margin-top: auto;
+  margin-bottom: auto;
+  transform: none !important;
+  will-change: auto !important;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
+  width: 40px;
+  height: 40px;
   background: transparent;
   border: none;
   color: var(--text-secondary);
   cursor: pointer;
-  border-radius: 8px;
-  transition: color 0.18s ease;
+  border-radius: 10px;
+  outline: none;
+  transition: color 0.15s ease, background-color 0.15s ease !important;
   z-index: 10;
 }
 
 .toggle-visibility:hover {
   color: var(--text-primary);
+  background: rgba(148, 163, 184, 0.12);
 }
 
 .toggle-visibility:active {
-  transform: translateY(-50%) scale(0.92) !important;
+  transform: none !important;
+  background: rgba(148, 163, 184, 0.2);
+}
+
+.toggle-visibility:focus-visible {
+  outline: 2px solid rgba(37, 99, 235, 0.55);
+  outline-offset: 1px;
 }
 
 /* Row Between (Remember me / Forgot password) */

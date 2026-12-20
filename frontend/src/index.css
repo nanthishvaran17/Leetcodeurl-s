@@ -925,7 +925,7 @@ select[class*="bg-transparent"]:focus,
     min-height: 38px;
   }
 
-  button:not(.no-tap-scale):not([class*="-translate-y-"]):active,
+  button:not(.no-tap-scale):not(.toggle-visibility):not([class*="-translate-y-"]):active,
   a:not(.no-tap-scale):active,
   .btn-instant:not(.no-tap-scale):active {
     transform: scale(0.96) translateZ(0) !important;

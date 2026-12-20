@@ -193,7 +193,7 @@ const SetupAccountPage: React.FC = () => {
                     type="button"
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => setShowPassword((prev) => !prev)}
-                    className="absolute right-1 top-0 h-10 w-10 flex items-center justify-center rounded-lg text-slate-500 hover:text-brand-600 dark:text-slate-400 dark:hover:text-brand-400 cursor-pointer"
+                    className="no-tap-scale absolute right-1 top-0 h-10 w-10 flex items-center justify-center rounded-lg text-slate-500 hover:text-brand-600 dark:text-slate-400 dark:hover:text-brand-400 cursor-pointer"
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
                   >
                     {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -267,7 +267,7 @@ const SetupAccountPage: React.FC = () => {
                     type="button"
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => setShowConfirmPassword((prev) => !prev)}
-                    className="absolute right-1 top-0 h-10 w-10 flex items-center justify-center rounded-lg text-slate-500 hover:text-brand-600 dark:text-slate-400 dark:hover:text-brand-400 cursor-pointer"
+                    className="no-tap-scale absolute right-1 top-0 h-10 w-10 flex items-center justify-center rounded-lg text-slate-500 hover:text-brand-600 dark:text-slate-400 dark:hover:text-brand-400 cursor-pointer"
                     aria-label={showConfirmPassword ? 'Hide confirmation password' : 'Show confirmation password'}
                   >
                     {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
