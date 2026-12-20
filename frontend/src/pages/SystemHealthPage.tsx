@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 import {
   Activity,
   CheckCircle2,
@@ -158,6 +159,9 @@ export const SystemHealthPage: React.FC<{ onNavigateTab?: (tab: string) => void 
   const [patchingIncidentId, setPatchingIncidentId] = useState<string | null>(null);
   const [showBroadcastModal, setShowBroadcastModal] = useState<boolean>(false);
   const [broadcastIncidentId, setBroadcastIncidentId] = useState<string | null>(null);
+
+  useEscapeKey(() => setSelectedAuditDetail(null), Boolean(selectedAuditDetail));
+  useEscapeKey(() => setShowBroadcastModal(false), showBroadcastModal);
   const [broadcastTitle, setBroadcastTitle] = useState<string>(
     'Platform Update — Nandha LeetCode Tracker'
   );

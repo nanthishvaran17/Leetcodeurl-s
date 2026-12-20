@@ -11,6 +11,7 @@ import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend
 } from 'recharts';
 import { SwipeHandle } from '../SwipeHandle';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
 
 interface ContestRecord {
   id: number;
@@ -62,6 +63,7 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
   // Week/Contest Scope: 'ALL' (overall total/average) or specific contest id
   const [selectedContestId, setSelectedContestId] = useState<number | 'ALL'>('ALL');
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  useEscapeKey(() => setIsDropdownOpen(false), isDropdownOpen);
   const [dropdownSearch, setDropdownSearch] = useState('');
   const dropdownRef = useRef<HTMLDivElement>(null);
   const [isMobile, setIsMobile] = useState(() => typeof window !== 'undefined' && window.innerWidth < 768);

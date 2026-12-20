@@ -25,6 +25,7 @@ import { useAuth } from '../context/AuthContext';
 import { triggerDownload } from '../utils/mobileDownload';
 import { downloadManager } from '../services/download/downloadManager';
 import { GlobalFilter, GlobalFilterOption } from '../components/GlobalFilter';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 
 const contestPollIntervalOptions: GlobalFilterOption[] = [
   { value: '2', label: 'Every 2 Minutes (High Frequency)', pillText: '2 MIN' },
@@ -191,6 +192,12 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ initialSection }) =>
     actionType: string;
     targetFilename?: string;
   }>({ open: false, title: '', description: '', impact: '', actionType: '' });
+
+  useEscapeKey(() => setSelectedIntegrityRule(null), Boolean(selectedIntegrityRule));
+  useEscapeKey(
+    () => setConfirmModal({ open: false, title: '', description: '', impact: '', actionType: '' }),
+    confirmModal.open
+  );
 
   const initialFetchRef = useRef(false);
   useEffect(() => {
@@ -1197,9 +1204,9 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
                     Next Report Dispatch
                   </span>
                   <p className="text-xs font-mono font-black text-emerald-400">
-                    {schedulerStatus?.next_report_run || 'Sunday 09:40:00 AM IST'}
+                    {schedulerStatus?.next_report_run || 'Sunday 09:50:00 AM IST'}
                   </p>
-                  <span className="text-[9.5px] text-slate-500 block">Excel/PDF/Word to HOD list</span>
+                  <span className="text-[9.5px] text-slate-500 block">Separate dept Excels to HOD/Admin list</span>
                 </div>
 
                 <div className="p-3.5 rounded-2xl bg-slate-950/70 border border-slate-800 space-y-1">

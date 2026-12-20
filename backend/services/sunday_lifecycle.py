@@ -408,10 +408,10 @@ class SundayLifecycle:
         finally:
             db.close()
 
-    async def generate_sunday_report(self, contest: Any) -> Dict[str, Any]:
+    async def generate_sunday_report(self, contest: Any, send_email: bool = True) -> Dict[str, Any]:
         """
-        Generates official Sunday Report data at 10:00 AM IST using CollegeReportGenerator.
-        Generates two-sheet Excel file, sends email to coordinator/HOD, and saves report artifact.
+        Generates official Sunday Report data and archives the Excel report artifact.
+        SMTP email dispatch is disabled when send_email=False (handled by the unified 09:50 AM IST pipeline).
         """
         import os
         from backend.report_generator import CollegeReportGenerator
@@ -437,29 +437,30 @@ class SundayLifecycle:
                 f.write(report_result["excel_bytes"])
             logger.info(f"[LIFECYCLE] Saved official college report Excel: {report_filepath}")
 
-            # Send Email if recipients configured
-            to_emails_str = getattr(settings, "TO_EMAILS", "") or "nanthishvaran17@gmail.com"
-            recipient_list = [e.strip() for e in to_emails_str.split(",") if e.strip()]
+            # Send Email only when explicitly requested (scheduled 10:00 AM archive disables duplicate email)
+            if send_email:
+                to_emails_str = getattr(settings, "TO_EMAILS", "") or "nanthishvaran17@gmail.com"
+                recipient_list = [e.strip() for e in to_emails_str.split(",") if e.strip()]
 
-            try:
-                def _dispatch_email_sync():
-                    db_m = self.db_session_factory()
-                    try:
-                        send_weekly_report_email(
-                            db=db_m,
-                            recipient_emails=recipient_list,
-                            subject=f"NANDHA ENGINEERING COLLEGE — LeetCode Weekly Performance Report ({title})",
-                            body_html=report_result["email_html"],
-                            excel_bytes=report_result["excel_bytes"],
-                            trigger_type="AUTOMATED"
-                        )
-                    finally:
-                        db_m.close()
+                try:
+                    def _dispatch_email_sync():
+                        db_m = self.db_session_factory()
+                        try:
+                            send_weekly_report_email(
+                                db=db_m,
+                                recipient_emails=recipient_list,
+                                subject=f"NANDHA ENGINEERING COLLEGE — LeetCode Weekly Performance Report ({title})",
+                                body_html=report_result["email_html"],
+                                excel_bytes=report_result["excel_bytes"],
+                                trigger_type="AUTOMATED"
+                            )
+                        finally:
+                            db_m.close()
 
-                await asyncio.to_thread(_dispatch_email_sync)
-                logger.info(f"[LIFECYCLE] Dispatched Sunday report email to {len(recipient_list)} recipients.")
-            except Exception as mail_err:
-                logger.warning(f"[LIFECYCLE] Note on email dispatch: {mail_err}")
+                    await asyncio.to_thread(_dispatch_email_sync)
+                    logger.info(f"[LIFECYCLE] Dispatched Sunday report email to {len(recipient_list)} recipients.")
+                except Exception as mail_err:
+                    logger.warning(f"[LIFECYCLE] Note on email dispatch: {mail_err}")
 
             records = db.query(ContestParticipationRecord).filter_by(contest_id=contest_id).all()
             actuals = [r for r in records if r.participation_status == "ACTUAL"]

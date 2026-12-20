@@ -1115,9 +1115,17 @@ def send_email(
     last_error = None
     generated_msg_id = f"MSG-AUTO-{uuid.uuid4().hex[:12].upper()}"
     is_cloud_render = bool(os.environ.get("RENDER") or os.environ.get("RENDER_SERVICE_ID"))
+    total_attachment_bytes = sum(len(b) for _, b in (attachments or []))
+
+    # Large multi-workbook bundles (>1 MB) transfer much faster via Direct SMTP when available outside Render
+    prefer_smtp_over_gas = (
+        not is_cloud_render
+        and total_attachment_bytes > 1_000_000
+        and bool(get_all_smtp_accounts(include_cooldown=False))
+    )
 
     # Priority 1: Lifetime-Free Google Apps Script HTTPS Relay Pool (100/day per Gmail, 1,500/day Workspace)
-    apps_script_endpoints = get_all_apps_script_endpoints(include_cooldown=True)
+    apps_script_endpoints = [] if prefer_smtp_over_gas else get_all_apps_script_endpoints(include_cooldown=True)
     if apps_script_endpoints:
         ok, gas_res = send_via_apps_script_pool(
             recipient=recipient,
@@ -1162,7 +1170,8 @@ def send_email(
                 )
 
                 ctx = ssl.create_default_context()
-                server = smtplib.SMTP(acc_host, acc_port, timeout=12)
+                smtp_timeout = 45 if total_attachment_bytes > 500_000 else 15
+                server = smtplib.SMTP(acc_host, acc_port, timeout=smtp_timeout)
                 try:
                     server.ehlo()
                     server.starttls(context=ctx)

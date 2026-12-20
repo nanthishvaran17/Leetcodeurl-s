@@ -9,6 +9,7 @@ import { StudentEditOverlay } from './StudentEditOverlay';
 import { SwipeHandle } from './SwipeHandle';
 import { useNotification } from '../context/NotificationContext';
 import { useScrollLock } from '../hooks/useScrollLock';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 import { normalizeYear } from '../utils/filterUtils';
 
 interface StudentMentoringDetailProps {
@@ -30,6 +31,8 @@ export const StaffMentoringDetailModal: React.FC<StudentMentoringDetailProps> = 
   const [loadingNotes, setLoadingNotes] = useState<boolean>(false);
   const [loadingFollowUps, setLoadingFollowUps] = useState<boolean>(false);
   const [showEditOverlay, setShowEditOverlay] = useState<boolean>(false);
+
+  useEscapeKey(onClose, Boolean(student) && !showEditOverlay);
 
   // New Note Form
   const [newNote, setNewNote] = useState<string>('');

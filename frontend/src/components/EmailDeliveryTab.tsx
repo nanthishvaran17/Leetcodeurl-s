@@ -13,6 +13,7 @@ import { useDepartments } from '../contexts/DepartmentContext';
 import { StatusNotificationModal, NotificationState } from './StatusNotificationModal';
 import { downloadFromUrl } from '../utils/mobileDownload';
 import { formatInUserTimeZone, formatTimeInUserTimeZone } from '../utils/timezone';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 
 interface EmailRecipient {
   id: number;
@@ -242,6 +243,12 @@ export const EmailDeliveryTab: React.FC<{ defaultSection?: 'manual' | 'automated
   const [newRole, setNewRole] = useState('HOD');
   const [newDept, setNewDept] = useState('ALL');
   const [addingRecipient, setAddingRecipient] = useState(false);
+
+  useEscapeKey(() => setSelectedLogDetail(null), Boolean(selectedLogDetail));
+  useEscapeKey(() => setShowConfirmModal(false), showConfirmModal && !isSendingManual);
+  useEscapeKey(() => setShowDuplicateModal(false), showDuplicateModal);
+  useEscapeKey(() => setShowScheduleModal(false), showScheduleModal && !savingSchedule);
+  useEscapeKey(() => setShowAddRecipientModal(false), showAddRecipientModal && !addingRecipient);
 
   // Test Mode Diagnostics State
   const [showDiagnostics, setShowDiagnostics] = useState(false);
@@ -1108,7 +1115,10 @@ export const EmailDeliveryTab: React.FC<{ defaultSection?: 'manual' | 'automated
               )}
             </div>
             <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 font-mono truncate">
-              Sunday 09:45 AM IST
+              {scheduleDay ? `${scheduleDay.charAt(0).toUpperCase()}${scheduleDay.slice(1)}` : 'Sunday'}{' '}
+              {scheduleHour !== undefined && scheduleMinute !== undefined
+                ? `${String(scheduleHour % 12 || 12).padStart(2, '0')}:${String(scheduleMinute).padStart(2, '0')} ${scheduleHour >= 12 ? 'PM' : 'AM'} IST`
+                : '09:50 AM IST'}
             </span>
           </button>
         )}
@@ -1719,7 +1729,15 @@ export const EmailDeliveryTab: React.FC<{ defaultSection?: 'manual' | 'automated
               </p>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
+              <button
+                type="button"
+                onClick={() => window.dispatchEvent(new CustomEvent('open_sunday_report_approval_modal'))}
+                className="px-3 py-1.5 rounded-full bg-brand-600 hover:bg-brand-700 text-white text-xs font-black flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer"
+              >
+                <Send className="w-3.5 h-3.5" />
+                <span>Open 09:50 Confirm Popup</span>
+              </button>
               {scheduleEnabled ? (
                 <span className="px-3 py-1.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-xs font-black flex items-center gap-1.5 shadow-sm">
                   AUTOMATION ACTIVE
@@ -1740,7 +1758,13 @@ export const EmailDeliveryTab: React.FC<{ defaultSection?: 'manual' | 'automated
               </div>
               <div>
                 <span className="text-[10px] font-black uppercase text-brand-300 tracking-wider block">Live Countdown to Next Dispatch Window</span>
-                <p className="text-xs font-bold text-slate-300">Targeting Sunday 09:45 AM IST (Asia/Kolkata Execution Window)</p>
+                <p className="text-xs font-bold text-slate-300">
+                  Targeting {scheduleDay ? `${scheduleDay.charAt(0).toUpperCase()}${scheduleDay.slice(1)}` : 'Sunday'}{' '}
+                  {scheduleHour !== undefined && scheduleMinute !== undefined
+                    ? `${String(scheduleHour % 12 || 12).padStart(2, '0')}:${String(scheduleMinute).padStart(2, '0')} ${scheduleHour >= 12 ? 'PM' : 'AM'} IST`
+                    : '09:50 AM IST'}{' '}
+                  (Asia/Kolkata Execution Window)
+                </p>
               </div>
             </div>
 
@@ -1789,7 +1813,7 @@ export const EmailDeliveryTab: React.FC<{ defaultSection?: 'manual' | 'automated
                   <span className="font-black text-brand-600 dark:text-brand-400 font-mono">
                     {scheduleHour !== undefined && scheduleMinute !== undefined 
                       ? `${String(scheduleHour % 12 || 12).padStart(2, '0')}:${String(scheduleMinute).padStart(2, '0')} ${scheduleHour >= 12 ? 'PM' : 'AM'} IST` 
-                      : '09:45 AM IST'}
+                      : '09:50 AM IST'}
                   </span>
                 </div>
                 <div className="flex justify-between py-1">
@@ -1807,7 +1831,7 @@ export const EmailDeliveryTab: React.FC<{ defaultSection?: 'manual' | 'automated
 
               <div>
                 <p className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
-                  {scheduleConfig?.schedule?.next_run || 'Sunday, 06 September 2026 — 09:45 AM IST'}
+                  {scheduleConfig?.schedule?.next_run || 'Sunday — 09:50 AM IST'}
                 </p>
                 <p className="text-xs text-slate-700 dark:text-slate-300 font-bold mt-1">
                   Strict Asia/Kolkata Execution Window

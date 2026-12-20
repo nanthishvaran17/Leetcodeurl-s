@@ -1380,7 +1380,7 @@ class ScheduledReportConfig(Base):
     
     day_of_week = Column(String(20), default="sunday", nullable=False) # sunday, monday, etc.
     hour = Column(Integer, default=9, nullable=False) # 0-23
-    minute = Column(Integer, default=45, nullable=False) # 0-59
+    minute = Column(Integer, default=50, nullable=False) # 0-59
     timezone = Column(String(50), default="Asia/Kolkata", nullable=False)
     
     is_enabled = Column(Boolean, default=True, index=True)
@@ -1405,7 +1405,7 @@ class ReportExecutionHistory(Base):
     schedule_id = Column(Integer, nullable=True)
     
     report_type = Column(String(100), default="weekly_public_leetcode", index=True)
-    scheduled_time = Column(String(50), default="09:45 IST")
+    scheduled_time = Column(String(50), default="09:50 IST")
     scheduled_date = Column(String(20), nullable=True, index=True) # YYYY-MM-DD
     
     actual_start = Column(DateTime, default=lambda: datetime.datetime.now(datetime.timezone.utc))

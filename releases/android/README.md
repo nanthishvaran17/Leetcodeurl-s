@@ -1,17 +1,23 @@
 # Nandha LeetCode Tracker — Android Release Archive
 
-Latest Release: **v4.7.8 (VersionCode 121)**  
+Latest Release: **v4.7.9 (VersionCode 123)**  
 **Authoritative Live Sync:** December 20, 2026 (Fully Synchronized & Production Signed)  
 
 ### Production Build Outputs:
 - **Play Store Bundle (AAB):** `Nandha-LeetCode-PlayStore-Release.aab` (built via GitHub Actions Release CI)
-- **Signed Release APK:** `Nandha-LeetCode-Tracker-Latest.apk` (`15,838,663` bytes / `15.84 MB`, SHA-256: `4FA6ED15065F273EB87F15E031691344212B85BFADF4D1220DD694D82CEFB36D`)
+- **Signed Release APK:** `Nandha-LeetCode-Tracker-Latest.apk` (`15,844,172` bytes / `15.84 MB`, SHA-256: `3164E006E88EEA374473A0E33C098DC5BD782F46442BBC8DF76CB5525C99389A`)
 - **Direct Download Links:**
-  - [Nandha_LeetCode_Intelligence_v4.7.8_latest.apk (GitHub Release)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/download/v4.7.8/Nandha_LeetCode_Intelligence_v4.7.8_latest.apk)
+  - [Nandha_LeetCode_Intelligence_v4.7.9_latest.apk (GitHub Release)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/download/v4.7.9/Nandha_LeetCode_Intelligence_v4.7.9_latest.apk)
   - [Nandha-LeetCode-Tracker-Latest.apk (Git Repo)](./Nandha-LeetCode-Tracker-Latest.apk)
   - [nandha-leetcode.apk (Git Repo)](./nandha-leetcode.apk)
 
-### Changelog v4.7.8 (Latest Production — Build 121 Milestone)
+### Changelog v4.7.9 (Latest Production — Build 123 Milestone)
+- **📱 Universal Mobile Native Back Button (`useEscapeKey.ts`, `App.tsx`, 25+ Modals/Drawers/Sheets)**: Connected all page modals, preview sheets, filter drawers, and bottom-sheet dropdowns to the global LIFO `useEscapeKey` stack and removed conflicting listener handlers so Android Back closes only the topmost active overlay instead of jumping back to Home.
+- **📊 Sunday Live Contest Report Accuracy (`contest_performance_service.py`, `reports.py`, `ReportsPage.tsx`)**: Fixed `SUNDAY_LIVE_CONTEST` title/metadata (`SUNDAY LIVE CONTEST — WEEKLY CONTEST 533`), prevented historical problem-count/rank leakage onto `NOT_ATTENDED` rows, enforced `session_date <= today_ist` and campus filters, and removed duplicate preview POST triggers.
+- **✨ Executive Table & Filter UI Upgrades (`WeeklyContestPage.tsx`, `LeaderboardTable.tsx`, `FastStudentRow.tsx`, `DepartmentDashboard.tsx`, `ReportsPage.tsx`)**: Upgraded the Student Matrix command toolbar and architectural table header, removed all decorative UI dots, widened `Dept / Year` so `CSE(CS)` renders cleanly without truncation, and unified leaderboard header typography.
+- **📱 Production APK v4.7.9 (Build 123)**: Built `frontend/dist`, synced Capacitor (`npx cap sync android`), compiled via Gradle `assembleRelease` (`versionCode 123`, `versionName 4.7.9`), verified APK Signature Scheme v2 (`CN=Nandha Engineering College, OU=CSE, O=Nandha Engineering College, L=Erode, ST=Tamil Nadu, C=IN`), and synchronized across `releases/android/`, `frontend/public/`, `frontend/dist/`, `/api/download/apk`, and `/api/download/latest-apk`.
+
+### Changelog v4.7.8 (Build 121–122 Milestone)
 - **🛡️ Role Page Access Control (`RoleAccessControlTab.tsx`, `role_access_registry.py`, `AuthProvider.tsx`, `Sidebar.tsx`, `MobileBottomNav.tsx`)**: Added per-role page access matrix controls for all 10 roles, live WebSocket + no-cache session synchronization, active-role indicators, and instant sidebar/nav enforcement on save.
 - **📊 Upgraded Student Performance Analytics (`IndividualAnalyticsDashboard.tsx`)**: Redesigned **Difficulty Progression** and **Live Profile Summary** with gradient charts, rich dark tooltips, proportional difficulty progress bars, and zero right-edge clipping across mobile and desktop viewports.
 - **📱 Curved Pill Mobile Bottom Nav (`MobileBottomNav.tsx`)**: Restored the signature `rounded-full` floating bottom island navigation bar with active pill glow and role-aware dynamic tabs.

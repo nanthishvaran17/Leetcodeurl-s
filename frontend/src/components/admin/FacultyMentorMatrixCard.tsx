@@ -7,6 +7,7 @@ import {
   ExternalLink, CheckCircle, TrendingUp
 } from 'lucide-react';
 import { SwipeHandle } from '../SwipeHandle';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
 
 interface FacultyMentorMatrixCardProps {
   staffList: any[];
@@ -50,6 +51,7 @@ export const FacultyMentorMatrixCard: React.FC<FacultyMentorMatrixCardProps> = (
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [showActiveMenteesModal, setShowActiveMenteesModal] = useState<boolean>(false);
+  useEscapeKey(() => setShowActiveMenteesModal(false), showActiveMenteesModal);
 
   // Computed summary metrics for the mentors
   const totalStaff = staffList.length;

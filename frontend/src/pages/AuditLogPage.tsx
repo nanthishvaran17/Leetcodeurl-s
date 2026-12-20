@@ -1,6 +1,7 @@
 import { SwipeHandle } from '../components/SwipeHandle';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useScrollLock } from '../hooks/useScrollLock';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 import { createPortal } from 'react-dom';
 import { ShieldAlert, Clock, Search, Filter, RefreshCw, CheckCircle2, AlertTriangle, UserCheck, X, Eye, Laptop, Terminal, User, Activity, Globe, Settings, Mail, FileText, LogIn, LogOut, Navigation, Download, ListFilter, Trash2, CheckSquare, Square, Database, AlertOctagon } from 'lucide-react';
 import api from '../services/api';
@@ -97,6 +98,12 @@ export const AuditLogPage: React.FC = () => {
   const [deleteMode, setDeleteMode] = useState<'selected' | 'older_than' | 'all' | 'single'>('selected');
   const [targetSingleLog, setTargetSingleLog] = useState<any | null>(null);
   const [purgeDays, setPurgeDays] = useState<number>(30);
+
+  useEscapeKey(() => setSelectedLog(null), Boolean(selectedLog));
+  useEscapeKey(() => setShowPurgeModal(false), showPurgeModal);
+  useEscapeKey(() => {
+    if (!isDeleting) setShowDeleteConfirmModal(false);
+  }, showDeleteConfirmModal && !isDeleting);
 
   const { user } = useAuth();
   const { notify } = useNotification();

@@ -13,6 +13,7 @@ import { useDepartments } from '../contexts/DepartmentContext';
 import PremiumDepartmentSelect from '../components/ui/PremiumDepartmentSelect';
 import { GlobalFilter } from '../components/GlobalFilter';
 import { ModernSearchInput } from '../components/ui/ModernSearchInput';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 
 const StudentProfilePage = lazy(() => import('./StudentProfilePage').then(m => ({ default: m.StudentProfilePage })));
 
@@ -154,6 +155,8 @@ export const DataQualityPage: React.FC<DataQualityPageProps> = ({ onNavigateTab,
   useEffect(() => {
     setPage(1);
   }, [searchQuery, filterCategory, selectedCollege, selectedDept, selectedYear]);
+
+  useEscapeKey(() => setSelectedStudentForProfile(null), Boolean(selectedStudentForProfile));
 
   useEffect(() => {
     fetchQualityData(false);

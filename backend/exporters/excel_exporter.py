@@ -116,8 +116,12 @@ def _write_college_header(ws, report_title: str, dept_text: str, cols: int, meta
     elif metadata_block and metadata_block.get("Year"):
         year_val = metadata_block["Year"].strip()
 
-    session_date = (metadata_block.get("Date") or metadata_block.get("Report Date") or "") if metadata_block else ""
-    tot_roster_val = metadata_block.get("Total Roster", 0) if metadata_block else 0
+    session_date = (metadata_block.get("Date") or metadata_block.get("Report Date") or metadata_block.get("Session Date") or "") if metadata_block else ""
+    tot_roster_val = (
+        metadata_block.get("Total Roster")
+        if metadata_block and metadata_block.get("Total Roster") is not None
+        else (metadata_block.get("Roster Scope", 0) if metadata_block else 0)
+    )
     if isinstance(tot_roster_val, str):
         try:
             total_roster = int(tot_roster_val.split()[0].replace(",", ""))
@@ -131,7 +135,7 @@ def _write_college_header(ws, report_title: str, dept_text: str, cols: int, meta
         report_title=report_title,
         department=dept_val,
         year=year_val,
-        contest_name=metadata_block.get("Contest", "") if metadata_block else "",
+        contest_name=(metadata_block.get("Contest") or metadata_block.get("Contest Name") or "") if metadata_block else "",
         session_date=session_date,
         total_roster=total_roster,
         cols=cols,
@@ -1051,9 +1055,12 @@ def export_excel_from_dataset(dataset: dict) -> bytes:
         dept_header_text = "ALL INSTITUTIONAL DEPARTMENTS & COHORTS"
 
     metadata_block = {
+        "Contest": contest_name,
         "Contest Name": contest_name,
+        "Date": contest_date_str,
         "Session Date": contest_date_str,
         "Academic Year": "2026–2027",
+        "Total Roster": f"{len(rows)} Students",
         "Roster Scope": f"{len(rows)} Students",
         "Official Window": "08:00 AM – 09:30 AM IST",
         "Generated At": gen_time_str

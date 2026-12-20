@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronDown, Check, X, LucideIcon } from 'lucide-react';
 import { SwipeHandle } from './SwipeHandle';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 
 export interface DropdownOption {
   value: string;
@@ -57,6 +58,7 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
   compact = false
 }) => {
   const [isOpen, setIsOpen] = useState(false);
+  useEscapeKey(() => setIsOpen(false), isOpen);
   const [focusedIndex, setFocusedIndex] = useState<number>(0);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const [coords, setCoords] = useState<{ top: number; left: number; width: number; maxHeight?: number; transformOrigin?: string } | null>(null);

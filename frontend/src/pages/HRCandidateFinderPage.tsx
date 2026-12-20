@@ -10,6 +10,7 @@ const StudentIntelligenceProfileModal = React.lazy(() => import("../components/S
 const ReportPreview = React.lazy(() => import("../components/ReportPreview").then(m => ({ default: m.ReportPreview })));
 import { SwipeHandle } from "../components/SwipeHandle";
 import { useScrollLock, forceUnlockScroll } from "../hooks/useScrollLock";
+import { useEscapeKey } from "../hooks/useEscapeKey";
 
 export interface Candidate {
   id: number;
@@ -253,6 +254,7 @@ const CustomSelectPopover: React.FC<CustomSelectProps> = ({
   icon
 }) => {
   const [open, setOpen] = useState(false);
+  useEscapeKey(() => setOpen(false), open);
   const ref = useRef<HTMLDivElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
   const [coords, setCoords] = useState<{ top: number; left: number; width: number; maxHeight?: number; transformOrigin?: string } | null>(null);

@@ -30,6 +30,7 @@ import { useNotification } from '../context/NotificationContext';
 import { useAuth } from '../context/authContextDef';
 
 import { useScrollLock } from '../hooks/useScrollLock';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 
 import { triggerDownload } from '../utils/mobileDownload';
 
@@ -253,6 +254,7 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
   const { user: currentUser } = useAuth();
 
   useScrollLock(true);
+  useEscapeKey(onClose);
 
   const [report, setReport] = useState<any>(initialData || null);
 
@@ -267,6 +269,8 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({ reportId, initialD
   const [tableDensity, setTableDensity] = useState<'quick' | 'full'>('quick');
 
   const moreMenuRef = useRef<HTMLDivElement>(null);
+
+  useEscapeKey(() => setMoreMenuOpen(false), moreMenuOpen);
 
 
 

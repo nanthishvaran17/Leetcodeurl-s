@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Upload, CheckCircle, AlertTriangle, FileText } from 'lucide-react';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 
 interface UrlImportModalProps {
   isOpen: boolean;
@@ -14,16 +15,9 @@ export const UrlImportModal: React.FC<UrlImportModalProps> = ({ isOpen, onClose,
   const [result, setResult] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
+  useEscapeKey(() => {
+    if (!loading) onClose();
+  }, isOpen && !loading);
 
   if (!isOpen) return null;
   if (typeof document === 'undefined') return null;

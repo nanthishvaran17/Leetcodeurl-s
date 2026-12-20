@@ -20,6 +20,7 @@ import {
 import api from '../services/api';
 import { useNotification } from '../context/NotificationContext';
 import { useScrollLock } from '../hooks/useScrollLock';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 
 interface StudentIntelligenceProfileModalProps {
   studentId: number;
@@ -45,6 +46,7 @@ export const StudentIntelligenceProfileModal: React.FC<StudentIntelligenceProfil
   const [fetchLatency, setFetchLatency] = useState<number | null>(null);
   const [lastFetchTime, setLastFetchTime] = useState<string>('');
   const [showEditOverlay, setShowEditOverlay] = useState<boolean>(false);
+  useEscapeKey(onClose, Boolean(studentId) && !showEditOverlay);
   const [activeTab, setActiveTab] = useState<
     'overview' | 'dsa' | 'contests' | 'activity' | 'submissions' | 'badges' | 'languages' | 'topics' | 'telemetry'
   >('overview');

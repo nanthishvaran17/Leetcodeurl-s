@@ -20,6 +20,7 @@ import {
 import api from '../services/api';
 import { useNotification } from '../context/NotificationContext';
 import { useScrollLock } from '../hooks/useScrollLock';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 import { SwipeHandle } from './SwipeHandle';
 
 export interface StudentAuditModalProps {
@@ -85,15 +86,7 @@ export const StudentAuditModal: React.FC<StudentAuditModalProps> = ({
   const [auditData, setAuditData] = useState<any>(null);
 
   useScrollLock(isOpen);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
+  useEscapeKey(onClose, isOpen);
 
   const fetchAuditData = useCallback(async () => {
     if (!studentId) return;

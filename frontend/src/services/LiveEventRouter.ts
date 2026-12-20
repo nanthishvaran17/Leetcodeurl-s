@@ -442,6 +442,20 @@ export class LiveEventRouter {
         break;
       }
 
+      case 'SUNDAY_REPORT_APPROVAL_READY': {
+        window.dispatchEvent(
+          new CustomEvent('sunday_report_approval_ready', {
+            detail: event?.payload || event,
+          })
+        );
+        break;
+      }
+
+      case 'SUNDAY_REPORT_APPROVAL_RESOLVED': {
+        window.dispatchEvent(new CustomEvent('sunday_report_approval_resolved'));
+        break;
+      }
+
       case 'VIRTUAL_ATTEMPT_STARTED': {
         const { session_id } = event;
         if (session_id) {

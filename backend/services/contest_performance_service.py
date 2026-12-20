@@ -220,7 +220,8 @@ def build_contest_performance_report(db: Session, config: ReportConfig, current_
         resolved_info = resolve_weekly_sessions(db)
         session_obj = resolved_info.get("current_week_session")
         if not session_obj:
-            session_obj = db.query(WeeklySession).order_by(WeeklySession.id.desc()).first()
+            from backend.routes.reports import _get_latest_completed_session
+            session_obj = _get_latest_completed_session(db) or db.query(WeeklySession).order_by(WeeklySession.id.desc()).first()
 
     # Enforce strict session alignment: Sunday/Weekly reports must NEVER bind to Saturday Biweekly sessions
     rpt_key_raw = (config.report_type or "").upper().strip()
@@ -232,14 +233,20 @@ def build_contest_performance_report(db: Session, config: ReportConfig, current_
         s_cid = str(getattr(session_obj, "contest_id", "") or "").lower()
         s_code = str(getattr(session_obj, "session_code", "") or "").lower()
         if "biweekly" in s_cname or "biweekly" in s_cid or "biweek" in s_code:
-            # Resolved session is a Saturday Biweekly contest; auto-correct to Sunday Weekly Contest session
-            sunday_candidate = db.query(WeeklySession).filter(
+            # Resolved session is a Saturday Biweekly contest; auto-correct to latest non-future Sunday Weekly Contest session
+            from backend.services.weekly_session_resolver import parse_session_date
+            from backend.time_utils import get_ist_date
+            today_ist_d = get_ist_date()
+            sunday_candidates = db.query(WeeklySession).filter(
                 ~WeeklySession.contest_name.ilike("%biweekly%"),
                 ~WeeklySession.contest_id.ilike("%biweekly%"),
                 ~WeeklySession.session_code.ilike("%biweek%")
-            ).order_by(WeeklySession.id.desc()).first()
-            if sunday_candidate:
-                session_obj = sunday_candidate
+            ).order_by(WeeklySession.id.desc()).all()
+            for cand in sunday_candidates:
+                cand_d = parse_session_date(getattr(cand, "session_date", None))
+                if cand_d is not None and cand_d <= today_ist_d:
+                    session_obj = cand
+                    break
     elif is_biweekly_req and session_obj:
         s_cname = str(session_obj.contest_name or "").lower()
         s_cid = str(getattr(session_obj, "contest_id", "") or "").lower()
@@ -267,6 +274,7 @@ def build_contest_performance_report(db: Session, config: ReportConfig, current_
     filters = config.filters or {}
     raw_dept = config.department or filters.get("department", "ALL")
     raw_year = config.year or filters.get("year", "ALL")
+    raw_college = (getattr(config, "college", None) or filters.get("college", "ALL") or "ALL").strip().upper()
 
     dept_filter = raw_dept
     year_filter = raw_year
@@ -286,10 +294,25 @@ def build_contest_performance_report(db: Session, config: ReportConfig, current_
     
     all_master_students = student_query.order_by(Student.id.asc()).all()
 
-    # Filter students by Department and Year
+    def _matches_college(st: Student) -> bool:
+        if raw_college in ("ALL", "", "NONE"):
+            return True
+        st_col = str(getattr(st, "college", "") or "").strip().upper()
+        if st_col:
+            return st_col == raw_college
+        reg_u = str(getattr(st, "reg_no", "") or "").strip().upper()
+        if raw_college == "NCT":
+            return reg_u.startswith("7321")
+        if raw_college == "NEC":
+            return not reg_u.startswith("7321")
+        return True
+
+    # Filter students by Official RegNo, College, Department, and Year
     filtered_students = [
         s for s in all_master_students
-        if matches_dept(
+        if is_official_student(getattr(s, "reg_no", None))
+        and _matches_college(s)
+        and matches_dept(
             s.department.code if s.department else "",
             s.department.name if s.department else "",
             dept_filter,
@@ -672,20 +695,23 @@ def build_contest_performance_report(db: Session, config: ReportConfig, current_
         p_site_rank = getattr(st_profile, "public_profile_ranking", None) if st_profile else None
         s_global_rank = c_global_rank or p_site_rank
 
-        if rank_val is None and st_profile:
-            rank_val = c_global_rank or p_site_rank
+        if is_att:
+            if rank_val is None and st_profile:
+                rank_val = c_global_rank or p_site_rank
+            if (rating_val is None or (isinstance(rating_val, (int, float)) and rating_val <= 0)) and st_profile:
+                r_st = getattr(st_profile, "contest_rating", None)
+                if r_st is not None and float(r_st or 0) > 0:
+                    rating_val = float(r_st)
+                else:
+                    rating_val = None
+        else:
+            rank_val = None
+            rating_val = None
 
-        if (rating_val is None or (isinstance(rating_val, (int, float)) and rating_val <= 0)) and st_profile:
-            r_st = getattr(st_profile, "contest_rating", None)
-            if r_st is not None and float(r_st or 0) > 0:
-                rating_val = float(r_st)
-            else:
-                rating_val = None
-
-        disp_rank = _clean_rank_val(rank_val)
-        disp_rating = _clean_rating_val(rating_val)
+        disp_rank = _clean_rank_val(rank_val) if is_att else "—"
+        disp_rating = _clean_rating_val(rating_val) if is_att else "—"
         disp_site_rank = _clean_rank_val(s_global_rank)
-        disp_contest_rank = _clean_rank_val(c_global_rank or p_site_rank)
+        disp_contest_rank = _clean_rank_val(rank_val) if is_att else "—"
 
         is_virt = status in (ContestStatus.VIRTUAL_PRACTICE.value, ContestStatus.VIRTUAL_ATTENDED.value, "VIRTUAL")
         is_live = is_att and not is_virt
@@ -959,7 +985,7 @@ def build_contest_performance_report(db: Session, config: ReportConfig, current_
         is_true_weekly = "weekly" in contest_name.lower() and "biweekly" not in contest_name.lower()
         display_contest_name = contest_name if is_true_weekly else "Sunday Live Contest"
         display_contest_date = contest_date
-        base_title = f"{display_contest_name.upper()} — STUDENT PERFORMANCE REPORT" if is_true_weekly else "SUNDAY LIVE CONTEST — STUDENT PERFORMANCE REPORT"
+        base_title = f"SUNDAY LIVE CONTEST — {display_contest_name.upper()}" if is_true_weekly else "SUNDAY LIVE CONTEST — STUDENT PERFORMANCE REPORT"
         report_prefix = "RPT-SUNDAY"
         c_window = "08:00 AM – 09:30 AM IST"
     elif is_weekly_intel:
@@ -1020,10 +1046,12 @@ def build_contest_performance_report(db: Session, config: ReportConfig, current_
         "reportType": rpt_key,
         "report_type": rpt_key,
         "collegeName": "NANDHA ENGINEERING COLLEGE",
-        "reportTitle": "Friday Official Contest Result" if is_friday else base_title,
+        "reportTitle": "Friday Official Contest Result" if is_friday else ("Sunday Live Contest Report" if is_sunday else base_title),
         "title": f"NANDHA ENGINEERING COLLEGE (AUTONOMOUS)\n{title.upper()}",
         "department": resolved_dept_display or "ALL",
         "year": resolved_year_display or "ALL",
+        "session_id": str(session_id) if session_id is not None else None,
+        "sessionId": str(session_id) if session_id is not None else None,
         "contestName": display_contest_name,
         "contest_name": display_contest_name,
         "contestDate": display_contest_date,
@@ -1130,7 +1158,7 @@ def build_contest_performance_report(db: Session, config: ReportConfig, current_
     # Persist in ReportHistory for auditability and fast exports
     history_entry = ReportHistory(
         report_id=report_id,
-        report_type="CONTEST_PERFORMANCE",
+        report_type=rpt_key,
         title=title,
         filters=config.model_dump() if hasattr(config, "model_dump") else (config if isinstance(config, dict) else vars(config)),
         dataset=dataset,

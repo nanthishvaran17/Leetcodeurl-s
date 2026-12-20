@@ -3,7 +3,8 @@ import React, { useState, useEffect, useMemo, useCallback, memo, useRef, useDefe
 import { createPortal } from 'react-dom';
 import { BarChart, Bar, XAxis, YAxis, Tooltip as RechartsTooltip, ResponsiveContainer, Cell, CartesianGrid } from 'recharts';
 import { useScrollLock } from '../hooks/useScrollLock';
-import { Calendar, RefreshCw, AlertTriangle, AlertCircle, Download, FileSpreadsheet, FileText, CheckCircle2, XCircle, Clock, ShieldCheck, PlayCircle, Lock, Layers, ArrowUpRight, ArrowDownRight, Filter, Trash2, Mail, Send, X, Edit3, UserCheck, UserX, Eye, Users, TrendingUp, Award, ChevronDown, ChevronUp, ChevronRight, BarChart3, Building2, Building, GraduationCap, RotateCcw, Search, Radio, Activity, Shield, Pause, Play, FastForward, Gauge, Terminal, Cpu, Database, FlaskConical, Check, ExternalLink } from 'lucide-react';
+import { useEscapeKey } from '../hooks/useEscapeKey';
+import { Calendar, RefreshCw, AlertTriangle, AlertCircle, Download, FileSpreadsheet, FileText, CheckCircle2, XCircle, Clock, ShieldCheck, PlayCircle, Lock, Layers, ArrowUpRight, ArrowDownRight, Filter, Trash2, Mail, Send, X, Edit3, UserCheck, UserX, Eye, Users, TrendingUp, Award, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, BarChart3, Building2, Building, GraduationCap, RotateCcw, Search, Radio, Activity, Shield, Pause, Play, FastForward, Gauge, Terminal, Cpu, Database, FlaskConical, Check, ExternalLink } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import api from '../services/api';
 import { StatusNotificationModal, NotificationState } from '../components/StatusNotificationModal';
@@ -166,17 +167,7 @@ const DeleteSessionControl: React.FC<DeleteSessionControlProps> = memo(({
     setError(null);
   }, [isDeleting]);
 
-  // Keyboard shortcut Esc to close dialog
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !isDeleting) {
-        handleClose();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, isDeleting, handleClose]);
+  useEscapeKey(handleClose, isOpen && !isDeleting);
 
   const handleConfirm = useCallback(async () => {
     const sId = session?.sessionId || session?.id;
@@ -450,18 +441,35 @@ const ContestMatrixRow = memo(({ r, actualIdx, isSelected, onEdit, onDelete, onS
       ? 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border-indigo-500/30'
       : 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30';
 
+  const initials = String(r.name || '?')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p: string) => p[0])
+    .join('')
+    .toUpperCase() || '?';
+
+  const avatarTone = isPublicAttended
+    ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 ring-1 ring-emerald-500/20'
+    : isVirtualAttended
+      ? 'bg-violet-500/12 text-violet-700 dark:text-violet-300 ring-1 ring-violet-500/20'
+      : isError
+        ? 'bg-amber-500/12 text-amber-700 dark:text-amber-300 ring-1 ring-amber-500/20'
+        : 'bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-slate-300 ring-1 ring-slate-200/80 dark:ring-white/[0.08]';
+
   const renderQ = (val: any) => {
     if (!isAttended || val === '—' || val === null || val === undefined) {
-      return <span className="inline-flex items-center justify-center w-6 h-6 rounded text-slate-300 dark:text-slate-600 font-bold text-xs">—</span>;
+      return <span className="inline-flex items-center justify-center w-6 h-6 rounded-md text-slate-300 dark:text-slate-600 font-bold text-xs">—</span>;
     }
     return (val === 1 || val === '1')
-      ? <span className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-black text-xs border border-emerald-500/30 shadow-2xs">1</span>
-      : <span className="inline-block w-6 h-6 leading-6 rounded-md bg-rose-500/10 text-rose-500 dark:text-rose-400 font-bold text-xs border border-rose-500/20 text-center">0</span>;
+      ? <span className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 font-black text-xs border border-emerald-500/25 shadow-2xs">1</span>
+      : <span className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-rose-500/10 text-rose-500 dark:text-rose-400 font-bold text-xs border border-rose-500/20">0</span>;
   };
 
   return (
     <tr
-      className={`hover:bg-slate-50/80 dark:hover:bg-navy-800/60 transition-colors border-b border-slate-100 dark:border-slate-800/60 ${!isAttended ? 'bg-slate-50/40 dark:bg-navy-950/40' : ''} ${isSelected ? 'bg-brand-50/60 dark:bg-brand-900/30' : ''}`}
+      className={`group/row hover:bg-brand-50/35 dark:hover:bg-white/[0.03] transition-colors border-b border-slate-100 dark:border-white/[0.06] ${!isAttended ? 'bg-slate-50/30 dark:bg-white/[0.01]' : ''} ${isSelected ? 'bg-brand-50/70 dark:bg-brand-900/25' : ''}`}
       onClick={(e) => {
         if ((e.target as HTMLElement).closest('button') || (e.target as HTMLElement).tagName.toLowerCase() === 'input') return;
         onSelect(r);
@@ -471,16 +479,32 @@ const ContestMatrixRow = memo(({ r, actualIdx, isSelected, onEdit, onDelete, onS
       <td className="px-3 py-3 text-center" onClick={(e) => e.stopPropagation()}>
         <input
           type="checkbox"
-          className="w-4 h-4 rounded border-slate-300 dark:border-slate-600 bg-white dark:bg-navy-950 focus:ring-brand-500 checked:bg-brand-500"
+          className="w-4 h-4 rounded border-slate-300 dark:border-slate-600 bg-white dark:bg-navy-950 text-brand-600 focus:ring-brand-500/30 checked:bg-brand-600 cursor-pointer"
           checked={isSelected}
           onChange={(e) => onCheckbox(r.reg_no, e.target.checked)}
         />
       </td>
-      <td className="px-3 py-3 text-center text-xs font-mono font-semibold text-slate-500 dark:text-slate-400">{actualIdx + 1}</td>
-      <td className="px-3 py-3 font-semibold font-mono text-xs text-slate-800 dark:text-slate-200 tracking-tight whitespace-nowrap">{r.reg_no}</td>
-      <td className="px-3 py-3 font-bold text-slate-900 dark:text-white text-xs whitespace-nowrap max-w-[200px] truncate uppercase" title={r.name}>{(r.name || '').toUpperCase()}</td>
+      <td className="px-3 py-3 text-center text-xs font-mono font-semibold text-slate-500 dark:text-slate-400 tabular-nums">{actualIdx + 1}</td>
+      <td className="px-3 py-3 font-semibold font-mono text-xs text-slate-700 dark:text-slate-200 tracking-tight whitespace-nowrap">{r.reg_no}</td>
+      <td className="px-3 py-2.5 max-w-[240px]">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <span className={`w-7 h-7 rounded-lg text-[10px] font-black tracking-tight flex items-center justify-center shrink-0 ${avatarTone}`}>
+            {initials}
+          </span>
+          <div className="min-w-0">
+            <div className="font-bold text-slate-900 dark:text-white text-xs truncate uppercase leading-tight group-hover/row:text-brand-600 dark:group-hover/row:text-brand-400 transition-colors">
+              {(r.name || '').toUpperCase()}
+            </div>
+            {r.username && (
+              <div className="text-[10.5px] font-mono text-slate-500 dark:text-slate-400 truncate leading-tight mt-0.5">
+                @{r.username}
+              </div>
+            )}
+          </div>
+        </div>
+      </td>
       <td className="px-3 py-3 text-center">
-        <span className="px-2 py-0.5 rounded text-[10px] font-mono font-extrabold uppercase bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+        <span className="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold uppercase bg-slate-100/90 dark:bg-white/[0.06] text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-white/[0.08]">
           {typeof r.dept === 'object' ? (r.dept?.code || r.dept?.name || '—') : (r.dept || '—')}
         </span>
       </td>
@@ -489,8 +513,8 @@ const ContestMatrixRow = memo(({ r, actualIdx, isSelected, onEdit, onDelete, onS
       </td>
       <td className="px-3 py-3 text-center">
         <div className="flex flex-col items-center justify-center gap-0.5">
-          <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[10px] font-extrabold rounded-full border whitespace-nowrap ${statusBadge.cls}`}>
-            {statusBadge.label}
+          <span className={`inline-flex items-center px-2.5 py-0.5 text-[10px] font-extrabold rounded-full border whitespace-nowrap ${statusBadge.cls}`}>
+            <span>{statusBadge.label}</span>
           </span>
           {r.confidence && (
             <span className={`px-1.5 py-0.2 text-[8px] font-mono font-black rounded border ${confBadgeCls}`}>
@@ -505,7 +529,7 @@ const ContestMatrixRow = memo(({ r, actualIdx, isSelected, onEdit, onDelete, onS
       <td className="px-2 py-3 text-center">{renderQ(r.q4)}</td>
       <td className="px-3 py-3 text-center">
         {isVirtualAttended ? (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-purple-500/10 text-purple-700 dark:text-purple-300 font-mono font-bold text-xs border border-purple-500/20">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-purple-500/10 text-purple-700 dark:text-purple-300 font-mono font-bold text-xs border border-purple-500/20">
             {r.total_solved ?? 0}/4 <span className="text-[9px] opacity-70">(V)</span>
           </span>
         ) : isPublicAttended ? (
@@ -517,10 +541,10 @@ const ContestMatrixRow = memo(({ r, actualIdx, isSelected, onEdit, onDelete, onS
         )}
       </td>
       <td className="px-4 py-3 text-center whitespace-nowrap min-w-[130px]" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center justify-center gap-2.5">
+        <div className="flex items-center justify-center gap-1.5">
           <button
             onClick={(e) => { e.preventDefault(); e.stopPropagation(); onEdit(r); }}
-            className="w-7 h-7 rounded-lg bg-indigo-50 hover:bg-indigo-600 hover:text-white dark:bg-indigo-950/60 dark:hover:bg-indigo-600 text-indigo-600 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800/80 flex items-center justify-center transition-all duration-150 hover:scale-110 active:scale-95 shadow-2xs cursor-pointer"
+            className="w-7 h-7 rounded-lg bg-indigo-50/90 hover:bg-indigo-600 hover:text-white dark:bg-indigo-950/60 dark:hover:bg-indigo-600 text-indigo-600 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800/80 flex items-center justify-center transition-all duration-150 hover:scale-105 active:scale-95 shadow-2xs cursor-pointer"
             title={`Edit ${r.name}`}
           >
             <Edit3 className="w-3.5 h-3.5 stroke-[2.2]" />
@@ -528,7 +552,7 @@ const ContestMatrixRow = memo(({ r, actualIdx, isSelected, onEdit, onDelete, onS
           {onQuickSync && (
             <button
               onClick={(e) => { e.preventDefault(); e.stopPropagation(); onQuickSync(r.reg_no); }}
-              className="w-7 h-7 rounded-lg bg-emerald-50 hover:bg-emerald-600 hover:text-white dark:bg-emerald-950/60 dark:hover:bg-emerald-600 text-emerald-600 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/80 flex items-center justify-center transition-all duration-150 hover:scale-110 active:scale-95 shadow-2xs cursor-pointer"
+              className="w-7 h-7 rounded-lg bg-emerald-50/90 hover:bg-emerald-600 hover:text-white dark:bg-emerald-950/60 dark:hover:bg-emerald-600 text-emerald-600 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/80 flex items-center justify-center transition-all duration-150 hover:scale-105 active:scale-95 shadow-2xs cursor-pointer"
               title={`Force Live Sync — ${r.name}`}
             >
               <RefreshCw className="w-3.5 h-3.5 stroke-[2.2]" />
@@ -536,7 +560,7 @@ const ContestMatrixRow = memo(({ r, actualIdx, isSelected, onEdit, onDelete, onS
           )}
           <button
             onClick={(e) => { e.preventDefault(); e.stopPropagation(); onDelete(r); }}
-            className="w-7 h-7 rounded-lg bg-rose-50 hover:bg-rose-600 hover:text-white dark:bg-rose-950/60 dark:hover:bg-rose-600 text-rose-600 dark:text-rose-300 border border-rose-200/80 dark:border-rose-800/80 flex items-center justify-center transition-all duration-150 hover:scale-110 active:scale-95 shadow-2xs cursor-pointer"
+            className="w-7 h-7 rounded-lg bg-rose-50/90 hover:bg-rose-600 hover:text-white dark:bg-rose-950/60 dark:hover:bg-rose-600 text-rose-600 dark:text-rose-300 border border-rose-200/80 dark:border-rose-800/80 flex items-center justify-center transition-all duration-150 hover:scale-105 active:scale-95 shadow-2xs cursor-pointer"
             title={`Deactivate ${r.name}`}
           >
             <Trash2 className="w-3.5 h-3.5 stroke-[2.2]" />
@@ -551,6 +575,7 @@ const ContestMatrixRow = memo(({ r, actualIdx, isSelected, onEdit, onDelete, onS
     prev.actualIdx === next.actualIdx &&
     prev.r.student_id === next.r.student_id &&
     prev.r.reg_no === next.r.reg_no &&
+    prev.r.username === next.r.username &&
     prev.r.status === next.r.status &&
     prev.r.participation_status === next.r.participation_status &&
     prev.r.q1 === next.r.q1 &&
@@ -973,6 +998,13 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
   const [selectedRowIds, setSelectedRowIds] = useState<Set<string | number>>(new Set());
   const [viewingProfileStudent, setViewingProfileStudent] = useState<any | null>(null);
 
+  useEscapeKey(() => setShowExportMenu(false), showExportMenu);
+  useEscapeKey(() => setShowMobileContestFilters(false), showMobileContestFilters);
+  useEscapeKey(() => setShowPreviewModal(false), showPreviewModal);
+  useEscapeKey(() => setShowEmailModal(false), showEmailModal);
+  useEscapeKey(() => setShowAdminMonitor(false), showAdminMonitor);
+  useEscapeKey(() => setViewingProfileStudent(null), Boolean(viewingProfileStudent));
+
   useScrollLock(Boolean(viewingProfileStudent || (isMobile && (showExportMenu || showMobileContestFilters))));
 
   const contestDeptOptions = useMemo<GlobalFilterOption[]>(() => {
@@ -1025,21 +1057,12 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
 
   const [showAuthRequiredModal, setShowAuthRequiredModal] = useState<boolean>(false);
 
-  // Esc handler for open contest dropdowns and modals
-  useEffect(() => {
-    if (!deptOpen && !yearOpen && !attOpen && !showAdminMonitor && !showAuthRequiredModal) return;
-    const handleGlobalEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setDeptOpen(false);
-        setYearOpen(false);
-        setAttOpen(false);
-        setShowAdminMonitor(false);
-        setShowAuthRequiredModal(false);
-      }
-    };
-    window.addEventListener('keydown', handleGlobalEsc);
-    return () => window.removeEventListener('keydown', handleGlobalEsc);
-  }, [deptOpen, yearOpen, attOpen, showAdminMonitor, showAuthRequiredModal]);
+  useEscapeKey(() => {
+    setDeptOpen(false);
+    setYearOpen(false);
+    setAttOpen(false);
+  }, deptOpen || yearOpen || attOpen);
+  useEscapeKey(() => setShowAuthRequiredModal(false), showAuthRequiredModal);
 
 
   // Ultra-Fast Virtualized Pagination States (20 rows on mobile for 120Hz butter-smooth scrolling)
@@ -2857,18 +2880,18 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
       {/* GLOBAL LIVE ACTIVITY FEED (ZERO MANUAL REFRESH) */}
       {wsLiveFeed.length > 0 && (
         <div className="p-3.5 rounded-2xl bg-slate-900/90 border border-emerald-500/30 text-slate-200 shadow-xl overflow-hidden">
-          <div className="flex items-center justify-between mb-2 px-1">
-            <span className="text-xs font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center justify-between gap-1.5 mb-2 px-1">
+            <span className="text-xs font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5 min-w-0">
               GLOBAL LIVE ACTIVITY FEED (AUTOMATIC REALTIME UPDATES)
             </span>
-            <span className="text-[10px] text-slate-400 font-mono">WebSocket Persistent Connection</span>
+            <span className="text-[10px] text-slate-400 font-mono shrink-0">WebSocket Persistent Connection</span>
           </div>
           <div className="flex space-x-3 overflow-x-auto py-1 scrollbar-thin">
             {wsLiveFeed.slice(0, 10).map((feed, idx) => (
-              <div key={feed.event_id || idx} className="shrink-0 px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs flex items-center space-x-2.5 shadow-md border-l-4 border-l-emerald-500">
-                <span className="font-bold text-indigo-300">{feed.student_name} ({feed.people_id})</span>
-                <span className="text-emerald-300 font-bold">{feed.text}</span>
-                <span className="text-[10px] text-slate-400 font-mono bg-slate-900 px-1.5 py-0.5 rounded">{feed.timestamp}</span>
+              <div key={feed.event_id || idx} className="shrink-0 px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs flex items-center gap-2.5 shadow-md border-l-4 border-l-emerald-500">
+                <span className="font-bold text-indigo-300 whitespace-nowrap">{feed.student_name} ({feed.people_id})</span>
+                <span className="text-emerald-300 font-bold whitespace-nowrap">{feed.text}</span>
+                <span className="text-[10px] text-slate-400 font-mono bg-slate-900 px-1.5 py-0.5 rounded whitespace-nowrap shrink-0">{feed.timestamp}</span>
               </div>
             ))}
           </div>
@@ -2938,29 +2961,49 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
 
           {/* Live Verified Activity Feed */}
           {Array.isArray(liveTelemetry?.liveEvents) && liveTelemetry.liveEvents.length > 0 && (
-            <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-slate-900 via-navy-950 to-indigo-950 text-white border border-slate-700 shadow-md space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-black uppercase text-brand-300 flex items-center gap-1.5">
-                  <Activity className="w-3.5 h-3.5 text-brand-400 animate-pulse" />
-                  <span>Live Activity Feed (Verified Events)</span>
+            <div className="p-3.5 sm:p-5 rounded-2xl bg-gradient-to-r from-slate-900 via-navy-950 to-indigo-950 text-white border border-slate-700 shadow-md space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-1.5">
+                <span className="text-[11px] sm:text-xs font-black uppercase text-brand-300 flex items-center gap-1.5 min-w-0">
+                  <Activity className="w-3.5 h-3.5 text-brand-400 animate-pulse shrink-0" />
+                  <span className="truncate">Live Activity Feed (Verified Events)</span>
                 </span>
-                <span className="text-[10px] text-slate-400">Real-time solve stream</span>
+                <span className="text-[10px] text-slate-400 font-medium whitespace-nowrap shrink-0">Real-time solve stream</span>
               </div>
-              <div className="space-y-1.5 max-h-36 overflow-y-auto pr-1 no-scrollbar">
-                {(Array.isArray(liveTelemetry?.liveEvents) ? liveTelemetry.liveEvents : []).map((evt: any) => (
-                  <div key={evt.id} className="flex items-center justify-between text-xs py-1 px-2.5 rounded-lg bg-white/5 border border-white/5">
-                    <div className="flex items-center space-x-2">
-                      <span className="font-mono text-[10px] text-slate-400">{evt.timestamp}</span>
-                      <span className="font-bold text-white">{evt.studentName}</span>
-                      <span className="text-emerald-400 font-bold">{evt.detail}</span>
+              <div className="space-y-2 max-h-44 sm:max-h-36 overflow-y-auto pr-0.5 no-scrollbar">
+                {(Array.isArray(liveTelemetry?.liveEvents) ? liveTelemetry.liveEvents : []).map((evt: any) => {
+                  const cleanDetail = String(evt.detail || '').replace(/\s*\([^)]*•\s*Rank\s*#[^)]*\)\s*$/i, '').trim() || evt.detail;
+                  return (
+                    <div
+                      key={evt.id}
+                      className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-3 text-xs py-2 px-3 rounded-xl bg-white/[0.06] border border-white/[0.08]"
+                    >
+                      {/* Mobile Top Row / Desktop Left Group */}
+                      <div className="flex items-center justify-between sm:justify-start gap-2 min-w-0 sm:flex-1">
+                        <span className="font-mono text-[10px] text-slate-400 tabular-nums whitespace-nowrap shrink-0 order-2 sm:order-1">
+                          {evt.timestamp}
+                        </span>
+                        <span className="font-bold text-white truncate min-w-0 order-1 sm:order-2">
+                          {evt.studentName}
+                        </span>
+                        <span className="hidden sm:inline text-emerald-400 font-bold truncate min-w-0 sm:order-3">
+                          {cleanDetail}
+                        </span>
+                      </div>
+
+                      {/* Mobile Bottom Row / Desktop Right Group */}
+                      <div className="flex items-center justify-between sm:justify-end gap-2 min-w-0 shrink-0">
+                        <span className="sm:hidden text-[11px] text-emerald-400 font-bold truncate min-w-0 flex-1">
+                          {cleanDetail}
+                        </span>
+                        {evt.rank && (
+                          <span className="font-mono text-[10.5px] sm:text-[11px] text-indigo-300 font-semibold whitespace-nowrap shrink-0 px-2 py-0.5 rounded-md bg-indigo-500/15 border border-indigo-400/20">
+                            Rank #{evt.rank}{evt.rankChange ? ` (↑ +${evt.rankChange})` : ''}
+                          </span>
+                        )}
+                      </div>
                     </div>
-                    {evt.rank && (
-                      <span className="font-mono text-[11px] text-indigo-300">
-                        Rank #{evt.rank} {evt.rankChange ? `(↑ +${evt.rankChange})` : ''}
-                      </span>
-                    )}
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           )}
@@ -3325,19 +3368,19 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                 <span className="text-[10px] text-emerald-400 font-black animate-pulse"> LIVE STREAM</span>
               </div>
 
-              <div className="max-h-60 overflow-y-auto space-y-1.5 pr-2 scrollbar-thin">
+              <div className="max-h-60 overflow-y-auto space-y-1.5 pr-1 sm:pr-2 scrollbar-thin">
                 {Array.isArray(liveTelemetry?.liveEvents) && liveTelemetry.liveEvents.length > 0 ? (
                   (Array.isArray(liveTelemetry?.liveEvents) ? liveTelemetry.liveEvents : []).map((evt: any, idx: number) => (
-                    <div key={evt.id || `${evt.timestamp || 'evt'}-${idx}`} className="p-2 rounded-lg bg-slate-900 border border-slate-800 text-[11px] flex items-center justify-between">
-                      <div className="flex items-center space-x-2">
-                        <span className="text-slate-400">{evt.timestamp}</span>
-                        <span className="px-1.5 py-0.5 rounded bg-brand-500/30 text-brand-300 font-bold text-[9px] border border-brand-400/30">{evt.type}</span>
-                        <span className="text-white font-bold">{evt.studentName}</span>
-                        <span className="text-slate-300">({evt.regNo})</span>
-                        <span className="text-slate-200">{evt.detail}</span>
+                    <div key={evt.id || `${evt.timestamp || 'evt'}-${idx}`} className="p-2.5 rounded-lg bg-slate-900 border border-slate-800 text-[11px] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-3">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0 flex-1">
+                        <span className="text-slate-400 tabular-nums shrink-0">{evt.timestamp}</span>
+                        <span className="px-1.5 py-0.5 rounded bg-brand-500/30 text-brand-300 font-bold text-[9px] border border-brand-400/30 shrink-0">{evt.type}</span>
+                        <span className="text-white font-bold break-words">{evt.studentName}</span>
+                        <span className="text-slate-300 shrink-0">({evt.regNo})</span>
+                        <span className="text-slate-200 break-words">{evt.detail}</span>
                       </div>
                       {evt.rank && (
-                        <span className="text-amber-400 font-bold">Rank #{evt.rank}</span>
+                        <span className="text-amber-400 font-bold whitespace-nowrap shrink-0 self-start sm:self-center">Rank #{evt.rank}</span>
                       )}
                     </div>
                   ))
@@ -5675,24 +5718,34 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
               })()}
 
               {/* Tab 1: Live Question-Wise Student Matrix Table */}
-              {subTab === 'matrix' && (
-                <div className="bg-white dark:bg-[#0D1017] rounded-2xl overflow-hidden border border-slate-200/90 dark:border-white/[0.08] shadow-xs">
+              {subTab === 'matrix' && (() => {
+                const effectiveTotal = Math.max(totalRows, filteredMatrixRows.length);
+                const statusChips = [
+                  { id: 'ALL', label: 'All', count: stats.totalRows, activeCls: 'bg-white dark:bg-[#1a2234] text-slate-900 dark:text-white shadow-xs ring-1 ring-slate-200/90 dark:ring-white/15' },
+                  { id: 'PUBLIC_ATTENDED', label: 'Public', count: stats.attendedRows, activeCls: 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 shadow-xs ring-1 ring-emerald-500/30' },
+                  { id: 'VIRTUAL_ATTENDED', label: 'Virtual', count: stats.virtualRows, activeCls: 'bg-violet-50 dark:bg-violet-500/15 text-violet-700 dark:text-violet-300 shadow-xs ring-1 ring-violet-500/30' },
+                  { id: 'PUBLIC_NOT_ATTENDED', label: 'Not Attended', count: stats.notAttendedRows, activeCls: 'bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300 shadow-xs ring-1 ring-rose-500/30' },
+                  { id: 'DATA_ERROR', label: 'Data Error', count: stats.errorRows, activeCls: 'bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 shadow-xs ring-1 ring-amber-500/30' },
+                ];
+
+                return (
+                <div className="bg-white dark:bg-[#0D1017] rounded-2xl overflow-hidden border border-slate-200/90 dark:border-white/[0.08] shadow-sm">
                   {/* ACTIVE KPI FILTER BAR */}
                   {(selectedAttendanceFilter !== 'ALL' || selectedBenchmarkFilter !== 'ALL') && (
-                    <div className="px-5 py-3.5 bg-brand-500/10 border-b border-brand-500/20 flex flex-wrap items-center justify-between gap-4 animate-fade-in">
-                      <div className="flex items-center gap-3 min-w-0 flex-1">
-                        <div className="w-8 h-8 rounded-full bg-brand-500/20 flex items-center justify-center text-brand-400 shrink-0">
-                          <Filter className="w-4 h-4" />
+                    <div className="px-4 sm:px-5 py-2.5 bg-brand-50/80 dark:bg-brand-500/10 border-b border-brand-200/70 dark:border-brand-500/20 flex flex-wrap items-center justify-between gap-3 animate-fade-in">
+                      <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                        <div className="w-7 h-7 rounded-lg bg-brand-500/15 flex items-center justify-center text-brand-600 dark:text-brand-400 shrink-0">
+                          <Filter className="w-3.5 h-3.5" />
                         </div>
-                        <p className="text-sm font-black text-brand-900 dark:text-brand-100 min-w-0 break-words">
-                          Showing {totalRows} {
+                        <p className="text-xs sm:text-sm font-bold text-brand-900 dark:text-brand-100 min-w-0 break-words">
+                          Showing <span className="font-mono font-black">{effectiveTotal}</span> {
                             selectedAttendanceFilter === 'DATA_ERROR' ? 'Data Error' :
                               selectedAttendanceFilter === 'ALL_ATTENDED' ? 'Participating' :
                                 selectedAttendanceFilter === 'PUBLIC_ATTENDED' ? 'Public' :
                                   selectedAttendanceFilter === 'VIRTUAL_ATTENDED' ? 'Virtual' :
                                     selectedAttendanceFilter === 'PUBLIC_NOT_ATTENDED' ? 'Not Attended' : ''
                           } Students
-                          {selectedBenchmarkFilter !== 'ALL' ? ` | ${BENCHMARK_FILTER_LABELS[selectedBenchmarkFilter]}` : ''}
+                          {selectedBenchmarkFilter !== 'ALL' ? ` · ${BENCHMARK_FILTER_LABELS[selectedBenchmarkFilter]}` : ''}
                         </p>
                       </div>
                       <button
@@ -5700,103 +5753,131 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                         onClick={() => {
                           setSelectedAttendanceFilter('ALL');
                           setSelectedBenchmarkFilter('ALL');
+                          setCurrentPage(1);
                         }}
-                        className="flex items-center space-x-1.5 px-3 py-1.5 bg-brand-600/10 hover:bg-brand-600/20 border border-brand-400/40 text-brand-700 dark:text-brand-300 text-[11px] font-black uppercase tracking-wider rounded-lg transition-all cursor-pointer shadow-sm"
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-white dark:bg-white/[0.08] hover:bg-brand-50 dark:hover:bg-white/[0.14] border border-brand-200/80 dark:border-brand-400/30 text-brand-700 dark:text-brand-300 text-[11px] font-bold rounded-lg transition-all cursor-pointer shadow-2xs"
                       >
-                        <X className="w-3.5 h-3.5" />
-                        <span>Clear Filters</span>
+                        <X className="w-3 h-3" />
+                        <span>Reset</span>
                       </button>
                     </div>
                   )}
 
-                  {/* Table Legend, Search Input & Top Quick Pagination */}
-                  <div className="px-3.5 sm:px-4 py-2.5 border-b border-slate-100 dark:border-white/[0.06] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 bg-slate-50/70 dark:bg-white/[0.02] text-xs font-medium">
-                    <div className="flex items-center gap-x-3 gap-y-1.5 flex-wrap text-slate-600 dark:text-slate-400">
-                      <span className="inline-flex items-center gap-1.5">
-                        <span>Public</span>
-                      </span>
-                      <span className="inline-flex items-center gap-1.5">
-                        <span>Virtual</span>
-                      </span>
-                      <span className="inline-flex items-center gap-1.5">
-                        <span>Not Attended</span>
-                      </span>
-                      <span className="inline-flex items-center gap-1.5">
-                        <span>Data Error</span>
-                      </span>
-                    </div>
-
-                    <div className="w-full sm:w-72">
-                      <ModernSearchInput
-                        value={searchTerm}
-                        onChange={setSearchTerm}
-                        enableAutocomplete={false}
-                        enableTypewriter={false}
-                        size="sm"
-                        placeholder="Search by name, reg no, or handle..."
-                      />
-                    </div>
-
-                    <div className="flex items-center justify-between sm:justify-end gap-2 w-full sm:w-auto">
-                      {/* Mobile Select Page Toggle */}
-                      {paginatedMatrixRows.length > 0 && (() => {
-                        const pageIds = paginatedMatrixRows.map((row: any) => String(row.reg_no || row.id || ''));
-                        const allPageSelected = pageIds.length > 0 && pageIds.every((id: string) => selectedRowIds.has(id));
+                  {/* Top Command Toolbar: Interactive Status Filter Pills, Search & Compact Pagination */}
+                  <div className="px-3.5 sm:px-5 py-3.5 border-b border-slate-200/80 dark:border-white/[0.08] flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3 bg-gradient-to-b from-slate-50/90 to-white dark:from-[#121824] dark:to-[#0D1017]">
+                    {/* Interactive Segmented Status Filter Pills */}
+                    <div className="flex items-center gap-1 p-1 rounded-xl bg-slate-100/90 dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/[0.08] overflow-x-auto no-scrollbar max-w-full">
+                      {statusChips.map((chip) => {
+                        const isActive = selectedAttendanceFilter === chip.id;
                         return (
                           <button
+                            key={chip.id}
                             type="button"
                             onClick={() => {
                               triggerHaptic('selection');
-                              if (allPageSelected) {
-                                const next = new Set(selectedRowIds);
-                                pageIds.forEach((id: string) => next.delete(id));
-                                setSelectedRowIds(next);
-                              } else {
-                                const next = new Set(selectedRowIds);
-                                pageIds.forEach((id: string) => next.add(id));
-                                setSelectedRowIds(next);
-                              }
+                              setSelectedAttendanceFilter(isActive && chip.id !== 'ALL' ? 'ALL' : chip.id);
+                              setCurrentPage(1);
                             }}
-                            className={`md:hidden inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-[11px] font-bold transition-all cursor-pointer touch-manipulation ${allPageSelected
-                              ? 'bg-brand-600 border-brand-600 text-white shadow-2xs'
-                              : 'bg-white dark:bg-navy-950 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-slate-300'
-                              }`}
+                            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 transition-all cursor-pointer touch-manipulation ${
+                              isActive
+                                ? chip.activeCls
+                                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-white/60 dark:hover:bg-white/[0.05]'
+                            }`}
                           >
-                            <span className={`w-3.5 h-3.5 rounded flex items-center justify-center border ${allPageSelected
-                              ? 'border-white/50 bg-white/20 text-white'
-                              : 'border-slate-300 dark:border-white/25 text-transparent'
-                              }`}>
-                              <Check className="w-2.5 h-2.5 stroke-[3]" />
+                            <span>{chip.label}</span>
+                            <span className={`px-1.5 py-0.2 rounded-md text-[10px] font-mono font-bold tabular-nums ${
+                              isActive
+                                ? 'bg-slate-900/10 dark:bg-white/15'
+                                : 'bg-slate-200/80 dark:bg-white/[0.06] text-slate-600 dark:text-slate-400'
+                            }`}>
+                              {chip.count}
                             </span>
-                            <span>{allPageSelected ? 'Page Selected' : 'Select Page'}</span>
                           </button>
                         );
-                      })()}
+                      })}
+                    </div>
 
-                      {/* Top Pagination Controls for Zero-Scroll Navigation */}
-                      {totalRows > 0 && (
-                        <div className="flex items-center gap-1 bg-white dark:bg-navy-950 p-1 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm ml-auto sm:ml-0">
-                          <button
-                            type="button"
-                            disabled={currentPage <= 1}
-                            onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                            className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-navy-800 text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-200 disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
-                          >
-                            ‹ Prev
-                          </button>
-                          <span className="text-[11px] font-mono font-bold text-brand-600 dark:text-brand-400 px-2 tabular-nums">
-                            {currentPage}/{totalPages}
-                          </span>
-                          <button
-                            type="button"
-                            disabled={currentPage >= totalPages}
-                            onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-                            className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-navy-800 text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-200 disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
-                          >
-                            Next ›
-                          </button>
-                        </div>
-                      )}
+                    {/* Right Side: Search Bar + Mobile Select Page + Live Count & Top Pagination */}
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 xl:justify-end">
+                      <div className="w-full sm:w-72 shrink-0">
+                        <ModernSearchInput
+                          value={searchTerm}
+                          onChange={setSearchTerm}
+                          enableAutocomplete={false}
+                          enableTypewriter={false}
+                          size="sm"
+                          placeholder="Search name, reg no, or handle..."
+                        />
+                      </div>
+
+                      <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">
+                        {/* Mobile Select Page Toggle */}
+                        {paginatedMatrixRows.length > 0 && (() => {
+                          const pageIds = paginatedMatrixRows.map((row: any) => String(row.reg_no || row.id || ''));
+                          const allPageSelected = pageIds.length > 0 && pageIds.every((id: string) => selectedRowIds.has(id));
+                          return (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                triggerHaptic('selection');
+                                if (allPageSelected) {
+                                  const next = new Set(selectedRowIds);
+                                  pageIds.forEach((id: string) => next.delete(id));
+                                  setSelectedRowIds(next);
+                                } else {
+                                  const next = new Set(selectedRowIds);
+                                  pageIds.forEach((id: string) => next.add(id));
+                                  setSelectedRowIds(next);
+                                }
+                              }}
+                              className={`md:hidden inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-[11px] font-bold transition-all cursor-pointer touch-manipulation ${allPageSelected
+                                ? 'bg-brand-600 border-brand-600 text-white shadow-2xs'
+                                : 'bg-white dark:bg-navy-950 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-slate-300'
+                                }`}
+                            >
+                              <span className={`w-3.5 h-3.5 rounded flex items-center justify-center border ${allPageSelected
+                                ? 'border-white/50 bg-white/20 text-white'
+                                : 'border-slate-300 dark:border-white/25 text-transparent'
+                                }`}>
+                                <Check className="w-2.5 h-2.5 stroke-[3]" />
+                              </span>
+                              <span>{allPageSelected ? 'Page Selected' : 'Select Page'}</span>
+                            </button>
+                          );
+                        })()}
+
+                        {/* Row Count Badge + Top Pagination Controls */}
+                        {effectiveTotal > 0 && (
+                          <div className="flex items-center gap-1.5 bg-white dark:bg-[#141a27] p-1 rounded-xl border border-slate-200/90 dark:border-white/[0.08] shadow-2xs ml-auto sm:ml-0">
+                            <span className="hidden sm:inline-flex items-center px-2 py-0.5 text-[11px] font-mono font-bold text-slate-500 dark:text-slate-400 border-r border-slate-200/80 dark:border-white/[0.08] tabular-nums">
+                              {effectiveTotal} rows
+                            </span>
+                            <button
+                              type="button"
+                              disabled={currentPage <= 1}
+                              onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                              className="w-7 h-7 rounded-lg inline-flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.08] disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                              title="Previous Page"
+                              aria-label="Previous Page"
+                            >
+                              <ChevronLeft className="w-3.5 h-3.5" />
+                            </button>
+                            <span className="text-[11px] font-mono font-bold text-slate-700 dark:text-slate-200 px-1.5 tabular-nums whitespace-nowrap">
+                              {currentPage} / {totalPages}
+                            </span>
+                            <button
+                              type="button"
+                              disabled={currentPage >= totalPages}
+                              onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                              className="w-7 h-7 rounded-lg inline-flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.08] disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                              title="Next Page"
+                              aria-label="Next Page"
+                            >
+                              <ChevronRight className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        )}
+                      </div>
                     </div>
                   </div>
 
@@ -5896,15 +5977,15 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
 
                   {/* DESKTOP VIEW: Full 12-Column Table */}
                   <div className="hidden md:block table-responsive-container w-full min-w-0 max-w-full overflow-x-auto">
-                    <table className="w-full min-w-[900px] text-left text-xs border-separate border-spacing-0">
-                      <thead className="text-white text-xs font-black uppercase tracking-wider sticky top-0 z-10 shadow-sm">
-                        <tr className="[&>th]:bg-slate-950 [&>th]:dark:bg-navy-950 [&>th:first-child]:rounded-l-2xl [&>th:last-child]:rounded-r-2xl border-b border-slate-700 dark:border-slate-600">
+                    <table className="w-full min-w-[900px] text-left text-xs border-collapse">
+                      <thead className="sticky top-0 z-10 bg-slate-50/95 dark:bg-[#131926]/95 backdrop-blur-sm text-[11px] font-bold uppercase tracking-[0.06em] text-slate-600 dark:text-slate-300 border-b border-slate-200/90 dark:border-white/[0.08]">
+                        <tr>
                           {/* Checkbox Column */}
-                          <th className="px-3 py-3.5 text-center w-10">
+                          <th className="px-3 py-3 text-center w-10">
                             <input
                               type="checkbox"
-                              className="w-4 h-4 rounded border-slate-600 bg-navy-900 focus:ring-brand-500 checked:bg-brand-500"
-                              checked={selectedRowIds.size > 0 && selectedRowIds.size === paginatedMatrixRows.length}
+                              className="w-4 h-4 rounded border-slate-300 dark:border-slate-600 bg-white dark:bg-navy-900 text-brand-600 focus:ring-brand-500/30 checked:bg-brand-600 cursor-pointer"
+                              checked={paginatedMatrixRows.length > 0 && selectedRowIds.size > 0 && selectedRowIds.size === paginatedMatrixRows.length}
                               onChange={(e) => {
                                 if (e.target.checked) {
                                   const allIds = new Set<string>(paginatedMatrixRows.map((r: any) => String(r.reg_no || r.id || '')));
@@ -5915,35 +5996,45 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                               }}
                             />
                           </th>
-                          <th className="px-3 py-3.5 text-center text-white font-extrabold">S.No</th>
-                          <th className="px-3 py-3.5 text-left text-white font-extrabold whitespace-nowrap">Reg No</th>
-                          <th className="px-3 py-3.5 text-left text-white font-extrabold whitespace-nowrap">Student Name</th>
-                          <th className="px-3 py-3.5 text-center text-white font-extrabold">Dept</th>
-                          <th className="px-3 py-3.5 text-center text-white font-extrabold">Year</th>
-                          <th className="px-3 py-3.5 text-center text-white font-extrabold">Status</th>
+                          <th className="px-3 py-3 text-center font-bold">S.No</th>
+                          <th className="px-3 py-3 text-left font-bold whitespace-nowrap">Reg No</th>
+                          <th className="px-3 py-3 text-left font-bold whitespace-nowrap">Student</th>
+                          <th className="px-3 py-3 text-center font-bold">Dept</th>
+                          <th className="px-3 py-3 text-center font-bold">Year</th>
+                          <th className="px-3 py-3 text-center font-bold">Status</th>
 
                           {/* Sortable Columns */}
-                          {['q1', 'q2', 'q3', 'q4'].map((qKey) => (
-                            <th key={qKey} className="px-2 py-3.5 text-center cursor-pointer hover:bg-slate-800 transition-colors group select-none text-white font-extrabold" onClick={() => handleSort(qKey)}>
-                              <div className="flex items-center justify-center space-x-1">
-                                <span>{qKey.toUpperCase()}</span>
-                                <span className="text-xs opacity-60 group-hover:opacity-100">
-                                  {sortConfig?.key === qKey ? (sortConfig.direction === 'asc' ? '↑' : '↓') : '↕'}
-                                </span>
-                              </div>
-                            </th>
-                          ))}
+                          {['q1', 'q2', 'q3', 'q4'].map((qKey) => {
+                            const isSorted = sortConfig?.key === qKey;
+                            return (
+                              <th
+                                key={qKey}
+                                className={`px-2 py-3 text-center cursor-pointer hover:bg-slate-200/60 dark:hover:bg-white/[0.05] hover:text-slate-900 dark:hover:text-white transition-colors group select-none font-bold ${isSorted ? 'text-brand-600 dark:text-brand-400' : ''}`}
+                                onClick={() => handleSort(qKey)}
+                              >
+                                <div className="inline-flex items-center justify-center gap-1">
+                                  <span>{qKey.toUpperCase()}</span>
+                                  <span className={`text-[11px] transition-opacity ${isSorted ? 'opacity-100 text-brand-600 dark:text-brand-400' : 'opacity-40 group-hover:opacity-90'}`}>
+                                    {isSorted ? (sortConfig.direction === 'asc' ? '↑' : '↓') : '↕'}
+                                  </span>
+                                </div>
+                              </th>
+                            );
+                          })}
 
-                          <th className="px-3 py-3.5 text-center cursor-pointer hover:bg-slate-800 transition-colors group select-none text-white font-extrabold" onClick={() => handleSort('solved')}>
-                            <div className="flex items-center justify-center space-x-1">
+                          <th
+                            className={`px-3 py-3 text-center cursor-pointer hover:bg-slate-200/60 dark:hover:bg-white/[0.05] hover:text-slate-900 dark:hover:text-white transition-colors group select-none font-bold ${sortConfig?.key === 'solved' ? 'text-brand-600 dark:text-brand-400' : ''}`}
+                            onClick={() => handleSort('solved')}
+                          >
+                            <div className="inline-flex items-center justify-center gap-1">
                               <span>Contest Solved</span>
-                              <span className="text-xs opacity-60 group-hover:opacity-100">
+                              <span className={`text-[11px] transition-opacity ${sortConfig?.key === 'solved' ? 'opacity-100 text-brand-600 dark:text-brand-400' : 'opacity-40 group-hover:opacity-90'}`}>
                                 {sortConfig?.key === 'solved' ? (sortConfig.direction === 'asc' ? '↑' : '↓') : '↕'}
                               </span>
                             </div>
                           </th>
 
-                          <th className="px-4 py-3.5 text-center text-white font-extrabold min-w-[130px]">Actions</th>
+                          <th className="px-4 py-3 text-center font-bold min-w-[130px]">Actions</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
@@ -6075,9 +6166,8 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                     </div>
                   )}
                 </div>
-              )}
-
-              {/* Tab 2: Department & Academic Year Matrix Breakdown */}
+                );
+              })()}
               {subTab === 'dept_year' && (() => {
                 const activeDeptStatsMap = scopedDepartmentStats || departmentStats;
                 const activeYearStatsMap = scopedYearStats || yearStats;

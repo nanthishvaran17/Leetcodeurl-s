@@ -868,8 +868,7 @@ export const ReportsPage: React.FC = () => {
                     <h2 className="text-sm sm:text-base font-black text-slate-900 dark:text-white tracking-tight truncate">
                       Universal Reports
                     </h2>
-                    <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-[9px] sm:text-[10px] font-bold border border-emerald-500/20 whitespace-nowrap">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-[9px] sm:text-[10px] font-bold border border-emerald-500/20 whitespace-nowrap">
                       <span>LIVE</span>
                     </span>
                   </div>
@@ -1061,18 +1060,6 @@ export const ReportsPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => handleGenerateUniversalReport()}
-                  onTouchStart={() => {
-                    if (navigator.onLine) {
-                      api.post('/reports/generate', {
-                        report_type: selectedReportType,
-                        college: selectedCollege,
-                        department: effectiveDept,
-                        year: selectedYear,
-                        output_scope: selectedOutputScope,
-                        filters: { session_id: selectedSessionId, college: selectedCollege }
-                      }).catch(() => { });
-                    }
-                  }}
                   disabled={isGeneratingUniversal}
                   className="w-full h-11 flex items-center justify-center gap-2 px-4 bg-gradient-to-r from-brand-600 via-indigo-600 to-brand-700 hover:from-brand-500 hover:to-brand-600 disabled:opacity-50 text-white font-bold text-xs tracking-wide rounded-xl shadow-md shadow-brand-600/20 transition-all active:scale-[0.98] cursor-pointer touch-manipulation"
                 >
@@ -1222,29 +1209,27 @@ export const ReportsPage: React.FC = () => {
               {/* Row 2: Department + Year / Batch */}
               <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-end">
                 {/* Department */}
-                <div className="flex flex-col min-w-0 md:col-span-7">
+                <div className="flex flex-col space-y-1.5 min-w-0 md:col-span-7">
+                  <span className="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 tracking-wider">Department</span>
                   {(!isStaffUser || departments.length > 1) ? (
                     <PremiumDepartmentSelect
                       selectedDept={effectiveDept}
                       onChange={setSelectedDept}
-                      label="Department"
+                      label=""
                       size="studio"
-                      className="!h-11 !min-h-[44px] !rounded-xl !border"
+                      className="!h-11 !min-h-[44px] !rounded-xl !border !border-slate-200 dark:!border-slate-700 !shadow-2xs hover:!border-brand-400 dark:hover:!border-brand-500"
                       showAllDepartments={!isHodUser && !isStaffUser}
                       useIdAsValue={false}
                     />
                   ) : (
-                    <div className="flex flex-col space-y-1.5 min-w-0 w-full">
-                      <span className="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 tracking-wider">Department</span>
-                      <div className="flex items-center gap-2.5 px-3.5 h-11 rounded-xl bg-white dark:bg-navy-950 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white font-bold text-xs shadow-2xs">
-                        <div className="p-1.5 rounded-lg bg-brand-500/10 text-brand-600 dark:text-brand-400 shrink-0">
-                          <Building2 className="w-4 h-4" />
-                        </div>
-                        <span className="truncate flex-1" title={formatDepartmentName(effectiveDept)}>
-                          {effectiveDept === 'ALL' ? 'Assigned Department' : formatDepartmentName(effectiveDept)}
-                        </span>
-                        <span className="ml-auto text-[10px] font-bold uppercase px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 shrink-0">Assigned</span>
+                    <div className="flex items-center gap-2.5 px-3.5 h-11 rounded-xl bg-white dark:bg-navy-950 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white font-bold text-xs shadow-2xs">
+                      <div className="p-1.5 rounded-lg bg-brand-500/10 text-brand-600 dark:text-brand-400 shrink-0">
+                        <Building2 className="w-4 h-4" />
                       </div>
+                      <span className="truncate flex-1" title={formatDepartmentName(effectiveDept)}>
+                        {effectiveDept === 'ALL' ? 'Assigned Department' : formatDepartmentName(effectiveDept)}
+                      </span>
+                      <span className="ml-auto text-[10px] font-bold uppercase px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 shrink-0">Assigned</span>
                     </div>
                   )}
                 </div>
@@ -1298,18 +1283,6 @@ export const ReportsPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => handleGenerateUniversalReport()}
-                  onTouchStart={() => {
-                    if (navigator.onLine) {
-                      api.post('/reports/generate', {
-                        report_type: selectedReportType,
-                        college: selectedCollege,
-                        department: effectiveDept,
-                        year: selectedYear,
-                        output_scope: selectedOutputScope,
-                        filters: { session_id: selectedSessionId, college: selectedCollege }
-                      }).catch(() => { });
-                    }
-                  }}
                   disabled={isGeneratingUniversal}
                   className="h-10 flex items-center justify-center gap-2 px-5 bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-500 hover:to-indigo-500 disabled:opacity-50 text-white font-bold text-xs tracking-wide rounded-xl shadow-md shadow-brand-600/20 transition-all active:scale-95 cursor-pointer group"
                 >

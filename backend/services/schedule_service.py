@@ -1,3 +1,4 @@
+import json
 import uuid
 import datetime
 import pytz
@@ -13,7 +14,11 @@ from backend.models import (
     WeeklySession,
     Student,
     ReportEmailRecipient,
-    AdminAuditLog
+    AdminAuditLog,
+    AdminSettingsModel,
+    User,
+    Department,
+    HODDepartmentAllocation,
 )
 from backend.logger import logger
 from backend.database import SessionLocal
@@ -37,9 +42,174 @@ DAY_OF_WEEK_MAP = {
 }
 
 
+_SUNDAY_0950_MIGRATION_KEY = "MIGRATED_SUNDAY_0950_SCHEDULE"
+_PENDING_APPROVAL_SETTING_KEY = "PENDING_SUNDAY_REPORT_APPROVAL"
+
+_SYNTHETIC_EMAIL_DOMAINS = ("college.edu", "nandha.test", "example.com", "test.com")
+_SYNTHETIC_PREFIXES = (
+    "test_", "test.", "hardening_", "iso_", "dummy_", "inactive_",
+    "admin_edit_tester", "notif_admin", "report_admin",
+    "staff_a", "staff_b", "staff_alpha", "staff_beta",
+)
+
+
+def _is_synthetic_staff_email(email: Optional[str], username: Optional[str] = None) -> bool:
+    em = str(email or "").strip().lower()
+    un = str(username or "").strip().lower()
+    if not em or "@" not in em or "." not in em.split("@", 1)[1]:
+        return True
+    domain = em.split("@", 1)[1]
+    if domain in _SYNTHETIC_EMAIL_DOMAINS:
+        return True
+    local = em.split("@", 1)[0]
+    return any(local.startswith(p) or un.startswith(p) for p in _SYNTHETIC_PREFIXES)
+
+
+def _collect_recipient_specs(
+    db: Session,
+    config: ScheduledReportConfig,
+    include_all_staff: bool = True,
+) -> List[Dict[str, str]]:
+    """
+    Collects deduplicated report recipients with department scope:
+    - ReportEmailRecipient rows (active & receive_weekly_reports=True)
+    - When include_all_staff=True: real active institutional staff (Admin, Principal, Management, HOD, Faculty, Staff, PLC, STC)
+      mapped to their allocated department(s) or ALL for global leadership.
+    """
+    specs: List[Dict[str, str]] = []
+    seen: set[str] = set()
+
+    db_recs = db.query(ReportEmailRecipient).filter(
+        ReportEmailRecipient.is_active == True,
+        ReportEmailRecipient.receive_weekly_reports == True,
+    ).all()
+    for rec in db_recs:
+        clean_email = (rec.email or "").strip()
+        if clean_email and clean_email.lower() not in seen:
+            seen.add(clean_email.lower())
+            specs.append({
+                "email": clean_email,
+                "name": (rec.name or clean_email.split("@")[0]).strip(),
+                "role": (rec.role or "RECIPIENT").strip(),
+                "department": (rec.department or "ALL").strip() or "ALL",
+                "source": "report_recipient",
+            })
+
+    if include_all_staff:
+        dept_by_id = {d.id: (d.code or d.name) for d in db.query(Department).all()}
+        hod_alloc_map: Dict[int, List[str]] = {}
+        for alloc in db.query(HODDepartmentAllocation).all():
+            d_code = dept_by_id.get(alloc.department_id)
+            if d_code and not _is_test_dept_code(d_code):
+                hod_alloc_map.setdefault(alloc.user_id, []).append(d_code)
+
+        global_roles = {
+            "admin", "administrator", "super admin", "super_admin", "superadmin",
+            "principal", "management", "director", "executive", "dean", "trust", "trustee",
+            "placement coordinator", "placement_coordinator", "placement officer", "placement_officer", "plc",
+        }
+        staff_users = db.query(User).filter(User.is_active == True).all()
+        for u in staff_users:
+            role_raw = (u.role or "").strip()
+            role_low = role_raw.lower()
+            if not role_low or "student" in role_low and "coord" not in role_low:
+                continue
+            if _is_synthetic_staff_email(u.email, u.username):
+                continue
+            clean_email = (u.email or "").strip()
+            if clean_email.lower() in seen:
+                continue
+            seen.add(clean_email.lower())
+
+            if role_low in global_roles:
+                dept_scope = "ALL"
+            else:
+                allocs = list(hod_alloc_map.get(u.id, []))
+                primary_code = dept_by_id.get(u.department_id) if u.department_id else None
+                if primary_code and not _is_test_dept_code(primary_code) and primary_code not in allocs:
+                    allocs.insert(0, primary_code)
+                dept_scope = ",".join(allocs) if allocs else "ALL"
+
+            specs.append({
+                "email": clean_email,
+                "name": (getattr(u, "full_name", None) or u.username or clean_email.split("@")[0]).strip(),
+                "role": role_raw or "Staff",
+                "department": dept_scope,
+                "source": "staff_directory",
+            })
+
+    if not specs and config.recipients:
+        for raw_email in config.recipients:
+            clean_email = str(raw_email or "").strip()
+            if clean_email and clean_email.lower() not in seen:
+                seen.add(clean_email.lower())
+                specs.append({
+                    "email": clean_email,
+                    "name": clean_email.split("@")[0],
+                    "role": "ADMIN",
+                    "department": "ALL",
+                    "source": "config_fallback",
+                })
+
+    return specs
+
+
+def _is_test_dept_code(code: Optional[str]) -> bool:
+    up = str(code or "").strip().upper()
+    if not up:
+        return True
+    return up.startswith("TEST") or up.endswith("_TEST") or "TEST_" in up or "_TEST_" in up
+
+
+def _is_test_contest_name(contest_name: Optional[str]) -> bool:
+    import re
+    clean = str(contest_name or "").strip()
+    if not clean:
+        return True
+    return bool(re.search(r"(?:^|[^a-z])test(?:[^a-z]|$)", clean, re.IGNORECASE))
+
+
+def _resolve_target_weekly_session(db: Session, now_ist: datetime.datetime) -> Optional[WeeklySession]:
+    """
+    Resolves today's Weekly Contest session (supporting DD.MM.YYYY, YYYY-MM-DD, DD-MM-YYYY, DD/MM/YYYY)
+    or falls back to the latest finalized non-test WeeklySession, never jumping ahead to a future SCHEDULED contest.
+    """
+    today_candidates = [
+        now_ist.strftime("%d.%m.%Y"),
+        now_ist.strftime("%Y-%m-%d"),
+        now_ist.strftime("%d-%m-%Y"),
+        now_ist.strftime("%d/%m/%Y"),
+    ]
+    today_sessions = [
+        s for s in (
+            db.query(WeeklySession)
+            .filter(WeeklySession.session_date.in_(today_candidates))
+            .order_by(WeeklySession.id.desc())
+            .all()
+        )
+        if not _is_test_contest_name(s.contest_name)
+    ]
+    preferred_statuses = ("FINALIZED", "COMPLETED", "PUBLISHED", "FINALIZING", "LIVE")
+    for sess in today_sessions:
+        if str(sess.status or "").upper() in preferred_statuses:
+            return sess
+    if today_sessions:
+        return today_sessions[0]
+
+    recent_sessions = [
+        s for s in db.query(WeeklySession).order_by(WeeklySession.id.desc()).limit(30).all()
+        if not _is_test_contest_name(s.contest_name)
+    ]
+    for sess in recent_sessions:
+        if str(sess.status or "").upper() in preferred_statuses:
+            return sess
+    return recent_sessions[0] if recent_sessions else None
+
+
 def get_or_create_default_schedule(db: Session) -> ScheduledReportConfig:
     """
-    Returns the persisted schedule configuration. If none exists, creates default Sunday 09:45 AM IST schedule.
+    Returns the persisted schedule configuration. If none exists, creates default Sunday 09:50 AM IST schedule.
+    Runs a one-time idempotent migration moving legacy 09:40 / 09:45 defaults to 09:50 AM IST.
     """
     config = db.query(ScheduledReportConfig).filter(
         ScheduledReportConfig.report_type == "weekly_public_leetcode"
@@ -49,14 +219,14 @@ def get_or_create_default_schedule(db: Session) -> ScheduledReportConfig:
         # Default recipients
         default_recipients = [e.strip() for e in settings.REPORT_RECIPIENT_EMAILS.split(",") if e.strip()]
         if not default_recipients:
-            default_recipients = ["nanthishvaran17@gmail.com", "nanthishvaran17@gmail.com", "principal@nandhaengg.org"]
+            default_recipients = ["nanthishvaran17@gmail.com", "msanthoshkumar@nandhaengg.org"]
 
         config = ScheduledReportConfig(
             report_type="weekly_public_leetcode",
             report_name="Weekly Public LeetCode Report",
             day_of_week="sunday",
             hour=9,
-            minute=45,
+            minute=50,
             timezone="Asia/Kolkata",
             is_enabled=True,
             recipients=default_recipients,
@@ -66,8 +236,21 @@ def get_or_create_default_schedule(db: Session) -> ScheduledReportConfig:
             updated_by="System Initializer"
         )
         db.add(config)
+        if not db.query(AdminSettingsModel).filter(AdminSettingsModel.key == _SUNDAY_0950_MIGRATION_KEY).first():
+            db.add(AdminSettingsModel(key=_SUNDAY_0950_MIGRATION_KEY, value="true"))
         db.commit()
         db.refresh(config)
+    else:
+        migrated_row = db.query(AdminSettingsModel).filter(
+            AdminSettingsModel.key == _SUNDAY_0950_MIGRATION_KEY
+        ).first()
+        if not migrated_row:
+            if config.day_of_week == "sunday" and config.hour == 9 and config.minute in (40, 45):
+                config.minute = 50
+                config.timezone = "Asia/Kolkata"
+            db.add(AdminSettingsModel(key=_SUNDAY_0950_MIGRATION_KEY, value="true"))
+            db.commit()
+            db.refresh(config)
 
     return config
 
@@ -127,11 +310,15 @@ def register_apscheduler_job(config: ScheduledReportConfig) -> Optional[str]:
 
 
 async def scheduled_report_runner_wrapper(schedule_id: int):
-    """Wrapper invoked by APScheduler cron engine at trigger time without blocking the main event loop."""
-    logger.info(f"[REPORT_JOB_STARTED] Invoking automated report runner for schedule_id={schedule_id}")
+    """
+    Wrapper invoked by APScheduler at 09:50 AM IST.
+    Prepares verified department-wise Excel summaries and triggers the Admin in-app approval popup.
+    NEVER sends automatic bulk emails without explicit Admin confirmation.
+    """
+    logger.info(f"[REPORT_JOB_STARTED] Preparing 09:50 AM Admin confirmation popup for schedule_id={schedule_id}")
     db = SessionLocal()
     try:
-        await execute_scheduled_report_pipeline(db, schedule_id=schedule_id, is_test_run=False)
+        await prepare_weekly_approval_prompt(db, schedule_id=schedule_id)
     except Exception as e:
         logger.error(f"Failed in scheduled_report_runner_wrapper: {e}")
     finally:
@@ -149,7 +336,7 @@ def save_report_schedule(db: Session, data: Dict[str, Any], admin_email: str = "
 
     try:
         hour = int(data.get("hour", 9))
-        minute = int(data.get("minute", 45))
+        minute = int(data.get("minute", 50))
         if not (0 <= hour <= 23) or not (0 <= minute <= 59):
             raise ValueError()
     except Exception:
@@ -256,7 +443,9 @@ async def execute_scheduled_report_pipeline(
     db: Session,
     schedule_id: Optional[int] = None,
     is_test_run: bool = False,
-    test_recipient: Optional[str] = None
+    test_recipient: Optional[str] = None,
+    include_all_staff: bool = True,
+    selected_emails: Optional[List[str]] = None,
 ) -> Dict[str, Any]:
     """
     Authoritative state-machine automated report execution pipeline:
@@ -321,141 +510,241 @@ async def execute_scheduled_report_pipeline(
         student_count = len(students)
         hist.students_processed = student_count
 
-        # Load or create weekly session
-        session = db.query(WeeklySession).filter(WeeklySession.session_date == today_iso).first()
-        if not session:
-            session = db.query(WeeklySession).order_by(WeeklySession.id.desc()).first()
+        # Resolve target weekly contest session (today's date in any format or latest finalized)
+        session = _resolve_target_weekly_session(db, now_ist)
 
-        contest_name = session.contest_name if session else "Weekly Contest 470"
+        contest_name = session.contest_name if session else "Weekly Contest"
         hist.contest_name = contest_name
 
-        # 4. State: REPORT_GENERATED & ATTACHMENT_READY (Dynamic Excel Filename)
+        # 4. State: REPORT_GENERATED & ATTACHMENT_READY (Per-Department Excel Bundles)
         hist.status = "REPORT_GENERATED"
-        
-        # Generate Master institutional Excel in a worker thread to keep the event loop non-blocking
+
         import asyncio
         from backend.routes.reports import _get_dataset_for_id
         from backend.exporters.excel_exporter import export_excel_from_dataset
+        from backend.services.contest_performance_service import matches_dept
 
         report_id_str = f"Session_{session.id}" if session else "official"
 
-        def _build_excel_sync():
-            with SessionLocal() as _rpt_db:
-                dataset, filename_base = _get_dataset_for_id(report_id_str, _rpt_db, dept="ALL", year="ALL", attendance="ALL")
-                excel_bytes_out = export_excel_from_dataset(dataset)
-                return excel_bytes_out, filename_base
+        def _build_dept_excels_sync(report_db: Session):
+            master_ds, master_fname_base = _get_dataset_for_id(
+                report_id_str, report_db, dept="ALL", year="ALL", attendance="ALL"
+            )
+            dept_codes = sorted({
+                str(r.get("dept") or r.get("department") or "").strip()
+                for r in (master_ds.get("rows") or [])
+                if not _is_test_dept_code(r.get("dept") or r.get("department"))
+            })
+            if not dept_codes:
+                master_bytes = export_excel_from_dataset(master_ds)
+                return [{
+                    "dept": "ALL",
+                    "filename": f"{master_fname_base}.xlsx",
+                    "bytes": master_bytes,
+                    "rows_count": len(master_ds.get("rows") or []),
+                    "metrics": master_ds.get("metrics") or {},
+                }]
 
-        excel_bytes, filename_base = await asyncio.to_thread(_build_excel_sync)
-        excel_filename = f"{filename_base}.xlsx"
+            bundles = []
+            for d_code in dept_codes:
+                d_ds, d_fname_base = _get_dataset_for_id(
+                    report_id_str, report_db, dept=d_code, year="ALL", attendance="ALL"
+                )
+                d_rows = d_ds.get("rows") or []
+                if not d_rows:
+                    continue
+                d_bytes = export_excel_from_dataset(d_ds)
+                bundles.append({
+                    "dept": d_code,
+                    "filename": f"{d_fname_base}.xlsx",
+                    "bytes": d_bytes,
+                    "rows_count": len(d_rows),
+                    "metrics": d_ds.get("metrics") or {},
+                })
+
+            if not bundles:
+                master_bytes = export_excel_from_dataset(master_ds)
+                bundles.append({
+                    "dept": "ALL",
+                    "filename": f"{master_fname_base}.xlsx",
+                    "bytes": master_bytes,
+                    "rows_count": len(master_ds.get("rows") or []),
+                    "metrics": master_ds.get("metrics") or {},
+                })
+            return bundles
+
+        def _build_dept_excels_threadsafe():
+            with SessionLocal() as _rpt_db:
+                return _build_dept_excels_sync(_rpt_db)
+
+        db_url_str = str(getattr(getattr(db, "bind", None), "url", "") or "")
+        if ":memory:" in db_url_str:
+            dept_bundles = _build_dept_excels_sync(db)
+        else:
+            dept_bundles = await asyncio.to_thread(_build_dept_excels_threadsafe)
+        total_processed = sum(int(b.get("rows_count", 0)) for b in dept_bundles)
+        if total_processed > 0:
+            hist.students_processed = total_processed
+
+        all_excel_filenames = [str(b["filename"]) for b in dept_bundles]
+        excel_filename = ", ".join(all_excel_filenames)[:255]
 
         hist.excel_generated = True
         hist.excel_filename = excel_filename
         hist.status = "ATTACHMENT_READY"
         db.commit()
 
-        # 5. State: EMAIL_SENDING
+        # 5. State: EMAIL_SENDING (1 clean email per recipient, scoped strictly to their department or all dept Excels for Global roles)
         hist.status = "EMAIL_SENDING"
         db.commit()
 
+        recipient_specs: List[Dict[str, str]] = []
         if is_test_run and test_recipient:
-            recipients = [test_recipient]
+            recipient_specs.append({
+                "email": test_recipient.strip(),
+                "name": "Test Recipient",
+                "role": "ADMIN",
+                "department": "ALL",
+            })
         else:
-            db_recs = db.query(ReportEmailRecipient).filter(ReportEmailRecipient.is_active == True).all()
-            recipients = [r.email for r in db_recs if r.email]
-        
-        hist.recipients_count = len(recipients)
+            recipient_specs = _collect_recipient_specs(db, config, include_all_staff=include_all_staff)
+            if selected_emails is not None:
+                allowed_set = {str(e or "").strip().lower() for e in selected_emails if str(e or "").strip()}
+                existing_low = {s["email"].lower() for s in recipient_specs}
+                # Support selecting from collected specs OR any manually added valid email
+                recipient_specs = [s for s in recipient_specs if s["email"].lower() in allowed_set]
+                for extra_em in selected_emails:
+                    em_clean = str(extra_em or "").strip()
+                    if em_clean and "@" in em_clean and em_clean.lower() not in existing_low and em_clean.lower() in allowed_set:
+                        recipient_specs.append({
+                            "email": em_clean,
+                            "name": em_clean.split("@")[0],
+                            "role": "Custom Recipient",
+                            "department": "ALL",
+                        })
 
-        subject = f"{'[SAFE TEST MODE] ' if is_test_run else ''}NANDHA Engineering College — Weekly LeetCode Public Performance Report | {config.hour:02d}:{config.minute:02d} AM IST"
-        
-        title = "Weekly Contest Performance Report"
-        
-        test_badge = f'<div style="margin-bottom: 16px;"><span style="display:inline-block; background-color: #d97706; color: #ffffff; padding: 4px 12px; border-radius: 9999px; font-size: 11px; font-weight: bold;">SAFE TEST MODE EXECUTION</span></div>' if is_test_run else ''
+        hist.recipients_count = len(recipient_specs)
 
-        content = f"""
-        {test_badge}
-        <p style="margin-top: 0;">An official public digest for the weekly LeetCode performance tracking has been generated.</p>
-        
-        <table class="data-table" role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%;">
-            <tr>
-                <td>Contest Name</td>
-                <td>{contest_name}</td>
-            </tr>
-            <tr>
-                <td>Contest Date</td>
-                <td>{now_ist.strftime('%A, %d %B %Y')}</td>
-            </tr>
-            <tr>
-                <td>Generation Time</td>
-                <td>{now_ist.strftime('%I:%M:%S %p IST')}</td>
-            </tr>
-            <tr>
-                <td>Active Students Evaluated</td>
-                <td style="color: #16a34a; font-weight: bold;">{student_count} Verified Profiles</td>
-            </tr>
-        </table>
+        subject = f"{'[SAFE TEST MODE] ' if is_test_run else ''}NANDHA Engineering College — {contest_name} Department-Wise Report | {config.hour:02d}:{config.minute:02d} {'AM' if config.hour < 12 else 'PM'} IST"
+        title = f"{contest_name} — Department Performance Reports"
+        test_badge = (
+            '<div style="margin-bottom: 16px;"><span style="display:inline-block; background-color: #d97706; color: #ffffff; padding: 4px 12px; border-radius: 9999px; font-size: 11px; font-weight: bold;">SAFE TEST MODE EXECUTION</span></div>'
+            if is_test_run else ""
+        )
 
-        <div style="background-color: #f8fafc; border-left: 4px solid #3b82f6; padding: 16px; border-radius: 4px; margin: 24px 0;">
-            <p style="margin: 0; font-size: 14px; color: #334155;">
-                 <strong>Attached Report:</strong> <code>{excel_filename}</code><br/>
-                Contains comprehensive department performance matrices, score distributions, and contest validation sheets.
-            </p>
-        </div>
-        
-        <p style="font-size: 12px; color: #64748b; margin: 0;">
-            This is an automated institutional communication generated by the <strong>Autonomous LeetCode Tracking Daemon</strong> (Asia/Kolkata).
-        </p>
-        """
-
-        body_html = generate_professional_template(title, content)
-
+        def _resolve_bundles_for_dept(dept_scope: str) -> List[Dict[str, Any]]:
+            clean_scope = (dept_scope or "ALL").strip()
+            upper_scope = clean_scope.upper()
+            if upper_scope in ("", "ALL", "ALL DEPARTMENTS"):
+                return dept_bundles
+            tokens = [t.strip() for t in clean_scope.split(",") if t.strip()]
+            matched = [
+                b for b in dept_bundles
+                if any(matches_dept(b["dept"], "", tok) for tok in tokens)
+            ]
+            return matched if matched else dept_bundles
 
         # Dispatch via email service
         from backend.services.email_service import send_email
         send_success = False
         email_error = None
 
-        if recipients:
+        if recipient_specs:
+            def _dispatch_single(spec: Dict[str, str]):
+                target_bundles = _resolve_bundles_for_dept(spec["department"])
+                attachments_for_rec = [(b["filename"], b["bytes"]) for b in target_bundles]
+                dept_rows_html = "".join(
+                    f"<tr><td>{b['dept']}</td><td><code>{b['filename']}</code></td><td style='font-weight:bold;'>{b['rows_count']} Students</td><td>{(b.get('metrics') or {}).get('officialAttended', 0)} Attended</td></tr>"
+                    for b in target_bundles
+                )
+                scope_label = (
+                    "All Institutional Departments (Separate Excel per Department)"
+                    if (spec["department"] or "ALL").upper() in ("", "ALL", "ALL DEPARTMENTS")
+                    else f"Department: {spec['department']}"
+                )
+                content = f"""
+                {test_badge}
+                <p style="margin-top: 0;">Please find attached the verified weekly LeetCode contest Excel report(s) for <strong>{contest_name}</strong> ({scope_label}).</p>
+
+                <table class="data-table" role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%;">
+                    <tr>
+                        <td>Contest Name</td>
+                        <td>{contest_name}</td>
+                    </tr>
+                    <tr>
+                        <td>Report Date</td>
+                        <td>{now_ist.strftime('%A, %d %B %Y')}</td>
+                    </tr>
+                    <tr>
+                        <td>Scheduled Window</td>
+                        <td>{config.hour:02d}:{config.minute:02d} {'AM' if config.hour < 12 else 'PM'} IST</td>
+                    </tr>
+                    <tr>
+                        <td>Attached Excel Files</td>
+                        <td style="color: #16a34a; font-weight: bold;">{len(attachments_for_rec)} Separate Department Workbook(s)</td>
+                    </tr>
+                </table>
+
+                <div style="margin: 20px 0;">
+                    <h4 style="margin: 0 0 10px 0; font-size: 13px; color: #0f172a; text-transform: uppercase;">Attached Department Workbooks</h4>
+                    <table class="data-table" role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%;">
+                        <tr>
+                            <th>Dept</th><th>Excel Workbook</th><th>Strength</th><th>Official</th>
+                        </tr>
+                        {dept_rows_html}
+                    </table>
+                </div>
+
+                <p style="font-size: 12px; color: #64748b; margin: 0;">
+                    Generated automatically by the <strong>Nandha LeetCode Intelligence System</strong> (Asia/Kolkata).
+                </p>
+                """
+                body_html = generate_professional_template(title, content)
+                return send_email(
+                    recipient=spec["email"],
+                    subject=subject,
+                    html_body=body_html,
+                    attachments=attachments_for_rec,
+                )
+
             def _send_emails_sync():
+                from concurrent.futures import ThreadPoolExecutor
                 ok = False
                 last_err = None
-                for r in recipients:
-                    success, err = send_email(
-                        recipient=r,
-                        subject=subject,
-                        html_body=body_html,
-                        attachments=[(excel_filename, excel_bytes)]
-                    )
-                    if success:
-                        ok = True
-                    else:
-                        last_err = err
+                workers = min(4, max(1, len(recipient_specs)))
+                with ThreadPoolExecutor(max_workers=workers) as pool:
+                    for success, err in pool.map(_dispatch_single, recipient_specs):
+                        if success:
+                            ok = True
+                        elif err:
+                            last_err = err
                 return ok, last_err
 
             send_success, email_error = await asyncio.to_thread(_send_emails_sync)
         else:
-            # Sandbox / local simulation if SMTP is not fully configured
             send_success = True
-            logger.info(f"Sandbox Email simulated with attachment {excel_filename}")
+            logger.info(f"Sandbox Email simulated with department attachments: {all_excel_filenames}")
 
         if send_success:
             # 6. State: COMPLETED
             hist.status = "COMPLETED"
             hist.email_sent = True
             hist.actual_end = datetime.datetime.now(datetime.timezone.utc)
-            
+
             config.last_run = datetime.datetime.now(datetime.timezone.utc)
             config.last_status = "SUCCESS"
-            config.last_report_filename = excel_filename
+            config.last_report_filename = all_excel_filenames[0] if len(all_excel_filenames) == 1 else f"{len(all_excel_filenames)} Dept Workbooks ({all_excel_filenames[0]})"[:255]
             config.last_email_status = "DISPATCHED"
             db.commit()
 
             return {
                 "success": True,
                 "status": "COMPLETED",
-                "message": f"Successfully generated '{excel_filename}' and dispatched report to {len(recipients)} recipients.",
+                "message": f"Successfully generated {len(dept_bundles)} department Excel report(s) and dispatched to {len(recipient_specs)} recipient(s).",
                 "execution_id": exec_id,
-                "excel_filename": excel_filename,
-                "recipients_count": len(recipients),
+                "excel_filename": all_excel_filenames[0],
+                "department_files": all_excel_filenames,
+                "recipients_count": len(recipient_specs),
                 "is_test_run": is_test_run
             }
         else:
@@ -555,3 +844,256 @@ def get_execution_history(db: Session, limit: int = 15) -> List[Dict[str, Any]]:
         "is_test_run": r.is_test_run,
         "error_message": r.error_message
     } for r in records]
+
+
+def _broadcast_approval_ws(event_type: str, payload: Dict[str, Any]) -> None:
+    try:
+        from backend.websocket_manager import connection_manager
+        connection_manager.broadcast_sync({"type": event_type, "payload": payload})
+    except Exception:
+        pass
+
+
+def _save_approval_state(db: Session, payload: Dict[str, Any]) -> None:
+    serialized = json.dumps(payload, ensure_ascii=False)
+    row = db.query(AdminSettingsModel).filter(
+        AdminSettingsModel.key == _PENDING_APPROVAL_SETTING_KEY
+    ).first()
+    if not row:
+        db.add(AdminSettingsModel(key=_PENDING_APPROVAL_SETTING_KEY, value=serialized))
+    else:
+        setattr(row, "value", serialized)
+    db.commit()
+
+
+def _load_approval_state(db: Session) -> Optional[Dict[str, Any]]:
+    row = db.query(AdminSettingsModel).filter(
+        AdminSettingsModel.key == _PENDING_APPROVAL_SETTING_KEY
+    ).first()
+    if not row or not row.value:
+        return None
+    try:
+        parsed = json.loads(str(row.value))
+        return parsed if isinstance(parsed, dict) else None
+    except Exception:
+        return None
+
+
+async def prepare_weekly_approval_prompt(
+    db: Session,
+    schedule_id: Optional[int] = None,
+    force_refresh: bool = False,
+) -> Dict[str, Any]:
+    """
+    Prepares the verified department-wise Weekly Contest Excel breakdown and persists
+    an AWAITING_APPROVAL prompt for the Admin UI popup (zero automatic emails sent).
+    """
+    import asyncio
+    from backend.routes.reports import _get_dataset_for_id
+
+    now_ist = datetime.datetime.now(KOLKATA_TZ)
+    today_iso = now_ist.strftime("%Y-%m-%d")
+
+    existing = _load_approval_state(db)
+    if (
+        not force_refresh
+        and existing
+        and existing.get("scheduled_date") == today_iso
+        and existing.get("status") in ("AWAITING_APPROVAL", "COMPLETED", "DISMISSED")
+    ):
+        return existing
+
+    config = get_or_create_default_schedule(db) if not schedule_id else (
+        db.query(ScheduledReportConfig).filter(ScheduledReportConfig.id == schedule_id).first()
+        or get_or_create_default_schedule(db)
+    )
+    session = _resolve_target_weekly_session(db, now_ist)
+    contest_name = session.contest_name if session else "Weekly Contest"
+    session_date = (session.session_date if session else None) or now_ist.strftime("%d.%m.%Y")
+    report_id_str = f"Session_{session.id}" if session else "official"
+
+    def _inspect_depts_sync(report_db: Session):
+        master_ds, master_fn = _get_dataset_for_id(
+            report_id_str, report_db, dept="ALL", year="ALL", attendance="ALL"
+        )
+        dept_codes = sorted({
+            str(r.get("dept") or r.get("department") or "").strip()
+            for r in (master_ds.get("rows") or [])
+            if not _is_test_dept_code(r.get("dept") or r.get("department"))
+        })
+        dept_summaries = []
+        for d_code in dept_codes:
+            d_ds, d_fn = _get_dataset_for_id(
+                report_id_str, report_db, dept=d_code, year="ALL", attendance="ALL"
+            )
+            d_rows = d_ds.get("rows") or []
+            if not d_rows:
+                continue
+            m = d_ds.get("metrics") or {}
+            dept_summaries.append({
+                "dept": d_code,
+                "filename": f"{d_fn}.xlsx",
+                "students": len(d_rows),
+                "official_attended": int(m.get("officialAttended", 0)),
+                "not_attended": int(m.get("notAttended", 0)),
+                "virtual_attended": int(m.get("virtualAttended", 0)),
+                "data_errors": int(m.get("dataErrors", 0)),
+            })
+        return dept_summaries
+
+    def _inspect_depts_threadsafe():
+        with SessionLocal() as _rpt_db:
+            return _inspect_depts_sync(_rpt_db)
+
+    db_url_str = str(getattr(getattr(db, "bind", None), "url", "") or "")
+    if ":memory:" in db_url_str:
+        dept_summaries = _inspect_depts_sync(db)
+    else:
+        dept_summaries = await asyncio.to_thread(_inspect_depts_threadsafe)
+
+    report_only_specs = _collect_recipient_specs(db, config, include_all_staff=False)
+    all_staff_specs = _collect_recipient_specs(db, config, include_all_staff=True)
+
+    payload = {
+        "status": "AWAITING_APPROVAL",
+        "approved": False,
+        "dismissed": False,
+        "scheduled_date": today_iso,
+        "scheduled_time": f"{config.hour:02d}:{config.minute:02d} {'AM' if config.hour < 12 else 'PM'} IST",
+        "ready_at_ist": now_ist.strftime("%d %b %Y, %I:%M %p IST"),
+        "session_id": session.id if session else None,
+        "contest_name": contest_name,
+        "session_date": session_date,
+        "total_students": sum(d["students"] for d in dept_summaries),
+        "departments": dept_summaries,
+        "report_recipients_count": len(report_only_specs),
+        "all_staff_recipients_count": len(all_staff_specs),
+        "recipients_preview": [
+            {
+                "email": s["email"],
+                "name": s["name"],
+                "role": s["role"],
+                "department": s["department"],
+                "source": s.get("source", "staff_directory"),
+            }
+            for s in all_staff_specs
+        ],
+    }
+    _save_approval_state(db, payload)
+    _broadcast_approval_ws("SUNDAY_REPORT_APPROVAL_READY", payload)
+
+    try:
+        from backend.services.notification_service import NotificationService
+        NotificationService.emit_event(
+            event_type="REPORT_AVAILABLE",
+            title=f"09:50 AM Weekly Contest Excels Ready — Confirm & Send ({contest_name})",
+            body=(
+                f"{len(dept_summaries)} department Excel reports ({payload['total_students']} verified students) are ready. "
+                f"Tap to review and confirm sending to staff & department coordinators."
+            ),
+            priority="high",
+            recipient_scope="ROLE",
+            recipient_target="ADMIN",
+            route="/settings?section=mail",
+            event_id=f"sunday_0950_approval_{today_iso}_{session.id if session else 0}",
+        )
+    except Exception as _notif_err:
+        logger.debug(f"[SCHEDULE] Approval notification note: {_notif_err}")
+
+    return payload
+
+
+async def get_pending_approval_prompt(
+    db: Session,
+    force_prepare: bool = False,
+) -> Dict[str, Any]:
+    """
+    Returns active 09:50 AM confirmation prompt if awaiting approval.
+    If force_prepare=True (Admin preview), generates a fresh prompt for the latest Weekly Contest.
+    """
+    now_ist = datetime.datetime.now(KOLKATA_TZ)
+    today_iso = now_ist.strftime("%Y-%m-%d")
+
+    if force_prepare:
+        prompt = await prepare_weekly_approval_prompt(db, force_refresh=True)
+        return {"has_pending": True, "approval": prompt}
+
+    state = _load_approval_state(db)
+    if state and state.get("scheduled_date") == today_iso:
+        return {
+            "has_pending": state.get("status") == "AWAITING_APPROVAL" and not state.get("approved") and not state.get("dismissed"),
+            "approval": state,
+        }
+
+    # Lazy-prepare on Sunday >= 09:50 AM IST if server wasn't running exactly at 09:50:00
+    config = get_or_create_default_schedule(db)
+    is_sunday_after_trigger = (
+        now_ist.weekday() == 6
+        and config.is_enabled
+        and (now_ist.hour > config.hour or (now_ist.hour == config.hour and now_ist.minute >= config.minute))
+    )
+    if is_sunday_after_trigger:
+        already_sent = db.query(ReportExecutionHistory).filter(
+            ReportExecutionHistory.scheduled_date == today_iso,
+            ReportExecutionHistory.is_test_run == False,
+            ReportExecutionHistory.status == "COMPLETED",
+        ).first()
+        if not already_sent:
+            prompt = await prepare_weekly_approval_prompt(db, schedule_id=config.id)
+            return {
+                "has_pending": prompt.get("status") == "AWAITING_APPROVAL",
+                "approval": prompt,
+            }
+
+    return {"has_pending": False, "approval": state}
+
+
+async def confirm_and_send_weekly_reports(
+    db: Session,
+    include_all_staff: bool = True,
+    selected_emails: Optional[List[str]] = None,
+    is_safe_test: bool = False,
+    test_recipient: Optional[str] = None,
+    approved_by: str = "Admin",
+) -> Dict[str, Any]:
+    """
+    Triggered ONLY when Admin clicks Confirm & Send in the 09:50 AM approval popup.
+    """
+    res = await execute_scheduled_report_pipeline(
+        db=db,
+        is_test_run=is_safe_test,
+        test_recipient=test_recipient,
+        include_all_staff=include_all_staff,
+        selected_emails=selected_emails,
+    )
+    if res.get("success") and not is_safe_test:
+        now_ist = datetime.datetime.now(KOLKATA_TZ)
+        today_iso = now_ist.strftime("%Y-%m-%d")
+        state = _load_approval_state(db) or {"scheduled_date": today_iso}
+        state.update({
+            "status": "COMPLETED",
+            "approved": True,
+            "dismissed": False,
+            "approved_by": approved_by,
+            "sent_at_ist": now_ist.strftime("%d %b %Y, %I:%M %p IST"),
+            "recipients_count": res.get("recipients_count", 0),
+            "department_files": res.get("department_files", []),
+        })
+        _save_approval_state(db, state)
+        _broadcast_approval_ws("SUNDAY_REPORT_APPROVAL_RESOLVED", state)
+    return res
+
+
+def dismiss_weekly_approval_prompt(db: Session, dismissed_by: str = "Admin") -> Dict[str, Any]:
+    now_ist = datetime.datetime.now(KOLKATA_TZ)
+    today_iso = now_ist.strftime("%Y-%m-%d")
+    state = _load_approval_state(db) or {"scheduled_date": today_iso}
+    state.update({
+        "status": "DISMISSED",
+        "dismissed": True,
+        "dismissed_by": dismissed_by,
+        "dismissed_at_ist": now_ist.strftime("%d %b %Y, %I:%M %p IST"),
+    })
+    _save_approval_state(db, state)
+    _broadcast_approval_ws("SUNDAY_REPORT_APPROVAL_RESOLVED", state)
+    return {"success": True, "approval": state}

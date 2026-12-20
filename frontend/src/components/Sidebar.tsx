@@ -264,12 +264,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, isOpe
   const existingIds = new Set(filteredSections.flatMap((s) => s.items.map((i) => i.id)));
   const extraEnabledItems: NavItem[] = Array.isArray(user?.allowed_pages)
     ? EXTRA_NAV_PAGES.filter((meta) => !existingIds.has(meta.id) && isPageAllowedForUser(user, meta.id)).map((meta) => ({
-        id: meta.id,
-        label: meta.label,
-        icon: EXTRA_ICON_MAP[meta.id] || LayoutDashboard,
-        badge: meta.badge,
-        badgeColor: meta.badgeColor,
-      }))
+      id: meta.id,
+      label: meta.label,
+      icon: EXTRA_ICON_MAP[meta.id] || LayoutDashboard,
+      badge: meta.badge,
+      badgeColor: meta.badgeColor,
+    }))
     : [];
 
   const sections: NavSection[] = extraEnabledItems.length > 0
@@ -445,10 +445,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, isOpe
                               </div>
 
                               {item.badge && (
-                                <span className={`px-1.5 py-0.5 text-[10px] font-bold tracking-wide rounded-md shrink-0 inline-flex items-center gap-1 border ${badgeCls}`}>
-                                  {item.pulse && (
-                                    <span className="w-1.5 h-1.5 rounded-full bg-current shrink-0" />
-                                  )}
+                                <span className={`px-1.5 py-0.5 text-[10px] font-bold tracking-wide rounded-md shrink-0 inline-flex items-center border ${badgeCls}`}>
                                   <span>{item.badge}</span>
                                 </span>
                               )}

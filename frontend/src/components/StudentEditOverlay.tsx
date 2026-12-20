@@ -1349,9 +1349,8 @@ export const StudentEditOverlay: React.FC<StudentEditOverlayProps> = ({
             {/* Section 2: LeetCode Account */}
             <div className="p-4 rounded-2xl bg-slate-50/75 dark:bg-navy-900/40 border border-slate-200/85 dark:border-navy-700/70 space-y-3">
               <div>
-                <h4 className="text-[11px] font-bold text-slate-700 dark:text-amber-300 uppercase tracking-wider flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0" />
-                  <span>LeetCode Account</span>
+                <h4 className="text-[11px] font-bold text-slate-700 dark:text-amber-300 uppercase tracking-wider">
+                  LeetCode Account
                 </h4>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
                   Used to sync solved problems, contest ratings, and weekly progress.

@@ -729,7 +729,7 @@ export const DepartmentDashboard: React.FC<DepartmentDashboardProps> = ({ onSele
 
       {/* Main View Display */}
       <div className="space-y-2.5 sm:space-y-4">
-        <div className="flex items-center justify-between flex-wrap gap-2">
+        <div className="flex items-center justify-between flex-wrap gap-2.5">
           {/* Mobile Compact Scope Summary (eliminates awkward blank space beside student count) */}
           <div className="flex sm:hidden items-center gap-1.5 text-xs font-bold text-slate-600 dark:text-slate-300 min-w-0 truncate">
             <span className="truncate">
@@ -737,11 +737,11 @@ export const DepartmentDashboard: React.FC<DepartmentDashboardProps> = ({ onSele
             </span>
           </div>
 
-          {/* Active Filters Premium Pill (Desktop / Tablet) */}
-          <div className="hidden sm:inline-flex items-center flex-wrap gap-2.5 px-3.5 sm:px-4 py-2 bg-gradient-to-r from-slate-100 to-slate-50 dark:from-navy-900 dark:to-navy-800/80 border border-slate-200/80 dark:border-navy-700/80 rounded-2xl shadow-sm">
-            <div className="flex items-center space-x-1.5 text-slate-700 dark:text-slate-200">
-              <School className="w-4 h-4 text-teal-500" />
-              <span className="font-black text-xs sm:text-sm tracking-tight">
+          {/* Active Scope Breadcrumb Strip (Desktop / Tablet) */}
+          <div className="hidden sm:inline-flex items-center flex-wrap gap-2.5 px-3.5 py-2 bg-white dark:bg-[#0D1017] border border-slate-200/90 dark:border-white/[0.08] rounded-xl shadow-2xs">
+            <div className="flex items-center gap-1.5 text-slate-700 dark:text-slate-200">
+              <School className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 shrink-0" />
+              <span className="font-semibold text-xs tracking-tight">
                 {canFilterCollege
                   ? (selectedCollege === 'all' || selectedCollege === 'ALL'
                     ? 'All Colleges'
@@ -754,20 +754,22 @@ export const DepartmentDashboard: React.FC<DepartmentDashboardProps> = ({ onSele
               </span>
             </div>
 
+            <span className="h-3.5 w-px bg-slate-200 dark:bg-white/10 shrink-0" aria-hidden="true" />
 
-            <div className="flex items-center space-x-1.5 text-slate-700 dark:text-slate-200">
-              <Building2 className="w-4 h-4 text-brand-500" />
-              <span className="font-black text-xs sm:text-sm tracking-tight">
+            <div className="flex items-center gap-1.5 text-slate-800 dark:text-slate-100">
+              <Building2 className="w-3.5 h-3.5 text-brand-500 shrink-0" />
+              <span className="font-bold text-xs tracking-tight">
                 {selectedDept === 'all' || selectedDept === 'ALL'
                   ? 'All Departments'
                   : (departments.find(d => String(d.id) === String(selectedDept))?.name || selectedDept)}
               </span>
             </div>
 
+            <span className="h-3.5 w-px bg-slate-200 dark:bg-white/10 shrink-0" aria-hidden="true" />
 
-            <div className="flex items-center space-x-1.5 text-slate-700 dark:text-slate-200">
-              <GraduationCap className="w-4 h-4 text-brand-500" />
-              <span className="font-black text-xs sm:text-sm tracking-tight">
+            <div className="flex items-center gap-1.5 text-slate-700 dark:text-slate-200">
+              <GraduationCap className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 shrink-0" />
+              <span className="font-semibold text-xs tracking-tight">
                 {yearLevel === 'all' || yearLevel === 'ALL'
                   ? 'All Academic Years'
                   : yearLevel === '1' || yearLevel === 'I'
@@ -784,10 +786,11 @@ export const DepartmentDashboard: React.FC<DepartmentDashboardProps> = ({ onSele
 
             {nameSearch.trim() && (
               <>
-                <div className="flex items-center space-x-1.5 text-brand-600 dark:text-brand-400">
-                  <Search className="w-3.5 h-3.5" />
-                  <span className="font-black text-xs sm:text-sm tracking-tight">
-                    "{nameSearch.trim()}"
+                <span className="h-3.5 w-px bg-slate-200 dark:bg-white/10 shrink-0" aria-hidden="true" />
+                <div className="flex items-center gap-1.5 text-brand-600 dark:text-brand-400">
+                  <Search className="w-3.5 h-3.5 shrink-0" />
+                  <span className="font-bold text-xs tracking-tight">
+                    &ldquo;{nameSearch.trim()}&rdquo;
                   </span>
                 </div>
               </>
@@ -795,9 +798,10 @@ export const DepartmentDashboard: React.FC<DepartmentDashboardProps> = ({ onSele
 
             {solvedFilter !== 'all' && solvedFilter !== 'ALL' && (
               <>
-                <div className="flex items-center space-x-1.5 text-rose-600 dark:text-rose-400">
-                  <Award className="w-3.5 h-3.5" />
-                  <span className="font-black text-xs sm:text-sm tracking-tight">
+                <span className="h-3.5 w-px bg-slate-200 dark:bg-white/10 shrink-0" aria-hidden="true" />
+                <div className="flex items-center gap-1.5 text-rose-600 dark:text-rose-400">
+                  <Award className="w-3.5 h-3.5 shrink-0" />
+                  <span className="font-bold text-xs tracking-tight">
                     {{
                       '500_plus': '500+',
                       'above_500': '500+',
@@ -814,11 +818,12 @@ export const DepartmentDashboard: React.FC<DepartmentDashboardProps> = ({ onSele
             )}
           </div>
 
-          {/* Total Count Premium Pill */}
-          <div className="inline-flex items-center space-x-1.5 px-3 py-1 sm:px-3.5 sm:py-1.5 bg-brand-50 dark:bg-brand-500/10 border border-brand-200 dark:border-brand-500/20 rounded-full shadow-2xs shrink-0">
-            <Users className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-brand-600 dark:text-brand-400" />
-            <span className="text-[11px] sm:text-xs font-black text-brand-700 dark:text-brand-300 tracking-wide uppercase">
-              {totalStudents} {totalStudents === 1 ? 'STUDENT' : 'STUDENTS'}
+          {/* Total Count Pill */}
+          <div className="inline-flex items-center gap-2 px-3.5 py-2 bg-white dark:bg-[#0D1017] border border-slate-200/90 dark:border-white/[0.08] rounded-xl shadow-2xs shrink-0">
+            <Users className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400 shrink-0" />
+            <span className="text-xs font-bold text-slate-700 dark:text-slate-200 tabular-nums">
+              <span className="font-mono font-extrabold text-brand-600 dark:text-brand-400">{totalStudents}</span>{' '}
+              {totalStudents === 1 ? 'Student' : 'Students'}
             </span>
           </div>
         </div>

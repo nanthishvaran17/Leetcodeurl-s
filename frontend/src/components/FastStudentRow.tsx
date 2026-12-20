@@ -168,7 +168,7 @@ export function getProfileRankDisplay(st: any): string {
 }
 
 export const LEADERBOARD_TABLE_GRID_STYLE: React.CSSProperties = {
-  gridTemplateColumns: '44px 80px 130px minmax(180px, 1.8fr) minmax(115px, 1.1fr) minmax(145px, 1.3fr) minmax(78px, 0.8fr) minmax(110px, 1.1fr) minmax(80px, 0.8fr) minmax(132px, 1.15fr) minmax(110px, 1.1fr)',
+  gridTemplateColumns: '44px 76px 128px minmax(185px, 1.75fr) minmax(162px, 1.3fr) minmax(145px, 1.25fr) minmax(76px, 0.75fr) minmax(116px, 1.05fr) minmax(78px, 0.75fr) minmax(116px, 1.05fr) minmax(124px, 1.05fr)',
   alignItems: 'center',
 };
 
@@ -566,7 +566,7 @@ export const FastStudentRow = memo(({
 
       {/* DESKTOP LAYOUT (BALANCED GRID - ZERO AWKWARD GAPS) */}
       <div
-        className="!hidden md:!grid w-full min-w-full md:min-w-[1100px] h-full items-center py-2.5 px-0 hover:bg-slate-50/80 dark:hover:bg-navy-900/50 transition-all duration-150 group font-medium text-xs md:border-b border-slate-200/80 dark:border-navy-800/60 cursor-pointer min-h-[68px]"
+        className="!hidden md:!grid w-full min-w-full md:min-w-[1180px] h-full items-center py-2.5 px-0 hover:bg-brand-50/30 dark:hover:bg-white/[0.03] transition-colors duration-150 group font-medium text-xs md:border-b border-slate-100 dark:border-white/[0.06] cursor-pointer min-h-[64px]"
         style={LEADERBOARD_TABLE_GRID_STYLE}
       >
         {/* 1. Checkbox */}
@@ -613,17 +613,17 @@ export const FastStudentRow = memo(({
         </div>
 
         {/* 5. Dept / Year */}
-        <div className="px-3 text-[11px] font-bold flex items-center justify-start gap-1 self-center my-auto overflow-hidden min-w-0">
-          <span className={`text-[10px] font-black uppercase px-1.5 py-0.5 rounded shrink-0 font-mono border ${
+        <div className="px-3 text-[11px] font-bold flex items-center justify-start gap-1.5 self-center my-auto min-w-0 whitespace-nowrap">
+          <span className={`text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded shrink-0 font-mono border ${
             ((student.college || 'NEC').toUpperCase() === 'NCT')
-              ? 'text-teal-700 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/40 border-teal-200/60 dark:border-teal-800/40'
-              : 'text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/40 border-indigo-200/60 dark:border-indigo-800/40'
+              ? 'text-teal-700 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/40 border-teal-200/70 dark:border-teal-800/40'
+              : 'text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/40 border-indigo-200/70 dark:border-indigo-800/40'
           }`}>
             {student.college || 'NEC'}
           </span>
-          <span className="text-slate-900 dark:text-white truncate font-extrabold">{getDeptCode(student)}</span>
-          <span className="text-slate-600 dark:text-slate-300 shrink-0 font-extrabold px-0.5">/</span>
-          <span className="text-slate-800 dark:text-slate-200 shrink-0 font-extrabold">{formatStudentYearBadge(student)}</span>
+          <span className="text-slate-900 dark:text-white font-bold shrink-0">{getDeptCode(student)}</span>
+          <span className="text-slate-400 dark:text-slate-500 shrink-0 font-semibold">/</span>
+          <span className="text-slate-600 dark:text-slate-300 shrink-0 font-semibold">{formatStudentYearBadge(student)}</span>
         </div>
 
         {/* 6. LeetCode Handle */}
@@ -692,11 +692,11 @@ export const FastStudentRow = memo(({
 
         {/* 11. Actions */}
         <div className="px-3 flex items-center justify-center text-center" onClick={(e) => e.stopPropagation()}>
-          <div className="flex items-center justify-center gap-1 transition-opacity">
-            <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); onView(student, e); }} className="p-1.5 rounded-xl text-brand-600 hover:bg-brand-50 dark:hover:bg-brand-950/50" title="View"><Eye className="w-4 h-4" /></button>
-            <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); onEdit(student, e); }} className="p-1.5 rounded-xl text-brand-600 dark:text-brand-400 hover:bg-brand-50 dark:hover:bg-brand-950/50" title="Edit"><Edit3 className="w-4 h-4" /></button>
-            <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); onRefresh?.((student || initialStudent).id); }} disabled={isSyncing} className={`p-1.5 rounded-xl ${isSyncing ? 'text-brand-500' : 'text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/50'}`} title="Refresh Stats"><RefreshCw className={`w-4 h-4 ${isSyncing ? 'animate-spin' : ''}`} /></button>
-            <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); onDelete(student, e); }} className="p-1.5 rounded-xl text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50" title="Delete"><Trash2 className="w-4 h-4" /></button>
+          <div className="flex items-center justify-center gap-1">
+            <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); onView(student, e); }} className="w-7 h-7 rounded-lg inline-flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-brand-600 dark:hover:text-brand-400 hover:bg-brand-50 dark:hover:bg-brand-950/50 transition-colors cursor-pointer" title="View"><Eye className="w-3.5 h-3.5" /></button>
+            <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); onEdit(student, e); }} className="w-7 h-7 rounded-lg inline-flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 transition-colors cursor-pointer" title="Edit"><Edit3 className="w-3.5 h-3.5" /></button>
+            <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); onRefresh?.((student || initialStudent).id); }} disabled={isSyncing} className={`w-7 h-7 rounded-lg inline-flex items-center justify-center transition-colors cursor-pointer ${isSyncing ? 'text-brand-500' : 'text-slate-500 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/50'}`} title="Refresh Stats"><RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} /></button>
+            <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); onDelete(student, e); }} className="w-7 h-7 rounded-lg inline-flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors cursor-pointer" title="Delete"><Trash2 className="w-3.5 h-3.5" /></button>
           </div>
         </div>
       </div>

@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronDown, Check, X, Search, LucideIcon } from 'lucide-react';
 import { SwipeHandle } from './SwipeHandle';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 
 export interface MultiSelectOption {
   value: string;
@@ -36,6 +37,7 @@ export const CustomMultiSelectDropdown: React.FC<CustomMultiSelectDropdownProps>
   className = ''
 }) => {
   const [isOpen, setIsOpen] = useState(false);
+  useEscapeKey(() => setIsOpen(false), isOpen);
   const [searchQuery, setSearchQuery] = useState('');
   const triggerRef = useRef<HTMLButtonElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);

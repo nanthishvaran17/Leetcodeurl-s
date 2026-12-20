@@ -36,6 +36,7 @@ import {
   X
 } from 'lucide-react';
 import { GlobalModalBackdrop } from './GlobalModalBackdrop';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 import api from '../services/api';
 import { useDepartments } from '../contexts/DepartmentContext';
 import { syncCertificateToFirestoreWeb } from '../services/firebaseSync';
@@ -153,6 +154,8 @@ export const CertificateManagementModal: React.FC<{
   const [selectedCertType, setSelectedCertType] = useState('Certificate of Excellence');
   const [customDate, setCustomDate] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
+
+  useEscapeKey(onClose, isOpen);
   const [generatedCert, setGeneratedCert] = useState<any>(null);
   const [showConfirmIssueModal, setShowConfirmIssueModal] = useState(false);
 

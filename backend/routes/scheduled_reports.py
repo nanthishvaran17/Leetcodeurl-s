@@ -10,7 +10,10 @@ from backend.services.schedule_service import (
     save_report_schedule,
     toggle_report_schedule,
     execute_scheduled_report_pipeline,
-    get_execution_history
+    get_execution_history,
+    get_pending_approval_prompt,
+    confirm_and_send_weekly_reports,
+    dismiss_weekly_approval_prompt,
 )
 from backend.logger import logger
 
@@ -19,7 +22,7 @@ router = APIRouter(
     tags=["Scheduled Report Automation"],
     dependencies=[Depends(require_security_access(
         resource_name="Schedule Configuration",
-        required_roles=["admin", "super admin", "principal", "management"]
+        required_roles=["admin", "administrator", "super admin", "super_admin", "principal", "management"]
     ))]
 )
 
@@ -28,10 +31,17 @@ class SaveScheduleSchema(BaseModel):
     report_name: Optional[str] = "Weekly Public LeetCode Report"
     day_of_week: str = "sunday"
     hour: int = 9
-    minute: int = 45
+    minute: int = 50
     timezone: str = "Asia/Kolkata"
     recipients: List[str]
     is_enabled: bool = True
+
+
+class ConfirmApprovalSchema(BaseModel):
+    include_all_staff: bool = True
+    selected_emails: Optional[List[str]] = None
+    is_safe_test: bool = False
+    test_recipient: Optional[str] = None
 
 
 class ToggleScheduleSchema(BaseModel):
@@ -128,4 +138,52 @@ def get_scheduled_report_history(
         return get_execution_history(db=db, limit=limit)
     except Exception as e:
         logger.error(f"Error retrieving execution history: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/pending-approval")
+async def get_pending_sunday_report_approval(
+    force_prepare: bool = Query(False),
+    db: Session = Depends(get_db),
+):
+    """
+    Returns pending 09:50 AM Sunday weekly report confirmation payload for the Admin popup.
+    """
+    try:
+        return await get_pending_approval_prompt(db=db, force_prepare=force_prepare)
+    except Exception as e:
+        logger.error(f"Error retrieving pending report approval: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/confirm-send")
+async def confirm_and_send_sunday_reports(
+    payload: ConfirmApprovalSchema,
+    db: Session = Depends(get_db),
+):
+    """
+    Explicit Admin confirmation trigger from the 09:50 AM popup.
+    Dispatches department-wise Weekly Contest Excel workbooks to staff & department recipients.
+    """
+    try:
+        return await confirm_and_send_weekly_reports(
+            db=db,
+            include_all_staff=payload.include_all_staff,
+            selected_emails=payload.selected_emails,
+            is_safe_test=payload.is_safe_test,
+            test_recipient=payload.test_recipient,
+            approved_by="Administrator",
+        )
+    except Exception as e:
+        logger.error(f"Error confirming weekly report send: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/dismiss-approval")
+def dismiss_sunday_report_approval(db: Session = Depends(get_db)):
+    """Dismisses today's 09:50 AM confirmation popup without sending any emails."""
+    try:
+        return dismiss_weekly_approval_prompt(db=db, dismissed_by="Administrator")
+    except Exception as e:
+        logger.error(f"Error dismissing report approval: {e}")
         raise HTTPException(status_code=500, detail=str(e))

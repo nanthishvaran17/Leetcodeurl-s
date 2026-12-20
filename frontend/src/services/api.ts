@@ -454,6 +454,7 @@ api.get = async function (url: string, config?: any) {
     url.includes('/staff-verification') ||
     url.includes('/settings/my-page-access') ||
     url.includes('/settings/role-access') ||
+    url.includes('/system/schedule') ||
     url.includes('/auth/') ||
     config?.responseType === 'blob'
   ) {

@@ -46,11 +46,12 @@ def execute_full_sunday_pipeline() -> Dict[str, Any]:
         except Exception as e:
             logger.warning(f"[SUNDAY_RUNNER] Reports generation notice: {e}")
 
-        # Step 4: Email Dispatch
+        # Step 4: Prepare Verified Department-Wise Excels & Trigger Admin Approval Popup (no automatic bulk email)
         try:
-            results["email"] = sunday_autopilot.phase_6_email_dispatch_0940(db)
+            from backend.services.schedule_service import prepare_weekly_approval_prompt
+            results["email"] = asyncio.run(prepare_weekly_approval_prompt(db))
         except Exception as e:
-            logger.warning(f"[SUNDAY_RUNNER] Email dispatch notice: {e}")
+            logger.warning(f"[SUNDAY_RUNNER] Approval prompt preparation notice: {e}")
 
         # Step 5: Prepare Next Contest
         try:

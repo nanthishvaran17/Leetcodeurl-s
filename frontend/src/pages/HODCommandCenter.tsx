@@ -20,6 +20,7 @@ import { CustomDropdown } from '../components/CustomDropdown';
 const AnalyticsDashboard = React.lazy(() => import('../components/analytics/AnalyticsDashboard').then(m => ({ default: m.AnalyticsDashboard })));
 const PerformanceChart = React.lazy(() => import('../components/PerformanceChart').then(m => ({ default: m.PerformanceChart })));
 import { useKeyboardContext } from '../context/KeyboardContext';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 import { useDebounce } from '../hooks/useDebounce';
 import { useAuth } from '../context/AuthContext';
 import { useNotification } from '../context/NotificationContext';
@@ -72,6 +73,7 @@ const StudentDetailDrawer: React.FC<{
   onClose: () => void;
   onReassign: (studentId: number, targetFacultyId: number) => void;
 }> = ({ student, staffList, onClose, onReassign }) => {
+  useEscapeKey(onClose, Boolean(student));
   useEffect(() => {
     if (student) {
       document.body.style.overflow = 'hidden';
@@ -238,6 +240,7 @@ const StaffAllocationModal: React.FC<{
   departments: DepartmentRecord[];
   onRefreshAll: () => void;
 }> = ({ isOpen, onClose, deptId, departments, onRefreshAll }) => {
+  useEscapeKey(onClose, isOpen);
   const [selectedDeptId, setSelectedDeptId] = useState<number>(deptId || departments[0]?.id || 0);
   const [workload, setWorkload] = useState<FacultyWorkloadItem[]>([]);
   const [unassignedStudents, setUnassignedStudents] = useState<StudentRecord[]>([]);
@@ -853,6 +856,7 @@ const ReportHubModal: React.FC<{
   deptId?: number;
   departments: DepartmentRecord[];
 }> = ({ isOpen, onClose, deptId, departments }) => {
+  useEscapeKey(onClose, isOpen);
   const { notify } = useNotification();
   const [selectedReportType, setSelectedReportType] = useState<string>('EXECUTIVE');
   const [selectedDeptId, setSelectedDeptId] = useState<number | string | undefined>(deptId);

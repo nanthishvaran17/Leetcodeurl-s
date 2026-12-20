@@ -1114,24 +1114,7 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
   const [modalCardSide, setModalCardSide] = useState<'both' | 'front' | 'back'>('both');
 
   useEscapeKey(() => setShowQrEnlargeModal(false), showQrEnlargeModal);
-
-  // Capacitor Android Hardware Back Button listener for ID Card Modal
-  useEffect(() => {
-    if (!showIdCardModal) return;
-    let listenerHandle: any = null;
-    const setupBack = async () => {
-      try {
-        const { App: CapApp } = await import('@capacitor/app');
-        listenerHandle = await CapApp.addListener('backButton', () => {
-          setShowIdCardModal(false);
-        });
-      } catch { }
-    };
-    setupBack();
-    return () => {
-      if (listenerHandle?.remove) listenerHandle.remove();
-    };
-  }, [showIdCardModal]);
+  useEscapeKey(() => setShowIdCardModal(false), showIdCardModal);
 
   const [totpCodeInput, setTotpCodeInput] = useState<string>('');
   const [totpSecret, setTotpSecret] = useState<string>('');

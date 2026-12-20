@@ -13,6 +13,7 @@ import { useLiveLeaderboard } from '../hooks/useLiveLeaderboard';
 import api from '../services/api';
 import { StudentEditOverlay } from './StudentEditOverlay';
 import { useScrollLock } from '../hooks/useScrollLock';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 import { TableSkeleton, MobileCardListSkeleton } from './SkeletonLoaders';
 import { triggerHaptic } from '../utils/haptics';
 
@@ -210,6 +211,16 @@ const LeaderboardTableComponent: React.FC<LeaderboardTableProps> = ({
   const [viewingStudent, setViewingStudent] = useState<StudentData | null>(null);
   const [editingStudent, setEditingStudent] = useState<StudentData | null>(null);
   const [deletingStudent, setDeletingStudent] = useState<StudentData | null>(null);
+
+  useEscapeKey(() => {
+    if (deletingStudent) {
+      setDeletingStudent(null);
+      return;
+    }
+    if (viewingStudent) {
+      startTransition(() => setViewingStudent(null));
+    }
+  }, Boolean(deletingStudent || (viewingStudent && !editingStudent)));
   const [editName, setEditName] = useState('');
   const [editDeptId, setEditDeptId] = useState<number>(1);
   const [editYearLevel, setEditYearLevel] = useState('III');
@@ -652,10 +663,10 @@ const LeaderboardTableComponent: React.FC<LeaderboardTableProps> = ({
       )}
 
 
-      <div className="responsive-table-container w-full min-w-0 overflow-x-hidden md:overflow-x-auto md:rounded-2xl md:border md:border-slate-200 md:dark:border-navy-800 md:shadow-sm md:bg-white md:dark:bg-navy-950 flex flex-col">
-        {/* Table Header Wrapper (Sticky, Executive Clean Light & Dark UI) */}
+      <div className="responsive-table-container w-full min-w-0 overflow-x-hidden md:overflow-x-auto md:rounded-2xl md:border md:border-slate-200/90 md:dark:border-white/[0.08] md:shadow-sm md:bg-white md:dark:bg-[#0D1017] flex flex-col">
+        {/* Table Header Wrapper (Sticky, Clean Architectural Header) */}
         <div
-          className="!hidden md:!grid bg-slate-100/95 dark:bg-navy-900 text-slate-800 dark:text-slate-100 font-black border-b-2 border-slate-200/90 dark:border-navy-700/90 uppercase tracking-wider text-xs sm:text-[13px] w-full min-w-full md:min-w-[1150px] items-center min-h-[62px] py-4.5 sm:py-5 md:rounded-t-2xl shadow-xs select-none"
+          className="!hidden md:!grid bg-slate-50/95 dark:bg-[#131926] text-slate-600 dark:text-slate-300 font-bold border-b border-slate-200/90 dark:border-white/[0.08] uppercase tracking-[0.06em] text-[11px] w-full min-w-full md:min-w-[1180px] items-center min-h-[48px] py-3.5 md:rounded-t-2xl select-none"
           style={LEADERBOARD_TABLE_GRID_STYLE}
         >
           {/* 1. Checkbox */}
@@ -664,64 +675,64 @@ const LeaderboardTableComponent: React.FC<LeaderboardTableProps> = ({
               type="checkbox"
               checked={deferredSortedStudents.length > 0 && selectedIds.length === deferredSortedStudents.length}
               onChange={toggleAll}
-              className="rounded-md border-slate-300 dark:border-slate-600 bg-white dark:bg-navy-800 text-brand-600 focus:ring-brand-500 w-4.5 h-4.5 cursor-pointer transition-all hover:border-brand-500"
+              className="rounded border-slate-300 dark:border-slate-600 bg-white dark:bg-navy-800 text-brand-600 focus:ring-brand-500/30 w-4 h-4 cursor-pointer transition-all hover:border-brand-500"
               title="Select / Deselect all students"
             />
           </div>
 
           {/* 2. Rank */}
-          <div className="px-3 text-left flex items-center text-slate-800 dark:text-slate-100">
+          <div className="px-3 text-left flex items-center">
             <span className="whitespace-nowrap">Rank</span>
           </div>
 
           {/* 3. Register No */}
-          <div className="px-3 text-left flex items-center text-slate-800 dark:text-slate-100">
+          <div className="px-3 text-left flex items-center">
             <span className="whitespace-nowrap">Register No</span>
           </div>
 
           {/* 4. Student */}
-          <div className="px-3 flex items-center text-left min-w-0 text-slate-800 dark:text-slate-100">
+          <div className="px-3 flex items-center text-left min-w-0">
             <span className="whitespace-nowrap">Student</span>
           </div>
 
           {/* 5. Dept / Year */}
-          <div className="px-3 text-left min-w-0 flex items-center text-slate-800 dark:text-slate-100">
+          <div className="px-3 text-left min-w-0 flex items-center">
             <span className="whitespace-nowrap">Dept / Year</span>
           </div>
 
           {/* 6. LeetCode Handle */}
-          <div className="px-3 text-left min-w-0 flex items-center text-slate-800 dark:text-slate-100">
+          <div className="px-3 text-left min-w-0 flex items-center">
             <span className="whitespace-nowrap">LeetCode Handle</span>
           </div>
 
           {/* 7. Solved */}
-          <div className="px-3 text-center flex items-center justify-center text-emerald-700 dark:text-emerald-400 font-black">
+          <div className="px-3 text-center flex items-center justify-center">
             <span className="whitespace-nowrap">Solved</span>
           </div>
 
           {/* 8. Contest */}
-          <div className="px-3 text-center flex items-center justify-center text-rose-700 dark:text-rose-400 font-black">
+          <div className="px-3 text-center flex items-center justify-center">
             <span className="whitespace-nowrap">Contest</span>
           </div>
 
           {/* 9. Rating */}
-          <div className="px-3 text-center flex items-center justify-center text-amber-700 dark:text-amber-400 font-black">
+          <div className="px-3 text-center flex items-center justify-center">
             <span className="whitespace-nowrap">Rating</span>
           </div>
 
           {/* 10. Contest Rank */}
-          <div className="px-3 text-center flex items-center justify-center text-indigo-700 dark:text-indigo-400 font-black">
+          <div className="px-3 text-center flex items-center justify-center">
             <span className="whitespace-nowrap">Contest Rank</span>
           </div>
 
           {/* 11. Actions */}
-          <div className="px-3 text-center flex items-center justify-center text-slate-700 dark:text-slate-300 font-black">
+          <div className="px-3 text-center flex items-center justify-center">
             <span className="whitespace-nowrap">Actions</span>
           </div>
         </div>
 
         {/* Virtualized Body */}
-        <div className="flex-1 w-full min-w-full md:min-w-[1100px]">
+        <div className="flex-1 w-full min-w-full md:min-w-[1180px]">
           {loading ? (
             <div className="w-full py-2">
               <div className="hidden md:block">

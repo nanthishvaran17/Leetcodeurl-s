@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Trash2, AlertTriangle, X, Loader2 } from 'lucide-react';
 import { useScrollLock } from '../hooks/useScrollLock';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 
 export interface DeleteItemInfo {
   id: string;
@@ -34,6 +35,9 @@ export const ConfirmDeleteModal: React.FC<ConfirmDeleteModalProps> = ({
   const cancelBtnRef = useRef<HTMLButtonElement>(null);
 
   useScrollLock(isOpen);
+  useEscapeKey(() => {
+    if (!isDeleting) onCancel();
+  }, isOpen && !isDeleting);
 
   useEffect(() => {
     if (isOpen) {
@@ -42,19 +46,11 @@ export const ConfirmDeleteModal: React.FC<ConfirmDeleteModalProps> = ({
         cancelBtnRef.current?.focus();
       }, 50);
 
-      const handleKeyDown = (e: KeyboardEvent) => {
-        if (e.key === 'Escape' && !isDeleting) {
-          onCancel();
-        }
-      };
-
-      window.addEventListener('keydown', handleKeyDown);
       return () => {
         clearTimeout(timer);
-        window.removeEventListener('keydown', handleKeyDown);
       };
     }
-  }, [isOpen, isDeleting, onCancel]);
+  }, [isOpen]);
 
   if (!isOpen || !item || typeof document === 'undefined') return null;
 

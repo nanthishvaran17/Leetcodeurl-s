@@ -1957,25 +1957,34 @@ def _enrich_dataset_ranks_and_ratings(dataset: dict, db: Session) -> dict:
                     db_c = c_stats_map.get(reg) or c_stats_map.get(reg_u) or c_stats_map.get(reg_clean) or c_stats_map.get(f"7322{reg_clean}") or {}
                     
                     is_weekly = "WEEKLY" in rtype_u or "WOW" in rtype_u
-                    
-                    q1_val = r.get("q1") if r.get("q1") is not None else (0 if is_weekly else db_c.get("q1"))
-                    q2_val = r.get("q2") if r.get("q2") is not None else (0 if is_weekly else db_c.get("q2"))
-                    q3_val = r.get("q3") if r.get("q3") is not None else (0 if is_weekly else db_c.get("q3"))
-                    q4_val = r.get("q4") if r.get("q4") is not None else (0 if is_weekly else db_c.get("q4"))
-
-                    c_sol = r.get("contest_solved")
-                    if c_sol is None or (isinstance(c_sol, (int, float)) and c_sol == 0 and not is_weekly and db_c.get("tot", 0) > 0):
-                        c_sol = r.get("total_contest_solved")
-                    if c_sol is None or (isinstance(c_sol, (int, float)) and c_sol == 0 and not is_weekly and db_c.get("tot", 0) > 0):
-                        c_sol = db_c.get("tot")
-
-                    breakdown = compute_contest_difficulty_breakdown(
-                        q1=q1_val,
-                        q2=q2_val,
-                        q3=q3_val,
-                        q4=q4_val,
-                        contest_solved=c_sol
+                    row_status_u = str(r.get("status") or r.get("participation_status") or "").upper().strip()
+                    is_explicit_non_att = row_status_u in (
+                        "NOT_ATTENDED", "PUBLIC_NOT_ATTENDED", "ABSENT", "NO_PARTICIPATION",
+                        "PENDING_USERNAME", "INVALID_USERNAME", "USERNAME_NOT_FOUND",
+                        "FETCH_FAILED", "FETCH_ERROR", "DATA_ERROR", "UNKNOWN"
                     )
+
+                    if is_explicit_non_att:
+                        breakdown = {"contest_easy": 0, "contest_medium": 0, "contest_hard": 0}
+                    else:
+                        q1_val = r.get("q1") if r.get("q1") is not None else (0 if is_weekly else db_c.get("q1"))
+                        q2_val = r.get("q2") if r.get("q2") is not None else (0 if is_weekly else db_c.get("q2"))
+                        q3_val = r.get("q3") if r.get("q3") is not None else (0 if is_weekly else db_c.get("q3"))
+                        q4_val = r.get("q4") if r.get("q4") is not None else (0 if is_weekly else db_c.get("q4"))
+
+                        c_sol = r.get("contest_solved")
+                        if c_sol is None or (isinstance(c_sol, (int, float)) and c_sol == 0 and not is_weekly and db_c.get("tot", 0) > 0):
+                            c_sol = r.get("total_contest_solved")
+                        if c_sol is None or (isinstance(c_sol, (int, float)) and c_sol == 0 and not is_weekly and db_c.get("tot", 0) > 0):
+                            c_sol = db_c.get("tot")
+
+                        breakdown = compute_contest_difficulty_breakdown(
+                            q1=q1_val,
+                            q2=q2_val,
+                            q3=q3_val,
+                            q4=q4_val,
+                            contest_solved=c_sol
+                        )
                     r["contest_easy"] = breakdown["contest_easy"]
                     r["contest_medium"] = breakdown["contest_medium"]
                     r["contest_hard"] = breakdown["contest_hard"]
@@ -2006,16 +2015,17 @@ def _enrich_dataset_ranks_and_ratings(dataset: dict, db: Session) -> dict:
                             r["twelfth_cutoff"] = info.get("cutoff")
                             r["cutoff"] = info.get("cutoff")
 
-                        gr = r.get("global_rank") or r.get("contest_global_ranking") or r.get("profile_rank")
-                        if gr is None or str(gr).strip() in ("—", "None", "nan", "NaN", "null", "", "0"):
-                            matched_rank, matched_rat = info["rank"], info["rating"]
-                            if matched_rank and str(matched_rank).strip() not in ("—", "None", "0"):
-                                r["global_rank"] = matched_rank
-                                r["contest_global_ranking"] = matched_rank
-                                r["profile_rank"] = matched_rank
-                            if matched_rat and str(matched_rat).strip() not in ("—", "None", "0"):
-                                r["contest_rating"] = matched_rat
-                                r["rating"] = matched_rat
+                        if not is_explicit_non_att:
+                            gr = r.get("global_rank") or r.get("contest_global_ranking") or r.get("profile_rank")
+                            if gr is None or str(gr).strip() in ("—", "None", "nan", "NaN", "null", "", "0"):
+                                matched_rank, matched_rat = info["rank"], info["rating"]
+                                if matched_rank and str(matched_rank).strip() not in ("—", "None", "0"):
+                                    r["global_rank"] = matched_rank
+                                    r["contest_global_ranking"] = matched_rank
+                                    r["profile_rank"] = matched_rank
+                                if matched_rat and str(matched_rat).strip() not in ("—", "None", "0"):
+                                    r["contest_rating"] = matched_rat
+                                    r["rating"] = matched_rat
 
     rtype_u = str(dataset.get("report_type") or dataset.get("reportType") or "").upper()
     is_contest_only = any(k in rtype_u for k in ("CONTEST_PERFORMANCE", "OFFICIAL_CONTEST", "WEEKLY_CONTEST", "SUNDAY_LIVE"))

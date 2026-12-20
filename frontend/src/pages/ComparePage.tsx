@@ -4,6 +4,7 @@ import { Swords, Award, ChevronRight, ChevronDown, Check, User, CheckCircle2, Se
 import PremiumDepartmentSelect from '../components/ui/PremiumDepartmentSelect';
 import { GlobalFilter } from '../components/GlobalFilter';
 import { SwipeHandle } from '../components/SwipeHandle';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 import api, { clearApiCache } from '../services/api';
 import { StudentData } from '../components/LeaderboardTable';
 import { getCachedStudents, clearAllStudentCaches } from '../utils/rosterCache';
@@ -32,6 +33,9 @@ export const ComparePage: React.FC = () => {
   // Custom Dropdown Open States
   const [fighterAOpen, setFighterAOpen] = useState<boolean>(false);
   const [fighterBOpen, setFighterBOpen] = useState<boolean>(false);
+
+  useEscapeKey(() => setFighterAOpen(false), fighterAOpen);
+  useEscapeKey(() => setFighterBOpen(false), fighterBOpen);
   const [isMobile, setIsMobile] = useState(() => typeof window !== 'undefined' && window.innerWidth < 1024);
   const touchStartY = useRef<number | null>(null);
 

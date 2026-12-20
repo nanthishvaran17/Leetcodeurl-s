@@ -8,11 +8,13 @@ import {
   Radio, RotateCcw, Calendar, CheckSquare
 } from 'lucide-react';
 import api from '../services/api';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 
 export const AIControlCenterPage: React.FC<{ onNavigateTab?: (tab: string) => void }> = ({ onNavigateTab }) => {
   const [healthData, setHealthData] = useState<any>(null);
   const [loadingHealth, setLoadingHealth] = useState(false);
   const [selectedService, setSelectedService] = useState<string | null>(null);
+  useEscapeKey(() => setSelectedService(null), Boolean(selectedService));
   const [isSyncing, setIsSyncing] = useState(false);
   const [syncFeedback, setSyncFeedback] = useState<string | null>(null);
   const [isScheduling, setIsScheduling] = useState(false);

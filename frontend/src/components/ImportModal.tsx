@@ -13,6 +13,7 @@ import { useGlobalData } from '../context/GlobalDataContext';
 import { downloadManager } from '../services/download/downloadManager';
 import { CustomDropdown, DropdownOption } from './CustomDropdown';
 import { useScrollLock } from '../hooks/useScrollLock';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 
 interface ImportModalProps {
   isOpen: boolean;
@@ -173,6 +174,10 @@ export const ImportModal: React.FC<ImportModalProps> = ({ isOpen, onClose, onSuc
   const [isCompleted, setIsCompleted] = useState(false);
   const pollIntervalRef = useRef<any>(null);
   const logEndRef = useRef<HTMLDivElement | null>(null);
+
+  useEscapeKey(() => {
+    if (!loading) onClose();
+  }, isOpen && !loading);
 
   // Reset state on close
   useEffect(() => {

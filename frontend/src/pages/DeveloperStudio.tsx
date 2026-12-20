@@ -8,6 +8,7 @@ import { useNotification } from '../context/NotificationContext';
 import { useAuth } from '../context/AuthContext';
 import { isAdminOtpVerified } from '../utils/adminOtpAuth';
 import { createPortal } from 'react-dom';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 
 interface DeveloperStudioProps {
   onClose?: () => void;
@@ -50,15 +51,7 @@ export const DeveloperStudio: React.FC<DeveloperStudioProps> = ({ onClose }) => 
     }
   };
 
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        handleExit();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [selectedFile, onClose]);
+  useEscapeKey(handleExit);
 
   // Clean popstate handler when viewing files
   useEffect(() => {

@@ -1,4 +1,4 @@
-import React, { useRef, useState, useEffect } from 'react';
+import React, { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { 
   X, 
@@ -18,6 +18,7 @@ import { Share } from '@capacitor/share';
 import { StudentData } from './LeaderboardTable';
 import { triggerDownload } from '../utils/mobileDownload';
 import { isNativeMobile } from '../services/download/downloadUtils';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 
 interface StudentShareCardModalProps {
   isOpen: boolean;
@@ -37,16 +38,7 @@ export const StudentShareCardModal: React.FC<StudentShareCardModalProps> = ({
   const cardRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
+  useEscapeKey(onClose, isOpen);
 
   if (!isOpen || !student) return null;
 

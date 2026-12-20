@@ -10,6 +10,7 @@ import { StaffMentoringDetailModal } from '../components/StaffMentoringDetailMod
 import { useNotification } from '../context/NotificationContext';
 import { LiveContestPanel } from '../components/contest/LiveContestPanel';
 import { SwipeHandle } from '../components/SwipeHandle';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 
 export const StaffDashboardView: React.FC = () => {
   const { user } = useAuth();
@@ -61,6 +62,9 @@ export const StaffDashboardView: React.FC = () => {
   const [filterStatus, setFilterStatus] = useState<'ALL' | 'ACTIVE' | 'COMPLETED' | 'IN_PROGRESS' | 'ATTENTION' | 'AT_RISK' | 'UNRESPONSIVE'>('ALL');
   const [isFilterOpen, setIsFilterOpen] = useState<boolean>(false);
   const [isStudentSelectOpen, setIsStudentSelectOpen] = useState<boolean>(false);
+
+  useEscapeKey(() => setIsFilterOpen(false), isFilterOpen);
+  useEscapeKey(() => setIsStudentSelectOpen(false), isStudentSelectOpen);
   const [studentSelectSearch, setStudentSelectSearch] = useState<string>('');
   const [sortField, setSortField] = useState<'name' | 'reg_no' | 'total_solved' | 'progress' | 'contest_rating' | 'status'>('total_solved');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');

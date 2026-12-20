@@ -4,6 +4,7 @@ import { ChevronDown, Check, Filter, X, Search } from 'lucide-react';
 import { clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import { SwipeHandle } from './SwipeHandle';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 
 export interface GlobalFilterOption {
   value: string;
@@ -438,6 +439,8 @@ export const GlobalFilter: React.FC<GlobalFilterProps> = ({
     }
   }, [isOpen]);
 
+  useEscapeKey(() => setIsOpen(false), isOpen);
+
   // Auto-focus search input when opened
   useEffect(() => {
     if (isOpen) {
@@ -586,14 +589,31 @@ export const GlobalFilter: React.FC<GlobalFilterProps> = ({
 
   const triggerTheme = getDepartmentTheme(selectedOption, false, variant === 'dark' || variant === 'glass');
 
+  // Only forward outer-layout classes (widths, margins, flex sizing) to the container;
+  // height, border, rounded, padding, ring, and background overrides belong on the trigger button.
+  const wrapperClassTokens = useMemo(() => {
+    if (!className) return '';
+    return className
+      .split(/\s+/)
+      .filter((token) => {
+        if (!token) return false;
+        const clean = token.replace(/^!/, '').replace(/^(?:sm:|md:|lg:|xl:|2xl:)/, '');
+        if (/^(?:h-|min-h-|max-h-|rounded|border|ring|bg-|shadow|p-|px-|py-|pt-|pb-|pl-|pr-|text-)/.test(clean)) {
+          return false;
+        }
+        return true;
+      })
+      .join(' ');
+  }, [className]);
+
   return (
-    <div className={twMerge('flex flex-col space-y-1.5 min-w-0 w-full', className)}>
+    <div className={twMerge('flex flex-col space-y-1.5 min-w-0 w-full', wrapperClassTokens)}>
       {/* Optional Top Label */}
       {label && (
         <label className={clsx(
           size === 'studio'
-            ? "block text-xs font-black uppercase tracking-wider truncate h-4 leading-4 m-0 p-0 text-slate-600 dark:text-slate-400"
-            : "block text-[11px] font-black uppercase tracking-wider truncate flex items-center justify-between h-4 leading-4 m-0 p-0",
+            ? "block text-xs font-black uppercase tracking-wider truncate h-4 leading-4 m-0 p-0 shrink-0 text-slate-600 dark:text-slate-400"
+            : "block text-[11px] font-black uppercase tracking-wider truncate flex items-center justify-between h-4 leading-4 m-0 p-0 shrink-0",
           size !== 'studio' && ((variant === 'dark' || variant === 'glass') ? "text-slate-200" : "text-slate-800 dark:text-slate-100")
         )}>
           <span>{label}</span>
@@ -609,7 +629,7 @@ export const GlobalFilter: React.FC<GlobalFilterProps> = ({
           title={selectedOption ? selectedOption.label : placeholder}
           className={size === 'studio'
             ? twMerge(
-                `w-full flex items-center gap-2.5 px-3.5 py-2.5 h-12 min-h-[48px] rounded-2xl bg-white dark:bg-navy-950 border-2 text-left transition-all duration-200 focus:outline-none cursor-pointer ${
+                `w-full flex items-center gap-2.5 px-3.5 py-1.5 h-12 min-h-[48px] rounded-2xl bg-white dark:bg-navy-950 border-2 text-left transition-all duration-200 focus:outline-none cursor-pointer ${
                   isOpen
                     ? 'border-brand-500 ring-4 ring-brand-500/15 shadow-lg shadow-brand-500/10'
                     : 'border-slate-200 dark:border-slate-700 hover:border-brand-400 dark:hover:border-brand-500 shadow-sm hover:shadow-md'

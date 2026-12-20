@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { motion, AnimatePresence, useDragControls } from 'framer-motion';
 import { Mail, Copy, Check, X, ExternalLink, Sparkles, KeyRound, Lock, HelpCircle, ShieldCheck } from 'lucide-react';
 import { formatInUserTimeZone } from '../utils/timezone';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 
 export interface SupportContactModalProps {
   isOpen: boolean;
@@ -67,17 +68,7 @@ export const SupportContactModal: React.FC<SupportContactModalProps> = ({
     }
   }, [isOpen, initialCategory]);
 
-  // Handle ESC key to close
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
+  useEscapeKey(onClose, isOpen);
 
   if (typeof document === 'undefined') return null;
 

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Search, X, Loader2, ArrowLeft } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import api, { getCachedData, setCachedData, getRequestKey } from '../../services/api';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
 
 export interface Recipient {
   id: string;
@@ -21,15 +22,7 @@ export const RecipientSelector: React.FC<Props> = ({ onClose, onSelect }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [isLoading, setIsLoading] = useState(true);
 
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onClose]);
+  useEscapeKey(onClose);
 
   useEffect(() => {
     let isMounted = true;

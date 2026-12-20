@@ -33,6 +33,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useScrollLock } from '../hooks/useScrollLock';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 import api from '../services/api';
 import { useContestWebSocket } from '../hooks/useContestWebSocket';
 import { fetchWithCacheDedupe, getCachedContestData } from '../services/contestCache';
@@ -581,20 +582,18 @@ export const PreviousWeekContestPanel: React.FC<PreviousWeekContestPanelProps> =
     setPage(1);
   }, [searchTerm, selectedTypeFilter, selectedDeptFilter, selectedYearFilter]);
 
-  // Handle Escape key & body scroll lock/unlock for forensic modal
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        if (selectedForensicRecord) {
-          setSelectedForensicRecord(null);
-        } else {
-          setDeptDropdownOpen(false);
-          setYearDropdownOpen(false);
-        }
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
+  useEscapeKey(() => {
+    if (selectedForensicRecord) {
+      setSelectedForensicRecord(null);
+      return;
+    }
+    setCollegeDropdownOpen(false);
+    setDeptDropdownOpen(false);
+    setYearDropdownOpen(false);
+  }, Boolean(selectedForensicRecord || collegeDropdownOpen || deptDropdownOpen || yearDropdownOpen));
 
+  // Body scroll lock/unlock for forensic modal
+  useEffect(() => {
     if (selectedForensicRecord) {
       document.body.style.overflow = 'hidden';
     } else {
@@ -602,7 +601,6 @@ export const PreviousWeekContestPanel: React.FC<PreviousWeekContestPanelProps> =
     }
 
     return () => {
-      window.removeEventListener('keydown', handleKeyDown);
       document.body.style.overflow = '';
     };
   }, [selectedForensicRecord]);

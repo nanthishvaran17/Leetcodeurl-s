@@ -1,6 +1,7 @@
 import { ModernSearchInput } from "../components/ui/ModernSearchInput";
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 import {
   ShieldAlert,
   CheckCircle,
@@ -61,6 +62,9 @@ export const ContestIntegrityMonitor: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'CASES' | 'AUDIT_LOGS'>('CASES');
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [inspectPayload, setInspectPayload] = useState<any | null>(null);
+
+  useEscapeKey(() => setSelectedCase(null), Boolean(selectedCase) && !inspectPayload);
+  useEscapeKey(() => setInspectPayload(null), Boolean(inspectPayload));
 
   const { notify } = useNotification();
   const [fetchError, setFetchError] = useState<string | null>(null);
