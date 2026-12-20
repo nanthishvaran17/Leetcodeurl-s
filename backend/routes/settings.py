@@ -1751,3 +1751,83 @@ def test_send_email_template_endpoint(
         "recipient": cleaned_recipient,
         "provider": res_msg,
     }
+
+
+def _broadcast_role_access_update() -> None:
+    try:
+        from backend.websocket_manager import connection_manager
+        connection_manager.broadcast_sync({"type": "ROLE_ACCESS_UPDATED"})
+    except Exception:
+        pass
+
+
+@router.get("/role-access")
+def get_role_access_config(
+    db: Session = Depends(get_db),
+    current_user = Depends(get_current_user),
+):
+    _require_admin_mail_manager(current_user, db)
+    from backend.services.role_access_registry import get_role_access_payload
+    return get_role_access_payload(db=db)
+
+
+@router.put("/role-access")
+def update_role_access_config(
+    payload: Dict[str, Any] = Body(...),
+    db: Session = Depends(get_db),
+    current_user = Depends(get_current_user),
+):
+    _require_admin_mail_manager(current_user, db)
+    from backend.services.role_access_registry import save_role_access_matrix
+    try:
+        updated = save_role_access_matrix(payload or {}, db=db)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+    target_desc = payload.get("role_key") if isinstance(payload, dict) and payload.get("role_key") else "all roles"
+    db.add(AuditLog(
+        user_id=current_user.id,
+        user_name=current_user.username,
+        action="UPDATE_ROLE_PAGE_ACCESS",
+        details=f"Updated role page access matrix for {target_desc}",
+    ))
+    db.commit()
+    _broadcast_role_access_update()
+    return {"status": "success", **updated}
+
+
+@router.post("/role-access/{role_key}/reset")
+def reset_role_access_config(
+    role_key: str,
+    db: Session = Depends(get_db),
+    current_user = Depends(get_current_user),
+):
+    _require_admin_mail_manager(current_user, db)
+    from backend.services.role_access_registry import reset_role_access_to_default
+    try:
+        updated = reset_role_access_to_default(role_key, db=db)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+
+    db.add(AuditLog(
+        user_id=current_user.id,
+        user_name=current_user.username,
+        action="RESET_ROLE_PAGE_ACCESS",
+        details=f"Reset page access rules for '{role_key}' to institutional defaults",
+    ))
+    db.commit()
+    _broadcast_role_access_update()
+    return {"status": "success", **updated}
+
+
+@router.get("/my-page-access")
+def get_my_page_access(
+    db: Session = Depends(get_db),
+    current_user = Depends(get_current_user),
+):
+    from backend.services.role_access_registry import normalize_role_key, get_allowed_pages_for_role
+    user_role = getattr(current_user, "override_role", None) or getattr(current_user, "role", None) or "student"
+    return {
+        "role_key": normalize_role_key(user_role),
+        "allowed_pages": get_allowed_pages_for_role(user_role, db=db),
+    }

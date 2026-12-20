@@ -1,17 +1,23 @@
 # Nandha LeetCode Tracker — Android Release Archive
 
-Latest Release: **v4.7.5 (VersionCode 118)**  
-**Authoritative Live Sync:** December 16, 2026 (Fully Synchronized & Production Signed)  
+Latest Release: **v4.7.8 (VersionCode 121)**  
+**Authoritative Live Sync:** December 20, 2026 (Fully Synchronized & Production Signed)  
 
 ### Production Build Outputs:
 - **Play Store Bundle (AAB):** `Nandha-LeetCode-PlayStore-Release.aab` (built via GitHub Actions Release CI)
-- **Signed Release APK:** `Nandha-LeetCode-Tracker-Latest.apk` (`15,864,147` bytes / `15.86 MB`, SHA-256: `717BB59C812E3365C8DA98E0A05A2C5046AD4BC77D5081F53617F7AA9B6F4AE1`)
+- **Signed Release APK:** `Nandha-LeetCode-Tracker-Latest.apk` (`15,838,663` bytes / `15.84 MB`, SHA-256: `4FA6ED15065F273EB87F15E031691344212B85BFADF4D1220DD694D82CEFB36D`)
 - **Direct Download Links:**
-  - [Nandha_LeetCode_Intelligence_v4.7.5_latest.apk (GitHub Release)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/download/v4.7.5/Nandha_LeetCode_Intelligence_v4.7.5_latest.apk)
+  - [Nandha_LeetCode_Intelligence_v4.7.8_latest.apk (GitHub Release)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/download/v4.7.8/Nandha_LeetCode_Intelligence_v4.7.8_latest.apk)
   - [Nandha-LeetCode-Tracker-Latest.apk (Git Repo)](./Nandha-LeetCode-Tracker-Latest.apk)
   - [nandha-leetcode.apk (Git Repo)](./nandha-leetcode.apk)
 
-### Changelog v4.7.5 (Latest Production — Build 118 Milestone)
+### Changelog v4.7.8 (Latest Production — Build 121 Milestone)
+- **🛡️ Role Page Access Control (`RoleAccessControlTab.tsx`, `role_access_registry.py`, `AuthProvider.tsx`, `Sidebar.tsx`, `MobileBottomNav.tsx`)**: Added per-role page access matrix controls for all 10 roles, live WebSocket + no-cache session synchronization, active-role indicators, and instant sidebar/nav enforcement on save.
+- **📊 Upgraded Student Performance Analytics (`IndividualAnalyticsDashboard.tsx`)**: Redesigned **Difficulty Progression** and **Live Profile Summary** with gradient charts, rich dark tooltips, proportional difficulty progress bars, and zero right-edge clipping across mobile and desktop viewports.
+- **📱 Curved Pill Mobile Bottom Nav (`MobileBottomNav.tsx`)**: Restored the signature `rounded-full` floating bottom island navigation bar with active pill glow and role-aware dynamic tabs.
+- **📱 Production APK v4.7.8 (Build 121)**: Built `frontend/dist`, synced Capacitor (`npx cap sync android`), compiled via Gradle `assembleRelease` (`versionCode 121`, `versionName 4.7.8`), verified APK Signature Scheme v2 (`CN=Nandha Engineering College, OU=CSE, O=Nandha Engineering College, L=Erode, ST=Tamil Nadu, C=IN`), and synchronized across `releases/android/`, `frontend/public/`, `/api/download/apk`, and `/api/download/latest-apk`.
+
+### Changelog v4.7.5 (Build 118 Milestone)
 - **🛰️ Live AWS EC2 Telemetry & In-App Restart Control (`ServerTelemetryPanel.tsx`, `SettingsPage.tsx`, `SystemHealthPage.tsx`, `settings.py`, `system_health.py`, `server_restart_service.py`)**: Surfaced live AWS EC2 storage, RAM, swap, CPU load, and OS update telemetry in Admin Settings & System Health, fixed the Firestore health check, and added an Admin-gated EC2 restart control using an in-app confirmation dialog with availability warnings.
 - **✅ Strict Contest Rating & Zero-Fallback Accuracy (`constants.py`, `excel_exporter.py`, `weekly_performance_pdf_exporter.py`, `report_data_service.py`, `weekly_intelligence_service.py`, `hr_candidate_finder.py`, `analytics.py`, `command_center.py`, `ComparePage.tsx`, `HRCandidateFinderPage.tsx`, `StudentProfilePage.tsx`, `IDCardGenerator.tsx`)**: Enforced `resolve_authentic_contest_rating()` so unrated or unverified rows strictly render `—`/`None` in all Excel & PDF reports, and eliminated remaining dummy/placeholder fallbacks across HR Finder, Compare Arena, 360° Student Profile, and HOD Command Center.
 - **📱 Production APK v4.7.5 (Build 118)**: Rebuilt `frontend/dist`, synced Capacitor 7 (`npx cap sync android`), compiled with Gradle `assembleRelease` (`minSdk 24`, `targetSdk 36`), verified APK Signature Scheme v2 (`CN=Nandha Engineering College, OU=IT, O=NEC, L=Erode, ST=Tamil Nadu, C=IN`), and synchronized across `releases/android/`, `frontend/public/`, `frontend/dist/`, `/api/download/apk`, and `/api/downloads/apk`.

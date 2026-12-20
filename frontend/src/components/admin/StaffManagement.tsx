@@ -1528,10 +1528,10 @@ export const StaffManagement: React.FC = () => {
             isOpen={true}
             zIndex={999999}
             onClose={() => setActionSheetStaff(null)}
-            className="flex items-end justify-center p-0 sm:p-4"
+            className="flex items-end md:items-center justify-center p-0 md:p-4"
           >
             <div
-              className="w-full max-w-md bg-white dark:bg-navy-950 rounded-t-3xl sm:rounded-3xl border-t sm:border border-slate-200 dark:border-navy-700 shadow-2xl overflow-hidden pb-6"
+              className="w-full md:max-w-md bg-white dark:bg-navy-950 rounded-t-3xl md:rounded-3xl border-t md:border border-slate-200 dark:border-navy-700 shadow-2xl overflow-hidden pb-[max(1.5rem,env(safe-area-inset-bottom))] md:pb-6"
               onClick={(e) => e.stopPropagation()}
             >
               <SwipeHandle onClose={() => setActionSheetStaff(null)} className="pt-2.5 pb-1" />

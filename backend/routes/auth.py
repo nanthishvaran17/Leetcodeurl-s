@@ -61,12 +61,19 @@ def _get_user_dept_scope(db: Session, user: User) -> dict:
     Called by every login/session endpoint to provide scope and identity status to the frontend.
     """
     if not user:
+        try:
+            from backend.services.role_access_registry import get_allowed_pages_for_role
+            student_pages = get_allowed_pages_for_role("student", db=db)
+        except Exception:
+            student_pages = ["dashboard", "account-settings", "messages", "public"]
         return {
             "authorized_department_ids": [],
             "authorized_department_codes": [],
             "staff_verification_status": "NOT_SUBMITTED",
             "institutional_id": None,
-            "designation": None
+            "designation": None,
+            "role_key": "student",
+            "allowed_pages": student_pages,
         }
 
     verif_status = "NOT_SUBMITTED"
@@ -114,6 +121,15 @@ def _get_user_dept_scope(db: Session, user: User) -> dict:
         # Global administrator (no department restriction)
         scope["authorized_department_ids"] = []
         scope["authorized_department_codes"] = []
+
+    try:
+        from backend.services.role_access_registry import normalize_role_key, get_allowed_pages_for_role
+        user_role = getattr(user, "override_role", None) or getattr(user, "role", None) or "student"
+        scope["role_key"] = normalize_role_key(user_role)
+        scope["allowed_pages"] = get_allowed_pages_for_role(user_role, db=db)
+    except Exception:
+        scope["role_key"] = "student"
+        scope["allowed_pages"] = ["dashboard", "account-settings", "messages", "public"]
 
     return scope
 
@@ -895,8 +911,7 @@ def verify_otp(req: VerifyOtpRequest, request: Request, response: Response, db: 
                     "username": student.name,
                     "email": student.email,
                     "role": "Student",
-                    "authorized_department_ids": [],
-                    "authorized_department_codes": []
+                    **dept_scope
                 }
             }
         raise HTTPException(status_code=403, detail="Access denied: No authorized account registered for this email.")

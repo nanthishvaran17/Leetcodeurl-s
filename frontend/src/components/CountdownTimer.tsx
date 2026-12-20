@@ -193,7 +193,7 @@ export const CountdownTimer: React.FC<CountdownTimerProps> = ({ targetSeconds: _
     <motion.div
       whileHover={{ y: -1 }}
       transition={{ type: 'spring', stiffness: 360, damping: 28 }}
-      className="relative overflow-hidden rounded-[22px] sm:rounded-3xl border border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#0d1425] shadow-[0_10px_30px_-12px_rgba(79,70,229,0.12),0_2px_6px_-2px_rgba(15,23,42,0.04)] dark:shadow-[0_16px_38px_-12px_rgba(0,0,0,0.62)] transition-all duration-300"
+      className="relative overflow-hidden rounded-[22px] sm:rounded-3xl border border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#0d1425] shadow-[0_10px_30px_-12px_rgba(16,185,129,0.12),0_2px_6px_-2px_rgba(15,23,42,0.04)] dark:shadow-[0_16px_38px_-12px_rgba(0,0,0,0.62)] transition-all duration-300"
     >
       {/* Subtle Ambient Corner Glow (no hard border lines) */}
       <div
@@ -201,7 +201,7 @@ export const CountdownTimer: React.FC<CountdownTimerProps> = ({ targetSeconds: _
         className={`pointer-events-none absolute -top-16 -right-16 w-48 h-48 rounded-full blur-3xl ${
           isSessionLive
             ? 'bg-amber-400/15 dark:bg-amber-500/15'
-            : 'bg-indigo-500/[0.08] dark:bg-indigo-500/[0.16]'
+            : 'bg-emerald-500/[0.08] dark:bg-emerald-500/[0.15]'
         }`}
       />
 
@@ -216,7 +216,7 @@ export const CountdownTimer: React.FC<CountdownTimerProps> = ({ targetSeconds: _
               className={`relative w-11 h-11 sm:w-12 sm:h-12 rounded-2xl flex items-center justify-center text-white shadow-md ${
                 isSessionLive
                   ? 'bg-gradient-to-br from-amber-500 to-orange-600 shadow-amber-500/25'
-                  : 'bg-gradient-to-br from-brand-500 via-indigo-600 to-violet-600 shadow-indigo-500/25'
+                  : 'bg-gradient-to-br from-emerald-500 to-teal-600 shadow-emerald-500/25'
               }`}
             >
               <Clock className="w-5 h-5 sm:w-[22px] sm:h-[22px] text-white stroke-[2.2]" />
@@ -235,11 +235,11 @@ export const CountdownTimer: React.FC<CountdownTimerProps> = ({ targetSeconds: _
                     Live Now
                   </span>
                 ) : timing.phase === 'COUNTDOWN_TODAY' ? (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/25">
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25">
                     Today
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-400/25">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-400/25">
                     Upcoming
                   </span>
                 )}
@@ -266,48 +266,41 @@ export const CountdownTimer: React.FC<CountdownTimerProps> = ({ targetSeconds: _
             </div>
 
             <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400 pt-0.5">
-              <Calendar className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400 shrink-0" />
-              <span>Every Sunday - 08:00 – 09:30 AM IST</span>
+              <Calendar className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+              <span>Every Sunday · 08:00 – 09:30 AM IST</span>
             </div>
           </div>
         </div>
 
         {/* Right / Bottom Section: Recessed Bento Precision Timer Tray */}
         <div className="w-full lg:w-auto lg:min-w-[310px] rounded-2xl bg-slate-50/95 dark:bg-white/[0.035] border border-slate-200/75 dark:border-white/[0.07] p-2 sm:p-2.5">
-          <div className="grid grid-cols-[1fr_auto_1fr_auto_1fr_auto_1fr] items-center gap-1 sm:gap-1.5">
-            {timeUnits.map((unit, idx) => (
-              <React.Fragment key={unit.label}>
-                <div
-                  className={`flex flex-col items-center justify-center rounded-xl py-2 sm:py-2.5 px-1.5 transition-colors ${
-                    unit.accent
-                      ? isSessionLive
-                        ? 'bg-gradient-to-b from-amber-500 to-orange-600 text-white shadow-sm shadow-amber-500/25'
-                        : 'bg-gradient-to-b from-brand-600 to-indigo-600 text-white shadow-sm shadow-indigo-500/25'
-                      : 'bg-white dark:bg-[#141d33] border border-slate-200/80 dark:border-white/[0.07] shadow-[0_2px_6px_-2px_rgba(15,23,42,0.06)]'
+          <div className="grid grid-cols-4 items-center gap-2">
+            {timeUnits.map((unit) => (
+              <div
+                key={unit.label}
+                className={`flex flex-col items-center justify-center rounded-xl py-2 sm:py-2.5 px-1.5 transition-colors ${
+                  unit.accent
+                    ? isSessionLive
+                      ? 'bg-gradient-to-b from-amber-500 to-orange-600 text-white shadow-sm shadow-amber-500/25'
+                      : 'bg-gradient-to-b from-emerald-600 to-teal-600 text-white shadow-sm shadow-emerald-500/25'
+                    : 'bg-white dark:bg-[#141d33] border border-slate-200/80 dark:border-white/[0.07] shadow-[0_2px_6px_-2px_rgba(15,23,42,0.06)]'
+                }`}
+              >
+                <span
+                  className={`font-mono text-[20px] sm:text-2xl font-black leading-none tabular-nums tracking-tight ${
+                    unit.accent ? 'text-white' : 'text-slate-900 dark:text-white'
                   }`}
                 >
-                  <span
-                    className={`font-mono text-[20px] sm:text-2xl font-black leading-none tabular-nums tracking-tight ${
-                      unit.accent ? 'text-white' : 'text-slate-900 dark:text-white'
-                    }`}
-                  >
-                    {unit.value}
-                  </span>
-                  <span
-                    className={`mt-1 font-mono text-[8.5px] sm:text-[9px] font-bold uppercase tracking-[0.14em] leading-none ${
-                      unit.accent ? 'text-indigo-100' : 'text-slate-400 dark:text-slate-500'
-                    }`}
-                  >
-                    {unit.label}
-                  </span>
-                </div>
-
-                {idx < timeUnits.length - 1 && (
-                  <div aria-hidden="true" className="flex flex-col items-center justify-center gap-1 px-0.5">
-                    
-                  </div>
-                )}
-              </React.Fragment>
+                  {unit.value}
+                </span>
+                <span
+                  className={`mt-1 font-mono text-[8.5px] sm:text-[9px] font-bold uppercase tracking-[0.14em] leading-none ${
+                    unit.accent ? 'text-emerald-100' : 'text-slate-400 dark:text-slate-500'
+                  }`}
+                >
+                  {unit.label}
+                </span>
+              </div>
             ))}
           </div>
         </div>

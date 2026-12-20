@@ -777,7 +777,7 @@ def get_top_improvers(
     improvers = []
     for st, values in results:
         dept_code = st.department.code if st.department else "CSE"
-        sec_name = st.section.name if st.section else "A"
+        sec_name = st.section.name if st.section else None
         cur_solved = values.get("total_solved") or (
             ((st.stats.easy_solved or 0) + (st.stats.medium_solved or 0) + (st.stats.hard_solved or 0)) if st.stats else 0
         )

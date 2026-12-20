@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
-import { 
-  User, Mail, Phone, ShieldCheck, Building2, ExternalLink, Loader2, 
+import {
+  User, Mail, Phone, ShieldCheck, Building2, ExternalLink, Loader2,
   Copy, Check, MessageSquare, Trophy, Code2, Award, X,
   GraduationCap
 } from 'lucide-react';
@@ -63,11 +63,11 @@ export const ConversationInfoPanel: React.FC<ConversationInfoPanelProps> = ({ us
         const cleanUrl = envUrl ? envUrl.replace(/\/+$/, '') : '';
         const base = cleanUrl.endsWith('/api') ? cleanUrl : `${cleanUrl}/api`;
         const token = localStorage.getItem('token');
-        
+
         const res = await axios.get(`${base}/messaging/profile/${userId}`, {
           headers: { Authorization: `Bearer ${token}` }
         });
-        
+
         if (res.data?.success) {
           setProfile(res.data.profile);
         }
@@ -90,7 +90,7 @@ export const ConversationInfoPanel: React.FC<ConversationInfoPanelProps> = ({ us
 
   if (!userId) return null;
 
-  const fallbackAvatar = profile 
+  const fallbackAvatar = profile
     ? `https://ui-avatars.com/api/?name=${encodeURIComponent(profile.name)}&background=4f46e5&color=fff&size=256&bold=true`
     : '';
 
@@ -104,7 +104,7 @@ export const ConversationInfoPanel: React.FC<ConversationInfoPanelProps> = ({ us
             Institutional Profile
           </h2>
         </div>
-        <button 
+        <button
           onClick={onClose}
           className="p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800/80 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors"
           title="Close profile"
@@ -129,15 +129,15 @@ export const ConversationInfoPanel: React.FC<ConversationInfoPanelProps> = ({ us
         ) : profile ? (
           <AnimatePresence>
             {/* Identity Card */}
-            <motion.div 
+            <motion.div
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               className="p-5 rounded-2xl bg-white dark:bg-navy-900/90 border border-slate-200/60 dark:border-slate-800/60 shadow-sm flex flex-col items-center text-center space-y-3"
             >
               {/* Photo Avatar */}
               <div className="relative">
-                <img 
-                  src={profile.avatar_url || fallbackAvatar} 
+                <img
+                  src={profile.avatar_url || fallbackAvatar}
                   alt={profile.name}
                   className="w-24 h-24 rounded-2xl object-cover shadow-lg ring-4 ring-white dark:ring-navy-800 border border-slate-200/50 dark:border-slate-700/50"
                   onError={(e) => {
@@ -182,7 +182,7 @@ export const ConversationInfoPanel: React.FC<ConversationInfoPanelProps> = ({ us
             </motion.div>
 
             {/* Department & Academic Details */}
-            <motion.div 
+            <motion.div
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.05 }}
@@ -199,20 +199,24 @@ export const ConversationInfoPanel: React.FC<ConversationInfoPanelProps> = ({ us
                   </span>
                 </div>
 
-                {(profile.year || profile.section) && (
-                  <div className="flex items-center gap-3 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800/50">
-                    <GraduationCap className="w-4 h-4 text-indigo-500 flex-shrink-0" />
-                    <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
-                      {profile.year ? `Year ${profile.year}` : ''} {profile.section ? `-  Section ${profile.section}` : ''}
-                    </span>
-                  </div>
-                )}
+                {(() => {
+                  const secVal = String(profile.section || '').trim();
+                  const hasSec = Boolean(secVal) && !['n/a', 'na', 'none', 'null', '—', '-', 'nec', 'nct'].includes(secVal.toLowerCase());
+                  return (profile.year || hasSec) ? (
+                    <div className="flex items-center gap-3 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800/50">
+                      <GraduationCap className="w-4 h-4 text-indigo-500 flex-shrink-0" />
+                      <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                        {profile.year ? `Year ${profile.year}` : ''} {hasSec ? `- Section ${secVal}` : ''}
+                      </span>
+                    </div>
+                  ) : null;
+                })()}
               </div>
             </motion.div>
 
             {/* LeetCode Performance Matrix (if student / stats available) */}
             {(profile.leetcode_url || profile.stats) && (
-              <motion.div 
+              <motion.div
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.1 }}
@@ -224,10 +228,10 @@ export const ConversationInfoPanel: React.FC<ConversationInfoPanelProps> = ({ us
                     LeetCode Analytics
                   </h4>
                   {profile.leetcode_url && (
-                    <a 
-                      href={profile.leetcode_url} 
-                      target="_blank" 
-                      rel="noopener noreferrer" 
+                    <a
+                      href={profile.leetcode_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
                       className="text-[11px] font-bold text-[#ffa116] hover:underline flex items-center gap-1"
                     >
                       Profile <ExternalLink className="w-3 h-3" />
@@ -285,7 +289,7 @@ export const ConversationInfoPanel: React.FC<ConversationInfoPanelProps> = ({ us
             )}
 
             {/* Contact Information */}
-            <motion.div 
+            <motion.div
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.15 }}
@@ -341,7 +345,7 @@ export const ConversationInfoPanel: React.FC<ConversationInfoPanelProps> = ({ us
             </motion.div>
 
             {/* Conversation Stats summary */}
-            <motion.div 
+            <motion.div
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.2 }}

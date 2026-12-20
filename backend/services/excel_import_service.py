@@ -146,6 +146,66 @@ def _normalize_excel_phone(raw_phone: str) -> Optional[str]:
     return None
 
 
+def _normalize_excel_section(raw_section: Optional[str]) -> Optional[str]:
+    """Normalize an Excel section value; return None if absent or placeholder."""
+    if not raw_section:
+        return None
+    import re
+    cleaned = str(raw_section).strip()
+    if not cleaned:
+        return None
+    cleaned = re.sub(r"^(?:section|sec)\.?\s*[:\-]?\s*", "", cleaned, flags=re.IGNORECASE).strip()
+    if not cleaned:
+        return None
+    if cleaned.upper() in {"N/A", "NA", "NONE", "NULL", "NAN", "-", "—", "NEC", "NCT"}:
+        return None
+    return cleaned.upper()
+
+
+def _resolve_or_create_section_id(
+    db: Any,
+    dept_id: Optional[int],
+    year_level: Optional[str],
+    sec_name: Optional[str],
+    section_cache: Dict[tuple, int],
+) -> Optional[int]:
+    """Resolve or create a Section row for (dept_id, sec_name); return None if sec_name is empty."""
+    if not sec_name or not dept_id:
+        return None
+    from backend.models import Section
+    clean_name = sec_name.strip().upper()
+    cache_key = (int(dept_id), clean_name)
+    if cache_key in section_cache:
+        return section_cache[cache_key]
+
+    short_yr = (year_level or "I").strip()
+    if short_yr.upper().endswith("YEAR"):
+        short_yr = short_yr.split()[0].upper()
+
+    existing = (
+        db.query(Section)
+        .filter(
+            Section.department_id == dept_id,
+            Section.name.ilike(clean_name),
+            Section.year_level == short_yr,
+        )
+        .first()
+    )
+    if not existing:
+        existing = (
+            db.query(Section)
+            .filter(Section.department_id == dept_id, Section.name.ilike(clean_name))
+            .first()
+        )
+    if not existing:
+        existing = Section(name=clean_name, department_id=dept_id, year_level=short_yr or "I")
+        db.add(existing)
+        db.flush()
+
+    section_cache[cache_key] = existing.id
+    return existing.id
+
+
 def analyze_excel_import(file_bytes: bytes, custom_mapping: Optional[Dict[str, str]] = None) -> Dict[str, Any]:
     """
     Intelligently analyzes uploaded Excel bytes without writing to production DB.
@@ -223,6 +283,7 @@ def analyze_excel_import(file_bytes: bytes, custom_mapping: Optional[Dict[str, s
             raw_lc_url = _get_val("leetcode_url")
             raw_sec_lc = _get_val("sec_leetcode_url")
             raw_section = _get_val("section")
+            norm_section = _normalize_excel_section(raw_section)
             raw_batch = _get_val("batch")
             raw_college = _get_val("college")
             if raw_college:
@@ -297,6 +358,7 @@ def analyze_excel_import(file_bytes: bytes, custom_mapping: Optional[Dict[str, s
                 "leetcode_url": lc_url or raw_lc_url,
                 "leetcode_username": lc_username,
                 "section": raw_section or None,
+                "section": norm_section,
                 "batch": norm_batch,
                 "twelfth_cutoff": norm_cutoff,
                 "is_new_dept": is_new_dept
@@ -324,6 +386,15 @@ def analyze_excel_import(file_bytes: bytes, custom_mapping: Optional[Dict[str, s
                     diffs.append(f"Mobile: '{existing_st.phone_number or 'None'}' → '{norm_phone}'")
                 if existing_st.username and lc_username and existing_st.username.strip().lower() != lc_username.lower():
                     diffs.append(f"LeetCode: '@{existing_st.username}' → '@{lc_username}'")
+                existing_sec_name = (
+                    existing_st.section.name.strip().upper()
+                    if getattr(existing_st, "section", None) and getattr(existing_st.section, "name", None)
+                    else None
+                )
+                if norm_section and existing_sec_name != norm_section:
+                    diffs.append(f"Section: '{existing_sec_name or 'None'}' → '{norm_section}'")
+                elif not norm_section and existing_sec_name:
+                    diffs.append(f"Section: '{existing_sec_name}' → 'None'")
 
                 row_summary["diffs"] = diffs
 
@@ -645,6 +716,7 @@ def commit_smart_excel_import(
         error_rows = []
         warning_rows = []
         affected_student_ids = []
+        section_cache: Dict[tuple, int] = {}
 
         for idx, row in df.iterrows():
             row_num = int(idx) + 2  # type: ignore
@@ -665,6 +737,7 @@ def commit_smart_excel_import(
             raw_lc_url = _get_val("leetcode_url")
             raw_sec_lc = _get_val("sec_leetcode_url")
             raw_section = _get_val("section")
+            norm_section = _normalize_excel_section(raw_section)
             raw_batch = _get_val("batch")
             raw_college = _get_val("college")
             if raw_college:
@@ -778,11 +851,18 @@ def commit_smart_excel_import(
                                 db.flush()
                             dept_id = d_fallback.id
 
+                        target_sec_id = (
+                            _resolve_or_create_section_id(db, dept_id, norm_year or "I", norm_section, section_cache)
+                            if norm_section
+                            else None
+                        )
+
                         new_st = Student(
                             reg_no=reg_no,
                             name=name,
                             department_id=dept_id,
                             year_level=norm_year or "I",
+                            section_id=target_sec_id,
                             email=email_val,
                             phone_number=phone_for_db,
                             username=lc_username_for_db,
@@ -858,6 +938,16 @@ def commit_smart_excel_import(
                             has_changes = True
                         if raw_college and str(getattr(existing_st, "college", "") or "") != norm_college:
                             setattr(existing_st, "college", norm_college)
+                            has_changes = True
+                        if norm_section:
+                            target_sec_id = _resolve_or_create_section_id(
+                                db, dept_id, norm_year or getattr(existing_st, "year_level", "I"), norm_section, section_cache
+                            )
+                            if getattr(existing_st, "section_id", None) != target_sec_id:
+                                setattr(existing_st, "section_id", target_sec_id)
+                                has_changes = True
+                        elif getattr(existing_st, "section_id", None) is not None:
+                            setattr(existing_st, "section_id", None)
                             has_changes = True
 
                         if has_changes:

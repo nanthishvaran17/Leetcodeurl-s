@@ -440,12 +440,15 @@ api.interceptors.response.use(
 // Stale-While-Revalidate GET Override for extreme speed
 const originalGet = api.get;
 api.get = async function (url: string, config?: any) {
-  // Never cache live sync endpoints, command-center operational queries, staff verification, or binary blob responses
+  // Never cache live sync endpoints, command-center operational queries, staff verification, auth/role-access, or binary blob responses
   if (
     url.includes('/sync/status') ||
     url.includes('/sync/jobs') ||
     url.includes('/command-center/students') ||
     url.includes('/staff-verification') ||
+    url.includes('/settings/my-page-access') ||
+    url.includes('/settings/role-access') ||
+    url.includes('/auth/') ||
     config?.responseType === 'blob'
   ) {
     return originalGet.call(api, url, config);

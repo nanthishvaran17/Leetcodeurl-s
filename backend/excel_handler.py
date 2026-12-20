@@ -134,6 +134,8 @@ def run_high_speed_excel_import(db: Session, file_bytes: bytes, job_id: str, tra
     new_students = []
     updated_students_count = 0
     new_student_ids = []
+    section_cache: dict = {}
+    from backend.services.excel_import_service import _normalize_excel_section, _resolve_or_create_section_id
     
     # Process rows
     batch_size = 500
@@ -266,6 +268,19 @@ def run_high_speed_excel_import(db: Session, file_bytes: bytes, job_id: str, tra
             elif year_str == "II": batch_str = "2025-2029"
             elif year_str == "I": batch_str = "2026-2030"
 
+        # --- Section Extraction (only when Excel explicitly includes a Section column/value) ---
+        raw_section_val = None
+        for col_cand in ["SECTION", "SEC", "CLASS SECTION", "SEC NAME"]:
+            if col_cand in df.columns and pd.notna(row.get(col_cand)):  # type: ignore
+                raw_section_val = str(row.get(col_cand)).strip()
+                break
+        norm_section_val = _normalize_excel_section(raw_section_val)
+        target_section_id = (
+            _resolve_or_create_section_id(db, dept_id, year_str, norm_section_val, section_cache)
+            if norm_section_val
+            else None
+        )
+
         # --- Email Generation ---
         from backend.services.email_identity_service import check_and_generate_email
         
@@ -278,6 +293,7 @@ def run_high_speed_excel_import(db: Session, file_bytes: bytes, job_id: str, tra
                 name=name,
                 department_id=dept_id,
                 year_level=year_str,
+                section_id=target_section_id,
                 email=email,
                 phone_number=phone_val,
                 leetcode_url=std_url if std_url else url,
@@ -304,6 +320,7 @@ def run_high_speed_excel_import(db: Session, file_bytes: bytes, job_id: str, tra
             student.name = name
             if dept_id: student.department_id = dept_id
             if year_str: student.year_level = year_str
+            student.section_id = target_section_id  # type: ignore
             if college_raw: student.college = college_val
             if email: student.email = email
             if phone_val and (getattr(student, "phone_number", None) or "") != phone_val:
@@ -1138,7 +1155,7 @@ def generate_8_sheet_master_tracker(db: Session, current_user: Optional[User] = 
         cell = ws1.cell(row=1, column=c_idx, value=h)
         cell.font = font_header; cell.fill = header_fill; cell.alignment = center_align; cell.border = thin_border
     for r_idx, s in enumerate(all_students, start=2):
-        row_v = [r_idx - 1, s.reg_no, s.name, s.department.code if s.department else "", s.year_level, s.section.name if s.section else "A", s.email or "N/A", s.leetcode_url or "N/A", s.username or "N/A", "ACTIVE" if s.is_active else "INACTIVE", s.created_at.strftime("%Y-%m-%d") if hasattr(s, 'created_at') and s.created_at else "N/A"]
+        row_v = [r_idx - 1, s.reg_no, s.name, s.department.code if s.department else "", s.year_level, s.section.name if s.section else "", s.email or "N/A", s.leetcode_url or "N/A", s.username or "N/A", "ACTIVE" if s.is_active else "INACTIVE", s.created_at.strftime("%Y-%m-%d") if hasattr(s, 'created_at') and s.created_at else "N/A"]
         for c_idx, val in enumerate(row_v, start=1):
             c = ws1.cell(row=r_idx, column=c_idx, value=val)
             c.font = font_data; c.border = thin_border

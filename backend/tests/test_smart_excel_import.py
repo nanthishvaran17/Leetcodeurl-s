@@ -312,3 +312,79 @@ def test_mobile_number_detection_and_excel_persistence():
         _cleanup()
     finally:
         db.close()
+
+
+def test_excel_import_section_only_when_present():
+    """Ensure section is saved only when provided in Excel and cleared when omitted."""
+    db = SessionLocal()
+    try:
+        def _cleanup():
+            import sqlalchemy
+            db.execute(sqlalchemy.text("PRAGMA foreign_keys=OFF"))
+            sts = db.query(Student).filter(Student.reg_no.in_(["TESTSEC01", "TESTSEC02"])).all()
+            if sts:
+                db.query(Student).filter(Student.id.in_([s.id for s in sts])).delete(synchronize_session=False)
+            db.commit()
+            db.execute(sqlalchemy.text("PRAGMA foreign_keys=ON"))
+
+        _cleanup()
+
+        # 1. Import with Section column: one row has "Sec B", one row has blank
+        df_with_sec = pd.DataFrame([
+            {
+                "REG NO": "TESTSEC01",
+                "NAME": "Section Student One",
+                "DEPT": "CSE",
+                "YEAR": "II",
+                "SECTION": "Sec B",
+                "EMAIL": "sec01@nandha.edu.in",
+                "PRIMARY LEETCODE LINK": "https://leetcode.com/u/testsec01/"
+            },
+            {
+                "REG NO": "TESTSEC02",
+                "NAME": "No Section Student Two",
+                "DEPT": "CSE",
+                "YEAR": "II",
+                "SECTION": "",
+                "EMAIL": "sec02@nandha.edu.in",
+                "PRIMARY LEETCODE LINK": "https://leetcode.com/u/testsec02/"
+            }
+        ])
+        buf1 = io.BytesIO()
+        df_with_sec.to_excel(buf1, index=False)
+        res1 = commit_smart_excel_import(buf1.getvalue())
+        assert res1["success"] is True
+
+        db.expire_all()
+        s1 = db.query(Student).filter(Student.reg_no == "TESTSEC01").first()
+        s2 = db.query(Student).filter(Student.reg_no == "TESTSEC02").first()
+        assert s1 is not None and s1.section is not None and s1.section.name == "B"
+        assert s2 is not None and s2.section_id is None
+
+        # 2. Re-import WITHOUT Section column -> clears s1.section_id to None
+        df_no_sec = pd.DataFrame([
+            {
+                "REG NO": "TESTSEC01",
+                "NAME": "Section Student One",
+                "DEPT": "CSE",
+                "YEAR": "II",
+                "EMAIL": "sec01@nandha.edu.in",
+                "PRIMARY LEETCODE LINK": "https://leetcode.com/u/testsec01/"
+            }
+        ])
+        buf2 = io.BytesIO()
+        df_no_sec.to_excel(buf2, index=False)
+        analysis2 = analyze_excel_import(buf2.getvalue())
+        assert analysis2["success"] is True
+        assert analysis2["summary"]["update_count"] == 1
+        assert any("Section:" in d for d in analysis2["preview_data"]["update"][0]["diffs"])
+
+        res2 = commit_smart_excel_import(buf2.getvalue())
+        assert res2["success"] is True
+        db.expire_all()
+        s1_after = db.query(Student).filter(Student.reg_no == "TESTSEC01").first()
+        assert s1_after is not None and s1_after.section_id is None
+
+        _cleanup()
+    finally:
+        db.close()

@@ -42,6 +42,8 @@ export interface AuthUser {
   college?: string | null;
   allow_management_audit_access?: boolean;
   allow_management_admin_settings?: boolean;
+  role_key?: string;
+  allowed_pages?: string[];
   /** HOD multi-department scope: list of department IDs this HOD is authorized to access.
    *  Empty array means global access (for Admin/Principal/Management roles). */
   authorized_department_ids?: number[];

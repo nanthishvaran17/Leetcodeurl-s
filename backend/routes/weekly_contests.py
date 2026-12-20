@@ -3185,6 +3185,7 @@ def get_post_930_solvers(
             "year": format_roman_year_label(s.year_level, s.reg_no),
             "year_level": format_roman_year_label(s.year_level, s.reg_no),
             "section": s.section.name if s.section else "A",
+            "section": s.section.name if s.section else None,
             "username": s.username,
             "official_locked_solved": f"{official_contest_solved}/4",
             "post_window_solve_count": f"+{post_contest_solves}",

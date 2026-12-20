@@ -504,7 +504,7 @@ class ImproverOut(BaseModel):
     name: str
     department_code: str
     year_level: str
-    section_name: Optional[str] = "A"
+    section_name: Optional[str] = None
     username: Optional[str] = None
     profile_url: Optional[str] = None
     total_solved: Optional[int] = 0

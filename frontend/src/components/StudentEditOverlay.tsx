@@ -1077,29 +1077,29 @@ export const StudentEditOverlay: React.FC<StudentEditOverlayProps> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="edit-student-dialog-title"
-        className="w-full max-w-full sm:max-w-2xl h-auto max-h-[88dvh] sm:max-h-[88vh] bg-white dark:bg-navy-950 rounded-t-[32px] sm:rounded-3xl shadow-2xl border-t sm:border border-slate-700/40 dark:border-navy-700/60 text-slate-900 dark:text-slate-100 antialiased flex flex-col relative overflow-hidden animate-modal-content"
+        className="w-full max-w-full sm:max-w-2xl h-auto max-h-[90dvh] sm:max-h-[88vh] bg-white dark:bg-navy-950 rounded-t-[28px] sm:rounded-3xl shadow-2xl border-t sm:border border-slate-200/90 dark:border-navy-700/70 text-slate-900 dark:text-slate-100 antialiased flex flex-col relative overflow-hidden animate-modal-content"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
-        <div className="px-4 sm:px-6 pt-2 pb-3 sm:py-4 bg-gradient-to-r from-navy-950 via-slate-900 to-indigo-950 text-white flex flex-col border-b border-slate-800 shrink-0 z-20 shadow-md">
+        {/* Header — Clean White Surface */}
+        <div className="px-4 sm:px-6 pt-2 pb-3 sm:py-4 bg-white dark:bg-navy-950 text-slate-900 dark:text-white flex flex-col border-b border-slate-200/80 dark:border-navy-800 shrink-0 z-20">
           <SwipeHandle
             onClose={handleAttemptClose}
-            className="mb-1 py-1"
-            pillClassName="bg-white/40 hover:bg-white/60"
+            className="sm:hidden mb-1.5 py-1"
+            pillClassName="bg-slate-300 dark:bg-slate-700 hover:bg-slate-400"
           />
 
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="p-2 rounded-xl bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 shrink-0">
+              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-indigo-50 dark:bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border border-indigo-200/70 dark:border-indigo-500/30 flex items-center justify-center shrink-0">
                 <Edit3 className="w-4 h-4 sm:w-5 sm:h-5" />
               </div>
               <div className="min-w-0">
-                <h3 id="edit-student-dialog-title" className="text-sm sm:text-base font-bold text-white tracking-tight truncate">
+                <h3 id="edit-student-dialog-title" className="text-sm sm:text-base font-bold text-slate-900 dark:text-white tracking-tight truncate">
                   Edit Student Profile
                 </h3>
-                <p className="text-[11px] sm:text-xs text-slate-300 font-medium truncate">
-                  <span className="font-mono text-white">{student.reg_no || student.register_number || `ID: ${student.id}`}</span>
-                  {name && <span className="text-indigo-200"> · {name}</span>}
+                <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 font-medium truncate mt-0.5">
+                  <span className="font-mono font-semibold text-slate-700 dark:text-slate-200">{student.reg_no || student.register_number || `ID: ${student.id}`}</span>
+                  {name && <span className="text-slate-500 dark:text-slate-400"> · {name}</span>}
                 </p>
               </div>
             </div>
@@ -1108,16 +1108,16 @@ export const StudentEditOverlay: React.FC<StudentEditOverlayProps> = ({
               onClick={handleAttemptClose}
               title="Close"
               aria-label="Close modal"
-              className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/10 hover:bg-white/20 active:scale-95 transition-all cursor-pointer flex items-center justify-center shrink-0 ml-2 touch-manipulation"
+              className="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200/80 dark:bg-white/[0.06] dark:hover:bg-white/[0.12] text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white active:scale-95 transition-all cursor-pointer flex items-center justify-center shrink-0 touch-manipulation"
             >
-              <X className="w-4 h-4 sm:w-5 sm:h-5" />
+              <X className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
             </button>
           </div>
         </div>
 
         {/* Scrollable Form Content */}
-        <form id="edit-student-form" data-student-edit-form onSubmit={handleSave} className="flex flex-col flex-1 min-h-0 relative">
-          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain [touch-action:pan-y] [-webkit-overflow-scrolling:touch] custom-scrollbar p-4 sm:p-6 space-y-4 sm:space-y-5">
+        <form id="edit-student-form" data-student-edit-form onSubmit={handleSave} className="flex flex-col flex-1 min-h-0 relative bg-white dark:bg-navy-950">
+          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain [touch-action:pan-y] [-webkit-overflow-scrolling:touch] custom-scrollbar p-4 sm:p-6 space-y-5">
             {errorMessage && (
               <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800/60 text-rose-700 dark:text-rose-300 text-xs font-semibold flex items-center gap-2 animate-shake">
                 <AlertTriangle className="w-4 h-4 shrink-0 text-rose-500" />
@@ -1126,15 +1126,15 @@ export const StudentEditOverlay: React.FC<StudentEditOverlayProps> = ({
             )}
 
             {/* Section 1: Student Details */}
-            <div className="space-y-3 sm:space-y-3.5">
-              <div className="flex items-center gap-2 border-b border-slate-100 dark:border-navy-800 pb-2">
-                <User className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
-                <h4 className="text-xs font-bold text-slate-800 dark:text-slate-100 uppercase tracking-wider">
+            <div className="space-y-3.5">
+              <div className="flex items-center gap-2 border-b border-slate-100 dark:border-navy-800/80 pb-2">
+                <User className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 shrink-0" />
+                <h4 className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                   Student Details
                 </h4>
               </div>
 
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200">
                   Full Name <span className="text-rose-500">*</span>
                 </label>
@@ -1143,12 +1143,12 @@ export const StudentEditOverlay: React.FC<StudentEditOverlayProps> = ({
                   onValueChange={setName}
                   required
                   placeholder="e.g. AARATHANA L"
-                  className="w-full max-w-full box-border h-10 px-3.5 text-sm sm:text-xs bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-700 rounded-xl text-slate-900 dark:text-white font-medium placeholder:text-slate-400 outline-none focus-visible:outline-none focus:border-indigo-500 focus:ring-0 transition-colors shadow-2xs"
+                  className="w-full max-w-full box-border h-10 px-3.5 text-sm sm:text-xs bg-white dark:bg-navy-900 border border-slate-200/90 dark:border-navy-700 hover:border-slate-300 dark:hover:border-navy-600 rounded-xl text-slate-900 dark:text-white font-medium placeholder:text-slate-400 outline-none focus-visible:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 transition-all shadow-2xs"
                 />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-3.5">
-                <div className="space-y-1">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div className="space-y-1.5">
                   <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200">
                     Register Number <span className="text-rose-500">*</span>
                   </label>
@@ -1168,23 +1168,23 @@ export const StudentEditOverlay: React.FC<StudentEditOverlayProps> = ({
                     }}
                     required
                     placeholder="e.g. 732225CC001"
-                    className="w-full max-w-full box-border h-10 px-3.5 text-sm sm:text-xs font-mono bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-700 rounded-xl text-slate-900 dark:text-white font-medium placeholder:text-slate-400 outline-none focus-visible:outline-none focus:border-indigo-500 focus:ring-0 transition-colors shadow-2xs"
+                    className="w-full max-w-full box-border h-10 px-3.5 text-sm sm:text-xs font-mono bg-white dark:bg-navy-900 border border-slate-200/90 dark:border-navy-700 hover:border-slate-300 dark:hover:border-navy-600 rounded-xl text-slate-900 dark:text-white font-medium placeholder:text-slate-400 outline-none focus-visible:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 transition-all shadow-2xs"
                   />
                 </div>
-                <div className="space-y-1">
+                <div className="space-y-1.5">
                   <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200">Personal Email</label>
                   <input
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="student@gmail.com"
-                    className="w-full max-w-full box-border h-10 px-3.5 text-sm sm:text-xs bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-700 rounded-xl text-slate-900 dark:text-white font-medium placeholder:text-slate-400 outline-none focus-visible:outline-none focus:border-indigo-500 focus:ring-0 transition-colors shadow-2xs"
+                    className="w-full max-w-full box-border h-10 px-3.5 text-sm sm:text-xs bg-white dark:bg-navy-900 border border-slate-200/90 dark:border-navy-700 hover:border-slate-300 dark:hover:border-navy-600 rounded-xl text-slate-900 dark:text-white font-medium placeholder:text-slate-400 outline-none focus-visible:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 transition-all shadow-2xs"
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-3.5">
-                <div className="space-y-1">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div className="space-y-1.5">
                   <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200">
                     WhatsApp / Mobile
                   </label>
@@ -1194,10 +1194,10 @@ export const StudentEditOverlay: React.FC<StudentEditOverlayProps> = ({
                     value={phoneNumber}
                     onChange={(e) => { setPhoneNumber(e.target.value); hasUserEditedRef.current = true; hasPhoneEditedRef.current = true; }}
                     placeholder="+91 98765 43210"
-                    className="w-full max-w-full box-border h-10 px-3.5 text-sm sm:text-xs font-mono bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-700 rounded-xl text-slate-900 dark:text-white font-medium placeholder:text-slate-400 outline-none focus-visible:outline-none focus:border-indigo-500 focus:ring-0 transition-colors shadow-2xs"
+                    className="w-full max-w-full box-border h-10 px-3.5 text-sm sm:text-xs font-mono bg-white dark:bg-navy-900 border border-slate-200/90 dark:border-navy-700 hover:border-slate-300 dark:hover:border-navy-600 rounded-xl text-slate-900 dark:text-white font-medium placeholder:text-slate-400 outline-none focus-visible:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 transition-all shadow-2xs"
                   />
                 </div>
-                <div className="space-y-1">
+                <div className="space-y-1.5">
                   <label className="text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center justify-between gap-2">
                     <span>Institutional Email <span className="text-rose-500">*</span></span>
                     {emailStatus === 'generated' && (
@@ -1216,7 +1216,7 @@ export const StudentEditOverlay: React.FC<StudentEditOverlayProps> = ({
                     value={institutionalEmail}
                     readOnly
                     placeholder="Auto-filled from register number"
-                    className="w-full max-w-full box-border h-10 px-3.5 text-sm sm:text-xs font-mono bg-slate-50/90 dark:bg-navy-900/60 border border-slate-200 dark:border-navy-700 rounded-xl text-slate-600 dark:text-slate-300 font-medium outline-none cursor-default"
+                    className="w-full max-w-full box-border h-10 px-3.5 text-sm sm:text-xs font-mono bg-slate-50 dark:bg-navy-900/50 border border-slate-200/80 dark:border-navy-800 rounded-xl text-slate-500 dark:text-slate-400 font-medium outline-none cursor-default"
                   />
                 </div>
               </div>
@@ -1230,35 +1230,35 @@ export const StudentEditOverlay: React.FC<StudentEditOverlayProps> = ({
                   <button
                     type="button"
                     onClick={() => { setCollege('NEC'); hasUserEditedRef.current = true; }}
-                    className={`h-10 px-3 rounded-xl border text-xs font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer ${college === 'NEC'
-                        ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
-                        : 'bg-white dark:bg-navy-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-navy-700 hover:bg-slate-50 dark:hover:bg-navy-800'
+                    className={`h-10 px-3 rounded-xl border text-xs font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-[0.98] ${college === 'NEC'
+                      ? 'bg-indigo-50/90 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-200 border-indigo-500 ring-1 ring-indigo-500/20 shadow-2xs'
+                      : 'bg-white dark:bg-navy-900 text-slate-600 dark:text-slate-300 border-slate-200/90 dark:border-navy-700 hover:bg-slate-50 dark:hover:bg-navy-800'
                       }`}
                   >
-                    <School className="w-3.5 h-3.5 shrink-0" />
+                    <School className={`w-3.5 h-3.5 shrink-0 ${college === 'NEC' ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-400'}`} />
                     <span className="truncate">NEC (Nandha Engg)</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => { setCollege('NCT'); hasUserEditedRef.current = true; }}
-                    className={`h-10 px-3 rounded-xl border text-xs font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer ${college === 'NCT'
-                        ? 'bg-teal-600 text-white border-teal-600 shadow-sm'
-                        : 'bg-white dark:bg-navy-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-navy-700 hover:bg-slate-50 dark:hover:bg-navy-800'
+                    className={`h-10 px-3 rounded-xl border text-xs font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-[0.98] ${college === 'NCT'
+                      ? 'bg-teal-50/90 dark:bg-teal-950/50 text-teal-700 dark:text-teal-200 border-teal-500 ring-1 ring-teal-500/20 shadow-2xs'
+                      : 'bg-white dark:bg-navy-900 text-slate-600 dark:text-slate-300 border-slate-200/90 dark:border-navy-700 hover:bg-slate-50 dark:hover:bg-navy-800'
                       }`}
                   >
-                    <School className="w-3.5 h-3.5 shrink-0" />
+                    <School className={`w-3.5 h-3.5 shrink-0 ${college === 'NCT' ? 'text-teal-600 dark:text-teal-400' : 'text-slate-400'}`} />
                     <span className="truncate">NCT (Nandha Tech)</span>
                   </button>
                 </div>
               </div>
 
-              <div className="space-y-3">
+              <div className="space-y-3.5">
                 <CustomDropdown
                   id="edit-student-dept-select"
                   label="Department *"
-                  labelClassName="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1"
+                  labelClassName="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5"
                   menuWidthClass="w-full min-w-full"
-                  triggerClassName="w-full h-10 flex items-center justify-between px-3.5 rounded-xl border border-slate-200 dark:border-navy-700 bg-white dark:bg-navy-900 text-slate-900 dark:text-white text-sm sm:text-xs font-medium hover:border-slate-300 dark:hover:border-navy-600 shadow-2xs cursor-pointer"
+                  triggerClassName="w-full h-10 flex items-center justify-between px-3.5 rounded-xl border border-slate-200/90 dark:border-navy-700 bg-white dark:bg-navy-900 text-slate-900 dark:text-white text-sm sm:text-xs font-medium hover:border-slate-300 dark:hover:border-navy-600 shadow-2xs cursor-pointer"
                   options={departments.map((d: any, index: number) => {
                     const badgeColors = [
                       'bg-purple-500/10 text-purple-600 border-purple-500/20',
@@ -1280,14 +1280,14 @@ export const StudentEditOverlay: React.FC<StudentEditOverlayProps> = ({
                   icon={Building2}
                 />
 
-                <div className="grid grid-cols-2 gap-3 items-end">
+                <div className="grid grid-cols-2 gap-3.5 items-end">
                   <CustomDropdown
                     id="edit-student-year-select"
                     label="Year Level *"
                     hideTriggerBadge={true}
-                    labelClassName="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1"
+                    labelClassName="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5"
                     menuWidthClass="w-full min-w-full"
-                    triggerClassName="w-full h-10 flex items-center justify-between px-3 sm:px-3.5 rounded-xl border border-slate-200 dark:border-navy-700 bg-white dark:bg-navy-900 text-slate-900 dark:text-white text-sm sm:text-xs font-medium hover:border-slate-300 dark:hover:border-navy-600 shadow-2xs cursor-pointer"
+                    triggerClassName="w-full h-10 flex items-center justify-between px-3 sm:px-3.5 rounded-xl border border-slate-200/90 dark:border-navy-700 bg-white dark:bg-navy-900 text-slate-900 dark:text-white text-sm sm:text-xs font-medium hover:border-slate-300 dark:hover:border-navy-600 shadow-2xs cursor-pointer"
                     options={[
                       { value: "1", label: "1st Year", badge: "I YEAR", icon: Calendar },
                       { value: "2", label: "2nd Year", badge: "II YEAR", icon: Calendar },
@@ -1298,7 +1298,7 @@ export const StudentEditOverlay: React.FC<StudentEditOverlayProps> = ({
                     onChange={(val) => setYearLevel(val)}
                     icon={Calendar}
                   />
-                  <div className="space-y-1">
+                  <div className="space-y-1.5">
                     <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200">
                       12th Cutoff
                     </label>
@@ -1310,19 +1310,19 @@ export const StudentEditOverlay: React.FC<StudentEditOverlayProps> = ({
                       value={twelfthCutoff}
                       onChange={(e) => setTwelfthCutoff(e.target.value)}
                       placeholder="e.g. 185.5"
-                      className="w-full max-w-full box-border h-10 px-3 sm:px-3.5 text-sm sm:text-xs font-mono bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-700 rounded-xl text-slate-900 dark:text-white font-medium placeholder:text-slate-400 outline-none focus-visible:outline-none focus:border-indigo-500 focus:ring-0 shadow-2xs"
+                      className="w-full max-w-full box-border h-10 px-3 sm:px-3.5 text-sm sm:text-xs font-mono bg-white dark:bg-navy-900 border border-slate-200/90 dark:border-navy-700 hover:border-slate-300 dark:hover:border-navy-600 rounded-xl text-slate-900 dark:text-white font-medium placeholder:text-slate-400 outline-none focus-visible:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 transition-all shadow-2xs"
                     />
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 gap-3.5">
                   <CustomDropdown
                     id="edit-student-gender-select"
                     label="Gender"
                     hideTriggerBadge={true}
-                    labelClassName="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1"
+                    labelClassName="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5"
                     menuWidthClass="w-full min-w-full"
-                    triggerClassName="w-full h-10 flex items-center justify-between px-3 sm:px-3.5 rounded-xl border border-slate-200 dark:border-navy-700 bg-white dark:bg-navy-900 text-slate-900 dark:text-white text-sm sm:text-xs font-medium hover:border-slate-300 dark:hover:border-navy-600 shadow-2xs cursor-pointer"
+                    triggerClassName="w-full h-10 flex items-center justify-between px-3 sm:px-3.5 rounded-xl border border-slate-200/90 dark:border-navy-700 bg-white dark:bg-navy-900 text-slate-900 dark:text-white text-sm sm:text-xs font-medium hover:border-slate-300 dark:hover:border-navy-600 shadow-2xs cursor-pointer"
                     options={[
                       { value: "Male", label: "Male", badge: "MALE", badgeColor: "bg-blue-500/10 text-blue-600 border border-blue-500/20" },
                       { value: "Female", label: "Female", badge: "FEMALE", badgeColor: "bg-pink-500/10 text-pink-600 border border-pink-500/20" }
@@ -1334,9 +1334,9 @@ export const StudentEditOverlay: React.FC<StudentEditOverlayProps> = ({
                     id="edit-student-accommodation-select"
                     label="Accommodation"
                     hideTriggerBadge={true}
-                    labelClassName="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1"
+                    labelClassName="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5"
                     menuWidthClass="w-full min-w-full"
-                    triggerClassName="w-full h-10 flex items-center justify-between px-3 sm:px-3.5 rounded-xl border border-slate-200 dark:border-navy-700 bg-white dark:bg-navy-900 text-slate-900 dark:text-white text-sm sm:text-xs font-medium hover:border-slate-300 dark:hover:border-navy-600 shadow-2xs cursor-pointer"
+                    triggerClassName="w-full h-10 flex items-center justify-between px-3 sm:px-3.5 rounded-xl border border-slate-200/90 dark:border-navy-700 bg-white dark:bg-navy-900 text-slate-900 dark:text-white text-sm sm:text-xs font-medium hover:border-slate-300 dark:hover:border-navy-600 shadow-2xs cursor-pointer"
                     options={[
                       { value: "Day Scholar", label: "Day Scholar", badge: "DAY SCHOLAR" },
                       { value: "Hostel", label: "Hostel", badge: "HOSTEL" }
@@ -1349,24 +1349,25 @@ export const StudentEditOverlay: React.FC<StudentEditOverlayProps> = ({
             </div>
 
             {/* Section 2: LeetCode Account */}
-            <div className="p-3.5 sm:p-4 rounded-2xl bg-amber-50/40 dark:bg-amber-950/20 border border-amber-200/70 dark:border-amber-800/40 space-y-3">
+            <div className="p-4 rounded-2xl bg-slate-50/75 dark:bg-navy-900/40 border border-slate-200/85 dark:border-navy-700/70 space-y-3">
               <div>
-                <h4 className="text-xs font-bold text-amber-800 dark:text-amber-300 uppercase tracking-wider">
-                  LeetCode Account
+                <h4 className="text-[11px] font-bold text-slate-700 dark:text-amber-300 uppercase tracking-wider flex items-center gap-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0" />
+                  <span>LeetCode Account</span>
                 </h4>
-                <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
                   Used to sync solved problems, contest ratings, and weekly progress.
                 </p>
               </div>
 
-              <div className="min-w-0 space-y-1">
+              <div className="min-w-0 space-y-1.5">
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200">Username</label>
                 <input
                   type="text"
                   value={username}
                   onChange={(e) => handleUsernameChange(e.target.value)}
                   placeholder="e.g. ka_nizzu29"
-                  className="w-full min-w-0 max-w-full box-border h-10 px-3.5 text-sm sm:text-xs font-mono bg-white dark:bg-navy-950 border border-slate-200 dark:border-navy-700 rounded-xl text-slate-900 dark:text-white font-medium placeholder:text-slate-400 outline-none focus-visible:outline-none focus:border-amber-500 focus:ring-0 shadow-2xs"
+                  className="w-full min-w-0 max-w-full box-border h-10 px-3.5 text-sm sm:text-xs font-mono bg-white dark:bg-navy-950 border border-slate-200/90 dark:border-navy-700 hover:border-slate-300 dark:hover:border-navy-600 rounded-xl text-slate-900 dark:text-white font-medium placeholder:text-slate-400 outline-none focus-visible:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/15 transition-all shadow-2xs"
                 />
               </div>
               <div className="space-y-1.5">
@@ -1376,17 +1377,17 @@ export const StudentEditOverlay: React.FC<StudentEditOverlayProps> = ({
                     type="button"
                     onClick={() => executeValidation(leetcodeUrl || username)}
                     disabled={lcValidation.status === 'validating'}
-                    className="px-3 py-1.5 text-[11px] font-bold rounded-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white shadow-xs transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50 active:scale-95"
+                    className="px-3 py-1.5 text-[11px] font-semibold rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300/80 dark:bg-amber-500/15 dark:hover:bg-amber-500/25 dark:text-amber-300 dark:border-amber-500/30 transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50 active:scale-95"
                     title="Check profile and fetch live LeetCode stats"
                   >
                     {lcValidation.status === 'validating' ? (
                       <>
-                        <Loader2 className="w-3.5 h-3.5 animate-spin text-white" />
+                        <Loader2 className="w-3.5 h-3.5 animate-spin text-amber-600 dark:text-amber-400" />
                         <span>Checking...</span>
                       </>
                     ) : (
                       <>
-                        <ShieldCheck className="w-3.5 h-3.5 text-white" />
+                        <ShieldCheck className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
                         <span>Verify &amp; Fetch</span>
                       </>
                     )}
@@ -1398,7 +1399,7 @@ export const StudentEditOverlay: React.FC<StudentEditOverlayProps> = ({
                     onChange={handleUrlChange}
                     placeholder="https://leetcode.com/u/username/"
                     ariaLabel="LeetCode Profile URL"
-                    className="w-full min-w-0 max-w-full box-border min-h-[40px] py-2.5 px-3.5 text-sm sm:text-xs leading-5 [overflow-wrap:anywhere] [word-break:break-all] whitespace-pre-wrap resize-none overflow-hidden bg-white dark:bg-navy-950 border border-slate-200 dark:border-navy-700 rounded-xl text-slate-900 dark:text-white font-medium placeholder:text-slate-400 outline-none focus-visible:outline-none focus:ring-0 focus:border-amber-500 shadow-2xs font-mono transition-colors"
+                    className="w-full min-w-0 max-w-full box-border min-h-[40px] py-2.5 px-3.5 text-sm sm:text-xs leading-5 [overflow-wrap:anywhere] [word-break:break-all] whitespace-pre-wrap resize-none overflow-hidden bg-white dark:bg-navy-950 border border-slate-200/90 dark:border-navy-700 hover:border-slate-300 dark:hover:border-navy-600 rounded-xl text-slate-900 dark:text-white font-medium placeholder:text-slate-400 outline-none focus-visible:outline-none focus:ring-2 focus:ring-amber-500/15 focus:border-amber-500 shadow-2xs font-mono transition-all"
                   />
                 </div>
                 <LcValidationChip
@@ -1411,10 +1412,10 @@ export const StudentEditOverlay: React.FC<StudentEditOverlayProps> = ({
             </div>
 
             {/* Section 3: Secondary LeetCode Accounts */}
-            <div className="p-3.5 sm:p-4 rounded-2xl bg-slate-50/80 dark:bg-indigo-950/20 border border-slate-200/80 dark:border-indigo-800/40 space-y-3">
+            <div className="p-4 rounded-2xl bg-slate-50/75 dark:bg-navy-900/40 border border-slate-200/85 dark:border-navy-700/70 space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <div>
-                  <h4 className="text-xs font-bold text-slate-800 dark:text-indigo-300 uppercase tracking-wider">
+                  <h4 className="text-[11px] font-bold text-slate-700 dark:text-indigo-300 uppercase tracking-wider">
                     Other LeetCode Accounts
                   </h4>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
@@ -1424,7 +1425,7 @@ export const StudentEditOverlay: React.FC<StudentEditOverlayProps> = ({
                 <button
                   type="button"
                   onClick={handleAddSecondaryAccount}
-                  className="px-3 py-1.5 text-[11px] font-bold rounded-full bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs transition-all cursor-pointer flex items-center gap-1 shrink-0 active:scale-95"
+                  className="px-3 py-1.5 text-[11px] font-semibold rounded-lg bg-white hover:bg-indigo-50 text-indigo-600 border border-indigo-200 dark:bg-navy-950 dark:hover:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-700/60 transition-all cursor-pointer flex items-center gap-1 shrink-0 active:scale-95 shadow-2xs"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Add</span>
@@ -1434,7 +1435,7 @@ export const StudentEditOverlay: React.FC<StudentEditOverlayProps> = ({
               {secondaryAccounts.length > 0 ? (
                 <div className="space-y-2.5">
                   {secondaryAccounts.map((acc, idx) => (
-                    <div key={idx} className="p-3 rounded-xl bg-white dark:bg-navy-950 border border-slate-200 dark:border-navy-700 space-y-2.5 shadow-2xs relative">
+                    <div key={idx} className="p-3 rounded-xl bg-white dark:bg-navy-950 border border-slate-200/90 dark:border-navy-700 space-y-2.5 shadow-2xs relative">
                       <div className="flex items-center justify-between">
                         <span className="text-[11px] font-semibold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/60 px-2.5 py-0.5 rounded-full border border-indigo-200/60 dark:border-indigo-800/40">
                           Account {idx + 1}
@@ -1457,7 +1458,7 @@ export const StudentEditOverlay: React.FC<StudentEditOverlayProps> = ({
                           value={acc.username}
                           onChange={(e) => handleSecondaryUsernameChange(idx, e.target.value)}
                           placeholder="e.g. user_contest_alt"
-                          className="w-full max-w-full box-border h-10 px-3 text-xs font-mono bg-slate-50/70 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 rounded-xl text-slate-900 dark:text-white font-medium placeholder:text-slate-400 outline-none focus-visible:outline-none focus:border-indigo-500 focus:ring-0"
+                          className="w-full max-w-full box-border h-10 px-3 text-xs font-mono bg-slate-50/70 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 rounded-xl text-slate-900 dark:text-white font-medium placeholder:text-slate-400 outline-none focus-visible:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15"
                         />
                       </div>
 
@@ -1468,38 +1469,38 @@ export const StudentEditOverlay: React.FC<StudentEditOverlayProps> = ({
                           onChange={(val) => handleSecondaryUrlChange(idx, val)}
                           placeholder="https://leetcode.com/u/user_contest_alt/"
                           ariaLabel={`Secondary Profile URL ${idx + 1}`}
-                          className="w-full min-w-0 max-w-full box-border min-h-[40px] py-2.5 px-3 text-xs leading-5 [overflow-wrap:anywhere] [word-break:break-all] whitespace-pre-wrap resize-none overflow-hidden bg-slate-50/70 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 rounded-xl text-slate-900 dark:text-white font-medium placeholder:text-slate-400 outline-none focus-visible:outline-none focus:border-indigo-500 focus:ring-0 font-mono transition-colors"
+                          className="w-full min-w-0 max-w-full box-border min-h-[40px] py-2.5 px-3 text-xs leading-5 [overflow-wrap:anywhere] [word-break:break-all] whitespace-pre-wrap resize-none overflow-hidden bg-slate-50/70 dark:bg-navy-950 border border-slate-200 dark:border-navy-700 rounded-xl text-slate-900 dark:text-white font-medium placeholder:text-slate-400 outline-none focus-visible:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 font-mono transition-all"
                         />
                       </div>
                     </div>
                   ))}
                 </div>
               ) : (
-                <div className="p-3 rounded-xl bg-white/70 dark:bg-navy-950/60 border border-dashed border-slate-200 dark:border-navy-700 text-center">
+                <div className="p-3 rounded-xl bg-white/80 dark:bg-navy-950/60 border border-dashed border-slate-200 dark:border-navy-700 text-center">
                   <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">No extra accounts added.</span>
                 </div>
               )}
             </div>
             {/* Extra safe area spacer so last field clears cleanly and scrolls above keyboard */}
-            <div className="h-6 sm:h-2"></div>
+            <div className="h-4 sm:h-2"></div>
           </div>
 
-          {/* Dedicated Fixed Bottom Action Bar: Solid Opaque */}
+          {/* Dedicated Fixed Bottom Action Bar: Clean Crisp Footer */}
           <div
-            className="shrink-0 px-4 py-3 sm:px-6 sm:py-3.5 bg-white dark:bg-navy-950 border-t border-slate-200 dark:border-navy-800 flex items-center justify-between z-50 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] dark:shadow-[0_-4px_20px_rgba(0,0,0,0.4)] gap-3 w-full pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pb-3.5"
+            className="shrink-0 px-4 py-3 sm:px-6 sm:py-3.5 bg-slate-50/95 dark:bg-navy-950 border-t border-slate-200/80 dark:border-navy-800 flex items-center justify-end z-50 gap-2.5 w-full pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pb-3.5"
           >
             <button
               type="button"
               onClick={handleAttemptClose}
               disabled={isSaving}
-              className="flex-1 sm:flex-initial px-4 py-2.5 sm:px-6 rounded-xl border border-slate-200 dark:border-navy-700 bg-white dark:bg-navy-900 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-navy-800 active:scale-95 transition-all cursor-pointer min-h-[44px] flex items-center justify-center touch-manipulation"
+              className="flex-1 sm:flex-initial px-4 py-2.5 sm:px-5 rounded-xl border border-slate-200 dark:border-navy-700 bg-white dark:bg-navy-900 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100/70 dark:hover:bg-navy-800 active:scale-95 transition-all cursor-pointer min-h-[42px] flex items-center justify-center touch-manipulation"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSaving}
-              className="flex-1 sm:flex-initial px-5 py-2.5 sm:px-7 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-xs sm:text-sm font-bold shadow-sm shadow-indigo-500/25 flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer transition-all min-h-[44px] touch-manipulation"
+              className="flex-1 sm:flex-initial px-5 py-2.5 sm:px-6 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-xs sm:text-sm font-bold shadow-sm shadow-indigo-600/20 flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer transition-all min-h-[42px] touch-manipulation"
             >
               {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
               <span>{isSaving ? 'Saving...' : 'Save Changes'}</span>

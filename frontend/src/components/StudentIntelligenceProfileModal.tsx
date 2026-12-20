@@ -197,13 +197,10 @@ export const StudentIntelligenceProfileModal: React.FC<StudentIntelligenceProfil
   const hardPct = totalSolved > 0 || sumSolved > 0 ? Math.round((hardSolved / effectiveTotal) * 1000) / 10 : 0;
 
   const rawSec = st.section || initialStudent?.section;
+  const normalizedSec = String(rawSec ?? '').trim();
   const hasValidSection = Boolean(
-    rawSec &&
-    rawSec !== 'N/A' &&
-    rawSec !== 'None' &&
-    rawSec !== 'null' &&
-    rawSec !== 'undefined' &&
-    String(rawSec).trim() !== ''
+    normalizedSec &&
+    !['n/a', 'na', 'none', 'null', 'undefined', '—', '-', 'nec', 'nct'].includes(normalizedSec.toLowerCase())
   );
 
   const rawSubmissions =
@@ -573,8 +570,9 @@ export const StudentIntelligenceProfileModal: React.FC<StudentIntelligenceProfil
                       const dept = st.department || st.dept_code || initialStudent?.department?.name || initialStudent?.department?.code || initialStudent?.dept;
                       const rawBatch = st.batch || st.year_level || initialStudent?.batch || initialStudent?.year_level;
                       const batchStr = rawBatch ? (String(rawBatch).includes('Year') ? String(rawBatch) : `${rawBatch} Year`) : '';
-                      const sec = st.section || initialStudent?.section;
-                      const secStr = hasValidSection ? `Sec ${sec}` : '';
+                      const secStr = hasValidSection
+                        ? (normalizedSec.toLowerCase().startsWith('sec') ? normalizedSec : `Sec ${normalizedSec}`)
+                        : '';
                       const cutoffVal = st.twelfth_cutoff ?? st.twelfthCutoff ?? st.cutoff ?? initialStudent?.twelfth_cutoff ?? initialStudent?.twelfthCutoff ?? initialStudent?.cutoff;
                       const cutoffStr = cutoffVal !== null && cutoffVal !== undefined && cutoffVal !== '' && !isNaN(Number(cutoffVal)) ? `Cutoff: ${Number(cutoffVal).toFixed(1)}` : null;
 
@@ -1580,25 +1578,6 @@ export const StudentIntelligenceProfileModal: React.FC<StudentIntelligenceProfil
                             );
                           });
                         })()}
-                      </div>
-
-                      <div className="pt-3 border-t border-slate-200 dark:border-white/10 flex flex-wrap items-center justify-between gap-3">
-                        <button
-                          onClick={handleRefreshStudent}
-                          disabled={refreshing}
-                          className="flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-brand-600 hover:bg-brand-500 disabled:opacity-50 text-white text-xs font-black shadow-md shadow-brand-600/30 transition-all cursor-pointer"
-                        >
-                          <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
-                          <span>{refreshing ? 'Syncing...' : 'Trigger Live Profile Sync'}</span>
-                        </button>
-
-                        <button
-                          onClick={handlePrintDossier}
-                          className="px-5 py-2.5 rounded-2xl bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 dark:hover:bg-slate-700 text-white font-black text-xs transition-all cursor-pointer flex items-center gap-2 shadow-md border border-transparent dark:border-white/10"
-                        >
-                          <FileText className="w-4 h-4" />
-                          <span>Export / Print Intelligence Dossier</span>
-                        </button>
                       </div>
                     </div>
                   </div>

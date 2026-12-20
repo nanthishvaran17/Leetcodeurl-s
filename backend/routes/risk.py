@@ -116,7 +116,7 @@ def get_at_risk_students(
             "name": st.name,
             "department_code": st.department.code if st.department else "GEN",
             "year_level": st.year_level,
-            "section_name": st.section.name if st.section else "A",
+            "section_name": st.section.name if st.section else None,
             "risk_profile": profile,
             "notes_count": len(notes_out),
             "recent_note": notes_out[0] if notes_out else None

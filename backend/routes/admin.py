@@ -1034,7 +1034,7 @@ def get_unassigned_students(
                 "department_id": s.department_id,
                 "department": s.department.code if s.department else "CSE",
                 "year_level": s.year_level,
-                "section": s.section.name if s.section else "A",
+                "section": s.section.name if s.section else None,
                 "username": s.username,
                 "total_solved": s.stats.total_solved if s.stats else 0
             }

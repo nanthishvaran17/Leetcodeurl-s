@@ -12,6 +12,28 @@ export class ErrorBoundary extends React.Component<any, any> {
 
   componentDidCatch(error: any, errorInfo: any) {
     console.error("Caught error:", error, errorInfo);
+    const msg = String(error?.message || error || '');
+    const isStaleChunkOrRuntimeError =
+      msg.includes("reading 'useState'") ||
+      msg.includes("reading 'useEffect'") ||
+      msg.includes("reading 'useContext'") ||
+      msg.includes("reading 'useRef'") ||
+      msg.includes('Failed to fetch dynamically imported module') ||
+      msg.includes('Importing a module script failed') ||
+      error?.name === 'ChunkLoadError';
+
+    if (isStaleChunkOrRuntimeError && typeof window !== 'undefined') {
+      try {
+        const lastReload = Number(sessionStorage.getItem('nec_eb_autoreload_ts') || '0');
+        const now = Date.now();
+        if (!lastReload || now - lastReload > 15000) {
+          sessionStorage.setItem('nec_eb_autoreload_ts', String(now));
+          window.location.reload();
+        }
+      } catch {
+        // Ignore storage restrictions
+      }
+    }
   }
 
   render() {

@@ -8,6 +8,7 @@ import { useScrollLock } from '../hooks/useScrollLock';
 import { useEscapeKey } from '../hooks/useEscapeKey';
 import { prefetchRoute, prefetchRouteData } from '../utils/pagePrefetch';
 import { triggerHaptic } from '../utils/haptics';
+import { EXTRA_NAV_PAGES, isPageAllowedForUser } from '../utils/roleAccess';
 
 const SignOutConfirmModal = lazy(() => import('./SignOutConfirmModal').then(m => ({ default: m.SignOutConfirmModal })));
 
@@ -220,7 +221,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, isOpe
     }
   ];
 
-  const sections: NavSection[] = isAdmin
+  const baseSections: NavSection[] = isAdmin
     ? adminSections
     : isPrincipalOrManagement
       ? executiveSections
@@ -229,6 +230,51 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, isOpe
         : isFaculty
           ? facultySections
           : studentSections;
+
+  const EXTRA_ICON_MAP: Record<string, React.ElementType> = {
+    'hod-command-center': Cpu,
+    'staff-dashboard': Users,
+    'faculty-action-center': Activity,
+    'hr-candidate-finder': Briefcase,
+    growth: TrendingUp,
+    messages: MessageSquare,
+    departments: Layers,
+    'weekly-contest': Calendar,
+    'integrity-monitor': ShieldAlert,
+    students: Users,
+    compare: BarChart3,
+    quality: CheckCircle2,
+    'data-issues': AlertOctagon,
+    reports: FileSpreadsheet,
+    public: Globe,
+    'system-health': Activity,
+    audit: ShieldAlert,
+    'ai-control': Cpu,
+    settings: Settings,
+    'dev-studio': Cpu,
+  };
+
+  const filteredSections: NavSection[] = baseSections
+    .map((sec) => ({
+      ...sec,
+      items: sec.items.filter((item) => isPageAllowedForUser(user, item.id)),
+    }))
+    .filter((sec) => sec.items.length > 0);
+
+  const existingIds = new Set(filteredSections.flatMap((s) => s.items.map((i) => i.id)));
+  const extraEnabledItems: NavItem[] = Array.isArray(user?.allowed_pages)
+    ? EXTRA_NAV_PAGES.filter((meta) => !existingIds.has(meta.id) && isPageAllowedForUser(user, meta.id)).map((meta) => ({
+        id: meta.id,
+        label: meta.label,
+        icon: EXTRA_ICON_MAP[meta.id] || LayoutDashboard,
+        badge: meta.badge,
+        badgeColor: meta.badgeColor,
+      }))
+    : [];
+
+  const sections: NavSection[] = extraEnabledItems.length > 0
+    ? [...filteredSections, { title: 'ENABLED MODULES', items: extraEnabledItems }]
+    : filteredSections;
 
 
   const isNavItemActive = (itemId: string) => {
@@ -427,9 +473,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, isOpe
                         className="flex items-center gap-2.5 min-w-0 flex-1 text-left rounded-lg cursor-pointer hover:opacity-90 transition-opacity"
                         title="Open Account Settings"
                       >
-                        {(user.photoURL || (user as any).profile_photo) ? (
+                        {(user.photoURL || user.profile_photo) ? (
                           <img
-                            src={user.photoURL || (user as any).profile_photo}
+                            src={user.photoURL || user.profile_photo || ''}
                             alt={displayName}
                             className="w-8 h-8 rounded-full border border-slate-300 dark:border-slate-600 object-cover shrink-0 bg-white dark:bg-slate-900"
                           />

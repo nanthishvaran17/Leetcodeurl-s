@@ -329,24 +329,24 @@ export const DepartmentDashboard: React.FC<DepartmentDashboardProps> = ({ onSele
     <div className="space-y-3 sm:space-y-6 pb-40 sm:pb-24 animate-fade-in">
 
       {/* Action Header Bar */}
-      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-[#111622] text-white p-5 sm:p-8 border border-white/[0.08] shadow-sm">
+      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-[#111622] text-white px-5 py-6 sm:px-8 sm:py-9 border border-white/[0.08] shadow-sm">
 
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-2 max-w-2xl">
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight leading-tight text-white">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5 sm:gap-6">
+          <div className="space-y-2 min-w-0">
+            <h1 className="text-[clamp(0.95rem,4.1vw,1.875rem)] font-bold tracking-tight leading-tight text-white whitespace-nowrap truncate">
               Department &amp; Academic <span className="text-brand-400">Year Dashboard</span>
             </h1>
             <p className="text-xs sm:text-sm text-slate-300 font-medium leading-relaxed">
-              Filter students by Department, Academic Year, Name &amp; Performance side-by-side
+              Filter students by department, academic year, name &amp; performance side-by-side.
             </p>
           </div>
 
-          <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center sm:gap-2.5 shrink-0 w-full sm:w-auto">
+          <div className="grid grid-cols-2 gap-2.5 sm:flex sm:items-center sm:gap-2.5 shrink-0 w-full sm:w-auto pt-0.5 sm:pt-0">
             {!isStaffUser && (
               <button
                 type="button"
                 onClick={() => setShowBatchDeleteModal(true)}
-                className="flex items-center justify-center space-x-1.5 px-3.5 h-10 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap min-w-0"
+                className="flex items-center justify-center space-x-1.5 px-3.5 h-11 sm:h-10 bg-rose-600 hover:bg-rose-700 text-white rounded-xl sm:rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap min-w-0"
                 title="Delete Students by Department and Academic Year"
               >
                 <Trash2 className="w-4 h-4 text-white shrink-0" />
@@ -358,7 +358,7 @@ export const DepartmentDashboard: React.FC<DepartmentDashboardProps> = ({ onSele
               type="button"
               onClick={handleRefreshAllStats}
               disabled={isRefreshing}
-              className="flex items-center justify-center space-x-1.5 px-4 h-10 bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap min-w-0"
+              className="flex items-center justify-center space-x-1.5 px-4 h-11 sm:h-10 bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white rounded-xl sm:rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap min-w-0"
               title="Synchronize live student statistics"
             >
               <RefreshCw className={`w-4 h-4 shrink-0 ${isRefreshing ? 'animate-spin' : ''}`} />

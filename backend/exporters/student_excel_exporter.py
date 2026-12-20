@@ -65,11 +65,14 @@ def export_student_excel_from_dataset(dataset: dict, report_type: str = "STUDENT
         cell.alignment = center_align
         cell.border = thin_border
         
+    raw_sec = str(s.get("section") or "").strip()
+    has_sec = bool(raw_sec) and raw_sec.upper() not in ("N/A", "NA", "NONE", "NULL", "-", "—", "NEC", "NCT")
+    year_sec_val = f"Year {s.get('year', 'III')} • {raw_sec if raw_sec.lower().startswith('sec') else f'Sec {raw_sec}'}" if has_sec else f"Year {s.get('year', 'III')}"
     profile_rows = [
         ("Student Name", s.get("name")),
         ("Register Number", s.get("reg_no") or s.get("register_number")),
         ("Department", s.get("dept")),
-        ("Year & Section", f"Year {s.get('year', 'III')} • {s.get('section', 'Sec A')}"),
+        ("Year & Section" if has_sec else "Academic Year", year_sec_val),
         ("LeetCode Handle", f"@{s.get('username')}"),
         ("Report Category", rpt),
         ("Verification Status", "VERIFIED & ON RECORD"),

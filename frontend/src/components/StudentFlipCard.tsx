@@ -182,12 +182,12 @@ const StudentFlipCardComponent: React.FC<StudentFlipCardProps> = ({ student: ini
     );
   };
 
-  const cardBorderClass = effectiveRank === 1 
-    ? 'border-2 border-amber-400 dark:border-amber-400 shadow-[0_4px_20px_-2px_rgba(245,158,11,0.25)]' 
-    : effectiveRank === 2 
-      ? 'border-2 border-slate-300 dark:border-slate-500 shadow-[0_4px_20px_-2px_rgba(148,163,184,0.25)]' 
-      : effectiveRank === 3 
-        ? 'border-2 border-amber-600 dark:border-amber-600 shadow-[0_4px_20px_-2px_rgba(217,119,6,0.25)]' 
+  const cardBorderClass = effectiveRank === 1
+    ? 'border-2 border-amber-400 dark:border-amber-400 shadow-[0_4px_20px_-2px_rgba(245,158,11,0.25)]'
+    : effectiveRank === 2
+      ? 'border-2 border-slate-300 dark:border-slate-500 shadow-[0_4px_20px_-2px_rgba(148,163,184,0.25)]'
+      : effectiveRank === 3
+        ? 'border-2 border-amber-600 dark:border-amber-600 shadow-[0_4px_20px_-2px_rgba(217,119,6,0.25)]'
         : 'border border-slate-200/80 dark:border-white/[0.09] shadow-subtle';
 
   return (
@@ -207,11 +207,10 @@ const StudentFlipCardComponent: React.FC<StudentFlipCardProps> = ({ student: ini
         className="relative w-full h-full min-h-[310px] sm:min-h-[350px] flex flex-col"
       >
         {/* FRONT SIDE — Holographic Glass Student Card */}
-        <div 
+        <div
           style={{ backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden' }}
-          className={`absolute inset-0 w-full h-full min-h-[310px] sm:min-h-[350px] p-4 sm:p-5 rounded-3xl ${cardBorderClass} hover:shadow-glass-dark dark:shadow-[0_14px_36px_-6px_rgba(0,0,0,0.65),inset_0_1px_0_0_rgba(255,255,255,0.12)] flex flex-col justify-between bg-white/95 dark:bg-navy-900/95 sm:backdrop-blur-xl transform-gpu transition-opacity duration-200 overflow-hidden ${
-            isFlipped ? 'pointer-events-none opacity-0' : 'pointer-events-auto opacity-100 z-10'
-          }`}
+          className={`absolute inset-0 w-full h-full min-h-[310px] sm:min-h-[350px] p-4 sm:p-5 rounded-3xl ${cardBorderClass} hover:shadow-glass-dark dark:shadow-[0_14px_36px_-6px_rgba(0,0,0,0.65),inset_0_1px_0_0_rgba(255,255,255,0.12)] flex flex-col justify-between bg-white/95 dark:bg-navy-900/95 sm:backdrop-blur-xl transform-gpu transition-opacity duration-200 overflow-hidden ${isFlipped ? 'pointer-events-none opacity-0' : 'pointer-events-auto opacity-100 z-10'
+            }`}
         >
 
           {/* Card Top: Rank & Department Pill */}
@@ -268,7 +267,10 @@ const StudentFlipCardComponent: React.FC<StudentFlipCardProps> = ({ student: ini
                   {student.reg_no}
                 </p>
                 <p className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 font-semibold truncate">
-                  {formatStudentYearBadge(student)}{student.section ? ` | ${student.section?.name || student.section}` : ''}
+                  {formatStudentYearBadge(student)}{(() => {
+                    const secVal = String(student.section?.name || student.section || '').trim();
+                    return secVal && !['n/a', 'na', 'none', 'null', '—', '-', 'nec', 'nct'].includes(secVal.toLowerCase()) ? ` | ${secVal}` : '';
+                  })()}
                 </p>
               </div>
             </div>
@@ -299,16 +301,15 @@ const StudentFlipCardComponent: React.FC<StudentFlipCardProps> = ({ student: ini
         </div>
 
         {/* BACK SIDE */}
-        <div 
-          style={{ 
-            backfaceVisibility: 'hidden', 
+        <div
+          style={{
+            backfaceVisibility: 'hidden',
             WebkitBackfaceVisibility: 'hidden',
             transform: 'rotateY(180deg)',
             WebkitTransform: 'rotateY(180deg)'
           }}
-          className={`absolute inset-0 w-full h-full min-h-[310px] sm:min-h-[350px] p-4 sm:p-5 rounded-3xl ${cardBorderClass} shadow-[0_8px_30px_-4px_rgba(0,0,0,0.1)] dark:shadow-[0_14px_36px_-6px_rgba(0,0,0,0.65),inset_0_1px_0_0_rgba(255,255,255,0.12)] flex flex-col justify-between bg-white dark:bg-navy-950/95 sm:backdrop-blur-2xl transform-gpu transition-opacity duration-200 overflow-hidden ${
-            isFlipped ? 'pointer-events-auto opacity-100 z-20' : 'pointer-events-none opacity-0 z-0'
-          }`}
+          className={`absolute inset-0 w-full h-full min-h-[310px] sm:min-h-[350px] p-4 sm:p-5 rounded-3xl ${cardBorderClass} shadow-[0_8px_30px_-4px_rgba(0,0,0,0.1)] dark:shadow-[0_14px_36px_-6px_rgba(0,0,0,0.65),inset_0_1px_0_0_rgba(255,255,255,0.12)] flex flex-col justify-between bg-white dark:bg-navy-950/95 sm:backdrop-blur-2xl transform-gpu transition-opacity duration-200 overflow-hidden ${isFlipped ? 'pointer-events-auto opacity-100 z-20' : 'pointer-events-none opacity-0 z-0'
+            }`}
         >
 
           {/* Top Header */}

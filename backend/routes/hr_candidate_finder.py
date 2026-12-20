@@ -68,22 +68,22 @@ def normalize_language_name(lang_name: Optional[str]) -> str:
         return "Bash"
     return lang_name.strip().title()
 
-def extract_section_name(student_obj: Any) -> str:
+def extract_section_name(student_obj: Any) -> Optional[str]:
     if not student_obj:
-        return "—"
+        return None
     sec = getattr(student_obj, "section", None)
     if not sec:
-        return "—"
+        return None
     if hasattr(sec, "name") and sec.name:
         s_name = str(sec.name).strip()
-        return "—" if s_name.upper() == "NEC" else s_name
+        return None if s_name.upper() in ("NEC", "NCT", "N/A", "NA", "NONE", "NULL", "-", "—") else s_name
     if isinstance(sec, dict) and sec.get("name"):
         s_name = str(sec.get("name")).strip()
-        return "—" if s_name.upper() == "NEC" else s_name
+        return None if s_name.upper() in ("NEC", "NCT", "N/A", "NA", "NONE", "NULL", "-", "—") else s_name
     if isinstance(sec, str) and sec:
         s_name = sec.strip()
-        return "—" if s_name.upper() == "NEC" else s_name
-    return "—"
+        return None if s_name.upper() in ("NEC", "NCT", "N/A", "NA", "NONE", "NULL", "-", "—") else s_name
+    return None
 
 def normalize_icon_url(url: Optional[str]) -> str:
     if not url:
@@ -1134,7 +1134,7 @@ def search_candidates(
         if min_rat_int > 0 and (c_rating or 0.0) < min_rat_int: continue
         if min_acc_flt > 0.0 and (acc or 0.0) < min_acc_flt: continue
         if lang_str != "all" and primary_lang.lower() != lang_str.lower(): continue
-        if sec_str != "all" and extract_section_name(st).lower() != sec_str.lower(): continue
+        if sec_str != "all" and (extract_section_name(st) or "").lower() != sec_str.lower(): continue
         if ready_str != "all":
             r_req = ready_str.lower()
             r_cand = scoring["placement_readiness"].lower()

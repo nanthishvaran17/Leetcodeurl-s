@@ -335,6 +335,12 @@ export class LiveEventRouter {
           }
           break;
 
+        case 'ROLE_ACCESS_UPDATED':
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('role_access_updated'));
+          }
+          break;
+
         case 'sync_complete':
         case 'SYNC_COMPLETED':
         case 'IMPORT_COMPLETED':

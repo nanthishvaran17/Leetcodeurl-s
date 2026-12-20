@@ -524,19 +524,130 @@ async def sweep_bounded_verification_windows(db: Session):
                 logger.info(f"[BOUNDED_WINDOW] Session {s.id} verification window expired. Marked {len(unresolved)} as NOT_VERIFIED_FINAL.")
 
 def _safe_purge_or_merge_session(db: Session, old_sess_id: int, target_sess_id: Optional[int] = None):
-    """Safely cascades or reassigns all child table foreign keys before deleting duplicate session."""
+    """Safely cascades or reassigns all child table foreign keys before deleting duplicate/test session."""
+    from backend.models import (
+        WeeklySessionSnapshot,
+        VirtualContestAttempt,
+        ContestRawEvidence,
+        ContestReconciliationEvent,
+        ContestReportVersion,
+        ContestVirtualEvidence,
+        ContestPostPracticeEvidence,
+        OfficialPublicParticipant,
+        PublicContestSyncAudit,
+        ContestSubmissionCode,
+    )
+
     try:
         if target_sess_id:
-            db.query(WeeklyPublicResult).filter(WeeklyPublicResult.session_id == old_sess_id).update({WeeklyPublicResult.session_id: target_sess_id}, synchronize_session=False)
-            db.query(WeeklyVirtualResult).filter(WeeklyVirtualResult.session_id == old_sess_id).update({WeeklyVirtualResult.session_id: target_sess_id}, synchronize_session=False)
-            db.query(WeeklyContestErrorLog).filter(WeeklyContestErrorLog.session_id == old_sess_id).update({WeeklyContestErrorLog.session_id: target_sess_id}, synchronize_session=False)
-            db.query(OfficialWeeklySnapshot).filter(OfficialWeeklySnapshot.session_id == old_sess_id).update({OfficialWeeklySnapshot.session_id: target_sess_id}, synchronize_session=False)
+            # 1. Deduplicate unique-constrained child tables before reassigning session_id
+            existing_wpr = {
+                r[0] for r in db.query(WeeklyPublicResult.student_id).filter(WeeklyPublicResult.session_id == target_sess_id).all()
+            }
+            if existing_wpr:
+                db.query(WeeklyPublicResult).filter(
+                    WeeklyPublicResult.session_id == old_sess_id,
+                    WeeklyPublicResult.student_id.in_(existing_wpr),
+                ).delete(synchronize_session=False)
+
+            existing_wvr = {
+                r[0] for r in db.query(WeeklyVirtualResult.student_id).filter(WeeklyVirtualResult.session_id == target_sess_id).all()
+            }
+            if existing_wvr:
+                db.query(WeeklyVirtualResult).filter(
+                    WeeklyVirtualResult.session_id == old_sess_id,
+                    WeeklyVirtualResult.student_id.in_(existing_wvr),
+                ).delete(synchronize_session=False)
+
+            existing_vca = {
+                r[0] for r in db.query(VirtualContestAttempt.student_id).filter(VirtualContestAttempt.session_id == target_sess_id).all()
+            }
+            if existing_vca:
+                db.query(VirtualContestAttempt).filter(
+                    VirtualContestAttempt.session_id == old_sess_id,
+                    VirtualContestAttempt.student_id.in_(existing_vca),
+                ).delete(synchronize_session=False)
+
+            existing_opp = {
+                r[0] for r in db.query(OfficialPublicParticipant.student_id).filter(OfficialPublicParticipant.session_id == target_sess_id).all()
+            }
+            if existing_opp:
+                db.query(OfficialPublicParticipant).filter(
+                    OfficialPublicParticipant.session_id == old_sess_id,
+                    OfficialPublicParticipant.student_id.in_(existing_opp),
+                ).delete(synchronize_session=False)
+
+            existing_pwpr = {
+                (r[0], r[1])
+                for r in db.query(PreviousWeekParticipationRecord.student_id, PreviousWeekParticipationRecord.dataset_version)
+                .filter(PreviousWeekParticipationRecord.session_id == target_sess_id)
+                .all()
+            }
+            if existing_pwpr:
+                for row in db.query(PreviousWeekParticipationRecord).filter(
+                    PreviousWeekParticipationRecord.session_id == old_sess_id
+                ).all():
+                    if (row.student_id, row.dataset_version) in existing_pwpr:
+                        db.delete(row)
+                db.flush()
+
+            existing_csc = {
+                (r[0], r[1])
+                for r in db.query(ContestSubmissionCode.student_id, ContestSubmissionCode.q_idx)
+                .filter(ContestSubmissionCode.session_id == target_sess_id)
+                .all()
+            }
+            if existing_csc:
+                for row in db.query(ContestSubmissionCode).filter(
+                    ContestSubmissionCode.session_id == old_sess_id
+                ).all():
+                    if (row.student_id, row.q_idx) in existing_csc:
+                        db.delete(row)
+                db.flush()
+
+            for model_cls in (
+                WeeklySessionSnapshot,
+                WeeklyPublicResult,
+                WeeklyVirtualResult,
+                VirtualContestAttempt,
+                WeeklyContestLiveEvent,
+                WeeklyContestErrorLog,
+                OfficialWeeklySnapshot,
+                ContestRawEvidence,
+                ContestReconciliationEvent,
+                ContestReportVersion,
+                ContestVirtualEvidence,
+                ContestPostPracticeEvidence,
+                OfficialPublicParticipant,
+                PublicContestSyncAudit,
+                PreviousWeekParticipationRecord,
+                ContestSubmissionCode,
+            ):
+                db.query(model_cls).filter(model_cls.session_id == old_sess_id).update(
+                    {model_cls.session_id: target_sess_id},
+                    synchronize_session=False,
+                )
         else:
-            db.query(WeeklyPublicResult).filter(WeeklyPublicResult.session_id == old_sess_id).delete(synchronize_session=False)
-            db.query(WeeklyVirtualResult).filter(WeeklyVirtualResult.session_id == old_sess_id).delete(synchronize_session=False)
-            db.query(WeeklyContestErrorLog).filter(WeeklyContestErrorLog.session_id == old_sess_id).delete(synchronize_session=False)
-            db.query(OfficialWeeklySnapshot).filter(OfficialWeeklySnapshot.session_id == old_sess_id).delete(synchronize_session=False)
-        
+            for model_cls in (
+                WeeklySessionSnapshot,
+                WeeklyPublicResult,
+                WeeklyVirtualResult,
+                VirtualContestAttempt,
+                WeeklyContestLiveEvent,
+                WeeklyContestErrorLog,
+                OfficialWeeklySnapshot,
+                ContestRawEvidence,
+                ContestReconciliationEvent,
+                ContestReportVersion,
+                ContestVirtualEvidence,
+                ContestPostPracticeEvidence,
+                OfficialPublicParticipant,
+                PublicContestSyncAudit,
+                PreviousWeekParticipationRecord,
+                ContestSubmissionCode,
+            ):
+                db.query(model_cls).filter(model_cls.session_id == old_sess_id).delete(synchronize_session=False)
+
         old_sess = db.query(WeeklySession).filter(WeeklySession.id == old_sess_id).first()
         if old_sess:
             db.delete(old_sess)
@@ -590,8 +701,15 @@ def seed_institutional_historical_sessions(db: Session):
     sessions_by_num = {}
 
     for sess in all_sessions:
+        sess_code_lower = str(sess.session_code or "").lower()
+        contest_name_lower = str(sess.contest_name or "").lower()
+        if sess_code_lower.startswith("week-test-") or "trigger test" in contest_name_lower or "super test" in contest_name_lower:
+            logger.info(f"Purging leftover test session ID {sess.id} ('{sess.contest_name}', code {sess.session_code})")
+            _safe_purge_or_merge_session(db, int(cast(Any, sess).id))
+            continue
+
         c_num = None
-        is_biweekly = "biweekly" in str(sess.contest_name or "").lower() or "biweekly" in str(sess.contest_id or "").lower()
+        is_biweekly = "biweekly" in contest_name_lower or "biweekly" in str(sess.contest_id or "").lower()
         
         if is_biweekly:
             match = re.search(r'Biweekly\s+Contest\s+(\d+)', str(sess.contest_name), re.IGNORECASE)
@@ -745,27 +863,34 @@ async def resume_active_weekly_session(db: Session):
     Executes on application startup to safely inspect and resume active weekly session state.
     Prevents duplicate sessions or overwriting finalized snapshots.
     """
-    await asyncio.to_thread(seed_institutional_historical_sessions, db)
-    session = await asyncio.to_thread(get_or_create_current_weekly_session, db)
+    from backend.database import SessionLocal
+
+    def _run_seed_and_resolve_session() -> tuple[int, str, str]:
+        with SessionLocal() as thread_db:
+            seed_institutional_historical_sessions(thread_db)
+            resolved = get_or_create_current_weekly_session(thread_db)
+            return int(cast(Any, resolved).id), str(resolved.session_code or ""), str(resolved.status or "")
+
+    sess_id, sess_code, sess_status = await asyncio.to_thread(_run_seed_and_resolve_session)
     now_ist = get_current_ist_datetime()
     time_str = now_ist.strftime("%H:%M")
 
-    logger.info(f"Checking WeeklySession ID {session.id} ({session.session_code}) status: '{session.status}' at IST {time_str}")
+    logger.info(f"Checking WeeklySession ID {sess_id} ({sess_code}) status: '{sess_status}' at IST {time_str}")
 
-    if session.status == "SCHEDULED" and time_str >= "08:00":
+    if sess_status == "SCHEDULED" and time_str >= "08:00":
         logger.info("Resuming 08:00 AM Start Snapshot...")
-        await trigger_start_snapshot_0800(db, session.id)
+        await trigger_start_snapshot_0800(db, sess_id)
 
-    elif session.status == "LIVE" and time_str >= "09:30":
+    elif sess_status == "LIVE" and time_str >= "09:30":
         logger.info("Resuming 09:30 AM Finalization...")
-        await trigger_final_snapshot_0930(db, session.id)
+        await trigger_final_snapshot_0930(db, sess_id)
 
-    elif session.status == "FINALIZING":
+    elif sess_status == "FINALIZING":
         logger.info("Completing interrupted 09:30 AM Finalization...")
-        await trigger_final_snapshot_0930(db, session.id)
+        await trigger_final_snapshot_0930(db, sess_id)
 
-    elif session.status in ("FINALIZED", "ARCHIVED"):
-        logger.info(f"Session {session.session_code} is locked ({session.status}). No recovery action needed.")
+    elif sess_status in ("FINALIZED", "ARCHIVED"):
+        logger.info(f"Session {sess_code} is locked ({sess_status}). No recovery action needed.")
 
 
 def sync_single_historical_session(db: Session, session_id: int):

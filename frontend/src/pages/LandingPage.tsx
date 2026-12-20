@@ -265,17 +265,17 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         (activeTz === 'Asia/Kolkata' && data.summary?.completed_at_ist) ||
         (data.summary?.completed_at
           ? formatInUserTimeZone(
-              data.summary.completed_at.endsWith('Z') ? data.summary.completed_at : data.summary.completed_at + 'Z',
-              { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true },
-              'en-IN',
-              true
-            )
+            data.summary.completed_at.endsWith('Z') ? data.summary.completed_at : data.summary.completed_at + 'Z',
+            { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true },
+            'en-IN',
+            true
+          )
           : formatInUserTimeZone(
-              new Date(),
-              { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true },
-              'en-IN',
-              true
-            ));
+            new Date(),
+            { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true },
+            'en-IN',
+            true
+          ));
       setSyncProgress({
         total: tot,
         processed: tot,
@@ -691,9 +691,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           const normD = normalizeDepartment(d);
           const normCode = normalizeDepartment(d.code);
           const isAuth = (d.id && authIds.includes(Number(d.id))) ||
-                         (uDeptId && d.id && Number(d.id) === uDeptId) ||
-                         (authCodes.length > 0 && (authCodes.includes(normD) || authCodes.includes(normCode))) ||
-                         (uDeptCode && (normD === uDeptCode || normCode === uDeptCode));
+            (uDeptId && d.id && Number(d.id) === uDeptId) ||
+            (authCodes.length > 0 && (authCodes.includes(normD) || authCodes.includes(normCode))) ||
+            (uDeptCode && (normD === uDeptCode || normCode === uDeptCode));
           return isAuth;
         }
         return (d.student_count ?? 0) > 0 || departments.length <= 2;
@@ -1227,11 +1227,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                           e.stopPropagation();
                           setStatusFilter(prev => prev === 'pending' ? 'all' : 'pending');
                         }}
-                        className={`px-2 py-0.5 rounded-md border transition-all cursor-pointer font-bold ${
-                          statusFilter === 'pending'
-                            ? 'bg-amber-500 text-white border-amber-600 shadow-xs'
-                            : 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20 hover:bg-amber-500/20'
-                        }`}
+                        className={`px-2 py-0.5 rounded-md border transition-all cursor-pointer font-bold ${statusFilter === 'pending'
+                          ? 'bg-amber-500 text-white border-amber-600 shadow-xs'
+                          : 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20 hover:bg-amber-500/20'
+                          }`}
                         title="Click to view only Pending (Not Verified) profiles"
                       >
                         {pending} Pending
@@ -1244,11 +1243,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                           e.stopPropagation();
                           setStatusFilter(prev => prev === 'no_id' ? 'all' : 'no_id');
                         }}
-                        className={`px-2 py-0.5 rounded-md border transition-all cursor-pointer font-bold ${
-                          statusFilter === 'no_id'
-                            ? 'bg-slate-700 text-white dark:bg-white dark:text-slate-900 border-slate-800 shadow-xs'
-                            : 'bg-slate-100 dark:bg-white/[0.05] text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-white/10 hover:bg-slate-200 dark:hover:bg-white/10'
-                        }`}
+                        className={`px-2 py-0.5 rounded-md border transition-all cursor-pointer font-bold ${statusFilter === 'no_id'
+                          ? 'bg-slate-700 text-white dark:bg-white dark:text-slate-900 border-slate-800 shadow-xs'
+                          : 'bg-slate-100 dark:bg-white/[0.05] text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-white/10 hover:bg-slate-200 dark:hover:bg-white/10'
+                          }`}
                         title="Click to view only students with Missing LeetCode IDs"
                       >
                         {noUsername} No ID
@@ -1261,11 +1259,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                           e.stopPropagation();
                           setStatusFilter(prev => prev === 'failed' ? 'all' : 'failed');
                         }}
-                        className={`px-2 py-0.5 rounded-md border transition-all cursor-pointer font-bold ${
-                          statusFilter === 'failed'
-                            ? 'bg-rose-500 text-white border-rose-600 shadow-xs'
-                            : 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20 hover:bg-rose-500/20'
-                        }`}
+                        className={`px-2 py-0.5 rounded-md border transition-all cursor-pointer font-bold ${statusFilter === 'failed'
+                          ? 'bg-rose-500 text-white border-rose-600 shadow-xs'
+                          : 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20 hover:bg-rose-500/20'
+                          }`}
                         title="Click to view only Failed / Mismatch sync profiles"
                       >
                         {failed} Failed
@@ -1362,11 +1359,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             {/* Reset Filters Button */}
             <button
               onClick={handleResetFilters}
-              className={`h-9 flex items-center gap-1.5 px-2.5 sm:px-3.5 rounded-xl text-xs font-extrabold border transition-all cursor-pointer shadow-2xs active:scale-95 touch-manipulation shrink-0 ${
-                activeFiltersCount > 0 || nameSearch.trim().length > 0
-                  ? 'bg-rose-500/10 hover:bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/25'
-                  : 'bg-slate-100/90 hover:bg-slate-200/90 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border-slate-200/90 dark:border-slate-700'
-              }`}
+              className={`h-9 flex items-center gap-1.5 px-2.5 sm:px-3.5 rounded-xl text-xs font-extrabold border transition-all cursor-pointer shadow-2xs active:scale-95 touch-manipulation shrink-0 ${activeFiltersCount > 0 || nameSearch.trim().length > 0
+                ? 'bg-rose-500/10 hover:bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/25'
+                : 'bg-slate-100/90 hover:bg-slate-200/90 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border-slate-200/90 dark:border-slate-700'
+                }`}
               title="Reset all filters to default"
             >
               <RotateCcw className="w-3.5 h-3.5 shrink-0" />
@@ -1621,8 +1617,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 type="button"
                 onClick={() => setShowSyncDetails(prev => !prev)}
                 className={`min-h-[40px] px-3 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer flex items-center space-x-1.5 shrink-0 ${showSyncDetails
-                    ? 'bg-brand-500/10 border-brand-500/30 text-brand-600 dark:text-brand-400'
-                    : 'bg-slate-100 dark:bg-navy-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-navy-800'
+                  ? 'bg-brand-500/10 border-brand-500/30 text-brand-600 dark:text-brand-400'
+                  : 'bg-slate-100 dark:bg-navy-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-navy-800'
                   }`}
                 title={showSyncDetails ? "Hide sync progress report" : "Show sync progress report"}
               >
@@ -1640,83 +1636,83 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           <div
             className="p-4 sm:p-5 rounded-2xl sm:rounded-3xl bg-white dark:bg-navy-950 border border-slate-200 dark:border-slate-800 shadow-md sm:shadow-lg space-y-3.5 overflow-hidden relative"
           >
-              <div className="flex justify-between items-start gap-2 relative z-10">
-                <div className="space-y-1 min-w-0 pr-2">
-                  <span className="text-xs font-black uppercase tracking-wider text-brand-600 dark:text-brand-400 flex items-center space-x-2">
-                    <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${syncProgress.is_running ? 'animate-spin' : ''}`} />
-                    <span className="truncate">
-                      {syncProgress.is_running
-                        ? `Syncing ${isFacultyRole ? 'Allocated ' : isFiltered ? 'Filtered ' : ''}Students (${displayProcessed} / ${displayTotal})`
-                        : isFacultyRole
-                          ? `Allocated Students Sync Complete (${displayTotal} of ${displayTotal})`
-                          : isFiltered
-                            ? `Filtered Students Sync Complete (${displayTotal} of ${displayTotal})`
-                            : 'Sync Process Complete'
-                      }
-                    </span>
-                  </span>
-                  <p className="text-xs font-medium text-slate-600 dark:text-slate-300 leading-snug">
+            <div className="flex justify-between items-start gap-2 relative z-10">
+              <div className="space-y-1 min-w-0 pr-2">
+                <span className="text-xs font-black uppercase tracking-wider text-brand-600 dark:text-brand-400 flex items-center space-x-2">
+                  <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${syncProgress.is_running ? 'animate-spin' : ''}`} />
+                  <span className="truncate">
                     {syncProgress.is_running
-                      ? `Processing Profile (${displayProcessed} / ${displayTotal}): ${syncProgress.current_student || syncProgress.current_username || 'Initializing...'}`
+                      ? `Syncing ${isFacultyRole ? 'Allocated ' : isFiltered ? 'Filtered ' : ''}Students (${displayProcessed} / ${displayTotal})`
                       : isFacultyRole
-                        ? `All ${displayTotal} allocated student statistics are up to date${syncProgress.last_sync_time ? ` - Last synced: ${syncProgress.last_sync_time}` : ''}${syncProgress.triggered_by ? ` - Initiated by: ${syncProgress.triggered_by}` : ''}`
+                        ? `Allocated Students Sync Complete (${displayTotal} of ${displayTotal})`
                         : isFiltered
-                          ? `All ${displayTotal} filtered student statistics are up to date${syncProgress.last_sync_time ? ` - Last synced: ${syncProgress.last_sync_time}` : ''}${syncProgress.triggered_by ? ` - Initiated by: ${syncProgress.triggered_by}` : ''}`
-                          : `Student statistics are up to date${syncProgress.last_sync_time ? ` - Last synced: ${syncProgress.last_sync_time}` : ''}${syncProgress.triggered_by ? ` - Initiated by: ${syncProgress.triggered_by}` : ''}`
+                          ? `Filtered Students Sync Complete (${displayTotal} of ${displayTotal})`
+                          : 'Sync Process Complete'
                     }
-                  </p>
-                </div>
-
-                <div className="flex items-center space-x-2 shrink-0">
-                  <span className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white font-mono tracking-tighter">
-                    {displayPercent}%
                   </span>
-                  {!syncProgress.is_running && (
-                    <button
-                      type="button"
-                      onClick={() => setShowSyncDetails(false)}
-                      className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-navy-900 transition-colors cursor-pointer"
-                      title="Hide sync report"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
-                  )}
-                </div>
+                </span>
+                <p className="text-xs font-medium text-slate-600 dark:text-slate-300 leading-snug">
+                  {syncProgress.is_running
+                    ? `Processing Profile (${displayProcessed} / ${displayTotal}): ${syncProgress.current_student || syncProgress.current_username || 'Initializing...'}`
+                    : isFacultyRole
+                      ? `All ${displayTotal} allocated student statistics are up to date${syncProgress.last_sync_time ? ` - Last synced: ${syncProgress.last_sync_time}` : ''}${syncProgress.triggered_by ? ` - Initiated by: ${syncProgress.triggered_by}` : ''}`
+                      : isFiltered
+                        ? `All ${displayTotal} filtered student statistics are up to date${syncProgress.last_sync_time ? ` - Last synced: ${syncProgress.last_sync_time}` : ''}${syncProgress.triggered_by ? ` - Initiated by: ${syncProgress.triggered_by}` : ''}`
+                        : `Student statistics are up to date${syncProgress.last_sync_time ? ` - Last synced: ${syncProgress.last_sync_time}` : ''}${syncProgress.triggered_by ? ` - Initiated by: ${syncProgress.triggered_by}` : ''}`
+                  }
+                </p>
               </div>
 
-              <div className="w-full bg-slate-100 dark:bg-navy-900 h-2 sm:h-2.5 rounded-full overflow-hidden relative z-10 shadow-inner">
-                <div
-                  className="h-full bg-gradient-to-r from-brand-500 via-indigo-500 to-purple-600 rounded-full transition-all duration-700 ease-out relative"
-                  style={{ width: `${displayPercent}%` }}
-                >
-                  {syncProgress.is_running && (
-                    <div className="absolute top-0 right-0 bottom-0 w-20 bg-gradient-to-r from-transparent to-white/30 animate-pulse"></div>
-                  )}
-                </div>
-              </div>
-
-              <div className="grid grid-cols-3 gap-2 sm:gap-3 relative z-10 pt-2 border-t border-slate-100 dark:border-slate-800">
-                <div className="flex flex-col">
-                  <span className="text-[10px] font-black text-slate-600 dark:text-slate-400 uppercase tracking-widest">Successful</span>
-                  <span className="text-sm font-black text-emerald-600 dark:text-emerald-400">
-                    {displaySuccessful}
-                  </span>
-                </div>
-                <div className="flex flex-col border-l border-slate-100 dark:border-slate-800 pl-2 sm:pl-3">
-                  <span className="text-[10px] font-black text-slate-600 dark:text-slate-400 uppercase tracking-widest">Pending</span>
-                  <span className="text-sm font-black text-amber-500">
-                    {displayPending}
-                  </span>
-                </div>
-                <div className="flex flex-col border-l border-slate-100 dark:border-slate-800 pl-2 sm:pl-3">
-                  <span className="text-[10px] font-black text-slate-600 dark:text-slate-400 uppercase tracking-widest">Failed</span>
-                  <span className="text-sm font-black text-rose-500">
-                    {displayFailed}
-                  </span>
-                </div>
+              <div className="flex items-center space-x-2 shrink-0">
+                <span className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white font-mono tracking-tighter">
+                  {displayPercent}%
+                </span>
+                {!syncProgress.is_running && (
+                  <button
+                    type="button"
+                    onClick={() => setShowSyncDetails(false)}
+                    className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-navy-900 transition-colors cursor-pointer"
+                    title="Hide sync report"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                )}
               </div>
             </div>
-          )}
+
+            <div className="w-full bg-slate-100 dark:bg-navy-900 h-2 sm:h-2.5 rounded-full overflow-hidden relative z-10 shadow-inner">
+              <div
+                className="h-full bg-gradient-to-r from-brand-500 via-indigo-500 to-purple-600 rounded-full transition-all duration-700 ease-out relative"
+                style={{ width: `${displayPercent}%` }}
+              >
+                {syncProgress.is_running && (
+                  <div className="absolute top-0 right-0 bottom-0 w-20 bg-gradient-to-r from-transparent to-white/30 animate-pulse"></div>
+                )}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2 sm:gap-3 relative z-10 pt-2 border-t border-slate-100 dark:border-slate-800">
+              <div className="flex flex-col">
+                <span className="text-[10px] font-black text-slate-600 dark:text-slate-400 uppercase tracking-widest">Successful</span>
+                <span className="text-sm font-black text-emerald-600 dark:text-emerald-400">
+                  {displaySuccessful}
+                </span>
+              </div>
+              <div className="flex flex-col border-l border-slate-100 dark:border-slate-800 pl-2 sm:pl-3">
+                <span className="text-[10px] font-black text-slate-600 dark:text-slate-400 uppercase tracking-widest">Pending</span>
+                <span className="text-sm font-black text-amber-500">
+                  {displayPending}
+                </span>
+              </div>
+              <div className="flex flex-col border-l border-slate-100 dark:border-slate-800 pl-2 sm:pl-3">
+                <span className="text-[10px] font-black text-slate-600 dark:text-slate-400 uppercase tracking-widest">Failed</span>
+                <span className="text-sm font-black text-rose-500">
+                  {displayFailed}
+                </span>
+              </div>
+            </div>
+          </div>
+        )}
 
         {sortedList.length === 0 ? (
           <div className="text-center py-16 px-6 bg-white dark:bg-navy-950 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">

@@ -304,7 +304,7 @@ def generate_student_report(
 
         dept_name = student.department.name if student.department else "Computer Science and Engineering"
         dept_code = student.department.code if student.department else "CSE"
-        section_name = student.section.name if getattr(student, "section", None) else "A"
+        section_name = student.section.name if (getattr(student, "section", None) and getattr(student.section, "name", None)) else None
         batch_str, year_level = derive_student_batch_and_year(
             student.reg_no,  # type: ignore
             student.batch,  # type: ignore

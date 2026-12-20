@@ -479,17 +479,17 @@ def seed_database():
         # Combine all 6 datasets (Total 300 real students)
         all_students = []
         for row in IV_YEAR_CSE_CS:
-            all_students.append((*row, cs_dept.id, sec_cs_iv.id))
+            all_students.append((*row, cs_dept.id, None))
         for row in III_YEAR_CSE_CS:
-            all_students.append((*row, cs_dept.id, sec_cs_iii.id))
+            all_students.append((*row, cs_dept.id, None))
         for row in II_YEAR_CSE_CS:
-            all_students.append((*row, cs_dept.id, sec_cs_ii.id))
+            all_students.append((*row, cs_dept.id, None))
         for row in IV_YEAR_CSE_IOT:
-            all_students.append((*row, iot_dept.id, sec_iot_iv.id))
+            all_students.append((*row, iot_dept.id, None))
         for row in III_YEAR_CSE_IOT:
-            all_students.append((*row, iot_dept.id, sec_iot_iii.id))
+            all_students.append((*row, iot_dept.id, None))
         for row in II_YEAR_CSE_IOT:
-            all_students.append((*row, iot_dept.id, sec_iot_ii.id))
+            all_students.append((*row, iot_dept.id, None))
 
 
         # Purge any old test students safely without foreign key conflicts

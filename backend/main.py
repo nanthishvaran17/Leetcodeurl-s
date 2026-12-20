@@ -20,10 +20,6 @@ from contextlib import asynccontextmanager
 from typing import Optional
 from fastapi import FastAPI, Request, Response, Depends, WebSocket, WebSocketDisconnect
 from fastapi.responses import JSONResponse, HTMLResponse, RedirectResponse, FileResponse
-try:
-    from fastapi.responses import ORJSONResponse
-except ImportError:
-    from fastapi.responses import JSONResponse as ORJSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 try:
@@ -154,6 +150,8 @@ async def _deferred_startup_tasks():
             with SessionLocal() as db_init_async:
                 from backend.services.weekly_session_manager import resume_active_weekly_session
                 await resume_active_weekly_session(db_init_async)
+        except asyncio.CancelledError:
+            raise
         except Exception as _sess_err:
             logger.warning(f"[STARTUP] Weekly session resume note: {_sess_err}")
 
@@ -292,23 +290,37 @@ async def _deferred_startup_tasks():
             except Exception as _w_err:
                 logger.debug(f"[STARTUP] Cache warm-up skipped: {_w_err}")
 
-        asyncio.create_task(_warm_hot_public_caches())
+        _warm_task = asyncio.create_task(_warm_hot_public_caches())
+        _background_tasks.add(_warm_task)
+        _warm_task.add_done_callback(_background_tasks.discard)
     else:
         logger.info("[STARTUP] Step 5: Leaderboard pre-warm deferred (test/low-RAM mode).")
+
+
+_background_tasks: set[asyncio.Task] = set()
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """FastAPI modern lifespan handler replacing deprecated on_event handlers."""
     logger.info("[STARTUP] FastAPI process alive. Port binding established immediately.")
-    asyncio.create_task(_deferred_startup_tasks())
-    yield
-    logger.info("[SHUTDOWN] FastAPI process receiving termination signal. Releasing resources gracefully...")
+    startup_task = asyncio.create_task(_deferred_startup_tasks())
+    _background_tasks.add(startup_task)
+    startup_task.add_done_callback(_background_tasks.discard)
     try:
-        engine.dispose()
-    except Exception as _dis_err:
-        logger.warning(f"[SHUTDOWN] Engine disposal note: {_dis_err}")
-    logger.info("[SHUTDOWN] Graceful shutdown complete.")
+        yield
+    finally:
+        logger.info("[SHUTDOWN] FastAPI process receiving termination signal. Releasing resources gracefully...")
+        pending_tasks = list(_background_tasks)
+        for task in pending_tasks:
+            task.cancel()
+        if pending_tasks:
+            await asyncio.gather(*pending_tasks, return_exceptions=True)
+        try:
+            engine.dispose()
+        except Exception as _dis_err:
+            logger.warning(f"[SHUTDOWN] Engine disposal note: {_dis_err}")
+        logger.info("[SHUTDOWN] Graceful shutdown complete.")
 
 
 _fastapi_kwargs = {}
@@ -319,8 +331,7 @@ if "telemetry" in inspect.signature(FastAPI.__init__).parameters:
 app = FastAPI(
     title="College LeetCode Weekly Tracker API",
     description="Backend API for LeetCode weekly tracking, analytics, leaderboards, Excel/PDF reporting and notifications.",
-    version="4.7.7",
-    default_response_class=ORJSONResponse,
+    version="4.7.8",
     lifespan=lifespan,
     **_fastapi_kwargs,
 )
@@ -805,7 +816,7 @@ async def health_check(request: Request):
                                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
                                 Version
                             </div>
-                            <div class="stat-val green">v4.7.7</div>
+                            <div class="stat-val green">v4.7.8</div>
                         </div>
                         <div class="stat-box">
                             <div class="stat-label">
@@ -871,7 +882,7 @@ async def health_check(request: Request):
     return {
         "status": "healthy",
         "service": "College LeetCode Weekly Tracker API",
-        "version": "4.7.7"
+        "version": "4.7.8"
     }
 
 @app.api_route("/api", methods=["GET", "HEAD"], include_in_schema=False)
@@ -915,7 +926,7 @@ async def root_page():
             </div>
             
             <div class="footer">
-                Version 4.7.7 • FastAPI Enterprise Architecture
+                Version 4.7.8 • FastAPI Enterprise Architecture
             </div>
         </div>
     </body>
@@ -976,7 +987,7 @@ def readiness_check(response: Response):
                 "status": "ready",
                 "database": "connected",
                 "service": "College LeetCode Weekly Tracker API",
-                "version": "4.7.7"
+                "version": "4.7.8"
             }
         except Exception:
             logger.warning("[READINESS] Database probe failed.")
@@ -984,7 +995,7 @@ def readiness_check(response: Response):
                 "status": "unavailable",
                 "database": "unavailable",
                 "service": "College LeetCode Weekly Tracker API",
-                "version": "4.7.7"
+                "version": "4.7.8"
             }
     res = cache.get_or_compute("readiness_check_status", _check_db, ttl_seconds=2)
     response.status_code = 503 if res.get("database") != "connected" else 200
@@ -1917,7 +1928,7 @@ def download_android_apk_endpoint():
     """Serves direct high-speed Android APK package downloads with fallback to CDN."""
     import glob
     base_dir = os.path.dirname(os.path.abspath(__file__))
-    app_ver = getattr(app, "version", "4.7.7") or "4.7.7"
+    app_ver = getattr(app, "version", "4.7.8") or "4.7.8"
     exact_versioned_apk = os.path.abspath(
         os.path.join(base_dir, "..", "releases", "android", f"Nandha_LeetCode_Intelligence_v{app_ver}_latest.apk")
     )
@@ -2026,7 +2037,7 @@ def root_landing_page(request: Request, format: Optional[str] = None):
         return JSONResponse(content={
             "status": "healthy",
             "service": "College LeetCode Weekly Tracker API",
-            "version": "4.7.7"
+            "version": "4.7.8"
         })
     
     nec_25_logo_uri = _load_base64_logo("nec_25_logo.webp")
@@ -2611,7 +2622,7 @@ def root_landing_page(request: Request, format: Optional[str] = None):
 
             <div class="status-badge">
                 <div class="pulse-dot"></div>
-                API ENGINE ONLINE (v4.7.7)
+                API ENGINE ONLINE (v4.7.8)
             </div>
         </header>
 

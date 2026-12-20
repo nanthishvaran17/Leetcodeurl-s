@@ -32,6 +32,7 @@ import { SwipeHandle } from './SwipeHandle';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { useNotification } from '../context/NotificationContext';
+import { isPageAllowedForUser } from '../utils/roleAccess';
 import api from '../services/api';
 import { useTypewriterPlaceholder } from '../hooks/useTypewriterPlaceholder';
 
@@ -341,35 +342,42 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       }
     ];
 
-    // Filter nav commands by role permissions
-    if (isHod || isFacultyOrStaff || isAdmin) {
-      navCommands.forEach(cmd => {
-        if (cmd.id === 'nav_hod' && !isHod) return;
-        if (cmd.id === 'nav_system' && !isAdmin) return;
-        items.push(cmd);
-      });
-    } else {
-      // Student role
-      items.push(navCommands[0]); // Dashboard
-      const verifyCmd = navCommands.find(c => c.id === 'nav_verify_credential');
-      const idCmd = navCommands.find(c => c.id === 'nav_account_id_card');
-      if (verifyCmd) items.push(verifyCmd);
-      if (idCmd) items.push(idCmd);
-    }
+    // Filter nav commands by dynamic Role Page Access Control (with fallback to static role check)
+    const navPageMap: Record<string, { pageId: string; fallback: boolean }> = {
+      nav_dash: { pageId: 'dashboard', fallback: true },
+      nav_reports: { pageId: 'reports', fallback: isHod || isFacultyOrStaff || isAdmin },
+      nav_faculty: { pageId: 'faculty-action-center', fallback: isHod || isFacultyOrStaff || isAdmin },
+      nav_hod: { pageId: 'hod-command-center', fallback: isHod },
+      nav_contests: { pageId: 'weekly-contest', fallback: isHod || isFacultyOrStaff || isAdmin },
+      nav_placement_intelligence: { pageId: 'hr-candidate-finder', fallback: isHod || isFacultyOrStaff || isAdmin },
+      nav_system: { pageId: 'system-health', fallback: isAdmin },
+      nav_verify_credential: { pageId: 'public', fallback: true },
+      nav_account_id_card: { pageId: 'account-settings', fallback: true },
+    };
 
-    // --- 4. Action & System Commands ---
-    items.push({
-      id: 'act_gen_report',
-      type: 'action',
-      label: 'Generate Executive Report',
-      sublabel: 'Create custom PDF/Excel summary report',
-      icon: FileText,
-      category: 'Actions',
-      action: () => {
-        onNavigate('reports');
-        notify.info('Opened Reports & Exporters');
+    navCommands.forEach((cmd) => {
+      const rule = navPageMap[cmd.id];
+      if (!rule) return;
+      if (isPageAllowedForUser(user, rule.pageId, () => rule.fallback)) {
+        items.push(cmd);
       }
     });
+
+    // --- 4. Action & System Commands ---
+    if (isPageAllowedForUser(user, 'reports', () => isHod || isFacultyOrStaff || isAdmin)) {
+      items.push({
+        id: 'act_gen_report',
+        type: 'action',
+        label: 'Generate Executive Report',
+        sublabel: 'Create custom PDF/Excel summary report',
+        icon: FileText,
+        category: 'Actions',
+        action: () => {
+          onNavigate('reports');
+          notify.info('Opened Reports & Exporters');
+        }
+      });
+    }
 
     items.push({
       id: 'act_toggle_theme',

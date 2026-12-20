@@ -9,7 +9,7 @@ import { triggerConfetti } from '../utils/confettiCelebration';
 const notifySystem = (opts: any) => {
   import('../services/systemNotification')
     .then(({ triggerSystemNotification }) => triggerSystemNotification(opts))
-    .catch(() => {});
+    .catch(() => { });
 };
 import { Capacitor } from '@capacitor/core';
 
@@ -84,7 +84,7 @@ export const GlobalNotificationProvider: React.FC<{ children: ReactNode }> = ({ 
   // WITHOUT being listed as a dependency
   const selectedCategoryRef = React.useRef(selectedCategory);
   selectedCategoryRef.current = selectedCategory;
-  
+
   const { user, isAuthenticated, token } = useAuth();
   const { registerCallback, unregisterCallback } = useGlobalWebSocket();
   const { notify } = useToastNotification();
@@ -137,9 +137,9 @@ export const GlobalNotificationProvider: React.FC<{ children: ReactNode }> = ({ 
     // 1. Mobile Home Screen App Icon Badge (PWA & Android)
     if (typeof navigator !== 'undefined' && 'setAppBadge' in navigator) {
       if (unreadCount > 0) {
-        (navigator as any).setAppBadge(unreadCount).catch(() => {});
+        (navigator as any).setAppBadge(unreadCount).catch(() => { });
       } else {
-        (navigator as any).clearAppBadge().catch(() => {});
+        (navigator as any).clearAppBadge().catch(() => { });
       }
     }
 
@@ -159,7 +159,7 @@ export const GlobalNotificationProvider: React.FC<{ children: ReactNode }> = ({ 
     if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'default') {
       try {
         await Notification.requestPermission();
-      } catch (_e) {}
+      } catch (_e) { }
     }
   }, []);
 
@@ -170,7 +170,7 @@ export const GlobalNotificationProvider: React.FC<{ children: ReactNode }> = ({ 
       await api.post('/notifications/register-device', {
         device_token: fcmToken,
         platform: resolvedPlatform,
-        app_version: '4.7.7'
+        app_version: '4.7.8'
       });
       console.log('[FCM] Device token registered successfully on backend database');
       return true;
@@ -214,7 +214,7 @@ export const GlobalNotificationProvider: React.FC<{ children: ReactNode }> = ({ 
         const arr = JSON.parse(stored);
         arr.forEach((id: string) => readIdsRef.current.add(String(id)));
       }
-    } catch (_e) {}
+    } catch (_e) { }
   }, []);
 
   const saveLocalReadId = (idStr: string) => {
@@ -223,7 +223,7 @@ export const GlobalNotificationProvider: React.FC<{ children: ReactNode }> = ({ 
     try {
       const arr = Array.from(readIdsRef.current).slice(-200); // keep recent 200
       localStorage.setItem('read_notification_ids', JSON.stringify(arr));
-    } catch (_e) {}
+    } catch (_e) { }
   };
 
   const isRecentlyDeleted = (idStr?: string | null, eventIdStr?: string | null): boolean => {
@@ -403,11 +403,11 @@ export const GlobalNotificationProvider: React.FC<{ children: ReactNode }> = ({ 
     if (shouldPlayChime) {
       lastChimeTimeRef.current = now;
       try {
-        const isCelebratory = category === 'contests' || 
-          rawCat.toLowerCase().includes('milestone') || 
-          rawCat.toLowerCase().includes('achievement') || 
+        const isCelebratory = category === 'contests' ||
+          rawCat.toLowerCase().includes('milestone') ||
+          rawCat.toLowerCase().includes('achievement') ||
           rawCat.toLowerCase().includes('finalized') ||
-          title.toLowerCase().includes('congrat') || 
+          title.toLowerCase().includes('congrat') ||
           title.toLowerCase().includes('live') ||
           title.toLowerCase().includes('solved');
 
@@ -448,7 +448,7 @@ export const GlobalNotificationProvider: React.FC<{ children: ReactNode }> = ({ 
   // Register WebSocket listener
   useEffect(() => {
     if (!isAuthenticated) return;
-    
+
     registerCallback('global_notification_context', (data: any) => {
       handleIncomingNotification(data);
     });
@@ -724,8 +724,8 @@ export const GlobalNotificationProvider: React.FC<{ children: ReactNode }> = ({ 
         await api.delete('/notifications/clear-all');
         if (Capacitor.isNativePlatform()) {
           import('@capacitor/push-notifications')
-            .then(({ PushNotifications }) => PushNotifications.removeAllDeliveredNotifications().catch(() => {}))
-            .catch(() => {});
+            .then(({ PushNotifications }) => PushNotifications.removeAllDeliveredNotifications().catch(() => { }))
+            .catch(() => { });
         }
       } catch (err) {
         clearingItems.forEach(n => clearLocallyDeleted(n.id, n.eventId));
@@ -767,7 +767,7 @@ export const GlobalNotificationProvider: React.FC<{ children: ReactNode }> = ({ 
     clearAllNotifications,
     registerFCMDeviceToken,
     refreshNotifications: fetchFromBackendAPI
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [notifications, allNotifications, unreadCount, isLoading, error, selectedCategory, preferences, markAsRead, markAllAsRead, deleteNotification, archiveNotification, unarchiveNotification, registerFCMDeviceToken, fetchFromBackendAPI]);
 
   return (

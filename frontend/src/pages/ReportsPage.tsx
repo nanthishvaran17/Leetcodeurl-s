@@ -576,20 +576,184 @@ export const ReportsPage: React.FC = () => {
     }
     return { label: 'Executive', cls: 'bg-indigo-500/12 text-indigo-700 dark:text-indigo-300 border-indigo-500/25' };
   }, [selectedReportType]);
-  const hasNonDefaultFilters = (isGlobalAccess && selectedCollege !== 'ALL') || selectedYear !== 'ALL' || selectedSessionId !== 'latest';
+  const defaultSessionId = availableSundays[0]?.session_id || 'latest';
+  const hasNonDefaultFilters =
+    (isGlobalAccess && selectedCollege !== 'ALL') ||
+    (!isHodUser && !isStaffUser && effectiveDept !== 'ALL') ||
+    ((isHodUser || isStaffUser) && departments.length > 1 && effectiveDept !== hodDeptDefault) ||
+    selectedYear !== 'ALL' ||
+    (selectedSessionId !== 'latest' && selectedSessionId !== defaultSessionId);
 
-  const reportCards: any[] = [];
+  const handleResetFilters = () => {
+    if (isGlobalAccess) setSelectedCollege('ALL');
+    setSelectedDept(hodDeptDefault);
+    setSelectedYear('ALL');
+    setSelectedSessionId(availableSundays.find(s => s.is_latest)?.session_id || defaultSessionId);
+  };
+
+  const reportCategories = useMemo(() => {
+    const rawCategories = [
+      {
+        title: 'A. CONTEST REPORTS',
+        titleColor: 'text-brand-600 dark:text-brand-400',
+        options: [
+          { value: 'FRIDAY_OFFICIAL_CONTEST', label: 'Friday Contest Result', dotColor: 'bg-indigo-500' },
+          { value: 'SATURDAY_BIWEEKLY_CONTEST', label: 'Saturday Biweekly Contest Result', dotColor: 'bg-purple-500' },
+          { value: 'SUNDAY_LIVE_CONTEST', label: 'Sunday Live Contest', dotColor: 'bg-sky-500' },
+          { value: 'WEEKLY_CONTEST_INTELLIGENCE', label: 'Weekly Contest Intelligence', dotColor: 'bg-blue-500' },
+          { value: 'CONTEST_ATTENDANCE_PARTICIPATION', label: 'Contest Attendance & Participation', dotColor: 'bg-emerald-500' },
+          { value: 'CONTEST_PERFORMANCE_RANKING', label: 'Contest Performance & Ranking', dotColor: 'bg-amber-500' },
+          { value: 'WEEK_ON_WEEK_INTELLIGENCE', label: 'Week-on-Week Intelligence', dotColor: 'bg-teal-500' },
+          { value: 'HISTORICAL_CONTEST_INTELLIGENCE', label: 'Historical Contest Intelligence', dotColor: 'bg-cyan-500' },
+        ]
+      },
+      {
+        title: 'B. PERFORMANCE REPORTS',
+        titleColor: 'text-purple-600 dark:text-purple-400',
+        options: [
+          { value: 'WEEKLY_STUDENT_PERFORMANCE', label: 'Weekly Student Performance', dotColor: 'bg-purple-500' },
+          { value: 'FIVE_WEEK_PERFORMANCE_TREND', label: 'Five-Week Performance Trend', dotColor: 'bg-indigo-500' },
+          { value: 'PROBLEM_DIFFICULTY_INTELLIGENCE', label: 'Problem Difficulty Intelligence', dotColor: 'bg-teal-500' },
+        ]
+      },
+      {
+        title: 'C. CONSOLIDATED REPORTS',
+        titleColor: 'text-amber-600 dark:text-amber-400',
+        options: [
+          { value: 'FACULTY_CONSOLIDATED', label: 'Faculty Consolidated Performance', dotColor: 'bg-amber-500' },
+          { value: 'FACULTY_COORDINATOR_CONSOLIDATED', label: 'Faculty Coordinator Consolidated', dotColor: 'bg-orange-500' },
+          { value: 'HOD_DEPARTMENT_INTELLIGENCE', label: 'HOD Department Intelligence', dotColor: 'bg-rose-500' },
+          { value: 'WEEKLY_PERFORMANCE', label: 'Coordinator Weekly Performance', dotColor: 'bg-cyan-500' },
+        ]
+      },
+      {
+        title: 'D. EXECUTIVE REPORTS',
+        titleColor: 'text-indigo-600 dark:text-indigo-400',
+        options: [
+          { value: 'PRINCIPAL_EXECUTIVE', label: 'Principal Executive Intelligence', dotColor: 'bg-blue-500' },
+          { value: 'MANAGEMENT_EXECUTIVE_SUMMARY', label: 'Management Executive Summary', dotColor: 'bg-slate-500' },
+          { value: '12TH_TNEA_CUTOFF_ANALYSIS', label: '12th TNEA Cutoff Intelligence', dotColor: 'bg-sky-500' },
+        ]
+      }
+    ];
+
+    const roleClean = (user?.role || '').trim().toLowerCase();
+    const isFaculty = ['staff', 'faculty', 'professor', 'faculty mentor', 'staff mentor', 'faculty_mentor', 'staff_mentor'].includes(roleClean);
+    const isHod = ['hod', 'head of department', 'head', 'department hod', 'department_hod'].includes(roleClean);
+    const isCoordinator = ['coordinator', 'academic coordinator', 'placement coordinator', 'placement_coordinator'].includes(roleClean);
+
+    return rawCategories.map(cat => {
+      if (cat.title === 'A. CONTEST REPORTS' || cat.title === 'B. PERFORMANCE REPORTS') return cat;
+      if (cat.title === 'C. CONSOLIDATED REPORTS') {
+        let allowedOptions = cat.options;
+        if (isFaculty) {
+          allowedOptions = allowedOptions.filter(o => o.value === 'FACULTY_CONSOLIDATED');
+        } else if (isCoordinator) {
+          allowedOptions = allowedOptions.filter(o => o.value === 'FACULTY_CONSOLIDATED' || o.value === 'FACULTY_COORDINATOR_CONSOLIDATED' || o.value === 'WEEKLY_PERFORMANCE' || o.value === 'HOD_DEPARTMENT_INTELLIGENCE');
+        } else if (isHod) {
+          allowedOptions = allowedOptions.filter(o => o.value === 'FACULTY_CONSOLIDATED' || o.value === 'HOD_DEPARTMENT_INTELLIGENCE' || o.value === 'WEEKLY_PERFORMANCE' || o.value === 'FACULTY_COORDINATOR_CONSOLIDATED');
+        }
+        return { ...cat, options: allowedOptions };
+      }
+      if (cat.title === 'D. EXECUTIVE REPORTS') {
+        if (isFaculty) return { ...cat, options: [] };
+        return cat;
+      }
+      return cat;
+    }).filter(cat => cat.options.length > 0);
+  }, [user?.role]);
+
+  const allReportOpts = useMemo(() => reportCategories.flatMap(c => c.options), [reportCategories]);
+  const currentReportOpt = useMemo(() => allReportOpts.find(o =>
+    o.value === selectedReportType ||
+    (selectedReportType === 'STUDENT_PERFORMANCE' && o.value === 'WEEKLY_STUDENT_PERFORMANCE') ||
+    (selectedReportType === 'COLLEGE_EXECUTIVE' && o.value === 'PRINCIPAL_EXECUTIVE') ||
+    (selectedReportType === 'DEPARTMENT_PERFORMANCE' && o.value === 'HOD_DEPARTMENT_INTELLIGENCE') ||
+    (selectedReportType === 'BATCH_PERFORMANCE' && o.value === 'FIVE_WEEK_PERFORMANCE_TREND')
+  ) || allReportOpts[0], [allReportOpts, selectedReportType]);
+
+  const renderReportCategory = (cat: any) => {
+    const categoryMeta: Record<string, { gradient: string; headerBg: string; accentBar: string }> = {
+      'A. CONTEST REPORTS': {
+        gradient: 'from-brand-600 to-brand-700',
+        headerBg: 'bg-gradient-to-r from-brand-500/10 to-brand-500/5 border border-brand-500/20',
+        accentBar: 'bg-gradient-to-b from-brand-600 to-brand-700',
+      },
+      'B. PERFORMANCE REPORTS': {
+        gradient: 'from-brand-600 to-brand-700',
+        headerBg: 'bg-brand-50/70 dark:bg-brand-950/30 border border-brand-200 dark:border-brand-800',
+        accentBar: 'bg-brand-600',
+      },
+      'C. CONSOLIDATED REPORTS': {
+        gradient: 'from-amber-500 to-orange-500',
+        headerBg: 'bg-gradient-to-r from-amber-500/10 to-orange-500/5 border border-amber-500/20',
+        accentBar: 'bg-gradient-to-b from-amber-500 to-orange-500',
+      },
+      'D. EXECUTIVE REPORTS': {
+        gradient: 'from-indigo-500 to-sky-500',
+        headerBg: 'bg-gradient-to-r from-indigo-500/10 to-sky-500/5 border border-indigo-500/20',
+        accentBar: 'bg-gradient-to-b from-indigo-500 to-sky-500',
+      },
+    };
+    const meta = categoryMeta[cat.title] || { gradient: 'from-brand-600 to-brand-700', headerBg: 'bg-slate-100/80 border border-slate-200', accentBar: 'bg-brand-600' };
+    return (
+      <div key={cat.title} className="space-y-1.5">
+        <div className={`flex items-center gap-2.5 px-3 py-2 rounded-xl mb-2 ${meta.headerBg}`}>
+          <div className={`h-4 w-1 rounded-full ${meta.accentBar} shrink-0`} />
+          <span className={`text-[11px] font-black uppercase tracking-widest bg-gradient-to-r ${meta.gradient} bg-clip-text text-transparent`}>
+            {cat.title}
+          </span>
+        </div>
+        {cat.options.map((opt: any) => {
+          const isSelected = selectedReportType === opt.value ||
+            (selectedReportType === 'STUDENT_PERFORMANCE' && opt.value === 'WEEKLY_STUDENT_PERFORMANCE') ||
+            (selectedReportType === 'COLLEGE_EXECUTIVE' && opt.value === 'PRINCIPAL_EXECUTIVE') ||
+            (selectedReportType === 'DEPARTMENT_PERFORMANCE' && opt.value === 'HOD_DEPARTMENT_INTELLIGENCE');
+
+          return (
+            <button
+              key={opt.value}
+              type="button"
+              onClick={() => {
+                setSelectedReportType(opt.value);
+                setRptTypeOpen(false);
+                setRptSearch('');
+              }}
+              className={`w-full flex items-center gap-2.5 pl-3 pr-3 py-2.5 rounded-xl text-left transition-all duration-150 group cursor-pointer relative ${isSelected
+                ? 'bg-gradient-to-r from-brand-500/12 to-transparent border border-brand-400/40 dark:border-brand-500/40 shadow-sm'
+                : 'border border-transparent hover:bg-slate-50/80 dark:hover:bg-white/[0.04] hover:border-slate-200/60 dark:hover:border-white/8'
+                }`}
+            >
+              <div className={`absolute left-0 top-1/2 -translate-y-1/2 w-[3px] rounded-full transition-all duration-200 ${isSelected
+                ? 'h-[70%] bg-brand-500'
+                : `h-0 ${opt.dotColor} opacity-0 group-hover:h-[50%] group-hover:opacity-60`
+                }`} />
+              <span className={`text-[12.5px] truncate flex-1 leading-snug transition-all duration-150 pl-1 ${isSelected
+                ? 'font-extrabold text-brand-700 dark:text-brand-300'
+                : 'font-semibold text-slate-800 dark:text-slate-100 group-hover:text-slate-900 dark:group-hover:text-white'
+                }`}>
+                {opt.label}
+              </span>
+              {isSelected && (
+                <div className="shrink-0 w-5 h-5 rounded-full bg-brand-500 flex items-center justify-center shadow-sm shadow-brand-500/30">
+                  <Check className="w-3 h-3 text-white" strokeWidth={3} />
+                </div>
+              )}
+            </button>
+          );
+        })}
+      </div>
+    );
+  };
 
   return (
-    <div className="w-full max-w-full overflow-x-hidden box-border space-y-4 sm:space-y-8 pt-0 pb-28 sm:pb-12 animate-fade-in">
+    <div className="w-full max-w-full overflow-x-hidden box-border space-y-3 sm:space-y-5 pt-0 pb-28 sm:pb-12 animate-fade-in">
 
       {/* Header Banner */}
-      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-[#111622] text-white p-3.5 sm:p-8 shadow-sm border border-white/[0.08]">
-
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-3.5 sm:gap-5">
-          <div className="space-y-1.5 sm:space-y-3 max-w-2xl">
-
-            <h1 className="text-xl sm:text-3xl md:text-4xl font-black tracking-tight uppercase">
+      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-br from-[#0f1626] via-[#131b2e] to-[#0b101d] text-white p-3.5 sm:p-6 shadow-sm border border-white/[0.08]">
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-5">
+          <div className="space-y-1 sm:space-y-1.5 max-w-2xl">
+            <h1 className="text-lg sm:text-2xl md:text-3xl font-black tracking-tight uppercase leading-tight">
               {['faculty', 'staff', 'professor', 'faculty mentor', 'staff mentor', 'faculty_mentor', 'staff_mentor'].includes((user?.role || '').trim().toLowerCase()) ? (
                 <>
                   MY <span className="text-slate-300 font-bold">EXPORT SUITE</span>
@@ -601,26 +765,28 @@ export const ReportsPage: React.FC = () => {
               )}
             </h1>
 
-            <p className="text-xs md:text-sm text-slate-300 font-medium sm:font-bold tracking-wide">
+            <p className="text-[11px] sm:text-xs md:text-sm text-slate-300/90 font-medium leading-snug line-clamp-2 sm:line-clamp-none">
               {['faculty', 'staff', 'professor', 'faculty mentor', 'staff mentor', 'faculty_mentor', 'staff_mentor'].includes((user?.role || '').trim().toLowerCase())
                 ? "Download individual formatted Excel workbooks and reports for your assigned students."
-                : "Download individual formatted Excel workbooks, executive PDF summaries, and dispatch automated Sunday email reports to management"}
+                : "Download formatted Excel workbooks, executive PDF summaries, and manage Sunday email reports."}
             </p>
           </div>
 
-          <div className="grid grid-cols-2 sm:flex sm:flex-row items-center gap-2.5 sm:gap-3 w-full md:w-auto shrink-0 pt-2 sm:pt-0">
+          <div className="grid grid-cols-2 sm:flex sm:flex-row items-center gap-2 sm:gap-2.5 w-full md:w-auto shrink-0">
             <button
+              type="button"
               onClick={handleTriggerSync}
-              className="flex items-center justify-center space-x-2 px-3.5 sm:px-5 py-2.5 min-h-[44px] bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white rounded-2xl text-xs font-bold shadow-lg shadow-emerald-600/30 transition-all transform active:scale-95 cursor-pointer w-full sm:w-auto shrink-0 touch-manipulation"
+              className="flex items-center justify-center gap-1.5 px-3 sm:px-4 h-9 sm:h-10 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white rounded-xl text-xs font-bold shadow-md shadow-emerald-600/25 transition-all active:scale-95 cursor-pointer w-full sm:w-auto shrink-0 touch-manipulation"
             >
-              <RefreshCw className="w-4 h-4 shrink-0" />
+              <RefreshCw className="w-3.5 h-3.5 shrink-0" />
               <span className="truncate">Live Sync</span>
             </button>
             <button
+              type="button"
               onClick={() => setShowCertModal(true)}
-              className="flex items-center justify-center space-x-2 px-3.5 sm:px-5 py-2.5 min-h-[44px] bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-700 hover:to-brand-800 text-white rounded-2xl text-xs font-bold shadow-lg shadow-brand-600/25 transition-all transform active:scale-95 cursor-pointer w-full sm:w-auto shrink-0 touch-manipulation"
+              className="flex items-center justify-center gap-1.5 px-3 sm:px-4 h-9 sm:h-10 bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-700 hover:to-brand-800 text-white rounded-xl text-xs font-bold shadow-md shadow-brand-600/25 transition-all active:scale-95 cursor-pointer w-full sm:w-auto shrink-0 touch-manipulation"
             >
-              <Award className="w-4 h-4 shrink-0" />
+              <Award className="w-3.5 h-3.5 shrink-0" />
               <span className="truncate">Merit Certificates</span>
             </button>
           </div>
@@ -628,26 +794,28 @@ export const ReportsPage: React.FC = () => {
       </div>
 
       {/* Main Tab Navigation */}
-      <div className="sticky top-14 sm:top-16 z-30 flex items-center gap-2 sm:gap-3 bg-white dark:bg-navy-950 p-1.5 sm:p-2 rounded-xl w-full sm:max-w-fit border border-slate-200 dark:border-white/[0.08] horizontal-pills-scroll mt-1 mb-3.5 sm:mt-2 sm:mb-8">
+      <div className="sticky top-14 sm:top-16 z-30 flex items-center gap-1 bg-slate-100/95 dark:bg-navy-950/95 backdrop-blur-md p-1 rounded-2xl w-full sm:max-w-fit border border-slate-200/80 dark:border-white/[0.08] shadow-xs horizontal-pills-scroll">
         <button
+          type="button"
           onClick={() => startTransition(() => setActiveTab('reports'))}
-          className={`flex-1 sm:flex-initial flex items-center justify-center gap-2 px-3.5 sm:px-5 py-2.5 min-h-[44px] rounded-xl text-xs font-black transition-all cursor-pointer whitespace-nowrap touch-manipulation active-spring ${activeTab === 'reports'
-            ? 'bg-gradient-to-r from-brand-600 to-brand-700 text-white shadow-md'
+          className={`flex-1 sm:flex-initial flex items-center justify-center gap-2 px-3.5 sm:px-5 h-9 sm:h-10 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap touch-manipulation ${activeTab === 'reports'
+            ? 'bg-gradient-to-r from-brand-600 to-brand-700 text-white shadow-sm'
             : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
             }`}
         >
-          <FileSpreadsheet className="w-4 h-4 shrink-0" />
+          <FileSpreadsheet className="w-3.5 h-3.5 shrink-0" />
           <span>Exports &amp; Hub</span>
         </button>
 
         <button
+          type="button"
           onClick={() => startTransition(() => setActiveTab('email'))}
-          className={`flex-1 sm:flex-initial flex items-center justify-center gap-2 px-3.5 sm:px-5 py-2.5 min-h-[44px] rounded-xl text-xs font-black transition-all cursor-pointer whitespace-nowrap touch-manipulation active-spring ${activeTab === 'email' || activeTab === 'manual_email' || activeTab === 'auto_email'
-            ? 'bg-gradient-to-r from-brand-600 to-brand-700 text-white shadow-md'
+          className={`flex-1 sm:flex-initial flex items-center justify-center gap-2 px-3.5 sm:px-5 h-9 sm:h-10 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap touch-manipulation ${activeTab === 'email' || activeTab === 'manual_email' || activeTab === 'auto_email'
+            ? 'bg-gradient-to-r from-brand-600 to-brand-700 text-white shadow-sm'
             : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
             }`}
         >
-          <Mail className="w-4 h-4 shrink-0" />
+          <Mail className="w-3.5 h-3.5 shrink-0" />
           <span>Email Operations</span>
         </button>
       </div>
@@ -655,7 +823,7 @@ export const ReportsPage: React.FC = () => {
 
 
       {reportError && (
-        <div role="alert" className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800/60 flex items-center justify-between gap-3">
+        <div role="alert" className="p-3.5 rounded-2xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800/60 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 text-rose-800 dark:text-rose-200 text-xs font-semibold">
             <AlertTriangle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
             <span>{reportError}</span>
@@ -687,38 +855,35 @@ export const ReportsPage: React.FC = () => {
       ) : (
         <>
 
-          {/* Universal Institutional Reports Section — Mobile App Deck + Desktop Studio */}
-          <div className={`p-3.5 sm:p-6 rounded-[26px] sm:rounded-3xl border border-slate-200/90 dark:border-white/10 shadow-xl sm:shadow-2xl shadow-indigo-950/10 sm:shadow-indigo-950/20 space-y-3.5 sm:space-y-5 bg-white dark:bg-[#0b101e] relative mt-1 sm:mt-2 ${rptTypeOpen || rptCollegeOpen || rptYearOpen || rptScopeOpen || rptSessionOpen ? 'z-50' : 'z-10'}`}>
-            <div className="flex items-center justify-between gap-2.5 border-b border-slate-200/80 dark:border-white/[0.08] pb-3 sm:pb-4">
-              <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0 flex-1">
-                <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl bg-gradient-to-br from-brand-600 to-brand-700 text-white flex items-center justify-center shrink-0 shadow-md shadow-brand-600/25 border border-white/20">
+          {/* Universal Institutional Reports Studio */}
+          <div className={`p-3.5 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200/90 dark:border-white/[0.09] shadow-lg sm:shadow-xl shadow-slate-900/[0.04] dark:shadow-black/30 space-y-3 sm:space-y-5 bg-white dark:bg-[#0b101e] relative ${rptTypeOpen || rptCollegeOpen || rptYearOpen || rptScopeOpen || rptSessionOpen ? 'z-50' : 'z-10'}`}>
+            {/* Card Header */}
+            <div className="flex items-center justify-between gap-2.5 border-b border-slate-100 dark:border-white/[0.07] pb-2.5 sm:pb-4">
+              <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-brand-600 to-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm shadow-brand-600/20">
                   <Layers className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <h2 className="text-[13px] sm:text-base font-black text-slate-900 dark:text-white tracking-tight truncate">
+                    <h2 className="text-sm sm:text-base font-black text-slate-900 dark:text-white tracking-tight truncate">
                       Universal Reports
                     </h2>
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[9px] sm:text-[10px] font-mono font-bold border border-emerald-400/30 whitespace-nowrap">
-                      <span className="sm:hidden">LIVE</span>
-                      <span className="hidden sm:inline">LIVE ENGINE</span>
+                    <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-[9px] sm:text-[10px] font-bold border border-emerald-500/20 whitespace-nowrap">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                      <span>LIVE</span>
                     </span>
                   </div>
-                  <p className="text-[10.5px] sm:text-xs text-slate-500 dark:text-slate-400 font-medium truncate sm:whitespace-normal">
-                    <span className="sm:hidden">Tap filters below to preview or export</span>
-                    <span className="hidden sm:inline">Standardized export datasets for <span className="font-bold text-slate-700 dark:text-slate-200">Preview</span>, <span className="font-bold text-brand-600 dark:text-brand-400">Excel</span>, <span className="font-bold text-rose-600 dark:text-rose-400">PDF</span>, & <span className="font-bold text-indigo-600 dark:text-indigo-400">Word</span>.</span>
+                  <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 font-medium truncate sm:whitespace-normal">
+                    <span className="sm:hidden">Choose report and filters to generate preview</span>
+                    <span className="hidden sm:inline">Choose a report format and filters to generate an interactive preview.</span>
                   </p>
                 </div>
               </div>
               {hasNonDefaultFilters && (
                 <button
                   type="button"
-                  onClick={() => {
-                    if (isGlobalAccess) setSelectedCollege('ALL');
-                    setSelectedYear('ALL');
-                    setSelectedSessionId(availableSundays.find(s => s.is_latest)?.session_id || 'latest');
-                  }}
-                  className="sm:hidden shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-white/10 text-[10px] font-black active:scale-95 transition-all"
+                  onClick={handleResetFilters}
+                  className="shrink-0 inline-flex items-center gap-1.5 px-2.5 sm:px-3 h-8 rounded-xl bg-slate-100 hover:bg-slate-200/80 dark:bg-white/[0.06] dark:hover:bg-white/[0.1] text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-white/10 text-[11px] font-bold active:scale-95 transition-all cursor-pointer"
                 >
                   <RefreshCw className="w-3 h-3" />
                   <span>Reset</span>
@@ -726,1344 +891,173 @@ export const ReportsPage: React.FC = () => {
               )}
             </div>
 
-            {/* MOBILE APP STUDIO LAYOUT (< 640px): Tactile Native App Cards & 1-Tap Segmented Controls */}
-            <div className="sm:hidden space-y-3">
-              {/* 1. Featured Report Format Card */}
+            {/* MOBILE LAYOUT (< 640px): Streamlined, Compact & Thumb-Friendly */}
+            <div className="sm:hidden space-y-2.5">
+              {/* 1. Report Format Card */}
               <button
                 type="button"
                 onClick={() => { setRptTypeOpen(true); setRptCollegeOpen(false); setRptYearOpen(false); setRptScopeOpen(false); setRptSessionOpen(false); }}
-                className="w-full flex items-center gap-3 p-3 rounded-2xl bg-gradient-to-br from-indigo-50/90 via-white to-slate-50/90 dark:from-indigo-950/35 dark:via-[#10182b] dark:to-[#0c1322] border border-indigo-200/80 dark:border-indigo-500/25 shadow-xs text-left active:scale-[0.985] transition-all touch-manipulation cursor-pointer"
+                className="w-full flex items-center gap-2.5 p-2.5 px-3 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/25 border border-indigo-200/80 dark:border-indigo-500/25 text-left active:scale-[0.985] transition-all touch-manipulation cursor-pointer"
               >
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-600 to-indigo-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-brand-600/20">
-                  <LayoutTemplate className="w-4.5 h-4.5" />
+                <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-600 to-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm shadow-brand-600/20">
+                  <LayoutTemplate className="w-4 h-4" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5 mb-0.5">
-                    <span className="text-[9px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[9px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                       Report Format
                     </span>
-                    <span className={`text-[9px] font-black uppercase tracking-wider px-1.5 py-0.2 rounded-md border ${currentReportCategoryTag.cls}`}>
+                    <span className={`text-[9px] font-black uppercase tracking-wider px-1.5 py-0.2 rounded border ${currentReportCategoryTag.cls}`}>
                       {currentReportCategoryTag.label}
                     </span>
                   </div>
-                  <div className="text-[13px] font-black text-slate-900 dark:text-white leading-snug truncate">
+                  <div className="text-[13px] font-black text-slate-900 dark:text-white leading-tight truncate mt-0.5">
                     {currentReportLabel}
                   </div>
                 </div>
-                <div className="shrink-0 flex items-center gap-1 px-2.5 py-1 rounded-xl bg-white dark:bg-white/[0.08] border border-slate-200/90 dark:border-white/10 text-[10px] font-black text-brand-600 dark:text-brand-300 shadow-2xs">
+                <div className="shrink-0 flex items-center gap-1 px-2.5 py-1 rounded-xl bg-white dark:bg-white/[0.08] border border-slate-200/90 dark:border-white/10 text-[10px] font-bold text-brand-600 dark:text-brand-300 shadow-2xs">
                   <span>Change</span>
                   <ChevronDown className="w-3 h-3" />
                 </div>
               </button>
 
-              {/* 2. Campus 1-Tap Segmented Bar (Global Access roles only) */}
-              {isGlobalAccess && (
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between px-1">
-                    <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1">
-                      <Building2 className="w-3 h-3 text-brand-500" />
-                      College Campus
+              {/* 2. Unified Filters Card */}
+              <div className="rounded-2xl bg-slate-50/85 dark:bg-white/[0.025] border border-slate-200/80 dark:border-white/[0.07] p-2.5 space-y-2.5">
+                {/* Campus + Year/Batch compact segmented controls */}
+                {isGlobalAccess && (
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between px-0.5">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1">
+                        <Building2 className="w-3 h-3 text-brand-500" />
+                        Campus
+                      </span>
+                      <span className="text-[10px] font-bold text-brand-600 dark:text-brand-400">
+                        {selectedCollege === 'ALL' ? 'NEC + NCT' : selectedCollege}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-3 gap-1 p-0.5 rounded-xl bg-slate-200/60 dark:bg-white/[0.04] border border-slate-200/70 dark:border-white/[0.06]">
+                      {([
+                        { value: 'ALL' as const, label: 'All Campus' },
+                        { value: 'NEC' as const, label: 'NEC' },
+                        { value: 'NCT' as const, label: 'NCT' },
+                      ]).map((opt) => {
+                        const active = selectedCollege === opt.value;
+                        return (
+                          <button
+                            key={opt.value}
+                            type="button"
+                            onClick={() => setSelectedCollege(opt.value)}
+                            className={`h-8 rounded-lg text-[11px] font-bold transition-all active:scale-95 touch-manipulation cursor-pointer ${active
+                              ? 'bg-white dark:bg-brand-600 text-slate-900 dark:text-white shadow-xs'
+                              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                              }`}
+                          >
+                            {opt.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between px-0.5">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1">
+                      <GraduationCap className="w-3 h-3 text-indigo-500" />
+                      Year / Batch
                     </span>
-                    <span className="text-[10px] font-bold text-brand-600 dark:text-brand-400">
-                      {selectedCollege === 'ALL' ? 'NEC + NCT' : selectedCollege}
+                    <span className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400">
+                      {selectedYear === 'ALL' ? 'All Years' : selectedYear === '1' ? '1st Year' : selectedYear === '2' ? '2nd Year' : selectedYear === '3' ? '3rd Year' : '4th Year'}
                     </span>
                   </div>
-                  <div className="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-slate-100/90 dark:bg-white/[0.04] border border-slate-200/70 dark:border-white/[0.07]">
-                    {([
-                      { value: 'ALL' as const, label: 'All Campus' },
-                      { value: 'NEC' as const, label: 'NEC' },
-                      { value: 'NCT' as const, label: 'NCT' },
-                    ]).map((opt) => {
-                      const active = selectedCollege === opt.value;
+                  <div className="grid grid-cols-5 gap-1 p-0.5 rounded-xl bg-slate-200/60 dark:bg-white/[0.04] border border-slate-200/70 dark:border-white/[0.06]">
+                    {[
+                      { value: 'ALL', label: 'All' },
+                      { value: '1', label: 'I Yr' },
+                      { value: '2', label: 'II Yr' },
+                      { value: '3', label: 'III Yr' },
+                      { value: '4', label: 'IV Yr' },
+                    ].map((yr) => {
+                      const active = selectedYear === yr.value;
                       return (
                         <button
-                          key={opt.value}
+                          key={yr.value}
                           type="button"
-                          onClick={() => setSelectedCollege(opt.value)}
-                          className={`min-h-[36px] rounded-xl text-[11px] font-black transition-all active:scale-95 touch-manipulation cursor-pointer ${active
-                            ? 'bg-white dark:bg-brand-600 text-slate-900 dark:text-white shadow-sm border border-slate-200/80 dark:border-brand-500/50'
-                            : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                          onClick={() => setSelectedYear(yr.value)}
+                          className={`h-8 rounded-lg text-[11px] font-bold transition-all active:scale-95 touch-manipulation cursor-pointer ${active
+                            ? 'bg-gradient-to-r from-indigo-600 to-brand-600 text-white shadow-xs'
+                            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                             }`}
                         >
-                          {opt.label}
+                          {yr.label}
                         </button>
                       );
                     })}
                   </div>
                 </div>
-              )}
 
-              {/* 3. Academic Year / Batch 1-Tap Quick Pills */}
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between px-1">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1">
-                    <GraduationCap className="w-3 h-3 text-indigo-500" />
-                    Year / Batch
+                {/* Department Selector */}
+                <div className="space-y-1">
+                  <span className="block px-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    Department
                   </span>
-                  <span className="text-[10px] font-black text-indigo-600 dark:text-indigo-400">
-                    {selectedYear === 'ALL' ? 'All Academic Years' : selectedYear === '1' ? '1st Year' : selectedYear === '2' ? '2nd Year' : selectedYear === '3' ? '3rd Year' : '4th Year'}
-                  </span>
-                </div>
-                <div className="grid grid-cols-5 gap-1 p-1 rounded-2xl bg-slate-100/90 dark:bg-white/[0.04] border border-slate-200/70 dark:border-white/[0.07]">
-                  {[
-                    { value: 'ALL', label: 'All' },
-                    { value: '1', label: 'I Yr' },
-                    { value: '2', label: 'II Yr' },
-                    { value: '3', label: 'III Yr' },
-                    { value: '4', label: 'IV Yr' },
-                  ].map((yr) => {
-                    const active = selectedYear === yr.value;
-                    return (
-                      <button
-                        key={yr.value}
-                        type="button"
-                        onClick={() => setSelectedYear(yr.value)}
-                        className={`min-h-[36px] rounded-xl text-[11px] font-black transition-all active:scale-95 touch-manipulation cursor-pointer ${active
-                          ? 'bg-gradient-to-br from-indigo-600 to-brand-600 text-white shadow-sm shadow-indigo-600/25'
-                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                          }`}
-                      >
-                        {yr.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* 4. Grouped Settings Card: Department + Report Date */}
-              <div className="rounded-2xl bg-slate-50/90 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/[0.08] divide-y divide-slate-200/75 dark:divide-white/[0.06] overflow-hidden">
-                {/* Row A: Department */}
-                <div className="p-2.5 sm:p-3">
                   {(!isStaffUser || departments.length > 1) ? (
-                    <div className="space-y-1">
-                      <span className="block px-0.5 text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                        Department
-                      </span>
-                      <PremiumDepartmentSelect
-                        selectedDept={effectiveDept}
-                        onChange={setSelectedDept}
-                        label=""
-                        className="!w-full !rounded-xl"
-                        showAllDepartments={!isHodUser && !isStaffUser}
-                        useIdAsValue={false}
-                      />
-                    </div>
+                    <PremiumDepartmentSelect
+                      selectedDept={effectiveDept}
+                      onChange={setSelectedDept}
+                      label=""
+                      compact
+                      className="!w-full !rounded-xl !h-9 !min-h-[36px]"
+                      showAllDepartments={!isHodUser && !isStaffUser}
+                      useIdAsValue={false}
+                    />
                   ) : (
-                    <div className="flex items-center gap-2.5 py-0.5">
-                      <div className="w-8 h-8 rounded-xl bg-purple-500/12 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0 border border-purple-500/20">
-                        <Building2 className="w-4 h-4" />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-[9px] font-black uppercase tracking-wider text-slate-400 dark:text-slate-500">Department</span>
-                          <span className="text-[9px] font-black uppercase px-1.5 py-0.2 rounded bg-purple-100 dark:bg-purple-900/50 text-purple-700 dark:text-purple-300 border border-purple-200/80 dark:border-purple-700/60">
-                            {effectiveDept === 'ALL' ? 'DEPT' : effectiveDept}
-                          </span>
-                        </div>
-                        <div className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate mt-0.5" title={formatDepartmentName(effectiveDept)}>
-                          {effectiveDept === 'ALL' ? 'Assigned Department' : formatDepartmentName(effectiveDept)}
-                        </div>
-                      </div>
-                      <span className="text-[9px] font-black uppercase px-2 py-1 rounded-lg bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 shrink-0">
+                    <div className="flex items-center gap-2 px-3 h-9 rounded-xl bg-white dark:bg-navy-950 border border-slate-200 dark:border-white/[0.08]">
+                      <Building2 className="w-3.5 h-3.5 text-purple-500 shrink-0" />
+                      <span className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate flex-1" title={formatDepartmentName(effectiveDept)}>
+                        {effectiveDept === 'ALL' ? 'Assigned Department' : formatDepartmentName(effectiveDept)}
+                      </span>
+                      <span className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 shrink-0">
                         Assigned
                       </span>
                     </div>
                   )}
                 </div>
 
-                {/* Row B: Report Date / Snapshot */}
-                <button
-                  type="button"
-                  onClick={() => { setRptSessionOpen(true); setRptCollegeOpen(false); setRptYearOpen(false); setRptTypeOpen(false); setRptScopeOpen(false); }}
-                  className="w-full flex items-center gap-2.5 p-2.5 text-left hover:bg-slate-100/70 dark:hover:bg-white/[0.04] active:bg-slate-100 dark:active:bg-white/[0.06] transition-colors cursor-pointer touch-manipulation"
-                >
-                  <div className="w-8 h-8 rounded-xl bg-sky-500/12 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0 border border-sky-500/20">
-                    <Clock className="w-4 h-4" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-[9px] font-black uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                        Report Date
-                      </span>
-                      <span className={`text-[9px] font-black uppercase px-1.5 py-0.2 rounded border ${isCurrentSessionBiweekly
-                        ? 'bg-purple-100 text-purple-700 border-purple-300 dark:bg-purple-950/60 dark:text-purple-300 dark:border-purple-800'
-                        : (currentSessionObj?.is_latest
-                          ? 'bg-brand-100 text-brand-700 border-brand-300 dark:bg-brand-950/60 dark:text-brand-300 dark:border-brand-800'
-                          : 'bg-slate-200 text-slate-700 border-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700')
-                        }`}>
-                        {isCurrentSessionBiweekly ? 'BIWEEKLY' : (currentSessionObj?.is_latest ? 'LATEST' : 'PAST')}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-1.5 mt-0.5 min-w-0">
-                      <span className="text-xs font-black text-slate-900 dark:text-white shrink-0">
-                        {currentSessionDateStr}
-                      </span>
-                      {currentSessionSubtitle && (
-                        <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium truncate">
-                          - {currentSessionSubtitle}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                  <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
-                </button>
-              </div>
-            </div>
-
-            {/* DESKTOP / TABLET STUDIO GRID (>= 640px) */}
-            <div className={`hidden sm:grid sm:grid-cols-2 ${isGlobalAccess ? 'lg:grid-cols-5' : 'lg:grid-cols-4'} gap-4 p-5 bg-slate-50 dark:bg-[#070b14] border border-slate-200 dark:border-white/[0.08] rounded-2xl shadow-inner items-start relative ${rptTypeOpen || rptCollegeOpen || rptYearOpen || rptSessionOpen ? 'z-[100]' : 'z-20'}`}>
-
-              {/* 1. Report Type — Premium Dropdown with Custom Colored Badges */}
-              <div className={`flex flex-col space-y-1.5 min-w-0 w-full relative transition-all ${rptTypeOpen ? 'z-[100]' : 'z-[10]'}`}>
-                <span className="block text-xs font-black uppercase text-slate-600 dark:text-slate-400 tracking-wider truncate h-4 leading-4">
-                  Report Type
-                </span>
-                <div className={`relative ${rptTypeOpen ? 'z-30' : 'z-10'}`}>
-                  {(() => {
-                    const rawCategories = [
-                      {
-                        title: 'A. CONTEST REPORTS',
-                        titleColor: 'text-brand-600 dark:text-brand-400',
-                        options: [
-                          { value: 'FRIDAY_OFFICIAL_CONTEST', label: 'Friday Contest Result', dotColor: 'bg-indigo-500' },
-                          { value: 'SATURDAY_BIWEEKLY_CONTEST', label: 'Saturday Biweekly Contest Result', dotColor: 'bg-purple-500' },
-                          { value: 'SUNDAY_LIVE_CONTEST', label: 'Sunday Live Contest', dotColor: 'bg-sky-500' },
-                          { value: 'WEEKLY_CONTEST_INTELLIGENCE', label: 'Weekly Contest Intelligence', dotColor: 'bg-blue-500' },
-                          { value: 'CONTEST_ATTENDANCE_PARTICIPATION', label: 'Contest Attendance & Participation', dotColor: 'bg-emerald-500' },
-                          { value: 'CONTEST_PERFORMANCE_RANKING', label: 'Contest Performance & Ranking', dotColor: 'bg-amber-500' },
-                          { value: 'WEEK_ON_WEEK_INTELLIGENCE', label: 'Week-on-Week Intelligence', dotColor: 'bg-teal-500' },
-                          { value: 'HISTORICAL_CONTEST_INTELLIGENCE', label: 'Historical Contest Intelligence', dotColor: 'bg-cyan-500' },
-                        ]
-                      },
-                      {
-                        title: 'B. PERFORMANCE REPORTS',
-                        titleColor: 'text-purple-600 dark:text-purple-400',
-                        options: [
-                          { value: 'WEEKLY_STUDENT_PERFORMANCE', label: 'Weekly Student Performance', dotColor: 'bg-purple-500' },
-                          { value: 'FIVE_WEEK_PERFORMANCE_TREND', label: 'Five-Week Performance Trend', dotColor: 'bg-indigo-500' },
-                          { value: 'PROBLEM_DIFFICULTY_INTELLIGENCE', label: 'Problem Difficulty Intelligence', dotColor: 'bg-teal-500' },
-                        ]
-                      },
-                      {
-                        title: 'C. CONSOLIDATED REPORTS',
-                        titleColor: 'text-amber-600 dark:text-amber-400',
-                        options: [
-                          { value: 'FACULTY_CONSOLIDATED', label: 'Faculty Consolidated Performance', dotColor: 'bg-amber-500' },
-                          { value: 'FACULTY_COORDINATOR_CONSOLIDATED', label: 'Faculty Coordinator Consolidated', dotColor: 'bg-orange-500' },
-                          { value: 'HOD_DEPARTMENT_INTELLIGENCE', label: 'HOD Department Intelligence', dotColor: 'bg-rose-500' },
-                          { value: 'WEEKLY_PERFORMANCE', label: 'Coordinator Weekly Performance', dotColor: 'bg-cyan-500' },
-                        ]
-                      },
-                      {
-                        title: 'D. EXECUTIVE REPORTS',
-                        titleColor: 'text-indigo-600 dark:text-indigo-400',
-                        options: [
-                          { value: 'PRINCIPAL_EXECUTIVE', label: 'Principal Executive Intelligence', dotColor: 'bg-blue-500' },
-                          { value: 'MANAGEMENT_EXECUTIVE_SUMMARY', label: 'Management Executive Summary', dotColor: 'bg-slate-500' },
-                          { value: '12TH_TNEA_CUTOFF_ANALYSIS', label: '12th TNEA Cutoff Intelligence', dotColor: 'bg-sky-500' },
-                        ]
-                      }
-                    ];
-
-                    const roleClean = (user?.role || '').trim().toLowerCase();
-                    const isFaculty = ['staff', 'faculty', 'professor', 'faculty mentor', 'staff mentor', 'faculty_mentor', 'staff_mentor'].includes(roleClean);
-                    const isHod = ['hod', 'head of department', 'head', 'department hod', 'department_hod'].includes(roleClean);
-                    const isCoordinator = ['coordinator', 'academic coordinator', 'placement coordinator', 'placement_coordinator'].includes(roleClean);
-
-                    const reportCategories = rawCategories.map(cat => {
-                      if (cat.title === 'A. CONTEST REPORTS' || cat.title === 'B. PERFORMANCE REPORTS') return cat;
-                      if (cat.title === 'C. CONSOLIDATED REPORTS') {
-                        let allowedOptions = cat.options;
-                        if (isFaculty) {
-                          allowedOptions = allowedOptions.filter(o => o.value === 'FACULTY_CONSOLIDATED');
-                        } else if (isCoordinator) {
-                          allowedOptions = allowedOptions.filter(o => o.value === 'FACULTY_CONSOLIDATED' || o.value === 'FACULTY_COORDINATOR_CONSOLIDATED' || o.value === 'WEEKLY_PERFORMANCE' || o.value === 'HOD_DEPARTMENT_INTELLIGENCE');
-                        } else if (isHod) {
-                          allowedOptions = allowedOptions.filter(o => o.value === 'FACULTY_CONSOLIDATED' || o.value === 'HOD_DEPARTMENT_INTELLIGENCE' || o.value === 'WEEKLY_PERFORMANCE' || o.value === 'FACULTY_COORDINATOR_CONSOLIDATED');
-                        }
-                        return { ...cat, options: allowedOptions };
-                      }
-                      if (cat.title === 'D. EXECUTIVE REPORTS') {
-                        if (isFaculty) return { ...cat, options: [] };
-                        return cat;
-                      }
-                      return cat;
-                    }).filter(cat => cat.options.length > 0);
-
-                    const allOpts = reportCategories.flatMap(c => c.options);
-                    const currentOpt = allOpts.find(o =>
-                      o.value === selectedReportType ||
-                      (selectedReportType === 'STUDENT_PERFORMANCE' && o.value === 'WEEKLY_STUDENT_PERFORMANCE') ||
-                      (selectedReportType === 'COLLEGE_EXECUTIVE' && o.value === 'PRINCIPAL_EXECUTIVE') ||
-                      (selectedReportType === 'DEPARTMENT_PERFORMANCE' && o.value === 'HOD_DEPARTMENT_INTELLIGENCE') ||
-                      (selectedReportType === 'BATCH_PERFORMANCE' && o.value === 'FIVE_WEEK_PERFORMANCE_TREND')
-                    ) || allOpts[0];
-
-                    const categoryMeta: Record<string, { gradient: string; headerBg: string; iconBg: string; accentBar: string }> = {
-                      'A. CONTEST REPORTS': {
-                        gradient: 'from-brand-600 to-brand-700',
-                        headerBg: 'bg-gradient-to-r from-brand-500/10 to-brand-500/5 border border-brand-500/20',
-                        iconBg: 'bg-brand-500/15',
-                        accentBar: 'bg-gradient-to-b from-brand-600 to-brand-700',
-                      },
-                      'B. PERFORMANCE REPORTS': {
-                        gradient: 'from-brand-600 to-brand-700',
-                        headerBg: 'bg-brand-50/70 dark:bg-brand-950/30 border border-brand-200 dark:border-brand-800',
-                        iconBg: 'bg-brand-500/15',
-                        accentBar: 'bg-brand-600',
-                      },
-                      'C. CONSOLIDATED REPORTS': {
-                        gradient: 'from-amber-500 to-orange-500',
-                        headerBg: 'bg-gradient-to-r from-amber-500/10 to-orange-500/5 border border-amber-500/20',
-                        iconBg: 'bg-amber-500/15',
-                        accentBar: 'bg-gradient-to-b from-amber-500 to-orange-500',
-                      },
-                      'D. EXECUTIVE REPORTS': {
-                        gradient: 'from-indigo-500 to-sky-500',
-                        headerBg: 'bg-gradient-to-r from-indigo-500/10 to-sky-500/5 border border-indigo-500/20',
-                        iconBg: 'bg-indigo-500/15',
-                        accentBar: 'bg-gradient-to-b from-indigo-500 to-sky-500',
-                      },
-                    };
-
-                    const renderCategory = (cat: any) => {
-                      const meta = categoryMeta[cat.title] || { gradient: 'from-brand-600 to-brand-700', headerBg: 'bg-slate-100/80 border border-slate-200', iconBg: 'bg-brand-500/10', accentBar: 'bg-brand-600' };
-                      return (
-                        <div key={cat.title} className="space-y-1.5">
-                          {/* Category Header */}
-                          <div className={`flex items-center gap-2.5 px-3 py-2 rounded-xl mb-2 ${meta.headerBg}`}>
-                            <div className={`h-4 w-1 rounded-full ${meta.accentBar} shrink-0`} />
-                            <span className={`text-[11px] font-black uppercase tracking-widest bg-gradient-to-r ${meta.gradient} bg-clip-text text-transparent`}>
-                              {cat.title}
-                            </span>
-                          </div>
-                          {/* Options */}
-                          {cat.options.map((opt: any) => {
-                            const isSelected = selectedReportType === opt.value ||
-                              (selectedReportType === 'STUDENT_PERFORMANCE' && opt.value === 'WEEKLY_STUDENT_PERFORMANCE') ||
-                              (selectedReportType === 'COLLEGE_EXECUTIVE' && opt.value === 'PRINCIPAL_EXECUTIVE') ||
-                              (selectedReportType === 'DEPARTMENT_PERFORMANCE' && opt.value === 'HOD_DEPARTMENT_INTELLIGENCE');
-
-                            return (
-                              <button
-                                key={opt.value}
-                                type="button"
-                                onClick={() => {
-                                  setSelectedReportType(opt.value);
-                                  setRptTypeOpen(false);
-                                  setRptSearch('');
-                                }}
-                                className={`w-full flex items-center gap-2.5 pl-3 pr-3 py-2.5 rounded-xl text-left transition-all duration-150 group cursor-pointer relative ${isSelected
-                                  ? 'bg-gradient-to-r from-brand-500/12 to-transparent border border-brand-400/40 dark:border-brand-500/40 shadow-sm'
-                                  : 'border border-transparent hover:bg-slate-50/80 dark:hover:bg-white/[0.04] hover:border-slate-200/60 dark:hover:border-white/8'
-                                  }`}
-                              >
-                                {/* Left accent strip */}
-                                <div className={`absolute left-0 top-1/2 -translate-y-1/2 w-[3px] rounded-full transition-all duration-200 ${isSelected
-                                  ? `h-[70%] bg-brand-500`
-                                  : `h-0 ${opt.dotColor} opacity-0 group-hover:h-[50%] group-hover:opacity-60`
-                                  }`} />
-                                <span className={`text-[12.5px] truncate flex-1 leading-snug transition-all duration-150 pl-1 ${isSelected
-                                  ? 'font-extrabold text-brand-700 dark:text-brand-300'
-                                  : 'font-semibold text-slate-800 dark:text-slate-100 group-hover:text-slate-900 dark:group-hover:text-white'
-                                  }`}>
-                                  {opt.label}
-                                </span>
-                                {isSelected && (
-                                  <div className="shrink-0 w-5 h-5 rounded-full bg-brand-500 flex items-center justify-center shadow-sm shadow-brand-500/30">
-                                    <Check className="w-3 h-3 text-white" strokeWidth={3} />
-                                  </div>
-                                )}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      );
-                    };
-
-                    return (
-                      <>
-                        {/* Trigger Button */}
-                        <button
-                          type="button"
-                          onClick={() => { setRptTypeOpen(p => !p); setRptCollegeOpen(false); setRptYearOpen(false); setRptScopeOpen(false); setRptSessionOpen(false); }}
-                          title={currentOpt ? currentOpt.label : selectedReportType}
-                          className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 h-12 min-h-[48px] rounded-2xl bg-white dark:bg-navy-950 border-2 text-left transition-all duration-200 focus:outline-none cursor-pointer ${rptTypeOpen
-                            ? 'border-brand-500 ring-4 ring-brand-500/15 shadow-lg shadow-brand-500/10'
-                            : 'border-slate-200 dark:border-slate-700 hover:border-brand-400 dark:hover:border-brand-500 shadow-sm hover:shadow-md'
-                            }`}
-                        >
-                          <div className={`p-1.5 rounded-xl transition-all duration-200 shrink-0 ${rptTypeOpen ? 'bg-brand-500 text-white' : 'bg-brand-500/10 text-brand-600 dark:text-brand-400'
-                            }`}>
-                            <LayoutTemplate className="w-4 h-4" />
-                          </div>
-
-                          <span className="text-xs font-bold text-slate-900 dark:text-white truncate flex-1">
-                            {currentOpt ? currentOpt.label : selectedReportType}
-                          </span>
-                          <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform duration-300 shrink-0 ${rptTypeOpen ? 'rotate-180 text-brand-500' : ''}`} />
-                        </button>
-
-                        {/* Dropdown Panel */}
-                        {rptTypeOpen && (
-                          isMobile ? (
-                            createPortal(
-                              <div className="fixed inset-0 z-[99999] flex flex-col justify-end">
-                                <div
-                                  className="fixed inset-0 bg-slate-950/85 dark:bg-black/90 backdrop-blur-md transition-opacity"
-                                  onClick={() => { setRptTypeOpen(false); setRptSearch(''); }}
-                                />
-                                <div className="relative z-10 w-full max-h-[85vh] flex flex-col bg-white dark:bg-[#0c1222] rounded-t-[28px] border-t border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden pb-8">
-                                  {/* Interactive Top Swipe Bar */}
-                                  <SwipeHandle
-                                    onClose={() => { setRptTypeOpen(false); setRptSearch(''); }}
-                                    className="pt-2 pb-1 shrink-0"
-                                    pillClassName="bg-slate-300 dark:bg-slate-700 hover:bg-slate-400"
-                                  />
-
-                                  {/* Header */}
-                                  <div className="flex items-center justify-between px-5 py-2.5 border-b border-slate-100 dark:border-slate-800 shrink-0">
-                                    <div className="flex items-center gap-2.5 min-w-0">
-                                      <div className="w-7 h-7 rounded-xl bg-brand-500/15 border border-brand-400/30 flex items-center justify-center text-brand-500 shrink-0">
-                                        <LayoutTemplate className="w-3.5 h-3.5" />
-                                      </div>
-                                      <span className="text-sm font-black text-slate-900 dark:text-white tracking-wide truncate">
-                                        Select Report Type
-                                      </span>
-                                    </div>
-                                    <div className="flex items-center gap-2 shrink-0">
-                                      <span className="text-[10px] font-bold text-brand-600 dark:text-brand-300 bg-brand-50 dark:bg-brand-950/60 border border-brand-200 dark:border-brand-800 px-2 py-0.5 rounded-full">
-                                        {allOpts.length} Reports
-                                      </span>
-                                      <button
-                                        type="button"
-                                        onClick={() => { setRptTypeOpen(false); setRptSearch(''); }}
-                                        className="p-1.5 rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
-                                      >
-                                        <X className="w-4 h-4" />
-                                      </button>
-                                    </div>
-                                  </div>
-
-                                  {/* Search Bar */}
-                                  <div className="px-4 py-2 bg-slate-50 dark:bg-slate-900/80 border-b border-slate-200/80 dark:border-slate-800 flex items-center gap-2 shrink-0">
-                                    <Search className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                                    <input
-                                      type="text"
-                                      value={rptSearch}
-                                      onChange={(e) => setRptSearch(e.target.value)}
-                                      placeholder="Filter reports by name..."
-                                      className="w-full bg-transparent text-xs text-slate-900 dark:text-white placeholder-slate-400 outline-none font-medium"
-                                      autoFocus
-                                    />
-                                    {rptSearch && (
-                                      <button
-                                        type="button"
-                                        onClick={() => setRptSearch('')}
-                                        className="text-[10px] text-slate-500 hover:text-slate-900 dark:hover:text-white px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700"
-                                      >
-                                        Clear
-                                      </button>
-                                    )}
-                                  </div>
-
-                                  {/* Options Content */}
-                                  {(() => {
-                                    const displayedCategories = rptSearch.trim()
-                                      ? reportCategories.map(cat => ({
-                                        ...cat,
-                                        options: cat.options.filter((opt: any) =>
-                                          opt.label.toLowerCase().includes(rptSearch.toLowerCase()) ||
-                                          opt.value.toLowerCase().includes(rptSearch.toLowerCase())
-                                        )
-                                      })).filter(cat => cat.options.length > 0)
-                                      : reportCategories;
-
-                                    return (
-                                      <div className="flex-1 overflow-y-auto p-4 space-y-4">
-                                        {displayedCategories.map(cat => (
-                                          <div key={cat.title}>
-                                            {renderCategory(cat)}
-                                          </div>
-                                        ))}
-                                        {displayedCategories.length === 0 && (
-                                          <div className="p-8 text-center text-xs text-slate-500 dark:text-slate-400">
-                                            No reports found matching "{rptSearch}".
-                                          </div>
-                                        )}
-                                      </div>
-                                    );
-                                  })()}
-                                </div>
-                              </div>,
-                              document.body
-                            )
-                          ) : (
-                            createPortal(
-                              <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-slate-950/85 dark:bg-black/90 backdrop-blur-md animate-in fade-in duration-150">
-                                {/* Backdrop click to dismiss on desktop */}
-                                <div
-                                  className="fixed inset-0"
-                                  onClick={() => { setRptTypeOpen(false); setRptSearch(''); }}
-                                />
-                                <div className="relative z-10 w-full max-w-3xl max-h-[85vh] flex flex-col bg-white dark:bg-[#0c1222] rounded-3xl border-2 border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden animate-in zoom-in-95 duration-150">
-                                  {/* Dropdown header bar */}
-                                  <div className="flex items-center justify-between px-5 py-3.5 bg-gradient-to-r from-[#111827] via-[#1e293b] to-[#111827] border-b border-brand-500/40 shrink-0">
-                                    <div className="flex items-center gap-2.5 min-w-0">
-                                      <div className="w-7 h-7 rounded-xl bg-brand-500/25 border border-brand-400/30 flex items-center justify-center shrink-0">
-                                        <LayoutTemplate className="w-4 h-4 text-brand-300" />
-                                      </div>
-                                      <span className="text-sm font-black text-white tracking-wide truncate">Select Report Type</span>
-                                    </div>
-                                    <div className="flex items-center gap-2.5 shrink-0">
-                                      <span className="text-[11px] font-bold text-white bg-brand-500/30 border border-brand-400/40 px-2.5 py-0.5 rounded-full shrink-0 whitespace-nowrap">
-                                        {allOpts.length} Reports
-                                      </span>
-                                      <button
-                                        type="button"
-                                        onClick={() => { setRptTypeOpen(false); setRptSearch(''); }}
-                                        className="p-1.5 rounded-full text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
-                                        title="Close"
-                                      >
-                                        <X className="w-4 h-4" />
-                                      </button>
-                                    </div>
-                                  </div>
-
-                                  {/* Search Bar */}
-                                  <div className="px-5 py-2.5 bg-slate-900/95 border-b border-slate-700/80 flex items-center gap-2.5 shrink-0">
-                                    <Search className="w-4 h-4 text-slate-400 shrink-0" />
-                                    <input
-                                      type="text"
-                                      value={rptSearch}
-                                      onChange={(e) => setRptSearch(e.target.value)}
-                                      placeholder="Search reports..."
-                                      className="w-full bg-transparent text-xs text-white placeholder-slate-400 outline-none font-medium"
-                                      autoFocus
-                                    />
-                                    {rptSearch && (
-                                      <button
-                                        type="button"
-                                        onClick={() => setRptSearch('')}
-                                        className="text-[10px] text-slate-300 hover:text-white px-2 py-0.5 rounded bg-white/10"
-                                      >
-                                        Clear
-                                      </button>
-                                    )}
-                                  </div>
-
-                                  {/* Two-column body on desktop with clean, guaranteed-height scroll */}
-                                  {(() => {
-                                    const displayedCategories = rptSearch.trim()
-                                      ? reportCategories.map(cat => ({
-                                        ...cat,
-                                        options: cat.options.filter((opt: any) =>
-                                          opt.label.toLowerCase().includes(rptSearch.toLowerCase()) ||
-                                          opt.value.toLowerCase().includes(rptSearch.toLowerCase())
-                                        )
-                                      })).filter(cat => cat.options.length > 0)
-                                      : reportCategories;
-
-                                    return (
-                                      <div
-                                        className="flex-1 min-h-0 overflow-y-auto overscroll-contain bg-white dark:bg-[#0c1222] stylish-scrollbar"
-                                        style={{
-                                          maxHeight: 'calc(85vh - 120px)',
-                                          scrollbarWidth: 'thin',
-                                          scrollbarColor: '#6366f1 rgba(15, 23, 42, 0.2)'
-                                        }}
-                                      >
-                                        <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 divide-slate-100 dark:divide-slate-800">
-                                          {/* LEFT: Contest Reports */}
-                                          <div className="p-4 sm:p-5 bg-slate-50 dark:bg-[#0f172a] border-r-0 md:border-r border-slate-200/80 dark:border-slate-800">
-                                            {displayedCategories.find(c => c.title === 'A. CONTEST REPORTS') &&
-                                              renderCategory(displayedCategories.find(c => c.title === 'A. CONTEST REPORTS'))}
-                                          </div>
-                                          {/* RIGHT: Performance, Consolidated, Executive */}
-                                          <div className="p-4 sm:p-5 bg-white dark:bg-[#0c1222] flex flex-col gap-y-4 pb-8">
-                                            {displayedCategories.filter(c => c.title !== 'A. CONTEST REPORTS').map(cat => (
-                                              <div key={cat.title}>
-                                                {renderCategory(cat)}
-                                              </div>
-                                            ))}
-                                            {displayedCategories.length === 0 && (
-                                              <div className="p-8 text-center text-xs text-slate-500 dark:text-slate-400">
-                                                No reports found matching "{rptSearch}".
-                                              </div>
-                                            )}
-                                          </div>
-                                        </div>
-                                      </div>
-                                    );
-                                  })()}
-                                </div>
-                              </div>,
-                              document.body
-                            )
-                          )
-                        )}
-                      </>
-                    );
-                  })()}
-                </div>
-              </div>
-
-              {/* College Campus — Admin & Management only (Matching Premium Pill Dropdown) */}
-              {isGlobalAccess && (() => {
-                const campusOptions = [
-                  { value: 'ALL' as const, code: 'ALL', label: 'All Campuses', pillColor: 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700' },
-                  { value: 'NEC' as const, code: 'NEC', label: 'Nandha Engineering College (NEC)', pillColor: 'bg-indigo-100 text-indigo-700 border-indigo-300 dark:bg-indigo-900/60 dark:text-indigo-200 dark:border-indigo-700' },
-                  { value: 'NCT' as const, code: 'NCT', label: 'Nandha College of Technology (NCT)', pillColor: 'bg-emerald-100 text-emerald-700 border-emerald-300 dark:bg-emerald-900/60 dark:text-emerald-200 dark:border-emerald-700' },
-                ];
-                const currentCampus = campusOptions.find(c => c.value === selectedCollege) || campusOptions[0];
-                return (
-                  <div className={`flex flex-col space-y-1.5 min-w-0 w-full relative transition-all ${rptCollegeOpen ? 'z-[100]' : 'z-[10]'}`}>
-                    <span className="block text-xs font-black uppercase text-slate-600 dark:text-slate-400 tracking-wider truncate h-4 leading-4">College Campus</span>
-                    <div className={`relative ${rptCollegeOpen ? 'z-30' : 'z-10'}`}>
-                      <button
-                        type="button"
-                        onClick={() => { setRptCollegeOpen(p => !p); setRptTypeOpen(false); setRptYearOpen(false); setRptScopeOpen(false); setRptSessionOpen(false); }}
-                        title={currentCampus.label}
-                        className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 h-12 min-h-[48px] rounded-2xl bg-white dark:bg-navy-950 border-2 text-left transition-all duration-200 focus:outline-none cursor-pointer ${rptCollegeOpen
-                          ? 'border-brand-500 ring-4 ring-brand-500/15 shadow-lg shadow-brand-500/10'
-                          : 'border-slate-200 dark:border-slate-700 hover:border-brand-400 dark:hover:border-brand-500 shadow-sm hover:shadow-md'
-                          }`}
-                      >
-                        <div className={`p-1.5 rounded-xl transition-all duration-200 shrink-0 ${rptCollegeOpen ? 'bg-brand-500 text-white' : 'bg-brand-500/10 text-brand-600 dark:text-brand-400'}`}>
-                          <Building2 className="w-4 h-4" />
-                        </div>
-                        <span className={`text-[10px] font-black px-2 py-0.5 rounded-md shrink-0 border ${currentCampus.pillColor}`}>
-                          {currentCampus.code}
-                        </span>
-                        <span className="text-xs font-bold text-slate-900 dark:text-white truncate flex-1">
-                          {currentCampus.label}
-                        </span>
-                        <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform duration-300 shrink-0 ${rptCollegeOpen ? 'rotate-180 text-brand-500' : ''}`} />
-                      </button>
-
-                      {rptCollegeOpen && (
-                        isMobile ? (
-                          createPortal(
-                            <div className="fixed inset-0 z-[99999] flex flex-col justify-end">
-                              <div
-                                className="fixed inset-0 bg-slate-950/85 dark:bg-black/90 backdrop-blur-md transition-opacity"
-                                onClick={() => setRptCollegeOpen(false)}
-                              />
-                              <div className="relative z-10 w-full max-h-[75vh] flex flex-col bg-white dark:bg-slate-900 rounded-t-[28px] border-t border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden pb-8">
-                                <SwipeHandle
-                                  onClose={() => setRptCollegeOpen(false)}
-                                  className="pt-2 pb-1 shrink-0"
-                                  pillClassName="bg-slate-300 dark:bg-slate-700 hover:bg-slate-400"
-                                />
-                                <div className="flex items-center justify-between px-5 py-2.5 border-b border-slate-100 dark:border-slate-800 shrink-0">
-                                  <div className="flex items-center gap-2.5">
-                                    <div className="w-7 h-7 rounded-xl bg-brand-500/15 border border-brand-400/30 flex items-center justify-center text-brand-500">
-                                      <Building2 className="w-3.5 h-3.5" />
-                                    </div>
-                                    <span className="text-sm font-black text-slate-900 dark:text-white tracking-wide">
-                                      Select College Campus
-                                    </span>
-                                  </div>
-                                  <div className="flex items-center gap-2 shrink-0">
-                                    <span className="text-[10px] font-bold text-brand-600 dark:text-brand-300 bg-brand-50 dark:bg-brand-950/60 border border-brand-200 dark:border-brand-800 px-2 py-0.5 rounded-full">
-                                      {campusOptions.length} Campuses
-                                    </span>
-                                    <button
-                                      type="button"
-                                      onClick={() => setRptCollegeOpen(false)}
-                                      className="p-1.5 rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
-                                    >
-                                      <X className="w-4 h-4" />
-                                    </button>
-                                  </div>
-                                </div>
-                                <div className="p-3.5 space-y-2 overflow-y-auto">
-                                  {campusOptions.map(opt => {
-                                    const isSelected = selectedCollege === opt.value;
-                                    return (
-                                      <button
-                                        key={opt.value}
-                                        type="button"
-                                        onClick={() => { setSelectedCollege(opt.value); setRptCollegeOpen(false); }}
-                                        className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl text-left transition-all active:scale-[0.98] ${isSelected
-                                          ? 'bg-indigo-50 dark:bg-indigo-950/70 border-2 border-indigo-500/80 text-indigo-950 dark:text-indigo-200 shadow-xs'
-                                          : 'bg-slate-50 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-800 text-slate-800 dark:text-slate-200 active:bg-slate-100'
-                                          }`}
-                                      >
-                                        <div className="flex items-center gap-3 min-w-0">
-                                          <span className={`w-12 text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md text-center shrink-0 border ${isSelected ? 'bg-indigo-600 text-white border-indigo-600' : opt.pillColor}`}>
-                                            {opt.code}
-                                          </span>
-                                          <span className={`text-sm truncate ${isSelected ? 'font-black text-indigo-950 dark:text-white' : 'font-bold text-slate-800 dark:text-slate-200'}`}>
-                                            {opt.label}
-                                          </span>
-                                        </div>
-                                        {isSelected && (
-                                          <div className="w-6 h-6 rounded-full bg-indigo-600 flex items-center justify-center text-white shrink-0 shadow-xs">
-                                            <Check className="w-3.5 h-3.5 stroke-[3]" />
-                                          </div>
-                                        )}
-                                      </button>
-                                    );
-                                  })}
-                                </div>
-                              </div>
-                            </div>,
-                            document.body
-                          )
-                        ) : (
-                          <>
-                            <div
-                              className="fixed inset-0 z-[190] bg-transparent"
-                              onClick={() => setRptCollegeOpen(false)}
-                            />
-                            <div className="absolute z-[200] top-full left-0 right-0 mt-2 bg-white dark:bg-navy-950 border border-slate-200 dark:border-slate-700 rounded-3xl shadow-2xl max-h-64 overflow-y-auto p-2 space-y-1">
-                              {campusOptions.map(opt => {
-                                const isSelected = selectedCollege === opt.value;
-                                return (
-                                  <button
-                                    key={opt.value}
-                                    type="button"
-                                    onClick={() => { setSelectedCollege(opt.value); setRptCollegeOpen(false); }}
-                                    className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-left transition-all cursor-pointer ${isSelected ? 'bg-indigo-600 text-white font-black shadow-md shadow-indigo-500/20' : 'hover:bg-slate-100 dark:hover:bg-navy-800'}`}
-                                  >
-                                    <span className={`w-12 text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md text-center shrink-0 border ${isSelected ? 'bg-white/20 text-white border-white/30' : opt.pillColor}`}>{opt.code}</span>
-                                    <span className={`text-xs truncate flex-1 ${isSelected ? 'font-black text-white' : 'font-semibold text-slate-700 dark:text-slate-200'}`}>{opt.label}</span>
-                                    {isSelected && <Check className="w-4 h-4 text-white shrink-0" strokeWidth={3} />}
-                                  </button>
-                                );
-                              })}
-                            </div>
-                          </>
-                        )
-                      )}
-                    </div>
-                  </div>
-                );
-              })()}
-
-              {/* 2. Department — Premium Dropdown for Admin/HOD, locked for single-dept Staff */}
-              {(!isStaffUser || departments.length > 1) ? (
-                <div className="flex flex-col min-w-0 w-full z-[10]">
-                  <PremiumDepartmentSelect
-                    selectedDept={effectiveDept}
-                    onChange={setSelectedDept}
-                    label="Department"
-                    size="studio"
-                    showAllDepartments={!isHodUser && !isStaffUser}
-                    useIdAsValue={false}
-                  />
-                </div>
-              ) : (
-                <div className="flex flex-col space-y-1.5 min-w-0 w-full z-[10]">
-                  <span className="block text-xs font-black uppercase text-slate-600 dark:text-slate-400 tracking-wider truncate h-4 leading-4">Department</span>
-                  <div className="flex items-center gap-2.5 px-3.5 py-2.5 h-12 min-h-[48px] rounded-2xl bg-white dark:bg-navy-950 border-2 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white font-bold text-xs shadow-sm">
-                    <div className="p-1.5 rounded-xl bg-brand-500/10 text-brand-600 dark:text-brand-400 shrink-0">
-                      <Building2 className="w-4 h-4" />
-                    </div>
-                    <span className="truncate flex-1" title={formatDepartmentName(effectiveDept)}>
-                      {effectiveDept === 'ALL' ? 'Assigned Department' : effectiveDept}
-                    </span>
-                    <span className="ml-auto text-[10px] font-black uppercase px-2 py-0.5 rounded-md bg-brand-500/10 text-brand-600 dark:text-brand-400 shrink-0">Assigned</span>
-                  </div>
-                </div>
-              )}
-
-              {/* 3. Year / Batch — Premium Dropdown */}
-              <div className={`flex flex-col space-y-1.5 min-w-0 w-full relative transition-all ${rptYearOpen ? 'z-[100]' : 'z-[10]'}`}>
-                <span className="block text-xs font-black uppercase text-slate-600 dark:text-slate-400 tracking-wider truncate h-4 leading-4">Year / Batch</span>
-                <div className={`relative ${rptYearOpen ? 'z-30' : 'z-10'}`}>
+                {/* Report Date Selector */}
+                <div className="space-y-1">
+                  <span className="block px-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    Report Date
+                  </span>
                   <button
                     type="button"
-                    onClick={() => { setRptYearOpen(p => !p); setRptCollegeOpen(false); setRptTypeOpen(false); setRptScopeOpen(false); setRptSessionOpen(false); }}
-                    title={selectedYear === 'ALL' ? 'All Academic Years' : selectedYear === '1' ? '1st Year' : selectedYear === '2' ? '2nd Year' : selectedYear === '3' ? '3rd Year' : '4th Year'}
-                    className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 h-12 min-h-[48px] rounded-2xl bg-white dark:bg-navy-950 border-2 text-left transition-all duration-200 focus:outline-none cursor-pointer ${rptYearOpen
-                      ? 'border-brand-500 ring-4 ring-brand-500/15 shadow-lg shadow-brand-500/10'
-                      : 'border-slate-200 dark:border-slate-700 hover:border-brand-400 dark:hover:border-brand-500 shadow-sm hover:shadow-md'
-                      }`}
+                    onClick={() => { setRptSessionOpen(true); setRptCollegeOpen(false); setRptYearOpen(false); setRptTypeOpen(false); setRptScopeOpen(false); }}
+                    className="w-full flex items-center gap-2 px-3 h-9 rounded-xl bg-white dark:bg-navy-950 border border-slate-200 dark:border-white/[0.08] text-left active:scale-[0.99] transition-all cursor-pointer touch-manipulation"
                   >
-                    <div className={`p-1.5 rounded-xl transition-all duration-200 shrink-0 ${rptYearOpen ? 'bg-brand-500 text-white' : 'bg-brand-500/10 text-brand-600 dark:text-brand-400'}`}>
-                      <GraduationCap className="w-4 h-4" />
-                    </div>
-                    {selectedYear === 'ALL' ? (
-                      <span className="text-[10px] font-black px-2 py-0.5 rounded-md shrink-0 border text-slate-700 bg-slate-100 border-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700">ALL</span>
-                    ) : selectedYear === '2' ? (
-                      <span className="text-[10px] font-black px-2 py-0.5 rounded-md shrink-0 border text-sky-700 bg-sky-100 border-sky-300 dark:bg-sky-900/60 dark:text-sky-200 dark:border-sky-700">II</span>
-                    ) : selectedYear === '3' ? (
-                      <span className="text-[10px] font-black px-2 py-0.5 rounded-md shrink-0 border text-violet-700 bg-violet-100 border-violet-300 dark:bg-violet-900/60 dark:text-violet-200 dark:border-violet-700">III</span>
-                    ) : (
-                      <span className="text-[10px] font-black px-2 py-0.5 rounded-md shrink-0 border text-amber-700 bg-amber-100 border-amber-300 dark:bg-amber-900/60 dark:text-amber-200 dark:border-amber-700">IV</span>
+                    <Clock className="w-3.5 h-3.5 text-sky-500 shrink-0" />
+                    <span className={`text-[9px] font-black uppercase px-1.5 py-0.5 rounded border shrink-0 ${isCurrentSessionBiweekly
+                      ? 'bg-purple-100 text-purple-700 border-purple-300 dark:bg-purple-950/60 dark:text-purple-300 dark:border-purple-800'
+                      : (currentSessionObj?.is_latest
+                        ? 'bg-brand-100 text-brand-700 border-brand-300 dark:bg-brand-950/60 dark:text-brand-300 dark:border-brand-800'
+                        : 'bg-slate-100 text-slate-700 border-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700')
+                      }`}>
+                      {isCurrentSessionBiweekly ? 'BIWEEKLY' : (currentSessionObj?.is_latest ? 'LATEST' : 'PAST')}
+                    </span>
+                    <span className="text-xs font-bold text-slate-900 dark:text-white shrink-0">
+                      {currentSessionDateStr}
+                    </span>
+                    {currentSessionSubtitle && (
+                      <span className="text-[11px] text-slate-500 dark:text-slate-400 truncate flex-1">
+                        · {currentSessionSubtitle}
+                      </span>
                     )}
-                    <span className="text-xs font-bold text-slate-900 dark:text-white truncate flex-1">
-                      {selectedYear === 'ALL' ? 'All Academic Years' : selectedYear === '1' ? '1st Year' : selectedYear === '2' ? '2nd Year' : selectedYear === '3' ? '3rd Year' : '4th Year'}
-                    </span>
-                    <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform duration-300 shrink-0 ${rptYearOpen ? 'rotate-180 text-brand-500' : ''}`} />
+                    <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0 ml-auto" />
                   </button>
-                  {rptYearOpen && (
-                    isMobile ? (
-                      createPortal(
-                        <div className="fixed inset-0 z-[99999] flex flex-col justify-end">
-                          <div
-                            className="fixed inset-0 bg-slate-950/85 dark:bg-black/90 backdrop-blur-md transition-opacity"
-                            onClick={() => setRptYearOpen(false)}
-                          />
-                          <div className="relative z-10 w-full max-h-[75vh] flex flex-col bg-white dark:bg-slate-900 rounded-t-[28px] border-t border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden pb-8">
-                            {/* Interactive Top Swipe Bar */}
-                            <SwipeHandle
-                              onClose={() => setRptYearOpen(false)}
-                              className="pt-2 pb-1 shrink-0"
-                              pillClassName="bg-slate-300 dark:bg-slate-700 hover:bg-slate-400"
-                            />
-                            <div className="flex items-center justify-between px-5 py-2.5 border-b border-slate-100 dark:border-slate-800 shrink-0">
-                              <div className="flex items-center gap-2.5">
-                                <div className="w-7 h-7 rounded-xl bg-brand-500/15 border border-brand-400/30 flex items-center justify-center text-brand-500">
-                                  <GraduationCap className="w-3.5 h-3.5" />
-                                </div>
-                                <span className="text-sm font-black text-slate-900 dark:text-white tracking-wide">
-                                  Select Year / Batch
-                                </span>
-                              </div>
-                              <div className="flex items-center gap-2 shrink-0">
-                                <span className="text-[10px] font-bold text-brand-600 dark:text-brand-300 bg-brand-50 dark:bg-brand-950/60 border border-brand-200 dark:border-brand-800 px-2 py-0.5 rounded-full">
-                                  4 Batches
-                                </span>
-                                <button
-                                  type="button"
-                                  onClick={() => setRptYearOpen(false)}
-                                  className="p-1.5 rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
-                                >
-                                  <X className="w-4 h-4" />
-                                </button>
-                              </div>
-                            </div>
-                            <div className="p-3.5 space-y-2 overflow-y-auto">
-                              {[
-                                { value: 'ALL', code: 'ALL', label: 'All Academic Years', pillColor: 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700' },
-                                { value: '1', code: '1st', label: '1st Year', pillColor: 'bg-emerald-100 text-emerald-700 border-emerald-300 dark:bg-emerald-900/60 dark:text-emerald-200 dark:border-emerald-700' },
-                                { value: '2', code: '2nd', label: '2nd Year', pillColor: 'bg-sky-100 text-sky-700 border-sky-300 dark:bg-sky-900/60 dark:text-sky-200 dark:border-sky-700' },
-                                { value: '3', code: '3rd', label: '3rd Year', pillColor: 'bg-violet-100 text-violet-700 border-violet-300 dark:bg-violet-900/60 dark:text-violet-200 dark:border-violet-700' },
-                                { value: '4', code: '4th', label: '4th Year', pillColor: 'bg-amber-100 text-amber-700 border-amber-300 dark:bg-amber-900/60 dark:text-amber-200 dark:border-amber-700' },
-                              ].map(opt => {
-                                const isSelected = selectedYear === opt.value;
-                                return (
-                                  <button
-                                    key={opt.value}
-                                    type="button"
-                                    onClick={() => { setSelectedYear(opt.value); setRptYearOpen(false); }}
-                                    className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl text-left transition-all active:scale-[0.98] ${isSelected
-                                      ? 'bg-indigo-50 dark:bg-indigo-950/70 border-2 border-indigo-500/80 text-indigo-950 dark:text-indigo-200 shadow-xs'
-                                      : 'bg-slate-50 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-800 text-slate-800 dark:text-slate-200 active:bg-slate-100'
-                                      }`}
-                                  >
-                                    <div className="flex items-center gap-3 min-w-0">
-                                      <span className={`w-12 text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md text-center shrink-0 border ${isSelected ? 'bg-indigo-600 text-white border-indigo-600' : opt.pillColor}`}>
-                                        {opt.code}
-                                      </span>
-                                      <span className={`text-sm truncate ${isSelected ? 'font-black text-indigo-950 dark:text-white' : 'font-bold text-slate-800 dark:text-slate-200'}`}>
-                                        {opt.label}
-                                      </span>
-                                    </div>
-                                    {isSelected && (
-                                      <div className="w-6 h-6 rounded-full bg-indigo-600 flex items-center justify-center text-white shrink-0 shadow-xs">
-                                        <Check className="w-3.5 h-3.5 stroke-[3]" />
-                                      </div>
-                                    )}
-                                  </button>
-                                );
-                              })}
-                            </div>
-                          </div>
-                        </div>,
-                        document.body
-                      )
-                    ) : (
-                      <>
-                        <div
-                          className="fixed inset-0 z-[190] bg-transparent"
-                          onClick={() => setRptYearOpen(false)}
-                        />
-                        <div className="absolute z-[200] top-full left-0 right-0 mt-2 bg-white dark:bg-navy-950 border border-slate-200 dark:border-slate-700 rounded-3xl shadow-2xl max-h-64 overflow-y-auto p-2 space-y-1">
-                          {[
-                            { value: 'ALL', code: 'ALL', label: 'All Academic Years', pillColor: 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700' },
-                            { value: '1', code: '1st', label: '1st Year', pillColor: 'bg-emerald-100 text-emerald-700 border-emerald-300 dark:bg-emerald-900/60 dark:text-emerald-200 dark:border-emerald-700' },
-                            { value: '2', code: '2nd', label: '2nd Year', pillColor: 'bg-sky-100 text-sky-700 border-sky-300 dark:bg-sky-900/60 dark:text-sky-200 dark:border-sky-700' },
-                            { value: '3', code: '3rd', label: '3rd Year', pillColor: 'bg-violet-100 text-violet-700 border-violet-300 dark:bg-violet-900/60 dark:text-violet-200 dark:border-violet-700' },
-                            { value: '4', code: '4th', label: '4th Year', pillColor: 'bg-amber-100 text-amber-700 border-amber-300 dark:bg-amber-900/60 dark:text-amber-200 dark:border-amber-700' },
-                          ].map(opt => {
-                            const isSelected = selectedYear === opt.value;
-                            return (
-                              <button key={opt.value} type="button"
-                                onClick={() => { setSelectedYear(opt.value); setRptYearOpen(false); }}
-                                className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-left transition-all ${isSelected ? 'bg-indigo-600 text-white font-black shadow-md shadow-indigo-500/20' : 'hover:bg-slate-100 dark:hover:bg-navy-800'}`}
-                              >
-                                <span className={`w-12 text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md text-center shrink-0 border ${isSelected ? 'bg-white/20 text-white border-white/30' : opt.pillColor}`}>{opt.code}</span>
-                                <span className={`text-xs truncate flex-1 ${isSelected ? 'font-black text-white' : 'font-semibold text-slate-700 dark:text-slate-200'}`}>{opt.label}</span>
-                                {isSelected && <Check className="w-4 h-4 text-white shrink-0" strokeWidth={3} />}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </>
-                    )
-                  )}
                 </div>
               </div>
 
-              {/* 4. Report Date / Snapshot — Premium Dropdown */}
-              <div className={`flex flex-col space-y-1.5 min-w-0 w-full relative transition-all ${rptSessionOpen ? 'z-[100]' : 'z-[10]'}`}>
-                <span className="block text-xs font-black uppercase text-slate-600 dark:text-slate-400 tracking-wider truncate h-4 leading-4">Report Date</span>
-                <div className={`relative ${rptSessionOpen ? 'z-50' : 'z-10'}`}>
-                  <button
-                    type="button"
-                    onClick={() => { setRptSessionOpen(p => !p); setRptCollegeOpen(false); setRptYearOpen(false); setRptTypeOpen(false); setRptScopeOpen(false); }}
-                    className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 h-12 min-h-[48px] rounded-2xl bg-white dark:bg-navy-950 border-2 text-left transition-all duration-200 focus:outline-none cursor-pointer ${rptSessionOpen
-                      ? 'border-brand-500 ring-4 ring-brand-500/15 shadow-lg shadow-brand-500/10'
-                      : 'border-slate-200 dark:border-slate-700 hover:border-brand-400 dark:hover:border-brand-500 shadow-sm hover:shadow-md'
-                      }`}
-                  >
-                    <div className={`p-1.5 rounded-xl transition-all duration-200 shrink-0 ${rptSessionOpen ? 'bg-brand-500 text-white' : 'bg-brand-500/10 text-brand-600 dark:text-brand-400'}`}>
-                      <Clock className="w-4 h-4" />
-                    </div>
-                    {(() => {
-                      const sel = availableSundays.find(s => s.session_id === selectedSessionId) || availableSundays[0];
-                      if (!sel) return <span className="text-xs font-bold text-slate-900 dark:text-white truncate flex-1">Latest Date</span>;
-
-                      const formatDate = (d: string) => {
-                        if (d && d.includes('-')) {
-                          const p = d.split('-');
-                          if (p.length === 3) return `${p[2]}.${p[1]}.${p[0]}`;
-                        }
-                        if (d && d.includes('/')) {
-                          return d.replace(/\//g, '.');
-                        }
-                        return d;
-                      };
-
-                      return (
-                        <>
-                          <span className={`text-[10px] font-black px-2 py-0.5 rounded-md shrink-0 border ${sel.is_latest ? 'text-brand-700 bg-brand-100 border-brand-300' : 'text-slate-700 bg-slate-100 border-slate-300 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700'}`}>
-                            {sel.is_latest ? 'LATEST' : 'PAST'}
-                          </span>
-                          <span className="text-xs font-bold text-slate-900 dark:text-white truncate flex-1">
-                            {formatDate(sel.date)}
-                          </span>
-                        </>
-                      );
-                    })()}
-                    <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform duration-300 shrink-0 ${rptSessionOpen ? 'rotate-180 text-brand-500' : ''}`} />
-                  </button>
-                  {rptSessionOpen && (
-                    isMobile ? (
-                      createPortal(
-                        <div className="fixed inset-0 z-[99999] flex flex-col justify-end">
-                          <div
-                            className="fixed inset-0 bg-slate-950/85 dark:bg-black/90 backdrop-blur-md transition-opacity"
-                            onClick={() => setRptSessionOpen(false)}
-                          />
-                          <div className="relative z-10 w-full max-h-[80vh] flex flex-col bg-white dark:bg-slate-900 rounded-t-[28px] border-t border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden pb-8">
-                            {/* Interactive Top Swipe Bar */}
-                            <SwipeHandle
-                              onClose={() => setRptSessionOpen(false)}
-                              className="pt-2 pb-1 shrink-0"
-                              pillClassName="bg-slate-300 dark:bg-slate-700 hover:bg-slate-400"
-                            />
-                            <div className="flex items-center justify-between px-5 py-2.5 border-b border-slate-100 dark:border-slate-800 shrink-0">
-                              <div className="flex items-center gap-2.5">
-                                <div className="w-7 h-7 rounded-xl bg-brand-500/15 border border-brand-400/30 flex items-center justify-center text-brand-500">
-                                  <Clock className="w-3.5 h-3.5" />
-                                </div>
-                                <span className="text-sm font-black text-slate-900 dark:text-white tracking-wide">
-                                  Select Report Date / Session
-                                </span>
-                              </div>
-                              <div className="flex items-center gap-2 shrink-0">
-                                <span className="text-[10px] font-bold text-brand-600 dark:text-brand-300 bg-brand-50 dark:bg-brand-950/60 border border-brand-200 dark:border-brand-800 px-2 py-0.5 rounded-full">
-                                  {availableSundays.length} Sessions
-                                </span>
-                                <button
-                                  type="button"
-                                  onClick={() => setRptSessionOpen(false)}
-                                  className="p-1.5 rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
-                                >
-                                  <X className="w-4 h-4" />
-                                </button>
-                              </div>
-                            </div>
-                            <div className="p-3.5 space-y-2 overflow-y-auto">
-                              {availableSundays.map(opt => {
-                                const isSelected = selectedSessionId === opt.session_id;
-                                const formatDate = (d: string) => {
-                                  if (d && d.includes('-')) {
-                                    const p = d.split('-');
-                                    if (p.length === 3) return `${p[2]}.${p[1]}.${p[0]}`;
-                                  }
-                                  if (d && d.includes('/')) {
-                                    return d.replace(/\//g, '.');
-                                  }
-                                  return d;
-                                };
-                                const isBiweekly = opt.contest_type === 'biweekly' || (opt.label && opt.label.toLowerCase().includes('biweekly'));
-                                return (
-                                  <button
-                                    key={opt.session_id}
-                                    type="button"
-                                    onClick={() => { setSelectedSessionId(opt.session_id); setRptSessionOpen(false); }}
-                                    className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl text-left transition-all active:scale-[0.98] ${isSelected
-                                      ? 'bg-indigo-50 dark:bg-indigo-950/70 border-2 border-indigo-500/80 text-indigo-950 dark:text-indigo-200 shadow-xs'
-                                      : 'bg-slate-50 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-800 text-slate-800 dark:text-slate-200 active:bg-slate-100'
-                                      }`}
-                                  >
-                                    <div className="flex items-center gap-3 min-w-0 flex-1">
-                                      <span className={`w-16 text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md text-center shrink-0 border ${isSelected
-                                        ? 'bg-indigo-600 text-white border-indigo-600'
-                                        : (isBiweekly ? 'bg-purple-100 text-purple-700 border-purple-300 dark:bg-purple-950/60 dark:text-purple-300 dark:border-purple-800' : (opt.is_latest ? 'bg-brand-100 text-brand-700 border-brand-300 dark:bg-brand-950/60 dark:text-brand-300' : 'bg-slate-200 text-slate-700 border-slate-300 dark:bg-slate-700 dark:text-slate-200'))
-                                        }`}>
-                                        {isBiweekly ? 'BIWEEKLY' : (opt.is_latest ? 'LATEST' : 'PAST')}
-                                      </span>
-                                      <div className="flex flex-col min-w-0 flex-1">
-                                        <span className={`text-sm truncate ${isSelected ? 'font-black text-indigo-950 dark:text-white' : 'font-bold text-slate-800 dark:text-slate-200'}`}>
-                                          {formatDate(opt.date)}
-                                        </span>
-                                        <span className={`text-xs truncate ${isSelected ? 'text-indigo-600 dark:text-indigo-300 font-semibold' : 'text-slate-500 dark:text-slate-400 font-normal'}`}>
-                                          {opt.label.split(' - ')[1] || opt.contest_name || opt.label}
-                                        </span>
-                                      </div>
-                                    </div>
-                                    {isSelected && (
-                                      <div className="w-6 h-6 rounded-full bg-indigo-600 flex items-center justify-center text-white shrink-0 ml-2 shadow-xs">
-                                        <Check className="w-3.5 h-3.5 stroke-[3]" />
-                                      </div>
-                                    )}
-                                  </button>
-                                );
-                              })}
-                              {availableSundays.length === 0 && (
-                                <div className="px-4 py-8 text-center text-xs text-slate-500 dark:text-slate-400">
-                                  <Loader2 className="w-5 h-5 animate-spin mx-auto mb-2 text-brand-500" />
-                                  Loading available dates...
-                                </div>
-                              )}
-                            </div>
-                          </div>
-                        </div>,
-                        document.body
-                      )
-                    ) : (
-                      <>
-                        <div
-                          className="fixed inset-0 z-[190] bg-transparent"
-                          onClick={() => setRptSessionOpen(false)}
-                        />
-                        <div className="absolute z-[300] top-full left-0 right-0 mt-2 bg-white dark:bg-navy-950 border border-slate-200/90 dark:border-slate-700 rounded-3xl shadow-[0_25px_60px_-15px_rgba(0,0,0,0.3)] dark:shadow-[0_25px_60px_-15px_rgba(0,0,0,0.8)] max-h-[380px] overflow-y-auto p-2 space-y-1 custom-scrollbar">
-                          {availableSundays.map(opt => {
-                            const isSelected = selectedSessionId === opt.session_id;
-                            const formatDate = (d: string) => {
-                              if (d && d.includes('-')) {
-                                const p = d.split('-');
-                                if (p.length === 3) return `${p[2]}.${p[1]}.${p[0]}`;
-                              }
-                              if (d && d.includes('/')) {
-                                return d.replace(/\//g, '.');
-                              }
-                              return d;
-                            };
-                            const isBiweekly = opt.contest_type === 'biweekly' || (opt.label && opt.label.toLowerCase().includes('biweekly'));
-                            return (
-                              <button key={opt.session_id} type="button"
-                                onClick={() => { setSelectedSessionId(opt.session_id); setRptSessionOpen(false); }}
-                                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left transition-all ${isSelected ? 'bg-indigo-600 text-white font-black shadow-md shadow-indigo-500/20' : 'hover:bg-slate-100 dark:hover:bg-navy-800'}`}
-                              >
-                                <span className={`w-16 text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-md text-center shrink-0 border ${isSelected ? 'bg-white/20 text-white border-white/30' : (isBiweekly ? 'bg-purple-100 text-purple-700 border-purple-300 dark:bg-purple-950/60 dark:text-purple-300 dark:border-purple-800' : (opt.is_latest ? 'bg-brand-100 text-brand-700 border-brand-300 dark:bg-brand-950/60 dark:text-brand-300' : 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700'))}`}>
-                                  {isBiweekly ? 'BIWEEKLY' : (opt.is_latest ? 'LATEST' : 'PAST')}
-                                </span>
-                                <div className={`flex flex-col flex-1 min-w-0 ${isSelected ? 'text-white' : 'text-slate-800 dark:text-slate-100'}`}>
-                                  <span className={`text-xs truncate ${isSelected ? 'font-black' : 'font-bold'}`}>{formatDate(opt.date)}</span>
-                                  <span className={`text-[11px] truncate ${isSelected ? 'text-white/90 font-bold' : 'text-slate-600 dark:text-slate-400 font-semibold'}`}>{opt.label.split(' - ')[1] || opt.contest_name || opt.label}</span>
-                                </div>
-                                {isSelected && <Check className="w-4 h-4 text-white shrink-0" strokeWidth={3} />}
-                              </button>
-                            );
-                          })}
-                          {availableSundays.length === 0 && (
-                            <div className="px-3 py-4 text-center text-xs text-slate-500 dark:text-slate-400">
-                              <Loader2 className="w-4 h-4 animate-spin mx-auto mb-2 text-brand-500" />
-                              Loading available dates...
-                            </div>
-                          )}
-                        </div>
-                      </>
-                    )
-                  )}
-                </div>
-              </div>
-
-            </div>
-
-            {/* Mobile Action Dock (< 640px): Active Scope + Hero Preview + 1-Tap Excel / PDF / Word */}
-            <div className="sm:hidden space-y-2.5 pt-2 border-t border-slate-200/75 dark:border-white/[0.08]">
-              <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-slate-100/90 dark:bg-white/[0.04] border border-slate-200/70 dark:border-white/[0.06] text-[11px] font-semibold text-slate-600 dark:text-slate-300">
-                <span className="truncate">
-                  {isGlobalAccess && selectedCollege !== 'ALL' && (
-                    <><span className="font-black text-brand-600 dark:text-brand-400">{selectedCollege}</span> - </>
-                  )}
-                  <span className="font-black text-slate-900 dark:text-white">
-                    {effectiveDept === 'ALL' ? 'All Depts' : effectiveDept}
-                  </span>
-                  {' | '}
-                  <span className="font-black text-indigo-600 dark:text-indigo-400">
-                    {selectedYear === 'ALL' ? 'All Batches' : `${selectedYear === '1' ? 'I' : selectedYear === '2' ? 'II' : selectedYear === '3' ? 'III' : 'IV'} Yr`}
-                  </span>
-                </span>
-                <span className="shrink-0 text-[10px] font-mono font-bold text-slate-500 dark:text-slate-400">
-                  {currentSessionDateStr}
-                </span>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => handleGenerateUniversalReport()}
-                onTouchStart={() => {
-                  if (navigator.onLine) {
-                    api.post('/reports/generate', {
-                      report_type: selectedReportType,
-                      college: selectedCollege,
-                      department: effectiveDept,
-                      year: selectedYear,
-                      output_scope: selectedOutputScope,
-                      filters: { session_id: selectedSessionId, college: selectedCollege }
-                    }).catch(() => { });
-                  }
-                }}
-                disabled={isGeneratingUniversal}
-                className="w-full h-12 flex items-center justify-center gap-2 px-5 bg-gradient-to-r from-brand-600 via-indigo-600 to-brand-700 hover:from-brand-500 hover:to-brand-600 disabled:opacity-50 text-white font-black text-xs tracking-wide rounded-2xl shadow-lg shadow-brand-600/25 border border-white/15 transition-all active:scale-[0.98] cursor-pointer touch-manipulation"
-              >
-                <CheckCircle2 className={`w-4 h-4 text-brand-100 shrink-0 ${isGeneratingUniversal ? 'animate-spin' : ''}`} />
-                <span>{isGeneratingUniversal ? 'Opening Preview...' : 'Generate & Preview Report'}</span>
-              </button>
-
-              <div className="grid grid-cols-3 gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    const q = getActiveFilterQueryParams();
-                    downloadReportFile(`/reports/export-excel${q}`, buildReportFilename('xlsx'));
-                  }}
-                  className="flex flex-col items-center justify-center gap-0.5 py-2.5 px-2 rounded-2xl bg-emerald-50/90 dark:bg-emerald-950/35 border border-emerald-200/90 dark:border-emerald-800/60 text-emerald-700 dark:text-emerald-300 font-black active:scale-95 transition-all touch-manipulation cursor-pointer"
-                >
-                  <FileSpreadsheet className="w-4 h-4 shrink-0" />
-                  <span className="text-[11px] leading-tight">Excel</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    const q = getActiveFilterQueryParams();
-                    downloadReportFile(`/reports/export-pdf${q}`, buildReportFilename('pdf'));
-                  }}
-                  className="flex flex-col items-center justify-center gap-0.5 py-2.5 px-2 rounded-2xl bg-rose-50/90 dark:bg-rose-950/35 border border-rose-200/90 dark:border-rose-800/60 text-rose-700 dark:text-rose-300 font-black active:scale-95 transition-all touch-manipulation cursor-pointer"
-                >
-                  <FileText className="w-4 h-4 shrink-0" />
-                  <span className="text-[11px] leading-tight">PDF</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    const q = getActiveFilterQueryParams();
-                    downloadReportFile(`/reports/export-word${q}`, buildReportFilename('docx'));
-                  }}
-                  className="flex flex-col items-center justify-center gap-0.5 py-2.5 px-2 rounded-2xl bg-blue-50/90 dark:bg-blue-950/35 border border-blue-200/90 dark:border-blue-800/60 text-blue-700 dark:text-blue-300 font-black active:scale-95 transition-all touch-manipulation cursor-pointer"
-                >
-                  <FileText className="w-4 h-4 shrink-0" />
-                  <span className="text-[11px] leading-tight">Word</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Desktop Action Bar Footer (>= 640px) */}
-            <div className={`hidden sm:flex flex-col sm:flex-row items-center justify-between gap-3 pt-5 border-t border-slate-200/80 dark:border-white/10 relative ${moreFormatsOpen ? "z-[60]" : "z-10"}`}>
-              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-white/5 border border-slate-200/80 dark:border-white/10 text-xs text-slate-600 dark:text-slate-300 font-semibold truncate w-full sm:w-auto">
-                <span className="text-[11px] sm:text-xs truncate">
-                  Active Filter: {isGlobalAccess && selectedCollege !== 'ALL' && <><span className="font-bold text-brand-600 dark:text-brand-400">Campus: {selectedCollege}</span> - </>}<span className="font-bold text-slate-900 dark:text-white">{effectiveDept === 'ALL' ? 'All Departments' : effectiveDept}</span> - <span className="font-bold text-brand-600 dark:text-brand-400">{selectedYear === 'ALL' ? 'All Batches' : `${selectedYear === '1' ? 'I' : selectedYear === '2' ? 'II' : selectedYear === '3' ? 'III' : 'IV'} Year`}</span>
-                </span>
-              </div>
-
-              <div className="flex items-center gap-2.5 w-full sm:w-auto flex-wrap">
-                {/* 1. Direct Excel Download */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    const q = getActiveFilterQueryParams();
-                    downloadReportFile(`/reports/export-excel${q}`, buildReportFilename('xlsx'));
-                  }}
-                  className="flex-1 sm:flex-initial min-h-[44px] flex items-center justify-center space-x-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-black text-xs rounded-2xl shadow-md transition-all active:scale-95 cursor-pointer touch-manipulation"
-                  title="Download Excel (.xlsx) with current active filters"
-                >
-                  <FileSpreadsheet className="w-4 h-4 shrink-0" />
-                  <span>Download Excel</span>
-                </button>
-
-                {/* 2. More Export Options Dropdown (PDF & Word) */}
-                <div className="relative">
-                  <button
-                    type="button"
-                    onClick={() => setMoreFormatsOpen(!moreFormatsOpen)}
-                    className={`min-h-[44px] flex items-center justify-center space-x-1.5 px-3.5 py-2.5 rounded-2xl border text-xs font-black transition-all active:scale-95 cursor-pointer touch-manipulation ${moreFormatsOpen
-                      ? 'bg-slate-200 dark:bg-navy-700 text-slate-900 dark:text-white border-brand-500 ring-2 ring-brand-500/20'
-                      : 'bg-white dark:bg-navy-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-navy-700 hover:bg-slate-50 dark:hover:bg-navy-800'
-                      } shadow-xs`}
-                    title="More export options (PDF, Word)"
-                    aria-label="More export options"
-                  >
-                    <span>More Options</span>
-                    <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${moreFormatsOpen ? 'rotate-180 text-brand-500' : ''}`} />
-                  </button>
-
-                  {/* Mobile Bottom Sheet Portal (< 640px) */}
-                  {moreFormatsOpen && isMobile && typeof document !== 'undefined' && createPortal(
-                    <div className="fixed inset-0 z-[99999] flex flex-col justify-end animate-fade-in">
-                      <div
-                        className="fixed inset-0 bg-slate-950/85 dark:bg-black/90 backdrop-blur-md transition-opacity"
-                        onClick={() => setMoreFormatsOpen(false)}
-                      />
-                      <div className="relative z-10 w-full bg-white dark:bg-[#0c1222] rounded-t-[28px] border-t border-slate-200 dark:border-slate-800 shadow-2xl p-4 pb-8 space-y-3 animate-slide-up">
-                        <SwipeHandle
-                          onClose={() => setMoreFormatsOpen(false)}
-                          className="pt-1 pb-1 shrink-0"
-                          pillClassName="bg-slate-300 dark:bg-slate-700 hover:bg-slate-400"
-                        />
-                        <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
-                          <span className="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white">
-                            Choose Export Format
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => setMoreFormatsOpen(false)}
-                            className="p-1 rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
-                          >
-                            <X className="w-4 h-4" />
-                          </button>
-                        </div>
-
-                        <div className="space-y-2 pt-1">
-                          {/* PDF Option */}
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setMoreFormatsOpen(false);
-                              const q = getActiveFilterQueryParams();
-                              downloadReportFile(`/reports/export-pdf${q}`, buildReportFilename('pdf'));
-                            }}
-                            className="w-full flex items-center gap-3.5 p-3 rounded-2xl bg-white dark:bg-white/[0.04] border border-rose-200/80 dark:border-white/10 hover:border-rose-500/50 text-left transition-all active:scale-[0.98] cursor-pointer shadow-2xs"
-                          >
-                            <div className="w-10 h-10 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 flex items-center justify-center shrink-0">
-                              <FileText className="w-5 h-5" />
-                            </div>
-                            <div className="flex-1 min-w-0">
-                              <div className="text-sm font-black text-slate-900 dark:text-white flex items-center justify-between">
-                                <span>Download PDF</span>
-                                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-rose-100 dark:bg-rose-900/50 text-rose-700 dark:text-rose-300 font-black border border-rose-200 dark:border-rose-800">PDF</span>
-                              </div>
-                              <p className="text-xs font-medium text-slate-700 dark:text-slate-300 mt-0.5">
-                                Printable management summary document
-                              </p>
-                            </div>
-                          </button>
-
-                          {/* Word Option */}
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setMoreFormatsOpen(false);
-                              const q = getActiveFilterQueryParams();
-                              downloadReportFile(`/reports/export-word${q}`, buildReportFilename('docx'));
-                            }}
-                            className="w-full flex items-center gap-3.5 p-3 rounded-2xl bg-white dark:bg-white/[0.04] border border-blue-200/80 dark:border-white/10 hover:border-blue-500/50 text-left transition-all active:scale-[0.98] cursor-pointer shadow-2xs"
-                          >
-                            <div className="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 flex items-center justify-center shrink-0">
-                              <FileText className="w-5 h-5" />
-                            </div>
-                            <div className="flex-1 min-w-0">
-                              <div className="text-sm font-black text-slate-900 dark:text-white flex items-center justify-between">
-                                <span>Download Word</span>
-                                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 font-black border border-blue-200 dark:border-blue-800">DOCX</span>
-                              </div>
-                              <p className="text-xs font-medium text-slate-700 dark:text-slate-300 mt-0.5">
-                                Fully editable Microsoft Word document
-                              </p>
-                            </div>
-                          </button>
-                        </div>
-                      </div>
-                    </div>,
-                    document.body
-                  )}
-
-                  {/* Desktop Dropdown Floating Panel (>= 640px) */}
-                  {moreFormatsOpen && !isMobile && (
-                    <>
-                      <div
-                        className="fixed inset-0 z-[150] bg-transparent"
-                        onClick={() => setMoreFormatsOpen(false)}
-                      />
-                      <div className="absolute right-0 top-full mt-2 z-[200] w-72 p-2 bg-white dark:bg-[#0c1222] rounded-2xl border-2 border-slate-200 dark:border-slate-700 shadow-2xl space-y-1 animate-in fade-in slide-in-from-top-2 duration-150">
-                        <div className="px-3 py-1.5 text-[10px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300 border-b border-slate-100 dark:border-slate-800">
-                          Additional Export Formats
-                        </div>
-
-                        {/* Download PDF */}
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setMoreFormatsOpen(false);
-                            const q = getActiveFilterQueryParams();
-                            downloadReportFile(`/reports/export-pdf${q}`, buildReportFilename('pdf'));
-                          }}
-                          className="w-full flex items-center gap-3 p-2.5 rounded-xl hover:bg-rose-50 dark:hover:bg-rose-950/40 text-left transition-all cursor-pointer group active:scale-[0.98]"
-                        >
-                          <div className="w-8 h-8 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                            <FileText className="w-4 h-4" />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <div className="text-xs font-black text-slate-900 dark:text-white group-hover:text-rose-600 dark:group-hover:text-rose-400 flex items-center justify-between">
-                              <span>Download PDF</span>
-                              <span className="text-[9px] font-mono px-1.5 py-0.2 rounded bg-rose-100 dark:bg-rose-900/50 text-rose-700 dark:text-rose-300 font-black">PDF</span>
-                            </div>
-                            <div className="text-[10px] font-medium text-slate-700 dark:text-slate-300 truncate mt-0.5">
-                              Printable Management Summary
-                            </div>
-                          </div>
-                        </button>
-
-                        {/* Download Word */}
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setMoreFormatsOpen(false);
-                            const q = getActiveFilterQueryParams();
-                            downloadReportFile(`/reports/export-word${q}`, buildReportFilename('docx'));
-                          }}
-                          className="w-full flex items-center gap-3 p-2.5 rounded-xl hover:bg-blue-50 dark:hover:bg-blue-950/40 text-left transition-all cursor-pointer group active:scale-[0.98]"
-                        >
-                          <div className="w-8 h-8 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                            <FileText className="w-4 h-4" />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <div className="text-xs font-black text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 flex items-center justify-between">
-                              <span>Download Word</span>
-                              <span className="text-[9px] font-mono px-1.5 py-0.2 rounded bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 font-black">DOCX</span>
-                            </div>
-                            <div className="text-[10px] font-medium text-slate-700 dark:text-slate-300 truncate mt-0.5">
-                              Editable Word Document
-                            </div>
-                          </div>
-                        </button>
-                      </div>
-                    </>
-                  )}
-                </div>
-
-                {/* 3. Generate Interactive Preview */}
+              {/* 3. Mobile Action Dock */}
+              <div className="pt-0.5">
                 <button
                   type="button"
                   onClick={() => handleGenerateUniversalReport()}
@@ -2080,13 +1074,519 @@ export const ReportsPage: React.FC = () => {
                     }
                   }}
                   disabled={isGeneratingUniversal}
-                  className="w-full sm:w-auto min-h-[44px] flex items-center justify-center space-x-2.5 px-6 py-2.5 bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-500 hover:to-brand-600 disabled:opacity-50 text-white font-black text-xs sm:text-sm tracking-wide rounded-2xl shadow-xl shadow-brand-600/25 hover:shadow-brand-600/40 border border-brand-400/30 transition-all active:scale-95 cursor-pointer touch-manipulation group"
+                  className="w-full h-11 flex items-center justify-center gap-2 px-4 bg-gradient-to-r from-brand-600 via-indigo-600 to-brand-700 hover:from-brand-500 hover:to-brand-600 disabled:opacity-50 text-white font-bold text-xs tracking-wide rounded-xl shadow-md shadow-brand-600/20 transition-all active:scale-[0.98] cursor-pointer touch-manipulation"
                 >
-                  <CheckCircle2 className={`w-4 h-4 text-brand-200 group-hover:rotate-12 transition-transform shrink-0 ${isGeneratingUniversal ? 'animate-spin' : ''}`} />
-                  <span className="font-sans font-black">{isGeneratingUniversal ? 'Opening Preview...' : 'Generate Preview'}</span>
+                  <CheckCircle2 className={`w-4 h-4 text-brand-100 shrink-0 ${isGeneratingUniversal ? 'animate-spin' : ''}`} />
+                  <span>{isGeneratingUniversal ? 'Opening Preview...' : 'Generate & Preview Report'}</span>
                 </button>
               </div>
             </div>
+
+            {/* DESKTOP / TABLET STUDIO GRID (>= 640px): Balanced 2-Row Layout */}
+            <div className={`hidden sm:block p-4 lg:p-5 bg-slate-50/85 dark:bg-[#070b14] border border-slate-200/90 dark:border-white/[0.08] rounded-2xl space-y-4 relative ${rptTypeOpen || rptCollegeOpen || rptYearOpen || rptSessionOpen ? 'z-[100]' : 'z-20'}`}>
+              {/* Row 1: Report Format, Campus (if global), Report Date */}
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-end">
+                {/* Report Format */}
+                <div className={`flex flex-col space-y-1.5 min-w-0 ${isGlobalAccess ? 'md:col-span-5' : 'md:col-span-7'}`}>
+                  <span className="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 tracking-wider">
+                    Report Format
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => { setRptTypeOpen(p => !p); setRptCollegeOpen(false); setRptYearOpen(false); setRptScopeOpen(false); setRptSessionOpen(false); }}
+                    title={currentReportOpt ? currentReportOpt.label : selectedReportType}
+                    className={`w-full flex items-center gap-2.5 px-3.5 h-11 rounded-xl bg-white dark:bg-navy-950 border text-left transition-all cursor-pointer ${rptTypeOpen
+                      ? 'border-brand-500 ring-2 ring-brand-500/15 shadow-sm'
+                      : 'border-slate-200 dark:border-slate-700 hover:border-brand-400 dark:hover:border-brand-500 shadow-2xs'
+                      }`}
+                  >
+                    <div className={`p-1.5 rounded-lg shrink-0 transition-colors ${rptTypeOpen ? 'bg-brand-500 text-white' : 'bg-brand-500/10 text-brand-600 dark:text-brand-400'}`}>
+                      <LayoutTemplate className="w-4 h-4" />
+                    </div>
+                    <span className={`text-[10px] font-black uppercase px-1.5 py-0.5 rounded border shrink-0 ${currentReportCategoryTag.cls}`}>
+                      {currentReportCategoryTag.label}
+                    </span>
+                    <span className="text-xs font-bold text-slate-900 dark:text-white truncate flex-1">
+                      {currentReportOpt ? currentReportOpt.label : selectedReportType}
+                    </span>
+                    <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform duration-200 shrink-0 ${rptTypeOpen ? 'rotate-180 text-brand-500' : ''}`} />
+                  </button>
+                </div>
+
+                {/* College Campus (1-Click Segmented Control on Desktop) */}
+                {isGlobalAccess && (
+                  <div className="flex flex-col space-y-1.5 min-w-0 md:col-span-3">
+                    <span className="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 tracking-wider">
+                      College Campus
+                    </span>
+                    <div className="grid grid-cols-3 gap-1 p-1 h-11 rounded-xl bg-white dark:bg-navy-950 border border-slate-200 dark:border-slate-700 shadow-2xs">
+                      {([
+                        { value: 'ALL' as const, label: 'All' },
+                        { value: 'NEC' as const, label: 'NEC' },
+                        { value: 'NCT' as const, label: 'NCT' },
+                      ]).map((opt) => {
+                        const active = selectedCollege === opt.value;
+                        return (
+                          <button
+                            key={opt.value}
+                            type="button"
+                            onClick={() => setSelectedCollege(opt.value)}
+                            className={`h-full rounded-lg text-xs font-bold transition-all cursor-pointer ${active
+                              ? 'bg-brand-600 text-white shadow-xs'
+                              : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/[0.05] hover:text-slate-900 dark:hover:text-white'
+                              }`}
+                          >
+                            {opt.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/* Report Date / Session */}
+                <div className={`flex flex-col space-y-1.5 min-w-0 relative ${isGlobalAccess ? 'md:col-span-4' : 'md:col-span-5'} ${rptSessionOpen ? 'z-[100]' : 'z-[10]'}`}>
+                  <span className="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 tracking-wider">
+                    Report Date
+                  </span>
+                  <div className="relative">
+                    <button
+                      type="button"
+                      onClick={() => { setRptSessionOpen(p => !p); setRptCollegeOpen(false); setRptYearOpen(false); setRptTypeOpen(false); setRptScopeOpen(false); }}
+                      className={`w-full flex items-center gap-2 px-3 h-11 rounded-xl bg-white dark:bg-navy-950 border text-left transition-all cursor-pointer ${rptSessionOpen
+                        ? 'border-brand-500 ring-2 ring-brand-500/15 shadow-sm'
+                        : 'border-slate-200 dark:border-slate-700 hover:border-brand-400 dark:hover:border-brand-500 shadow-2xs'
+                        }`}
+                    >
+                      <div className={`p-1.5 rounded-lg shrink-0 transition-colors ${rptSessionOpen ? 'bg-brand-500 text-white' : 'bg-sky-500/10 text-sky-600 dark:text-sky-400'}`}>
+                        <Clock className="w-4 h-4" />
+                      </div>
+                      <span className={`text-[9px] font-black uppercase px-1.5 py-0.5 rounded border shrink-0 ${isCurrentSessionBiweekly
+                        ? 'bg-purple-100 text-purple-700 border-purple-300 dark:bg-purple-950/60 dark:text-purple-300 dark:border-purple-800'
+                        : (currentSessionObj?.is_latest
+                          ? 'bg-brand-100 text-brand-700 border-brand-300 dark:bg-brand-950/60 dark:text-brand-300 dark:border-brand-800'
+                          : 'bg-slate-100 text-slate-700 border-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700')
+                        }`}>
+                        {isCurrentSessionBiweekly ? 'BIWEEKLY' : (currentSessionObj?.is_latest ? 'LATEST' : 'PAST')}
+                      </span>
+                      <span className="text-xs font-bold text-slate-900 dark:text-white shrink-0">
+                        {currentSessionDateStr}
+                      </span>
+                      {currentSessionSubtitle && (
+                        <span className="text-[11px] text-slate-500 dark:text-slate-400 truncate flex-1">
+                          · {currentSessionSubtitle}
+                        </span>
+                      )}
+                      <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform duration-200 shrink-0 ml-auto ${rptSessionOpen ? 'rotate-180 text-brand-500' : ''}`} />
+                    </button>
+
+                    {rptSessionOpen && !isMobile && (
+                      <>
+                        <div
+                          className="fixed inset-0 z-[190] bg-transparent"
+                          onClick={() => setRptSessionOpen(false)}
+                        />
+                        <div className="absolute z-[300] top-full left-0 right-0 mt-2 bg-white dark:bg-navy-950 border border-slate-200/90 dark:border-slate-700 rounded-2xl shadow-2xl max-h-[340px] overflow-y-auto p-1.5 space-y-1 custom-scrollbar">
+                          {availableSundays.map(opt => {
+                            const isSelected = selectedSessionId === opt.session_id;
+                            const isBiweekly = opt.contest_type === 'biweekly' || (opt.label && opt.label.toLowerCase().includes('biweekly'));
+                            return (
+                              <button key={opt.session_id} type="button"
+                                onClick={() => { setSelectedSessionId(opt.session_id); setRptSessionOpen(false); }}
+                                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left transition-all cursor-pointer ${isSelected ? 'bg-indigo-600 text-white font-bold shadow-sm' : 'hover:bg-slate-100 dark:hover:bg-navy-800'}`}
+                              >
+                                <span className={`w-16 text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-md text-center shrink-0 border ${isSelected ? 'bg-white/20 text-white border-white/30' : (isBiweekly ? 'bg-purple-100 text-purple-700 border-purple-300 dark:bg-purple-950/60 dark:text-purple-300 dark:border-purple-800' : (opt.is_latest ? 'bg-brand-100 text-brand-700 border-brand-300 dark:bg-brand-950/60 dark:text-brand-300' : 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700'))}`}>
+                                  {isBiweekly ? 'BIWEEKLY' : (opt.is_latest ? 'LATEST' : 'PAST')}
+                                </span>
+                                <div className={`flex flex-col flex-1 min-w-0 ${isSelected ? 'text-white' : 'text-slate-800 dark:text-slate-100'}`}>
+                                  <span className="text-xs font-bold truncate">{formatSessionDateDisplay(opt.date)}</span>
+                                  <span className={`text-[11px] truncate ${isSelected ? 'text-white/90' : 'text-slate-500 dark:text-slate-400'}`}>{opt.label.split(' - ')[1] || opt.contest_name || opt.label}</span>
+                                </div>
+                                {isSelected && <Check className="w-4 h-4 text-white shrink-0" strokeWidth={3} />}
+                              </button>
+                            );
+                          })}
+                          {availableSundays.length === 0 && (
+                            <div className="px-3 py-4 text-center text-xs text-slate-500 dark:text-slate-400">
+                              <Loader2 className="w-4 h-4 animate-spin mx-auto mb-2 text-brand-500" />
+                              Loading available dates...
+                            </div>
+                          )}
+                        </div>
+                      </>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Row 2: Department + Year / Batch */}
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-end">
+                {/* Department */}
+                <div className="flex flex-col min-w-0 md:col-span-7">
+                  {(!isStaffUser || departments.length > 1) ? (
+                    <PremiumDepartmentSelect
+                      selectedDept={effectiveDept}
+                      onChange={setSelectedDept}
+                      label="Department"
+                      size="studio"
+                      className="!h-11 !min-h-[44px] !rounded-xl !border"
+                      showAllDepartments={!isHodUser && !isStaffUser}
+                      useIdAsValue={false}
+                    />
+                  ) : (
+                    <div className="flex flex-col space-y-1.5 min-w-0 w-full">
+                      <span className="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 tracking-wider">Department</span>
+                      <div className="flex items-center gap-2.5 px-3.5 h-11 rounded-xl bg-white dark:bg-navy-950 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white font-bold text-xs shadow-2xs">
+                        <div className="p-1.5 rounded-lg bg-brand-500/10 text-brand-600 dark:text-brand-400 shrink-0">
+                          <Building2 className="w-4 h-4" />
+                        </div>
+                        <span className="truncate flex-1" title={formatDepartmentName(effectiveDept)}>
+                          {effectiveDept === 'ALL' ? 'Assigned Department' : formatDepartmentName(effectiveDept)}
+                        </span>
+                        <span className="ml-auto text-[10px] font-bold uppercase px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 shrink-0">Assigned</span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Year / Batch (1-Click Segmented Control on Desktop) */}
+                <div className="flex flex-col space-y-1.5 min-w-0 md:col-span-5">
+                  <span className="block text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 tracking-wider">
+                    Year / Batch
+                  </span>
+                  <div className="grid grid-cols-5 gap-1 p-1 h-11 rounded-xl bg-white dark:bg-navy-950 border border-slate-200 dark:border-slate-700 shadow-2xs">
+                    {[
+                      { value: 'ALL', label: 'All' },
+                      { value: '1', label: 'I Yr' },
+                      { value: '2', label: 'II Yr' },
+                      { value: '3', label: 'III Yr' },
+                      { value: '4', label: 'IV Yr' },
+                    ].map((yr) => {
+                      const active = selectedYear === yr.value;
+                      return (
+                        <button
+                          key={yr.value}
+                          type="button"
+                          onClick={() => setSelectedYear(yr.value)}
+                          className={`h-full rounded-lg text-xs font-bold transition-all cursor-pointer ${active
+                            ? 'bg-gradient-to-r from-indigo-600 to-brand-600 text-white shadow-xs'
+                            : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/[0.05] hover:text-slate-900 dark:hover:text-white'
+                            }`}
+                        >
+                          {yr.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Desktop Action Bar Footer (>= 640px) */}
+            <div className="hidden sm:flex flex-col lg:flex-row lg:items-center justify-between gap-3 pt-4 border-t border-slate-100 dark:border-white/[0.07]">
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100/90 dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/[0.08] text-xs text-slate-600 dark:text-slate-300 font-medium truncate max-w-full">
+                <span className="text-[11px] uppercase tracking-wider font-bold text-slate-400 dark:text-slate-500 shrink-0">Scope</span>
+                <span className="truncate">
+                  {isGlobalAccess && <><span className="font-bold text-brand-600 dark:text-brand-400">{selectedCollege === 'ALL' ? 'All Campuses' : selectedCollege}</span> · </>}
+                  <span className="font-bold text-slate-900 dark:text-white">{effectiveDept === 'ALL' ? 'All Departments' : effectiveDept}</span>
+                  {' · '}
+                  <span className="font-bold text-indigo-600 dark:text-indigo-400">{selectedYear === 'ALL' ? 'All Years' : `${selectedYear === '1' ? 'I' : selectedYear === '2' ? 'II' : selectedYear === '3' ? 'III' : 'IV'} Year`}</span>
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2 flex-wrap shrink-0">
+                <button
+                  type="button"
+                  onClick={() => handleGenerateUniversalReport()}
+                  onTouchStart={() => {
+                    if (navigator.onLine) {
+                      api.post('/reports/generate', {
+                        report_type: selectedReportType,
+                        college: selectedCollege,
+                        department: effectiveDept,
+                        year: selectedYear,
+                        output_scope: selectedOutputScope,
+                        filters: { session_id: selectedSessionId, college: selectedCollege }
+                      }).catch(() => { });
+                    }
+                  }}
+                  disabled={isGeneratingUniversal}
+                  className="h-10 flex items-center justify-center gap-2 px-5 bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-500 hover:to-indigo-500 disabled:opacity-50 text-white font-bold text-xs tracking-wide rounded-xl shadow-md shadow-brand-600/20 transition-all active:scale-95 cursor-pointer group"
+                >
+                  <CheckCircle2 className={`w-4 h-4 text-brand-100 group-hover:rotate-12 transition-transform shrink-0 ${isGeneratingUniversal ? 'animate-spin' : ''}`} />
+                  <span>{isGeneratingUniversal ? 'Opening Preview...' : 'Generate Preview'}</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Report Type Selection Modal / Mobile Bottom Sheet */}
+            {rptTypeOpen && (
+              isMobile ? (
+                createPortal(
+                  <div className="fixed inset-0 z-[99999] flex flex-col justify-end">
+                    <div
+                      className="fixed inset-0 bg-slate-950/85 dark:bg-black/90 backdrop-blur-md transition-opacity"
+                      onClick={() => { setRptTypeOpen(false); setRptSearch(''); }}
+                    />
+                    <div className="relative z-10 w-full max-h-[85vh] flex flex-col bg-white dark:bg-[#0c1222] rounded-t-[28px] border-t border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden pb-8">
+                      <SwipeHandle
+                        onClose={() => { setRptTypeOpen(false); setRptSearch(''); }}
+                        className="pt-2 pb-1 shrink-0"
+                        pillClassName="bg-slate-300 dark:bg-slate-700 hover:bg-slate-400"
+                      />
+                      <div className="flex items-center justify-between px-5 py-2.5 border-b border-slate-100 dark:border-slate-800 shrink-0">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="w-7 h-7 rounded-xl bg-brand-500/15 border border-brand-400/30 flex items-center justify-center text-brand-500 shrink-0">
+                            <LayoutTemplate className="w-3.5 h-3.5" />
+                          </div>
+                          <span className="text-sm font-black text-slate-900 dark:text-white tracking-wide truncate">
+                            Select Report Type
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span className="text-[10px] font-bold text-brand-600 dark:text-brand-300 bg-brand-50 dark:bg-brand-950/60 border border-brand-200 dark:border-brand-800 px-2 py-0.5 rounded-full">
+                            {allReportOpts.length} Reports
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => { setRptTypeOpen(false); setRptSearch(''); }}
+                            className="p-1.5 rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+                      <div className="px-4 py-2 bg-slate-50 dark:bg-slate-900/80 border-b border-slate-200/80 dark:border-slate-800 flex items-center gap-2 shrink-0">
+                        <Search className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                        <input
+                          type="text"
+                          value={rptSearch}
+                          onChange={(e) => setRptSearch(e.target.value)}
+                          placeholder="Filter reports by name..."
+                          className="w-full bg-transparent text-xs text-slate-900 dark:text-white placeholder-slate-400 outline-none font-medium"
+                          autoFocus
+                        />
+                        {rptSearch && (
+                          <button
+                            type="button"
+                            onClick={() => setRptSearch('')}
+                            className="text-[10px] text-slate-500 hover:text-slate-900 dark:hover:text-white px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700"
+                          >
+                            Clear
+                          </button>
+                        )}
+                      </div>
+                      {(() => {
+                        const displayedCategories = rptSearch.trim()
+                          ? reportCategories.map(cat => ({
+                            ...cat,
+                            options: cat.options.filter((opt: any) =>
+                              opt.label.toLowerCase().includes(rptSearch.toLowerCase()) ||
+                              opt.value.toLowerCase().includes(rptSearch.toLowerCase())
+                            )
+                          })).filter(cat => cat.options.length > 0)
+                          : reportCategories;
+
+                        return (
+                          <div className="flex-1 overflow-y-auto p-4 space-y-4">
+                            {displayedCategories.map(cat => (
+                              <div key={cat.title}>
+                                {renderReportCategory(cat)}
+                              </div>
+                            ))}
+                            {displayedCategories.length === 0 && (
+                              <div className="p-8 text-center text-xs text-slate-500 dark:text-slate-400">
+                                No reports found matching "{rptSearch}".
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })()}
+                    </div>
+                  </div>,
+                  document.body
+                )
+              ) : (
+                createPortal(
+                  <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-slate-950/85 dark:bg-black/90 backdrop-blur-md animate-in fade-in duration-150">
+                    <div
+                      className="fixed inset-0"
+                      onClick={() => { setRptTypeOpen(false); setRptSearch(''); }}
+                    />
+                    <div className="relative z-10 w-full max-w-3xl max-h-[85vh] flex flex-col bg-white dark:bg-[#0c1222] rounded-3xl border-2 border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden animate-in zoom-in-95 duration-150">
+                      <div className="flex items-center justify-between px-5 py-3.5 bg-gradient-to-r from-[#111827] via-[#1e293b] to-[#111827] border-b border-brand-500/40 shrink-0">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="w-7 h-7 rounded-xl bg-brand-500/25 border border-brand-400/30 flex items-center justify-center shrink-0">
+                            <LayoutTemplate className="w-4 h-4 text-brand-300" />
+                          </div>
+                          <span className="text-sm font-black text-white tracking-wide truncate">Select Report Type</span>
+                        </div>
+                        <div className="flex items-center gap-2.5 shrink-0">
+                          <span className="text-[11px] font-bold text-white bg-brand-500/30 border border-brand-400/40 px-2.5 py-0.5 rounded-full shrink-0 whitespace-nowrap">
+                            {allReportOpts.length} Reports
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => { setRptTypeOpen(false); setRptSearch(''); }}
+                            className="p-1.5 rounded-full text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                            title="Close"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+                      <div className="px-5 py-2.5 bg-slate-900/95 border-b border-slate-700/80 flex items-center gap-2.5 shrink-0">
+                        <Search className="w-4 h-4 text-slate-400 shrink-0" />
+                        <input
+                          type="text"
+                          value={rptSearch}
+                          onChange={(e) => setRptSearch(e.target.value)}
+                          placeholder="Search reports..."
+                          className="w-full bg-transparent text-xs text-white placeholder-slate-400 outline-none font-medium"
+                          autoFocus
+                        />
+                        {rptSearch && (
+                          <button
+                            type="button"
+                            onClick={() => setRptSearch('')}
+                            className="text-[10px] text-slate-300 hover:text-white px-2 py-0.5 rounded bg-white/10"
+                          >
+                            Clear
+                          </button>
+                        )}
+                      </div>
+                      {(() => {
+                        const displayedCategories = rptSearch.trim()
+                          ? reportCategories.map(cat => ({
+                            ...cat,
+                            options: cat.options.filter((opt: any) =>
+                              opt.label.toLowerCase().includes(rptSearch.toLowerCase()) ||
+                              opt.value.toLowerCase().includes(rptSearch.toLowerCase())
+                            )
+                          })).filter(cat => cat.options.length > 0)
+                          : reportCategories;
+
+                        return (
+                          <div
+                            className="flex-1 min-h-0 overflow-y-auto overscroll-contain bg-white dark:bg-[#0c1222] stylish-scrollbar"
+                            style={{
+                              maxHeight: 'calc(85vh - 120px)',
+                              scrollbarWidth: 'thin',
+                              scrollbarColor: '#6366f1 rgba(15, 23, 42, 0.2)'
+                            }}
+                          >
+                            <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 divide-slate-100 dark:divide-slate-800">
+                              <div className="p-4 sm:p-5 bg-slate-50 dark:bg-[#0f172a] border-r-0 md:border-r border-slate-200/80 dark:border-slate-800">
+                                {displayedCategories.find(c => c.title === 'A. CONTEST REPORTS') &&
+                                  renderReportCategory(displayedCategories.find(c => c.title === 'A. CONTEST REPORTS'))}
+                              </div>
+                              <div className="p-4 sm:p-5 bg-white dark:bg-[#0c1222] flex flex-col gap-y-4 pb-8">
+                                {displayedCategories.filter(c => c.title !== 'A. CONTEST REPORTS').map(cat => (
+                                  <div key={cat.title}>
+                                    {renderReportCategory(cat)}
+                                  </div>
+                                ))}
+                                {displayedCategories.length === 0 && (
+                                  <div className="p-8 text-center text-xs text-slate-500 dark:text-slate-400">
+                                    No reports found matching "{rptSearch}".
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })()}
+                    </div>
+                  </div>,
+                  document.body
+                )
+              )
+            )}
+
+            {/* Mobile Report Date / Session Bottom Sheet */}
+            {rptSessionOpen && isMobile && createPortal(
+              <div className="fixed inset-0 z-[99999] flex flex-col justify-end">
+                <div
+                  className="fixed inset-0 bg-slate-950/85 dark:bg-black/90 backdrop-blur-md transition-opacity"
+                  onClick={() => setRptSessionOpen(false)}
+                />
+                <div className="relative z-10 w-full max-h-[80vh] flex flex-col bg-white dark:bg-slate-900 rounded-t-[28px] border-t border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden pb-8">
+                  <SwipeHandle
+                    onClose={() => setRptSessionOpen(false)}
+                    className="pt-2 pb-1 shrink-0"
+                    pillClassName="bg-slate-300 dark:bg-slate-700 hover:bg-slate-400"
+                  />
+                  <div className="flex items-center justify-between px-5 py-2.5 border-b border-slate-100 dark:border-slate-800 shrink-0">
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-7 h-7 rounded-xl bg-brand-500/15 border border-brand-400/30 flex items-center justify-center text-brand-500">
+                        <Clock className="w-3.5 h-3.5" />
+                      </div>
+                      <span className="text-sm font-black text-slate-900 dark:text-white tracking-wide">
+                        Select Report Date / Session
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="text-[10px] font-bold text-brand-600 dark:text-brand-300 bg-brand-50 dark:bg-brand-950/60 border border-brand-200 dark:border-brand-800 px-2 py-0.5 rounded-full">
+                        {availableSundays.length} Sessions
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setRptSessionOpen(false)}
+                        className="p-1.5 rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                  <div className="p-3.5 space-y-2 overflow-y-auto">
+                    {availableSundays.map(opt => {
+                      const isSelected = selectedSessionId === opt.session_id;
+                      const isBiweekly = opt.contest_type === 'biweekly' || (opt.label && opt.label.toLowerCase().includes('biweekly'));
+                      return (
+                        <button
+                          key={opt.session_id}
+                          type="button"
+                          onClick={() => { setSelectedSessionId(opt.session_id); setRptSessionOpen(false); }}
+                          className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl text-left transition-all active:scale-[0.98] ${isSelected
+                            ? 'bg-indigo-50 dark:bg-indigo-950/70 border-2 border-indigo-500/80 text-indigo-950 dark:text-indigo-200 shadow-xs'
+                            : 'bg-slate-50 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-800 text-slate-800 dark:text-slate-200 active:bg-slate-100'
+                            }`}
+                        >
+                          <div className="flex items-center gap-3 min-w-0 flex-1">
+                            <span className={`w-16 text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md text-center shrink-0 border ${isSelected
+                              ? 'bg-indigo-600 text-white border-indigo-600'
+                              : (isBiweekly ? 'bg-purple-100 text-purple-700 border-purple-300 dark:bg-purple-950/60 dark:text-purple-300 dark:border-purple-800' : (opt.is_latest ? 'bg-brand-100 text-brand-700 border-brand-300 dark:bg-brand-950/60 dark:text-brand-300' : 'bg-slate-200 text-slate-700 border-slate-300 dark:bg-slate-700 dark:text-slate-200'))
+                              }`}>
+                              {isBiweekly ? 'BIWEEKLY' : (opt.is_latest ? 'LATEST' : 'PAST')}
+                            </span>
+                            <div className="flex flex-col min-w-0 flex-1">
+                              <span className={`text-sm truncate ${isSelected ? 'font-black text-indigo-950 dark:text-white' : 'font-bold text-slate-800 dark:text-slate-200'}`}>
+                                {formatSessionDateDisplay(opt.date)}
+                              </span>
+                              <span className={`text-xs truncate ${isSelected ? 'text-indigo-600 dark:text-indigo-300 font-semibold' : 'text-slate-500 dark:text-slate-400 font-normal'}`}>
+                                {opt.label.split(' - ')[1] || opt.contest_name || opt.label}
+                              </span>
+                            </div>
+                          </div>
+                          {isSelected && (
+                            <div className="w-6 h-6 rounded-full bg-indigo-600 flex items-center justify-center text-white shrink-0 ml-2 shadow-xs">
+                              <Check className="w-3.5 h-3.5 stroke-[3]" />
+                            </div>
+                          )}
+                        </button>
+                      );
+                    })}
+                    {availableSundays.length === 0 && (
+                      <div className="px-4 py-8 text-center text-xs text-slate-500 dark:text-slate-400">
+                        <Loader2 className="w-5 h-5 animate-spin mx-auto mb-2 text-brand-500" />
+                        Loading available dates...
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>,
+              document.body
+            )}
           </div>
 
 

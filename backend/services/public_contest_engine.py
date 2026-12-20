@@ -607,7 +607,7 @@ class PublicContestEngine:
                 "register_number": st.reg_no,
                 "department": st.department.code if st.department else "CSE",
                 "year": st.year_level,
-                "section": st.section.name if st.section else "A",
+                "section": st.section.name if st.section else None,
                 "leetcode_username": st.username or "MISSING",
                 "has_username": has_username
             }

@@ -9,6 +9,7 @@ import { AuthContext } from './authContextDef';
 import { clearAdminOtpVerification } from '../utils/adminOtpAuth';
 import { studentLiveStore } from '../stores/studentLiveStore';
 import { setSavedTimeZonePreference, USER_TIMEZONE_STORAGE_KEY } from '../utils/timezone';
+import { normalizeRoleKey } from '../utils/roleAccess';
 
 // AuthContext and useAuth are defined in authContextDef.ts — import from there.
 // This file only exports AuthProvider to satisfy Vite Fast Refresh (components-only exports).
@@ -135,6 +136,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       authorized_department_codes: Array.isArray(newUser.authorized_department_codes)
         ? newUser.authorized_department_codes
         : [],
+      allow_management_audit_access: Boolean(newUser.allow_management_audit_access),
+      allow_management_admin_settings: Boolean(newUser.allow_management_admin_settings),
+      role_key: newUser.role_key || undefined,
+      allowed_pages: Array.isArray(newUser.allowed_pages) ? newUser.allowed_pages : undefined,
       profile_metadata: newUser.profile_metadata || null,
     };
     if (formattedUser.profile_metadata?.timezone) {
@@ -309,14 +314,77 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     };
 
+    const syncMyPageAccess = async () => {
+      try {
+        const res = await api.get('/settings/my-page-access', {
+          headers: { 'Cache-Control': 'no-cache' },
+        });
+        const pages = res?.data?.allowed_pages;
+        const rk = res?.data?.role_key;
+        if (Array.isArray(pages)) {
+          setUser((prev) => {
+            if (!prev) return prev;
+            const prevJson = JSON.stringify(prev.allowed_pages || []);
+            const nextJson = JSON.stringify(pages);
+            if (prevJson === nextJson && prev.role_key === rk) return prev;
+            const updated: AuthUser = { ...prev, allowed_pages: pages, role_key: rk || prev.role_key };
+            localStorage.setItem('user', JSON.stringify(updated));
+            return updated;
+          });
+        }
+      } catch {
+        // Ignore silent background sync errors
+      }
+    };
+
+    const handleRoleAccessUpdated = (event?: Event) => {
+      const detailMatrix = (event as CustomEvent<{ matrix?: Record<string, string[]> }> | undefined)?.detail?.matrix;
+      if (detailMatrix && typeof detailMatrix === 'object') {
+        setUser((prev) => {
+          if (!prev) return prev;
+          const rk = prev.role_key || normalizeRoleKey(prev.role);
+          const nextPages = detailMatrix[rk];
+          if (!Array.isArray(nextPages)) return prev;
+          const prevJson = JSON.stringify(prev.allowed_pages || []);
+          const nextJson = JSON.stringify(nextPages);
+          if (prevJson === nextJson && prev.role_key === rk) return prev;
+          const updated: AuthUser = { ...prev, allowed_pages: nextPages, role_key: rk };
+          localStorage.setItem('user', JSON.stringify(updated));
+          return updated;
+        });
+      }
+      if (localStorage.getItem('token')) {
+        void syncMyPageAccess();
+      }
+    };
+
+    let lastVisibilitySyncAt = Date.now();
+    const handleVisibilityPageAccessSync = () => {
+      if (document.visibilityState === 'visible') {
+        const now = Date.now();
+        if (now - lastVisibilitySyncAt > 5000 && localStorage.getItem('token')) {
+          lastVisibilitySyncAt = now;
+          void syncMyPageAccess();
+        }
+      }
+    };
+
+    if (localStorage.getItem('token')) {
+      void syncMyPageAccess();
+    }
+
     window.addEventListener('auth_logout', handleGlobalLogout);
     window.addEventListener('nec_user_profile_updated', handleProfileUpdate);
     window.addEventListener('nec_token_refreshed', handleTokenRefreshed);
+    window.addEventListener('role_access_updated', handleRoleAccessUpdated);
+    document.addEventListener('visibilitychange', handleVisibilityPageAccessSync);
     
     return () => {
       window.removeEventListener('auth_logout', handleGlobalLogout);
       window.removeEventListener('nec_user_profile_updated', handleProfileUpdate);
       window.removeEventListener('nec_token_refreshed', handleTokenRefreshed);
+      window.removeEventListener('role_access_updated', handleRoleAccessUpdated);
+      document.removeEventListener('visibilitychange', handleVisibilityPageAccessSync);
     };
   }, [logout]);
 
@@ -494,7 +562,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
                 if (storedToken && storedToken.trim() !== '') {
                   try {
-                    const res = await api.get('/auth/session');
+                    const res = await api.get('/auth/session', {
+                      headers: { 'Cache-Control': 'no-cache' },
+                    });
                     if (res && res.data && res.data.authenticated && res.data.user && isMounted) {
                       const u = res.data.user;
                       const formattedUser: AuthUser = {
@@ -522,6 +592,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
                         staff_verification_status: u.staff_verification_status || 'NOT_SUBMITTED',
                         authorized_department_ids: Array.isArray(u.authorized_department_ids) ? u.authorized_department_ids : [],
                         authorized_department_codes: Array.isArray(u.authorized_department_codes) ? u.authorized_department_codes : [],
+                        allow_management_audit_access: Boolean(u.allow_management_audit_access),
+                        allow_management_admin_settings: Boolean(u.allow_management_admin_settings),
+                        role_key: u.role_key || undefined,
+                        allowed_pages: Array.isArray(u.allowed_pages) ? u.allowed_pages : undefined,
                         profile_metadata: u.profile_metadata || null,
                       };
                       if (formattedUser.profile_metadata?.timezone) {

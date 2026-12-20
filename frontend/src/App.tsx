@@ -30,6 +30,7 @@ const SwipeHandle = safeLazy(() => import('./components/SwipeHandle').then(m => 
 const OfflineIndicatorBanner = safeLazy(() => import('./components/OfflineIndicatorBanner').then(m => ({ default: m.OfflineIndicatorBanner })));
 import { useEscapeKey } from './hooks/useEscapeKey';
 import { ExitAppConfirmModal, ExitBackHintToast } from './components/ExitAppConfirmModal';
+import { isPageAllowedForUser } from './utils/roleAccess';
 
 // Safe lazy import wrapper with automatic chunk reload on Vercel deployment update
 function safeLazy<T extends React.ComponentType<any>>(factory: () => Promise<{ default: T }>) {
@@ -1144,26 +1145,15 @@ const MainAppContent: React.FC = () => {
 
   const isTabAllowed = useCallback((tab: string): boolean => {
     if (!isAuthenticated) return ['landing', 'public', 'profile'].includes(tab);
-    const normalized = tab === 'data-quality' ? 'quality'
-      : (tab === 'account' || tab === 'profile-settings') ? 'account-settings'
-        : tab === 'department' ? 'departments'
-          : (tab === 'hod' || tab === 'command-center') ? 'hod-command-center'
-            : tab === 'faculty' ? 'faculty-action-center'
-              : (tab === 'hr' || tab === 'candidate-finder') ? 'hr-candidate-finder'
-                : (tab === 'issues' || tab === 'student-data-issues') ? 'data-issues'
-                  : tab === 'audit-log' ? 'audit'
-                    : tab === 'ai-control-center' ? 'ai-control'
-                      : tab;
-
-    if (tab === 'dev-studio' || normalized === 'dev-studio') {
-      const isAdminRole = ['admin', 'administrator', 'super admin', 'super_admin'].includes(roleClean);
-      return isAdminRole; // Direct admin access without requiring OTP
-    }
-
-    const isHodRole = roleClean.includes('hod') || ['head of department', 'head_of_department', 'department hod', 'department_hod', 'placement coordinator'].includes(roleClean);
-    const allowed = ROLE_PERMISSIONS[roleClean] || (isHodRole ? ROLE_PERMISSIONS['hod'] : ALL_ACADEMIC_TABS);
-    return allowed.includes(normalized) || allowed.includes(tab);
-  }, [isAuthenticated, roleClean, ROLE_PERMISSIONS, ALL_ACADEMIC_TABS]);
+    return isPageAllowedForUser(user, tab, (normalized) => {
+      if (tab === 'dev-studio' || normalized === 'dev-studio') {
+        return ['admin', 'administrator', 'super admin', 'super_admin'].includes(roleClean);
+      }
+      const isHodRole = roleClean.includes('hod') || ['head of department', 'head_of_department', 'department hod', 'department_hod', 'placement coordinator', 'placement_coordinator', 'placement officer', 'placement_officer'].includes(roleClean);
+      const allowed = ROLE_PERMISSIONS[roleClean] || (isHodRole ? ROLE_PERMISSIONS['hod'] : ALL_ACADEMIC_TABS);
+      return allowed.includes(normalized) || allowed.includes(tab);
+    });
+  }, [isAuthenticated, user, roleClean, ROLE_PERMISSIONS, ALL_ACADEMIC_TABS]);
 
   // Legacy compatibility — used by a few other components
   const isTabAuthorized = useCallback((allowedRoles: string[]): boolean => {
@@ -1473,7 +1463,9 @@ const MainAppContent: React.FC = () => {
                       )}
 
                       {(activeTab === 'post930' || activeTab === 'post-930') && (
-                        <WeeklyContestPage onSelectStudent={handleSelectStudent} />
+                        isTabAllowed('weekly-contest')
+                          ? <WeeklyContestPage onSelectStudent={handleSelectStudent} />
+                          : renderAccessDenied('Weekly Contest Tracker')
                       )}
 
                       {activeTab === 'students' && (
