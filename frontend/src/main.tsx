@@ -94,7 +94,7 @@ async function waitForMainStylesheet(): Promise<void> {
           el.media = 'all';
         });
         resolve();
-      }, 1500)
+      }, 350)
     ),
   ]);
 }

@@ -144,16 +144,21 @@ async def _deferred_startup_tasks():
     try:
         await asyncio.to_thread(_run_blocking_db_init)
 
-        # Weekly session resume is async, run directly (session sync deferred to worker/on-demand for OOM prevention)
-        try:
-            from backend.database import SessionLocal
-            with SessionLocal() as db_init_async:
+        # Weekly session resume runs in background so web startup & /api routes stay non-blocking
+        async def _bg_resume_weekly_session():
+            try:
+                from backend.database import SessionLocal
                 from backend.services.weekly_session_manager import resume_active_weekly_session
-                await resume_active_weekly_session(db_init_async)
-        except asyncio.CancelledError:
-            raise
-        except Exception as _sess_err:
-            logger.warning(f"[STARTUP] Weekly session resume note: {_sess_err}")
+                with SessionLocal() as db_init_async:
+                    await resume_active_weekly_session(db_init_async)
+            except asyncio.CancelledError:
+                raise
+            except Exception as _sess_err:
+                logger.warning(f"[STARTUP] Weekly session resume note: {_sess_err}")
+
+        _resume_task = asyncio.create_task(_bg_resume_weekly_session())
+        _background_tasks.add(_resume_task)
+        _resume_task.add_done_callback(_background_tasks.discard)
 
     except Exception as e:
         logger.warning(f"[STARTUP] Deferred DB init note: {e}")
@@ -188,60 +193,71 @@ async def _deferred_startup_tasks():
             logger.info("[STARTUP] Step 3: Scheduler started. Checking for missed jobs...")
 
 
-            # MISSED JOB RECOVERY 
+            # MISSED JOB RECOVERY (runs off the asyncio event loop so HTTP requests never freeze)
             # If server was down over a Sunday window, detect and recover safely.
-            try:
-                import datetime as _dt
-                from backend.time_utils import IST
-                from backend.database import SessionLocal as _SL
-                from backend.models import WeeklySession, ScheduledJobExecution
+            async def _bg_missed_job_recovery():
+                try:
+                    import datetime as _dt
+                    from backend.time_utils import IST
+                    from backend.database import SessionLocal as _SL
+                    from backend.models import WeeklySession, ScheduledJobExecution
 
-                now_ist = _dt.datetime.now(IST)
-                # Only attempt recovery if current time is Sunday AFTER 08:00 IST
-                if now_ist.weekday() == 6 and now_ist.hour >= 8:
-                    with _SL() as _recovery_db:
-                        today_str = now_ist.strftime("%Y-%m-%d")
-                        existing_session = _recovery_db.query(WeeklySession).filter(
-                            WeeklySession.session_date == today_str
-                        ).first()
+                    now_ist = _dt.datetime.now(IST)
+                    if now_ist.weekday() != 6 or now_ist.hour < 8:
+                        return
 
-                        if not existing_session or existing_session.status in ("SCHEDULED", "DISCOVERED"):
-                            logger.warning(
-                                f"[STARTUP] MISSED SCHEDULE DETECTED — Sunday {today_str} "
-                                f"at {now_ist.strftime('%H:%M IST')}. Triggering safe recovery..."
-                            )
-                            # Record recovery attempt
-                            recovery_record = ScheduledJobExecution(
-                                job_id="startup_missed_job_recovery",
-                                job_type="RECOVERY",
-                                scheduled_at=now_ist.replace(hour=8, minute=0, second=0, microsecond=0),
-                                started_at=now_ist,
-                                status="RUNNING"
-                            )
-                            _recovery_db.add(recovery_record)
-                            _recovery_db.commit()
+                    def _run_sunday_recovery_sync() -> Optional[str]:
+                        with _SL() as _recovery_db:
+                            today_str = now_ist.strftime("%Y-%m-%d")
+                            existing_session = _recovery_db.query(WeeklySession).filter(
+                                WeeklySession.session_date == today_str
+                            ).first()
 
-                            # Fire appropriate recovery phase based on current time
-                            from backend.services.sunday_autopilot import sunday_autopilot
-                            if now_ist.hour < 9 or (now_ist.hour == 9 and now_ist.minute < 30):
-                                logger.info("[STARTUP RECOVERY] Running Phase 1 (Pre-Flight) + Phase 2 (Baseline)...")
-                                sunday_autopilot.phase_1_preflight_0755(_recovery_db)
+                            if not existing_session or existing_session.status in ("SCHEDULED", "DISCOVERED"):
+                                logger.warning(
+                                    f"[STARTUP] MISSED SCHEDULE DETECTED — Sunday {today_str} "
+                                    f"at {now_ist.strftime('%H:%M IST')}. Triggering safe recovery..."
+                                )
+                                recovery_record = ScheduledJobExecution(
+                                    job_id="startup_missed_job_recovery",
+                                    job_type="RECOVERY",
+                                    scheduled_at=now_ist.replace(hour=8, minute=0, second=0, microsecond=0),
+                                    started_at=now_ist,
+                                    status="RUNNING"
+                                )
+                                _recovery_db.add(recovery_record)
+                                _recovery_db.commit()
+
+                                from backend.services.sunday_autopilot import sunday_autopilot
+                                action = None
+                                if now_ist.hour < 9 or (now_ist.hour == 9 and now_ist.minute < 30):
+                                    logger.info("[STARTUP RECOVERY] Running Phase 1 (Pre-Flight) in worker thread...")
+                                    sunday_autopilot.phase_1_preflight_0755(_recovery_db)
+                                else:
+                                    logger.info("[STARTUP RECOVERY] Contest window passed. Queuing background finalization...")
+                                    action = "FINALIZE"
+
+                                recovery_record.status = "COMPLETED"  # type: ignore[assignment]
+                                recovery_record.completed_at = _dt.datetime.now(_dt.timezone.utc)  # type: ignore[assignment]
+                                _recovery_db.commit()
+                                logger.info("[STARTUP] Missed job recovery completed.")
+                                return action
                             else:
-                                logger.info("[STARTUP RECOVERY] Contest window passed. Triggering async background finalization...")
+                                logger.info(f"[STARTUP] No missed jobs detected. Session {today_str} status: {existing_session.status}")
+                                return None
 
-                                async def _run_bg_finalization():
-                                    await sunday_autopilot.phase_4_finalization_0930()
+                    recovery_action = await asyncio.to_thread(_run_sunday_recovery_sync)
+                    if recovery_action == "FINALIZE":
+                        from backend.services.sunday_autopilot import sunday_autopilot
+                        await sunday_autopilot.phase_4_finalization_0930()
+                except asyncio.CancelledError:
+                    raise
+                except Exception as _recovery_err:
+                    logger.warning(f"[STARTUP] Missed job recovery note: {_recovery_err}")
 
-                                asyncio.create_task(_run_bg_finalization())
-
-                            recovery_record.status = "COMPLETED"  # type: ignore[assignment]
-                            recovery_record.completed_at = _dt.datetime.now(_dt.timezone.utc)  # type: ignore[assignment]
-                            _recovery_db.commit()
-                            logger.info("[STARTUP] Missed job recovery completed.")
-                        else:
-                            logger.info(f"[STARTUP] No missed jobs detected. Session {today_str} status: {existing_session.status}")
-            except Exception as _recovery_err:
-                logger.warning(f"[STARTUP] Missed job recovery note: {_recovery_err}")
+            _rec_task = asyncio.create_task(_bg_missed_job_recovery())
+            _background_tasks.add(_rec_task)
+            _rec_task.add_done_callback(_background_tasks.discard)
 
             # STEP 4: CONTEST DISCOVERY (Deferred to worker/on-demand request for zero-latency web startup)
             logger.info("[STARTUP] Step 4: Contest discovery deferred to worker/on-demand request.")
@@ -256,10 +272,13 @@ async def _deferred_startup_tasks():
     if not is_pytest_run and not is_render_host:
         async def _warm_hot_public_caches():
             try:
-                await asyncio.sleep(1.5)
+                await asyncio.sleep(0.4)
                 warm_targets = [
                     ("/api/public/stats", b""),
                     ("/api/departments", b""),
+                    ("/api/sessions/dashboard-summary", b""),
+                    ("/api/analytics/department-comparison", b""),
+                    ("/api/contests/sessions", b""),
                     ("/api/public/leaderboard", b""),
                     ("/api/students/leaderboard-fast", b""),
                 ]
@@ -1081,50 +1100,50 @@ _API_MEMORY_CACHE: dict = {}
 _MAX_CACHE_ENTRIES = 600
 _CACHE_TTL_MAP: dict = {
     "/api/public/stats": 300,
-    "/api/public/leaderboard": 120,
+    "/api/public/leaderboard": 180,
     "/api/sessions/current": 60,
-    "/api/sessions/dashboard-summary": 60,
-    "/api/students": 60,
-    "/api/students/leaderboard-fast": 90,
+    "/api/sessions/dashboard-summary": 120,
+    "/api/students": 120,
+    "/api/students/leaderboard-fast": 180,
     "/api/departments": 300,
-    "/api/leaderboard": 90,
-    "/api/analytics/dashboard": 60,
-    "/api/analytics/department-comparison": 90,
-    "/api/analytics/data-quality": 60,
-    "/api/analytics/performance-chart": 90,
-    "/api/analytics/contest/aggregate": 90,
-    "/api/analytics/activity/aggregate": 90,
+    "/api/leaderboard": 180,
+    "/api/analytics/dashboard": 120,
+    "/api/analytics/department-comparison": 180,
+    "/api/analytics/data-quality": 120,
+    "/api/analytics/performance-chart": 120,
+    "/api/analytics/contest/aggregate": 120,
+    "/api/analytics/activity/aggregate": 120,
     "/api/contests/current-session": 30,
-    "/api/contests/sessions": 60,
-    "/api/contests/list": 60,
-    "/api/contests/post-930-solvers": 45,
+    "/api/contests/sessions": 120,
+    "/api/contests/list": 120,
+    "/api/contests/post-930-solvers": 60,
     "/api/weekly-contests/active-contest": 60,
-    "/api/analytics/topics": 90,
-    "/api/analytics/languages": 90,
+    "/api/analytics/topics": 180,
+    "/api/analytics/languages": 180,
     "/api/messaging/available-recipients": 120,
     "/api/messaging/conversations": 6,
-    "/api/faculty-assignments/my-students": 45,
-    "/api/data-issues/ledger": 30,
-    "/api/placement-eligibility/students": 120,
-    "/api/gamification/leaderboard": 120,
-    "/api/hr-candidate-finder/candidates": 90,
-    "/api/growth/improvers": 120,
-    "/api/growth/college-delta": 120,
+    "/api/faculty-assignments/my-students": 60,
+    "/api/data-issues/ledger": 45,
+    "/api/placement-eligibility/students": 180,
+    "/api/gamification/leaderboard": 180,
+    "/api/hr-candidate-finder/candidates": 120,
+    "/api/growth/improvers": 180,
+    "/api/growth/college-delta": 180,
     "/api/growth/options": 300,
-    "/api/command-center/summary": 60,
-    "/api/command-center/departments": 120,
-    "/api/command-center/year-matrix": 90,
-    "/api/institutional-dashboards/executive-summary": 120,
-    "/api/institutional-dashboards/department-matrix": 120,
+    "/api/command-center/summary": 90,
+    "/api/command-center/departments": 180,
+    "/api/command-center/year-matrix": 120,
+    "/api/institutional-dashboards/executive-summary": 180,
+    "/api/institutional-dashboards/department-matrix": 180,
     "/api/contest-integrity/analysis": 120,
-    "/api/data-issues/summary": 60,
+    "/api/data-issues/summary": 90,
     "/api/notifications": 30,
     "/api/notifications/unread-count": 10,
     "/api/system/health": 45,
     "/api/data/freshness": 60,
-    "/api/admin/staff-list": 120,
-    "/api/admin/data-health": 30,
-    "/api/admin/scheduler-health": 30,
+    "/api/admin/staff-list": 180,
+    "/api/admin/data-health": 45,
+    "/api/admin/scheduler-health": 45,
     "/api/settings": 180,
     "/api/settings/audit-logs": 60,
     "/api/settings/system-health": 60,
@@ -1137,7 +1156,11 @@ _NON_MUTATING_POST_PATHS = (
     "/api/admin/log-activity",
     "/api/auth/biometric/device-enroll",
     "/api/auth/login",
+    "/api/auth/logout",
     "/api/auth/refresh",
+    "/api/auth/send-otp",
+    "/api/auth/verify-otp",
+    "/api/push/",
 )
 _DASHBOARD_CASCADE_PREFIXES = (
     "/api/students",

@@ -11,7 +11,7 @@ interface AnimatedAppSplashScreenProps {
  */
 export const AnimatedAppSplashScreen: React.FC<AnimatedAppSplashScreenProps> = ({
   onComplete,
-  minDurationMs = 620
+  minDurationMs = 260
 }) => {
   const [statusText, setStatusText] = useState('Connecting to Campus Roster...');
   const [progress, setProgress] = useState(0);
@@ -36,7 +36,7 @@ export const AnimatedAppSplashScreen: React.FC<AnimatedAppSplashScreenProps> = (
   useEffect(() => {
     let rafId = 0;
     const startTime = performance.now();
-    const fillDurationMs = 520;
+    const fillDurationMs = 240;
 
     const tick = (now: number) => {
       const elapsed = now - startTime;
@@ -54,22 +54,22 @@ export const AnimatedAppSplashScreen: React.FC<AnimatedAppSplashScreenProps> = (
 
     const t1 = setTimeout(() => {
       setStatusText('Syncing Contest Forensics...');
-    }, 220);
+    }, 100);
 
     const t2 = setTimeout(() => {
       setStatusText('Workspace Ready');
       setProgress(100);
-    }, 520);
+    }, 240);
 
     // Ensure the logo completes its smooth rotation plus a crisp rest at 100%
     const tExit = setTimeout(() => {
       triggerExit();
-    }, Math.max(minDurationMs, 640));
+    }, Math.max(minDurationMs, 260));
 
     // Hard fallback: never allow splash screen to trap user touches
     const hardSafety = setTimeout(() => {
       triggerExit();
-    }, 1200);
+    }, 520);
 
     return () => {
       cancelAnimationFrame(rafId);

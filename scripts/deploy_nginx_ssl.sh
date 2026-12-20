@@ -8,6 +8,11 @@ sudo rm -f /etc/nginx/conf.d/*.conf
 
 # 2. Write clean Nginx site configuration
 sudo tee /etc/nginx/sites-available/default > /dev/null << 'EOF'
+upstream leetcode_backend {
+    server 127.0.0.1:8000;
+    keepalive 32;
+}
+
 # 1. HTTP -> HTTPS Auto-Redirect (Port 80)
 server {
     listen 80 default_server;
@@ -48,13 +53,19 @@ server {
     add_header Referrer-Policy "strict-origin-when-cross-origin" always;
     add_header Cross-Origin-Opener-Policy "same-origin-allow-popups" always;
 
-    # Gzip Compression (Reduces CSS from 469KB to 60KB)
+    # Gzip Compression (Reduces CSS/JS/JSON transfer size by ~80%)
     gzip on;
+    gzip_static on;
     gzip_vary on;
     gzip_proxied any;
-    gzip_comp_level 6;
+    gzip_comp_level 5;
     gzip_min_length 256;
     gzip_types text/plain text/css text/xml text/javascript application/json application/javascript application/x-javascript application/xml image/svg+xml;
+
+    open_file_cache max=1000 inactive=60s;
+    open_file_cache_valid 30s;
+    open_file_cache_min_uses 2;
+    open_file_cache_errors on;
 
     # Static Assets Long-Term 1-Year Immutable Cache (0ms Reloads)
     location ~* \.(?:css|js|webp|png|jpg|jpeg|gif|ico|svg|woff|woff2|ttf|eot)$ {
@@ -77,35 +88,34 @@ server {
         try_files $uri =404;
     }
 
-    # Backend API Reverse Proxy
+    # Backend API Reverse Proxy (persistent keepalive pool -> zero TCP handshake overhead)
     location /api/ {
-        proxy_pass http://127.0.0.1:8000;
+        proxy_pass http://leetcode_backend;
         proxy_http_version 1.1;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection "upgrade";
+        proxy_set_header Connection "";
         proxy_set_header Host $host;
         proxy_cache_bypass $http_upgrade;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto https;
-        proxy_connect_timeout 300s;
+        proxy_connect_timeout 60s;
         proxy_send_timeout 300s;
         proxy_read_timeout 300s;
     }
 
     # WebSocket Support
     location /ws {
-        proxy_pass http://127.0.0.1:8000;
+        proxy_pass http://leetcode_backend;
         proxy_http_version 1.1;
         proxy_set_header Upgrade $http_upgrade;
         proxy_set_header Connection "Upgrade";
         proxy_set_header Host $host;
     }
 
-    # SPA Client Routing
+    # SPA Client Routing (ETag 304 revalidation — instant loads on repeat visits)
     location / {
         try_files $uri $uri/ /index.html;
-        add_header Cache-Control "no-cache, no-store, must-revalidate";
+        add_header Cache-Control "no-cache, must-revalidate";
     }
 }
 EOF

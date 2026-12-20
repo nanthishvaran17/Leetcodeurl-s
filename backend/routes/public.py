@@ -55,12 +55,14 @@ def verify_certificate(cert_code: str, db: Session = Depends(get_db)):
 def get_public_stats(db: Session = Depends(get_db)):
     """
     Lightweight endpoint to fetch total and verified student counts for public displays
-    using single-pass SQL aggregations.
+    using single-pass SQL aggregations with RAM caching.
     """
     from sqlalchemy import func, case
     from backend.models import Department
+    from backend.cache import cache
     from backend.constants import is_production_department, get_test_student_exclusion_clauses
-    try:
+
+    def _compute_stats():
         prod_dept_ids = [
             d.id for d in db.query(Department).all()
             if is_production_department(str(d.code or ""), str(d.name or ""))
@@ -95,6 +97,9 @@ def get_public_stats(db: Session = Depends(get_db)):
             "without_leetcode_handle": max(0, total - with_handle),
             "department_count": dept_count,
         }
+
+    try:
+        return cache.get_or_compute("public_stats_v1", _compute_stats, ttl_seconds=120, tags=["students", "departments"])
     except Exception as e:
         return {"total": 0, "active": 0, "inactive": 0, "verified": 0, "department_count": 0, "error": str(e)}
 
