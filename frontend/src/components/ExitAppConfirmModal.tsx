@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { createPortal } from 'react-dom';
 import { Power, X, RotateCcw } from 'lucide-react';
 
@@ -65,18 +65,6 @@ export const ExitAppConfirmModal: React.FC<ExitAppConfirmModalProps> = ({
   onClose,
   onConfirmExit,
 }) => {
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
-
   if (!isOpen || typeof document === 'undefined') return null;
 
   return createPortal(

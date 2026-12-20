@@ -609,7 +609,7 @@ const MainAppContent: React.FC = () => {
         setActiveTab('dashboard');
         try {
           if (window.history && window.history.replaceState) {
-            window.history.replaceState(null, '', '#/dashboard');
+            window.history.replaceState({ __necTab: 'dashboard' }, '', '#/dashboard');
           }
         } catch (_e) { }
       }
@@ -719,10 +719,18 @@ const MainAppContent: React.FC = () => {
             const prevTab = tabHistoryRef.current.pop()!;
             isPoppingTabRef.current = true;
             setActiveTab(prevTab);
+            forceUnlockScroll();
+            window.scrollTo(0, 0);
           } else if (isAuthenticated && activeTab !== 'landing' && activeTab !== 'dashboard') {
+            isPoppingTabRef.current = true;
             setActiveTab(isAuthenticated ? 'dashboard' : 'landing');
+            forceUnlockScroll();
+            window.scrollTo(0, 0);
           } else if (!isAuthenticated && activeTab !== 'landing') {
+            isPoppingTabRef.current = true;
             setActiveTab('landing');
+            forceUnlockScroll();
+            window.scrollTo(0, 0);
           } else {
             // User is on ROOT/HOME screen (dashboard or landing) and NO modal is open
             // Two-back-click flow: 1st tap shows sleek floating pill, 2nd tap opens centered Exit popup
@@ -776,9 +784,6 @@ const MainAppContent: React.FC = () => {
   useEffect(() => {
     if (typeof window === 'undefined' || Capacitor.isNativePlatform()) return;
     const handleWebTabPopState = (e: PopStateEvent) => {
-      if (executeEscHandlerRef.current?.()) {
-        return;
-      }
       const stateTab = e.state && typeof e.state.__necTab === 'string' ? e.state.__necTab : null;
       const hashMatch = window.location.hash.match(/^#\/([a-z0-9-]+)/i);
       const hashTab = hashMatch ? hashMatch[1] : null;
@@ -1581,7 +1586,7 @@ const MainAppContent: React.FC = () => {
 
                       {activeTab === 'system-health' && (
                         isTabAllowed('system-health')
-                          ? <SystemHealthPage onNavigateTab={setActiveTab} />
+                          ? <SystemHealthPage onNavigateTab={handleTabChange} />
                           : renderAccessDenied('System Operations — Admin Only')
                       )}
 

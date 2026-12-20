@@ -173,10 +173,10 @@ export const SundayReportApprovalModal: React.FC = () => {
   };
 
   useEscapeKey(() => {
-    if (isOpen && !sending) {
+    if (!sending) {
       void handleDismiss();
     }
-  });
+  }, isOpen && !sending);
 
   const toggleEmail = (email: string) => {
     const key = email.toLowerCase();

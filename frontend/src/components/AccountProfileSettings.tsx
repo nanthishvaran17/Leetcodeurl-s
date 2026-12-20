@@ -741,7 +741,6 @@ const DeleteAccountPanel: React.FC<{ notify: any }> = ({ notify }) => {
 };
 
 export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
-  useEscapeKey(onBack, Boolean(onBack));
   const { user, logout } = useAuth();
   const { theme, themeMode, setTheme, setSystemTheme, toggleTheme, accentColor, setAccentColor, customAccentHex, setCustomAccentHex, heroTheme, setHeroTheme, heroCustomColor, setHeroCustomColor, heroCustomTextColor, setHeroCustomTextColor } = useTheme();
   const { notify } = useNotification();
@@ -796,6 +795,16 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
   const effectiveTab = activeTab === 'menu' ? 'profile' : activeTab;
   const [showHelpModal, setShowHelpModal] = useState<boolean>(false);
   const [showLogoutConfirmModal, setShowLogoutConfirmModal] = useState<boolean>(false);
+
+  useEscapeKey(() => {
+    if (showHelpModal) {
+      setShowHelpModal(false);
+    } else if (showLogoutConfirmModal) {
+      setShowLogoutConfirmModal(false);
+    } else if (!isDesktopViewport && activeTab !== 'menu') {
+      setActiveTab('menu');
+    }
+  }, Boolean(showHelpModal || showLogoutConfirmModal || (!isDesktopViewport && activeTab !== 'menu')));
   const lastLocalAppearanceEditRef = useRef<number>(0);
   const lastLocalTimezoneEditRef = useRef<number>(0);
 

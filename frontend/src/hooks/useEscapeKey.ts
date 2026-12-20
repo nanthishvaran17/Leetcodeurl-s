@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { Capacitor } from '@capacitor/core';
 
 interface EscEntry {
   id: number;
@@ -16,6 +17,7 @@ function isNativeCapacitorRuntime(): boolean {
   if (typeof window === 'undefined') return false;
   try {
     return Boolean(
+      Capacitor.isNativePlatform() ||
       (window as any).Capacitor?.isNativePlatform?.() ||
       window.location.protocol === 'capacitor:' ||
       window.location.protocol === 'app:'
