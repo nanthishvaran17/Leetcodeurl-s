@@ -71,7 +71,10 @@ def with_global_lock(job_name: str, timeout_minutes: int = 15):
                     finally:
                         db.close()
 
-                acquired = await asyncio.to_thread(_acq)
+                try:
+                    acquired = await asyncio.to_thread(_acq)
+                except (asyncio.CancelledError, RuntimeError):
+                    return
                 if not acquired:
                     logger.warning(f'[SCHEDULER] Job {job_name} skipped. GlobalSyncLock acquired by another worker.')
                     return
@@ -82,6 +85,9 @@ def with_global_lock(job_name: str, timeout_minutes: int = 15):
                         return await func(*args, **kwargs)
                     else:
                         return await asyncio.to_thread(func, *args, **kwargs)
+                except (asyncio.CancelledError, RuntimeError) as _shutdown_err:
+                    logger.info(f'[SCHEDULER] Job {job_name} interrupted during server shutdown: {_shutdown_err}')
+                    return
                 finally:
                     def _rel():
                         db2 = SessionLocal()
@@ -91,7 +97,10 @@ def with_global_lock(job_name: str, timeout_minutes: int = 15):
                         finally:
                             db2.close()
 
-                    await asyncio.to_thread(_rel)
+                    try:
+                        await asyncio.to_thread(_rel)
+                    except (asyncio.CancelledError, RuntimeError):
+                        _rel()
             finally:
                 with _IN_PROCESS_JOBS_LOCK:
                     _IN_PROCESS_ACTIVE_JOBS.discard(job_name)
@@ -308,22 +317,15 @@ async def sunday_0935_report_job():
 @with_global_lock('sunday_0940_email_job', timeout_minutes=15)
 async def sunday_0940_email_job():
     """
-    Scheduled for Sunday 9:40 AM IST: Idempotent Email Dispatch & Role-Based Notification Summaries (Faculty, HOD, Principal).
+    Scheduled for Sunday 9:50 AM IST: Role-Based Push/In-App Contest Summaries (Faculty, HOD, Principal).
+    (Weekly Excel email dispatch is handled exclusively by the unified 09:50 AM IST pipeline to prevent duplicates.)
     """
     def _run():
         db = SessionLocal()
         try:
-            auto_email = get_setting_value(db, "AUTO_DISPATCH_REPORTS", "true") in ("true", "1") or get_setting_value(db, "AUTO_EMAIL_AFTER_FINALIZE", "true") in ("true", "1")
-            if auto_email:
-                logger.info("[SCHEDULER] Sunday 09:40 AM IST: Autopilot Phase 6 Email & Notification Dispatch...")
-                res = sunday_autopilot.phase_6_email_dispatch_0940(db)
-                logger.info(f"[SCHEDULER] Sunday 09:40 AM Email Dispatch Completed: {res}")
-            else:
-                logger.info("[SCHEDULER] Sunday 09:40 AM Email Dispatch skipped (AUTO_DISPATCH_REPORTS is toggled OFF).")
-
             from backend.services.automatic_notification_engine import AutomaticNotificationEngine
             n_res = AutomaticNotificationEngine.emit_sunday_contest_role_summaries(db)
-            logger.info(f"[SCHEDULER] Sunday 09:40 AM Role Notification Summaries Dispatched: {n_res}")
+            logger.info(f"[SCHEDULER] Sunday 09:50 AM Role Push Summaries Dispatched (no duplicate SMTP email): {n_res}")
         except Exception as e:
             logger.error(f"[SCHEDULER] Error in sunday_0940_email_job: {e}", exc_info=True)
         finally:
@@ -659,7 +661,7 @@ def get_scheduler_health():
     next_pub, next_vir = None, None
     if scheduler.running:
         for j in scheduler.get_jobs():
-            if j.id == 'sunday_auto_email_945' and j.next_run_time:
+            if j.id in ('sunday_auto_email_945', 'sunday_auto_email_0950') and j.next_run_time:
                 next_pub = j.next_run_time.strftime("%Y-%m-%d %H:%M:%S IST")
             elif j.id == 'sunday_virtual_contest_2200' and j.next_run_time:
                 next_vir = j.next_run_time.strftime("%Y-%m-%d %H:%M:%S IST")
@@ -667,7 +669,7 @@ def get_scheduler_health():
     return {
         "timezone": "Asia/Kolkata",
         "scheduler_status": "RUNNING" if scheduler.running else "SCHEDULED",
-        "next_public_run": next_pub or "Sunday 09:45:00 IST",
+        "next_public_run": next_pub or "Sunday 09:50:00 IST",
         "next_virtual_run": next_vir or "Sunday 22:00:00 IST",
         "last_public_run": last_public_run_time.strftime("%Y-%m-%d %H:%M:%S IST") if last_public_run_time else None,
         "last_virtual_run": last_virtual_run_time.strftime("%Y-%m-%d %H:%M:%S IST") if last_virtual_run_time else None
@@ -675,13 +677,13 @@ def get_scheduler_health():
 
 
 async def sunday_1000_report_job():
-    logger.info("[SCHEDULER] Sunday 10:00 AM IST: Triggering Official Weekly Report generation...")
+    logger.info("[SCHEDULER] Sunday 10:00 AM IST: Archiving Official Weekly Report (email disabled — sent at 09:50 AM IST)...")
     try:
         from backend.services.sunday_lifecycle import SundayLifecycle
         lifecycle = SundayLifecycle(db_session_factory=SessionLocal, scheduler=scheduler)
         contest = await lifecycle.discover_current_weekly()
-        await lifecycle.generate_sunday_report(contest)
-        logger.info("[SCHEDULER] Sunday 10:00 AM Report successfully generated.")
+        await lifecycle.generate_sunday_report(contest, send_email=False)
+        logger.info("[SCHEDULER] Sunday 10:00 AM Report archive completed.")
     except Exception as e:
         logger.error(f"[SCHEDULER] Sunday 10:00 AM Report generation error: {e}")
 
@@ -1226,10 +1228,10 @@ def start_scheduler():
         max_instances=1, coalesce=True, misfire_grace_time=1800
     )
 
-    # 6. Sunday 09:40 AM IST — Automated Idempotent Email Dispatch
+    # 6. Sunday 09:50 AM IST — Role Push/In-App Summaries (email dispatch handled exclusively by scheduled_report_runner_wrapper at 09:50 AM IST)
     scheduler.add_job(
         sunday_0940_email_job,
-        CronTrigger(day_of_week='sun', hour=9, minute=40, timezone=tz),
+        CronTrigger(day_of_week='sun', hour=9, minute=50, timezone=tz),
         id='sunday_0940_email',
         replace_existing=True,
         max_instances=1, coalesce=True, misfire_grace_time=1800
@@ -1508,7 +1510,10 @@ def start_scheduler():
     # Fault-Only Emergency Health Watchdog: Checks DB, LeetCode GraphQL & Worker every 2 minutes
     async def emergency_health_watchdog_job():
         from backend.services.emergency_alert_service import run_emergency_watchdog_probe
-        await asyncio.to_thread(run_emergency_watchdog_probe)
+        try:
+            await asyncio.to_thread(run_emergency_watchdog_probe)
+        except (asyncio.CancelledError, RuntimeError):
+            pass
 
     scheduler.add_job(
         emergency_health_watchdog_job,
@@ -1524,7 +1529,7 @@ def start_scheduler():
     scheduler.start()
     logger.info(
         "APScheduler started [Asia/Kolkata]: "
-        "Sun 8:00 AM Start, 9:30 AM End, 9:45 AM Public Report, "
+        "Sun 8:00 AM Start, 9:30 AM End, 9:50 AM Dept-Wise Report Dispatch, "
         "10:00 AM Sunday Report + TRACKER Dual-Sync Morning, "
         "10:00 PM Virtual Final + TRACKER Dual-Sync Evening, "
         "Fri 18:00-23:30 (30m) Friday Result Window Polling, "

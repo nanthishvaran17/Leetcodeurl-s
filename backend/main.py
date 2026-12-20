@@ -330,6 +330,14 @@ async def lifespan(app: FastAPI):
         yield
     finally:
         logger.info("[SHUTDOWN] FastAPI process receiving termination signal. Releasing resources gracefully...")
+        if SCHEDULER_AVAILABLE:
+            try:
+                from backend.scheduler import scheduler as _ap_scheduler
+                if getattr(_ap_scheduler, "running", False):
+                    _ap_scheduler.shutdown(wait=False)
+                    logger.info("[SHUTDOWN] APScheduler stopped cleanly.")
+            except Exception as _sched_stop_err:
+                logger.warning(f"[SHUTDOWN] APScheduler stop note: {_sched_stop_err}")
         pending_tasks = list(_background_tasks)
         for task in pending_tasks:
             task.cancel()
