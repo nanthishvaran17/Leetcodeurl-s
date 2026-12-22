@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="212" height="54" viewBox="0 0 212 54" role="img" aria-label="Verification Matrix">
+  <rect x="1" y="1" width="210" height="52" rx="10" fill="#111622" stroke="#263147" stroke-width="1.2"/>
+  <rect x="12" y="10" width="36" height="34" rx="8" fill="#182032" stroke="#2A354D" stroke-width="1"/>
+  <path d="M30,19 L36,21.5 V26.5 C36,30.5 33.4,33.5 30,34.8 C26.6,33.5 24,30.5 24,26.5 V21.5 Z" fill="none" stroke="#CBD5E1" stroke-width="1.7" stroke-linejoin="round"/><polyline points="27.2,27 29.3,29.2 33,25.2" fill="none" stroke="#60A5FA" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="58" y="24.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#F8FAFC">
+    Verification Matrix
+  </text>
+  <text x="58" y="39" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif" font-size="10" font-weight="500" fill="#94A3B8">
+    L1–L4 Forensic Spec
+  </text>
+  <polyline points="190,23 195,27 190,31" fill="none" stroke="#64748B" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

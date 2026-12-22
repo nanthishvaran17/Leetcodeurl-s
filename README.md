@@ -1,10 +1,10 @@
 <div align="center">
 
-<a href="https://nandha-leetcode.duckdns.org"><img src="docs/assets/hero_v6.svg" alt="Nandha Engineering College — Nandha LeetCode Tracker · Weekly Contest Intelligence · Forensic Verification · Faculty Mentorship" width="100%" /></a>
+<a href="https://nandha-leetcode.duckdns.org"><img src="docs/assets/hero_v7.svg" alt="Nandha Engineering College — Nandha LeetCode Tracker · Weekly Contest Intelligence · Forensic Verification · Faculty Mentorship" width="100%" /></a>
 
 <br/>
 
-<p align="center"><a href="https://nandha-leetcode.duckdns.org"><img src="docs/assets/btn_portal_v5.svg" alt="Open Live Portal" width="196" /></a>&nbsp;&nbsp;<a href="https://github.com/nanthishvaran17/Leetcodeurl-s/tree/main/releases/android"><img src="docs/assets/btn_apk_v5.svg" alt="Android APK v4.8.0" width="196" /></a>&nbsp;&nbsp;<a href="https://github.com/nanthishvaran17/Leetcodeurl-s/releases/latest"><img src="docs/assets/btn_release_v5.svg" alt="Release v4.8.0 (Build 127)" width="196" /></a>&nbsp;&nbsp;<a href="#level-1-to-level-4-verification-matrix"><img src="docs/assets/btn_matrix_v5.svg" alt="Verification Matrix" width="196" /></a></p>
+<p align="center"><a href="https://nandha-leetcode.duckdns.org"><img src="docs/assets/btn_portal_v6.svg" alt="Open Live Portal" width="196" /></a>&nbsp;&nbsp;<a href="https://github.com/nanthishvaran17/Leetcodeurl-s/tree/main/releases/android"><img src="docs/assets/btn_apk_v6.svg" alt="Android APK v4.8.0" width="196" /></a>&nbsp;&nbsp;<a href="https://github.com/nanthishvaran17/Leetcodeurl-s/releases/latest"><img src="docs/assets/btn_release_v6.svg" alt="Release v4.8.0 (Build 127)" width="196" /></a>&nbsp;&nbsp;<a href="#level-1-to-level-4-verification-matrix"><img src="docs/assets/btn_matrix_v6.svg" alt="Verification Matrix" width="196" /></a></p>
 
 <p align="center"><a href="https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/SECURITY.md"><img src="docs/assets/badges/pill_security.svg" alt="Zero-Trust Security" /></a> <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/LICENSE"><img src="docs/assets/badges/pill_license.svg" alt="MIT License" /></a> <img src="docs/assets/badges/pill_python.svg" alt="Python 3.12+" /> <img src="docs/assets/badges/pill_fastapi.svg" alt="FastAPI 0.115+" /> <img src="docs/assets/badges/pill_react.svg" alt="React 18 & TypeScript" /> <img src="docs/assets/badges/pill_capacitor.svg" alt="Capacitor 7 APK" /> <a href="#quick-start--local-development"><img src="docs/assets/badges/pill_quickstart.svg" alt="Quick Start" /></a></p>
 

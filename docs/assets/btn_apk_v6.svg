@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="212" height="54" viewBox="0 0 212 54" role="img" aria-label="Android APK v4.8.0">
+  <rect x="1" y="1" width="210" height="52" rx="10" fill="#111622" stroke="#263147" stroke-width="1.2"/>
+  <rect x="12" y="10" width="36" height="34" rx="8" fill="#182032" stroke="#2A354D" stroke-width="1"/>
+  <path d="M30,21 V30 M26,26.5 L30,30.5 L34,26.5 M24.5,33.5 H35.5" fill="none" stroke="#CBD5E1" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="58" y="24.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#F8FAFC">
+    Android APK v4.8.0
+  </text>
+  <text x="58" y="39" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif" font-size="10" font-weight="500" fill="#94A3B8">
+    Signed Release · 15.8 MB
+  </text>
+  <polyline points="190,23 195,27 190,31" fill="none" stroke="#64748B" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
