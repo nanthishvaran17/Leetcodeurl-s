@@ -4,7 +4,7 @@
 
 <br/><br/>
 
-<a href="https://nandha-leetcode.duckdns.org"><img src="docs/assets/hero_v3.svg" alt="Nandha LeetCode Tracker — Weekly Contest Intelligence · Forensic Verification · Faculty Mentorship" width="100%" /></a>
+<a href="https://nandha-leetcode.duckdns.org"><img src="docs/assets/hero_v4.svg" alt="Nandha LeetCode Tracker — Weekly Contest Intelligence · Forensic Verification · Faculty Mentorship" width="100%" /></a>
 
 <br/><br/>
 
