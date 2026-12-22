@@ -5,20 +5,20 @@
 <br/><br/>
 
 <a href="https://nandha-leetcode.duckdns.org">
-  <img src="docs/assets/hero_header.svg" alt="Nandha LeetCode Tracker — Autonomous Institutional Contest Intelligence • Level 4 Forensic Verification • Student Mentorship Platform" width="100%" />
+  <img src="docs/assets/hero_header.svg" alt="Nandha LeetCode Tracker — Weekly Contest Intelligence · Forensic Verification · Faculty Mentorship" width="100%" />
 </a>
 
 <br/>
 
 <p align="center">
   <a href="https://nandha-leetcode.duckdns.org">
-    <img alt="Live Platform" src="https://img.shields.io/badge/LIVE_PLATFORM-NANDHA--LEETCODE.DUCKDNS.ORG-10B981?style=for-the-badge&logo=googlechrome&logoColor=white" />
+    <img alt="Live Platform" src="https://img.shields.io/badge/Live_Platform-nandha--leetcode.duckdns.org-059669?style=flat-square&logo=googlechrome&logoColor=white" />
   </a>
   <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/releases/latest">
-    <img alt="Version 4.7.9" src="https://img.shields.io/badge/RELEASE-v4.7.9_(BUILD_126)-2563EB?style=for-the-badge&logo=github&logoColor=white" />
+    <img alt="Version 4.7.9" src="https://img.shields.io/badge/Release-v4.7.9_(Build_126)-1D4ED8?style=flat-square&logo=github&logoColor=white" />
   </a>
   <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/tree/main/releases/android">
-    <img alt="Download Android APK" src="https://img.shields.io/badge/ANDROID_APK-DOWNLOAD_v4.7.9-F59E0B?style=for-the-badge&logo=android&logoColor=white" />
+    <img alt="Download Android APK" src="https://img.shields.io/badge/Android_APK-Download_v4.7.9-D97706?style=flat-square&logo=android&logoColor=white" />
   </a>
 </p>
 
@@ -49,7 +49,7 @@
   <img alt="Docker" src="https://img.shields.io/badge/Docker-Ready-2496ED?style=flat-square&logo=docker&logoColor=white" />
 </p>
 
-<img src="docs/assets/tagline_banner.svg" alt="Every contest tracked. Every solve verified. 1,500+ student engineering careers empowered." width="100%" />
+<img src="docs/assets/tagline_banner.svg" alt="Every contest tracked. Every submission verified. Built for Nandha Engineering College." width="100%" />
 
 <br/>
 

@@ -1,23 +1,21 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="72" viewBox="0 0 1200 72" role="img" aria-label="Every contest tracked. Every solve verified. 1,500+ student engineering careers empowered.">
-  <title>Every contest tracked. Every solve verified. 1,500+ student engineering careers empowered.</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="56" viewBox="0 0 1200 56" role="img" aria-label="Every contest tracked. Every solve verified. Built for Nandha Engineering College.">
+  <title>Every contest tracked. Every solve verified. Built for Nandha Engineering College.</title>
   <defs>
-    <linearGradient id="tagBg" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#0B1120"/>
-      <stop offset="50%" stop-color="#1E1B4B"/>
-      <stop offset="100%" stop-color="#0B1120"/>
-    </linearGradient>
-    <linearGradient id="tagBorder" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.5"/>
-      <stop offset="50%" stop-color="#818CF8" stop-opacity="0.65"/>
-      <stop offset="100%" stop-color="#10B981" stop-opacity="0.5"/>
+    <linearGradient id="tagSweep" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#1D4ED8" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#1D4ED8" stop-opacity="0.75"/>
+      <stop offset="100%" stop-color="#1D4ED8" stop-opacity="0"/>
+      <animate attributeName="x1" values="-40%;100%;-40%" dur="7s" repeatCount="indefinite"/>
+      <animate attributeName="x2" values="10%;150%;10%" dur="7s" repeatCount="indefinite"/>
     </linearGradient>
   </defs>
-  <rect x="1" y="1" width="1198" height="70" rx="16" fill="url(#tagBg)" stroke="url(#tagBorder)" stroke-width="1.5"/>
-  <text x="600" y="42" text-anchor="middle" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif" font-size="18.5" font-weight="800" letter-spacing="0.6" fill="#F8FAFC">
-    <tspan fill="#38BDF8">Every contest tracked.</tspan>
-    <tspan fill="#64748B">   •   </tspan>
-    <tspan fill="#A5B4FC">Every solve verified.</tspan>
-    <tspan fill="#64748B">   •   </tspan>
-    <tspan fill="#6EE7B7">1,500+ student engineering careers empowered.</tspan>
+  <rect x="1" y="1" width="1198" height="54" rx="10" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.25"/>
+  <rect x="300" y="52.5" width="600" height="2" rx="1" fill="url(#tagSweep)"/>
+  <text x="600" y="34" text-anchor="middle" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif" font-size="15.5" font-weight="600" letter-spacing="0.3" fill="#334155">
+    <tspan fill="#1D4ED8" font-weight="700">Every contest tracked.</tspan>
+    <tspan fill="#94A3B8">   ·   </tspan>
+    <tspan fill="#0F172A" font-weight="700">Every submission verified.</tspan>
+    <tspan fill="#94A3B8">   ·   </tspan>
+    <tspan fill="#475569">Built for Nandha Engineering College</tspan>
   </text>
 </svg>
