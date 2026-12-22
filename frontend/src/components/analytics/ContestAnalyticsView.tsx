@@ -868,7 +868,7 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
           {formattedTrend && formattedTrend.length > 0 ? (
             <div className="flex-1 min-h-[300px]">
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={formattedTrend} margin={{ top: 12, right: 12, left: -10, bottom: 4 }}>
+                <LineChart data={formattedTrend} margin={{ top: 12, right: 8, left: 6, bottom: 4 }}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#334155" opacity={0.15} />
                   <XAxis
                     dataKey="short_name"
@@ -876,7 +876,7 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
                     tickLine={false}
                     tick={{ fill: '#64748b', fontSize: 10, fontWeight: 600 }}
                     dy={8}
-                    minTickGap={16}
+                    minTickGap={20}
                     tickFormatter={(val) => {
                       if (!val) return '';
                       return String(val)
@@ -886,28 +886,30 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
                         .replace(/^Biweekly /i, 'BW');
                     }}
                   />
-                  <YAxis
-                    yAxisId="left"
-                    axisLine={false}
-                    tickLine={false}
-                    tick={{ fill: '#3b82f6', fontSize: 10, fontWeight: 600 }}
-                    domain={[
-                      (dataMin: number) => {
-                        if (!dataMin || isNaN(dataMin)) return 1000;
-                        return Math.max(0, Math.floor((dataMin - 80) / 100) * 100);
-                      },
-                      (dataMax: number) => {
-                        if (!dataMax || isNaN(dataMax)) return 2400;
-                        return Math.ceil((dataMax + 80) / 100) * 100;
-                      }
-                    ]}
-                    tickFormatter={(val) => Math.round(val).toLocaleString()}
-                    width={40}
-                  />
+                  {(viewMetric === 'both' || viewMetric === 'rating') && (
+                    <YAxis
+                      yAxisId="left"
+                      axisLine={false}
+                      tickLine={false}
+                      tick={{ fill: '#3b82f6', fontSize: 10, fontWeight: 600 }}
+                      domain={[
+                        (dataMin: number) => {
+                          if (!dataMin || isNaN(dataMin)) return 1000;
+                          return Math.max(0, Math.floor((dataMin - 80) / 100) * 100);
+                        },
+                        (dataMax: number) => {
+                          if (!dataMax || isNaN(dataMax)) return 2400;
+                          return Math.ceil((dataMax + 80) / 100) * 100;
+                        }
+                      ]}
+                      tickFormatter={(val) => Math.round(val).toLocaleString()}
+                      width={50}
+                    />
+                  )}
                   {(viewMetric === 'both' || viewMetric === 'rank') && (
                     <YAxis
                       yAxisId="right"
-                      orientation="right"
+                      orientation={viewMetric === 'rank' ? 'left' : 'right'}
                       reversed
                       axisLine={false}
                       tickLine={false}
@@ -926,7 +928,7 @@ export const ContestAnalyticsView: React.FC<ContestAnalyticsProps> = ({
                         if (val >= 1000) return `#${(val / 1000).toFixed(0)}k`;
                         return `#${val}`;
                       }}
-                      width={44}
+                      width={50}
                     />
                   )}
                   <Tooltip content={<CustomContestTooltip />} />

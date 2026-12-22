@@ -618,7 +618,7 @@ export const IndividualAnalyticsDashboard: React.FC<{ studentId: number }> = ({ 
               {ratingTrend.length > 0 ? (
                 <div className="w-full h-[250px] sm:h-[270px] min-w-0">
                   <ResponsiveContainer width="100%" height="100%">
-                    <AreaChart data={ratingTrend} margin={{ top: 10, right: 12, left: -12, bottom: 0 }}>
+                    <AreaChart data={ratingTrend} margin={{ top: 10, right: 12, left: 4, bottom: 0 }}>
                       <defs>
                         <linearGradient id="ratingAreaGrad" x1="0" y1="0" x2="0" y2="1">
                           <stop offset="5%" stopColor="#6366f1" stopOpacity={0.28} />
@@ -637,6 +637,7 @@ export const IndividualAnalyticsDashboard: React.FC<{ studentId: number }> = ({ 
                       <YAxis
                         axisLine={false}
                         tickLine={false}
+                        width={46}
                         tick={{ fill: '#64748b', fontSize: 11 }}
                         domain={['dataMin - 25', 'dataMax + 25']}
                         allowDecimals={false}
@@ -686,7 +687,7 @@ export const IndividualAnalyticsDashboard: React.FC<{ studentId: number }> = ({ 
               {trendData.length > 0 ? (
                 <div className="w-full h-[250px] sm:h-[270px] min-w-0">
                   <ResponsiveContainer width="100%" height="100%">
-                    <AreaChart data={trendData} margin={{ top: 10, right: 12, left: -12, bottom: 0 }}>
+                    <AreaChart data={trendData} margin={{ top: 10, right: 12, left: 4, bottom: 0 }}>
                       <defs>
                         <linearGradient id="colorSolvedGrad" x1="0" y1="0" x2="0" y2="1">
                           <stop offset="5%" stopColor="#10b981" stopOpacity={0.32} />
@@ -703,7 +704,7 @@ export const IndividualAnalyticsDashboard: React.FC<{ studentId: number }> = ({ 
                         dy={8}
                         minTickGap={28}
                       />
-                      <YAxis axisLine={false} tickLine={false} tick={{ fill: '#64748b', fontSize: 11 }} domain={solvedDomain} allowDecimals={false} />
+                      <YAxis axisLine={false} tickLine={false} width={44} tick={{ fill: '#64748b', fontSize: 11 }} domain={solvedDomain} allowDecimals={false} />
                       <Tooltip content={<SolvedTrendTooltip />} />
                       <Area
                         type="monotone"
@@ -750,7 +751,7 @@ export const IndividualAnalyticsDashboard: React.FC<{ studentId: number }> = ({ 
               {activityData.length > 0 && submissionsInPeriod > 0 ? (
                 <div className="w-full h-[250px] sm:h-[270px] min-w-0">
                   <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={activityData} margin={{ top: 10, right: 12, left: -16, bottom: 0 }}>
+                    <BarChart data={activityData} margin={{ top: 10, right: 12, left: 2, bottom: 0 }}>
                       <defs>
                         <linearGradient id="submissionBarGrad" x1="0" y1="0" x2="0" y2="1">
                           <stop offset="0%" stopColor="#8b5cf6" stopOpacity={0.95} />
@@ -767,7 +768,7 @@ export const IndividualAnalyticsDashboard: React.FC<{ studentId: number }> = ({ 
                         dy={8}
                         minTickGap={28}
                       />
-                      <YAxis axisLine={false} tickLine={false} tick={{ fill: '#64748b', fontSize: 11 }} allowDecimals={false} />
+                      <YAxis axisLine={false} tickLine={false} width={40} tick={{ fill: '#64748b', fontSize: 11 }} allowDecimals={false} />
                       <Tooltip content={<ActivityTooltip />} cursor={{ fill: '#6366f1', opacity: 0.08 }} />
                       <Bar dataKey="submissions" name="Submissions" fill="url(#submissionBarGrad)" radius={[6, 6, 0, 0]} maxBarSize={28} />
                     </BarChart>
@@ -822,7 +823,7 @@ export const IndividualAnalyticsDashboard: React.FC<{ studentId: number }> = ({ 
               {contestData.length > 0 ? (
                 <div className="w-full h-[250px] sm:h-[270px] min-w-0">
                   <ResponsiveContainer width="100%" height="100%">
-                    <ComposedChart data={contestData} margin={{ top: 10, right: 8, left: -16, bottom: 0 }}>
+                    <ComposedChart data={contestData} margin={{ top: 10, right: 8, left: 2, bottom: 0 }}>
                       <defs>
                         <linearGradient id="contestBarGrad" x1="0" y1="0" x2="0" y2="1">
                           <stop offset="0%" stopColor="#f59e0b" stopOpacity={0.95} />
@@ -831,12 +832,13 @@ export const IndividualAnalyticsDashboard: React.FC<{ studentId: number }> = ({ 
                       </defs>
                       <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#94a3b8" opacity={0.18} />
                       <XAxis dataKey="short_name" axisLine={false} tickLine={false} tick={{ fill: '#64748b', fontSize: 11 }} dy={8} minTickGap={18} />
-                      <YAxis yAxisId="left" axisLine={false} tickLine={false} tick={{ fill: '#64748b', fontSize: 11 }} domain={[0, 4]} allowDecimals={false} />
+                      <YAxis yAxisId="left" axisLine={false} tickLine={false} width={32} tick={{ fill: '#64748b', fontSize: 11 }} domain={[0, 4]} allowDecimals={false} />
                       <YAxis
                         yAxisId="right"
                         orientation="right"
                         axisLine={false}
                         tickLine={false}
+                        width={46}
                         tick={{ fill: '#64748b', fontSize: 10 }}
                         tickFormatter={(v) => (v >= 1000 ? `${(v / 1000).toFixed(0)}k` : String(v))}
                         reversed
@@ -894,7 +896,7 @@ export const IndividualAnalyticsDashboard: React.FC<{ studentId: number }> = ({ 
                 <>
                   <div className="w-full h-[225px] sm:h-[245px] min-w-0">
                     <ResponsiveContainer width="100%" height="100%">
-                      <AreaChart data={trendData} margin={{ top: 8, right: 10, left: -14, bottom: 0 }}>
+                      <AreaChart data={trendData} margin={{ top: 8, right: 10, left: 2, bottom: 0 }}>
                         <defs>
                           <linearGradient id="diffEasyGrad" x1="0" y1="0" x2="0" y2="1">
                             <stop offset="5%" stopColor="#10b981" stopOpacity={0.38} />
@@ -919,7 +921,7 @@ export const IndividualAnalyticsDashboard: React.FC<{ studentId: number }> = ({ 
                           dy={8}
                           minTickGap={28}
                         />
-                        <YAxis axisLine={false} tickLine={false} tick={{ fill: '#64748b', fontSize: 11 }} allowDecimals={false} />
+                        <YAxis axisLine={false} tickLine={false} width={42} tick={{ fill: '#64748b', fontSize: 11 }} allowDecimals={false} />
                         <Tooltip content={<DifficultyTooltip />} />
                         <Area type="monotone" dataKey="hard" stackId="1" name="Hard" stroke="#f43f5e" strokeWidth={2} fill="url(#diffHardGrad)" />
                         <Area type="monotone" dataKey="medium" stackId="1" name="Medium" stroke="#f59e0b" strokeWidth={2} fill="url(#diffMedGrad)" />

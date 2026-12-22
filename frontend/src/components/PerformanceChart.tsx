@@ -488,7 +488,7 @@ export const PerformanceChart: React.FC<PerformanceChartProps> = ({
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart
                   data={data}
-                  margin={{ top: 12, right: metricMode !== 'problems' ? 45 : 15, left: metricMode !== 'students' ? 10 : -10, bottom: 5 }}
+                  margin={{ top: 12, right: metricMode !== 'problems' ? 45 : 15, left: metricMode !== 'students' ? 10 : 4, bottom: 5 }}
                 >
                   <defs>
                     <linearGradient id="colorProblemsGrad" x1="0" y1="0" x2="0" y2="1">

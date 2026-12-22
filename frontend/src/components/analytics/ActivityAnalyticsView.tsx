@@ -4606,7 +4606,7 @@ export const ActivityAnalyticsView: React.FC<ActivityAnalyticsProps> = ({
 
 
 
-                <AreaChart data={trend} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                <AreaChart data={trend} margin={{ top: 10, right: 10, left: 2, bottom: 0 }}>
 
 
 
@@ -4759,6 +4759,14 @@ export const ActivityAnalyticsView: React.FC<ActivityAnalyticsProps> = ({
 
 
                     tickLine={false}
+
+
+
+
+
+
+
+                    width={42}
 
 
 
