@@ -1879,7 +1879,10 @@ def _enrich_dataset_ranks_and_ratings(dataset: dict, db: Session) -> dict:
             WeeklyPublicResult.q4,
             WeeklyPublicResult.total_contest_solved,
             case((is_pub_att, 1), else_=0)
-        ).filter(WeeklyPublicResult.reg_no.in_(all_reg_nos))
+        ).join(WeeklySession, WeeklyPublicResult.session_id == WeeklySession.id).filter(
+            WeeklyPublicResult.reg_no.in_(all_reg_nos),
+            WeeklySession.status != "SCHEDULED"
+        )
         if scoped_session_id is not None:
             pub_query = pub_query.filter(WeeklyPublicResult.session_id == scoped_session_id)
         pub_rows = pub_query.all()
@@ -1898,7 +1901,10 @@ def _enrich_dataset_ranks_and_ratings(dataset: dict, db: Session) -> dict:
             WeeklyVirtualResult.q4,
             WeeklyVirtualResult.total_contest_solved,
             case((is_virt_att, 1), else_=0)
-        ).filter(WeeklyVirtualResult.reg_no.in_(all_reg_nos))
+        ).join(WeeklySession, WeeklyVirtualResult.session_id == WeeklySession.id).filter(
+            WeeklyVirtualResult.reg_no.in_(all_reg_nos),
+            WeeklySession.status != "SCHEDULED"
+        )
         if scoped_session_id is not None:
             virt_query = virt_query.filter(WeeklyVirtualResult.session_id == scoped_session_id)
         virt_rows = virt_query.all()

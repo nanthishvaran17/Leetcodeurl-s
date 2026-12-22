@@ -503,6 +503,15 @@ def sync_single_student_db(student_id: int, stats_dict: Dict[str, Any], db: Sess
                 existing_t.topic_tier = s_item.get("topic_tier") or s_item.get("tier", "intermediate")
                 existing_t.fetched_at = now_utc
 
+        # Sync Recent Accepted Submissions (LeetCodeSubmission)
+        raw_recent_subs = stats_dict.get("recent_submissions") or []
+        if raw_recent_subs:
+            try:
+                from backend.services.live_sync_service import upsert_recent_submissions_for_student
+                upsert_recent_submissions_for_student(db, student.id, raw_recent_subs)
+            except Exception as _sub_err:
+                logger.warning(f"[SYNC_ENGINE] Recent submission upsert note for {student.id}: {_sub_err}")
+
         # Sync LeetCodeContestRatingHistory ONLY if contest call succeeded (§5)
         if contest_status != "failed":
             for p in raw_parts:

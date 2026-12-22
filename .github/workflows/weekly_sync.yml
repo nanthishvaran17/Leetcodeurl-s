@@ -1,9 +1,9 @@
-name: Weekly LeetCode Full Sync Worker
+name: Daily 2:00 AM IST Full LeetCode Sync Worker
 
 on:
   schedule:
-    # Daily at 06:00 AM IST (00:30 UTC)
-    - cron: '30 0 * * *'
+    # Daily at 02:00 AM IST (20:30 UTC) — works even when local laptop is OFF
+    - cron: '30 20 * * *'
   workflow_dispatch:
 
 jobs:
@@ -78,4 +78,19 @@ jobs:
                       sys.exit(1)
                   time.sleep(10)
           "
+
+      - name: Trigger Live Cloud Backend Full Sync (02:00 AM IST)
+        if: always()
+        run: |
+          BACKEND="${{ secrets.BACKEND_URL }}"
+          BACKEND="${BACKEND:-https://nandha-leetcode.duckdns.org}"
+          BACKEND="${BACKEND%/}"
+          CRON_SECRET="${{ secrets.CRON_SECRET }}"
+          if [ -n "$CRON_SECRET" ]; then
+            CODE=$(curl -s -o /dev/null -w "%{http_code}" --max-time 60 \
+              -X POST "$BACKEND/api/cron/daily-full-sync" \
+              -H "Authorization: Bearer $CRON_SECRET" \
+              -H "Content-Type: application/json" || echo "000")
+            echo "Live backend /api/cron/daily-full-sync HTTP status: $CODE"
+          fi
 

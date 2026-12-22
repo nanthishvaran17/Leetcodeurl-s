@@ -81,3 +81,43 @@ async def trigger_sunday_session(
     except Exception as e:
         logger.error(f"[CLOUD CRON] Failed to start pipeline: {e}")
         raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/daily-full-sync")
+async def trigger_daily_full_sync(
+    authorization: str = Header(None),
+    db: Session = Depends(get_db)
+):
+    """
+    Secure webhook for Cloud Schedulers (GitHub Actions / Google Cloud Scheduler) at 02:00 AM IST.
+    Runs a complete full sync of ALL student metrics: total solved (Easy/Med/Hard),
+    contest ratings, global ranks, contest history, languages, DSA topics, recent submissions,
+    daily stat snapshots, rankings/badges, and Firestore cache.
+    """
+    if not CRON_SECRET:
+        raise HTTPException(status_code=503, detail="Service Unavailable: CRON_SECRET environment variable is not configured on the server.")
+    if not authorization or authorization.replace("Bearer ", "").strip() != CRON_SECRET.strip():
+        raise HTTPException(status_code=401, detail="Unauthorized: Invalid or missing CRON_SECRET")
+
+    logger.info("[CLOUD CRON 02:00 IST] Daily full LeetCode sync triggered via external webhook.")
+    from backend.services.live_sync_service import start_full_sync_job
+
+    try:
+        result = start_full_sync_job(db, triggered_by="cloud_cron_0200")
+        audit = AuditLog(
+            user_id=0,
+            user_name="Cloud Scheduler",
+            action="TRIGGER_DAILY_FULL_SYNC",
+            details=f"02:00 AM IST full sync webhook triggered (already_running={result.get('already_running', False)})."
+        )
+        db.add(audit)
+        db.commit()
+        return {
+            "status": "SKIPPED" if result.get("already_running") else "SUCCESS",
+            "already_running": bool(result.get("already_running")),
+            "job_id": result.get("job_id"),
+            "message": result.get("message") or "Daily full LeetCode sync started (ratings, solved, ranks, topics, submissions)."
+        }
+    except Exception as e:
+        logger.error(f"[CLOUD CRON 02:00 IST] Failed to start daily full sync: {e}")
+        raise HTTPException(status_code=500, detail=str(e))

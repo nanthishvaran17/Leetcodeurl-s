@@ -2,15 +2,17 @@ name: Keep Backend Alive + Sunday Automation
 
 on:
   schedule:
-    # Keep-alive ping every 10 minutes to prevent Render free-tier cold starts
+    # Keep-alive ping every 10 minutes to prevent cold starts
     - cron: '*/10 * * * *'
+    # Daily 02:00 AM IST (20:30 UTC) full LeetCode sync on live cloud backend
+    - cron: '30 20 * * *'
     # Sunday automation at 08:00 AM IST (02:30 UTC)
     - cron: '30 2 * * 0'
 
   workflow_dispatch:
     inputs:
       trigger_type:
-        description: 'Trigger type (keepalive or sunday_session)'
+        description: 'Trigger type (keepalive, daily_full_sync, or sunday_session)'
         required: false
         default: 'keepalive'
 
@@ -87,3 +89,28 @@ jobs:
           else
             echo "⚠️ Pipeline returned status $RESPONSE — safe non-fatal exit."
           fi
+
+  daily_full_sync:
+    name: Daily 02:00 AM IST Full Sync Webhook
+    runs-on: ubuntu-latest
+    if: github.event.schedule == '30 20 * * *' || (github.event_name == 'workflow_dispatch' && github.event.inputs.trigger_type == 'daily_full_sync')
+    steps:
+      - name: Trigger Live Backend Daily 2 AM Full Sync
+        run: |
+          BACKEND="${{ secrets.BACKEND_URL }}"
+          BACKEND="${BACKEND:-https://nandha-leetcode.duckdns.org}"
+          BACKEND="${BACKEND%/}"
+          CRON_SECRET="${{ secrets.CRON_SECRET }}"
+          RESPONSE="000"
+          for i in 1 2 3; do
+            RESPONSE=$(curl -s -o /dev/null -w "%{http_code}" --max-time 60 \
+              -X POST "$BACKEND/api/cron/daily-full-sync" \
+              -H "Authorization: Bearer $CRON_SECRET" \
+              -H "Content-Type: application/json" || echo "000")
+            echo "Attempt $i response status: $RESPONSE"
+            if [ "$RESPONSE" = "200" ] || [ "$RESPONSE" = "202" ] || [ "$RESPONSE" = "409" ]; then
+              break
+            fi
+            sleep 10
+          done
+          echo "Daily 02:00 AM IST webhook finished with status: $RESPONSE"

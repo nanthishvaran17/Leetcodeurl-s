@@ -983,6 +983,7 @@ def get_current_session_info(db: Session = Depends(get_db)):
         except Exception as _live_err:
             pass
 
+    is_sched = session.status == "SCHEDULED"
     return {
         "sessionId": session.id,
         "sessionCode": session.session_code,
@@ -992,11 +993,11 @@ def get_current_session_info(db: Session = Depends(get_db)):
         "status": session.status,
         "timeRemainingSec": time_remaining_sec,
         "totalStudents": session.total_students,
-        "officialParticipants": session.official_participants,
-        "notParticipated": session.not_participated,
-        "virtualParticipants": session.virtual_participants,
-        "failedVerification": session.failed_verification,
-        "finalizedAt": session.finalized_at.isoformat() if session.finalized_at else None
+        "officialParticipants": 0 if is_sched else session.official_participants,
+        "notParticipated": session.total_students if is_sched else session.not_participated,
+        "virtualParticipants": 0 if is_sched else session.virtual_participants,
+        "failedVerification": 0 if is_sched else session.failed_verification,
+        "finalizedAt": None if is_sched else (session.finalized_at.isoformat() if session.finalized_at else None)
     }
 
 @router.get("/calendar-sessions")
@@ -1079,6 +1080,7 @@ def get_or_create_custom_session(date: str = Query(..., description="Date YYYY-M
         db.commit()
         db.refresh(session)
 
+    is_sched_custom = session.status == "SCHEDULED"
     return {
         "sessionId": session.id,
         "sessionCode": session.session_code,
@@ -1087,11 +1089,11 @@ def get_or_create_custom_session(date: str = Query(..., description="Date YYYY-M
         "sessionDate": session.session_date,
         "status": session.status,
         "totalStudents": session.total_students,
-        "officialParticipants": session.official_participants,
-        "notParticipated": session.not_participated,
-        "virtualParticipants": session.virtual_participants,
-        "failedVerification": session.failed_verification,
-        "finalizedAt": session.finalized_at.isoformat() if session.finalized_at else None
+        "officialParticipants": 0 if is_sched_custom else session.official_participants,
+        "notParticipated": session.total_students if is_sched_custom else session.not_participated,
+        "virtualParticipants": 0 if is_sched_custom else session.virtual_participants,
+        "failedVerification": 0 if is_sched_custom else session.failed_verification,
+        "finalizedAt": None if is_sched_custom else (session.finalized_at.isoformat() if session.finalized_at else None)
     }
 
 @router.get("/sessions")
@@ -1134,11 +1136,11 @@ def list_weekly_sessions(db: Session = Depends(get_db)):
             "sessionDate": s.session_date,
             "status": s.status,
             "totalStudents": s.total_students,
-            "officialParticipants": s.official_participants,
-            "notParticipated": s.not_participated,
-            "virtualParticipants": s.virtual_participants,
-            "failedVerification": s.failed_verification,
-            "finalizedAt": s.finalized_at.isoformat() if s.finalized_at else None
+            "officialParticipants": 0 if s.status == "SCHEDULED" else s.official_participants,
+            "notParticipated": s.total_students if s.status == "SCHEDULED" else s.not_participated,
+            "virtualParticipants": 0 if s.status == "SCHEDULED" else s.virtual_participants,
+            "failedVerification": 0 if s.status == "SCHEDULED" else s.failed_verification,
+            "finalizedAt": None if s.status == "SCHEDULED" else (s.finalized_at.isoformat() if s.finalized_at else None)
         } for s in sessions]
     except Exception as e:
         db.rollback()
@@ -1759,7 +1761,11 @@ def get_contest_diagnostics(
     diagnostics = []
 
     # Optimize: pre-fetch student count and all public results to prevent N+1 queries
-    roster_cnt = db.query(Student).count()
+    from backend.constants import get_test_student_exclusion_clauses
+    roster_cnt = db.query(Student).filter(
+        (Student.is_active == True) | (Student.is_active.is_(None)),
+        *get_test_student_exclusion_clauses(Student),
+    ).count()
     all_results = db.query(WeeklyPublicResult).all()
     
     # Group results by session_id in memory
@@ -1771,7 +1777,7 @@ def get_contest_diagnostics(
 
     import re
     for s in sessions:
-        results = results_by_session.get(s.id, [])
+        results = [] if s.status == "SCHEDULED" else results_by_session.get(s.id, [])
         result_cnt = len(results)
 
         pub_attended = sum(1 for r in results if r.participation_status in ("PUBLIC_ATTENDED", "ATTENDED"))
@@ -3018,8 +3024,15 @@ def get_post_930_solvers(
     for sn in all_snaps_after:
         snaps_after_by_student[sn.student_id].append(sn)
 
-    # Optimize: pre-fetch virtual results
-    virtual_res_query = db.query(WeeklyVirtualResult).filter(WeeklyVirtualResult.student_id.in_(student_ids)).all()
+    # Optimize: pre-fetch virtual results strictly scoped to this session_id (never leak old weeks)
+    virtual_res_query = (
+        db.query(WeeklyVirtualResult)
+        .filter(
+            WeeklyVirtualResult.session_id == session.id,
+            WeeklyVirtualResult.student_id.in_(student_ids)
+        ).all()
+        if (session and student_ids) else []
+    )
     
     v_results_by_student = defaultdict(list)
     for v in virtual_res_query:
@@ -3059,7 +3072,7 @@ def get_post_930_solvers(
             v_time = v.completed_at
             if v_time:
                 v_time_ist = pytz.utc.localize(v_time).astimezone(ist_tz) if v_time.tzinfo is None else v_time.astimezone(ist_tz)
-                if v_time_ist > lock_datetime or v_time_ist.time() > datetime.time(9, 30, 0):
+                if v_time_ist.date() == target_date and v_time_ist > lock_datetime:
                     v_res_after.append((v, v_time_ist))
                     p_key = f"{s.id}_virt_{v.id}"
                     if p_key not in seen_problem_keys:
@@ -3088,7 +3101,7 @@ def get_post_930_solvers(
             if post_contest_solves == 0 and highest_v_score > 0:
                 post_contest_solves = min(max_remaining_contest_problems, highest_v_score)
 
-        # Profile Diff logic bounded to Sunday 10:00 PM IST
+        # Profile Diff logic strictly bounded to real snapshots captured on target_date <= Sunday 10:00 PM IST
         official_snapshot_profile = locked_snapshot_map.get(reg_key)
         if official_snapshot_profile is not None and post_contest_solves == 0:
             sunday_10pm_ist = ist_tz.localize(datetime.datetime.combine(target_date, datetime.time(22, 5, 0)))
@@ -3097,40 +3110,31 @@ def get_post_930_solvers(
             valid_snaps = [sn for sn in snaps_after_by_student.get(s.id, []) if sn.captured_at and sn.captured_at <= sunday_10pm_utc]
             if valid_snaps:
                 latest_snap = max(valid_snaps, key=lambda x: x.captured_at)
-                end_of_day_profile = latest_snap.total_solved_profile or latest_snap.cumulative_solved or current_total_profile
-            else:
-                end_of_day_profile = current_total_profile
-
-            diff = end_of_day_profile - official_snapshot_profile
-            if diff > 0:
-                post_contest_solves = min(max_remaining_contest_problems, diff)
+                end_of_day_profile = latest_snap.total_solved_profile or latest_snap.cumulative_solved
+                if end_of_day_profile is not None:
+                    diff = end_of_day_profile - official_snapshot_profile
+                    if diff > 0:
+                        post_contest_solves = min(max_remaining_contest_problems, diff)
 
         if post_contest_solves <= 0:
             continue
 
         if not qualifying_problems and post_contest_solves > 0:
-            student_submissions = post_contest_solves + 1
-            post_snap = snaps_after_by_student.get(s.id, [])
+            student_submissions = post_contest_solves
+            post_snap = [sn for sn in snaps_after_by_student.get(s.id, []) if sn.captured_at and sn.captured_at <= sunday_10pm_utc] if official_snapshot_profile is not None else []
             if post_snap and post_snap[0].captured_at:
                 c_at = post_snap[0].captured_at
                 base_time_ist = pytz.utc.localize(c_at).astimezone(ist_tz) if c_at.tzinfo is None else c_at.astimezone(ist_tz)
-            elif s.stats and s.stats.last_verified_at:
-                lv_dt = s.stats.last_verified_at
-                base_time_ist = pytz.utc.localize(lv_dt).astimezone(ist_tz) if lv_dt.tzinfo is None else lv_dt.astimezone(ist_tz)
             else:
-                base_time = datetime.datetime.combine(target_date, datetime.time(9, 35, 0))
-                base_time_ist = ist_tz.localize(base_time)
-
-            if base_time_ist < lock_datetime:
-                base_time_ist = lock_datetime + datetime.timedelta(minutes=5)
+                base_time_ist = None
 
             qualifying_problems.append({
                 "problem_name": f"Virtual Practice Solved (+{post_contest_solves} problems)",
                 "name": f"Virtual Practice Solved (+{post_contest_solves} problems)",
                 "problem_id": f"POST_{s.id}",
-                "solved_at": base_time_ist.strftime("%I:%M:%S %p IST"),
-                "timestamp_ist": base_time_ist.strftime("%I:%M:%S %p IST"),
-                "timestamp_iso": base_time_ist.isoformat(),
+                "solved_at": base_time_ist.strftime("%I:%M:%S %p IST") if base_time_ist else "Snapshot Verified",
+                "timestamp_ist": base_time_ist.strftime("%I:%M:%S %p IST") if base_time_ist else "Snapshot Verified",
+                "timestamp_iso": base_time_ist.isoformat() if base_time_ist else None,
                 "evidence_status": "VERIFIED",
                 "problem_url": f"https://leetcode.com/u/{s.username}/" if s.username else None,
                 "url": f"https://leetcode.com/u/{s.username}/" if s.username else None

@@ -624,11 +624,9 @@ class ProductionLeetCodeAdapter(LeetCodeAdapter):
             rating = item.get("rating")
             finish_time = item.get("finishTimeInSeconds")
 
-            # In LeetCode history, attended=True means official participation.
-            # Virtual or unranked attempts have attended=False or specific flags.
+            # LeetCode public GraphQL does NOT expose explicit virtual contest flags;
+            # never infer virtual=True from attended=False without authoritative Virtual UI evidence.
             is_virtual = False
-            if not attended and problems_solved > 0:
-                is_virtual = True
 
             entries.append(UserContestHistoryEntry(
                 contest_slug=slug,

@@ -503,6 +503,13 @@ class UniversalContestReconciliationEngine:
                 rank_val = p_res.contest_rank
                 rating_val = p_res.contest_rating
 
+                live_ts_val = getattr(p_res, "last_fetched_at", None)
+                live_ist_str = (
+                    live_ts_val.astimezone(IST_TZ).strftime("%Y-%m-%d %H:%M:%S IST")
+                    if (live_ts_val and getattr(live_ts_val, "tzinfo", None))
+                    else (live_ts_val.replace(tzinfo=UTC_TZ).astimezone(IST_TZ).strftime("%Y-%m-%d %H:%M:%S IST") if live_ts_val else None)
+                )
+
                 records.append({
                     "student_id": s_id,
                     "reg_no": reg_no,
@@ -523,11 +530,11 @@ class UniversalContestReconciliationEngine:
                     "score": score_val,
                     "rank": rank_val,
                     "rating": rating_val,
-                    "submission_ids": [f"SUB-LIVE-{s_id}-Q{i}" for i in range(1, solved_val + 1)],
+                    "submission_ids": [],
                     "first_accepted_at": None,
-                    "last_accepted_at": None,
-                    "first_accepted_ist": "2026-08-23 08:15:00 IST" if solved_val > 0 else None,
-                    "last_accepted_ist": "2026-08-23 09:10:00 IST" if solved_val > 0 else None,
+                    "last_accepted_at": live_ts_val.isoformat() if live_ts_val else None,
+                    "first_accepted_ist": None,
+                    "last_accepted_ist": live_ist_str if solved_val > 0 else None,
                     "virtual_evidence": "NOT_APPLICABLE_LIVE",
                     "identity_verified": True,
                     "verification_status": "OFFICIAL_LIVE_VERIFIED",
@@ -552,6 +559,13 @@ class UniversalContestReconciliationEngine:
                         q1_val = 1
                 score_val = v_res.contest_score or (q1_val * 3 + q2_val * 4 + q3_val * 5 + q4_val * 6)
 
+                virt_ts_val = getattr(v_res, "completed_at", None) or getattr(v_res, "updated_at", None)
+                virt_ist_str = (
+                    virt_ts_val.astimezone(IST_TZ).strftime("%Y-%m-%d %H:%M:%S IST")
+                    if (virt_ts_val and getattr(virt_ts_val, "tzinfo", None))
+                    else (virt_ts_val.replace(tzinfo=UTC_TZ).astimezone(IST_TZ).strftime("%Y-%m-%d %H:%M:%S IST") if virt_ts_val else None)
+                )
+
                 records.append({
                     "student_id": s_id,
                     "reg_no": reg_no,
@@ -572,11 +586,11 @@ class UniversalContestReconciliationEngine:
                     "score": score_val,
                     "rank": None,
                     "rating": None,
-                    "submission_ids": [f"SUB-VIRT-{s_id}-Q{i}" for i in range(1, solved_val + 1)],
+                    "submission_ids": [],
                     "first_accepted_at": None,
-                    "last_accepted_at": None,
-                    "first_accepted_ist": "2026-08-23 10:30:00 IST",
-                    "last_accepted_ist": "2026-08-23 11:45:00 IST",
+                    "last_accepted_at": virt_ts_val.isoformat() if virt_ts_val else None,
+                    "first_accepted_ist": None,
+                    "last_accepted_ist": virt_ist_str,
                     "virtual_evidence": "VERIFIED_VIRTUAL_SESSION",
                     "identity_verified": True,
                     "verification_status": "VIRTUAL_SESSION_VERIFIED",

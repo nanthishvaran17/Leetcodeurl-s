@@ -708,7 +708,10 @@ def _build_canonical_contest_dataset_internal(
         p_status = normalize_participation_status(p_raw_st, p_fetch_st)
         p_sol_cnt = (p_res.total_contest_solved or 0) if p_res else 0
 
+        is_scheduled_future = getattr(session_obj, "status", None) == "SCHEDULED"
+
         is_public = (
+            not is_scheduled_future and
             p_res is not None and
             p_status in ("PUBLIC", "PUBLIC_ATTENDED", "ATTENDED", "OFFICIAL") and
             (
@@ -732,8 +735,11 @@ def _build_canonical_contest_dataset_internal(
         v_evidence_source = None
         v_evidence_timestamp = None
 
-        # GOLDEN ANTI-FRAUD RULE: NO EVIDENCE = NO ATTRIBUTION
-        if v_res is not None and (v_sol_cnt > 0 or v_status == "VIRTUAL") and (v_has_real_delta or post_ev is not None or getattr(v_res, "source_type", None) == "TELEMETRY_VERIFIED"):
+        # GOLDEN ANTI-FRAUD RULE: NO VERIFIED CONTEST EVIDENCE = NO VIRTUAL ATTRIBUTION
+        if is_scheduled_future:
+            has_virtual_evidence = False
+            v_attributed = 0
+        elif v_res is not None and (v_sol_cnt > 0 or v_status == "VIRTUAL") and (v_has_real_delta or post_ev is not None or getattr(v_res, "source_type", None) == "TELEMETRY_VERIFIED"):
             has_virtual_evidence = True
             v_attributed = v_sol_cnt if v_sol_cnt > 0 else virtual_attributed_solves
             v_evidence_source = getattr(v_res, "source_type", None) or "Official LeetCode Virtual Telemetry"
@@ -744,12 +750,6 @@ def _build_canonical_contest_dataset_internal(
             v_attributed = 1
             v_evidence_source = getattr(post_ev, "evidence_type", None) or "Post-Contest Forensics Evidence"
             v_ev_dt = getattr(post_ev, "submission_time", None) or getattr(post_ev, "created_at", None) or lock_0930_ist
-            v_evidence_timestamp = v_ev_dt.isoformat() if hasattr(v_ev_dt, "isoformat") else str(v_ev_dt)
-        elif post_930_diff > 0:
-            has_virtual_evidence = True
-            v_attributed = virtual_attributed_solves
-            v_evidence_source = f"Post-9:30 Profile Practice Snapshot (Baseline: {baseline_solves} -> <=10PM: {latest_solves_10pm})"
-            v_ev_dt = latest_snap_time_10pm or lock_0930_ist
             v_evidence_timestamp = v_ev_dt.isoformat() if hasattr(v_ev_dt, "isoformat") else str(v_ev_dt)
         else:
             has_virtual_evidence = False

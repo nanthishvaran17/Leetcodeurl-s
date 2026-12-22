@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 from typing import Dict, Any
 
 from backend.database import get_db
-from backend.models import Student, WeeklyVirtualResult, ContestParticipation, WeeklyPublicResult
+from backend.models import Student, WeeklyVirtualResult, WeeklySession, ContestParticipation, WeeklyPublicResult
 from backend.leetcode_fetcher import fetch_leetcode_profile_sync
 
 router = APIRouter(prefix="/leetcode", tags=["LeetCode Data"])
@@ -24,15 +24,18 @@ def get_live_leetcode_stats(username: str, db: Session = Depends(get_db)):
     if stats.get("sync_status") == "failed" or stats.get("total_solved") is None:
         raise HTTPException(status_code=404, detail=stats.get("error_message") or stats.get("error") or "Failed to fetch profile")
 
-    # Reconcile virtual contest attendance from institutional database
+    # Reconcile virtual contest attendance from institutional database (excluding future SCHEDULED sessions)
     virtual_attended_count = 0
     virtual_problems_solved = 0
 
     student = db.query(Student).filter(Student.username.ilike(cleaned_user)).first()
     if student:
         # Check WeeklyVirtualResult records
-        v_results = db.query(WeeklyVirtualResult).filter(
+        v_results = db.query(WeeklyVirtualResult).join(
+            WeeklySession, WeeklyVirtualResult.session_id == WeeklySession.id
+        ).filter(
             WeeklyVirtualResult.student_id == student.id,
+            WeeklySession.status != "SCHEDULED",
             WeeklyVirtualResult.participation_status.in_(["VIRTUAL_ATTENDED", "ATTENDED"])
         ).all()
         
@@ -44,8 +47,11 @@ def get_live_leetcode_stats(username: str, db: Session = Depends(get_db)):
         ).all()
 
         # Check WeeklyPublicResult records marked VIRTUAL_ATTENDED
-        p_virt = db.query(WeeklyPublicResult).filter(
+        p_virt = db.query(WeeklyPublicResult).join(
+            WeeklySession, WeeklyPublicResult.session_id == WeeklySession.id
+        ).filter(
             WeeklyPublicResult.student_id == student.id,
+            WeeklySession.status != "SCHEDULED",
             WeeklyPublicResult.participation_status == "VIRTUAL_ATTENDED"
         ).all()
 

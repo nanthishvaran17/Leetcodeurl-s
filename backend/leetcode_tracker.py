@@ -345,34 +345,31 @@ def classify_student_contest_performance(
         if not isinstance(sub, dict):
             continue
         ts = int(sub.get("timestamp", 0))
-        # Check if submission timestamp fell within Sunday virtual window (09:30 AM - 11:59 PM IST)
+        # Check if submission timestamp fell within Sunday post-9:30 window (09:30 AM - 11:59 PM IST)
         if sunday_0930_ts <= ts <= sunday_2359_ts:
-            sub_status = str(sub.get("statusDisplay") or sub.get("status") or "ACCEPTED").strip()
-            if not is_accepted_submission(sub_status) if _slug_to_q else False:
+            if not _slug_to_q:
+                # Strict real-data guard: never count unrelated problems as contest Q1..Q4 when official problem slugs are unavailable
+                continue
+            sub_status = str(sub.get("statusDisplay") or sub.get("status") or "").strip()
+            if not is_accepted_submission(sub_status):
+                continue
+            slug = normalize_slug(str(sub.get("titleSlug") or sub.get("title") or ""))
+            q_idx = _slug_to_q.get(slug)
+            if not q_idx:
                 continue
             virtual_ac_count += 1
             sub_dt = datetime.datetime.fromtimestamp(ts, tz=ist_tz)
             latest_virtual_time = sub_dt.strftime("%I:%M:%S %p IST")
-            if _slug_to_q:
-                # Exact slug match
-                slug = normalize_slug(str(sub.get("titleSlug") or sub.get("title") or ""))
-                q_idx = _slug_to_q.get(slug)
-                if q_idx == 1: solved_q1 = 1
-                elif q_idx == 2: solved_q2 = 1
-                elif q_idx == 3: solved_q3 = 1
-                elif q_idx == 4: solved_q4 = 1
-            else:
-                # Fallback sequential (no registry for this contest)
-                if virtual_ac_count == 1: solved_q1 = 1
-                elif virtual_ac_count == 2: solved_q2 = 1
-                elif virtual_ac_count == 3: solved_q3 = 1
-                elif virtual_ac_count >= 4: solved_q4 = 1
+            if q_idx == 1: solved_q1 = 1
+            elif q_idx == 2: solved_q2 = 1
+            elif q_idx == 3: solved_q3 = 1
+            elif q_idx == 4: solved_q4 = 1
 
-    if virtual_ac_count > 0:
-        solved_total = solved_q1 + solved_q2 + solved_q3 + solved_q4
+    solved_total = solved_q1 + solved_q2 + solved_q3 + solved_q4
+    if virtual_ac_count > 0 and solved_total > 0:
         return {
             "badge_type": "YELLOW",
-            "badge_title": "YELLOW BADGE: Virtual / Late Practice Participant",
+            "badge_title": "YELLOW BADGE: Post-9:30 Exact Contest Problem Practice",
             "attendance_status": "VIRTUAL_ATTENDED",
             "participation_type": "VIRTUAL",
             "solved_count": solved_total,
@@ -381,8 +378,8 @@ def classify_student_contest_performance(
             "contest_rank": None,
             "contest_rating": None,
             "q1": solved_q1, "q2": solved_q2, "q3": solved_q3, "q4": solved_q4,
-            "finish_time_formatted": latest_virtual_time or "11:45 AM IST",
-            "verification_note": "Verified via exact slug matching in virtual window AC submission list."
+            "finish_time_formatted": latest_virtual_time or "N/A",
+            "verification_note": "Verified via exact contest problem slug match in post-09:30 AM IST AC submissions (note: LeetCode public API does not distinguish official Virtual Contest from normal practice)."
         }
 
     # 3. Rule C (Absent / Inactive)
