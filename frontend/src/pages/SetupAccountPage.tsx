@@ -3,7 +3,12 @@ import { ShieldCheck, Eye, EyeOff, Loader2, AlertTriangle, CheckCircle2, Lock, U
 import api from '../services/api';
 
 const SetupAccountPage: React.FC = () => {
-  const token = new URLSearchParams(window.location.search).get('token');
+  const token = (() => {
+    const searchToken = new URLSearchParams(window.location.search).get('token');
+    if (searchToken) return searchToken;
+    const hashQuery = window.location.hash.includes('?') ? window.location.hash.split('?')[1] : '';
+    return new URLSearchParams(hashQuery).get('token');
+  })();
   const navigateToLogin = () => {
     window.location.href = '/#/landing';
   };
@@ -73,7 +78,7 @@ const SetupAccountPage: React.FC = () => {
 
     setIsSubmitting(true);
     try {
-      await api.post('/setup-account', {
+      await api.post('/auth/setup-account', {
         token,
         new_password: password,
         full_name: fullName.trim(),

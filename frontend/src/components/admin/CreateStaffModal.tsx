@@ -155,6 +155,7 @@ export const CreateStaffModal: React.FC<CreateStaffModalProps> = ({
   const [profilePhotoPreview, setProfilePhotoPreview] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [showSummaryPassword, setShowSummaryPassword] = useState(false);
   const formContainerRef = useRef<HTMLDivElement>(null);
 
   const academicYearOptions = useMemo(() => {
@@ -542,6 +543,7 @@ export const CreateStaffModal: React.FC<CreateStaffModalProps> = ({
       const createdStaff: CreatedStaffSummary = {
         ...payload,
         ...serverStaff,
+        institutional_id: serverStaff.institutional_id || payload.institutional_id || '',
         profile_photo: serverStaff.profile_photo || payload.profile_photo || profilePhotoPreview || '',
         full_name: serverStaff.full_name || payload.full_name || payload.username,
         department: serverStaff.department || deptCode,
@@ -660,6 +662,9 @@ export const CreateStaffModal: React.FC<CreateStaffModalProps> = ({
 
             <div className="w-full max-w-md bg-white dark:bg-[#111827] rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 text-left space-y-3 shadow-xs">
               {[
+                ...(createdStaffSummary.institutional_id
+                  ? [{ key: 'institutional_id', label: 'Staff ID', value: String(createdStaffSummary.institutional_id), mono: true }]
+                  : []),
                 { key: 'name', label: 'Full Name', value: createdStaffSummary.full_name || createdStaffSummary.username, mono: false },
                 { key: 'username', label: 'Username', value: createdStaffSummary.username, mono: true },
                 { key: 'email', label: 'Email', value: createdStaffSummary.email, mono: false },
@@ -688,6 +693,39 @@ export const CreateStaffModal: React.FC<CreateStaffModalProps> = ({
                   </div>
                 </div>
               ))}
+              {formData.password && (
+                <div className="flex items-center justify-between gap-3 pb-2.5 border-b border-slate-100 dark:border-slate-800 text-xs">
+                  <span className="text-slate-500 dark:text-slate-400 font-medium">Initial Password</span>
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <span className="font-mono font-semibold truncate text-slate-900 dark:text-white">
+                      {showSummaryPassword ? formData.password : '••••••••••••'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setShowSummaryPassword(prev => !prev)}
+                      className="p-1 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer shrink-0"
+                      title={showSummaryPassword ? 'Hide password' : 'Show password'}
+                    >
+                      {showSummaryPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const ok = await copyToClipboard(formData.password);
+                        if (ok) {
+                          setCopiedField('password');
+                          notify?.success('Copied to clipboard', 'Initial password copied');
+                          setTimeout(() => setCopiedField(null), 2000);
+                        }
+                      }}
+                      className="p-1 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-brand-600 cursor-pointer shrink-0"
+                      title="Copy initial password"
+                    >
+                      {copiedField === 'password' ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+                    </button>
+                  </div>
+                </div>
+              )}
               <div className="flex items-center justify-between gap-3 pb-2.5 border-b border-slate-100 dark:border-slate-800 text-xs">
                 <span className="text-slate-500 dark:text-slate-400 font-medium">Role</span>
                 <span className="px-2 py-0.5 rounded-md font-semibold text-xs bg-blue-50 dark:bg-blue-950/50 text-brand-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800/60">
@@ -705,7 +743,7 @@ export const CreateStaffModal: React.FC<CreateStaffModalProps> = ({
             {formData.send_email && (
               <div className="inline-flex items-center gap-2 text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-500/10 px-3.5 py-2 rounded-xl border border-emerald-200 dark:border-emerald-500/25 text-xs font-semibold">
                 <CheckCircle2 className="w-4 h-4 shrink-0" />
-                <span>Welcome credentials email queued</span>
+                <span>Welcome email with Staff ID &amp; password queued to {createdStaffSummary.email}</span>
               </div>
             )}
 
@@ -1242,8 +1280,8 @@ export const CreateStaffModal: React.FC<CreateStaffModalProps> = ({
                           className="w-4 h-4 accent-brand-600 rounded cursor-pointer shrink-0"
                         />
                         <div className="min-w-0">
-                          <div className="text-xs font-semibold text-slate-900 dark:text-white">Send welcome email with login details</div>
-                          <div className="text-[11px] text-slate-500 dark:text-slate-400">Dispatches account setup instructions to {formData.email || 'official email'}.</div>
+                          <div className="text-xs font-semibold text-slate-900 dark:text-white">Send welcome email with Staff ID &amp; login password</div>
+                          <div className="text-[11px] text-slate-500 dark:text-slate-400">Emails the Staff ID, username, initial password, and setup link to {formData.email || 'official email'}.</div>
                         </div>
                       </label>
 

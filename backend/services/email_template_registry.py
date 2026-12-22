@@ -67,25 +67,28 @@ EMAIL_TEMPLATE_CATALOG: List[Dict[str, Any]] = [
         "id": "staff_created",
         "name": "Staff Welcome & Account Setup",
         "category": "Staff & Admin",
-        "description": "Sent to a newly created staff member with their role summary and secure account setup link.",
+        "description": "Sent to a newly created staff member with their Staff ID, initial login password, role summary, and secure account setup link.",
         "trigger": "Admin -> Add Staff Member (when 'Send welcome email' is checked)",
         "can_disable": True,
         "has_cta": True,
-        "variables": ["staff_name", "role", "staff_email", "username"],
+        "variables": ["staff_name", "role", "staff_email", "username", "institutional_id", "department", "initial_password"],
         "sample_context": {
             "staff_name": "Dr. A. Ramanathan",
             "role": "Faculty Mentor",
             "staff_email": "ramanathan@nandhaengg.org",
             "username": "ramanathan",
+            "institutional_id": "NEC-CSE-FAC-001",
+            "department": "CSE",
+            "initial_password": "Nec@8492",
         },
         "defaults": {
             "enabled": True,
-            "subject": "Nandha Engineering College — Institutional Account Created",
+            "subject": "Nandha Engineering College — Institutional Account & Login Credentials",
             "title": "Nandha Engineering College — Institutional Account Created",
             "greeting": "Dear {staff_name},",
             "intro": "Your institutional account has been successfully created.",
             "notice_heading": "",
-            "notice": "For security, your password is not included in this email. If you did not expect this account, please contact the system administrator.",
+            "notice": "Please sign in with your Staff ID / Username and temporary password above, then update your password immediately after your first login.",
             "closing": "",
             "signature_name": "",
             "signature_org": "",
@@ -200,7 +203,7 @@ EMAIL_TEMPLATE_CATALOG: List[Dict[str, Any]] = [
             "greeting": "Dear {staff_name},",
             "intro": "Your institutional account password has been reset by the system administrator.",
             "notice_heading": "",
-            "notice": "Mandatory Action Required: Please use the \"Forgot Password\" feature on the portal to securely set your new password. Your current sessions have been invalidated.",
+            "notice": "Mandatory Action Required: Sign in using the temporary password above and set your new permanent password immediately.",
             "closing": "",
             "signature_name": "",
             "signature_org": "",
@@ -787,16 +790,27 @@ def _build_real_preview_content(
 
     if template_id == "staff_created":
         setup_url = f"{portal_base}/setup-account?token=sample-setup-token"
+        login_url = f"{portal_base}/#/login"
+        sample_pwd = esc(ctx.get('initial_password') or 'Nec@8492')
+        sample_id = esc(ctx.get('institutional_id') or 'NEC-CSE-FAC-001')
+        sample_dept = esc(ctx.get('department') or 'CSE')
         content = f"""
         {greeting_p}
         <p>{intro_html}</p>
         <p><strong>Account Details:</strong></p>
         <table class="data-table" role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%;">
+            <tr><td>Staff ID</td><td><strong style="font-family:monospace; color:#1d4ed8;">{sample_id}</strong></td></tr>
             <tr><td>Name</td><td>{esc(ctx.get('staff_name'))}</td></tr>
             <tr><td>Role</td><td>{esc(ctx.get('role'))}</td></tr>
+            <tr><td>Department</td><td>{sample_dept}</td></tr>
             <tr><td>Email</td><td>{esc(ctx.get('staff_email'))}</td></tr>
-            <tr><td>Username</td><td>{esc(ctx.get('username'))}</td></tr>
+            <tr><td>Username</td><td><span style="font-family:monospace;">{esc(ctx.get('username'))}</span></td></tr>
         </table>
+        <div style="margin: 20px 0; padding: 16px 20px; background: #eff6ff; border: 1px dashed #3b82f6; border-radius: 8px; text-align: center;">
+            <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: #1e40af; margin-bottom: 6px;">Temporary Login Password</div>
+            <div style="font-family: 'Courier New', Consolas, monospace; font-size: 20px; font-weight: 700; letter-spacing: 1.5px; color: #1d4ed8;">{sample_pwd}</div>
+            <div style="font-size: 12px; color: #334155; margin-top: 8px;">Sign in directly at <a href="{login_url}" target="_blank" style="color: #2563eb; font-weight: 600;">{login_url}</a> using your Email/Username and this password, or click below to customize your password.</div>
+        </div>
         {notice_block}
         {sig_html}
         """

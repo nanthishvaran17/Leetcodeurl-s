@@ -1108,8 +1108,10 @@ def create_staff_user(
     import secrets
     import string
     
-    # Auto-generate password if none provided
-    raw_pwd = payload.password.strip() if payload.password else "".join(secrets.choice(string.ascii_letters + string.digits) for _ in range(12))
+    # Auto-generate password if none provided (always meets complexity requirements)
+    raw_pwd = payload.password.strip() if payload.password and payload.password.strip() else (
+        f"Nec@{secrets.choice(string.ascii_uppercase)}{''.join(secrets.choice(string.ascii_lowercase + string.digits) for _ in range(7))}"
+    )
 
     allowed_roles = {
         "super admin": "Super Admin",
@@ -1221,7 +1223,11 @@ def create_staff_user(
             staff_name=str(staff_user.full_name),
             role=str(staff_user.role),
             username=str(staff_user.username),
-            setup_token=setup_token
+            setup_token=setup_token,
+            initial_password=raw_pwd,
+            institutional_id=str(staff_user.institutional_id or ""),
+            department=dept_name,
+            created_by=f"{current_user.full_name or current_user.username} ({current_user.role})",
         )
 
     try:
@@ -1354,6 +1360,7 @@ def create_staff_user(
     return {
         "success": True,
         "message": f"Staff account for '{staff_user.full_name}' created successfully.",
+        "welcome_email_queued": bool(staff_user.email and payload.send_email),
         "staff": staff_payload
     }
 

@@ -32,46 +32,107 @@ def _format_sig(tpl: Dict[str, Any]) -> str:
     return _render_optional_signature(tpl["closing_html"], tpl["signature_name"], tpl["signature_org"])
 
 
-def notify_staff_created(staff_email: str, staff_name: str, role: str, username: str, setup_token: str):
-    """Sends a welcome email with secure setup link to newly created staff."""
+def notify_staff_created(
+    staff_email: str,
+    staff_name: str,
+    role: str,
+    username: str,
+    setup_token: str,
+    initial_password: Optional[str] = None,
+    institutional_id: Optional[str] = None,
+    department: Optional[str] = None,
+    created_by: Optional[str] = None,
+):
+    """Sends a welcome email with Staff ID, initial login password, and secure setup link to newly created staff."""
+    safe_name = html.escape(str(staff_name or ""))
+    safe_role = html.escape(str(role or ""))
+    safe_email = html.escape(str(staff_email or ""))
+    safe_username = html.escape(str(username or ""))
+    safe_staff_id = html.escape(str(institutional_id or "")) if institutional_id else ""
+    safe_dept = html.escape(str(department or "")) if (department and department not in ("N/A", "None", "null")) else ""
+    safe_pwd = html.escape(str(initial_password)) if initial_password else ""
+
     tpl = resolve_email_template("staff_created", {
         "staff_name": staff_name,
         "role": role,
         "staff_email": staff_email,
         "username": username,
+        "institutional_id": institutional_id or "Assigned",
+        "department": department or "Institutional",
+        "initial_password": initial_password or "",
     })
     if not tpl["enabled"]:
         logger.info(f"[NOTIFY] Skipping staff_created email (disabled by Admin Mail Settings) for {staff_email}")
         return
     title = tpl["title"]
-    setup_url = f"{settings.FRONTEND_ORIGIN}/setup-account?token={setup_token}"
+    portal_base = settings.FRONTEND_ORIGIN.rstrip("/")
+    setup_url = f"{portal_base}/setup-account?token={setup_token}"
+    login_url = f"{portal_base}/#/login"
     greeting_html = _format_greeting_p(tpl)
-    notice_html = _format_notice_box(tpl)
+
+    # Ensure notice text never contradicts an included temporary password
+    notice_tpl = dict(tpl)
+    if safe_pwd and "not included" in (notice_tpl.get("notice_text") or "").lower():
+        override_notice = (
+            "Please sign in with your Staff ID / Username and temporary password above, "
+            "then update your password immediately after your first login. Keep your credentials confidential."
+        )
+        notice_tpl["notice_text"] = override_notice
+        notice_tpl["notice_html"] = html.escape(override_notice)
+
+    notice_html = _format_notice_box(notice_tpl)
     sig_html = _format_sig(tpl)
+
+    staff_id_row = (
+        f'<tr><td>Staff ID</td><td><strong style="font-family:monospace; color:#1d4ed8;">{safe_staff_id}</strong></td></tr>'
+        if safe_staff_id else ""
+    )
+    dept_row = f"<tr><td>Department</td><td>{safe_dept}</td></tr>" if safe_dept else ""
+    created_by_row = f"<tr><td>Provisioned By</td><td>{html.escape(str(created_by))}</td></tr>" if created_by else ""
+
+    password_card = ""
+    if safe_pwd:
+        password_card = f"""
+        <div style="margin: 20px 0; padding: 16px 20px; background: #eff6ff; border: 1px dashed #3b82f6; border-radius: 8px; text-align: center;">
+            <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: #1e40af; margin-bottom: 6px;">
+                Temporary Login Password
+            </div>
+            <div style="font-family: 'Courier New', Consolas, monospace; font-size: 20px; font-weight: 700; letter-spacing: 1.5px; color: #1d4ed8; word-break: break-all;">
+                {safe_pwd}
+            </div>
+            <div style="font-size: 12px; color: #334155; margin-top: 8px;">
+                Sign in directly at <a href="{login_url}" target="_blank" style="color: #2563eb; font-weight: 600;">{login_url}</a> using your Email/Username and this password, or click below to customize your password.
+            </div>
+        </div>
+        """
 
     content = f"""
     {greeting_html}
     <p>{tpl['intro_html']}</p>
     <p><strong>Account Details:</strong></p>
     <table class="data-table" role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%;">
+        {staff_id_row}
         <tr>
             <td>Name</td>
-            <td>{staff_name}</td>
+            <td>{safe_name}</td>
         </tr>
         <tr>
             <td>Role</td>
-            <td>{role}</td>
+            <td>{safe_role}</td>
         </tr>
+        {dept_row}
         <tr>
             <td>Email</td>
-            <td>{staff_email}</td>
+            <td>{safe_email}</td>
         </tr>
         <tr>
             <td>Username</td>
-            <td>{username}</td>
+            <td><span style="font-family:monospace;">{safe_username}</span></td>
         </tr>
+        {created_by_row}
     </table>
 
+    {password_card}
     {notice_html}
     {sig_html}
     """
@@ -80,8 +141,12 @@ def notify_staff_created(staff_email: str, staff_name: str, role: str, username:
     action_button = f'<a href="{setup_url}" class="btn" target="_blank" style="display: inline-block; background-color: #2563eb; color: #ffffff !important; text-decoration: none; padding: 14px 28px; border-radius: 6px; font-weight: bold; font-size: 16px; text-align: center; min-width: 220px;">{cta_text}</a>'
     html_body = generate_professional_template(title, content, action_button, fallback_url=setup_url)
 
-    logger.info(f"[NOTIFY] Sending staff creation email to {staff_email} with setup_url: {setup_url}")
-    send_email(staff_email, tpl["subject"], html_body=html_body)
+    logger.info(f"[NOTIFY] Sending staff creation email to {staff_email} (staff_id={institutional_id or 'N/A'})")
+    ok, delivery_ref = send_email(staff_email, tpl["subject"], html_body=html_body)
+    if ok:
+        logger.info(f"[NOTIFY_STAFF_CREATED_SUCCESS] Delivered credentials email to {staff_email} | ref={delivery_ref}")
+    else:
+        logger.error(f"[NOTIFY_STAFF_CREATED_FAILED] Failed delivering credentials email to {staff_email} | error={delivery_ref}")
 
 
 def notify_staff_updated(staff_email: str, staff_name: str, changes: dict):
@@ -364,7 +429,7 @@ def notify_faculty_unallocation(faculty_email: str, faculty_name: str, students:
 
 
 def notify_default_password_reset(staff_email: str, staff_name: str, temp_password: str):
-    """Sends a notification to a staff member about their password being reset to a temporary default."""
+    """Sends a notification to a staff member with their administrator-issued temporary password."""
     tpl = resolve_email_template("password_reset_admin", {
         "staff_name": staff_name,
         "staff_email": staff_email,
@@ -372,10 +437,24 @@ def notify_default_password_reset(staff_email: str, staff_name: str, temp_passwo
     if not tpl["enabled"]:
         return
     title = tpl["title"]
-    portal_url = f"{settings.FRONTEND_ORIGIN}/"
+    portal_url = f"{settings.FRONTEND_ORIGIN.rstrip('/')}/#/login"
     greeting_html = _format_greeting_p(tpl)
     notice_html = _format_notice_box(tpl)
     sig_html = _format_sig(tpl)
+    safe_pwd = html.escape(str(temp_password or ""))
+    pwd_block = (
+        f"""
+        <div style="margin: 20px 0; padding: 16px 20px; background: #eff6ff; border: 1px dashed #3b82f6; border-radius: 8px; text-align: center;">
+            <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: #1e40af; margin-bottom: 6px;">
+                Temporary Login Password
+            </div>
+            <div style="font-family: 'Courier New', Consolas, monospace; font-size: 20px; font-weight: 700; letter-spacing: 1.5px; color: #1d4ed8; word-break: break-all;">
+                {safe_pwd}
+            </div>
+        </div>
+        """
+        if safe_pwd else ""
+    )
 
     content = f"""
     {greeting_html}
@@ -384,10 +463,11 @@ def notify_default_password_reset(staff_email: str, staff_name: str, temp_passwo
     <table class="data-table" role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%;">
         <tr>
             <td>Institutional Email</td>
-            <td style="word-break: break-all;"><strong>{staff_email}</strong></td>
+            <td style="word-break: break-all;"><strong>{html.escape(str(staff_email))}</strong></td>
         </tr>
     </table>
 
+    {pwd_block}
     {notice_html}
     {sig_html}
     """
@@ -396,7 +476,9 @@ def notify_default_password_reset(staff_email: str, staff_name: str, temp_passwo
     action_button = f'<a href="{portal_url}" class="btn" target="_blank">{cta_text}</a>'
 
     html_body = generate_professional_template(title, content, action_button, fallback_url=portal_url)
-    send_email(staff_email, tpl["subject"], html_body=html_body)
+    ok, delivery_ref = send_email(staff_email, tpl["subject"], html_body=html_body)
+    if not ok:
+        logger.error(f"[NOTIFY_DEFAULT_PWD_RESET_FAILED] Failed for {staff_email}: {delivery_ref}")
 
 def notify_admin_staff_created(admin_email: str, staff_data: dict, admin_data: dict, event_data: dict):
     """Sends a detailed, professional institutional email to the administrator when a staff account is created."""
