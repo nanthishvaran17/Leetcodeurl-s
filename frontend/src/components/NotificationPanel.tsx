@@ -72,6 +72,64 @@ const cleanNotificationText = (text: string) => {
     .trim();
 };
 
+const renderFormattedBody = (text: string, isRead: boolean) => {
+  const lines = text.split('\n');
+  const isSectionHeader = (line: string) => {
+    const trimmed = line.trim();
+    if (!trimmed) return false;
+    return (
+      /^[A-Z0-9\s\-&/().:+]{5,}$/.test(trimmed) ||
+      (/^[A-Z][A-Za-z0-9\s\-&/().:+]{3,}:$/.test(trimmed))
+    );
+  };
+
+  return (
+    <div className="mt-1.5 space-y-1 text-xs leading-relaxed">
+      {lines.map((rawLine, idx) => {
+        const line = rawLine.trim();
+        if (!line) return <div key={idx} className="h-1" />;
+
+        if (isSectionHeader(line)) {
+          return (
+            <div
+              key={idx}
+              className="pt-2 mt-1.5 border-t border-slate-200/80 dark:border-white/[0.08] text-[10.5px] font-bold uppercase tracking-wider text-brand-700 dark:text-blue-400"
+            >
+              {line}
+            </div>
+          );
+        }
+
+        if (line.startsWith('•')) {
+          const content = line.slice(1).trim();
+          const colonIdx = content.indexOf(':');
+          if (colonIdx > 0 && colonIdx < 42) {
+            const label = content.slice(0, colonIdx);
+            const value = content.slice(colonIdx + 1).trim();
+            return (
+              <div key={idx} className="flex items-start gap-1.5 pl-0.5 text-[11.5px]">
+                <span className="text-brand-600 dark:text-blue-400 font-bold shrink-0">•</span>
+                <span className={!isRead ? 'text-slate-700 dark:text-zinc-200' : 'text-slate-600 dark:text-zinc-300'}>
+                  <strong className="font-semibold text-slate-900 dark:text-white">{label}:</strong> {value}
+                </span>
+              </div>
+            );
+          }
+        }
+
+        return (
+          <p
+            key={idx}
+            className={!isRead ? 'text-slate-700 dark:text-zinc-200 font-medium' : 'text-slate-500 dark:text-zinc-400'}
+          >
+            {line}
+          </p>
+        );
+      })}
+    </div>
+  );
+};
+
 const NotificationItem = ({ n, handleNotificationClick, confirmDeleteNotification, confirmArchiveNotification, markAsRead, setActiveFileModal, getIcon }: any) => {
   const [swipeX, setSwipeX] = useState(0);
   const [isExpanded, setIsExpanded] = useState(false);
@@ -233,11 +291,14 @@ const NotificationItem = ({ n, handleNotificationClick, confirmDeleteNotificatio
               </div>
             )}
 
-          {/* Compact Overview Message Preview (2-line clamp when collapsed) */}
-          <p className={`text-xs leading-relaxed mt-1 ${isExpanded ? 'whitespace-pre-line' : 'line-clamp-2'
-            } ${!n.isRead ? 'text-slate-700 dark:text-slate-200 font-medium' : 'text-slate-500 dark:text-slate-400'}`}>
-            {cleanBody}
-          </p>
+          {/* Overview Preview (collapsed 2-line clamp) vs Structured Deep Breakdown (expanded) */}
+          {isExpanded ? (
+            renderFormattedBody(cleanBody, Boolean(n.isRead))
+          ) : (
+            <p className={`text-xs leading-relaxed mt-1 line-clamp-2 ${!n.isRead ? 'text-slate-700 dark:text-slate-200 font-medium' : 'text-slate-500 dark:text-slate-400'}`}>
+              {cleanBody}
+            </p>
+          )}
 
           {/* iOS Expand / Collapse & Inline Action Bar */}
           <div className="flex items-center justify-between gap-2 mt-1.5">

@@ -149,25 +149,172 @@ class AutomaticNotificationEngine:
             )
         ).order_by(Student.reg_no.asc()).all()
 
+        # 7-day rolling delta map for weekly momentum & top weekly improvers
+        cutoff_7d = now_utc - datetime.timedelta(days=7)
+        week_rows = (
+            db.query(
+                StudentStatSnapshot.student_id,
+                func.coalesce(func.sum(StudentStatSnapshot.delta_total), 0),
+            )
+            .filter(
+                StudentStatSnapshot.student_id.in_(student_ids),
+                StudentStatSnapshot.captured_at >= cutoff_7d,
+            )
+            .group_by(StudentStatSnapshot.student_id)
+            .all()
+        )
+        weekly_delta_map = {int(sid): max(0, int(d or 0)) for sid, d in week_rows}
+        weekly_problems = sum(weekly_delta_map.values())
+        weekly_solvers = sum(1 for v in weekly_delta_map.values() if v > 0)
+
         new_milestones = 0
         improver_pairs = []
+        weekly_improver_pairs = []
+        easy_total = 0
+        medium_total = 0
+        hard_total = 0
+        completed_100_count = 0
+        below_target_students: List[Dict[str, Any]] = []
+        leader_rows: List[Dict[str, Any]] = []
+        rated_values: List[float] = []
+        max_streak_leader: Optional[Dict[str, Any]] = None
+        sync_issue_students: List[Dict[str, Any]] = []
+
         for s in students:
-            cur_total = int((s.stats.total_solved or 0)) if s.stats else 0
+            st = s.stats
+            cur_total = int((st.total_solved or 0)) if st else 0
+            cur_easy = int((st.easy_solved or 0)) if st else 0
+            cur_med = int((st.medium_solved or 0)) if st else 0
+            cur_hard = int((st.hard_solved or 0)) if st else 0
+            easy_total += cur_easy
+            medium_total += cur_med
+            hard_total += cur_hard
+
+            if cur_total >= 100:
+                completed_100_count += 1
+            else:
+                below_target_students.append({
+                    "name": s.name,
+                    "reg_no": s.reg_no or s.username or "N/A",
+                    "solved": cur_total,
+                    "remaining": max(0, 100 - cur_total),
+                })
+
+            rating_val = float(st.contest_rating) if (st and st.contest_rating is not None and float(st.contest_rating) > 0) else None
+            if rating_val is not None:
+                rated_values.append(rating_val)
+
+            streak_val = int(st.max_streak or 0) if st else 0
+            if streak_val > 0 and (max_streak_leader is None or streak_val > max_streak_leader["max_streak"]):
+                max_streak_leader = {
+                    "name": s.name,
+                    "reg_no": s.reg_no or s.username or "N/A",
+                    "max_streak": streak_val,
+                }
+
+            leader_rows.append({
+                "name": s.name,
+                "reg_no": s.reg_no or s.username or "N/A",
+                "solved": cur_total,
+                "rating": round(rating_val) if rating_val is not None else None,
+                "max_streak": streak_val,
+            })
+
+            st_status = (getattr(st, "status", None) or "").strip().upper() if st else "PENDING"
+            if not st or st_status in ("MISSING LINK", "INVALID LINK", "PROFILE NOT FOUND"):
+                sync_issue_students.append({
+                    "name": s.name,
+                    "reg_no": s.reg_no or s.username or "N/A",
+                    "status": st_status if st else "NO STATS",
+                })
+
             delta_24h = today_delta_map.get(s.id, 0)
             if delta_24h > 0:
                 improver_pairs.append((delta_24h, s.name, s.reg_no))
-            if s.stats and cur_total > 0:
-                lu_utc = ensure_utc(s.stats.last_updated)
                 prev_total = max(0, cur_total - delta_24h)
-                for m in MILESTONE_THRESHOLDS:
-                    if cur_total >= m and ((delta_24h > 0 and prev_total < m) or (delta_24h == 0 and lu_utc and lu_utc >= cutoff_24h)):
+                for m_thresh in MILESTONE_THRESHOLDS:
+                    if prev_total < m_thresh <= cur_total:
                         new_milestones += 1
                         break
 
+            delta_7d = weekly_delta_map.get(s.id, 0)
+            if delta_7d > 0:
+                weekly_improver_pairs.append((delta_7d, s.name, s.reg_no))
+
         improver_pairs.sort(key=lambda x: (-x[0], x[2] or ""))
+        weekly_improver_pairs.sort(key=lambda x: (-x[0], x[2] or ""))
         top_improvers_str = ", ".join(f"{name} (+{d})" for d, name, _ in improver_pairs[:3]) if improver_pairs else "None today"
+        top_weekly_improvers_str = ", ".join(f"{name} (+{d})" for d, name, _ in weekly_improver_pairs[:3]) if weekly_improver_pairs else "None in last 7d"
+
+        total_count = max(1, len(students))
+        avg_solved = round(total_solved_now / total_count, 1)
+        completed_100_pct = round((completed_100_count / total_count) * 100, 1)
+        below_target_students.sort(key=lambda x: (-x["solved"], x["reg_no"]))
+        leader_rows.sort(key=lambda x: (-x["solved"], -(x["rating"] or 0), x["reg_no"]))
+        avg_contest_rating = round(sum(rated_values) / len(rated_values)) if rated_values else None
+
+        # Latest Weekly Contest standing for this exact cohort
+        latest_contest: Optional[Dict[str, Any]] = None
+        latest_session = db.query(WeeklySession).order_by(WeeklySession.id.desc()).first()
+        if latest_session:
+            sess_results = (
+                db.query(WeeklyPublicResult)
+                .filter(
+                    WeeklyPublicResult.session_id == latest_session.id,
+                    WeeklyPublicResult.student_id.in_(student_ids),
+                )
+                .all()
+            )
+            classified = AutomaticNotificationEngine._classify_contest_students(students, sess_results)
+            attended_cnt = len(classified["participated_students"])
+            official_cnt = classified["official_count"]
+            virtual_cnt = classified["virtual_count"]
+            absent_cnt = len(classified["absent_students"])
+            att_pct = round((attended_cnt / total_count) * 100, 1)
+
+            res_by_sid = {r.student_id: r for r in sess_results}
+            total_q_solved = 0
+            best_scorer: Optional[tuple[int, int, str]] = None
+            for s in classified["participated_students"]:
+                wr = res_by_sid.get(s.id)
+                raw_qs = getattr(wr, "total_contest_solved", None) if wr else None
+                if raw_qs is None and wr is not None:
+                    raw_qs = getattr(wr, "total_solved", 0)
+                qs = int(raw_qs or 0)
+                rk = int(getattr(wr, "contest_rank", 0) or 0) if wr else 0
+                total_q_solved += qs
+                rank_sort = rk if rk > 0 else 9999999
+                if best_scorer is None or (qs > best_scorer[0]) or (qs == best_scorer[0] and rank_sort < best_scorer[1]):
+                    best_scorer = (qs, rank_sort, s.name)
+
+            avg_q_solved = round(total_q_solved / attended_cnt, 1) if attended_cnt > 0 else 0.0
+            top_scorer_str = "None"
+            if best_scorer and best_scorer[0] > 0:
+                rk_part = f", Rank {best_scorer[1]:,}" if best_scorer[1] < 9999999 else ""
+                top_scorer_str = f"{best_scorer[2]} ({best_scorer[0]}/4{rk_part})"
+
+            absent_preview = ", ".join(
+                f"{s.name} ({s.reg_no or s.username or 'N/A'})"
+                for s in classified["absent_students"][:5]
+            )
+            if absent_cnt > 5:
+                absent_preview += f" +{absent_cnt - 5} more"
+
+            latest_contest = {
+                "contest_name": latest_session.contest_name or f"Session #{latest_session.id}",
+                "attended": attended_cnt,
+                "official": official_cnt,
+                "virtual": virtual_cnt,
+                "absent": absent_cnt,
+                "participation_pct": att_pct,
+                "total_q_solved": total_q_solved,
+                "avg_q_solved": avg_q_solved,
+                "top_scorer_str": top_scorer_str,
+                "absent_preview": absent_preview or "None (100% Attended!)",
+            }
 
         return {
+            "total_students": len(students),
             "active_today": active_today,
             "active_yesterday": active_yesterday,
             "diff_active": diff_active,
@@ -180,13 +327,132 @@ class AutomaticNotificationEngine:
             "new_problems": new_problems,
             "problems_yesterday": problems_yesterday,
             "diff_problems": diff_problems,
+            "weekly_problems": weekly_problems,
+            "weekly_solvers": weekly_solvers,
             "total_solved_now": total_solved_now,
             "total_solved_yesterday": total_solved_yesterday,
+            "avg_solved": avg_solved,
+            "easy_total": easy_total,
+            "medium_total": medium_total,
+            "hard_total": hard_total,
+            "completed_100_count": completed_100_count,
+            "completed_100_pct": completed_100_pct,
+            "below_target_count": len(below_target_students),
+            "below_target_students": below_target_students,
+            "top_leaders": leader_rows[:3],
+            "rated_count": len(rated_values),
+            "avg_contest_rating": avg_contest_rating,
+            "max_streak_leader": max_streak_leader,
+            "sync_issue_students": sync_issue_students,
             "new_milestones": new_milestones,
             "top_improvers_str": top_improvers_str,
+            "top_weekly_improvers_str": top_weekly_improvers_str,
             "attention_students": attention_students,
             "today_delta_map": today_delta_map,
+            "latest_contest": latest_contest,
         }
+
+    @staticmethod
+    def _build_deep_daily_body(
+        m: Dict[str, Any],
+        recipient_greeting: Optional[str],
+        scope_label: str,
+        students_label: str,
+        footer_cta: str,
+        dept_breakdown: Optional[str] = None,
+    ) -> str:
+        """Build a richly structured, deep Yesterday-vs-Today & 7-day daily summary."""
+        fmt_diff = AutomaticNotificationEngine._fmt_diff
+        total_n = m["total_students"]
+        active_pct = round((m["active_today"] / max(1, total_n)) * 100, 1)
+
+        rating_line = (
+            f"{m['rated_count']}/{total_n} Rated (Avg {m['avg_contest_rating']})"
+            if m.get("avg_contest_rating") is not None
+            else f"0/{total_n} Rated yet"
+        )
+        streak_part = (
+            f" | Max Streak: {m['max_streak_leader']['name']} ({m['max_streak_leader']['max_streak']}d)"
+            if m.get("max_streak_leader")
+            else ""
+        )
+
+        lines: List[str] = []
+        if recipient_greeting:
+            lines.append(recipient_greeting)
+            lines.append("")
+
+        lines.extend([
+            f"COHORT OVERVIEW ({total_n} {students_label})",
+            f"• Cumulative Solved (Yest -> Today): {m['total_solved_yesterday']:,} -> {m['total_solved_now']:,} (+{m['new_problems']} today) | Avg {m['avg_solved']}/student",
+            f"• Difficulty Mix: Easy {m['easy_total']:,} | Medium {m['medium_total']:,} | Hard {m['hard_total']:,}",
+            f"• 100-Solved Target: {m['completed_100_count']}/{total_n} Achieved ({m['completed_100_pct']}%) | {m['below_target_count']} In Progress",
+            f"• Contest Standing: {rating_line}{streak_part}",
+            "",
+            f"DAILY & 7-DAY MOMENTUM ({scope_label})",
+            f"• Net Solved (24h): +{m['new_problems']} (Yesterday: +{m['problems_yesterday']} | {fmt_diff(m['diff_problems'])})",
+            f"• Active Solvers (24h Solved >0): {m['solvers_today']}/{total_n} (Yesterday: {m['solvers_yesterday']} | {fmt_diff(m['diff_solvers'])})",
+            f"• Rolling 7-Day Momentum: +{m['weekly_problems']:,} solved across {m['weekly_solvers']}/{total_n} active solvers",
+            f"• Synced Profiles (24h): {m['active_today']}/{total_n} ({active_pct}%) | Inactive 3d+: {m['attention_today']} ({fmt_diff(m['diff_attention'])}) | Milestones (24h): {m['new_milestones']}",
+            f"• Top 24h Improvers: {m['top_improvers_str']}",
+            f"• Top 7d Improvers: {m['top_weekly_improvers_str']}",
+        ])
+
+        if dept_breakdown:
+            lines.append(f"• Dept Net Increases (24h): {dept_breakdown}")
+
+        lc = m.get("latest_contest")
+        if lc:
+            lines.extend([
+                "",
+                f"LATEST CONTEST ({lc['contest_name']})",
+                f"• Attendance: {lc['attended']}/{total_n} ({lc['participation_pct']}%) — Official: {lc['official']} | Virtual: {lc['virtual']} | Absent: {lc['absent']}",
+                f"• Contest Output: {lc['total_q_solved']} Q solved (Avg {lc['avg_q_solved']}/attendee) | Top Scorer: {lc['top_scorer_str']}",
+            ])
+            if lc["absent"] > 0:
+                lines.append(f"• Contest Absentees ({lc['absent']}): {lc['absent_preview']}")
+
+        leaders = m.get("top_leaders") or []
+        if leaders:
+            lines.extend(["", "TOP PORTFOLIO LEADERS"])
+            for idx, ldr in enumerate(leaders, 1):
+                rt = f" | Rating {ldr['rating']}" if ldr.get("rating") else ""
+                sk = f" | Streak {ldr['max_streak']}d" if ldr.get("max_streak") else ""
+                lines.append(f"• #{idx} {ldr['name']} ({ldr['reg_no']}) — {ldr['solved']} solved{rt}{sk}")
+
+        below_list = m.get("below_target_students") or []
+        att_list = m.get("attention_students") or []
+        issue_list = m.get("sync_issue_students") or []
+
+        lines.extend(["", f"ACTION & FOLLOW-UP ({len(att_list)} Inactive · {len(below_list)} Below 100 Target · {len(issue_list)} Sync Issues)"])
+        if below_list:
+            below_preview = ", ".join(
+                f"{st['name']} ({st['solved']}/100, -{st['remaining']})"
+                for st in below_list[:4]
+            )
+            if len(below_list) > 4:
+                below_preview += f" +{len(below_list) - 4} more"
+            lines.append(f"• Closest to 100 Target: {below_preview}")
+
+        if att_list:
+            att_preview = ", ".join(
+                f"{s.name} ({s.reg_no or s.username or 'N/A'})"
+                for s in att_list[:5]
+            )
+            if len(att_list) > 5:
+                att_preview += f" +{len(att_list) - 5} more"
+            lines.append(f"• Inactive 3d+ / Zero Solved: {att_preview}")
+        else:
+            lines.append("• Inactive 3d+ / Zero Solved: None (100% Active Sync!)")
+
+        if issue_list:
+            iss_preview = ", ".join(f"{it['name']} [{it['status']}]" for it in issue_list[:4])
+            if len(issue_list) > 4:
+                iss_preview += f" +{len(issue_list) - 4} more"
+            lines.append(f"• Profile Link Issues: {iss_preview}")
+
+        lines.extend(["", footer_cta])
+        return "\n".join(lines)
 
     @staticmethod
     def _fmt_diff(val: int) -> str:
@@ -329,24 +595,17 @@ class AutomaticNotificationEngine:
                     continue
 
                 m = AutomaticNotificationEngine._compute_daily_cohort_metrics(db, assigned_students)
-                att_names_str = AutomaticNotificationEngine._format_absentee_roster(m["attention_students"], limit=8)
 
                 logger.info(f"[DAILY_FACULTY_INTELLIGENCE] intelligence_calculated faculty_id={faculty.id}")
 
                 title = "Daily Allocated Mentees Status (10:00 AM)"
-                body = (
-                    f"Dear {faculty.full_name or faculty.username or 'Faculty'},\n\n"
-                    f"Allocated Mentees Daily Progress — Yesterday vs Today (10:00 AM IST):\n\n"
-                    f"• Allocated Mentees: {total_assigned}\n"
-                    f"• Roster Solved (Yest -> Today): {m['total_solved_yesterday']:,} -> {m['total_solved_now']:,} (+{m['new_problems']} net increase)\n"
-                    f"• Net Solved Today: +{m['new_problems']} (Yesterday: +{m['problems_yesterday']} | {fmt_diff(m['diff_problems'])})\n"
-                    f"• Active Solvers (Solved >0): {m['solvers_today']} (Yesterday: {m['solvers_yesterday']} | {fmt_diff(m['diff_solvers'])})\n"
-                    f"• Synced Active (24h): {m['active_today']} (Yesterday: {m['active_yesterday']} | {fmt_diff(m['diff_active'])})\n"
-                    f"• Inactive / Absent (3d+): {m['attention_today']} (Yesterday: {m['attention_yesterday']} | {fmt_diff(m['diff_attention'])})\n"
-                    f"• Top Improvers: {m['top_improvers_str']} | Milestones: {m['new_milestones']}\n\n"
-                    f"Students Requiring Follow-up ({len(m['attention_students'])}):\n"
-                    f"{att_names_str}\n\n"
-                    f"Tap to review your allocated mentee roster."
+                faculty_display = faculty.full_name or faculty.username or "Faculty"
+                body = AutomaticNotificationEngine._build_deep_daily_body(
+                    m=m,
+                    recipient_greeting=f"Dear {faculty_display},",
+                    scope_label="10:00 AM IST",
+                    students_label="Allocated Mentees",
+                    footer_cta="Tap to review full mentee analytics, contest scores & follow-ups.",
                 )
 
                 idempotency_key = f"faculty_daily_intelligence:{faculty.id}:{today_str}"
@@ -358,7 +617,18 @@ class AutomaticNotificationEngine:
                     recipient_scope="USER",
                     recipient_target=str(faculty.email) if faculty.email else f"STAFF_{faculty.id}",
                     route="/faculty-actions",
-                    event_id=idempotency_key
+                    event_id=idempotency_key,
+                    metadata={
+                        "total_assigned": total_assigned,
+                        "total_solved_now": m["total_solved_now"],
+                        "avg_solved": m["avg_solved"],
+                        "easy_total": m["easy_total"],
+                        "medium_total": m["medium_total"],
+                        "hard_total": m["hard_total"],
+                        "completed_100_count": m["completed_100_count"],
+                        "weekly_problems": m["weekly_problems"],
+                        "new_problems": m["new_problems"],
+                    },
                 )
 
                 try:
@@ -430,22 +700,14 @@ class AutomaticNotificationEngine:
                     continue
 
                 m = AutomaticNotificationEngine._compute_daily_cohort_metrics(db, dept_students)
-                active_pct = round((m["active_today"] / total_students) * 100, 1)
-                att_names_str = AutomaticNotificationEngine._format_absentee_roster(m["attention_students"], limit=10)
 
                 title = f"Daily Dept Report (Yest vs Today) — {dept_name}"
-                body = (
-                    f"Department LeetCode Progress — Yesterday vs Today ({dept_name}):\n\n"
-                    f"• Total Dept Students: {total_students}\n"
-                    f"• Cumulative Solved (Yest -> Today): {m['total_solved_yesterday']:,} -> {m['total_solved_now']:,} (+{m['new_problems']} net increase)\n"
-                    f"• Net Solved Today: +{m['new_problems']} (Yesterday: +{m['problems_yesterday']} | {fmt_diff(m['diff_problems'])})\n"
-                    f"• Active Solvers (Solved >0): {m['solvers_today']} (Yesterday: {m['solvers_yesterday']} | {fmt_diff(m['diff_solvers'])})\n"
-                    f"• Synced Active (24h): {m['active_today']} ({active_pct}%) | Yesterday: {m['active_yesterday']} ({fmt_diff(m['diff_active'])})\n"
-                    f"• Inactive (3d+): {m['attention_today']} (Yesterday: {m['attention_yesterday']} | {fmt_diff(m['diff_attention'])})\n"
-                    f"• Top Improvers: {m['top_improvers_str']} | Milestones: {m['new_milestones']}\n\n"
-                    f"Dept Follow-up Needed ({len(m['attention_students'])}):\n"
-                    f"{att_names_str}\n\n"
-                    f"Tap to view department command center."
+                body = AutomaticNotificationEngine._build_deep_daily_body(
+                    m=m,
+                    recipient_greeting=f"Dear {hod.full_name or hod.username or 'HOD'},",
+                    scope_label=f"{dept_name} · 10:05 AM IST",
+                    students_label="Dept Students",
+                    footer_cta="Tap to view department command center.",
                 )
 
                 idempotency_key = f"daily_hod_summary_{hod.id}_{today_str}"
@@ -487,20 +749,14 @@ class AutomaticNotificationEngine:
 
         sorted_depts = sorted(dept_increases.items(), key=lambda kv: (-kv[1], kv[0]))
         dept_breakdown = ", ".join(f"{k}: +{v}" for k, v in sorted_depts if v > 0) or "No net solve increases in last 24h"
-        fmt_diff = AutomaticNotificationEngine._fmt_diff
 
-        body = (
-            f"College-Wide Daily LeetCode Report — Yesterday vs Today:\n\n"
-            f"• Enrolled Active Students: {total_students}\n"
-            f"• Cumulative Solved (Yest -> Today): {m['total_solved_yesterday']:,} -> {m['total_solved_now']:,} (+{m['new_problems']} net increase)\n"
-            f"• Net Solved Today: +{m['new_problems']} (Yesterday: +{m['problems_yesterday']} | {fmt_diff(m['diff_problems'])})\n"
-            f"• Active Solvers (Solved >0): {m['solvers_today']} (Yesterday: {m['solvers_yesterday']} | {fmt_diff(m['diff_solvers'])})\n"
-            f"• College Synced Active (24h): {m['active_today']} ({active_pct}%) | Yesterday: {m['active_yesterday']} ({fmt_diff(m['diff_active'])})\n"
-            f"• Inactive (3d+): {m['attention_today']} (Yesterday: {m['attention_yesterday']} | {fmt_diff(m['diff_attention'])})\n"
-            f"• Milestones Crossed Today: {m['new_milestones']}\n"
-            f"• Dept Net Increases Today: {dept_breakdown}\n"
-            f"• Top Improvers: {m['top_improvers_str']}\n\n"
-            f"Tap to open college executive dashboard."
+        body = AutomaticNotificationEngine._build_deep_daily_body(
+            m=m,
+            recipient_greeting=None,
+            scope_label="College-Wide · 10:15 AM IST",
+            students_label="Enrolled Students",
+            footer_cta="Tap to open college executive dashboard.",
+            dept_breakdown=dept_breakdown,
         )
         return {"metrics": m, "body": body}
 
