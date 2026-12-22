@@ -37,60 +37,8 @@ Operating across **1,500+ active students** in 8+ engineering departments, the p
 ### System Architecture & Data Flow
 
 <div align="center">
-  <img src="docs/assets/arch_3d_flow_v1.svg" alt="Nandha LeetCode Tracker — 3D Live Telemetry Pipeline: GraphQL Fetch -> Semaphore(8) Ingestion -> Level 1-4 Forensic Audit -> PostgreSQL 16 + SHA-256 Sealing -> FastAPI & Multi-Client Delivery" width="100%" />
+  <img src="docs/assets/arch_3d_iso_v2.svg" alt="Nandha LeetCode Tracker — 3D Isometric Live Telemetry Architecture: GraphQL Fetch -> Semaphore(8) Ingestion -> Level 1-4 Forensic Audit -> PostgreSQL 16 + SHA-256 Sealing -> FastAPI & Multi-Device Broadcast" width="100%" />
 </div>
-
-<details>
-<summary><b>View Text Flowchart Diagram (Mermaid)</b></summary>
-
-```mermaid
-flowchart TD
-    subgraph Ingestion ["Ingestion & Synchronization Layer"]
-        LC["LeetCode Public GraphQL / REST API"]
-        DYN["Controlled Concurrency Engine (Semaphore 8)"]
-        RATE["Rate-Limiting & Request Pacing"]
-        SCHED["APScheduler Daemons (Cron & Event)"]
-        SCHED --> DYN --> RATE --> LC
-    end
-
-    subgraph Verification ["Forensic Verification Layer"]
-        TIME["Boundary Timestamp Audit (Weekly / Biweekly)"]
-        CLASS["Solver Classifier (Level 1 to Level 4)"]
-        LC --> TIME --> CLASS
-    end
-
-    subgraph Storage ["Core Persistence Layer"]
-        DB[("PostgreSQL 16 / SQLite WAL")]
-        TRIG["Immutability Triggers (trg_prevent_snapshot_mutation)"]
-        AUDIT["Tamper-Evident Audit Trail (SHA-256 Sealing)"]
-        CLASS --> DB
-        DB --- TRIG
-        DB --- AUDIT
-    end
-
-    subgraph Services ["Application & Business Logic"]
-        API["FastAPI Pure ASGI Gateway"]
-        MGT["Executive Governance Service"]
-        FAC["Faculty Action & Mentoring Service"]
-        HOD["HOD Command Center Service"]
-        REP["15-Sheet OpenPyXL Report Engine"]
-        DB --> API
-        API --> MGT & FAC & HOD & REP
-    end
-
-    subgraph Presentation ["Presentation & Client Delivery"]
-        WEB["React 18 / Tailwind Web PWA"]
-        APK["Capacitor 7 Native Android App"]
-        KIOSK["4K Smart TV Kiosk Mode"]
-        EXCEL["15-Sheet OpenPyXL Workbook & PDF"]
-        WA["WhatsApp / FCM Push / Email Dispatch"]
-        API --> WEB & APK & KIOSK
-        REP --> EXCEL
-        FAC --> WA
-    end
-```
-
-</details>
 
 ---
 
