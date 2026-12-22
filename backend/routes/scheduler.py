@@ -8,8 +8,25 @@ from backend.models import AuditLog
 
 router = APIRouter(prefix="/api/cron", tags=["Cloud Scheduler Automation"])
 
-# Configured in environment, defaults to a strong generated key for security
-CRON_SECRET = os.environ.get("CRON_SECRET")
+def _get_cron_secret() -> str:
+    val = (os.environ.get("CRON_SECRET") or "").strip()
+    if val:
+        return val
+    # Fallback: read CRON_SECRET from .env if uvicorn did not export it into process environ
+    try:
+        from pathlib import Path
+        env_path = Path(__file__).resolve().parents[2] / ".env"
+        if env_path.exists():
+            for line in env_path.read_text(encoding="utf-8", errors="ignore").splitlines():
+                line = line.strip()
+                if not line or line.startswith("#") or "=" not in line:
+                    continue
+                k, v = line.split("=", 1)
+                if k.strip() == "CRON_SECRET":
+                    return v.strip().strip('"').strip("'")
+    except Exception:
+        pass
+    return ""
 
 @router.post("/sunday-session")
 async def trigger_sunday_session(
@@ -20,9 +37,10 @@ async def trigger_sunday_session(
     Secure webhook intended for Cloud Schedulers (e.g. Google Cloud Scheduler, GitHub Actions, AWS EventBridge).
     Runs the Sunday automation pipeline without relying on a local Windows Task Scheduler.
     """
-    if not CRON_SECRET:
+    cron_secret = _get_cron_secret()
+    if not cron_secret:
         raise HTTPException(status_code=503, detail="Service Unavailable: CRON_SECRET environment variable is not configured on the server.")
-    if not authorization or authorization.replace("Bearer ", "").strip() != CRON_SECRET.strip():
+    if not authorization or authorization.replace("Bearer ", "").strip() != cron_secret:
         raise HTTPException(status_code=401, detail="Unauthorized: Invalid or missing CRON_SECRET")
 
     logger.info("[CLOUD CRON] Sunday session automation triggered via external webhook.")
@@ -94,9 +112,10 @@ async def trigger_daily_full_sync(
     contest ratings, global ranks, contest history, languages, DSA topics, recent submissions,
     daily stat snapshots, rankings/badges, and Firestore cache.
     """
-    if not CRON_SECRET:
+    cron_secret = _get_cron_secret()
+    if not cron_secret:
         raise HTTPException(status_code=503, detail="Service Unavailable: CRON_SECRET environment variable is not configured on the server.")
-    if not authorization or authorization.replace("Bearer ", "").strip() != CRON_SECRET.strip():
+    if not authorization or authorization.replace("Bearer ", "").strip() != cron_secret:
         raise HTTPException(status_code=401, detail="Unauthorized: Invalid or missing CRON_SECRET")
 
     logger.info("[CLOUD CRON 02:00 IST] Daily full LeetCode sync triggered via external webhook.")
