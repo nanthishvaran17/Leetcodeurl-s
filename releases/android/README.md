@@ -1,17 +1,22 @@
 # Nandha LeetCode Tracker — Android Release Archive
 
-Latest Release: **v4.8.0 (VersionCode 127)**  
+Latest Release: **v4.9.0 (VersionCode 128)**  
 **Authoritative Live Sync:** December 22, 2026 (Fully Synchronized & Production Signed)  
 
 ### Production Build Outputs:
 - **Play Store Bundle (AAB):** `Nandha-LeetCode-PlayStore-Release.aab` (built via GitHub Actions Release CI)
-- **Signed Release APK:** `Nandha-LeetCode-Tracker-Latest.apk` (`15,824,825` bytes / `15.82 MB`, SHA-256: `B59248A1915912624DF7590B37DC21F4D998C74ECFAC3C3C18470C24AB37B9D6`)
+- **Signed Release APK:** `Nandha-LeetCode-Tracker-Latest.apk` (`15,830,751` bytes / `15.83 MB`, SHA-256: `4C82EBC3B227BC1A5531EEDBA6A79FCE933A758E7DDCF824B987B8333811ABB6`)
 - **Direct Download Links:**
-  - [Nandha_LeetCode_Intelligence_v4.8.0_latest.apk (GitHub Release)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/download/v4.8.0/Nandha_LeetCode_Intelligence_v4.8.0_latest.apk)
+  - [Nandha_LeetCode_Intelligence_v4.9.0_latest.apk (GitHub Release)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/download/v4.9.0/Nandha_LeetCode_Intelligence_v4.9.0_latest.apk)
   - [Nandha-LeetCode-Tracker-Latest.apk (Git Repo)](./Nandha-LeetCode-Tracker-Latest.apk)
   - [nandha-leetcode.apk (Git Repo)](./nandha-leetcode.apk)
 
-### Changelog v4.8.0 (Latest Production — Build 127 Milestone)
+### Changelog v4.9.0 (Latest Production — Build 128 Milestone)
+- **✨ First-Open "What's New & Quick Setup" Walkthrough (`WhatsNewTourModal.tsx`, `App.tsx`, `AppPreferencesTab.tsx`)**: Added an automatic first-open onboarding tour for `v4.9.0` (triggered once per version after login/unlock) highlighting new features, clickable feature locations across the app, quick settings (Theme mode, Notification chimes, Biometric App Lock), and a direct **"Go to Home Page"** completion action, plus a manual **"Open Feature Tour"** replay button in App Preferences.
+- **🎨 Matte Graphite Dark Mode & Chart Clarity (`c526f7b7`)**: Upgraded all 36 pages to a clean matte graphite dark palette, refined chart axes/labels/unstacked difficulty breakdowns, and repaired leaderboard rank sorting & modal polish.
+- **📱 Production APK v4.9.0 (Build 128)**: Built `frontend/dist`, synced Capacitor 7 (`npx cap sync android`), compiled via Gradle `assembleRelease` (`versionCode 128`, `versionName 4.9.0`), signed with release keystore, and synchronized across `releases/android/`, `frontend/public/`, `frontend/dist/`, `/api/download/apk`, and `/api/download/latest-apk`.
+
+### Changelog v4.8.0 (Build 127 Milestone)
 - **👥 Edit Staff Persistence, Security & Session Hardening (`EditStaffModal.tsx`, `admin.py`, `auth.py`)**: Repaired Employee ID (`institutional_id`), Assigned Sections dirty-tracking & persistence, `receive_email_reports` persistence, photo removal, Reporting Manager / global-role department clearing, temporary password reset feedback & registered-email validation, and Admin-gated session termination guards.
 - **🧹 Account & Staff Settings Cleanup (`AccountProfileSettings.tsx`, `SettingsPage.tsx`, `HelpSupportHub.tsx`, `CommandPalette.tsx`)**: Removed legacy Digital ID Card & Staff Verification UI across Account Settings and Admin Staff directories.
 - **📱 Production APK v4.8.0 (Build 127)**: Built `frontend/dist`, synced Capacitor (`npx cap sync android`), compiled via Gradle `assembleRelease` (`versionCode 127`, `versionName 4.8.0`), signed with `nandha-release-key.jks` (`CN=Nandha Engineering College, OU=CSE, O=Nandha Engineering College, L=Erode, ST=Tamil Nadu, C=IN`), and synchronized across `releases/android/`, `frontend/public/`, `frontend/dist/`, `/api/download/apk`, and `/api/download/latest-apk`. Includes sub-second (<1s) multi-role WebSocket & cache sync across Staff, Student, HOD, Principal, and Admin views.
