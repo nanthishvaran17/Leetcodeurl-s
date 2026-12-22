@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="212" height="60" viewBox="0 0 212 60" role="img" aria-label="Open Live Portal">
+  <defs>
+    <linearGradient id="bg_0" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#059669"/>
+      <stop offset="100%" stop-color="#047857"/>
+    </linearGradient>
+    <linearGradient id="sh_0" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#FFFFFF" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+      <animate attributeName="x1" values="-120%;140%;-120%" dur="4.2s" begin="0.0s" repeatCount="indefinite"/>
+      <animate attributeName="x2" values="-20%;240%;-20%" dur="4.2s" begin="0.0s" repeatCount="indefinite"/>
+    </linearGradient>
+    <filter id="sd_0" x="-8%" y="-10%" width="116%" height="130%">
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#0F172A" flood-opacity="0.18"/>
+    </filter>
+    <clipPath id="cp_0"><rect x="2" y="2" width="208" height="54" rx="12"/></clipPath>
+  </defs>
+  <g filter="url(#sd_0)">
+    <rect x="2" y="2" width="208" height="54" rx="12" fill="url(#bg_0)" stroke="#10B981" stroke-opacity="0.7" stroke-width="1.2"/>
+    <rect x="2" y="2" width="208" height="54" rx="12" fill="url(#sh_0)" clip-path="url(#cp_0)"/>
+  </g>
+  
+  <rect x="12" y="11" width="36" height="36" rx="10" fill="#FFFFFF" fill-opacity="0.18" stroke="#FFFFFF" stroke-opacity="0.28" stroke-width="1"/>
+  <circle cx="30" cy="29" r="5" fill="#A7F3D0" fill-opacity="0.38">
+    <animate attributeName="r" values="4.5;10;4.5" dur="2.1s" repeatCount="indefinite"/>
+    <animate attributeName="fill-opacity" values="0.5;0;0.5" dur="2.1s" repeatCount="indefinite"/>
+  </circle>
+  <circle cx="30" cy="29" r="4.2" fill="#ECFDF5"/>
+  <text x="58" y="26" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif" font-size="13" font-weight="800" letter-spacing="-0.1" fill="#FFFFFF">
+    Open Live Portal
+  </text>
+  <text x="58" y="41" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif" font-size="10" font-weight="600" fill="#D1FAE5">
+    Live Production Web App
+  </text>
+  <polyline points="189,25 194,29 189,33" fill="none" stroke="#D1FAE5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
