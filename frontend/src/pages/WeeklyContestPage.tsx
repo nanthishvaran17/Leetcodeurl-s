@@ -4679,16 +4679,16 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
             })()}
             {/* ACTIVE SCOPE BANNER - Dynamic & Clean: Only shows actively filtered dimensions */}
             {(selectedDeptFilter !== 'ALL' || selectedYearFilter !== 'ALL' || selectedAttendanceFilter !== 'ALL') && (
-              <div className="bg-indigo-50/80 dark:bg-indigo-900/20 border border-indigo-200/80 dark:border-indigo-800/50 rounded-2xl px-3.5 py-2 flex items-center justify-between gap-2.5 shadow-2xs animate-fade-in">
+              <div className="bg-slate-100/90 dark:bg-[#16191F] border border-slate-200 dark:border-white/[0.08] rounded-2xl px-3.5 py-2 flex items-center justify-between gap-2.5 animate-fade-in">
                 <div className="flex items-center gap-2 flex-wrap min-w-0">
-                  <span className="font-black text-indigo-800 dark:text-indigo-400 uppercase tracking-wider text-[10px] flex items-center gap-1.5 shrink-0">
-                    <Filter className="w-3.5 h-3.5 text-indigo-500" />
+                  <span className="font-black text-slate-600 dark:text-slate-300 uppercase tracking-wider text-[10px] flex items-center gap-1.5 shrink-0">
+                    <Filter className="w-3.5 h-3.5 text-brand-500" />
                     Active Scope:
                   </span>
                   <div className="flex items-center gap-1.5 flex-wrap">
                     {selectedDeptFilter !== 'ALL' && (
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white/90 dark:bg-slate-900/90 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 text-xs font-bold shadow-2xs">
-                        <span className="text-[10px] font-black uppercase text-indigo-400 tracking-wider">Dept:</span>
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white dark:bg-[#1E222B] text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-white/[0.1] text-xs font-bold">
+                        <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider">Dept:</span>
                         <span>{selectedDeptFilter}</span>
                         <button
                           type="button"
@@ -4787,9 +4787,9 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                     <button
                       type="button"
                       onClick={() => setSelectedAttendanceFilter('ALL')}
-                      className={`p-3 sm:p-3.5 rounded-2xl bg-white/95 dark:bg-navy-900/80 text-left transition-all duration-200 hover:-translate-y-0.5 hover:shadow-sm cursor-pointer flex flex-col justify-between gap-2 relative overflow-hidden group min-w-0 w-full touch-manipulation active:scale-[0.98] ${selectedAttendanceFilter === 'ALL'
-                        ? 'border-2 border-brand-500 ring-1 ring-inset ring-brand-500/20 shadow-sm bg-brand-50/40 dark:bg-brand-500/10'
-                        : 'border border-slate-200/80 dark:border-navy-700/80 hover:border-brand-400/60 shadow-2xs'
+                      className={`p-3 sm:p-3.5 rounded-2xl bg-white dark:bg-[#16191F] text-left transition-colors duration-150 cursor-pointer flex flex-col justify-between gap-2 relative overflow-hidden group min-w-0 w-full touch-manipulation active:scale-[0.98] ${selectedAttendanceFilter === 'ALL'
+                        ? 'border-2 border-brand-500 bg-brand-50/40 dark:bg-[#1B2230]'
+                        : 'border border-slate-200 dark:border-white/[0.08] hover:border-brand-400/60'
                         }`}
                     >
                       <div className="flex items-center justify-between gap-1.5 w-full">
@@ -5013,8 +5013,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
               </div>
 
               {/* Card 2: Contest Participation Trend & Growth with Inline Sparkline */}
-              <div className="p-4 sm:p-5 rounded-2xl sm:rounded-3xl bg-white/95 dark:bg-navy-900/75 border border-slate-200/80 dark:border-indigo-500/30 shadow-sm relative overflow-hidden flex flex-col justify-between space-y-3 transition-all duration-200">
-                <div className="absolute top-0 right-0 w-28 h-28 bg-indigo-500/10 rounded-full blur-2xl pointer-events-none" />
+              <div className="p-4 sm:p-5 rounded-2xl sm:rounded-3xl bg-white dark:bg-[#16191F] border border-slate-200 dark:border-white/[0.08] relative overflow-hidden flex flex-col justify-between space-y-3 transition-colors duration-200">
                 <div className="flex items-center justify-between border-b border-slate-100 dark:border-white/10 pb-2.5 relative z-10">
                   <h4 className="text-[11px] sm:text-xs font-black uppercase tracking-wider text-indigo-700 dark:text-indigo-400 flex items-center gap-2">
                     <div className="w-6 h-6 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
@@ -5052,7 +5051,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                 </div>
 
                 <div className="w-full bg-slate-100 dark:bg-white/10 rounded-full h-1.5 overflow-hidden relative z-10">
-                  <div className="bg-gradient-to-r from-emerald-500 via-teal-400 to-indigo-500 h-1.5 rounded-full transition-all duration-700" style={{ width: `${stats.totalParticipationPct}%` }}></div>
+                  <div className="bg-emerald-500 h-1.5 rounded-full transition-all duration-700" style={{ width: `${stats.totalParticipationPct}%` }}></div>
                 </div>
               </div>
 
@@ -5105,8 +5104,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
 
             {/* Virtual Students Detail Card (Conditionally shown only when virtual participants exist) */}
             {stats.virtualRows > 0 && (
-              <div className="p-4 sm:p-6 rounded-3xl glass-panel relative overflow-hidden border border-purple-500/20 dark:border-purple-500/30 shadow-glass flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div className="absolute top-0 right-0 w-32 h-32 bg-purple-500/10 rounded-full blur-2xl pointer-events-none" />
+              <div className="p-4 sm:p-6 rounded-3xl glass-panel relative overflow-hidden border border-slate-200 dark:border-white/[0.09] flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div className="flex items-center space-x-3.5 relative z-10 min-w-0">
                   <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-purple-500/15 border border-purple-500/30 text-purple-600 dark:text-purple-400 flex items-center justify-center shadow-inner shrink-0">
                     <CheckCircle2 className="w-5 h-5 sm:w-6 sm:h-6" />
@@ -7615,7 +7613,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                       setShowAuthRequiredModal(false);
                       window.location.href = '/login?returnUrl=' + encodeURIComponent(window.location.pathname);
                     }}
-                    className="w-full sm:w-auto px-5 py-2.5 bg-gradient-to-r from-amber-600 to-indigo-600 hover:from-amber-700 hover:to-indigo-700 text-white rounded-xl text-xs font-black shadow-lg shadow-indigo-500/20 transition-all cursor-pointer min-h-[44px] flex items-center justify-center"
+                    className="w-full sm:w-auto px-5 py-2.5 bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-xs font-black transition-colors cursor-pointer min-h-[44px] flex items-center justify-center"
                   >
                     Authenticate / Sign In
                   </button>

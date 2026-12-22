@@ -4,7 +4,7 @@ import { snapshotSyncService, SnapshotVersionInfo } from '../services/snapshotSy
 
 const APP_BUILD_VERSION_KEY = 'nec_app_build_version';
 // Current app deployment revision timestamp
-const CURRENT_BUILD_TIMESTAMP = '2026-12-22-v4.8.0';
+const CURRENT_BUILD_TIMESTAMP = '2026-12-22-v4.9.0';
 
 export const AppUpdateNotifier: React.FC = () => {
   const [updateAvailable, setUpdateAvailable] = useState<boolean>(false);
@@ -36,7 +36,7 @@ export const AppUpdateNotifier: React.FC = () => {
       setUpdateInfo({
         title: 'New App Version Available!',
         detail: 'A new frontend update has been deployed. Reload to load the latest features.',
-        version: 'v4.8.0'
+        version: 'v4.9.0'
       });
       setUpdateAvailable(true);
     };
@@ -105,8 +105,8 @@ export const AppUpdateNotifier: React.FC = () => {
         </button>
 
         <div className="flex items-start space-x-3.5 pr-6">
-          <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-brand-500 to-indigo-600 p-0.5 shadow-lg shrink-0 flex items-center justify-center animate-pulse">
-            <div className="w-full h-full bg-slate-950 rounded-[14px] flex items-center justify-center">
+          <div className="w-12 h-12 rounded-2xl bg-brand-600 p-0.5 shrink-0 flex items-center justify-center">
+            <div className="w-full h-full bg-[#16191F] rounded-[14px] flex items-center justify-center">
               <ShieldCheck className="w-6 h-6 text-brand-400" />
             </div>
           </div>
@@ -117,7 +117,7 @@ export const AppUpdateNotifier: React.FC = () => {
                 {updateInfo?.title || 'System Update Available!'}
               </h4>
               <span className="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[10px] font-mono font-bold">
-                {updateInfo?.version || 'v4.8.0'}
+                {updateInfo?.version || 'v4.9.0'}
               </span>
             </div>
             <p className="text-xs text-slate-300 leading-relaxed font-medium">
@@ -142,7 +142,7 @@ export const AppUpdateNotifier: React.FC = () => {
             <button
               onClick={handleApplyUpdate}
               disabled={isUpdating}
-              className="px-4 py-1.5 rounded-xl bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-500 hover:to-indigo-500 text-white text-xs font-black shadow-lg shadow-brand-500/30 transition-all cursor-pointer flex items-center space-x-1.5 active:scale-95 disabled:opacity-60"
+              className="px-4 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-black transition-colors cursor-pointer flex items-center space-x-1.5 active:scale-95 disabled:opacity-60"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isUpdating ? 'animate-spin' : ''}`} />
               <span>{isUpdating ? 'Updating...' : 'Update App Now'}</span>

@@ -711,19 +711,19 @@ export const ComparePage: React.FC = () => {
           <div className={`grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 relative ${fighterAOpen || fighterBOpen ? 'z-40' : 'z-10'}`}>
 
             {/* Select Student A */}
-            <div className="p-4 sm:p-5 rounded-2xl sm:rounded-3xl border border-brand-500/40 bg-gradient-to-br from-brand-50/40 via-white to-indigo-50/30 dark:from-navy-950 dark:via-navy-900/60 dark:to-indigo-950/30 space-y-3 shadow-lg">
+            <div className="p-4 sm:p-5 rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-white/[0.09] bg-white dark:bg-[#16191F] space-y-3">
               <div className="flex items-center justify-between text-xs font-black text-brand-600 dark:text-brand-400 uppercase tracking-wider">
                 <span className="flex items-center gap-1.5">
                   Select Fighter 1 (Student A)
                 </span>
-                <span className="bg-brand-500/20 text-brand-600 dark:text-brand-300 px-2.5 py-0.5 rounded-full border border-brand-500/30 font-black text-[10px]">
+                <span className="bg-brand-500/15 text-brand-600 dark:text-brand-300 px-2.5 py-0.5 rounded-full border border-brand-500/25 font-black text-[10px]">
                   FIGHTER A
                 </span>
               </div>
 
               {/* Search Box Input */}
-              <div className="relative flex items-center rounded-2xl bg-white dark:bg-navy-950 border border-purple-200/90 hover:border-purple-400/90 dark:border-purple-500/30 shadow-[0_2px_12px_rgba(168,85,247,0.06)] focus-within:border-purple-500 focus-within:ring-2 focus-within:ring-purple-500/20 transition-all">
-                <Search className="w-4 h-4 absolute left-3.5 text-purple-600 dark:text-purple-400 pointer-events-none stroke-[2.5]" />
+              <div className="relative flex items-center rounded-2xl bg-white dark:bg-[#12151A] border border-slate-300 hover:border-slate-400 dark:border-white/[0.12] dark:hover:border-white/[0.2] focus-within:border-brand-500 transition-colors">
+                <Search className="w-4 h-4 absolute left-3.5 text-slate-400 pointer-events-none stroke-[2.25]" />
                 <input
                   type="text"
                   placeholder="Search Student A..."
@@ -945,19 +945,19 @@ export const ComparePage: React.FC = () => {
             </div>
 
             {/* Select Student B */}
-            <div className="p-4 sm:p-5 rounded-2xl sm:rounded-3xl border border-indigo-500/40 bg-gradient-to-br from-indigo-50/40 via-white to-purple-50/30 dark:from-navy-950 dark:via-navy-900/60 dark:to-purple-950/30 space-y-3 shadow-lg">
-              <div className="flex items-center justify-between text-xs font-black text-indigo-600 dark:text-indigo-400 uppercase tracking-wider">
+            <div className="p-4 sm:p-5 rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-white/[0.09] bg-white dark:bg-[#16191F] space-y-3">
+              <div className="flex items-center justify-between text-xs font-black text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">
                 <span className="flex items-center gap-1.5">
                   Select Fighter 2 (Student B)
                 </span>
-                <span className="bg-indigo-500/20 text-indigo-600 dark:text-indigo-300 px-2.5 py-0.5 rounded-full border border-indigo-500/30 font-black text-[10px]">
+                <span className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 px-2.5 py-0.5 rounded-full border border-emerald-500/25 font-black text-[10px]">
                   FIGHTER B
                 </span>
               </div>
 
               {/* Search Box Input */}
-              <div className="relative flex items-center rounded-2xl bg-white dark:bg-navy-950 border border-purple-200/90 hover:border-purple-400/90 dark:border-purple-500/30 shadow-[0_2px_12px_rgba(168,85,247,0.06)] focus-within:border-purple-500 focus-within:ring-2 focus-within:ring-purple-500/20 transition-all">
-                <Search className="w-4 h-4 absolute left-3.5 text-purple-600 dark:text-purple-400 pointer-events-none stroke-[2.5]" />
+              <div className="relative flex items-center rounded-2xl bg-white dark:bg-[#12151A] border border-slate-300 hover:border-slate-400 dark:border-white/[0.12] dark:hover:border-white/[0.2] focus-within:border-brand-500 transition-colors">
+                <Search className="w-4 h-4 absolute left-3.5 text-slate-400 pointer-events-none stroke-[2.25]" />
                 <input
                   type="text"
                   placeholder="Search Student B..."
@@ -1128,8 +1128,8 @@ export const ComparePage: React.FC = () => {
                                 type="button"
                                 onClick={() => { handleSelectB(Number(s.id)); setFighterBOpen(false); }}
                                 className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl text-sm font-bold transition-all cursor-pointer ${isSelected
-                                  ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-lg shadow-indigo-600/30'
-                                  : 'text-slate-800 dark:text-slate-200 bg-slate-50/80 dark:bg-navy-900/60 border border-slate-200/70 dark:border-navy-800'
+                                  ? 'bg-brand-600 text-white'
+                                  : 'text-slate-800 dark:text-slate-200 bg-slate-50 dark:bg-[#1C2029] border border-slate-200 dark:border-white/[0.08]'
                                   }`}
                               >
                                 <div className="flex items-center gap-3 min-w-0">
@@ -1460,7 +1460,7 @@ export const ComparePage: React.FC = () => {
                       </div>
 
                       <div className="text-center space-y-3">
-                        <div className={`w-20 h-20 mx-auto rounded-full text-white font-black text-2xl flex items-center justify-center shadow-lg border-2 ${battleResult?.winner === 'B' ? 'bg-gradient-to-tr from-amber-500 to-orange-500 border-amber-300' : 'bg-gradient-to-tr from-indigo-600 to-purple-600 border-white/20'}`}>
+                        <div className={`w-20 h-20 mx-auto rounded-full text-white font-black text-2xl flex items-center justify-center border-2 ${battleResult?.winner === 'B' ? 'bg-amber-600 border-amber-300' : 'bg-brand-600 border-white/20'}`}>
                           {studentB.name.split(' ').map(n => n[0]).join('').slice(0, 2)}
                         </div>
                         <div>
@@ -1612,9 +1612,8 @@ export const ComparePage: React.FC = () => {
                 {/* VS Center Emblem (1 col) */}
                 <div className="lg:col-span-1 flex flex-col items-center justify-center space-y-3 py-6 lg:py-0 relative z-20">
                   <div className="relative group">
-                    <div className="absolute inset-0 bg-gradient-to-r from-brand-500 via-purple-500 to-indigo-500 rounded-full blur-xl opacity-50 group-hover:opacity-100 transition-opacity animate-pulse" />
-                    <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-[#0a0c10] border-4 border-slate-800 flex items-center justify-center shadow-2xl relative">
-                      <span className="bg-gradient-to-br from-brand-400 via-purple-400 to-indigo-400 bg-clip-text text-transparent font-black text-2xl sm:text-3xl italic tracking-tighter">
+                    <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-[#16191F] border-2 border-slate-700 flex items-center justify-center shadow-lg relative">
+                      <span className="text-white font-black text-2xl sm:text-3xl italic tracking-tighter">
                         VS
                       </span>
                     </div>
@@ -1627,29 +1626,24 @@ export const ComparePage: React.FC = () => {
                 </div>
 
                 {/* Student B Card (3 cols) */}
-                <div className={`lg:col-span-3 relative z-10 p-1 rounded-3xl transition-all duration-500 ${battleResult?.winner === 'B'
-                  ? 'bg-gradient-to-b from-amber-400 via-amber-600 to-amber-900 shadow-[0_0_40px_-10px_rgba(251,191,36,0.3)]'
-                  : 'bg-gradient-to-b from-slate-200 to-slate-300 dark:from-slate-700 dark:to-slate-800'
+                <div className={`lg:col-span-3 relative z-10 p-1 rounded-3xl transition-colors duration-300 ${battleResult?.winner === 'B'
+                  ? 'bg-gradient-to-b from-amber-400 via-amber-600 to-amber-900'
+                  : 'bg-slate-200 dark:bg-[#242936]'
                   }`}>
-                  <div className="h-full bg-white dark:bg-[#0f111a] rounded-[22px] p-6 lg:p-8 flex flex-col justify-between space-y-8 relative overflow-hidden group">
-                    {/* Inner glowing orb */}
-                    {battleResult?.winner === 'B' && (
-                      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[200px] h-[200px] bg-amber-500/20 blur-[50px] rounded-full pointer-events-none" />
-                    )}
+                  <div className="h-full bg-white dark:bg-[#16191F] rounded-[22px] p-6 lg:p-8 flex flex-col justify-between space-y-8 relative overflow-hidden group">
 
                     <div className="flex items-center justify-between relative z-10">
-                      <span className={`px-4 py-1.5 rounded-full text-xs font-black shadow-sm tracking-wide ${battleResult?.winner === 'B' ? 'bg-amber-500 text-white shadow-amber-500/30' : 'bg-indigo-600 text-white'}`}>
+                      <span className={`px-4 py-1.5 rounded-full text-xs font-black tracking-wide ${battleResult?.winner === 'B' ? 'bg-amber-500 text-white' : 'bg-brand-600 text-white'}`}>
                         Rank #{studentB.college_rank || '—'}
                       </span>
-                      <span className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300 font-mono font-bold text-xs border border-slate-200 dark:border-white/10 backdrop-blur-md">
+                      <span className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-slate-300 font-mono font-bold text-xs border border-slate-200 dark:border-white/10">
                         {studentB.department?.code} - {String(studentB.year_level || '').replace(/\s*Year$/i, '')} Year
                       </span>
                     </div>
 
                     <div className="text-center space-y-4 relative z-10">
                       <div className="relative w-28 h-28 mx-auto">
-                        <div className={`absolute inset-0 rounded-full blur-md opacity-60 group-hover:opacity-100 transition-opacity duration-500 ${battleResult?.winner === 'B' ? 'bg-gradient-to-tr from-amber-400 to-orange-600 animate-pulse' : 'bg-gradient-to-tr from-indigo-400 to-purple-600'}`} />
-                        <div className={`relative w-full h-full rounded-full text-white font-black text-4xl flex items-center justify-center shadow-xl border-4 ${battleResult?.winner === 'B' ? 'bg-gradient-to-tr from-amber-500 to-orange-500 border-amber-200 dark:border-amber-900' : 'bg-gradient-to-tr from-indigo-600 to-purple-600 border-white dark:border-navy-800'}`}>
+                        <div className={`relative w-full h-full rounded-full text-white font-black text-4xl flex items-center justify-center border-4 ${battleResult?.winner === 'B' ? 'bg-amber-600 border-amber-200 dark:border-amber-900' : 'bg-brand-600 border-white dark:border-[#242936]'}`}>
                           {studentB.name.split(' ').map(n => n[0]).join('').slice(0, 2)}
                         </div>
                       </div>

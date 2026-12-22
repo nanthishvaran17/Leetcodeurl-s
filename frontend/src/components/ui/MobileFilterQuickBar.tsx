@@ -25,8 +25,8 @@ export const MobileFilterQuickBar: React.FC<MobileFilterQuickBarProps> = ({
       aria-label={hasActive ? `Open filters (${activeFiltersCount} active)` : 'Open filters'}
       className={`md:hidden inline-flex items-center justify-center gap-1.5 h-11 min-h-[44px] px-3.5 rounded-2xl border text-xs font-extrabold transition-all active:scale-95 cursor-pointer shrink-0 touch-manipulation ${
         hasActive
-          ? 'bg-gradient-to-r from-brand-600 to-indigo-600 text-white border-transparent shadow-md shadow-brand-500/25'
-          : 'bg-slate-50 dark:bg-navy-900 text-slate-800 dark:text-slate-100 border-slate-200/95 dark:border-white/[0.1] hover:border-brand-500/40 shadow-2xs'
+          ? 'bg-brand-600 hover:bg-brand-700 text-white border-brand-500/40'
+          : 'bg-slate-50 dark:bg-[#1C2029] text-slate-800 dark:text-slate-100 border-slate-200 dark:border-white/[0.1] hover:border-brand-500/40'
       }`}
     >
       <SlidersHorizontal className="w-4 h-4 shrink-0" />

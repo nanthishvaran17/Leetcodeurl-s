@@ -1280,13 +1280,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
               {/* Card 3: Problems Solved */}
               <div
-                className="glass-panel-elevated bento-card p-4 sm:p-6 rounded-2xl sm:rounded-3xl space-y-3 cursor-default relative group transition-transform hover:-translate-y-0.5"
+                className="glass-panel-elevated bento-card p-4 sm:p-6 rounded-2xl sm:rounded-3xl space-y-3 cursor-default relative group transition-colors"
               >
                 <div className="flex items-center justify-between">
-                  <div className="p-2.5 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 group-hover:scale-110 transition-transform">
+                  <div className="p-2.5 rounded-xl bg-brand-500/10 text-brand-600 dark:text-brand-400">
                     <Award className="w-5 h-5 sm:w-6 sm:h-6" />
                   </div>
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 px-2 py-0.5 rounded-full bg-indigo-500/10 border border-indigo-500/20">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-300 px-2 py-0.5 rounded-full bg-slate-100 dark:bg-white/[0.06] border border-slate-200 dark:border-white/[0.08]">
                     Solved
                   </span>
                 </div>
@@ -1298,14 +1298,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     Problems Solved
                   </p>
                 </div>
-                <p className="text-[10.5px] font-semibold text-indigo-600 dark:text-indigo-400 bg-indigo-50/80 dark:bg-indigo-950/40 px-2 py-0.5 rounded-md border border-indigo-200/60 dark:border-indigo-800/40 w-fit">
+                <p className="text-[10.5px] font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-white/[0.05] px-2 py-0.5 rounded-md border border-slate-200 dark:border-white/[0.08] w-fit">
                   from {activeSolvers.toLocaleString()} active solvers
                 </p>
               </div>
 
               {/* Card 4: Top Ranker */}
               <div
-                className="glass-panel-elevated bento-card p-4 sm:p-6 rounded-2xl sm:rounded-3xl space-y-3 cursor-default relative group border-amber-500/30 dark:border-amber-500/20 transition-transform hover:-translate-y-0.5"
+                className="glass-panel-elevated bento-card p-4 sm:p-6 rounded-2xl sm:rounded-3xl space-y-3 cursor-default relative group border-amber-500/30 dark:border-amber-500/20 transition-colors"
               >
                 <div className="flex items-center justify-between">
                   <div className="p-2.5 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 group-hover:scale-110 transition-transform">
@@ -1329,8 +1329,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         })()}
       </div>
 
-      {/* Filters Control Bar — 2026 Mobile-Optimized Glass Architecture */}
-      <div className="glass-panel p-3.5 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200/90 dark:border-white/[0.08] shadow-[0_8px_30px_rgb(15,23,42,0.06)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.35)] space-y-3 sm:space-y-4 relative z-30 overflow-visible">
+      {/* Filters Control Bar */}
+      <div className="glass-panel p-3.5 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-white/[0.08] space-y-3 sm:space-y-4 relative z-30 overflow-visible">
 
         {/* Header with Title & Controls */}
         <div className="flex items-start sm:items-center justify-between gap-2.5 border-b border-slate-100 dark:border-white/[0.06] pb-3">
@@ -1600,9 +1600,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <button
               onClick={handleRefreshAll}
               disabled={refreshing || syncProgress?.is_running}
-              className={`flex-1 sm:flex-initial min-h-[40px] flex items-center justify-center space-x-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all touch-manipulation active:scale-95 ${refreshing || syncProgress?.is_running
-                ? 'bg-slate-200 dark:bg-slate-800 text-slate-400 cursor-not-allowed'
-                : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-md shadow-emerald-600/30 cursor-pointer'
+              className={`flex-1 sm:flex-initial min-h-[40px] flex items-center justify-center space-x-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-colors touch-manipulation active:scale-95 ${refreshing || syncProgress?.is_running
+                ? 'bg-slate-200 dark:bg-white/[0.08] text-slate-400 cursor-not-allowed'
+                : 'bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer'
                 }`}
             >
               <RefreshCw className={`w-3.5 h-3.5 ${refreshing || syncProgress?.is_running ? 'animate-spin' : ''}`} />
@@ -1688,7 +1688,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
             <div className="w-full bg-slate-100 dark:bg-navy-900 h-2 sm:h-2.5 rounded-full overflow-hidden relative z-10 shadow-inner">
               <div
-                className="h-full bg-gradient-to-r from-brand-500 via-indigo-500 to-purple-600 rounded-full transition-all duration-700 ease-out relative"
+                className="h-full bg-brand-600 rounded-full transition-all duration-700 ease-out relative"
                 style={{ width: `${displayPercent}%` }}
               >
                 {syncProgress.is_running && (
@@ -1765,7 +1765,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   <button
                     type="button"
                     onClick={() => setDisplayCount(prev => prev + 32)}
-                    className="w-full sm:w-auto min-h-[44px] flex items-center justify-center px-6 py-3 rounded-2xl bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-700 hover:to-indigo-700 text-white font-black text-xs shadow-xl shadow-brand-600/30 transition-all cursor-pointer active:scale-95 hover:scale-[1.03] touch-manipulation"
+                    className="w-full sm:w-auto min-h-[44px] flex items-center justify-center px-6 py-3 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white font-black text-xs transition-colors cursor-pointer active:scale-95 touch-manipulation"
                   >
                     <span>Load More Students (+32)</span>
                   </button>

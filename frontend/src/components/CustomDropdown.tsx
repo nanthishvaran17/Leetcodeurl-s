@@ -384,11 +384,11 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
               </div>
 
               {isMulti && (
-                <div className="p-3.5 border-t border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 sticky bottom-0 shrink-0">
+                <div className="p-3.5 border-t border-slate-100 dark:border-white/[0.08] bg-white dark:bg-[#16191F] sticky bottom-0 shrink-0">
                   <button
                     type="button"
                     onClick={() => setIsOpen(false)}
-                    className="w-full py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-brand-600 hover:from-indigo-700 hover:to-brand-700 text-white font-extrabold text-xs shadow-md shadow-indigo-600/30 transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98"
+                    className="w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-extrabold text-xs transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98"
                   >
                     <Check className="w-4 h-4" /> Confirm Selection ({selectedOptionsList.length} Selected)
                   </button>
@@ -418,7 +418,7 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
                 transformOrigin: coords.transformOrigin || 'top',
                 zIndex: 99999999
               }}
-              className={`overflow-y-auto overflow-x-hidden rounded-2xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border border-slate-200/90 dark:border-slate-800 shadow-[0_25px_60px_-15px_rgba(0,0,0,0.3)] p-2 space-y-1 focus:outline-none scrollbar-thin ${menuWidthClass || ''}`}
+              className={`overflow-y-auto overflow-x-hidden rounded-2xl bg-white dark:bg-[#16191F] border border-slate-200 dark:border-white/[0.1] shadow-2xl p-2 space-y-1 focus:outline-none scrollbar-thin ${menuWidthClass || ''}`}
             >
               {selectableOptions.map((opt, idx) => {
                 const isSelected = isOptionSelected(opt.value);
@@ -433,10 +433,10 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
                     onMouseEnter={() => setFocusedIndex(idx)}
                     className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-left text-xs font-bold transition-colors duration-150 cursor-pointer group active:scale-[0.99] touch-manipulation border ${
                       isSelected
-                        ? 'bg-indigo-600 dark:bg-indigo-600 text-white border-indigo-500 shadow-md shadow-indigo-500/20 font-black'
+                        ? 'bg-brand-600 text-white border-brand-500 font-black'
                         : isFocused
-                        ? 'bg-brand-50/90 dark:bg-slate-800/90 text-brand-900 dark:text-brand-300 border-brand-500/30 shadow-xs'
-                        : 'bg-white dark:bg-slate-900 border-slate-100 dark:border-slate-800/60 text-slate-800 dark:text-slate-200 hover:bg-brand-50/60 dark:hover:bg-slate-800/60 hover:border-brand-500/20'
+                        ? 'bg-slate-100 dark:bg-white/[0.08] text-slate-900 dark:text-white border-slate-200 dark:border-white/[0.12]'
+                        : 'bg-white dark:bg-[#16191F] border-slate-100 dark:border-white/[0.05] text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/[0.06]'
                     }`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0 flex-1">

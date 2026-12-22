@@ -89,10 +89,21 @@ export const PublicLeaderboardPage: React.FC<PublicLeaderboardPageProps> = ({ on
       result = result.filter((s: any) => matchesAcademicYear(s, filters.academicYear));
     }
 
-    if (sortBy === 'easy') result.sort((a, b) => (b.stats?.easy_solved || 0) - (a.stats?.easy_solved || 0));
-    else if (sortBy === 'medium') result.sort((a, b) => (b.stats?.medium_solved || 0) - (a.stats?.medium_solved || 0));
-    else if (sortBy === 'hard') result.sort((a, b) => (b.stats?.hard_solved || 0) - (a.stats?.hard_solved || 0));
-    // Default 'rank' uses global ranking / total solved which is already sorted from backend
+    if (sortBy === 'easy') {
+      result.sort((a, b) => (b.stats?.easy_solved || 0) - (a.stats?.easy_solved || 0));
+    } else if (sortBy === 'medium') {
+      result.sort((a, b) => (b.stats?.medium_solved || 0) - (a.stats?.medium_solved || 0));
+    } else if (sortBy === 'hard') {
+      result.sort((a, b) => (b.stats?.hard_solved || 0) - (a.stats?.hard_solved || 0));
+    } else {
+      result.sort((a, b) => {
+        const diffSolved = (b.stats?.total_solved || 0) - (a.stats?.total_solved || 0);
+        if (diffSolved !== 0) return diffSolved;
+        const diffRating = Number(b.stats?.contest_rating || 0) - Number(a.stats?.contest_rating || 0);
+        if (diffRating !== 0) return diffRating;
+        return String(a.reg_no || '').localeCompare(String(b.reg_no || ''));
+      });
+    }
 
     return result;
   }, [globalStudents, deferredSearchQuery, effectiveDepartment, filters.academicYear, sortBy]);
@@ -129,10 +140,10 @@ export const PublicLeaderboardPage: React.FC<PublicLeaderboardPageProps> = ({ on
     <div className="space-y-6 pb-36 sm:pb-16">
 
       {/* HERO BANNER */}
-      <div className="rounded-xl bg-[#111622] text-white p-5 sm:p-8 border border-slate-800">
+      <div className="rounded-xl bg-[#16191F] text-white p-5 sm:p-8 border border-white/[0.08]">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-2.5">
-            <div className="inline-flex items-center px-3 py-1 rounded-full bg-brand-600/20 border border-brand-500/30 text-brand-300 text-xs font-bold">
+            <div className="inline-flex items-center px-3 py-1 rounded-full bg-white/[0.06] border border-white/[0.1] text-slate-200 text-xs font-bold">
               <span>PUBLIC LEADERBOARD</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
@@ -148,17 +159,17 @@ export const PublicLeaderboardPage: React.FC<PublicLeaderboardPageProps> = ({ on
           </div>
 
           <div className="grid grid-cols-3 gap-2.5 sm:gap-3 w-full md:w-auto shrink-0">
-            <div className="p-3 sm:p-4 rounded-xl bg-slate-900 border border-slate-800 text-center min-w-0 flex flex-col items-center justify-center">
+            <div className="p-3 sm:p-4 rounded-xl bg-[#1C2028] border border-white/[0.08] text-center min-w-0 flex flex-col items-center justify-center">
               <Users className="w-4 h-4 sm:w-5 sm:h-5 text-brand-400 mx-auto mb-1" />
               <div className="text-lg sm:text-2xl font-bold text-white font-mono tracking-tight truncate w-full">{students.length}</div>
               <div className="text-xs text-slate-400 font-semibold truncate w-full mt-0.5">Students</div>
             </div>
-            <div className="p-3 sm:p-4 rounded-xl bg-slate-900 border border-slate-800 text-center min-w-0 flex flex-col items-center justify-center">
+            <div className="p-3 sm:p-4 rounded-xl bg-[#1C2028] border border-white/[0.08] text-center min-w-0 flex flex-col items-center justify-center">
               <Award className="w-4 h-4 sm:w-5 sm:h-5 text-amber-400 mx-auto mb-1" />
               <div className="text-lg sm:text-2xl font-bold text-emerald-400 font-mono tracking-tight truncate w-full" title={totalSolved.toLocaleString()}>{totalSolved.toLocaleString()}</div>
               <div className="text-xs text-slate-400 font-semibold truncate w-full mt-0.5">Total Solved</div>
             </div>
-            <div className="p-3 sm:p-4 rounded-xl bg-slate-900 border border-slate-800 text-center min-w-0 flex flex-col items-center justify-center">
+            <div className="p-3 sm:p-4 rounded-xl bg-[#1C2028] border border-white/[0.08] text-center min-w-0 flex flex-col items-center justify-center">
               <TrendingUp className="w-4 h-4 sm:w-5 sm:h-5 text-brand-400 mx-auto mb-1" />
               <div className="text-lg sm:text-2xl font-bold text-brand-400 font-mono tracking-tight truncate w-full">{avgSolved}</div>
               <div className="text-xs text-slate-400 font-semibold truncate w-full mt-0.5">Avg / Student</div>
@@ -169,7 +180,7 @@ export const PublicLeaderboardPage: React.FC<PublicLeaderboardPageProps> = ({ on
 
       {/* TOP 3 PODIUM */}
       {top3.length >= 3 && (
-        <div className="p-4 sm:p-6 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-5">
+        <div className="p-4 sm:p-6 rounded-xl border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#16191F] space-y-5">
           <h2 className="text-center font-bold text-sm sm:text-base text-slate-900 dark:text-white flex items-center justify-center space-x-2">
             <Award className="w-4 h-4 sm:w-5 sm:h-5 text-amber-500 shrink-0" />
             <span className="truncate tracking-wider uppercase">Institution Top 3 Rankers</span>
@@ -193,7 +204,7 @@ export const PublicLeaderboardPage: React.FC<PublicLeaderboardPageProps> = ({ on
                       onSelectStudent?.(s);
                     }
                   }}
-                  className={`${cfg.order} w-full flex flex-col items-center space-y-2.5 cursor-pointer bg-slate-50 dark:bg-slate-950 p-4 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-brand-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 transition-colors`}
+                  className={`${cfg.order} w-full flex flex-col items-center space-y-2.5 cursor-pointer bg-slate-50 dark:bg-[#12151A] p-4 rounded-xl border border-slate-200 dark:border-white/[0.08] hover:border-brand-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 transition-colors`}
                 >
                   {/* Medal Label Pill */}
                   <div className={`text-xs font-bold inline-block tracking-wider uppercase ${cfg.textColor}`}>{cfg.label}</div>
@@ -262,11 +273,11 @@ export const PublicLeaderboardPage: React.FC<PublicLeaderboardPageProps> = ({ on
                   type="button"
                   key={`podium-mob-${s.id}`}
                   onClick={() => onSelectStudent?.(s)}
-                  className={`w-full text-left p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border ${rankNum === 1
-                    ? 'border-amber-400'
+                  className={`w-full text-left p-3.5 rounded-xl bg-slate-50 dark:bg-[#12151A] border ${rankNum === 1
+                    ? 'border-amber-400/70'
                     : rankNum === 2
-                      ? 'border-slate-300 dark:border-slate-700'
-                      : 'border-orange-300 dark:border-orange-800'
+                      ? 'border-slate-300 dark:border-white/[0.12]'
+                      : 'border-orange-300 dark:border-orange-500/40'
                     } cursor-pointer flex items-center justify-between gap-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500`}
                 >
                   {/* Left: Rank Badge + Avatar */}

@@ -617,7 +617,7 @@ export const AuditLogPage: React.FC = () => {
             <button
               onClick={() => fetchLogs()}
               disabled={loading}
-              className="inline-flex min-w-0 items-center justify-center space-x-1.5 sm:space-x-2 px-3 sm:px-4 py-2 h-10 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 disabled:opacity-50 text-white rounded-xl text-xs font-black shadow-lg shadow-indigo-600/25 transition-all cursor-pointer active:scale-95 border border-indigo-400/30 whitespace-nowrap touch-manipulation"
+              className="inline-flex min-w-0 items-center justify-center space-x-1.5 sm:space-x-2 px-3 sm:px-4 py-2 h-10 bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white rounded-xl text-xs font-black transition-colors cursor-pointer active:scale-95 border border-brand-500/30 whitespace-nowrap touch-manipulation"
             >
               <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
               <span>{loading ? 'Refreshing...' : 'Refresh Logs'}</span>

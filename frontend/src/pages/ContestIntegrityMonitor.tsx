@@ -328,9 +328,9 @@ export const ContestIntegrityMonitor: React.FC = () => {
             <button
               onClick={handleRunScan}
               disabled={loading}
-              className="col-span-2 sm:col-span-1 w-full sm:w-auto min-h-[42px] inline-flex items-center justify-center gap-1.5 px-4 py-2 sm:py-2.5 rounded-xl sm:rounded-2xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white text-xs font-black shadow-lg shadow-purple-600/30 transition active:scale-95 disabled:opacity-50 cursor-pointer touch-manipulation"
+              className="col-span-2 sm:col-span-1 w-full sm:w-auto min-h-[42px] inline-flex items-center justify-center gap-1.5 px-4 py-2 sm:py-2.5 rounded-xl sm:rounded-2xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-black transition-colors active:scale-95 disabled:opacity-50 cursor-pointer touch-manipulation"
             >
-              <RefreshCw size={14} className={loading ? 'animate-spin text-purple-200' : 'text-purple-200'} />
+              <RefreshCw size={14} className={loading ? 'animate-spin text-white' : 'text-white'} />
               <span>Run Scan</span>
             </button>
           </div>

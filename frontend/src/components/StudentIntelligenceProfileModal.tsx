@@ -687,7 +687,7 @@ export const StudentIntelligenceProfileModal: React.FC<StudentIntelligenceProfil
           </div>
 
           {/* TAB SELECTOR NAVIGATION BAR */}
-          <div className="bg-white dark:bg-[#0B0F19] px-3 sm:px-6 py-2.5 border-b border-slate-200/80 dark:border-white/10 flex items-center overflow-x-auto no-scrollbar scrollbar-none gap-1.5 sm:gap-2 shrink-0 sticky top-0 z-50 touch-pan-x">
+          <div className="bg-white dark:bg-[#16191F] px-3 sm:px-6 py-2.5 border-b border-slate-200 dark:border-white/[0.08] flex items-center overflow-x-auto no-scrollbar scrollbar-none gap-1.5 sm:gap-2 shrink-0 sticky top-0 z-50 touch-pan-x">
             {tabs.map((tab) => {
               const isActive = activeTab === tab.id;
               return (
@@ -697,9 +697,9 @@ export const StudentIntelligenceProfileModal: React.FC<StudentIntelligenceProfil
                     setActiveTab(tab.id as any);
                     document.getElementById('modal-content-body')?.scrollTo({ top: 0, behavior: 'smooth' });
                   }}
-                  className={`px-3 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 shrink-0 whitespace-nowrap touch-manipulation active:scale-95 ${isActive
-                    ? 'bg-brand-600 text-white shadow-xs'
-                    : 'bg-slate-100/80 dark:bg-[#121827] hover:bg-slate-200/70 dark:hover:bg-[#1a233a] text-slate-700 dark:text-slate-300 border border-slate-200/70 dark:border-white/10'
+                  className={`px-3 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center justify-center gap-1.5 shrink-0 whitespace-nowrap touch-manipulation active:scale-95 ${isActive
+                    ? 'bg-brand-600 text-white'
+                    : 'bg-slate-100 dark:bg-[#1E222B] hover:bg-slate-200 dark:hover:bg-[#252A35] text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-white/[0.08]'
                     }`}
                 >
                   <tab.icon className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-white' : 'text-slate-500 dark:text-slate-400'}`} />
@@ -709,10 +709,10 @@ export const StudentIntelligenceProfileModal: React.FC<StudentIntelligenceProfil
             })}
           </div>
 
-          {/* 2. MAIN CONTENT BODY (SEAMLESS LIGHT & DARK THEME) */}
+          {/* 2. MAIN CONTENT BODY */}
           <div
             id="modal-content-body"
-            className="flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y p-4 sm:p-6 bg-slate-50/70 dark:bg-[#070A14] text-slate-900 dark:text-slate-100 flex flex-col gap-5 pb-[max(6rem,env(safe-area-inset-bottom,24px))] scroll-smooth custom-scrollbar print:max-h-none print:overflow-visible print:bg-white print:p-0 print:pb-0"
+            className="flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y p-4 sm:p-6 bg-slate-50 dark:bg-[#0F1115] text-slate-900 dark:text-slate-100 flex flex-col gap-5 pb-[max(6rem,env(safe-area-inset-bottom,24px))] scroll-smooth custom-scrollbar print:max-h-none print:overflow-visible print:bg-white print:p-0 print:pb-0"
           >
             {loading ? (
               <div className="py-24 flex flex-col items-center justify-center gap-3">
@@ -818,7 +818,7 @@ export const StudentIntelligenceProfileModal: React.FC<StudentIntelligenceProfil
 
                 {/* TAB 2: DSA / PROBLEM-SOLVING DIFFICULTY INTELLIGENCE */}
                 {activeTab === 'dsa' && (
-                  <div id="dsa" className="bg-white dark:bg-[#0c1424] p-4 sm:p-6 rounded-3xl border border-slate-200/90 dark:border-white/10 shadow-sm space-y-6 animate-fade-in scroll-mt-20">
+                  <div id="dsa" className="bg-white dark:bg-[#16191F] p-4 sm:p-6 rounded-3xl border border-slate-200 dark:border-white/[0.08] space-y-6 animate-fade-in scroll-mt-20">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <h3 className="text-xs sm:text-sm font-extrabold text-slate-800 dark:text-slate-100 tracking-tight">
                         Problem-Solving Breakdown
@@ -828,23 +828,23 @@ export const StudentIntelligenceProfileModal: React.FC<StudentIntelligenceProfil
 
                     {/* Primary KPI Summary Row */}
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 text-center">
-                      <div className="p-3.5 sm:p-4 rounded-2xl bg-indigo-50/50 dark:bg-indigo-950/20 border border-indigo-200/80 dark:border-indigo-500/20">
-                        <span className="text-[10px] font-bold text-indigo-700 dark:text-indigo-300 uppercase tracking-wider block">Total Solved</span>
-                        <div className="text-2xl font-black text-indigo-950 dark:text-indigo-100 font-sans tracking-tight tabular-nums mt-0.5">{totalSolved}</div>
+                      <div className="p-3.5 sm:p-4 rounded-2xl bg-slate-50 dark:bg-[#1B1F27] border border-slate-200 dark:border-white/[0.08]">
+                        <span className="text-[10px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block">Total Solved</span>
+                        <div className="text-2xl font-black text-slate-900 dark:text-white font-sans tracking-tight tabular-nums mt-0.5">{totalSolved}</div>
                       </div>
 
-                      <div className="p-3.5 sm:p-4 rounded-2xl bg-blue-50/50 dark:bg-blue-950/20 border border-blue-200/80 dark:border-blue-500/20">
-                        <span className="text-[10px] font-bold text-blue-700 dark:text-blue-300 uppercase tracking-wider block">Submissions</span>
-                        <div className="text-2xl font-black text-blue-950 dark:text-blue-100 font-sans tracking-tight tabular-nums mt-0.5">{totalSubmissions > 0 ? totalSubmissions : '—'}</div>
+                      <div className="p-3.5 sm:p-4 rounded-2xl bg-slate-50 dark:bg-[#1B1F27] border border-slate-200 dark:border-white/[0.08]">
+                        <span className="text-[10px] font-bold text-brand-600 dark:text-brand-400 uppercase tracking-wider block">Submissions</span>
+                        <div className="text-2xl font-black text-slate-900 dark:text-white font-sans tracking-tight tabular-nums mt-0.5">{totalSubmissions > 0 ? totalSubmissions : '—'}</div>
                       </div>
 
-                      <div className="p-3.5 sm:p-4 rounded-2xl bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-200/80 dark:border-emerald-500/20">
-                        <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-300 uppercase tracking-wider block">Active Days</span>
+                      <div className="p-3.5 sm:p-4 rounded-2xl bg-emerald-50/50 dark:bg-[#1B1F27] border border-emerald-200/80 dark:border-emerald-500/20">
+                        <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider block">Active Days</span>
                         <div className="text-2xl font-black text-emerald-950 dark:text-emerald-100 font-sans tracking-tight tabular-nums mt-0.5">{activeDaysCount} Days</div>
                       </div>
 
-                      <div className="p-3.5 sm:p-4 rounded-2xl bg-amber-50/50 dark:bg-amber-950/20 border border-amber-200/80 dark:border-amber-500/20">
-                        <span className="text-[10px] font-bold text-amber-700 dark:text-amber-300 uppercase tracking-wider block">Acceptance</span>
+                      <div className="p-3.5 sm:p-4 rounded-2xl bg-amber-50/50 dark:bg-[#1B1F27] border border-amber-200/80 dark:border-amber-500/20">
+                        <span className="text-[10px] font-bold text-amber-700 dark:text-amber-400 uppercase tracking-wider block">Acceptance</span>
                         <div className="text-2xl font-black text-amber-950 dark:text-amber-100 font-sans tracking-tight tabular-nums mt-0.5">{acceptanceRateVal && acceptanceRateVal !== 'N/A' ? acceptanceRateVal : '—'}</div>
                       </div>
                     </div>
@@ -854,26 +854,26 @@ export const StudentIntelligenceProfileModal: React.FC<StudentIntelligenceProfil
                       <div className="md:col-span-2 space-y-4">
                         <div className="flex items-center justify-between flex-wrap gap-2">
                           <span className="text-[11px] font-black text-slate-800 dark:text-slate-200 uppercase tracking-wider block">Difficulty Volume Breakdown</span>
-                          <span className="text-[11px] font-black font-sans tracking-tight text-indigo-900 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/40 px-3 py-1 rounded-full border border-indigo-200 dark:border-indigo-500/30">
+                          <span className="text-[11px] font-bold font-sans tracking-tight text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-white/[0.06] px-3 py-1 rounded-full border border-slate-200 dark:border-white/[0.1]">
                             Sum: {easySolved} Easy + {mediumSolved} Medium + {hardSolved} Hard = {totalSolved} Total
                           </span>
                         </div>
                         <div className="grid grid-cols-3 gap-2 sm:gap-3 text-center">
-                          <div className="p-3 sm:p-4 rounded-2xl bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-200/80 dark:border-emerald-500/20">
-                            <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-300 uppercase">Easy</span>
-                            <div className="text-2xl sm:text-3xl font-black text-emerald-950 dark:text-emerald-100 font-sans tracking-tight tabular-nums mt-0.5">{easySolved}</div>
+                          <div className="p-3 sm:p-4 rounded-2xl bg-emerald-50/50 dark:bg-[#1B1F27] border border-emerald-200/80 dark:border-emerald-500/20">
+                            <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400 uppercase">Easy</span>
+                            <div className="text-2xl sm:text-3xl font-black text-emerald-950 dark:text-white font-sans tracking-tight tabular-nums mt-0.5">{easySolved}</div>
                             <span className="text-[10px] sm:text-[11px] font-bold text-emerald-600 dark:text-emerald-400">{easyPct}% of total</span>
                           </div>
 
-                          <div className="p-3 sm:p-4 rounded-2xl bg-amber-50/50 dark:bg-amber-950/20 border border-amber-200/80 dark:border-amber-500/20">
-                            <span className="text-[10px] font-bold text-amber-700 dark:text-amber-300 uppercase">Medium</span>
-                            <div className="text-2xl sm:text-3xl font-black text-amber-950 dark:text-amber-100 font-sans tracking-tight tabular-nums mt-0.5">{mediumSolved}</div>
+                          <div className="p-3 sm:p-4 rounded-2xl bg-amber-50/50 dark:bg-[#1B1F27] border border-amber-200/80 dark:border-amber-500/20">
+                            <span className="text-[10px] font-bold text-amber-700 dark:text-amber-400 uppercase">Medium</span>
+                            <div className="text-2xl sm:text-3xl font-black text-amber-950 dark:text-white font-sans tracking-tight tabular-nums mt-0.5">{mediumSolved}</div>
                             <span className="text-[10px] sm:text-[11px] font-bold text-amber-600 dark:text-amber-400">{mediumPct}% of total</span>
                           </div>
 
-                          <div className="p-3 sm:p-4 rounded-2xl bg-rose-50/50 dark:bg-rose-950/20 border border-rose-200/80 dark:border-rose-500/20">
-                            <span className="text-[10px] font-bold text-rose-700 dark:text-rose-300 uppercase">Hard</span>
-                            <div className="text-2xl sm:text-3xl font-black text-rose-950 dark:text-rose-100 font-sans tracking-tight tabular-nums mt-0.5">{hardSolved}</div>
+                          <div className="p-3 sm:p-4 rounded-2xl bg-rose-50/50 dark:bg-[#1B1F27] border border-rose-200/80 dark:border-rose-500/20">
+                            <span className="text-[10px] font-bold text-rose-700 dark:text-rose-400 uppercase">Hard</span>
+                            <div className="text-2xl sm:text-3xl font-black text-rose-950 dark:text-white font-sans tracking-tight tabular-nums mt-0.5">{hardSolved}</div>
                             <span className="text-[10px] sm:text-[11px] font-bold text-rose-600 dark:text-rose-400">{hardPct}% of total</span>
                           </div>
                         </div>

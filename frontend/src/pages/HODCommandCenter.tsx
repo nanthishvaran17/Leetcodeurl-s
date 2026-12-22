@@ -546,7 +546,7 @@ const StaffAllocationModal: React.FC<{
                       {/* Header: Avatar, Info & Status */}
                       <div className="flex items-start justify-between gap-2.5">
                         <div className="flex items-center gap-3 min-w-0">
-                          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-500 via-indigo-600 to-purple-600 text-white font-black text-xs flex items-center justify-center shadow-xs shrink-0 font-display">
+                          <div className="w-10 h-10 rounded-xl bg-brand-600 text-white font-black text-xs flex items-center justify-center shrink-0 font-display">
                             {initials}
                           </div>
                           <div className="min-w-0">
@@ -1029,8 +1029,7 @@ const ReportHubModal: React.FC<{
         {/* Body */}
         <div className="p-3 sm:p-8 overflow-y-auto space-y-4 sm:space-y-7 flex-1 min-h-0 text-xs custom-scrollbar">
           {/* Controls Grid */}
-          <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-br from-slate-50 via-white to-slate-100/80 dark:from-navy-900 dark:via-navy-950 dark:to-navy-900 border border-slate-200/90 dark:border-navy-800 shadow-md p-3 sm:p-6 space-y-3 sm:space-y-4">
-            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-brand-500 via-indigo-500 to-purple-500" />
+          <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-slate-50 dark:bg-[#16191F] border border-slate-200 dark:border-white/[0.09] p-3 sm:p-6 space-y-3 sm:space-y-4">
 
             <div className="flex items-center justify-between border-b border-slate-200/80 dark:border-navy-800 pb-3 mb-1">
               <div className="flex items-center gap-2.5">

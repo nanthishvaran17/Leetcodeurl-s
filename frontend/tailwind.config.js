@@ -26,14 +26,14 @@ const config = {
           100: '#f1f5f9',
           200: '#e2e8f0',
           300: '#cbd5e1',
-          400: '#94a3b8',
-          500: '#64748b',
-          600: '#475569',
-          700: '#334155',
-          800: '#1e293b',
-          850: '#111827', // Deep slate navy surface
-          900: '#0b0f19', // 2026 Deep OLED Surface
-          950: '#070a12', // 2026 True Dark Void Background
+          400: '#9ca3af',
+          500: '#6b7280',
+          600: '#4b5563',
+          700: '#2e323c',
+          800: '#20242c',
+          850: '#191c23',
+          900: '#16191F', // Neutral Graphite Card Surface
+          950: '#0F1115', // Neutral Charcoal Canvas
         },
       },
       fontFamily: {
@@ -43,10 +43,10 @@ const config = {
       },
       boxShadow: {
         'glass': '0 1px 3px 0 rgba(15, 23, 42, 0.08), 0 1px 2px -1px rgba(15, 23, 42, 0.05)',
-        'glass-dark': '0 2px 6px 0 rgba(0, 0, 0, 0.35)',
-        'glow-indigo': '0 1px 3px 0 rgba(29, 78, 216, 0.25)',
-        'glow-emerald': '0 1px 3px 0 rgba(4, 120, 87, 0.25)',
-        'glow-rose': '0 1px 3px 0 rgba(185, 28, 28, 0.25)',
+        'glass-dark': '0 4px 16px rgba(0, 0, 0, 0.35)',
+        'glow-indigo': '0 1px 2px 0 rgba(0, 0, 0, 0.12)',
+        'glow-emerald': '0 1px 2px 0 rgba(0, 0, 0, 0.12)',
+        'glow-rose': '0 1px 2px 0 rgba(0, 0, 0, 0.12)',
         'subtle': '0 1px 3px 0 rgba(15, 23, 42, 0.06), 0 1px 2px -1px rgba(15, 23, 42, 0.04)',
       },
       keyframes: {

@@ -858,11 +858,11 @@ export const ReportsPage: React.FC = () => {
         <>
 
           {/* Universal Institutional Reports Studio */}
-          <div className={`p-3.5 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200/90 dark:border-white/[0.09] shadow-lg sm:shadow-xl shadow-slate-900/[0.04] dark:shadow-black/30 space-y-3 sm:space-y-5 bg-white dark:bg-[#0b101e] relative ${rptTypeOpen || rptCollegeOpen || rptYearOpen || rptScopeOpen || rptSessionOpen ? 'z-50' : 'z-10'}`}>
+          <div className={`p-3.5 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-white/[0.09] space-y-3 sm:space-y-5 bg-white dark:bg-[#16191F] relative ${rptTypeOpen || rptCollegeOpen || rptYearOpen || rptScopeOpen || rptSessionOpen ? 'z-50' : 'z-10'}`}>
             {/* Card Header */}
             <div className="flex items-center justify-between gap-2.5 border-b border-slate-100 dark:border-white/[0.07] pb-2.5 sm:pb-4">
               <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
-                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-brand-600 to-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm shadow-brand-600/20">
+                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center shrink-0">
                   <Layers className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
                 </div>
                 <div className="min-w-0 flex-1">
@@ -898,9 +898,9 @@ export const ReportsPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => { setRptTypeOpen(true); setRptCollegeOpen(false); setRptYearOpen(false); setRptScopeOpen(false); setRptSessionOpen(false); }}
-                className="w-full flex items-center gap-2.5 p-2.5 px-3 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/25 border border-indigo-200/80 dark:border-indigo-500/25 text-left active:scale-[0.985] transition-all touch-manipulation cursor-pointer"
+                className="w-full flex items-center gap-2.5 p-2.5 px-3 rounded-2xl bg-slate-50 dark:bg-[#1C2029] border border-slate-200 dark:border-white/[0.09] text-left active:scale-[0.985] transition-all touch-manipulation cursor-pointer"
               >
-                <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-600 to-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm shadow-brand-600/20">
+                <div className="w-9 h-9 rounded-xl bg-brand-600 text-white flex items-center justify-center shrink-0">
                   <LayoutTemplate className="w-4 h-4" />
                 </div>
                 <div className="min-w-0 flex-1">
@@ -1286,7 +1286,7 @@ export const ReportsPage: React.FC = () => {
                   type="button"
                   onClick={() => handleGenerateUniversalReport()}
                   disabled={isGeneratingUniversal}
-                  className="h-10 flex items-center justify-center gap-2 px-5 bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-500 hover:to-indigo-500 disabled:opacity-50 text-white font-bold text-xs tracking-wide rounded-xl shadow-md shadow-brand-600/20 transition-all active:scale-95 cursor-pointer group"
+                  className="h-10 flex items-center justify-center gap-2 px-5 bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white font-bold text-xs tracking-wide rounded-xl transition-colors active:scale-95 cursor-pointer group"
                 >
                   <CheckCircle2 className={`w-4 h-4 text-brand-100 group-hover:rotate-12 transition-transform shrink-0 ${isGeneratingUniversal ? 'animate-spin' : ''}`} />
                   <span>{isGeneratingUniversal ? 'Opening Preview...' : 'Generate Preview'}</span>

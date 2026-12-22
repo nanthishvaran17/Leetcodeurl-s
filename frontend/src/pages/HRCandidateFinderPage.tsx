@@ -471,9 +471,9 @@ const CustomSelectPopover: React.FC<CustomSelectProps> = ({
                       onChange(opt.value);
                       setOpen(false);
                     }}
-                    className={`w-full flex items-center justify-between px-4 py-3.5 rounded-2xl text-sm font-bold transition-all cursor-pointer ${isSelected
-                      ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-600/30'
-                      : 'text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-navy-900 bg-slate-50/80 dark:bg-navy-900/60 border border-slate-200/70 dark:border-navy-800'
+                    className={`w-full flex items-center justify-between px-4 py-3.5 rounded-2xl text-sm font-bold transition-colors cursor-pointer ${isSelected
+                      ? 'bg-brand-600 text-white'
+                      : 'text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#1E222B] bg-slate-50 dark:bg-[#16191F] border border-slate-200 dark:border-white/[0.08]'
                       }`}
                   >
                     <div className="flex items-center gap-3 min-w-0">
@@ -2415,10 +2415,7 @@ export const HRCandidateFinderPage: React.FC = () => {
       )}
 
       {/* DESKTOP COMPACT FILTER WORKSPACE (Hidden on mobile — Mobile layout untouched) */}
-      <div className="hidden md:block bg-white dark:bg-navy-900 rounded-2xl border border-slate-200/90 dark:border-navy-700/80 shadow-lg shadow-slate-200/40 dark:shadow-none p-4 lg:p-5 space-y-3.5 relative overflow-hidden">
-
-        {/* TOP ACCENT LINE */}
-        <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-600 via-indigo-500 to-cyan-500" />
+      <div className="hidden md:block bg-white dark:bg-[#16191F] rounded-2xl border border-slate-200 dark:border-white/[0.09] p-4 lg:p-5 space-y-3.5 relative overflow-hidden">
 
         {/* COMPACT WORKSPACE TOOLBAR */}
         <div className="flex items-center justify-between flex-wrap gap-2.5 pb-2.5 border-b border-slate-100 dark:border-navy-800">
@@ -2725,7 +2722,7 @@ export const HRCandidateFinderPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsMobileFilterOpen(true)}
-                  className="md:hidden p-2.5 rounded-2xl border border-purple-200 dark:border-purple-800/80 bg-white dark:bg-[#0b0f19] text-purple-600 dark:text-purple-400 hover:bg-purple-50 dark:hover:bg-purple-950/40 shadow-xs transition-all cursor-pointer shrink-0"
+                  className="md:hidden p-2.5 rounded-2xl border border-slate-300 dark:border-white/[0.12] bg-white dark:bg-[#1C2029] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/[0.08] transition-colors cursor-pointer shrink-0"
                   title="Filter candidates"
                 >
                   <Filter className="w-4 h-4 stroke-[2.5]" />
@@ -2841,7 +2838,7 @@ export const HRCandidateFinderPage: React.FC = () => {
                         <td className="py-3.5 px-4 text-left font-bold text-slate-900 dark:text-white w-[17%]">
                           <div className="flex items-center gap-2.5">
                             <div
-                              className="w-7 h-7 rounded-full bg-gradient-to-br from-blue-600 to-purple-600 text-white flex items-center justify-center font-black text-xs shadow-xs flex-shrink-0 group-hover:scale-110 transition-transform print:bg-blue-600 print:text-white print:border print:border-blue-700"
+                              className="w-7 h-7 rounded-full bg-brand-600 text-white flex items-center justify-center font-black text-xs flex-shrink-0 print:bg-blue-600 print:text-white print:border print:border-blue-700"
                               style={{ WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' } as React.CSSProperties}
                             >
                               {c.name.charAt(0)}

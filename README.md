@@ -37,7 +37,7 @@ Operating across **1,500+ active students** in 8+ engineering departments, the p
 ### System Architecture & Data Flow
 
 <div align="center">
-  <img src="docs/assets/arch_3d_pro_v4.svg" alt="Nandha LeetCode Tracker — Enterprise 3D Architecture & Live Data Flow: GraphQL Cluster -> Semaphore(8) Blades -> 4-Arch L1-L4 Scanner -> PG16 SHA-256 Vault -> FastAPI Core -> Campus Clients" width="100%" />
+  <img src="docs/assets/arch_3d_pro_v5.svg" alt="Nandha LeetCode Tracker — Synchronized 3D Telemetry Architecture: GraphQL Cluster -> Semaphore(8) Blades -> 4-Arch L1-L4 Scanner -> PG16 SHA-256 Vault -> FastAPI Core -> Campus Clients" width="100%" />
 </div>
 
 ---

@@ -111,7 +111,7 @@ export const InstallAppPrompt: React.FC = () => {
     setDownloadStarted(true);
     const link = document.createElement('a');
     link.href = '/nandha-leetcode.apk';
-    link.download = 'Nandha_LeetCode_Intelligence_v4.8.0_latest.apk';
+    link.download = 'Nandha_LeetCode_Intelligence_v4.9.0_latest.apk';
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -152,7 +152,7 @@ export const InstallAppPrompt: React.FC = () => {
                 Nandha LeetCode Mobile
               </h4>
               <span className="px-2 py-0.5 text-[9.5px] font-black rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
-                v4.8.0 APK
+                v4.9.0 APK
               </span>
             </div>
             <p className="text-xs text-slate-300 leading-relaxed font-medium">
@@ -190,7 +190,7 @@ export const InstallAppPrompt: React.FC = () => {
             <button
               type="button"
               onClick={handleDownloadApk}
-              className="flex-1 sm:flex-initial px-4 py-2.5 bg-gradient-to-r from-indigo-600 via-indigo-500 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white rounded-xl font-extrabold text-xs shadow-lg shadow-indigo-600/30 transition-all flex items-center justify-center space-x-2 active:scale-95 cursor-pointer"
+              className="flex-1 sm:flex-initial px-4 py-2.5 bg-brand-600 hover:bg-brand-700 text-white rounded-xl font-extrabold text-xs transition-colors flex items-center justify-center space-x-2 active:scale-95 cursor-pointer"
             >
               {downloadStarted ? (
                 <>

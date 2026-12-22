@@ -332,8 +332,8 @@ export const AIControlCenterPage: React.FC<{ onNavigateTab?: (tab: string) => vo
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
         {/* Live Contest Synchronization Panel */}
-        <div className="glass-card p-6 sm:p-7 rounded-3xl border border-brand-500/30 dark:border-brand-500/20 shadow-xl space-y-5 bg-gradient-to-br from-brand-500/5 via-transparent to-indigo-500/5">
-          <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4">
+        <div className="glass-card p-6 sm:p-7 rounded-3xl border border-slate-200 dark:border-white/[0.09] space-y-5">
+          <div className="flex items-center justify-between border-b border-slate-100 dark:border-white/[0.08] pb-4">
             <div className="space-y-1">
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-500/10 border border-brand-500/20 text-brand-600 dark:text-brand-400 text-xs font-black">
                 <Activity className="w-3.5 h-3.5 text-brand-500" />
@@ -347,7 +347,7 @@ export const AIControlCenterPage: React.FC<{ onNavigateTab?: (tab: string) => vo
             <button
               onClick={handleSyncNow}
               disabled={isSyncing}
-              className="px-4 py-2.5 bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-500 hover:to-brand-600 text-white rounded-2xl text-xs font-black shadow-lg shadow-brand-600/25 transition-all cursor-pointer disabled:opacity-50 flex items-center gap-2"
+              className="px-4 py-2.5 bg-brand-600 hover:bg-brand-700 text-white rounded-2xl text-xs font-black transition-colors cursor-pointer disabled:opacity-50 flex items-center gap-2"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
               <span>{isSyncing ? 'Syncing...' : 'Sync Now'}</span>
@@ -386,11 +386,11 @@ export const AIControlCenterPage: React.FC<{ onNavigateTab?: (tab: string) => vo
         </div>
 
         {/* Sunday Automation Panel */}
-        <div className="glass-card p-6 sm:p-7 rounded-3xl border border-purple-500/30 dark:border-purple-500/20 shadow-xl space-y-5 bg-gradient-to-br from-purple-500/5 via-transparent to-indigo-500/5">
-          <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4">
+        <div className="glass-card p-6 sm:p-7 rounded-3xl border border-slate-200 dark:border-white/[0.09] space-y-5">
+          <div className="flex items-center justify-between border-b border-slate-100 dark:border-white/[0.08] pb-4">
             <div className="space-y-1">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-purple-500/10 border border-purple-500/20 text-purple-600 dark:text-purple-400 text-xs font-black">
-                <Calendar className="w-3.5 h-3.5 text-amber-400" />
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-700 dark:text-amber-300 text-xs font-black">
+                <Calendar className="w-3.5 h-3.5 text-amber-500" />
                 <span>SUNDAY AUTOMATION CRON</span>
               </div>
               <h3 className="text-lg font-black text-slate-900 dark:text-white">
@@ -401,7 +401,7 @@ export const AIControlCenterPage: React.FC<{ onNavigateTab?: (tab: string) => vo
             <button
               onClick={handleRunScheduler}
               disabled={isScheduling}
-              className="px-4 py-2.5 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 text-slate-950 rounded-2xl text-xs font-black shadow-lg shadow-amber-500/25 transition-all cursor-pointer disabled:opacity-50 flex items-center gap-2"
+              className="px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-slate-950 rounded-2xl text-xs font-black transition-colors cursor-pointer disabled:opacity-50 flex items-center gap-2"
             >
               <Play className="w-3.5 h-3.5" />
               <span>{isScheduling ? 'Executing...' : ' Run Now'}</span>

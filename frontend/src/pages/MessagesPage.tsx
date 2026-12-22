@@ -1022,7 +1022,7 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onNavigateTab }) => 
   const isSystemActive = isAiAgentActive || isTransparencyActive;
 
   return (
-    <div className="flex flex-col h-full bg-white dark:bg-[#0B1120] text-slate-900 dark:text-slate-200 w-full overflow-hidden border-0 rounded-none shadow-none">
+    <div className="flex flex-col h-full bg-white dark:bg-[#0F1115] text-slate-900 dark:text-slate-200 w-full overflow-hidden border-0 rounded-none shadow-none">
       {/* Top Institutional Intelligence Hub Header */}
       <div className={`m-2.5 sm:m-4 p-4 sm:p-5 rounded-2xl sm:rounded-3xl relative overflow-hidden bg-gradient-to-r from-slate-950 via-indigo-950 to-slate-900 text-white flex-wrap items-center justify-between gap-4 shrink-0 shadow-xl border border-indigo-500/30 dark:border-indigo-500/40 z-20 backdrop-blur-md ${activeConversationId ? 'hidden' : 'flex'
         }`}>
@@ -1096,7 +1096,7 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onNavigateTab }) => 
         </div>
 
         {/* ZONE 2: Main Content Area */}
-        <div className={`flex-1 min-w-0 min-h-0 h-full flex flex-col bg-slate-50 dark:bg-[#0B1120] overflow-hidden ${!activeConversationId ? 'hidden md:flex' : 'flex'
+        <div className={`flex-1 min-w-0 min-h-0 h-full flex flex-col bg-slate-50 dark:bg-[#0F1115] overflow-hidden ${!activeConversationId ? 'hidden md:flex' : 'flex'
           }`}>
           {!isSystemActive && (
             <ChatWindow
@@ -1120,7 +1120,7 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onNavigateTab }) => 
           )}
 
           {isAiAgentActive && (
-            <div className="flex-1 min-h-0 h-full w-full flex flex-col relative bg-white dark:bg-[#0B1120] overflow-hidden">
+            <div className="flex-1 min-h-0 h-full w-full flex flex-col relative bg-white dark:bg-[#0F1115] overflow-hidden">
               <AskInstitutionPanel
                 onBack={() => setActiveConversationId(null)}
                 onActionTrigger={handleActionTrigger}
@@ -1129,7 +1129,7 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onNavigateTab }) => 
           )}
 
           {isTransparencyActive && (
-            <div className="flex-1 min-h-0 flex flex-col bg-slate-50 dark:bg-[#060B14] relative">
+            <div className="flex-1 min-h-0 flex flex-col bg-slate-50 dark:bg-[#12151A] relative">
               {/* Mobile Back Button Header */}
               <div className="md:hidden w-full bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 p-3 shrink-0 flex items-center justify-between shadow-sm z-10">
                 <button
@@ -1253,7 +1253,7 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({ onNavigateTab }) => 
 
         {/* ZONE 3: Institutional Profile Panel */}
         {showInfoPanel && activeConv && !isSystemActive && (
-          <div className="w-full lg:w-[340px] shrink-0 border-l border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B1120] absolute lg:relative inset-0 lg:inset-auto z-40 lg:z-auto">
+          <div className="w-full lg:w-[340px] shrink-0 border-l border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#16191F] absolute lg:relative inset-0 lg:inset-auto z-40 lg:z-auto">
             <ConversationInfoPanel
               userId={activeConv.otherUser.id}
               onClose={() => setShowInfoPanel(false)}

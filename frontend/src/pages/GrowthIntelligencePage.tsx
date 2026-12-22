@@ -555,7 +555,7 @@ export const GrowthIntelligencePage: React.FC = () => {
       </div>
 
       {/* Main Section: Top Improvers Leaderboard */}
-      <div className="relative overflow-hidden rounded-[2rem] sm:rounded-3xl border border-slate-200/90 dark:border-white/10 bg-white/95 dark:bg-[#0c1322]/95 p-4 sm:p-6 lg:p-7 shadow-2xl backdrop-blur-2xl space-y-5">
+      <div className="relative overflow-hidden rounded-[2rem] sm:rounded-3xl border border-slate-200 dark:border-white/[0.09] bg-white dark:bg-[#16191F] p-4 sm:p-6 lg:p-7 space-y-5">
         
         {/* Leaderboard Header & Interactive Filters */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200/80 dark:border-white/[0.08] pb-5">
@@ -592,9 +592,9 @@ export const GrowthIntelligencePage: React.FC = () => {
                   <span className="text-[10px] font-black text-slate-500 uppercase tracking-wider px-1.5 sm:px-2">Rank</span>
                   <button
                     onClick={() => { setSortMode('growth'); setImprovers(prev => sortImprovers(prev, 'growth')); }}
-                    className={`px-2.5 sm:px-3 py-1.5 min-h-[30px] sm:min-h-[34px] rounded-lg text-xs font-black transition-all cursor-pointer touch-manipulation active:scale-95 ${
+                    className={`px-2.5 sm:px-3 py-1.5 min-h-[30px] sm:min-h-[34px] rounded-lg text-xs font-black transition-colors cursor-pointer touch-manipulation active:scale-95 ${
                       sortMode === 'growth'
-                        ? 'bg-gradient-to-r from-brand-600 to-indigo-600 text-white shadow-md shadow-brand-500/25'
+                        ? 'bg-brand-600 text-white'
                         : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                     }`}
                   >
@@ -602,9 +602,9 @@ export const GrowthIntelligencePage: React.FC = () => {
                   </button>
                   <button
                     onClick={() => { setSortMode('total'); setImprovers(prev => sortImprovers(prev, 'total')); }}
-                    className={`px-2.5 sm:px-3 py-1.5 min-h-[30px] sm:min-h-[34px] rounded-lg text-xs font-black transition-all cursor-pointer touch-manipulation active:scale-95 ${
+                    className={`px-2.5 sm:px-3 py-1.5 min-h-[30px] sm:min-h-[34px] rounded-lg text-xs font-black transition-colors cursor-pointer touch-manipulation active:scale-95 ${
                       sortMode === 'total'
-                        ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md shadow-emerald-500/25'
+                        ? 'bg-emerald-600 text-white'
                         : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                     }`}
                   >
@@ -722,7 +722,7 @@ export const GrowthIntelligencePage: React.FC = () => {
                         </div>
 
                         {/* Initials Avatar */}
-                        <div className="w-8 h-8 rounded-full bg-gradient-to-br from-brand-500/20 to-purple-500/20 text-brand-600 dark:text-brand-300 font-black text-xs flex items-center justify-center border border-brand-500/30 shrink-0 shadow-2xs">
+                        <div className="w-8 h-8 rounded-full bg-brand-500/15 text-brand-600 dark:text-brand-300 font-black text-xs flex items-center justify-center border border-brand-500/25 shrink-0">
                           {initials}
                         </div>
 

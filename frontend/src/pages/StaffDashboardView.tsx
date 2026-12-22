@@ -1246,8 +1246,8 @@ NEC LeetCode Intelligence Portal`;
                                 setStudentSelectSearch('');
                               }}
                               className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl text-sm font-bold transition-all cursor-pointer ${selectedStudentFilter === 'ALL'
-                                ? 'bg-gradient-to-r from-indigo-600 to-indigo-700 text-white shadow-lg shadow-indigo-600/30'
-                                : 'text-slate-800 dark:text-slate-200 bg-slate-50/80 dark:bg-navy-900/60 border border-slate-200/70 dark:border-navy-800'
+                                ? 'bg-brand-600 text-white'
+                                : 'text-slate-800 dark:text-slate-200 bg-slate-50 dark:bg-[#1C2029] border border-slate-200 dark:border-white/[0.08]'
                                 }`}
                             >
                               <div className="flex items-center gap-2.5">
@@ -1278,8 +1278,8 @@ NEC LeetCode Intelligence Portal`;
                                   setStudentSelectSearch('');
                                 }}
                                 className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl text-sm font-bold transition-all cursor-pointer ${isSelected
-                                  ? 'bg-gradient-to-r from-indigo-600 to-indigo-700 text-white shadow-lg shadow-indigo-600/30'
-                                  : 'text-slate-800 dark:text-slate-200 bg-slate-50/80 dark:bg-navy-900/60 border border-slate-200/70 dark:border-navy-800'
+                                  ? 'bg-brand-600 text-white'
+                                  : 'text-slate-800 dark:text-slate-200 bg-slate-50 dark:bg-[#1C2029] border border-slate-200 dark:border-white/[0.08]'
                                   }`}
                               >
                                 <div className="flex items-center gap-3 min-w-0">
@@ -1324,7 +1324,7 @@ NEC LeetCode Intelligence Portal`;
                   <button
                     type="button"
                     onClick={() => setIsFilterOpen(p => !p)}
-                    className={`h-10 flex items-center gap-2 bg-white dark:bg-navy-950 px-3.5 rounded-2xl border shadow-xs text-left transition-all hover:border-indigo-400 dark:hover:border-indigo-500 focus:outline-none cursor-pointer ${isFilterOpen ? 'border-indigo-500 ring-2 ring-indigo-500/20 dark:border-indigo-400' : 'border-slate-300 dark:border-navy-700 hover:border-purple-400'
+                    className={`h-10 flex items-center gap-2 bg-white dark:bg-[#16191F] px-3.5 rounded-2xl border shadow-xs text-left transition-all hover:border-brand-500/60 focus:outline-none cursor-pointer ${isFilterOpen ? 'border-brand-500 ring-2 ring-brand-500/20' : 'border-slate-300 dark:border-white/[0.1] hover:border-slate-400 dark:hover:border-white/[0.2]'
                       }`}
                   >
                     <Filter className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
@@ -1412,8 +1412,8 @@ NEC LeetCode Intelligence Portal`;
                                   setIsFilterOpen(false);
                                 }}
                                 className={`w-full flex items-center justify-between px-4 py-3.5 rounded-2xl text-sm font-bold transition-all cursor-pointer ${isSelected
-                                  ? 'bg-gradient-to-r from-indigo-600 to-indigo-700 text-white shadow-lg shadow-indigo-600/30'
-                                  : 'text-slate-800 dark:text-slate-200 bg-slate-50/80 dark:bg-navy-900/60 border border-slate-200/70 dark:border-navy-800'
+                                  ? 'bg-brand-600 text-white'
+                                  : 'text-slate-800 dark:text-slate-200 bg-slate-50 dark:bg-[#1C2029] border border-slate-200 dark:border-white/[0.08]'
                                   }`}
                               >
                                 <div className="flex items-center gap-3 min-w-0">
@@ -1454,23 +1454,23 @@ NEC LeetCode Intelligence Portal`;
 
         {/* Active Filter Indicator Pill if any filter is applied */}
         {(selectedStudentFilter !== 'ALL' || filterStatus !== 'ALL' || search.trim() !== '') && (
-          <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 px-3 py-2 sm:px-4 sm:py-2.5 rounded-xl sm:rounded-2xl bg-indigo-50/90 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800/60 animate-fade-in">
-            <div className="flex items-center gap-2 text-xs font-extrabold text-indigo-900 dark:text-indigo-200 flex-wrap min-w-0 flex-1">
-              <Filter className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
+          <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 px-3 py-2 sm:px-4 sm:py-2.5 rounded-xl sm:rounded-2xl bg-slate-100/90 dark:bg-[#16191F] border border-slate-200 dark:border-white/[0.08] animate-fade-in">
+            <div className="flex items-center gap-2 text-xs font-extrabold text-slate-800 dark:text-slate-200 flex-wrap min-w-0 flex-1">
+              <Filter className="w-4 h-4 text-brand-600 dark:text-brand-400 shrink-0" />
               <span className="min-w-0 break-words">
                 Active Filter:
                 {selectedStudentFilter !== 'ALL' && (
-                  <span className="ml-1 px-2 py-0.5 rounded-md bg-indigo-100 dark:bg-indigo-900 text-indigo-800 dark:text-indigo-200 font-black inline-block mt-0.5">
+                  <span className="ml-1 px-2 py-0.5 rounded-md bg-slate-200 dark:bg-white/[0.08] text-slate-900 dark:text-slate-100 font-black inline-block mt-0.5">
                     Student: {myStudents.find(s => String(s.id) === String(selectedStudentFilter))?.name || selectedStudentFilter}
                   </span>
                 )}
                 {filterStatus !== 'ALL' && (
-                  <span className="ml-1 px-2 py-0.5 rounded-md bg-purple-100 dark:bg-purple-900 text-purple-800 dark:text-purple-200 font-black inline-block mt-0.5">
+                  <span className="ml-1 px-2 py-0.5 rounded-md bg-slate-200 dark:bg-white/[0.08] text-slate-900 dark:text-slate-100 font-black inline-block mt-0.5">
                     Status: {filterStatus.replace('_', ' ')}
                   </span>
                 )}
                 {search.trim() !== '' && (
-                  <span className="ml-1 px-2 py-0.5 rounded-md bg-sky-100 dark:bg-sky-900 text-sky-800 dark:text-sky-200 font-black inline-block mt-0.5">
+                  <span className="ml-1 px-2 py-0.5 rounded-md bg-sky-100 dark:bg-sky-900/60 text-sky-800 dark:text-sky-200 font-black inline-block mt-0.5">
                     Search: "{search.trim()}"
                   </span>
                 )}
@@ -1488,7 +1488,7 @@ NEC LeetCode Intelligence Portal`;
                 setFilterStatus('ALL');
                 setSearch('');
               }}
-              className="px-2.5 py-1 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-black transition-all cursor-pointer shadow-sm shrink-0"
+              className="px-2.5 py-1 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-black transition-colors cursor-pointer shrink-0"
             >
               Clear All Filters
             </button>
@@ -1553,15 +1553,15 @@ NEC LeetCode Intelligence Portal`;
                 <div
                   key={st.id}
                   onClick={() => setSelectedStudent(st)}
-                  className="overflow-hidden bg-white dark:bg-navy-900 rounded-2xl p-3 sm:p-4 border border-slate-200/90 dark:border-navy-700/80 shadow-md shadow-slate-200/50 dark:shadow-none space-y-3 transition-all hover:shadow-lg hover:border-indigo-300 dark:hover:border-indigo-600/60 ring-1 ring-slate-100 dark:ring-navy-800/40 cursor-pointer active:scale-[0.99] group"
+                  className="overflow-hidden bg-white dark:bg-[#16191F] rounded-2xl p-3 sm:p-4 border border-slate-200 dark:border-white/[0.08] space-y-3 transition-colors hover:border-slate-300 dark:hover:border-white/[0.16] cursor-pointer active:scale-[0.99] group"
                 >
                   {/* Top Bar: Reg No, Dept/Year & Status Pills */}
-                  <div className="flex items-center justify-between gap-2 border-b border-slate-100 dark:border-navy-800/80 pb-2.5">
+                  <div className="flex items-center justify-between gap-2 border-b border-slate-100 dark:border-white/[0.07] pb-2.5">
                     <div className="flex items-center gap-1.5 text-xs font-bold overflow-hidden min-w-0">
-                      <span className="font-mono font-black text-slate-900 dark:text-white bg-slate-100 dark:bg-navy-800 px-2.5 py-0.5 rounded-lg border border-slate-300 dark:border-navy-600 shrink-0 shadow-xs">
+                      <span className="font-mono font-black text-slate-900 dark:text-white bg-slate-100 dark:bg-[#1F232D] px-2.5 py-0.5 rounded-lg border border-slate-300 dark:border-white/[0.1] shrink-0">
                         {st.reg_no}
                       </span>
-                      <span className="truncate text-[11px] font-black text-indigo-950 dark:text-indigo-100 bg-indigo-100/80 dark:bg-indigo-950/80 px-2 py-0.5 rounded-lg border border-indigo-300/80 dark:border-indigo-700/80">
+                      <span className="truncate text-[11px] font-bold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-white/[0.06] px-2 py-0.5 rounded-lg border border-slate-200 dark:border-white/[0.09]">
                         {st.department || '—'}{cleanYr ? ` | ${cleanYr} Yr` : ''}
                       </span>
                     </div>
@@ -1629,23 +1629,23 @@ NEC LeetCode Intelligence Portal`;
                   </div>
 
                   {/* Quick Numbers: Solved, Rating, Sunday Contest & Inspect */}
-                  <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-slate-100 dark:border-navy-800">
+                  <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-slate-100 dark:border-white/[0.07]">
                     <div className="grid grid-cols-3 gap-1 sm:gap-1.5 flex-1 min-w-0 text-xs">
-                      <div className="bg-slate-50 dark:bg-navy-950 px-1 sm:px-2 py-1.5 rounded-xl border border-slate-200 dark:border-navy-800 text-center min-w-0 shadow-2xs">
+                      <div className="bg-slate-50 dark:bg-[#12151A] px-1 sm:px-2 py-1.5 rounded-xl border border-slate-200 dark:border-white/[0.08] text-center min-w-0">
                         <span className="text-[9px] text-slate-500 dark:text-slate-400 font-black uppercase tracking-wider block truncate">Solved</span>
                         <span className="font-black text-slate-900 dark:text-white text-xs sm:text-sm mt-0.5 block">{solved}</span>
                       </div>
-                      <div className="bg-slate-50 dark:bg-navy-950 px-1 sm:px-2 py-1.5 rounded-xl border border-slate-200 dark:border-navy-800 text-center min-w-0 shadow-2xs">
+                      <div className="bg-slate-50 dark:bg-[#12151A] px-1 sm:px-2 py-1.5 rounded-xl border border-slate-200 dark:border-white/[0.08] text-center min-w-0">
                         <span className="text-[9px] text-slate-500 dark:text-slate-400 font-black uppercase tracking-wider block truncate">Rating</span>
                         <span className="font-black text-amber-500 dark:text-amber-400 text-xs sm:text-sm mt-0.5 block truncate">
                           {formatContestRating(st.contest_rating, 'N/A')}
                         </span>
                       </div>
-                      <div className="bg-indigo-50 dark:bg-indigo-950/40 px-1 sm:px-2 py-1.5 rounded-xl border border-indigo-200 dark:border-indigo-800/60 text-center min-w-0 shadow-2xs">
-                        <span className="text-[9px] text-indigo-700 dark:text-indigo-300 font-black uppercase tracking-tight block leading-tight text-center">
+                      <div className="bg-slate-50 dark:bg-[#12151A] px-1 sm:px-2 py-1.5 rounded-xl border border-slate-200 dark:border-white/[0.08] text-center min-w-0">
+                        <span className="text-[9px] text-slate-500 dark:text-slate-400 font-black uppercase tracking-tight block leading-tight text-center">
                           Sun Contest
                         </span>
-                        <span className="font-black text-indigo-600 dark:text-indigo-400 text-xs sm:text-sm mt-0.5 block truncate">
+                        <span className="font-black text-brand-600 dark:text-brand-400 text-xs sm:text-sm mt-0.5 block truncate">
                           {st.recent_contest_score ? (st.recent_contest_score.includes('/') ? st.recent_contest_score.replace(/\s+/g, '') : `${st.recent_contest_score.trim()}/4`) : '-'}
                         </span>
                       </div>
@@ -1657,7 +1657,7 @@ NEC LeetCode Intelligence Portal`;
                         e.stopPropagation();
                         setSelectedStudent(st);
                       }}
-                      className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-500 active:scale-95 text-white text-xs font-black inline-flex items-center justify-center space-x-1.5 transition-all shadow-md shadow-brand-500/20 cursor-pointer touch-manipulation shrink-0"
+                      className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-500 active:scale-95 text-white text-xs font-black inline-flex items-center justify-center space-x-1.5 transition-colors cursor-pointer touch-manipulation shrink-0"
                     >
                       <Eye className="w-4 h-4 shrink-0" />
                       <span>Inspect</span>

@@ -331,9 +331,9 @@ export const ModernSearchInput = React.forwardRef<HTMLInputElement, ModernSearch
     <div className={`${containerPositionClass} w-full ${className}`} ref={containerRef}>
       {/* Search Container */}
       <div
-        className={`group relative flex items-center w-full ${heightClass} rounded-xl bg-white dark:bg-[#0b0f19] border transition-colors ${isOpen
+        className={`group relative flex items-center w-full ${heightClass} rounded-xl bg-white dark:bg-[#12151A] border transition-colors ${isOpen
           ? 'border-brand-600'
-          : 'border-slate-300 hover:border-brand-400 dark:border-slate-700 dark:hover:border-brand-500'
+          : 'border-slate-300 hover:border-brand-400 dark:border-white/[0.12] dark:hover:border-white/[0.2]'
           }`}
       >
         {/* Left Search Icon */}
@@ -385,10 +385,10 @@ export const ModernSearchInput = React.forwardRef<HTMLInputElement, ModernSearch
       {/* Real-time Autocomplete Suggestions Dropdown */}
       {enableAutocomplete && isOpen && inputValue.trim().length > 0 && (
         <div
-          className={`absolute top-full left-0 right-0 mt-2 z-50 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0b0f19] shadow-lg overflow-hidden max-h-80 sm:max-h-96 flex flex-col animate-fade-in ${dropdownClassName}`}
+          className={`absolute top-full left-0 right-0 mt-2 z-50 rounded-xl border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-[#16191F] shadow-xl overflow-hidden max-h-80 sm:max-h-96 flex flex-col animate-fade-in ${dropdownClassName}`}
         >
             {/* Header info bar */}
-            <div className="px-3.5 py-2.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-[#111827]">
+            <div className="px-3.5 py-2.5 border-b border-slate-200 dark:border-white/[0.08] flex items-center justify-between bg-slate-50 dark:bg-[#1B1F27]">
               <span className="text-xs font-bold uppercase tracking-wider text-brand-700 dark:text-brand-300 flex items-center space-x-1.5">
                 <span>Matching Students</span>
                 <span className="px-1.5 py-0.5 rounded-full bg-brand-100 dark:bg-brand-900/60 text-brand-800 dark:text-brand-100 text-xs font-mono font-bold">
@@ -402,14 +402,14 @@ export const ModernSearchInput = React.forwardRef<HTMLInputElement, ModernSearch
 
             {/* Suggestions list or Empty-State */}
             {isLoading && suggestions.length === 0 ? (
-              <div className="py-6 px-4 text-center space-y-2 bg-white dark:bg-[#0b0f19]">
+              <div className="py-6 px-4 text-center space-y-2 bg-white dark:bg-[#16191F]">
                 <Loader2 className="w-5 h-5 text-brand-600 dark:text-brand-400 animate-spin mx-auto" />
                 <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
                   Searching students...
                 </p>
               </div>
             ) : suggestions.length === 0 ? (
-              <div className="py-6 px-4 text-center space-y-1.5 bg-white dark:bg-[#0b0f19]">
+              <div className="py-6 px-4 text-center space-y-1.5 bg-white dark:bg-[#16191F]">
                 <div className="w-9 h-9 rounded-full bg-brand-50 dark:bg-brand-950/60 text-brand-600 dark:text-brand-400 flex items-center justify-center mx-auto">
                   <Search className="w-4 h-4 stroke-[2.25]" />
                 </div>
@@ -421,7 +421,7 @@ export const ModernSearchInput = React.forwardRef<HTMLInputElement, ModernSearch
                 </p>
               </div>
             ) : (
-              <div className="overflow-y-auto p-2 space-y-1.5 bg-white dark:bg-[#0b0f19]">
+              <div className="overflow-y-auto p-2 space-y-1.5 bg-white dark:bg-[#16191F]">
                 {suggestions.map((student, idx) => {
                   const isSelected = idx === selectedIndex;
                   const regNo = student.reg_no || '';

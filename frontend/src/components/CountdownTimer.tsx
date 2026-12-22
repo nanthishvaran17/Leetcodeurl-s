@@ -193,30 +193,17 @@ export const CountdownTimer: React.FC<CountdownTimerProps> = ({ targetSeconds: _
     <motion.div
       whileHover={{ y: -1 }}
       transition={{ type: 'spring', stiffness: 360, damping: 28 }}
-      className="relative overflow-hidden rounded-[22px] sm:rounded-3xl border border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#0d1425] shadow-[0_10px_30px_-12px_rgba(16,185,129,0.12),0_2px_6px_-2px_rgba(15,23,42,0.04)] dark:shadow-[0_16px_38px_-12px_rgba(0,0,0,0.62)] transition-all duration-300"
+      className="relative overflow-hidden rounded-[22px] sm:rounded-3xl border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#16191F] transition-colors duration-200"
     >
-      {/* Subtle Ambient Corner Glow (no hard border lines) */}
-      <div
-        aria-hidden="true"
-        className={`pointer-events-none absolute -top-16 -right-16 w-48 h-48 rounded-full blur-3xl ${
-          isSessionLive
-            ? 'bg-amber-400/15 dark:bg-amber-500/15'
-            : 'bg-emerald-500/[0.08] dark:bg-emerald-500/[0.15]'
-        }`}
-      />
-
       <div className="relative z-10 p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 sm:gap-5">
         {/* Left Section: Icon, Title, Status & Schedule Meta */}
         <div className="flex items-start gap-3 sm:gap-3.5 min-w-0 flex-1">
           <div className="relative shrink-0">
-            {isSessionLive && (
-              <span className="absolute -inset-1 rounded-2xl bg-amber-400/35 blur-md animate-pulse" />
-            )}
             <div
-              className={`relative w-11 h-11 sm:w-12 sm:h-12 rounded-2xl flex items-center justify-center text-white shadow-md ${
+              className={`relative w-11 h-11 sm:w-12 sm:h-12 rounded-2xl flex items-center justify-center text-white ${
                 isSessionLive
-                  ? 'bg-gradient-to-br from-amber-500 to-orange-600 shadow-amber-500/25'
-                  : 'bg-gradient-to-br from-emerald-500 to-teal-600 shadow-emerald-500/25'
+                  ? 'bg-amber-600'
+                  : 'bg-emerald-600'
               }`}
             >
               <Clock className="w-5 h-5 sm:w-[22px] sm:h-[22px] text-white stroke-[2.2]" />

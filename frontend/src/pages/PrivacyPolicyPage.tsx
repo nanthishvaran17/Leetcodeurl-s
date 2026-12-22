@@ -857,7 +857,7 @@ export const PrivacyPolicyPage: React.FC = () => {
   const ActiveIcon = activeData.icon;
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] dark:bg-[#070a12] text-slate-900 dark:text-slate-100 font-sans selection:bg-brand-600 selection:text-white transition-colors duration-200 pb-20 relative overflow-x-clip">
+    <div className="min-h-screen bg-[#f8fafc] dark:bg-[#0F1115] text-slate-900 dark:text-slate-100 font-sans selection:bg-brand-600 selection:text-white transition-colors duration-200 pb-20 relative overflow-x-clip">
 
       {/* Reading Progress Top Bar */}
       <div className="fixed top-0 left-0 right-0 h-1 bg-slate-200 dark:bg-slate-900 z-50">

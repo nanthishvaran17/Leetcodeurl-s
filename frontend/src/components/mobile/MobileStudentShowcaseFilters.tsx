@@ -458,8 +458,8 @@ export const MobileStudentShowcaseFilters: React.FC<MobileStudentShowcaseFilters
                           onClick={() => onSelectYear(opt.value)}
                           className={`p-3.5 min-h-[68px] rounded-2xl text-left border transition-all active:scale-95 cursor-pointer flex items-center justify-between space-x-2 ${
                             isSelected
-                              ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white border-transparent shadow-md shadow-indigo-500/20'
-                              : 'bg-slate-50 dark:bg-navy-900/80 border-slate-200/90 dark:border-white/[0.08] text-slate-800 dark:text-slate-200 hover:border-indigo-500/40'
+                              ? 'bg-brand-600 text-white border-brand-500'
+                              : 'bg-slate-50 dark:bg-[#1C2029] border-slate-200 dark:border-white/[0.08] text-slate-800 dark:text-slate-200 hover:border-brand-500/40'
                           }`}
                         >
                           <div className="min-w-0 flex-1 space-y-1">
@@ -586,10 +586,10 @@ export const MobileStudentShowcaseFilters: React.FC<MobileStudentShowcaseFilters
             </div>
 
             {/* Sticky Bottom Action Bar */}
-            <div className="p-4 pb-[max(1rem,env(safe-area-inset-bottom,1rem))] bg-slate-50/95 dark:bg-navy-950/95 border-t border-slate-200/80 dark:border-white/[0.08] backdrop-blur-md">
+            <div className="p-4 pb-[max(1rem,env(safe-area-inset-bottom,1rem))] bg-slate-50 dark:bg-[#16191F] border-t border-slate-200 dark:border-white/[0.08]">
               <button
                 onClick={onClose}
-                className="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-brand-600 via-indigo-600 to-purple-600 hover:from-brand-500 hover:to-purple-500 text-white font-black text-xs sm:text-sm tracking-wide shadow-xl shadow-brand-500/25 active:scale-98 transition-all flex items-center justify-center space-x-2 cursor-pointer"
+                className="w-full py-3.5 px-4 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white font-black text-xs sm:text-sm tracking-wide active:scale-98 transition-colors flex items-center justify-center space-x-2 cursor-pointer"
               >
                 <span>Apply Filters - Show {totalResults} Students</span>
                 <ChevronRight className="w-4 h-4" />

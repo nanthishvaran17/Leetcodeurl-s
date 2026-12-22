@@ -58,7 +58,7 @@ export const getDepartmentTheme = (
       badgeText: isSelected ? 'text-white font-black' : 'text-brand-700 dark:text-brand-300 font-extrabold',
       badgeBorder: isSelected ? 'border-white/30' : 'border-brand-500/30',
       hoverBg: 'hover:bg-brand-50/80 dark:hover:bg-navy-900/90',
-      selectedBg: 'bg-gradient-to-r from-brand-600 via-indigo-600 to-purple-600 text-white font-black shadow-lg shadow-brand-500/30',
+      selectedBg: 'bg-brand-600 text-white font-black',
       selectedText: 'text-white font-black',
       selectedCheck: 'text-white'
     };
@@ -78,14 +78,14 @@ export const getDepartmentTheme = (
       badgeBg: isSelected ? 'bg-white/20 text-white border-white/30' : 'bg-brand-500/15 text-brand-700 dark:text-brand-300 border-brand-500/30',
       badgeText: isSelected ? 'text-white font-black' : 'text-brand-700 dark:text-brand-300 font-extrabold',
       badgeBorder: isSelected ? 'border-white/30' : 'border-brand-500/30',
-      hoverBg: 'hover:bg-brand-50/80 dark:hover:bg-navy-900/90',
-      selectedBg: 'bg-gradient-to-r from-brand-600 via-indigo-600 to-purple-600 text-white font-black shadow-lg shadow-brand-500/30',
+      hoverBg: 'hover:bg-brand-50/80 dark:hover:bg-white/[0.06]',
+      selectedBg: 'bg-brand-600 text-white font-black',
       selectedText: 'text-white font-black',
       selectedCheck: 'text-white'
     };
   }
 
-  // Campus: NEC -> Blue / Indigo Theme
+  // Campus: NEC -> Blue Theme
   if (pill === 'NEC' || val === 'NEC' || label.includes('NANDHA ENGINEERING COLLEGE') || label.includes('NEC CAMPUS')) {
     return {
       iconBg: isSelected ? 'bg-white/20 text-white border-white/30' : 'bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/30',
@@ -93,14 +93,14 @@ export const getDepartmentTheme = (
       badgeBg: isSelected ? 'bg-white/20 text-white border-white/30' : 'bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/30',
       badgeText: isSelected ? 'text-white font-black' : 'text-blue-700 dark:text-blue-300 font-extrabold',
       badgeBorder: isSelected ? 'border-white/30' : 'border-blue-500/30',
-      hoverBg: 'hover:bg-blue-50/80 dark:hover:bg-blue-950/40',
-      selectedBg: 'bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 text-white font-black shadow-lg shadow-blue-600/30',
+      hoverBg: 'hover:bg-blue-50/80 dark:hover:bg-white/[0.06]',
+      selectedBg: 'bg-blue-600 text-white font-black',
       selectedText: 'text-white font-black',
       selectedCheck: 'text-white'
     };
   }
 
-  // Campus: NCT -> Cyan / Violet Theme
+  // Campus: NCT -> Cyan Theme
   if (pill === 'NCT' || val === 'NCT' || label.includes('NANDHA COLLEGE OF TECHNOLOGY') || label.includes('NCT CAMPUS')) {
     return {
       iconBg: isSelected ? 'bg-white/20 text-white border-white/30' : 'bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 border-cyan-500/30',
@@ -108,8 +108,8 @@ export const getDepartmentTheme = (
       badgeBg: isSelected ? 'bg-white/20 text-white border-white/30' : 'bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border-cyan-500/30',
       badgeText: isSelected ? 'text-white font-black' : 'text-cyan-700 dark:text-cyan-300 font-extrabold',
       badgeBorder: isSelected ? 'border-white/30' : 'border-cyan-500/30',
-      hoverBg: 'hover:bg-cyan-50/80 dark:hover:bg-cyan-950/40',
-      selectedBg: 'bg-gradient-to-r from-cyan-600 via-teal-600 to-cyan-700 text-white font-black shadow-lg shadow-cyan-600/30',
+      hoverBg: 'hover:bg-cyan-50/80 dark:hover:bg-white/[0.06]',
+      selectedBg: 'bg-cyan-600 text-white font-black',
       selectedText: 'text-white font-black',
       selectedCheck: 'text-white'
     };
@@ -123,23 +123,23 @@ export const getDepartmentTheme = (
       badgeBg: isSelected ? 'bg-white/20 text-white border-white/30' : 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30',
       badgeText: isSelected ? 'text-white font-black' : 'text-amber-700 dark:text-amber-300 font-extrabold',
       badgeBorder: isSelected ? 'border-white/30' : 'border-amber-500/30',
-      hoverBg: 'hover:bg-amber-50/80 dark:hover:bg-amber-950/40',
-      selectedBg: 'bg-gradient-to-r from-amber-500 via-orange-600 to-amber-600 text-white font-black shadow-lg shadow-amber-500/30',
+      hoverBg: 'hover:bg-amber-50/80 dark:hover:bg-white/[0.06]',
+      selectedBg: 'bg-amber-600 text-white font-black',
       selectedText: 'text-white font-black',
       selectedCheck: 'text-white'
     };
   }
 
-  // 2. CSE(CS) / Cyber Security → Vibrant Purple / Violet
+  // 2. CSE(CS) / Cyber Security → Crisp Slate-Blue / Indigo
   if (pill === 'CSE(CS)' || pill === 'CS' || label.includes('CYBER') || label.includes('SECURITY') || pill.includes('(CS)')) {
     return {
-      iconBg: isSelected ? 'bg-white/20 text-white border-white/30' : 'bg-purple-500/15 text-purple-600 dark:text-purple-400 border-purple-500/30',
-      iconColor: isSelected ? 'text-white' : 'text-purple-600 dark:text-purple-400',
-      badgeBg: isSelected ? 'bg-white/20 text-white border-white/30' : 'bg-purple-500/15 text-purple-700 dark:text-purple-300 border-purple-500/30',
-      badgeText: isSelected ? 'text-white font-black' : 'text-purple-700 dark:text-purple-300 font-extrabold',
-      badgeBorder: isSelected ? 'border-white/30' : 'border-purple-500/30',
-      hoverBg: 'hover:bg-purple-50/80 dark:hover:bg-purple-950/40',
-      selectedBg: 'bg-gradient-to-r from-purple-600 via-indigo-600 to-purple-700 text-white font-black shadow-lg shadow-purple-600/30',
+      iconBg: isSelected ? 'bg-white/20 text-white border-white/30' : 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border-indigo-500/30',
+      iconColor: isSelected ? 'text-white' : 'text-indigo-600 dark:text-indigo-400',
+      badgeBg: isSelected ? 'bg-white/20 text-white border-white/30' : 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border-indigo-500/30',
+      badgeText: isSelected ? 'text-white font-black' : 'text-indigo-700 dark:text-indigo-300 font-extrabold',
+      badgeBorder: isSelected ? 'border-white/30' : 'border-indigo-500/30',
+      hoverBg: 'hover:bg-indigo-50/80 dark:hover:bg-white/[0.06]',
+      selectedBg: 'bg-indigo-600 text-white font-black',
       selectedText: 'text-white font-black',
       selectedCheck: 'text-white'
     };
@@ -153,8 +153,8 @@ export const getDepartmentTheme = (
       badgeBg: isSelected ? 'bg-white/20 text-white border-white/30' : 'bg-fuchsia-500/15 text-fuchsia-700 dark:text-fuchsia-300 border-fuchsia-500/30',
       badgeText: isSelected ? 'text-white font-black' : 'text-fuchsia-700 dark:text-fuchsia-300 font-extrabold',
       badgeBorder: isSelected ? 'border-white/30' : 'border-fuchsia-500/30',
-      hoverBg: 'hover:bg-fuchsia-50/80 dark:hover:bg-fuchsia-950/40',
-      selectedBg: 'bg-gradient-to-r from-fuchsia-600 via-pink-600 to-fuchsia-700 text-white font-black shadow-lg shadow-fuchsia-600/30',
+      hoverBg: 'hover:bg-fuchsia-50/80 dark:hover:bg-white/[0.06]',
+      selectedBg: 'bg-fuchsia-600 text-white font-black',
       selectedText: 'text-white font-black',
       selectedCheck: 'text-white'
     };
@@ -168,8 +168,8 @@ export const getDepartmentTheme = (
       badgeBg: isSelected ? 'bg-white/20 text-white border-white/30' : 'bg-orange-500/15 text-orange-700 dark:text-orange-300 border-orange-500/30',
       badgeText: isSelected ? 'text-white font-black' : 'text-orange-700 dark:text-orange-300 font-extrabold',
       badgeBorder: isSelected ? 'border-white/30' : 'border-orange-500/30',
-      hoverBg: 'hover:bg-orange-50/80 dark:hover:bg-orange-950/40',
-      selectedBg: 'bg-gradient-to-r from-orange-500 via-amber-600 to-orange-600 text-white font-black shadow-lg shadow-orange-500/30',
+      hoverBg: 'hover:bg-orange-50/80 dark:hover:bg-white/[0.06]',
+      selectedBg: 'bg-orange-600 text-white font-black',
       selectedText: 'text-white font-black',
       selectedCheck: 'text-white'
     };
@@ -183,8 +183,8 @@ export const getDepartmentTheme = (
       badgeBg: isSelected ? 'bg-white/20 text-white border-white/30' : 'bg-teal-500/15 text-teal-700 dark:text-teal-300 border-teal-500/30',
       badgeText: isSelected ? 'text-white font-black' : 'text-teal-700 dark:text-teal-300 font-extrabold',
       badgeBorder: isSelected ? 'border-white/30' : 'border-teal-500/30',
-      hoverBg: 'hover:bg-teal-50/80 dark:hover:bg-teal-950/40',
-      selectedBg: 'bg-gradient-to-r from-teal-600 via-emerald-600 to-teal-700 text-white font-black shadow-lg shadow-teal-600/30',
+      hoverBg: 'hover:bg-teal-50/80 dark:hover:bg-white/[0.06]',
+      selectedBg: 'bg-teal-600 text-white font-black',
       selectedText: 'text-white font-black',
       selectedCheck: 'text-white'
     };
@@ -198,8 +198,8 @@ export const getDepartmentTheme = (
       badgeBg: isSelected ? 'bg-white/20 text-white border-white/30' : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30',
       badgeText: isSelected ? 'text-white font-black' : 'text-emerald-700 dark:text-emerald-300 font-extrabold',
       badgeBorder: isSelected ? 'border-white/30' : 'border-emerald-500/30',
-      hoverBg: 'hover:bg-emerald-50/80 dark:hover:bg-emerald-950/40',
-      selectedBg: 'bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 text-white font-black shadow-lg shadow-emerald-600/30',
+      hoverBg: 'hover:bg-emerald-50/80 dark:hover:bg-white/[0.06]',
+      selectedBg: 'bg-emerald-600 text-white font-black',
       selectedText: 'text-white font-black',
       selectedCheck: 'text-white'
     };
@@ -785,8 +785,8 @@ export const GlobalFilter: React.FC<GlobalFilterProps> = ({
 
               {/* Native Search Input */}
               {showSearch && options.length > 3 && (
-                <div className="relative flex items-center rounded-2xl bg-white dark:bg-[#0b0f19] border border-purple-200/90 hover:border-purple-400/90 dark:border-purple-500/30 shadow-[0_2px_12px_rgba(168,85,247,0.06)] dark:shadow-[0_2px_14px_rgba(168,85,247,0.12)] focus-within:border-purple-500 focus-within:ring-2 focus-within:ring-purple-500/20 transition-all">
-                  <Search className="w-4 h-4 absolute left-3.5 text-purple-600 dark:text-purple-400 pointer-events-none stroke-[2.5]" />
+                <div className="relative flex items-center rounded-xl bg-white dark:bg-[#12151A] border border-slate-200 dark:border-white/[0.12] focus-within:border-brand-500 transition-colors">
+                  <Search className="w-4 h-4 absolute left-3.5 text-slate-400 pointer-events-none stroke-[2.25]" />
                   <input
                     ref={searchInputRef}
                     type="text"
@@ -901,9 +901,9 @@ export const GlobalFilter: React.FC<GlobalFilterProps> = ({
               
               {/* Desktop Search Header Bar */}
               {showSearch && options.length > 3 && (
-                <div className="p-2 border-b border-purple-100 dark:border-slate-800 bg-purple-50/40 dark:bg-[#111827] sticky top-0 z-10">
-                  <div className="relative flex items-center rounded-xl bg-white dark:bg-[#0b0f19] border border-purple-200/90 dark:border-purple-500/30 shadow-[0_2px_10px_rgba(168,85,247,0.06)] focus-within:border-purple-500 focus-within:ring-2 focus-within:ring-purple-500/20 transition-all">
-                    <Search className="w-3.5 h-3.5 absolute left-2.5 text-purple-600 dark:text-purple-400 pointer-events-none stroke-[2.5]" />
+                <div className="p-2 border-b border-slate-200 dark:border-white/[0.08] bg-slate-50 dark:bg-[#1B1F27] sticky top-0 z-10">
+                  <div className="relative flex items-center rounded-xl bg-white dark:bg-[#12151A] border border-slate-200 dark:border-white/[0.12] focus-within:border-brand-500 transition-colors">
+                    <Search className="w-3.5 h-3.5 absolute left-2.5 text-slate-400 pointer-events-none stroke-[2.25]" />
                     <input
                       ref={searchInputRef}
                       type="text"

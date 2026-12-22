@@ -267,17 +267,17 @@ export const StudentPerformanceSearch: React.FC<StudentPerformanceSearchProps> =
       className={`${mobileFullWidthDropdown ? 'static md:relative' : 'relative'} w-full ${className}`}
       ref={containerRef}
     >
-      {/* Search Input Bar with Subtle Purple Border & Soft Glow Shadow */}
+      {/* Clean Institutional Search Input */}
       <div
-        className={`relative flex items-center w-full h-11 min-h-[44px] rounded-2xl bg-white dark:bg-[#0b0f19] border transition-all duration-200 ${
+        className={`relative flex items-center w-full h-11 min-h-[44px] rounded-2xl bg-white dark:bg-[#12151A] border transition-colors duration-150 ${
           isOpen
-            ? 'border-purple-500 shadow-[0_4px_20px_rgba(168,85,247,0.14)] dark:shadow-[0_4px_20px_rgba(168,85,247,0.22)]'
-            : 'border-purple-200/90 hover:border-purple-400/90 dark:border-purple-500/30 dark:hover:border-purple-400/50 shadow-[0_2px_12px_rgba(168,85,247,0.06)] dark:shadow-[0_2px_14px_rgba(168,85,247,0.12)]'
+            ? 'border-brand-500 dark:border-brand-500/70'
+            : 'border-slate-300 hover:border-slate-400 dark:border-white/[0.12] dark:hover:border-white/[0.2]'
         }`}
       >
         {/* Left Search Icon */}
-        <div className="pointer-events-none pl-3.5 pr-2.5 flex items-center justify-center text-purple-600 dark:text-purple-400 shrink-0">
-          <Search className="w-4 h-4 stroke-[2.5]" />
+        <div className="pointer-events-none pl-3.5 pr-2.5 flex items-center justify-center text-slate-500 dark:text-slate-400 shrink-0">
+          <Search className="w-4 h-4 stroke-[2.25]" />
         </div>
 
         {/* Input Field */}
@@ -304,13 +304,13 @@ export const StudentPerformanceSearch: React.FC<StudentPerformanceSearchProps> =
         {/* Right Action Icons: Loading Spinner + Clear X Button */}
         <div className="absolute inset-y-0 right-0 flex items-center pr-2.5 space-x-1.5">
           {isLoading && (
-            <Loader2 className="w-4 h-4 text-purple-600 dark:text-purple-400 animate-spin shrink-0" />
+            <Loader2 className="w-4 h-4 text-brand-600 dark:text-brand-400 animate-spin shrink-0" />
           )}
           {inputValue && (
             <button
               type="button"
               onClick={handleClear}
-              className="p-1 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-navy-800 transition-colors cursor-pointer"
+              className="p-1 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors cursor-pointer"
               title="Clear search"
               aria-label="Clear search"
             >
@@ -328,13 +328,13 @@ export const StudentPerformanceSearch: React.FC<StudentPerformanceSearchProps> =
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 6, scale: 0.99 }}
             transition={{ duration: 0.15, ease: 'easeOut' }}
-            className="absolute top-full left-0 right-0 mt-2 z-50 rounded-2xl border border-purple-200 dark:border-purple-800/80 bg-white dark:bg-[#0b0f19] shadow-[0_20px_50px_rgba(0,0,0,0.25),0_0_0_1px_rgba(147,51,234,0.15)] dark:shadow-[0_25px_65px_rgba(0,0,0,0.85),0_0_0_1px_rgba(147,51,234,0.3)] overflow-hidden max-h-80 sm:max-h-96 flex flex-col"
+            className="absolute top-full left-0 right-0 mt-2 z-50 rounded-2xl border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-[#16191F] shadow-xl overflow-hidden max-h-80 sm:max-h-96 flex flex-col"
           >
             {/* Header info bar */}
-            <div className="px-3.5 py-2.5 border-b border-purple-100 dark:border-slate-800/80 flex items-center justify-between bg-purple-50/90 dark:bg-[#111827]">
-              <span className="text-[10px] font-black uppercase tracking-wider text-purple-700 dark:text-purple-300 flex items-center space-x-1.5">
+            <div className="px-3.5 py-2.5 border-b border-slate-200 dark:border-white/[0.08] flex items-center justify-between bg-slate-50 dark:bg-[#1B1F27]">
+              <span className="text-[10px] font-black uppercase tracking-wider text-slate-700 dark:text-slate-200 flex items-center space-x-1.5">
                 <span>Matching Students</span>
-                <span className="px-1.5 py-0.5 rounded-full bg-purple-200/80 dark:bg-purple-900/60 text-purple-900 dark:text-purple-100 text-[9px] font-mono font-bold">
+                <span className="px-1.5 py-0.5 rounded-full bg-slate-200 dark:bg-white/[0.1] text-slate-800 dark:text-slate-100 text-[9px] font-mono font-bold">
                   {suggestions.length}
                 </span>
               </span>
@@ -345,16 +345,16 @@ export const StudentPerformanceSearch: React.FC<StudentPerformanceSearchProps> =
 
             {/* Suggestions list or Empty-State */}
             {isLoading && suggestions.length === 0 ? (
-              <div className="py-6 px-4 text-center space-y-2 bg-white dark:bg-[#0b0f19]">
-                <Loader2 className="w-5 h-5 text-purple-600 dark:text-purple-400 animate-spin mx-auto" />
+              <div className="py-6 px-4 text-center space-y-2 bg-white dark:bg-[#16191F]">
+                <Loader2 className="w-5 h-5 text-brand-600 dark:text-brand-400 animate-spin mx-auto" />
                 <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
                   Searching students...
                 </p>
               </div>
             ) : suggestions.length === 0 ? (
-              <div className="py-6 px-4 text-center space-y-1.5 bg-white dark:bg-[#0b0f19]">
-                <div className="w-9 h-9 rounded-full bg-purple-100 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 flex items-center justify-center mx-auto">
-                  <Search className="w-4 h-4 stroke-[2.5]" />
+              <div className="py-6 px-4 text-center space-y-1.5 bg-white dark:bg-[#16191F]">
+                <div className="w-9 h-9 rounded-full bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-slate-300 flex items-center justify-center mx-auto">
+                  <Search className="w-4 h-4 stroke-[2.25]" />
                 </div>
                 <p className="text-xs font-bold text-slate-800 dark:text-slate-200">
                   No students found matching &quot;{inputValue}&quot;
@@ -364,7 +364,7 @@ export const StudentPerformanceSearch: React.FC<StudentPerformanceSearchProps> =
                 </p>
               </div>
             ) : (
-              <div className="overflow-y-auto p-2 space-y-1.5 bg-white dark:bg-[#0b0f19]">
+              <div className="overflow-y-auto p-2 space-y-1.5 bg-white dark:bg-[#16191F]">
                 {suggestions.map((student, idx) => {
                   const isSelected = idx === selectedIndex;
                   const regNo = student.reg_no || '';
@@ -388,12 +388,12 @@ export const StudentPerformanceSearch: React.FC<StudentPerformanceSearchProps> =
                       onMouseEnter={() => setSelectedIndex(idx)}
                       className={`flex items-start sm:items-center gap-3 p-2.5 sm:p-3 rounded-xl cursor-pointer transition-all border ${
                         isSelected
-                          ? 'bg-purple-100/75 dark:bg-purple-950/60 border-purple-300 dark:border-purple-700/80 shadow-xs'
-                          : 'border-slate-100/90 dark:border-slate-800/60 hover:bg-purple-50/80 dark:hover:bg-slate-800/60 hover:border-purple-200/80 dark:hover:border-purple-800/60'
+                          ? 'bg-brand-50 dark:bg-white/[0.08] border-brand-300 dark:border-brand-500/50'
+                          : 'border-slate-100 dark:border-white/[0.06] hover:bg-slate-50 dark:hover:bg-white/[0.05] hover:border-slate-200 dark:hover:border-white/[0.12]'
                       }`}
                     >
                       {/* Student Initials Avatar */}
-                      <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-purple-500 to-indigo-600 text-white font-black text-xs flex items-center justify-center shrink-0 shadow-2xs font-display mt-0.5 sm:mt-0">
+                      <div className="w-9 h-9 rounded-xl bg-brand-600 text-white font-black text-xs flex items-center justify-center shrink-0 font-display mt-0.5 sm:mt-0">
                         {getInitials(name)}
                       </div>
 
@@ -427,10 +427,10 @@ export const StudentPerformanceSearch: React.FC<StudentPerformanceSearchProps> =
                               {solved} Solved
                             </span>
                           )}
-                          <span className="inline-flex items-center text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 font-mono whitespace-nowrap">
+                          <span className="inline-flex items-center text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md bg-slate-100 dark:bg-white/[0.06] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-white/[0.09] font-mono whitespace-nowrap">
                             {college}
                           </span>
-                          <span className="inline-flex items-center text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md bg-purple-500/10 text-purple-700 dark:text-purple-300 border border-purple-500/20 font-mono whitespace-nowrap">
+                          <span className="inline-flex items-center text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md bg-brand-500/10 text-brand-700 dark:text-brand-300 border border-brand-500/20 font-mono whitespace-nowrap">
                             {dept}
                           </span>
                         </div>

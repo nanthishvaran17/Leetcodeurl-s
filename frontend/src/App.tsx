@@ -56,6 +56,7 @@ function safeLazy<T extends React.ComponentType<any>>(factory: () => Promise<{ d
 
 const InstallAppPrompt = safeLazy(() => import('./components/InstallAppPrompt').then(m => ({ default: m.InstallAppPrompt })));
 const AppUpdateNotifier = safeLazy(() => import('./components/AppUpdateNotifier').then(m => ({ default: m.AppUpdateNotifier })));
+const WhatsNewTourModal = safeLazy(() => import('./components/WhatsNewTourModal').then(m => ({ default: m.WhatsNewTourModal })));
 const SundayReportApprovalModal = safeLazy(() => import('./components/SundayReportApprovalModal').then(m => ({ default: m.SundayReportApprovalModal })));
 const StudentShareCardModal = safeLazy(() => import('./components/StudentShareCardModal').then(m => ({ default: m.StudentShareCardModal })));
 const MobileFilterDrawer = safeLazy(() => import('./components/MobileFilterDrawer').then(m => ({ default: m.MobileFilterDrawer })));
@@ -1841,6 +1842,12 @@ const MainAppContent: React.FC = () => {
       {/* App Update & Share Banners (Root Level) */}
       <Suspense fallback={null}>
         <AppUpdateNotifier />
+        <WhatsNewTourModal
+          user={user}
+          isAuthenticated={isAuthenticated}
+          isAppLocked={isAppLocked}
+          onNavigateTab={handleTabChange}
+        />
         <SundayReportApprovalModal />
         {!Capacitor.isNativePlatform() && <InstallAppPrompt />}
         {isAuthenticated && showShareModal && (

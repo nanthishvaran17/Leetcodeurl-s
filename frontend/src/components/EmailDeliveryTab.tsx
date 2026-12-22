@@ -1131,8 +1131,8 @@ export const EmailDeliveryTab: React.FC<{ defaultSection?: 'manual' | 'automated
           onClick={() => setActiveSection('manual')}
           className={`flex items-center justify-center gap-2 px-3 sm:px-4 py-2.5 min-h-[44px] rounded-2xl text-xs font-black transition-all cursor-pointer touch-manipulation active:scale-95 ${
             activeSection === 'manual'
-              ? 'bg-gradient-to-r from-brand-600 via-indigo-600 to-purple-600 text-white shadow-md shadow-brand-500/25 border border-brand-400/40 ring-2 ring-brand-500/20'
-              : 'bg-white/80 dark:bg-white/5 hover:bg-white dark:hover:bg-white/10 text-slate-700 dark:text-slate-300 border border-slate-200/70 dark:border-white/[0.06] shadow-xs'
+              ? 'bg-brand-600 text-white border border-brand-500/40'
+              : 'bg-white dark:bg-[#1C2029] hover:bg-slate-50 dark:hover:bg-white/[0.08] text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-white/[0.08]'
           }`}
         >
           <Send className={`w-4 h-4 shrink-0 ${activeSection === 'manual' ? 'text-amber-300' : 'text-amber-500'}`} />
@@ -1693,7 +1693,7 @@ export const EmailDeliveryTab: React.FC<{ defaultSection?: 'manual' | 'automated
                     type="button"
                     onClick={handleInitiateManualDispatch}
                     disabled={selectedRecipientEmails.size === 0 || isSendingManual}
-                    className="px-8 py-3.5 min-h-[50px] bg-gradient-to-r from-brand-600 via-indigo-600 to-purple-600 hover:from-brand-500 hover:to-purple-500 text-white rounded-2xl text-xs sm:text-sm font-black shadow-xl shadow-brand-500/25 transition-all transform active:scale-95 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2.5 touch-manipulation"
+                    className="px-8 py-3.5 min-h-[50px] bg-brand-600 hover:bg-brand-700 text-white rounded-2xl text-xs sm:text-sm font-black transition-colors transform active:scale-95 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2.5 touch-manipulation"
                   >
                     {isSendingManual ? (
                       <Loader2 className="w-4 h-4 animate-spin" />

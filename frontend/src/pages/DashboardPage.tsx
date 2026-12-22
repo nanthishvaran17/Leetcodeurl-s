@@ -1048,9 +1048,9 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
 
                 {/* Progress bar */}
                 <div className="space-y-1.5 pt-1">
-                  <div className="w-full bg-slate-200/80 dark:bg-navy-950 rounded-full h-1.5 overflow-hidden">
+                  <div className="w-full bg-slate-200/80 dark:bg-[#1E222B] rounded-full h-1.5 overflow-hidden">
                     <div
-                      className="bg-gradient-to-r from-blue-500 via-indigo-500 to-purple-600 h-1.5 rounded-full transition-all duration-500"
+                      className="bg-brand-600 dark:bg-brand-500 h-1.5 rounded-full transition-all duration-500"
                       style={{ width: `${Math.min(100, d.completion_rate || 0)}%` }}
                     />
                   </div>
@@ -1091,7 +1091,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
           <div className="shrink-0 pt-1 sm:pt-0 sm:self-center w-full sm:w-auto">
             <button
               onClick={() => onNavigateTab('growth')}
-              className="min-h-[40px] sm:min-h-[44px] w-full sm:w-auto px-4 sm:px-5 py-2.5 rounded-xl bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-700 hover:to-indigo-700 text-white font-bold text-xs shadow-md shadow-brand-600/20 flex items-center justify-center space-x-2 transition-all cursor-pointer active:scale-95 touch-manipulation"
+              className="min-h-[40px] sm:min-h-[44px] w-full sm:w-auto px-4 sm:px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs flex items-center justify-center space-x-2 transition-colors cursor-pointer active:scale-95 touch-manipulation"
             >
               <Activity className="w-4 h-4 shrink-0" />
               <span>Launch Growth Engine</span>

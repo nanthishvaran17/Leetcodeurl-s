@@ -75,7 +75,7 @@ export const AdminLoginPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-[#090D16] text-slate-900 dark:text-slate-200 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-slate-50 dark:bg-[#0F1115] text-slate-900 dark:text-slate-200 flex items-center justify-center p-4">
       <div className="w-full max-w-md">
         <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-xl shadow-sm p-6 sm:p-8 relative">
           <div className="text-center mb-6">

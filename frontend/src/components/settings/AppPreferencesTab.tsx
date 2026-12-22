@@ -2279,6 +2279,33 @@ export const AppPreferencesTab: React.FC<AppPreferencesTabProps> = React.memo(
   ({ user, lastLocalAppearanceEditRef, lastLocalTimezoneEditRef, onTimezoneSynced }) => {
     return (
       <div className="space-y-4 sm:space-y-6 animate-fade-in">
+        <div className="bg-white dark:bg-[#12141A] rounded-2xl border border-slate-200/90 dark:border-white/[0.08] p-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-brand-50 dark:bg-brand-500/15 text-brand-600 dark:text-blue-400 border border-brand-200/80 dark:border-brand-500/25 flex items-center justify-center shrink-0">
+              <Sparkles className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h4 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
+                  What&apos;s New &amp; Getting Started Guide
+                </h4>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30">
+                  v4.9.0
+                </span>
+              </div>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                Review new v4.9.0 features, where tools are located, and quick workspace settings.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new CustomEvent('open_whats_new_tour'))}
+            className="px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold transition-colors cursor-pointer shrink-0 active:scale-95"
+          >
+            Open Feature Tour
+          </button>
+        </div>
         <IdentityTimezoneHeader
           user={user}
           lastLocalTimezoneEditRef={lastLocalTimezoneEditRef}

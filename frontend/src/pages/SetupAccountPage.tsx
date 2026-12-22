@@ -94,7 +94,7 @@ const SetupAccountPage: React.FC = () => {
 
   if (isSuccess) {
     return (
-      <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#090D16] flex items-center justify-center p-4">
+      <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#0F1115] flex items-center justify-center p-4">
         <div className="max-w-md w-full bg-white dark:bg-[#111827] rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 p-8 text-center">
           <div className="w-14 h-14 mx-auto rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 text-emerald-700 dark:text-emerald-400 flex items-center justify-center mb-5">
             <CheckCircle2 className="w-7 h-7" />
@@ -123,7 +123,7 @@ const SetupAccountPage: React.FC = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#090D16] flex items-center justify-center p-4 py-10">
+    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#0F1115] flex items-center justify-center p-4 py-10">
       <div className="max-w-xl w-full bg-white dark:bg-[#111827] rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 overflow-hidden">
         {/* Header */}
         <div className="p-6 text-center border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900">

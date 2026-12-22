@@ -4939,7 +4939,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                               type="button"
                               disabled={isSaving || !currentPassword || newPassword.length < 8 || newPassword !== confirmPassword}
                               onClick={handleUpdatePasswordOnly}
-                              className="w-full sm:w-auto px-6 py-3 rounded-2xl bg-gradient-to-r from-violet-600 via-indigo-600 to-purple-600 hover:from-violet-700 hover:to-purple-700 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed text-white font-extrabold text-xs transition-all shadow-md shadow-violet-500/25 cursor-pointer flex items-center justify-center gap-2 shrink-0"
+                              className="w-full sm:w-auto px-6 py-3 rounded-2xl bg-brand-600 hover:bg-brand-700 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed text-white font-extrabold text-xs transition-colors cursor-pointer flex items-center justify-center gap-2 shrink-0"
                             >
                               {isSaving ? (
                                 <>

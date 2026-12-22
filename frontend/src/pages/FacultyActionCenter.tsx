@@ -747,7 +747,7 @@ const FacultyMobileFilterDrawer: React.FC<{
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-brand-600 to-indigo-600 text-white font-bold text-xs hover:from-brand-500 hover:to-indigo-500 shadow-md shadow-brand-500/20 cursor-pointer transition-all text-center"
+              className="flex-1 py-2.5 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs cursor-pointer transition-colors text-center"
             >
               Apply Filters {activeFilterCount > 0 ? `(${activeFilterCount})` : ''}
             </button>
@@ -874,7 +874,7 @@ const StudentViewModal: React.FC<{
         {/* Header */}
         <div className="p-3.5 sm:p-5 border-b border-slate-100 dark:border-navy-800 flex items-center justify-between gap-3 bg-slate-50/50 dark:bg-navy-950/60 shrink-0">
           <div className="flex items-center gap-3 min-w-0 flex-1">
-            <div className="shrink-0 w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-tr from-brand-500 to-indigo-600 flex items-center justify-center font-black text-lg sm:text-xl text-white shadow-lg shadow-brand-500/25">
+            <div className="shrink-0 w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-brand-600 flex items-center justify-center font-black text-lg sm:text-xl text-white">
               {item.student_name.charAt(0).toUpperCase()}
             </div>
             <div className="min-w-0 flex-1">
@@ -1079,10 +1079,10 @@ const UpdateModal: React.FC<{
       className="fixed inset-0 z-[999999] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/80 backdrop-blur-md animate-fade-in overflow-y-auto"
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
-      <div className="w-full max-w-2xl max-h-[94dvh] sm:max-h-[88vh] flex flex-col rounded-t-[2rem] sm:rounded-3xl bg-white dark:bg-navy-900 border-t sm:border border-slate-200 dark:border-navy-700/80 shadow-2xl shadow-indigo-950/30 overflow-hidden sm:my-auto min-h-0">
+      <div className="w-full max-w-2xl max-h-[94dvh] sm:max-h-[88vh] flex flex-col rounded-t-[2rem] sm:rounded-3xl bg-white dark:bg-[#16191F] border-t sm:border border-slate-200 dark:border-white/[0.09] shadow-2xl overflow-hidden sm:my-auto min-h-0">
 
         {/* Mobile bottom-sheet drag handle */}
-        <div className="pt-2.5 pb-1 bg-slate-950 sm:hidden flex justify-center shrink-0">
+        <div className="pt-2.5 pb-1 bg-[#16191F] sm:hidden flex justify-center shrink-0">
           <div className="w-12 h-1 rounded-full bg-white/25" />
         </div>
 
@@ -1090,18 +1090,18 @@ const UpdateModal: React.FC<{
         <div className="overflow-y-auto flex-1 min-h-0 custom-scrollbar overscroll-contain touch-pan-y">
 
           {/* Executive Header */}
-          <div className="relative overflow-hidden p-5 sm:p-6 bg-[#111622] text-white border-b border-white/[0.08]">
+          <div className="relative overflow-hidden p-5 sm:p-6 bg-[#16191F] text-white border-b border-white/[0.08]">
 
             <div className="relative z-10 flex items-start justify-between gap-4">
               <div className="flex items-start gap-3.5 min-w-0 flex-1">
-                <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-brand-500 via-indigo-600 to-purple-600 flex items-center justify-center font-black text-xl text-white shadow-lg shadow-brand-500/30 border border-white/20 shrink-0">
+                <div className="w-12 h-12 rounded-2xl bg-brand-600 flex items-center justify-center font-black text-xl text-white border border-white/15 shrink-0">
                   {item.student_name.charAt(0)}
                 </div>
                 <div className="space-y-1 min-w-0 flex-1">
                   <div className="flex items-center gap-2 flex-wrap">
                     <PriorityBadge priority={item.priority} score={item.priority_score} reason={item.priority_score_reason} />
                     {item.is_escalated && (
-                      <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40 font-black tracking-wide animate-pulse">
+                      <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40 font-black tracking-wide">
                         ESCALATED
                       </span>
                     )}
@@ -1114,8 +1114,12 @@ const UpdateModal: React.FC<{
                   <p className="text-[11px] sm:text-xs text-slate-300 font-mono flex items-center gap-1.5 flex-wrap">
                     <span className="font-bold">{item.reg_no}</span>
                     <span>{item.department_code}</span>
-                    <span className="px-1.5 py-0.5 rounded-md bg-white/10 text-white font-sans text-[10px] font-black">{item.year_level} Year</span>
-                    <span className="text-brand-300 font-bold break-all max-w-full" title={`@${item.leetcode_username}`}>@{item.leetcode_username}</span>
+                    {item.year_level && (
+                      <span className="px-1.5 py-0.5 rounded-md bg-white/10 text-white font-sans text-[10px] font-black">
+                        {/year/i.test(String(item.year_level)) ? item.year_level : `${item.year_level} Year`}
+                      </span>
+                    )}
+                    <span className="text-brand-400 font-bold break-all max-w-full" title={`@${item.leetcode_username}`}>@{item.leetcode_username}</span>
                   </p>
 
                   {/* Quick Metrics Bar */}
@@ -1151,20 +1155,20 @@ const UpdateModal: React.FC<{
           </div>
 
           {/* Signal & Recommendation Banner */}
-          <div className="px-6 py-3.5 bg-gradient-to-r from-brand-500/10 to-transparent dark:from-brand-950/50 dark:to-transparent border-b border-brand-500/20 flex items-start gap-3">
-            <div className="p-2 rounded-xl bg-brand-500/20 text-brand-600 dark:text-brand-400 mt-0.5 shrink-0">
+          <div className="px-6 py-3.5 bg-slate-50 dark:bg-[#1C2029] border-b border-slate-200 dark:border-white/[0.08] flex items-start gap-3">
+            <div className="p-2 rounded-xl bg-brand-500/15 text-brand-600 dark:text-brand-400 mt-0.5 shrink-0">
               <Target size={16} />
             </div>
             <div className="space-y-0.5 flex-1 min-w-0">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[10px] font-black uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+                <span className="text-[10px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300">
                   Triggered Intelligence Signal
                 </span>
-                <span className="px-2 py-0.5 rounded-md bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 text-[10px] font-black font-mono">
+                <span className="px-2 py-0.5 rounded-md bg-slate-200 dark:bg-white/[0.08] text-slate-800 dark:text-slate-200 text-[10px] font-black font-mono">
                   {item.signal_type}
                 </span>
               </div>
-              <p className="text-xs text-slate-700 dark:text-slate-300 font-semibold italic leading-relaxed">
+              <p className="text-xs text-slate-700 dark:text-slate-200 font-semibold italic leading-relaxed">
                 "{item.recommended_action}"
               </p>
             </div>
@@ -1359,11 +1363,11 @@ const UpdateModal: React.FC<{
         </div>
 
         {/* Modal Footer */}
-        <div className="grid grid-cols-2 sm:flex sm:justify-end items-center gap-2.5 p-3.5 sm:px-6 sm:py-4 pb-[max(1rem,env(safe-area-inset-bottom,1rem))] sm:pb-4 border-t border-slate-200 dark:border-navy-800 bg-white dark:bg-navy-950 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] dark:shadow-[0_-4px_20px_rgba(0,0,0,0.35)] shrink-0 z-20">
+        <div className="grid grid-cols-2 sm:flex sm:justify-end items-center gap-2.5 p-3.5 sm:px-6 sm:py-4 pb-[max(1rem,env(safe-area-inset-bottom,1rem))] sm:pb-4 border-t border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#12151A] shrink-0 z-20">
           <button
             type="button"
             onClick={onClose}
-            className="w-full sm:w-auto px-5 py-2.5 min-h-[44px] rounded-xl sm:rounded-2xl bg-white dark:bg-navy-900 border border-slate-300 dark:border-navy-700 hover:bg-slate-100 dark:hover:bg-navy-800 text-slate-800 dark:text-slate-100 text-xs font-black transition cursor-pointer touch-manipulation active:scale-95 flex items-center justify-center shadow-2xs"
+            className="w-full sm:w-auto px-5 py-2.5 min-h-[44px] rounded-xl sm:rounded-2xl bg-white dark:bg-[#1C2029] border border-slate-300 dark:border-white/[0.1] hover:bg-slate-100 dark:hover:bg-white/[0.08] text-slate-800 dark:text-slate-100 text-xs font-black transition cursor-pointer touch-manipulation active:scale-95 flex items-center justify-center"
           >
             Cancel
           </button>
@@ -1383,7 +1387,7 @@ const UpdateModal: React.FC<{
               finally { setSaving(false); }
             }}
             disabled={saving}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-5 py-2.5 min-h-[44px] rounded-xl sm:rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black shadow-md shadow-emerald-600/30 active:scale-95 transition-all cursor-pointer disabled:opacity-50 touch-manipulation"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-5 py-2.5 min-h-[44px] rounded-xl sm:rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black active:scale-95 transition-colors cursor-pointer disabled:opacity-50 touch-manipulation"
           >
             <CheckCircle2 size={14} />
             <span>Mark Resolved</span>
@@ -1392,7 +1396,7 @@ const UpdateModal: React.FC<{
             type="button"
             onClick={handleSave}
             disabled={saving}
-            className="col-span-2 sm:col-span-1 w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 min-h-[44px] rounded-xl sm:rounded-2xl bg-gradient-to-r from-brand-600 via-indigo-600 to-purple-600 hover:from-brand-500 hover:to-purple-500 text-white text-xs font-black shadow-lg shadow-brand-600/30 active:scale-95 transition-all cursor-pointer disabled:opacity-50 touch-manipulation"
+            className="col-span-2 sm:col-span-1 w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 min-h-[44px] rounded-xl sm:rounded-2xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-black active:scale-95 transition-colors cursor-pointer disabled:opacity-50 touch-manipulation"
           >
             <Send size={14} />
             <span>{saving ? 'Saving...' : 'Save Changes'}</span>
@@ -2240,7 +2244,7 @@ export const FacultyActionCenter: React.FC = () => {
                 <button
                   type="button"
                   onClick={resetAllFilters}
-                  className="inline-flex items-center justify-center gap-2 px-6 py-3 w-full sm:w-auto rounded-xl bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-500 hover:to-indigo-500 text-white font-black text-xs shadow-lg shadow-brand-500/30 transition-all cursor-pointer active:scale-95"
+                  className="inline-flex items-center justify-center gap-2 px-6 py-3 w-full sm:w-auto rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-black text-xs transition-colors cursor-pointer active:scale-95"
                 >
                   <RotateCcw className="w-4 h-4" />
                   Reset All Filters
