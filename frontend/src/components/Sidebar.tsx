@@ -23,9 +23,6 @@ interface NavItem {
   id: string;
   label: string;
   icon: React.ElementType;
-  badge?: string;
-  badgeColor?: 'amber' | 'emerald' | 'indigo' | 'purple' | 'rose';
-  pulse?: boolean;
 }
 
 interface NavSection {
@@ -61,39 +58,39 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, isOpe
   // PRINCIPAL & MANAGEMENT: Institutional Command, All HODs oversight, Faculty actions, Master reports
   const executiveSections: NavSection[] = [
     {
-      title: 'EXECUTIVE COMMAND',
+      title: 'Executive Command',
       items: [
-        { id: 'dashboard', label: 'Executive Dashboard', icon: LayoutDashboard, badge: 'CAMPUS', badgeColor: 'indigo' },
-        { id: 'hod-command-center', label: 'Department Leadership', icon: Cpu, badge: 'ALL DEPTS', badgeColor: 'purple' },
-        { id: 'faculty-action-center', label: 'Faculty & Staff Portal', icon: Activity, badge: 'STAFF', badgeColor: 'rose', pulse: true },
-        { id: 'hr-candidate-finder', label: 'Placement Portal', icon: Briefcase, badge: 'HIRE', badgeColor: 'purple' },
+        { id: 'dashboard', label: 'Executive Dashboard', icon: LayoutDashboard },
+        { id: 'hod-command-center', label: 'Department Leadership', icon: Cpu },
+        { id: 'faculty-action-center', label: 'Faculty & Staff Portal', icon: Activity },
+        { id: 'hr-candidate-finder', label: 'Placement Portal', icon: Briefcase },
         { id: 'growth', label: 'Growth Intelligence', icon: TrendingUp },
-        { id: 'messages', label: 'Messages', icon: MessageSquare, badge: 'NEW', badgeColor: 'indigo' },
+        { id: 'messages', label: 'Messages', icon: MessageSquare },
       ]
     },
     {
-      title: 'ACADEMIC & CONTEST TRACKING',
+      title: 'Academic & Contests',
       items: [
         { id: 'departments', label: 'Departments & Sections', icon: Layers },
-        { id: 'weekly-contest', label: 'Weekly Contest Tracker', icon: Calendar, pulse: true, badge: 'LIVE', badgeColor: 'emerald' },
+        { id: 'weekly-contest', label: 'Weekly Contest Tracker', icon: Calendar },
         { id: 'students', label: 'Student Leaderboard', icon: Users },
         { id: 'compare', label: 'Student Comparison', icon: BarChart3 },
         { id: 'quality', label: 'Data Quality Board', icon: CheckCircle2 },
-        { id: 'data-issues', label: 'Student Data Issues', icon: AlertOctagon, badge: 'RECOVERY', badgeColor: 'rose' },
+        { id: 'data-issues', label: 'Student Data Issues', icon: AlertOctagon },
       ]
     },
     {
-      title: 'INSTITUTIONAL OPERATIONS',
+      title: 'Operations & Reports',
       items: [
-        { id: 'system-health', label: 'Institutional Operations', icon: Activity, badge: 'PROD', badgeColor: 'emerald' },
-        { id: 'reports', label: 'Executive Reports & Export', icon: FileSpreadsheet, badge: 'EXECUTIVE', badgeColor: 'emerald' },
+        { id: 'system-health', label: 'Institutional Operations', icon: Activity },
+        { id: 'reports', label: 'Executive Reports & Export', icon: FileSpreadsheet },
         { id: 'public', label: 'Public Shareable View', icon: Globe },
         { id: 'account-settings', label: 'Account Settings', icon: User },
         ...(user?.allow_management_admin_settings
-          ? [{ id: 'settings', label: 'Admin Settings', icon: Settings, badge: 'CONFIG' as const, badgeColor: 'purple' as const }]
+          ? [{ id: 'settings', label: 'Admin Settings', icon: Settings }]
           : []),
         ...(user?.allow_management_audit_access
-          ? [{ id: 'audit', label: 'Audit Log', icon: ShieldAlert, badge: 'AUDIT' as const, badgeColor: 'rose' as const }]
+          ? [{ id: 'audit', label: 'Audit Log', icon: ShieldAlert }]
           : []),
       ]
     }
@@ -102,28 +99,28 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, isOpe
   // FACULTY / STAFF MENTOR: Full Academic, Contest & Mentoring Access 
   const facultySections: NavSection[] = [
     {
-      title: 'FACULTY & MENTOR PORTAL',
+      title: 'Faculty & Mentoring',
       items: [
-        { id: 'dashboard', label: 'My Dashboard', icon: LayoutDashboard, badge: 'MENTOR', badgeColor: 'indigo' },
-        { id: 'messages', label: 'Messages', icon: MessageSquare, badge: 'NEW', badgeColor: 'indigo' },
-        { id: 'faculty-action-center', label: 'Faculty Portal', icon: Activity, badge: 'LIVE', badgeColor: 'rose', pulse: true },
-        { id: 'hr-candidate-finder', label: 'Placement Portal', icon: Briefcase, badge: 'HIRE', badgeColor: 'purple' },
+        { id: 'dashboard', label: 'My Dashboard', icon: LayoutDashboard },
+        { id: 'messages', label: 'Messages', icon: MessageSquare },
+        { id: 'faculty-action-center', label: 'Faculty Portal', icon: Activity },
+        { id: 'hr-candidate-finder', label: 'Placement Portal', icon: Briefcase },
         { id: 'growth', label: 'Growth Intelligence', icon: TrendingUp },
       ]
     },
     {
-      title: 'ACADEMIC & CONTEST TRACKING',
+      title: 'Academic & Contests',
       items: [
         { id: 'departments', label: 'Departments & Sections', icon: Layers },
-        { id: 'weekly-contest', label: 'Weekly Contest Tracker', icon: Calendar, pulse: true, badge: 'LIVE', badgeColor: 'emerald' },
+        { id: 'weekly-contest', label: 'Weekly Contest Tracker', icon: Calendar },
         { id: 'students', label: 'Student Leaderboard', icon: Users },
         { id: 'compare', label: 'Student Comparison', icon: BarChart3 },
         { id: 'quality', label: 'Data Quality Board', icon: CheckCircle2 },
-        { id: 'data-issues', label: 'Student Data Issues', icon: AlertOctagon, badge: 'RECOVERY', badgeColor: 'rose' },
+        { id: 'data-issues', label: 'Student Data Issues', icon: AlertOctagon },
       ]
     },
     {
-      title: 'REPORTS & PREFERENCES',
+      title: 'Reports & Account',
       items: [
         { id: 'reports', label: 'Reports & Export', icon: FileSpreadsheet },
         { id: 'public', label: 'Public Shareable View', icon: Globe },
@@ -135,31 +132,31 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, isOpe
   // HOD / PLACEMENT COORDINATOR: Command center + faculty tools + mentee cohort access
   const hodSections: NavSection[] = [
     {
-      title: isPlacement ? 'PLACEMENT & MENTORING' : 'EXECUTIVE INTELLIGENCE',
+      title: isPlacement ? 'Placement & Mentoring' : 'Department Command',
       items: [
         { id: 'dashboard', label: isPlacement ? 'Placement Command Center' : 'Department Leadership', icon: LayoutDashboard },
         ...(isPlacement
-          ? [{ id: 'staff-dashboard', label: 'My Mentee Cohort', icon: Users, badge: 'MY STUDENTS' as const, badgeColor: 'emerald' as const }]
+          ? [{ id: 'staff-dashboard', label: 'My Mentee Cohort', icon: Users }]
           : []),
-        { id: 'messages', label: 'Messages', icon: MessageSquare, badge: 'NEW', badgeColor: 'indigo' },
-        { id: 'hr-candidate-finder', label: 'Placement Portal (HR)', icon: Briefcase, badge: 'HIRE', badgeColor: 'purple' },
-        { id: 'faculty-action-center', label: 'Faculty Portal', icon: Activity, badge: 'FACULTY', badgeColor: 'indigo' },
+        { id: 'messages', label: 'Messages', icon: MessageSquare },
+        { id: 'hr-candidate-finder', label: 'Placement Portal (HR)', icon: Briefcase },
+        { id: 'faculty-action-center', label: 'Faculty Portal', icon: Activity },
         { id: 'growth', label: 'Growth Intelligence', icon: TrendingUp },
       ]
     },
     {
-      title: 'ACADEMIC & CONTEST TRACKING',
+      title: 'Academic & Contests',
       items: [
         { id: 'departments', label: 'Departments & Sections', icon: Layers },
-        { id: 'weekly-contest', label: 'Weekly Contest Tracker', icon: Calendar, pulse: true, badge: 'LIVE', badgeColor: 'emerald' },
+        { id: 'weekly-contest', label: 'Weekly Contest Tracker', icon: Calendar },
         { id: 'students', label: 'Student Leaderboard', icon: Users },
         { id: 'compare', label: 'Student Comparison', icon: BarChart3 },
         { id: 'quality', label: 'Data Quality Board', icon: CheckCircle2 },
-        { id: 'data-issues', label: 'Student Data Issues', icon: AlertOctagon, badge: 'RECOVERY', badgeColor: 'rose' },
+        { id: 'data-issues', label: 'Student Data Issues', icon: AlertOctagon },
       ]
     },
     {
-      title: 'REPORTS & PREFERENCES',
+      title: 'Reports & Account',
       items: [
         { id: 'reports', label: 'Reports & Export', icon: FileSpreadsheet },
         { id: 'public', label: 'Public Shareable View', icon: Globe },
@@ -171,38 +168,38 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, isOpe
   // ADMIN / SUPER ADMIN: Full system access 
   const adminSections: NavSection[] = [
     {
-      title: 'EXECUTIVE INTELLIGENCE',
+      title: 'Administration',
       items: [
         { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-        { id: 'messages', label: 'Messages', icon: MessageSquare, badge: 'NEW', badgeColor: 'indigo' },
-        { id: 'hod-command-center', label: 'Department Leadership', icon: Cpu, badge: 'HOD', badgeColor: 'purple' },
-        { id: 'faculty-action-center', label: 'Faculty Portal', icon: Activity, badge: 'STAFF', badgeColor: 'indigo' },
-        { id: 'hr-candidate-finder', label: 'Placement Portal', icon: Briefcase, badge: 'HIRE', badgeColor: 'purple' },
+        { id: 'messages', label: 'Messages', icon: MessageSquare },
+        { id: 'hod-command-center', label: 'Department Leadership', icon: Cpu },
+        { id: 'faculty-action-center', label: 'Faculty Portal', icon: Activity },
+        { id: 'hr-candidate-finder', label: 'Placement Portal', icon: Briefcase },
         { id: 'growth', label: 'Growth Intelligence', icon: TrendingUp },
       ]
     },
     {
-      title: 'ACADEMIC & CONTEST TRACKING',
+      title: 'Academic & Contests',
       items: [
         { id: 'departments', label: 'Departments & Sections', icon: Layers },
-        { id: 'weekly-contest', label: 'Weekly Contest Tracker', icon: Calendar, pulse: true, badge: 'LIVE', badgeColor: 'emerald' },
+        { id: 'weekly-contest', label: 'Weekly Contest Tracker', icon: Calendar },
         { id: 'students', label: 'Student Leaderboard', icon: Users },
         { id: 'compare', label: 'Student Comparison', icon: BarChart3 },
         { id: 'quality', label: 'Data Quality Board', icon: CheckCircle2 },
-        { id: 'data-issues', label: 'Student Data Issues', icon: AlertOctagon, badge: 'RECOVERY', badgeColor: 'rose' },
+        { id: 'data-issues', label: 'Student Data Issues', icon: AlertOctagon },
       ]
     },
     {
-      title: 'INSTITUTIONAL OPERATIONS',
+      title: 'Operations & Settings',
       items: [
-        { id: 'system-health', label: 'Institutional Operations', icon: Activity, badge: 'PROD', badgeColor: 'emerald' },
+        { id: 'system-health', label: 'Institutional Operations', icon: Activity },
         { id: 'reports', label: 'Reports & Export', icon: FileSpreadsheet },
         { id: 'public', label: 'Public Shareable View', icon: Globe },
         { id: 'account-settings', label: 'Account Settings', icon: User },
         { id: 'settings', label: 'Admin Settings', icon: Settings },
         { id: 'audit', label: 'Audit Log', icon: ShieldAlert },
         ...(isAdmin
-          ? [{ id: 'dev-studio', label: 'Developer Studio', icon: Cpu, badge: 'LIVE' as const, badgeColor: 'emerald' as const }]
+          ? [{ id: 'dev-studio', label: 'Developer Studio', icon: Cpu }]
           : []),
       ]
     }
@@ -211,10 +208,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, isOpe
   // STUDENT: Minimal access 
   const studentSections: NavSection[] = [
     {
-      title: 'MY PORTAL',
+      title: 'Student Portal',
       items: [
         { id: 'dashboard', label: 'My Dashboard', icon: LayoutDashboard },
-        { id: 'messages', label: 'Messages', icon: MessageSquare, badge: 'NEW', badgeColor: 'indigo' },
+        { id: 'messages', label: 'Messages', icon: MessageSquare },
         { id: 'public', label: 'Public Leaderboard', icon: Globe },
         { id: 'account-settings', label: 'Account Settings', icon: User },
       ]
@@ -267,13 +264,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, isOpe
       id: meta.id,
       label: meta.label,
       icon: EXTRA_ICON_MAP[meta.id] || LayoutDashboard,
-      badge: meta.badge,
-      badgeColor: meta.badgeColor,
     }))
     : [];
 
   const sections: NavSection[] = extraEnabledItems.length > 0
-    ? [...filteredSections, { title: 'ENABLED MODULES', items: extraEnabledItems }]
+    ? [...filteredSections, { title: 'Additional Modules', items: extraEnabledItems }]
     : filteredSections;
 
 
@@ -286,23 +281,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, isOpe
     if (itemId === 'students' && (activeTab === 'roster' || activeTab === 'leaderboard')) return true;
     if (itemId === 'account-settings' && (activeTab === 'account' || activeTab === 'profile-settings')) return true;
     return false;
-  };
-
-  const getBadgeClasses = (badgeColor: NavItem['badgeColor'], isActive: boolean) => {
-    if (isActive) return 'bg-white/20 text-white border-white/25';
-    switch (badgeColor) {
-      case 'rose':
-        return 'bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800/60';
-      case 'emerald':
-        return 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60';
-      case 'purple':
-        return 'bg-purple-50 dark:bg-purple-950/50 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-800/60';
-      case 'amber':
-        return 'bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800/60';
-      case 'indigo':
-      default:
-        return 'bg-blue-50 dark:bg-blue-950/50 text-brand-700 dark:text-blue-300 border-blue-200 dark:border-blue-800/60';
-    }
   };
 
   const displayName = user?.full_name || user?.displayName || user?.name || user?.username || 'User';
@@ -364,35 +342,35 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, isOpe
                     triggerHaptic('light');
                   }
                 }}
-                className="relative w-[84vw] max-w-[304px] h-full max-h-[100dvh] bg-white dark:bg-[#111827] pt-[max(0.75rem,env(safe-area-inset-top,0.75rem))] pb-[max(0.75rem,env(safe-area-inset-bottom,0.75rem))] flex flex-col overflow-hidden z-10 border-r border-slate-200 dark:border-slate-800 shadow-2xl rounded-r-2xl"
+                className="relative w-[84vw] max-w-[300px] h-full max-h-[100dvh] bg-white dark:bg-[#16191F] pt-[max(0.75rem,env(safe-area-inset-top,0.75rem))] pb-[max(0.75rem,env(safe-area-inset-bottom,0.75rem))] flex flex-col overflow-hidden z-10 border-r border-slate-200 dark:border-white/[0.08] shadow-xl rounded-r-2xl"
               >
                 {/* Region 1: Fixed Header */}
-                <div className="flex items-center justify-between gap-2 px-4 pb-3 border-b border-slate-200 dark:border-slate-800 shrink-0">
+                <div className="flex items-center justify-between gap-2 px-4 pb-3 border-b border-slate-200 dark:border-white/[0.08] shrink-0">
                   <button
                     type="button"
                     onClick={() => {
                       setActiveTab('dashboard');
                       onClose();
                     }}
-                    className="flex items-center gap-2.5 py-1 px-1.5 -ml-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors text-left cursor-pointer min-w-0 flex-1"
+                    className="flex items-center gap-2.5 py-1 px-1.5 -ml-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-white/[0.05] transition-colors text-left cursor-pointer min-w-0 flex-1"
                     aria-label="Return to Dashboard"
                   >
                     <div className="shrink-0">
-                      <CollegeLogo size={32} className="w-8 h-8" />
+                      <CollegeLogo size={30} className="w-7 h-7" />
                     </div>
                     <div className="flex flex-col min-w-0">
-                      <span className="text-[14.5px] font-bold text-slate-900 dark:text-white tracking-tight leading-snug font-display truncate">
-                        LeetCode <span className="text-brand-600 dark:text-brand-400">Tracker</span>
+                      <span className="text-sm font-bold text-slate-900 dark:text-zinc-100 tracking-tight leading-snug font-display truncate">
+                        LeetCode <span className="text-brand-600 dark:text-blue-400">Tracker</span>
                       </span>
-                      <span className="text-[10px] font-bold tracking-wider text-brand-600 dark:text-brand-400 uppercase truncate mt-0.5">
-                        Institutional Platform
+                      <span className="text-[11px] font-medium text-slate-500 dark:text-zinc-400 truncate">
+                        Nandha Engineering College
                       </span>
                     </div>
                   </button>
                   <button
                     type="button"
                     onClick={onClose}
-                    className="p-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 hover:text-slate-900 hover:bg-slate-200 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-700 cursor-pointer w-9 h-9 flex items-center justify-center transition-colors shrink-0 border border-slate-200 dark:border-slate-700"
+                    className="p-2 rounded-lg bg-slate-100 dark:bg-white/[0.06] text-slate-600 hover:text-slate-900 hover:bg-slate-200 dark:text-zinc-400 dark:hover:text-white dark:hover:bg-white/[0.1] cursor-pointer w-8 h-8 flex items-center justify-center transition-colors shrink-0 border border-slate-200 dark:border-white/[0.08]"
                     aria-label="Close Navigation Menu"
                   >
                     <X className="w-4 h-4" />
@@ -401,25 +379,24 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, isOpe
 
                 {/* Region 2: Scrollable Menu */}
                 <div
-                  className="flex-1 min-h-0 overflow-y-auto px-3.5 pt-3 pb-4 space-y-4 touch-pan-y [scrollbar-width:thin]"
+                  className="flex-1 min-h-0 overflow-y-auto px-3 pt-3 pb-4 space-y-4 touch-pan-y"
                   style={{
                     WebkitOverflowScrolling: 'touch',
                     overscrollBehaviorY: 'contain'
                   }}
                 >
                   {sections.map((section, sIdx) => (
-                    <div key={section.title} className={`space-y-1 ${sIdx > 0 ? 'pt-3 border-t border-slate-200/80 dark:border-slate-800' : ''}`}>
-                      <div className="px-2 pb-1 select-none">
-                        <span className="text-[11px] font-bold tracking-wider text-slate-500 dark:text-slate-400 uppercase">
+                    <div key={section.title} className={`space-y-1 ${sIdx > 0 ? 'pt-3 border-t border-slate-200/80 dark:border-white/[0.07]' : ''}`}>
+                      <div className="px-2.5 pb-1 select-none">
+                        <span className="text-[11px] font-semibold tracking-wide text-slate-500 dark:text-zinc-400">
                           {section.title}
                         </span>
                       </div>
 
-                      <nav className="space-y-1">
+                      <nav className="space-y-0.5">
                         {section.items.map((item) => {
                           const Icon = item.icon;
                           const isActive = isNavItemActive(item.id);
-                          const badgeCls = getBadgeClasses(item.badgeColor, isActive);
                           return (
                             <button
                               key={item.id}
@@ -432,23 +409,17 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, isOpe
                                 setActiveTab(item.id);
                                 if (window.innerWidth < 1024) onClose();
                               }}
-                              className={`relative w-full min-h-[40px] flex items-center justify-between px-2.5 py-2 rounded-xl text-left cursor-pointer select-none transition-colors ${isActive
-                                ? 'bg-brand-600 text-white font-semibold shadow-sm'
-                                : 'text-slate-700 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/80'
+                              className={`relative w-full min-h-[38px] flex items-center justify-between px-2.5 py-2 rounded-lg text-left cursor-pointer select-none transition-colors ${isActive
+                                ? 'bg-blue-50 dark:bg-white/[0.08] text-brand-700 dark:text-white font-semibold border border-blue-200/70 dark:border-white/[0.1]'
+                                : 'text-slate-700 dark:text-zinc-300 hover:text-slate-950 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.05] border border-transparent'
                                 }`}
                             >
                               <div className="flex items-center gap-2.5 min-w-0 flex-1 pr-1.5">
-                                <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-white' : 'text-slate-500 dark:text-slate-400'}`} />
+                                <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-brand-600 dark:text-blue-400' : 'text-slate-500 dark:text-zinc-400'}`} />
                                 <span className="text-[13.5px] tracking-tight leading-tight truncate">
                                   {item.label}
                                 </span>
                               </div>
-
-                              {item.badge && (
-                                <span className={`px-1.5 py-0.5 text-[10px] font-bold tracking-wide rounded-md shrink-0 inline-flex items-center border ${badgeCls}`}>
-                                  <span>{item.badge}</span>
-                                </span>
-                              )}
                             </button>
                           );
                         })}
@@ -458,9 +429,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, isOpe
                 </div>
 
                 {/* Region 3: Pinned Account & Session Footer */}
-                <div className="shrink-0 relative z-10 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] px-3.5 pt-2.5 space-y-2">
+                <div className="shrink-0 relative z-10 border-t border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#16191F] px-3 pt-2.5 space-y-2">
                   {isAuthenticated && user && (
-                    <div className="flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/60">
+                    <div className="flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-50 dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/[0.08]">
                       <button
                         type="button"
                         onClick={() => {
@@ -474,18 +445,18 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, isOpe
                           <img
                             src={user.photoURL || user.profile_photo || ''}
                             alt={displayName}
-                            className="w-8 h-8 rounded-full border border-slate-300 dark:border-slate-600 object-cover shrink-0 bg-white dark:bg-slate-900"
+                            className="w-8 h-8 rounded-full border border-slate-300 dark:border-white/15 object-cover shrink-0 bg-white dark:bg-zinc-800"
                           />
                         ) : (
-                          <div className="w-8 h-8 rounded-full bg-brand-600 text-white font-bold text-xs flex items-center justify-center uppercase shrink-0">
+                          <div className="w-8 h-8 rounded-full bg-slate-800 dark:bg-zinc-700 text-white font-semibold text-xs flex items-center justify-center uppercase shrink-0">
                             {displayName[0]}
                           </div>
                         )}
                         <div className="min-w-0 flex-1">
-                          <div className="text-xs font-semibold text-slate-900 dark:text-white truncate leading-tight">
+                          <div className="text-xs font-semibold text-slate-900 dark:text-zinc-100 truncate leading-tight">
                             {displayName}
                           </div>
-                          <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400 capitalize truncate">
+                          <div className="text-[11px] font-medium text-slate-500 dark:text-zinc-400 capitalize truncate">
                             {displayRole}
                           </div>
                         </div>
@@ -493,7 +464,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, isOpe
                       <button
                         type="button"
                         onClick={() => setShowLogoutConfirm(true)}
-                        className="p-2 rounded-lg text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 border border-transparent hover:border-rose-200 dark:hover:border-rose-800/50 transition-colors cursor-pointer shrink-0 w-8 h-8 flex items-center justify-center"
+                        className="p-2 rounded-lg text-slate-500 hover:text-rose-600 dark:text-zinc-400 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors cursor-pointer shrink-0 w-8 h-8 flex items-center justify-center"
                         title="Sign Out"
                         aria-label="Sign Out"
                       >
@@ -502,18 +473,16 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, isOpe
                     </div>
                   )}
 
-                  <div className="px-3 py-2 rounded-xl bg-slate-900 dark:bg-slate-950/90 text-white border border-emerald-500/25 text-xs space-y-1 cursor-default">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5 min-w-0">
-                        <Calendar className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                        <span className="text-white text-[11px] font-bold tracking-wide truncate">Sunday Session Window</span>
-                      </div>
+                  <div className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/[0.07] text-xs space-y-0.5 cursor-default">
+                    <div className="flex items-center justify-between gap-2 text-[11px] font-medium text-slate-700 dark:text-zinc-300">
+                      <span className="inline-flex items-center gap-1.5 truncate">
+                        <Calendar className="w-3.5 h-3.5 text-slate-500 dark:text-zinc-400 shrink-0" />
+                        <span>Sunday Contest Window</span>
+                      </span>
+                      <span className="font-mono text-[10.5px] text-slate-600 dark:text-zinc-400 shrink-0">08:00–09:30 AM</span>
                     </div>
-                    <p className="text-[10.5px] text-slate-300 leading-snug font-medium">
-                      <b className="text-emerald-400 font-bold">08:00 AM – 09:30 AM IST</b> · Live sync
-                    </p>
-                    <p className="text-[9.5px] text-white font-medium tracking-wide truncate pt-0.5 border-t border-slate-800/80">
-                      Nandha Engineering College · Erode
+                    <p className="text-[10.5px] text-slate-500 dark:text-zinc-500 truncate">
+                      Nandha Engineering College, Erode
                     </p>
                   </div>
                 </div>

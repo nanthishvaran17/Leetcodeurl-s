@@ -167,93 +167,86 @@ html.dark #root {
 }
 
 .dark {
-  --color-text-primary: #FAFAFA;
-  --color-text-secondary: #D4D4D8;
-  --color-text-muted: #A1A1AA;
-  --color-text-subtle: #94A3B8;
+  --color-text-primary: #F3F4F6;
+  --color-text-secondary: #D1D5DB;
+  --color-text-muted: #9CA3AF;
+  --color-text-subtle: #9CA3AF;
   --color-border: rgba(255, 255, 255, 0.08);
-  --color-background: #090D16;
-  --color-surface: #111827;
+  --color-background: #0F1115;
+  --color-surface: #16191F;
   --color-primary: #3B82F6;
   --color-primary-hover: #60A5FA;
   --color-success: #10B981;
-  --color-success-light: rgba(16, 185, 129, 0.15);
+  --color-success-light: rgba(16, 185, 129, 0.14);
   --color-warning: #F59E0B;
-  --color-warning-light: rgba(245, 158, 11, 0.15);
+  --color-warning-light: rgba(245, 158, 11, 0.14);
   --color-error: #EF4444;
-  --color-error-light: rgba(239, 68, 68, 0.15);
+  --color-error-light: rgba(239, 68, 68, 0.14);
   --color-info: #38BDF8;
-  --color-info-light: rgba(56, 189, 248, 0.15);
-  --label-high-contrast: #FFFFFF;
+  --color-info-light: rgba(56, 189, 248, 0.14);
+  --label-high-contrast: #F3F4F6;
 }
 
 html.dark {
-  background-color: #07080B !important;
+  background-color: #0F1115 !important;
   color-scheme: dark;
+  scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+}
+
+html.dark * {
+  scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
 }
 
 .dark body,
 html.dark body {
-  background-color: #07080B !important;
-  color: #FAFAFA !important;
+  background-color: #0F1115 !important;
+  color: #F3F4F6 !important;
   position: relative;
   isolation: isolate;
 }
 
-/* Clean, calm studio-grade matte dark canvas (Apple / Linear Carbon OLED style) */
+/* Clean flat graphite dark canvas without synthetic ambient radial spotlight */
 .dark body::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: -2;
-  pointer-events: none;
-  background-color: #07080B;
-  background-image: radial-gradient(ellipse 80% 45% at 50% 0%, rgba(255, 255, 255, 0.028) 0%, transparent 70%);
+  content: none;
 }
 
 .dark body::after {
   content: none;
 }
 
-/* 1000/10 Electric Indigo Text Selection in Dark Mode */
 .dark ::selection {
-  background-color: rgba(99, 102, 241, 0.45) !important;
+  background-color: rgba(59, 130, 246, 0.3) !important;
   color: #FFFFFF !important;
 }
-
-/* ==========================================================================
-   FUTURISTIC AI INTELLIGENCE PLATFORM DARK MODE (Cursor / Linear / Vercel AI)
-   ========================================================================== */
 
 .dark {
   color-scheme: dark;
 }
 
-/* AI Cyber Scrollbar */
+/* Subtle dark scrollbars across all containers */
 .dark ::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
 }
 
 .dark ::-webkit-scrollbar-track {
-  background: #060813;
+  background: transparent;
 }
 
 .dark ::-webkit-scrollbar-thumb {
   background: rgba(255, 255, 255, 0.16);
   border-radius: 9999px;
-  border: 1px solid rgba(255, 255, 255, 0.05);
 }
 
 .dark ::-webkit-scrollbar-thumb:hover {
-  background: rgba(59, 130, 246, 0.55);
+  background: rgba(255, 255, 255, 0.28);
 }
 
 /* ==========================================================================
    FUTURISTIC AI INTELLIGENCE PLATFORM DARK MODE (100% Comprehensive Overhaul)
    ========================================================================== */
 
-/* Clean solid dark card surfaces without backdrop blur clutter */
+/* Clean neutral graphite dark surfaces */
 .dark .bg-white:not([class*="dark:bg-"]):not([data-keep-light="true"]),
 .dark [class^="bg-white/9"]:not([class*="dark:bg-"]):not([data-keep-light="true"]),
 .dark [class*=" bg-white/9"]:not([class*="dark:bg-"]):not([data-keep-light="true"]),
@@ -267,9 +260,9 @@ html.dark body {
 .dark [class*=" bg-white/50"]:not([class*="dark:bg-"]):not([data-keep-light="true"]),
 .dark [class^="bg-white/40"]:not([class*="dark:bg-"]):not([data-keep-light="true"]),
 .dark [class*=" bg-white/40"]:not([class*="dark:bg-"]):not([data-keep-light="true"]) {
-  background: #111827 !important;
-  color: #F8FAFC !important;
-  border-color: #1F2937 !important;
+  background: #16191F !important;
+  color: #F3F4F6 !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
   box-shadow: none !important;
   transition: border-color 0.15s ease;
 }
@@ -279,8 +272,8 @@ html.dark body {
 .dark [class*=" bg-white/9"]:not([class*="dark:bg-"]):not([data-keep-light="true"]):hover,
 .dark [class^="bg-white/8"]:not([class*="dark:bg-"]):not([data-keep-light="true"]):hover,
 .dark [class*=" bg-white/8"]:not([class*="dark:bg-"]):not([data-keep-light="true"]):hover {
-  border-color: rgba(255, 255, 255, 0.15) !important;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  box-shadow: none !important;
 }
 
 /* Secondary Panels, Sub-cards & Table Alt Rows */
@@ -414,44 +407,44 @@ select[class*="bg-transparent"]:focus,
   box-shadow: none !important;
 }
 
-/* AI Form Controls, Standard Inputs & Select Dropdowns (Excludes transparent, chat, and borderless inputs) */
+/* Neutral Form Controls, Standard Inputs & Select Dropdowns (Excludes transparent, chat, and borderless inputs) */
 .dark input:not([type="checkbox"]):not([type="radio"]):not([class*="bg-transparent"]):not([class*="focus:ring-0"]):not([class*="ring-0"]):not(.chat-input):not(.borderless-input),
 .dark select:not([class*="bg-transparent"]):not(.borderless-input),
 .dark textarea:not([class*="bg-transparent"]):not([class*="focus:ring-0"]):not([class*="ring-0"]):not(.chat-input):not(.borderless-input) {
-  background-color: rgba(10, 14, 26, 0.95);
+  background-color: #12151A;
   border-color: rgba(255, 255, 255, 0.12);
-  color: #F8FAFC;
+  color: #F3F4F6;
 }
 
 .dark select option {
-  background-color: #0B0F19 !important;
-  color: #F8FAFC !important;
+  background-color: #16191F !important;
+  color: #F3F4F6 !important;
 }
 
 .dark input:not([type="checkbox"]):not([type="radio"]):not([class*="bg-transparent"]):not([class*="focus:ring-0"]):not([class*="ring-0"]):not(.chat-input):not(.borderless-input):focus,
 .dark select:not([class*="bg-transparent"]):not(.borderless-input):focus,
 .dark textarea:not([class*="bg-transparent"]):not([class*="focus:ring-0"]):not([class*="ring-0"]):not(.chat-input):not(.borderless-input):focus {
-  border-color: rgba(129, 140, 248, 0.55);
+  border-color: rgba(59, 130, 246, 0.5);
 }
 
 .dark input::placeholder,
 .dark textarea::placeholder {
-  color: #94A3B8;
+  color: #9CA3AF;
 }
 
-/* AI Table Elements & Sticky Headers */
+/* Neutral Table Elements & Sticky Headers */
 .dark table {
-  color: #F8FAFC !important;
+  color: #F3F4F6 !important;
 }
 
 .dark thead {
-  background-color: rgba(10, 14, 26, 0.96) !important;
+  background-color: #13161B !important;
   border-color: rgba(255, 255, 255, 0.08) !important;
 }
 
 .dark thead th {
-  background-color: rgba(13, 18, 32, 0.98) !important;
-  color: #F1F5F9 !important;
+  background-color: #13161B !important;
+  color: #E5E7EB !important;
   border-color: rgba(255, 255, 255, 0.08) !important;
 }
 
@@ -748,10 +741,10 @@ select[class*="bg-transparent"]:focus,
 .dark .modal-container-responsive:not(.fixed),
 .dark [role="dialog"]:not(.fixed),
 .dark [data-modal="true"]:not(.fixed) {
-  background: #111622 !important;
-  color: #F8FAFC !important;
+  background: #16191F !important;
+  color: #F3F4F6 !important;
   border-color: rgba(255, 255, 255, 0.1) !important;
-  box-shadow: 0 24px 60px -15px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.06) !important;
+  box-shadow: 0 20px 50px -12px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.06) !important;
 }
 
 @layer base {

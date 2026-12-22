@@ -81,7 +81,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   return (
     <>
       <header
-        className="sticky top-0 z-40 bg-white/95 dark:bg-[#111827]/95 backdrop-blur-md border-b border-slate-200/90 dark:border-slate-800 shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-colors pt-safe-top"
+        className="sticky top-0 z-40 bg-white/95 dark:bg-[#16191F]/95 backdrop-blur-md border-b border-slate-200/90 dark:border-white/[0.08] shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-colors pt-safe-top"
       >
         <div className="w-full max-w-full mx-auto px-3 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between min-h-[56px] sm:min-h-[60px] py-2 gap-2 sm:gap-4">
@@ -181,7 +181,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   >
                     <Bell className={`w-4 h-4 sm:w-[18px] sm:h-[18px] ${showNotifications ? 'stroke-[2.2px]' : ''}`} />
                     {unreadCount > 0 && (
-                      <span className="absolute -top-0.5 -right-0.5 min-w-[17px] h-[17px] px-1 bg-rose-600 text-white text-[9.5px] font-bold leading-none tabular-nums rounded-full ring-2 ring-white dark:ring-[#111827] shadow-xs flex items-center justify-center pointer-events-none">
+                      <span className="absolute -top-0.5 -right-0.5 min-w-[17px] h-[17px] px-1 bg-rose-600 text-white text-[9.5px] font-bold leading-none tabular-nums rounded-full ring-2 ring-white dark:ring-[#16191F] shadow-xs flex items-center justify-center pointer-events-none">
                         {unreadCount > 9 ? '9+' : unreadCount}
                       </span>
                     )}
