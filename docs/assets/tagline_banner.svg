@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="72" viewBox="0 0 1200 72" role="img" aria-label="Every contest tracked. Every solve verified. 1,500+ student engineering careers empowered.">
+  <title>Every contest tracked. Every solve verified. 1,500+ student engineering careers empowered.</title>
+  <defs>
+    <linearGradient id="tagBg" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0B1120"/>
+      <stop offset="50%" stop-color="#1E1B4B"/>
+      <stop offset="100%" stop-color="#0B1120"/>
+    </linearGradient>
+    <linearGradient id="tagBorder" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.5"/>
+      <stop offset="50%" stop-color="#818CF8" stop-opacity="0.65"/>
+      <stop offset="100%" stop-color="#10B981" stop-opacity="0.5"/>
+    </linearGradient>
+  </defs>
+  <rect x="1" y="1" width="1198" height="70" rx="16" fill="url(#tagBg)" stroke="url(#tagBorder)" stroke-width="1.5"/>
+  <text x="600" y="42" text-anchor="middle" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif" font-size="18.5" font-weight="800" letter-spacing="0.6" fill="#F8FAFC">
+    <tspan fill="#38BDF8">Every contest tracked.</tspan>
+    <tspan fill="#64748B">   •   </tspan>
+    <tspan fill="#A5B4FC">Every solve verified.</tspan>
+    <tspan fill="#64748B">   •   </tspan>
+    <tspan fill="#6EE7B7">1,500+ student engineering careers empowered.</tspan>
+  </text>
+</svg>

@@ -1,36 +1,61 @@
 <div align="center">
 
-<img src="https://raw.githubusercontent.com/nanthishvaran17/Leetcodeurl-s/main/docs/assets/nec_25_years_logo.png" alt="Nandha Engineering College 25 Years" width="160" style="border-radius: 50%; box-shadow: 0 10px 25px rgba(0,0,0,0.12); margin-bottom: 16px;" />
+<img src="https://raw.githubusercontent.com/nanthishvaran17/Leetcodeurl-s/main/docs/assets/nec_25_years_logo.png" alt="Nandha Engineering College 25 Years" width="128" />
 
-# NANDHA LEETCODE TRACKER
-### Autonomous Institutional Contest Intelligence • Level 4 Forensic Verification • Student Mentorship Platform
+<br/><br/>
 
-**Nandha Engineering College (Autonomous), Erode, Tamil Nadu, India**  
-*Accredited by NAAC with 'A+' Grade • Approved by AICTE • Autonomous Institution Affiliated to Anna University*
+<a href="https://nandha-leetcode.duckdns.org">
+  <img src="docs/assets/hero_header.svg" alt="Nandha LeetCode Tracker — Autonomous Institutional Contest Intelligence • Level 4 Forensic Verification • Student Mentorship Platform" width="100%" />
+</a>
+
+<br/>
 
 <p align="center">
-  <a href="https://nandha-leetcode.duckdns.org"><img alt="Live Platform" src="docs/assets/badges/live_platform.svg"></a>
-  <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/releases/latest"><img alt="Version 4.7.9" src="https://img.shields.io/badge/Release-v4.7.9-blue.svg?style=flat-square"></a>
-  <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/tree/main/releases/android"><img alt="Download Android APK" src="docs/assets/badges/android_apk.svg"></a>
-  <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/CODE_OF_CONDUCT.md"><img alt="Code of Conduct" src="https://img.shields.io/badge/Code%20of%20Conduct-v2.1-4baaaa.svg?style=flat-square"></a>
-  <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/CONTRIBUTING.md"><img alt="Contributing" src="https://img.shields.io/badge/PRs-Welcome-brightgreen.svg?style=flat-square"></a>
-  <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/SECURITY.md"><img alt="Security Zero-Trust" src="https://img.shields.io/badge/Security-Zero%20Trust-red.svg?style=flat-square"></a>
-  <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/LICENSE"><img alt="License MIT" src="https://img.shields.io/badge/License-MIT-green.svg?style=flat-square"></a>
+  <a href="https://nandha-leetcode.duckdns.org">
+    <img alt="Live Platform" src="https://img.shields.io/badge/LIVE_PLATFORM-NANDHA--LEETCODE.DUCKDNS.ORG-10B981?style=for-the-badge&logo=googlechrome&logoColor=white" />
+  </a>
+  <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/releases/latest">
+    <img alt="Version 4.7.9" src="https://img.shields.io/badge/RELEASE-v4.7.9_(BUILD_126)-2563EB?style=for-the-badge&logo=github&logoColor=white" />
+  </a>
+  <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/tree/main/releases/android">
+    <img alt="Download Android APK" src="https://img.shields.io/badge/ANDROID_APK-DOWNLOAD_v4.7.9-F59E0B?style=for-the-badge&logo=android&logoColor=white" />
+  </a>
 </p>
 
 <p align="center">
-  <img alt="Python 3.12+" src="https://img.shields.io/badge/Python-3.12%2B-blue.svg?style=flat-square">
-  <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-0.115%2B-teal.svg?style=flat-square">
-  <img alt="React 18" src="https://img.shields.io/badge/React-18.3-61DAFB.svg?style=flat-square">
-  <img alt="TypeScript 5" src="https://img.shields.io/badge/TypeScript-5.6-3178C6.svg?style=flat-square">
-  <img alt="Database" src="https://img.shields.io/badge/Database-SQLite%20WAL%20%7C%20Postgres-336791.svg?style=flat-square">
-  <img alt="Capacitor 7" src="https://img.shields.io/badge/Capacitor-7.0-119EFF.svg?style=flat-square">
-  <img alt="Android APK" src="https://img.shields.io/badge/Android-API%2034%2B-3DDC84.svg?style=flat-square">
-  <img alt="Vite 5" src="https://img.shields.io/badge/Vite-5.4-646CFF.svg?style=flat-square">
-  <img alt="Docker" src="https://img.shields.io/badge/Docker-Ready-2496ED.svg?style=flat-square">
+  <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/CODE_OF_CONDUCT.md">
+    <img alt="Code of Conduct" src="https://img.shields.io/badge/Code_of_Conduct-v2.1-0D9488?style=flat-square&logo=readthedocs&logoColor=white" />
+  </a>
+  <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/CONTRIBUTING.md">
+    <img alt="Contributing" src="https://img.shields.io/badge/PRs-Welcome-16A34A?style=flat-square&logo=git&logoColor=white" />
+  </a>
+  <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/SECURITY.md">
+    <img alt="Security Zero-Trust" src="https://img.shields.io/badge/Security-Zero_Trust-DC2626?style=flat-square&logo=shield&logoColor=white" />
+  </a>
+  <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/LICENSE">
+    <img alt="License MIT" src="https://img.shields.io/badge/License-MIT-4F46E5?style=flat-square&logo=opensourceinitiative&logoColor=white" />
+  </a>
 </p>
 
-### *Every contest tracked. Every solve verified. 1,500+ student engineering careers empowered.*
+<p align="center">
+  <img alt="Python 3.12+" src="https://img.shields.io/badge/Python-3.12%2B-3776AB?style=flat-square&logo=python&logoColor=white" />
+  <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-0.115%2B-009688?style=flat-square&logo=fastapi&logoColor=white" />
+  <img alt="React 18" src="https://img.shields.io/badge/React-18.3-20232A?style=flat-square&logo=react&logoColor=61DAFB" />
+  <img alt="TypeScript 5" src="https://img.shields.io/badge/TypeScript-5.6-3178C6?style=flat-square&logo=typescript&logoColor=white" />
+  <img alt="Database" src="https://img.shields.io/badge/SQLite_WAL_%7C_PostgreSQL-336791?style=flat-square&logo=postgresql&logoColor=white" />
+  <img alt="Capacitor 7" src="https://img.shields.io/badge/Capacitor-7.0-119EFF?style=flat-square&logo=capacitor&logoColor=white" />
+  <img alt="Android APK" src="https://img.shields.io/badge/Android-API_34%2B-3DDC84?style=flat-square&logo=android&logoColor=white" />
+  <img alt="Vite 5" src="https://img.shields.io/badge/Vite-5.4-646CFF?style=flat-square&logo=vite&logoColor=white" />
+  <img alt="Docker" src="https://img.shields.io/badge/Docker-Ready-2496ED?style=flat-square&logo=docker&logoColor=white" />
+</p>
+
+<img src="docs/assets/tagline_banner.svg" alt="Every contest tracked. Every solve verified. 1,500+ student engineering careers empowered." width="100%" />
+
+<br/>
+
+| 🌐 Live Production Portal | 📱 Mobile App (Android) | 🔍 Verification Engine | 🏗️ Architecture & Setup |
+| :---: | :---: | :---: | :---: |
+| [**nandha-leetcode.duckdns.org**](https://nandha-leetcode.duckdns.org) | [**Download APK v4.7.9**](https://github.com/nanthishvaran17/Leetcodeurl-s/tree/main/releases/android) | [**Level 1–4 Forensic Matrix**](#level-1-to-level-4-verification-matrix) | [**Quick Start Guide**](#quick-start--local-development) |
 
 </div>
 
