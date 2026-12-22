@@ -11,7 +11,6 @@ import {
   Terminal,
   Lock,
   Fingerprint,
-  FileBadge,
   GraduationCap,
   MapPin,
   ExternalLink,
@@ -19,10 +18,10 @@ import {
 import { copyToClipboard } from '../utils/clipboard';
 import { triggerHaptic } from '../utils/haptics';
 
-type SupportCategory = 'all' | 'sync' | 'security' | 'id_card';
+type SupportCategory = 'all' | 'sync' | 'security';
 
 export interface HelpSupportHubProps {
-  onNavigateTab: (tab: 'profile' | 'security' | 'privacy' | 'id_card', subSection?: 'links') => void;
+  onNavigateTab: (tab: 'profile' | 'security' | 'privacy', subSection?: 'links') => void;
   onNotifySuccess: (title: string, message?: string) => void;
   compact?: boolean;
 }
@@ -69,15 +68,6 @@ export const HelpSupportHub: React.FC<HelpSupportHubProps> = ({
         tone: 'bg-violet-50 dark:bg-violet-950/50 text-violet-600 dark:text-violet-400',
         onClick: () => onNavigateTab('security'),
       },
-      {
-        id: 'shortcut-idcard',
-        category: 'id_card' as const,
-        title: 'Digital ID Card',
-        desc: 'Download 300 DPI badge',
-        icon: FileBadge,
-        tone: 'bg-cyan-50 dark:bg-cyan-950/50 text-cyan-600 dark:text-cyan-400',
-        onClick: () => onNavigateTab('id_card'),
-      },
     ],
     [onNavigateTab]
   );
@@ -110,15 +100,6 @@ export const HelpSupportHub: React.FC<HelpSupportHubProps> = ({
         actionLabel: 'Open Security & Login',
         actionIcon: Fingerprint,
         onAction: () => onNavigateTab('security'),
-      },
-      {
-        id: 'id-card-print',
-        category: 'id_card' as const,
-        q: 'How do I download or print my institutional Digital ID Card?',
-        a: 'Open the Digital ID Card tab in Settings. Pick a card theme, preview both Front & Back sides, and tap Download to save a print-ready 300 DPI PNG image.',
-        actionLabel: 'Open Digital ID Card',
-        actionIcon: FileBadge,
-        onAction: () => onNavigateTab('id_card'),
       },
       {
         id: 'dept-correction',
@@ -204,7 +185,7 @@ export const HelpSupportHub: React.FC<HelpSupportHubProps> = ({
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search help topics (e.g. LeetCode sync, 2FA, ID card, phone)..."
+            placeholder="Search help topics (e.g. LeetCode sync, 2FA, phone)..."
             className="w-full h-11 pl-10 pr-10 rounded-2xl border border-slate-200 dark:border-navy-700 bg-slate-50/80 dark:bg-navy-950/70 text-xs sm:text-[13px] font-medium text-slate-900 dark:text-white outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15 placeholder:text-slate-500"
           />
           {searchQuery && (
@@ -225,7 +206,6 @@ export const HelpSupportHub: React.FC<HelpSupportHubProps> = ({
             { id: 'all', label: 'All Topics' },
             { id: 'sync', label: 'LeetCode Sync' },
             { id: 'security', label: 'Security & Privacy' },
-            { id: 'id_card', label: 'Digital ID Card' },
           ] as const).map((cat) => {
             const isActive = activeCategory === cat.id;
             return (

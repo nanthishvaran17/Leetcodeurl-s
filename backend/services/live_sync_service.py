@@ -264,7 +264,8 @@ def get_active_students(db: Optional[Session] = None, force_refresh: bool = Fals
     """Returns active student roster from database dynamically with joinedload stats."""
     from sqlalchemy.orm import joinedload
     from backend.constants import get_test_student_exclusion_clauses
-    s_db = SessionLocal()
+    owns_db = db is None
+    s_db = SessionLocal() if owns_db else db
     try:
         students = s_db.query(Student).options(
             joinedload(Student.stats),
@@ -275,7 +276,8 @@ def get_active_students(db: Optional[Session] = None, force_refresh: bool = Fals
         ).all()
         return students
     finally:
-        s_db.close()
+        if owns_db:
+            s_db.close()
 
 
 import threading

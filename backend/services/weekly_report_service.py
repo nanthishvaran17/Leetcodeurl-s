@@ -301,7 +301,15 @@ def generate_weekly_performance_data(
     # High-speed RAM cache check for read queries
     cache_key = None
     if not save_snapshot:
-        cache_key = f"{last_week_contest}:{current_week_contest}:{report_date}:{dept_filter}:{year_filter}:{batch_filter}:{session_id}:{getattr(current_user, 'id', None)}"
+        try:
+            _bind_id = id(db.get_bind())
+            _st_cnt = db.query(Student.id).count()
+            _snap_cnt = db.query(WeeklyStudentSnapshot.id).count()
+        except Exception:
+            _bind_id = 0
+            _st_cnt = 0
+            _snap_cnt = 0
+        cache_key = f"{_bind_id}:{_st_cnt}:{_snap_cnt}:{last_week_contest}:{current_week_contest}:{report_date}:{dept_filter}:{year_filter}:{batch_filter}:{session_id}:{getattr(current_user, 'id', None)}"
         cached_entry = _WEEKLY_PERF_CACHE.get(cache_key)
         if cached_entry and (time.time() - cached_entry[0] < _WEEKLY_PERF_CACHE_TTL):
             return copy.deepcopy(cached_entry[1])

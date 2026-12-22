@@ -943,9 +943,11 @@ class UpdateStaffRequest(BaseModel):
     reporting_manager_ids: Optional[List[int]] = None
     section_id: Optional[int] = None
     academic_year: Optional[str] = None
+    assigned_sections: Optional[Any] = None
     mentoring_role: Optional[str] = None
     date_of_birth: Optional[str] = None
     is_active: Optional[bool] = None
+    receive_email_reports: Optional[bool] = None
     profile_photo: Optional[str] = None
 
 class BulkAssignRequest(BaseModel):
@@ -1388,17 +1390,17 @@ def update_staff_user(
         up_rep_ids = [int(i) for i in payload.reporting_manager_ids if i]
         primary_id = up_rep_ids[0] if up_rep_ids else None
         if staff_user.reporting_manager_id != primary_id:
-            changes_made['reporting_manager_id'] = str(up_rep_ids)
+            changes_made['reporting_manager_id'] = str(up_rep_ids) if up_rep_ids else "None"
             staff_user.reporting_manager_id = primary_id
-        pm = staff_user.profile_metadata or {}
+        pm = dict(staff_user.profile_metadata or {})
         pm["reporting_manager_ids"] = up_rep_ids
         staff_user.profile_metadata = pm
-    elif payload.reporting_manager_id is not None:
+    elif "reporting_manager_id" in payload.model_fields_set:
         if staff_user.reporting_manager_id != payload.reporting_manager_id:
-            changes_made['reporting_manager_id'] = str(payload.reporting_manager_id)
+            changes_made['reporting_manager_id'] = str(payload.reporting_manager_id) if payload.reporting_manager_id else "None"
             staff_user.reporting_manager_id = payload.reporting_manager_id  # type: ignore[assignment]
-            pm = staff_user.profile_metadata or {}
-            pm["reporting_manager_ids"] = [payload.reporting_manager_id]
+            pm = dict(staff_user.profile_metadata or {})
+            pm["reporting_manager_ids"] = [payload.reporting_manager_id] if payload.reporting_manager_id else []
             staff_user.profile_metadata = pm
 
     if payload.username is not None and payload.username.strip():
@@ -1457,20 +1459,44 @@ def update_staff_user(
             staff_user.phone_number = clean_staff_phone  # type: ignore[assignment]
             changes_made["phone_number"] = clean_staff_phone or "Removed"
 
-    if payload.department_id is not None and staff_user.department_id != payload.department_id:
+    update_data = payload.model_dump(exclude_unset=True)
+
+    if "department_id" in update_data and staff_user.department_id != payload.department_id:
         from backend.models import Department
-        dept = db.query(Department).filter(Department.id == payload.department_id).first()
-        changes_made['department'] = dept.name if dept else f"ID: {payload.department_id}"
+        if payload.department_id:
+            dept = db.query(Department).filter(Department.id == payload.department_id).first()
+            changes_made['department'] = dept.name if dept else f"ID: {payload.department_id}"
+        else:
+            changes_made['department'] = "All Departments"
         staff_user.department_id = payload.department_id  # type: ignore[assignment]
 
     if payload.section_id is not None and staff_user.section_id != payload.section_id:
         staff_user.section_id = payload.section_id  # type: ignore[assignment]
 
-    update_data = payload.model_dump(exclude_unset=True)
+    if "profile_photo" in update_data:
+        new_photo = payload.profile_photo or None
+        if staff_user.profile_photo != new_photo:
+            staff_user.profile_photo = new_photo  # type: ignore[assignment]
+            changes_made["profile_photo"] = "Updated" if new_photo else "Removed"
 
-    if payload.profile_photo is not None:
-        staff_user.profile_photo = payload.profile_photo  # type: ignore[assignment]
-        changes_made["profile_photo"] = "Updated"
+    if "assigned_sections" in update_data:
+        pm = dict(staff_user.profile_metadata or {})
+        raw_sec = payload.assigned_sections
+        if isinstance(raw_sec, list):
+            clean_sec = ", ".join(str(x).strip() for x in raw_sec if str(x).strip())
+        elif raw_sec is not None:
+            clean_sec = str(raw_sec).strip()
+        else:
+            clean_sec = ""
+        pm["assigned_sections"] = clean_sec or None
+        staff_user.profile_metadata = pm
+        changes_made["assigned_sections"] = clean_sec or "All"
+
+    if "receive_email_reports" in update_data and payload.receive_email_reports is not None:
+        pm = dict(staff_user.profile_metadata or {})
+        pm["receive_email_reports"] = bool(payload.receive_email_reports)
+        staff_user.profile_metadata = pm
+        changes_made["receive_email_reports"] = "Enabled" if payload.receive_email_reports else "Disabled"
 
     if "mentoring_role" in update_data:
         staff_user.mentoring_role = payload.mentoring_role.strip() if payload.mentoring_role else None  # type: ignore[assignment]
@@ -1613,8 +1639,13 @@ def update_staff_user(
             "department_id": staff_user.department_id,
             "hod_department_ids": dept_ids if payload.hod_department_ids is not None else [a.department_id for a in db.query(HODDepartmentAllocation).filter(HODDepartmentAllocation.user_id == staff_user.id).all()],
             "academic_year": staff_user.academic_year or "",
+            "assigned_sections": (staff_user.profile_metadata or {}).get("assigned_sections") or "",
             "mentoring_role": staff_user.mentoring_role or "",
-            "is_active": staff_user.is_active
+            "is_active": staff_user.is_active,
+            "receive_email_reports": bool((staff_user.profile_metadata or {}).get("receive_email_reports", True)),
+            "reporting_manager_id": staff_user.reporting_manager_id,
+            "reporting_manager_ids": (staff_user.profile_metadata or {}).get("reporting_manager_ids") or ([staff_user.reporting_manager_id] if staff_user.reporting_manager_id else []),
+            "profile_photo": staff_user.profile_photo or ""
         }
     }
 
@@ -1968,8 +1999,10 @@ def get_all_staff_users(
             "departments": all_dept_codes,
             "department": dept_display,
             "academic_year": s.academic_year or "",
+            "assigned_sections": (s.profile_metadata or {}).get("assigned_sections") or "",
             "mentoring_role": s.mentoring_role or "",
             "is_active": s.is_active,
+            "receive_email_reports": bool((s.profile_metadata or {}).get("receive_email_reports", True)),
             "profile_photo": getattr(s, "profile_photo", None) or "",
             "assigned_count": counts_map.get(s.id, 0),
             "reporting_manager_id": s.reporting_manager_id,

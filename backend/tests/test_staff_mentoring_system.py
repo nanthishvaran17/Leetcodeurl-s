@@ -72,6 +72,12 @@ def test_staff_capacity_cap_enforcement():
                 db.refresh(st)
             student_ids.append(st.id)
 
+        from backend.models import FacultyStudentAssignment
+        from backend.services.faculty_assignment_service import MAX_STUDENTS_PER_FACULTY
+        # Ensure clean baseline for test_staff_cap before assigning 30 + 1
+        db.query(FacultyStudentAssignment).filter(FacultyStudentAssignment.faculty_id == staff.id).delete(synchronize_session=False)
+        db.commit()
+
         # Assign 30 students -> Should succeed
         res_30 = faculty_assignment_service.assign_students_to_faculty(
             db=db,
@@ -81,14 +87,23 @@ def test_staff_capacity_cap_enforcement():
         assert res_30["success"] is True
         assert res_30["total_assigned"] == 30
 
-        # Attempting to assign 31st student -> Must raise 400 Bad Request
-        with pytest.raises(Exception) as excinfo:
-            faculty_assignment_service.assign_students_to_faculty(
+        # Assigning 31st student respects current MAX_STUDENTS_PER_FACULTY policy (unlimited when None)
+        if MAX_STUDENTS_PER_FACULTY is None:
+            res_31 = faculty_assignment_service.assign_students_to_faculty(
                 db=db,
                 faculty_id=staff.id,
                 student_ids=[student_ids[30]]
             )
-        assert "30" in str(excinfo.value) or "maximum student capacity" in str(excinfo.value)
+            assert res_31["success"] is True
+            assert res_31["total_assigned"] == 31
+        else:
+            with pytest.raises(Exception) as excinfo:
+                faculty_assignment_service.assign_students_to_faculty(
+                    db=db,
+                    faculty_id=staff.id,
+                    student_ids=[student_ids[30]]
+                )
+            assert "30" in str(excinfo.value) or "maximum student capacity" in str(excinfo.value)
 
         print("[OK] Hard capacity cap of 30 students verified successfully!")
 

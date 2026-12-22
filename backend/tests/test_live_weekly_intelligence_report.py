@@ -12,13 +12,22 @@ class TestLiveWeeklyIntelligenceReport(unittest.TestCase):
     def setUp(self):
         self.client = TestClient(app)
         self.db = SessionLocal()
+        from backend.routes.auth import create_access_token
+        admin = self.db.query(User).filter(User.role.ilike("%admin%"), User.is_active == True).first()
+        if not admin:
+            admin = User(username="live_intel_admin", email="live_intel_admin@college.edu", hashed_password="h", role="Admin", is_active=True)
+            self.db.add(admin)
+            self.db.commit()
+            self.db.refresh(admin)
+        token = create_access_token({"sub": admin.username, "role": admin.role, "user_id": admin.id})
+        self.headers = {"Authorization": f"Bearer {token}"}
 
     def tearDown(self):
         self.db.close()
 
     def test_live_weekly_intelligence_endpoint_success(self):
         """Test GET /api/reports/weekly-intelligence returns 200 with all 7-page sections."""
-        response = self.client.get("/api/reports/weekly-intelligence")
+        response = self.client.get("/api/reports/weekly-intelligence", headers=self.headers)
         self.assertEqual(response.status_code, 200)
         data = response.json()
 
@@ -108,7 +117,7 @@ class TestLiveWeeklyIntelligenceReport(unittest.TestCase):
 
     def test_department_scoped_filtering(self):
         """Test department query parameter properly filters returned data."""
-        cse_res = self.client.get("/api/reports/weekly-intelligence?department=CSE")
+        cse_res = self.client.get("/api/reports/weekly-intelligence?department=CSE(CS)", headers=self.headers)
         self.assertEqual(cse_res.status_code, 200)
         cse_data = cse_res.json()
         

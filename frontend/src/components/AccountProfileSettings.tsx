@@ -7,11 +7,11 @@ import {
   Clock, Bell, Download, Award, BookOpen, MapPin, RefreshCw,
   Check, Smartphone, Globe, Lock, Share2, GraduationCap,
   Briefcase, Link as LinkIcon, FileText, Send, Printer,
-  QrCode, ExternalLink, Terminal, Activity, Edit3, CheckSquare, Plus, Square,
+  QrCode, Terminal, Activity, Edit3, CheckSquare, Plus, Square,
   AlertTriangle, Sliders, ShieldX, Copy, CheckCheck,
   RotateCw, RefreshCcw, Volume2, Sparkles, Search, UploadCloud,
   Fingerprint, MessageSquare, Compass, Cpu, Palette, ChevronRight, ChevronDown,
-  Trophy, BookmarkCheck, FileBadge, Users, ArrowLeft, HelpCircle,
+  Trophy, BookmarkCheck, Users, ArrowLeft, HelpCircle,
   Sun, Moon, Monitor, LogOut
 } from 'lucide-react';
 import { NotificationSoundSelect, SelectableNotificationTone, getNotificationToneMeta } from './NotificationSoundSelect';
@@ -35,7 +35,6 @@ import { DateOfBirthModal } from './settings/DateOfBirthModal';
 import { useEscapeKey } from '../hooks/useEscapeKey';
 import { SwipeHandle } from './SwipeHandle';
 import { DynamicQRCode } from './DynamicQRCode';
-import { QRCodeCanvas } from 'qrcode.react';
 import Cropper from 'react-easy-crop';
 import 'react-easy-crop/react-easy-crop.css';
 import { startRegistration, browserSupportsWebAuthn } from '@simplewebauthn/browser';
@@ -53,7 +52,6 @@ import {
 } from '../utils/timezone';
 
 const AppPreferencesTab = React.lazy(() => import('./settings/AppPreferencesTab'));
-const StaffVerificationSection = React.lazy(() => import('./StaffVerificationSection').then(m => ({ default: m.StaffVerificationSection })));
 
 const getCroppedImg = (imageSrc: string, pixelCrop: any): Promise<string> => {
   const canvas = document.createElement('canvas');
@@ -96,14 +94,6 @@ const PRESET_AVATARS = [
 
 // Languages list
 const AVAILABLE_LANGUAGES = ['English', 'Tamil', 'Hindi', 'Telugu', 'Malayalam', 'German', 'Japanese', 'French'];
-
-// Card Aesthetic Themes
-const CARD_THEMES = [
-  { id: 'nandha_gold', name: 'Nandha Gold & Navy', bg: 'from-navy-950 via-slate-900 to-indigo-950', border: 'border-amber-400/60', badge: 'bg-amber-400/20 text-amber-300 border-amber-400/40' },
-  { id: 'cyber_dark', name: 'Cyber Titanium', bg: 'from-slate-950 via-zinc-900 to-black', border: 'border-cyan-500/60', badge: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40' },
-  { id: 'emerald_honors', name: 'Emerald Academic', bg: 'from-emerald-950 via-teal-950 to-slate-950', border: 'border-emerald-400/60', badge: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40' },
-  { id: 'royal_violet', name: 'Royal Executive', bg: 'from-purple-950 via-indigo-950 to-slate-950', border: 'border-purple-400/60', badge: 'bg-purple-500/20 text-purple-300 border-purple-400/40' }
-];
 
 // Options for Blood Group (Medical Record)
 interface PremiumSelectOption {
@@ -746,7 +736,6 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
   const { notify } = useNotification();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const jsonImportInputRef = useRef<HTMLInputElement>(null);
-  const idCardQrCanvasRef = useRef<HTMLCanvasElement | null>(null);
 
   // Role-Aware Access Control: Only Faculty/Staff/Mentors have assigned mentees.
   // Administrators, Superadmins, Principals, Directors manage the institution and do not have personal mentees.
@@ -758,8 +747,8 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
     return ['faculty', 'staff', 'mentor', 'advisor'].some(r => rawRole.includes(r));
   }, [rawRole]);
 
-  // Master Tabs: 'menu' (Default Native Hub matching mockup) + 5 Primary Categories + Specialized Modules
-  const [activeTab, setActiveTab] = useState<'menu' | 'profile' | 'security' | 'privacy' | 'notifications' | 'preferences' | 'id_card' | 'staff_verification' | 'mentorship' | 'help'>('menu');
+  // Master Tabs: 'menu' (Default Native Hub matching mockup) + Primary Categories + Specialized Modules
+  const [activeTab, setActiveTab] = useState<'menu' | 'profile' | 'security' | 'privacy' | 'notifications' | 'preferences' | 'mentorship' | 'help'>('menu');
   const [isDesktopViewport, setIsDesktopViewport] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
   );
@@ -884,15 +873,12 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
     setExpandedCards(prev => ({ ...prev, [key]: !prev[key] }));
   };
 
-  // Prevent non-staff from remaining on mentorship or staff verification tab
+  // Prevent non-staff from remaining on mentorship tab
   useEffect(() => {
     if (!isStaffMentor && activeTab === 'mentorship') {
       setActiveTab('profile');
     }
-    if (isStudentRole && activeTab === 'staff_verification') {
-      setActiveTab('profile');
-    }
-  }, [isStaffMentor, isStudentRole, activeTab]);
+  }, [isStaffMentor, activeTab]);
 
   // Mentee Modal State
   const [selectedMentee, setSelectedMentee] = useState<{ name: string, regNo: string, att: string, solved: number, actionType: 'View' | 'Intervene' | 'Warn' } | null>(null);
@@ -1137,14 +1123,6 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
     );
   };
 
-  const [showIdCardModal, setShowIdCardModal] = useState<boolean>(false);
-  const [showQrEnlargeModal, setShowQrEnlargeModal] = useState<boolean>(false);
-  const [isSavingCard, setIsSavingCard] = useState<boolean>(false);
-  const [modalCardSide, setModalCardSide] = useState<'both' | 'front' | 'back'>('both');
-
-  useEscapeKey(() => setShowQrEnlargeModal(false), showQrEnlargeModal);
-  useEscapeKey(() => setShowIdCardModal(false), showIdCardModal);
-
   const [totpCodeInput, setTotpCodeInput] = useState<string>('');
   const [totpSecret, setTotpSecret] = useState<string>('');
   const [totpUri, setTotpUri] = useState<string>('');
@@ -1162,10 +1140,6 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
   const [showExportModal, setShowExportModal] = useState<boolean>(false);
   const [pasteJsonInput, setPasteJsonInput] = useState<string>('');
   const [parsedBackupPreview, setParsedBackupPreview] = useState<any | null>(null);
-
-  // ID Card State
-  const [idCardSide, setIdCardSide] = useState<'front' | 'back' | 'both'>('front');
-  const [selectedCardTheme, setSelectedCardTheme] = useState<string>(() => localStorage.getItem('nec_card_theme') || 'nandha_gold');
 
   // UI States
   const [isSaving, setIsSaving] = useState<boolean>(false);
@@ -1385,10 +1359,6 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
           if (m.orcid_id) setOrcidId(m.orcid_id);
           if (m.scopus_id) setScopusId(m.scopus_id);
           if (m.leetcode_handle) setLeetcodeHandle(m.leetcode_handle);
-          if (m.card_theme) {
-            setSelectedCardTheme(m.card_theme);
-            try { localStorage.setItem('nec_card_theme', m.card_theme); } catch { }
-          }
           // Hydrate appearance from server ONLY on an unconfigured device or when server has a newer timestamp
           const localUpdatedAt = Number((typeof window !== 'undefined' && localStorage.getItem('nec_appearance_updated_at')) || '0');
           const serverUpdatedAt = Number(m.appearance_updated_at || 0);
@@ -1923,7 +1893,6 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
     localStorage.setItem('pref_show_phone_students', String(showPhoneToStudents));
     localStorage.setItem('pref_show_cabin_dir', String(showCabinInDirectory));
     localStorage.setItem('nec_2fa_enabled', String(is2FAEnabled));
-    localStorage.setItem('nec_card_theme', selectedCardTheme);
     localStorage.setItem('nec_accent_color', accentColor);
     localStorage.setItem('nec_accent_custom_color', customAccentHex);
     localStorage.setItem('nec_hero_theme', heroTheme);
@@ -1966,7 +1935,6 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
         orcid_id: orcidId,
         scopus_id: scopusId,
         leetcode_handle: leetcodeHandle,
-        card_theme: selectedCardTheme,
         accent_color: accentColor,
         theme: themeMode,
         profile_metadata: {
@@ -2169,38 +2137,6 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
     }
   };
 
-  const staffVerificationStatus = ((user as any)?.staff_verification_status || 'NOT_SUBMITTED').toUpperCase();
-  const isStaffVerified = staffVerificationStatus === 'VERIFIED';
-  const verificationBadgeMeta = useMemo(() => {
-    if (staffVerificationStatus === 'VERIFIED') {
-      return {
-        label: 'VERIFIED',
-        cls: 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/80',
-      };
-    }
-    if (staffVerificationStatus === 'PENDING') {
-      return {
-        label: 'PENDING',
-        cls: 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800/80',
-      };
-    }
-    if (staffVerificationStatus === 'UNDER_REVIEW') {
-      return {
-        label: 'IN REVIEW',
-        cls: 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800/80',
-      };
-    }
-    if (staffVerificationStatus === 'REJECTED') {
-      return {
-        label: 'REJECTED',
-        cls: 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800/80',
-      };
-    }
-    return {
-      label: 'UNVERIFIED',
-      cls: 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700',
-    };
-  }, [staffVerificationStatus]);
   const institutionalId = (user as any)?.institutional_id || (
     isStudentRole
       ? ((user as any)?.reg_no ? `NEC-PASS-2026-${(user as any).reg_no}` : `NEC-STUDENT-${user?.id ? String(user.id).padStart(3, '0') : '001'}`)
@@ -2282,37 +2218,6 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
       filePrefix: 'Faculty',
     };
   };
-
-  // Dynamic Scannable Verification Payload (vCard + Official Accreditation verification)
-  const qrVerificationPayload = useMemo(() => {
-    return `BEGIN:VCARD\r\nVERSION:3.0\r\nN:${fullName || 'Faculty Member'};;;;\r\nFN:${fullName || 'Faculty Member'}\r\nTITLE:${designation || 'Staff'}\r\nORG:Nandha Engineering College (Autonomous);${departmentName}\r\nTEL;TYPE=WORK,VOICE:${phoneNumber || ''}\r\nEMAIL;TYPE=WORK:${user?.email || ''}\r\nNOTE:Institutional ID: ${institutionalId} | Status: VERIFIED ACTIVE | Auth: SHA256-${institutionalId.toLowerCase()}-verified\r\nURL:https://nandhaengg.org\r\nEND:VCARD`;
-  }, [institutionalId, fullName, designation, departmentName, phoneNumber, user?.email]);
-
-  // Authoritative Institutional ID Verification URL for instant camera scan
-  const idVerificationUrl = useMemo(() => {
-    let origin = typeof window !== 'undefined' ? window.location.origin : 'https://nandha-leetcode.duckdns.org';
-    if (!origin || origin.includes('localhost') || origin.includes('127.0.0.1') || origin.includes('capacitor://') || origin.includes('ionic://')) {
-      origin = 'https://nandha-leetcode.duckdns.org';
-    }
-    const isStudent = rawRole.includes('student');
-    const params = new URLSearchParams({
-      type: isStudent ? 'student_pass' : 'id_card',
-      id: institutionalId,
-      name: fullName || user?.username || (isStudent ? 'Student' : 'Staff Member'),
-      role: rawRole.includes('admin') ? 'ADMINISTRATOR' : isStudent ? 'STUDENT' : 'FACULTY',
-      dept: departmentName && departmentName !== 'INSTITUTIONAL' ? departmentName : 'Computer Science & Engineering',
-    });
-    if (designation || roleName) params.set('desig', designation || roleName);
-    if (phoneNumber || (user as any)?.phone_number) params.set('phone', phoneNumber || (user as any)?.phone_number);
-    if (user?.email) params.set('email', user.email);
-    if (dateOfBirth) params.set('dob', dateOfBirth);
-    if (bloodGroup) params.set('blood', bloodGroup);
-    if (isStudent && (user as any)?.reg_no) params.set('reg', (user as any).reg_no);
-
-    return `${origin}/verify/${encodeURIComponent(institutionalId)}?${params.toString()}`;
-  }, [institutionalId, fullName, user?.username, user?.email, (user as any)?.phone_number, (user as any)?.reg_no, phoneNumber, dateOfBirth, rawRole, designation, roleName, departmentName, bloodGroup]);
-
-
 
   // Apply imported profile JSON and persist immediately to device & backend
   const applyImportedProfileData = async (imported: any): Promise<boolean> => {
@@ -2406,10 +2311,6 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
       if (imported.preferences?.notes) {
         localStorage.setItem('nec_faculty_notes', imported.preferences.notes);
       }
-      if (imported.preferences?.card_theme) {
-        setSelectedCardTheme(imported.preferences.card_theme);
-        localStorage.setItem('nec_card_theme', imported.preferences.card_theme);
-      }
 
       // Sync updated fields to backend
       try {
@@ -2484,7 +2385,6 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
         inactivity_days_threshold: inactivityDaysThreshold,
         show_phone_to_students: showPhoneToStudents,
         show_cabin_in_directory: showCabinInDirectory,
-        card_theme: selectedCardTheme,
         notes: localStorage.getItem('nec_faculty_notes') || ''
       },
       account_status: 'ACTIVE & VERIFIED',
@@ -2607,599 +2507,6 @@ export const AccountProfileSettings: React.FC<{ onBack?: () => void }> = ({ onBa
       reader.readAsText(file);
       e.target.value = '';
     }
-  };
-
-  // Export vCard (.vcf) (Native Mobile APK & Web)
-  const handleExportVCard = async () => {
-    const vcard = [
-      'BEGIN:VCARD',
-      'VERSION:3.0',
-      `FN:${fullName || user?.username || 'Staff Member'}`,
-      `TITLE:${designation || 'Staff'}`,
-      `ORG:Nandha Engineering College (Autonomous);${departmentName && departmentName !== 'INSTITUTIONAL' ? departmentName : 'Academic Department'}`,
-      `EMAIL;TYPE=INTERNET,WORK:${user?.email || 'nanthishvaran17@gmail.com'}`,
-      `TEL;TYPE=WORK,VOICE:${phoneNumber || '04294-225585'}`,
-      `ADR;TYPE=WORK:;;${officeLocation || 'Main Campus, Academic Block B-204'};Erode;Tamil Nadu;638052;India`,
-      `URL:${linkedinUrl || 'https://nandhaengg.org'}`,
-      `NOTE:Institutional ID: ${institutionalId} | Blood Group: ${bloodGroup || 'O+'}`,
-      'END:VCARD'
-    ].join('\r\n');
-
-    const blob = new Blob([vcard], { type: 'text/vcard;charset=utf-8' });
-    const filename = `NEC_${institutionalId}_Contact.vcf`;
-
-    try {
-      await downloadManager.downloadBlob(blob, filename, 'text/vcard');
-      notify.success('vCard Saved', 'Contact card saved to device Downloads.', { category: 'ADMIN' });
-    } catch {
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      notify.success('vCard Contact downloaded! Open with Phonebook/Contacts.', '', { category: 'ADMIN' });
-    }
-  };
-
-  // High-Resolution 300 DPI Canvas ID Card Image Exporter (Native Mobile & Web)
-  const handleDownloadIdCardPng = async () => {
-    setIsSavingCard(true);
-    try {
-      const effectiveDob = dateOfBirth || '—';
-      const effectiveBlood = bloodGroup || '—';
-      const effectiveCabin = officeLocation || 'Main Campus';
-      const effectiveDept = departmentName && departmentName !== 'INSTITUTIONAL' ? departmentName : '—';
-      const effectiveRole = rawRole.includes('admin') ? 'ADMINISTRATOR' : rawRole.includes('student') ? 'STUDENT' : 'FACULTY';
-      const userName = fullName || user?.username || 'Institutional Member';
-      const userDesig = designation || roleName || 'Faculty / Staff';
-
-      const canvas = document.createElement('canvas');
-      canvas.width = 1600;
-      canvas.height = 1100;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) throw new Error('Canvas 2D rendering is not available');
-
-      // 1. Overall Dark Background
-      const bgGrad = ctx.createLinearGradient(0, 0, 1600, 1100);
-      bgGrad.addColorStop(0, '#0a0f1d');
-      bgGrad.addColorStop(1, '#020617');
-      ctx.fillStyle = bgGrad;
-      ctx.fillRect(0, 0, 1600, 1100);
-
-      // Top Institutional Banner
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 36px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('NANDHA ENGINEERING COLLEGE (AUTONOMOUS)', 800, 58);
-
-      ctx.fillStyle = '#94a3b8';
-      ctx.font = 'bold 17px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-      ctx.fillText('Official Institutional Identity Card - High-Resolution CR80 PVC Print Ready', 800, 92);
-
-      const drawRoundRect = (x: number, y: number, w: number, h: number, r: number) => {
-        ctx.beginPath();
-        ctx.moveTo(x + r, y);
-        ctx.lineTo(x + w - r, y);
-        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
-        ctx.lineTo(x + w, y + h - r);
-        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-        ctx.lineTo(x + r, y + h);
-        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
-        ctx.lineTo(x, y + r);
-        ctx.quadraticCurveTo(x, y, x + r, y);
-        ctx.closePath();
-      };
-
-      // ==========================================
-      // FRONT CARD (X: 120, Y: 125, W: 640, H: 910)
-      // ==========================================
-      const fx = 120, fy = 125, cw = 640, ch = 910;
-      ctx.save();
-      ctx.shadowColor = 'rgba(0, 0, 0, 0.7)';
-      ctx.shadowBlur = 35;
-      ctx.shadowOffsetY = 16;
-      drawRoundRect(fx, fy, cw, ch, 32);
-      ctx.fillStyle = '#0f172a';
-      ctx.fill();
-      ctx.restore();
-
-      const fGrad = ctx.createLinearGradient(fx, fy, fx + cw, fy + ch);
-      fGrad.addColorStop(0, '#0f172a');
-      fGrad.addColorStop(0.5, '#1e1b4b');
-      fGrad.addColorStop(1, '#020617');
-      drawRoundRect(fx, fy, cw, ch, 32);
-      ctx.fillStyle = fGrad;
-      ctx.fill();
-
-      ctx.lineWidth = 5;
-      ctx.strokeStyle = '#f59e0b';
-      ctx.stroke();
-
-      // Front Header Text
-      ctx.fillStyle = '#ffffff';
-      ctx.textAlign = 'left';
-      ctx.font = 'bold 22px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-      ctx.fillText('NANDHA ENGINEERING COLLEGE', fx + 40, fy + 65);
-
-      ctx.fillStyle = '#cbd5e1';
-      ctx.font = 'bold 13.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-      ctx.fillText('Autonomous - Anna University - NBA & NAAC A+', fx + 40, fy + 90);
-
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.moveTo(fx + 40, fy + 110);
-      ctx.lineTo(fx + cw - 40, fy + 110);
-      ctx.stroke();
-
-      // EMV Gold Chip
-      const chipGrad = ctx.createLinearGradient(fx + 40, fy + 130, fx + 110, fy + 180);
-      chipGrad.addColorStop(0, '#fde68a');
-      chipGrad.addColorStop(0.5, '#f59e0b');
-      chipGrad.addColorStop(1, '#d97706');
-      drawRoundRect(fx + 40, fy + 130, 70, 50, 10);
-      ctx.fillStyle = chipGrad;
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-
-      // Role Pill
-      const rolePillX = fx + cw - 180;
-      drawRoundRect(rolePillX, fy + 135, 140, 36, 18);
-      ctx.fillStyle = effectiveRole === 'FACULTY' ? 'rgba(16, 185, 129, 0.25)' : 'rgba(99, 102, 241, 0.25)';
-      ctx.fill();
-      ctx.strokeStyle = effectiveRole === 'FACULTY' ? '#10b981' : '#6366f1';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-
-      ctx.fillStyle = effectiveRole === 'FACULTY' ? '#6ee7b7' : '#a5b4fc';
-      ctx.font = 'bold 15px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(effectiveRole, rolePillX + 70, fy + 159);
-
-      // Photo Box
-      drawRoundRect(fx + 40, fy + 210, 160, 180, 24);
-      ctx.fillStyle = '#090d16';
-      ctx.fill();
-      ctx.strokeStyle = '#f59e0b';
-      ctx.lineWidth = 3;
-      ctx.stroke();
-
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 64px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(userName.charAt(0).toUpperCase(), fx + 120, fy + 325);
-
-      // User Information
-      ctx.textAlign = 'left';
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 26px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-      const displayUserName = userName.length > 22 ? userName.slice(0, 20) + '...' : userName;
-      ctx.fillText(displayUserName, fx + 225, fy + 250);
-
-      ctx.fillStyle = '#fde047';
-      ctx.font = 'bold 18px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-      ctx.fillText(userDesig, fx + 225, fy + 285);
-
-      // Institutional ID Tag
-      drawRoundRect(fx + 225, fy + 305, 240, 36, 10);
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.15)';
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
-      ctx.lineWidth = 1;
-      ctx.stroke();
-
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 17px monospace';
-      ctx.textAlign = 'center';
-      ctx.fillText(institutionalId, fx + 345, fy + 329);
-
-      ctx.textAlign = 'left';
-      ctx.fillStyle = '#93c5fd';
-      ctx.font = 'bold 15px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-      const displayDept = effectiveDept.length > 28 ? effectiveDept.slice(0, 26) + '...' : effectiveDept;
-      ctx.fillText(displayDept, fx + 225, fy + 365);
-
-      // Specs Grid
-      drawRoundRect(fx + 40, fy + 420, cw - 80, 175, 20);
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-
-      ctx.fillStyle = '#94a3b8';
-      ctx.font = 'bold 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-      ctx.fillText('DOB (VERIFIED)', fx + 65, fy + 455);
-      ctx.fillText('BLOOD GROUP', fx + 340, fy + 455);
-      ctx.fillText('MOBILE / CONTACT', fx + 65, fy + 535);
-      ctx.fillText('CABIN / ROOM', fx + 340, fy + 535);
-
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 16px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-      ctx.fillText(effectiveDob, fx + 65, fy + 482);
-
-      ctx.fillStyle = '#fca5a5';
-      ctx.fillText(effectiveBlood, fx + 340, fy + 482);
-
-      ctx.fillStyle = '#ffffff';
-      ctx.fillText(phoneNumber || '+91 90420 20879', fx + 65, fy + 562);
-      ctx.fillText(effectiveCabin.length > 20 ? effectiveCabin.slice(0, 18) + '...' : effectiveCabin, fx + 340, fy + 562);
-
-      // Barcode
-      const bcY = fy + 625;
-      const bcXStart = fx + 60;
-      const bcW = cw - 120;
-      ctx.fillStyle = '#ffffff';
-      for (let bx = bcXStart; bx < bcXStart + bcW; bx += 7) {
-        const lineW = (bx % 3 === 0) ? 3 : (bx % 2 === 0 ? 2 : 1);
-        ctx.fillRect(bx, bcY, lineW, 46);
-      }
-      ctx.fillStyle = '#cbd5e1';
-      ctx.font = 'bold 15px monospace';
-      ctx.textAlign = 'center';
-      ctx.fillText(`*${institutionalId}*`, fx + cw / 2, bcY + 68);
-
-      // Signatures & Validity
-      ctx.textAlign = 'left';
-      ctx.fillStyle = '#cbd5e1';
-      ctx.font = 'bold 13px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-      ctx.fillText('Valid: Academic Session 2025–26', fx + 40, fy + 770);
-      ctx.fillStyle = '#fde047';
-      ctx.font = 'bold 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-      ctx.fillText('25th Year (Silver Jubilee)', fx + 40, fy + 792);
-
-      ctx.textAlign = 'right';
-      ctx.fillStyle = '#fde047';
-      ctx.font = 'italic bold 26px "Brush Script MT", cursive, sans-serif';
-      ctx.fillText('Dr. U. S. Ragupathy', fx + cw - 40, fy + 770);
-      ctx.fillStyle = '#cbd5e1';
-      ctx.font = 'bold 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-      ctx.fillText('Dr. U. S. Ragupathy, M.E., Ph.D.', fx + cw - 40, fy + 795);
-      ctx.fillStyle = '#94a3b8';
-      ctx.fillText('Principal - Authorized Signatory', fx + cw - 40, fy + 815);
-
-      // ==========================================
-      // BACK CARD (X: 840, Y: 125, W: 640, H: 910)
-      // ==========================================
-      const bx = 840, by = 125;
-      ctx.save();
-      ctx.shadowColor = 'rgba(0, 0, 0, 0.7)';
-      ctx.shadowBlur = 35;
-      ctx.shadowOffsetY = 16;
-      drawRoundRect(bx, by, cw, ch, 32);
-      ctx.fillStyle = '#090d16';
-      ctx.fill();
-      ctx.restore();
-
-      const bGrad = ctx.createLinearGradient(bx, by, bx + cw, by + ch);
-      bGrad.addColorStop(0, '#090d16');
-      bGrad.addColorStop(0.5, '#131b2e');
-      bGrad.addColorStop(1, '#030712');
-      drawRoundRect(bx, by, cw, ch, 32);
-      ctx.fillStyle = bGrad;
-      ctx.fill();
-
-      ctx.lineWidth = 5;
-      ctx.strokeStyle = '#6366f1';
-      ctx.stroke();
-
-      // Magnetic Stripe
-      ctx.fillStyle = '#000000';
-      ctx.fillRect(bx, by + 40, cw, 60);
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(bx, by + 40, cw, 60);
-
-      // Address & Affiliation
-      ctx.textAlign = 'center';
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 17px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-      ctx.fillText('NANDHA ENGINEERING COLLEGE (AUTONOMOUS)', bx + cw / 2, by + 145);
-
-      ctx.fillStyle = '#cbd5e1';
-      ctx.font = '13px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-      ctx.fillText('Approved by AICTE, New Delhi & Affiliated to Anna University, Chennai', bx + cw / 2, by + 175);
-      ctx.fillText('Erode - Perundurai Main Road, Vaikkaalmedu, Erode - 638 052, Tamil Nadu', bx + cw / 2, by + 200);
-      ctx.fillText('Phone: 04294 - 225585 | Email: info@nandhaengg.org | www.nandhaengg.org', bx + cw / 2, by + 225);
-
-      // Emergency Box
-      drawRoundRect(bx + 40, by + 260, cw - 80, 120, 18);
-      ctx.fillStyle = 'rgba(239, 68, 68, 0.12)';
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(239, 68, 68, 0.4)';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-
-      ctx.textAlign = 'left';
-      ctx.fillStyle = '#fca5a5';
-      ctx.font = 'bold 15px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-      ctx.fillText('EMERGENCY & MEDICAL RECORD', bx + 65, by + 295);
-
-      ctx.fillStyle = '#cbd5e1';
-      ctx.font = '14px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-      ctx.fillText(`Person: ${emergencyContactName || 'Department HOD / College Emergency Desk'}`, bx + 65, by + 325);
-      ctx.fillText(`Phone: ${emergencyContactPhone || phoneNumber || '+91 04294 225585'} | Blood: ${effectiveBlood}`, bx + 65, by + 355);
-
-      // Institutional Instructions
-      ctx.fillStyle = '#fde047';
-      ctx.font = 'bold 15px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-      ctx.fillText('INSTITUTIONAL INSTRUCTIONS:', bx + 40, by + 430);
-
-      ctx.fillStyle = '#94a3b8';
-      ctx.font = '14px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-      ctx.fillText('-  This card is institutional property and strictly non-transferable.', bx + 45, by + 465);
-      ctx.fillText('-  25 Years of Institutional Excellence (1999 - 2025).', bx + 45, by + 495);
-      ctx.fillText('-  Loss must be reported immediately to College Office / IT Admin.', bx + 45, by + 525);
-      ctx.fillText('-  If found, kindly deposit at Campus Security Gate or Principal\'s Office.', bx + 45, by + 555);
-
-      // Cryptographic Seal & Verification
-      drawRoundRect(bx + 40, by + 680, cw - 80, 140, 20);
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-
-      ctx.fillStyle = '#6ee7b7';
-      ctx.font = 'bold 15px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-      ctx.fillText('CRYPTOGRAPHIC SEAL & DIGITAL AUDIT TRAIL', bx + 65, by + 720);
-
-      ctx.fillStyle = '#cbd5e1';
-      ctx.font = '13px monospace';
-      ctx.fillText(`HASH: SHA256-${institutionalId.toLowerCase()}-verified`, bx + 65, by + 750);
-      ctx.fillText('ISSUED BY: Nandha Engineering College Autonomous Cell', bx + 65, by + 780);
-
-      const qrBoxX = bx + cw - 190;
-      const qrBoxY = by + 690;
-      const qrBoxW = 135;
-      const qrBoxH = 135;
-
-      drawRoundRect(qrBoxX, qrBoxY, qrBoxW, qrBoxH, 16);
-      ctx.fillStyle = '#ffffff';
-      ctx.fill();
-      ctx.strokeStyle = '#e2e8f0';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-
-      const qrSource = idCardQrCanvasRef.current || (document.getElementById('hidden_id_card_qr') as HTMLCanvasElement);
-      if (qrSource) {
-        ctx.drawImage(qrSource, qrBoxX + 6, qrBoxY + 6, qrBoxW - 12, qrBoxH - 12);
-      } else {
-        ctx.fillStyle = '#000000';
-        ctx.font = 'bold 11px monospace';
-        ctx.textAlign = 'center';
-        ctx.fillText('VERIFIED', qrBoxX + qrBoxW / 2, qrBoxY + 65);
-        ctx.fillText('SMART QR', qrBoxX + qrBoxW / 2, qrBoxY + 85);
-      }
-
-      // Export to Blob
-      canvas.toBlob(async (blob) => {
-        if (!blob) {
-          throw new Error('Canvas toBlob conversion failed');
-        }
-        const filename = `Nandha_PVC_ID_Card_${institutionalId}.png`;
-        await downloadManager.downloadBlob(blob, filename, 'image/png');
-        notify.success(
-          'ID Card Saved to Device!',
-          `Saved as ${filename} in your Downloads folder. Ready for PVC plastic card printing.`,
-          { category: 'ADMIN' }
-        );
-      }, 'image/png');
-    } catch (err: any) {
-      console.error('ID Card image generation failed:', err);
-      notify.error('Save Failed', err?.message || 'Could not save ID Card image.', { category: 'ADMIN' });
-    } finally {
-      setIsSavingCard(false);
-    }
-  };
-
-  // Share ID Card details or image
-  const handleShareIdCard = async () => {
-    try {
-      const title = `Nandha Engineering College PVC ID Badge - ${fullName || user?.username}`;
-      const text = `Institutional ID: ${institutionalId} | Role: ${rawRole} | Nandha Engineering College (Autonomous)`;
-      if (Capacitor.isNativePlatform()) {
-        const { Share } = await import('@capacitor/share');
-        await Share.share({
-          title,
-          text,
-          dialogTitle: 'Share ID Card'
-        });
-      } else if (navigator.share) {
-        await navigator.share({
-          title,
-          text,
-          url: window.location.href
-        });
-      } else {
-        await navigator.clipboard.writeText(`${title}\n${text}`);
-        notify.success('ID Card details copied to clipboard!', '', { category: 'ADMIN' });
-      }
-    } catch (err) {
-      console.warn('Share cancelled or not supported:', err);
-    }
-  };
-
-  // Dedicated High-Resolution PVC ID Card Print Dispatcher
-  const handlePrintIdCard = () => {
-    // If on native mobile APK, ALWAYS open the responsive in-app ID Card Modal so the app is never destroyed
-    if (isNativeMobile || Capacitor.isNativePlatform()) {
-      setShowIdCardModal(true);
-      return;
-    }
-
-    // On desktop, open print popup with sticky back & download navigation
-    const printWindow = window.open('', '_blank', 'width=1000,height=800');
-    if (!printWindow) {
-      // Fallback to modal if popup is blocked
-      setShowIdCardModal(true);
-      return;
-    }
-
-    const effectiveDob = dateOfBirth || '—';
-    const effectiveBlood = bloodGroup || '—';
-    const effectiveCabin = officeLocation || 'Main Campus';
-    const effectiveDept = departmentName && departmentName !== 'INSTITUTIONAL' ? departmentName : '—';
-    const effectiveRole = rawRole.includes('admin') ? 'ADMINISTRATOR' : rawRole.includes('student') ? 'STUDENT' : 'FACULTY';
-    const origin = window.location.origin;
-    const qrDataUrl = idCardQrCanvasRef.current ? idCardQrCanvasRef.current.toDataURL('image/png') : '';
-
-    const printHtml = `<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="utf-8" />
-  <title>Nandha Engineering College - Institutional ID Card - ${institutionalId}</title>
-  <style>
-    @page { size: A4 landscape; margin: 12mm; }
-    * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: #f8fafc; margin: 0; padding: 24px; color: #0f172a; }
-    .header-banner { text-align: center; margin-bottom: 25px; border-bottom: 2px solid #e2e8f0; padding-bottom: 12px; }
-    .header-banner h1 { margin: 0; font-size: 22px; font-weight: 900; letter-spacing: 0.5px; color: #1e1b4b; }
-    .header-banner p { margin: 4px 0 0; font-size: 11px; font-weight: 700; color: #64748b; }
-    .print-toolbar { text-align: center; margin-bottom: 24px; display: flex; align-items: center; justify-content: center; gap: 12px; position: sticky; top: 12px; z-index: 999; }
-    .btn-back { background: #334155; color: white; border: none; padding: 12px 24px; border-radius: 12px; font-weight: 800; font-size: 13px; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
-    .btn-print { background: #4f46e5; color: white; border: none; padding: 12px 28px; border-radius: 12px; font-weight: 800; font-size: 13px; cursor: pointer; box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3); }
-    .cards-container { display: flex; gap: 36px; justify-content: center; align-items: flex-start; flex-wrap: wrap; }
-    .pvc-frame { width: 340px; height: 520px; border-radius: 20px; position: relative; overflow: hidden; color: white; padding: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.25); display: flex; flex-direction: column; justify-content: space-between; page-break-inside: avoid; border: 2px solid #f59e0b; background: linear-gradient(145deg, #0f172a 0%, #1e1b4b 55%, #020617 100%); }
-    .pvc-frame.back-frame { background: linear-gradient(145deg, #090d16 0%, #131b2e 55%, #030712 100%); border-color: #6366f1; }
-    .inst-header { display: flex; align-items: center; gap: 10px; border-bottom: 1px solid rgba(255,255,255,0.2); padding-bottom: 10px; }
-    .emblem-img { width: 44px; height: 44px; object-fit: contain; }
-    .inst-titles h3 { margin: 0; font-size: 11.5px; font-weight: 900; letter-spacing: 0.5px; color: #ffffff; text-transform: uppercase; }
-    .inst-titles p { margin: 2px 0 0; font-size: 8px; font-weight: 700; color: #cbd5e1; }
-    .chip-row { display: flex; justify-content: space-between; align-items: center; margin: 8px 0; }
-    .gold-chip { width: 38px; height: 26px; border-radius: 6px; background: linear-gradient(135deg, #fcd34d, #f59e0b, #d97706); border: 1px solid rgba(255,255,255,0.6); }
-    .role-badge { background: rgba(16, 185, 129, 0.25); border: 1px solid #10b981; color: #6ee7b7; padding: 3px 10px; border-radius: 9999px; font-size: 9px; font-weight: 900; letter-spacing: 0.8px; }
-    .profile-row { display: flex; gap: 14px; align-items: center; margin: 6px 0; }
-    .photo-box { width: 88px; height: 98px; border-radius: 14px; border: 2px solid #f59e0b; overflow: hidden; background: #000; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
-    .photo-box img { width: 100%; height: 100%; object-fit: cover; }
-    .user-info h2 { margin: 0; font-size: 16px; font-weight: 900; color: #ffffff; line-height: 1.2; }
-    .user-info .desig { margin: 3px 0 0; font-size: 11px; font-weight: 800; color: #fde047; }
-    .user-info .id-tag { display: inline-block; background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25); padding: 2px 8px; border-radius: 6px; font-family: monospace; font-size: 10.5px; font-weight: 900; margin-top: 6px; letter-spacing: 0.5px; }
-    .specs-grid { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15); border-radius: 14px; padding: 9px 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 9px; }
-    .specs-grid span.lbl { display: block; font-size: 7.5px; text-transform: uppercase; font-weight: 900; color: #94a3b8; letter-spacing: 0.5px; }
-    .specs-grid span.val { font-weight: 800; color: #ffffff; margin-top: 1px; display: block; }
-    .barcode-section { text-align: center; border-top: 1px solid rgba(255,255,255,0.15); padding-top: 6px; }
-    .barcode-lines { height: 26px; background: repeating-linear-gradient(to right, #fff, #fff 2px, transparent 2px, transparent 4px, #fff 4px, #fff 7px, transparent 7px, transparent 9px); opacity: 0.9; }
-    .barcode-text { font-family: monospace; font-size: 8.5px; font-weight: 900; letter-spacing: 2px; color: #cbd5e1; margin-top: 2px; }
-    .signature-row { display: flex; justify-content: space-between; align-items: flex-end; font-size: 8px; color: #94a3b8; font-weight: 800; margin-top: 4px; }
-    .sig-cursive { font-family: "Brush Script MT", cursive, sans-serif; font-size: 17px; color: #fde047; }
-    /* Back styles */
-    .mag-strip { height: 32px; background: #000000; margin: -20px -20px 10px -20px; border-bottom: 1px solid rgba(255,255,255,0.2); }
-    .back-address { font-size: 8.5px; text-align: center; color: #cbd5e1; line-height: 1.35; border-bottom: 1px solid rgba(255,255,255,0.15); padding-bottom: 8px; }
-    .terms-list { font-size: 8px; color: #94a3b8; line-height: 1.4; padding-left: 12px; margin: 6px 0; }
-    .emergency-box { background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.35); border-radius: 10px; padding: 7px 10px; font-size: 8.5px; }
-    .emergency-box strong { color: #fca5a5; }
-    @media print {
-      .print-toolbar { display: none; }
-      body { background: white; padding: 0; }
-    }
-  </style>
-</head>
-<body>
-  <div class="print-toolbar">
-    <button class="btn-back" onclick="if(window.history.length > 1){window.history.back()}else{window.close()}">← Back to Profile</button>
-    <button class="btn-print" onclick="window.print()">Print High-Resolution PVC ID Card</button>
-  </div>
-  <div class="header-banner">
-    <h1>NANDHA ENGINEERING COLLEGE (AUTONOMOUS)</h1>
-    <p>Official Institutional Identity Card - Front & Back Side-by-Side Ready for PVC Card Printing</p>
-  </div>
-  <div class="cards-container">
-    <!-- Front Card -->
-    <div class="pvc-frame">
-      <div class="inst-header" style="justify-content: space-between;">
-        <div style="display: flex; align-items: center; gap: 8px;">
-          <img class="emblem-img" src="${origin}/nandha_emblem.png" alt="NEC" />
-          <div class="inst-titles">
-            <h3>NANDHA ENGINEERING COLLEGE</h3>
-            <p>Autonomous - Anna University - NBA &amp; NAAC A+</p>
-          </div>
-        </div>
-        <img style="height: 38px; width: auto; object-fit: contain;" src="${origin}/nec_25_years_logo_transparent.png" alt="25 Years" />
-      </div>
-      <div class="chip-row">
-        <div class="gold-chip"></div>
-        <span class="role-badge">${effectiveRole}</span>
-      </div>
-      <div class="profile-row">
-        <div class="photo-box">
-          ${profilePhoto ? `<img src="${profilePhoto}" alt="Photo" />` : `<span style="font-size:32px;font-weight:900;">${(fullName || 'U').charAt(0)}</span>`}
-        </div>
-        <div class="user-info">
-          <h2>${fullName || user?.username}</h2>
-          <div class="desig">${designation || roleName}</div>
-          <div class="id-tag">${institutionalId}</div>
-          <div style="font-size:9.5px;color:#93c5fd;font-weight:800;margin-top:2px;">${effectiveDept}</div>
-        </div>
-      </div>
-      <div class="specs-grid">
-        <div><span class="lbl">DOB (Verified)</span><span class="val">${effectiveDob}</span></div>
-        <div><span class="lbl">Blood Group</span><span class="val" style="color:#fca5a5;">${effectiveBlood}</span></div>
-        <div><span class="lbl">Mobile / Contact</span><span class="val">${phoneNumber || '04294-225585'}</span></div>
-        <div><span class="lbl">Cabin / Room</span><span class="val">${effectiveCabin}</span></div>
-      </div>
-      <div class="barcode-section">
-        <div class="barcode-lines"></div>
-        <div class="barcode-text">*${institutionalId}*</div>
-      </div>
-      <div class="signature-row">
-        <div>
-          <span>Valid: Academic Session 2025–26</span><br />
-          <span style="color:#fde047;font-size:7.5px;font-weight:900;">25th Year (Silver Jubilee)</span>
-        </div>
-        <div style="text-align:right;">
-          <div class="sig-cursive">Dr. U. S. Ragupathy</div>
-          <span style="display:block;font-size:7.5px;color:#cbd5e1;font-weight:900;">Dr. U. S. Ragupathy, M.E., Ph.D.</span>
-          <span>Principal - Authorized Signatory</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- Back Card -->
-    <div class="pvc-frame back-frame">
-      <div class="mag-strip"></div>
-      <div class="back-address">
-        <strong style="color:#ffffff;font-size:9.5px;">NANDHA ENGINEERING COLLEGE (AUTONOMOUS)</strong><br />
-        Approved by AICTE, New Delhi & Affiliated to Anna University, Chennai<br />
-        Erode - Perundurai Main Road, Vaikkaalmedu, Erode - 638 052, Tamil Nadu<br />
-        Phone: 04294 - 225585 | Email: info@nandhaengg.org | www.nandhaengg.org
-      </div>
-      <div class="emergency-box">
-        <strong>EMERGENCY &amp; MEDICAL RECORD</strong><br />
-        Person: ${emergencyContactName || 'Department HOD / College Emergency Desk'}<br />
-        Phone: ${emergencyContactPhone || phoneNumber || '+91 04294 225585'} | Blood: ${effectiveBlood}
-      </div>
-      <div>
-        <span style="font-size:8.5px;font-weight:900;color:#fde047;text-transform:uppercase;">Institutional Instructions:</span>
-        <ul class="terms-list">
-          <li>This card is institutional property and strictly non-transferable (25 Years of Excellence).</li>
-          <li>Loss must be reported immediately to College Office / IT Admin.</li>
-          <li>If found, kindly deposit at Campus Security Gate or Principal's Office (Dr. U. S. Ragupathy, 04294-225585).</li>
-        </ul>
-      </div>
-      <div style="display:flex;align-items:center;justify-content:space-between;border-top:1px solid rgba(255,255,255,0.15);padding-top:8px;">
-        <div>
-          <span style="font-size:8.5px;font-weight:900;color:#6ee7b7;display:block;">INSTITUTIONAL VERIFICATION</span>
-          <span style="font-size:7.5px;font-family:monospace;color:#cbd5e1;">ID: ${institutionalId}</span>
-        </div>
-        <div style="background:#ffffff;padding:6px;border-radius:10px;box-shadow:0 2px 8px rgba(0,0,0,0.3);display:flex;flex-direction:column;align-items:center;justify-content:center;">
-          ${qrDataUrl ? `<img src="${qrDataUrl}" style="width:84px;height:84px;display:block;" alt="Verified QR" />` : `<div style="width:84px;height:84px;background:#fff;color:#000;font-size:9px;font-weight:900;display:flex;align-items:center;justify-content:center;text-align:center;">SCAN TO<br/>VERIFY</div>`}
-          <span style="font-size:7px;font-weight:900;color:#0f172a;margin-top:3px;letter-spacing:0.5px;">SCAN TO VERIFY</span>
-        </div>
-      </div>
-    </div>
-  </div>
-</body>
-</html>`;
-
-    printWindow.document.write(printHtml);
-    printWindow.document.close();
-    printWindow.focus();
   };
 
   // Export Security Audit Log Excel with perfect alignment, styles, and logo using exceljs
@@ -3789,12 +3096,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
     notify.success('Bio template applied', '', { category: 'ADMIN' });
   };
 
-  // Active theme configuration
-  const currentCardTheme = useMemo(() => {
-    return CARD_THEMES.find(t => t.id === selectedCardTheme) || CARD_THEMES[0];
-  }, [selectedCardTheme]);
-
-  return (
+    return (
     <div className="space-y-4 sm:space-y-6 animate-fade-in w-full pb-10 sm:pb-16 text-slate-900 dark:text-slate-100">
 
       {/* ========================================================================= */}
@@ -3963,58 +3265,6 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                 </div>
                 <ChevronRight className="w-4 h-4 text-slate-400 dark:text-zinc-500 group-hover:translate-x-0.5 transition-transform shrink-0" />
               </button>
-
-              {/* 2. Digital ID Card */}
-              <button
-                type="button"
-                onClick={() => setActiveTab('id_card')}
-                className="w-full flex items-center justify-between p-3.5 sm:p-4 hover:bg-slate-50/80 dark:hover:bg-white/[0.03] active:bg-slate-100/70 dark:active:bg-white/[0.05] transition-colors text-left group cursor-pointer"
-              >
-                <div className="flex items-center gap-3.5 min-w-0">
-                  <div className="w-9 h-9 rounded-xl bg-slate-100/90 dark:bg-white/[0.06] text-slate-700 dark:text-zinc-200 border border-slate-200/80 dark:border-white/[0.08] flex items-center justify-center shrink-0 group-hover:text-brand-600 dark:group-hover:text-white transition-colors">
-                    <FileBadge className="w-5 h-5" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="text-[14px] font-semibold text-slate-900 dark:text-zinc-100 transition-colors flex items-center gap-2">
-                      <span>Digital ID Card</span>
-                      <span className="px-1.5 py-0.5 rounded-md text-[9px] font-bold uppercase tracking-wider bg-slate-100 dark:bg-white/[0.08] text-slate-700 dark:text-zinc-300 border border-slate-200/80 dark:border-white/[0.1]">
-                        PVC BADGE
-                      </span>
-                    </div>
-                    <div className="text-xs font-normal text-slate-500 dark:text-zinc-400 leading-snug">
-                      Official PVC identity badge, QR code &amp; NFC
-                    </div>
-                  </div>
-                </div>
-                <ChevronRight className="w-4 h-4 text-slate-400 dark:text-zinc-500 group-hover:translate-x-0.5 transition-transform shrink-0" />
-              </button>
-
-              {/* 3. Staff Identity Verification (All Staff / HOD / Admin / Executive Roles) */}
-              {!isStudentRole && (
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('staff_verification')}
-                  className="w-full flex items-center justify-between p-3.5 sm:p-4 hover:bg-slate-50/80 dark:hover:bg-white/[0.03] active:bg-slate-100/70 dark:active:bg-white/[0.05] transition-colors text-left group cursor-pointer"
-                >
-                  <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="w-9 h-9 rounded-xl bg-slate-100/90 dark:bg-white/[0.06] text-slate-700 dark:text-zinc-200 border border-slate-200/80 dark:border-white/[0.08] flex items-center justify-center shrink-0 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
-                      <ShieldCheck className="w-5 h-5" />
-                    </div>
-                    <div className="min-w-0">
-                      <div className="text-[14px] font-semibold text-slate-900 dark:text-zinc-100 transition-colors flex items-center gap-2">
-                        <span>Staff Verification</span>
-                        <span className={`px-1.5 py-0.5 rounded-md text-[9px] font-bold uppercase tracking-wider border ${verificationBadgeMeta.cls}`}>
-                          {verificationBadgeMeta.label}
-                        </span>
-                      </div>
-                      <div className="text-xs font-normal text-slate-500 dark:text-zinc-400 leading-snug">
-                        Employee ID, institutional proof &amp; approval status
-                      </div>
-                    </div>
-                  </div>
-                  <ChevronRight className="w-4 h-4 text-slate-400 dark:text-zinc-500 group-hover:translate-x-0.5 transition-transform shrink-0" />
-                </button>
-              )}
 
               {/* Optional: Staff Mentorship Hub */}
               {isStaffMentor && (
@@ -4234,7 +3484,7 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                     </span>
                   </div>
                   <p className="text-xs font-medium text-slate-600 dark:text-slate-300 mt-0.5">
-                    Manage your credentials, security preferences, official ID badge, and system controls.
+                    Manage your credentials, security preferences, notifications, and system controls.
                   </p>
                 </div>
               </div>
@@ -4325,22 +3575,10 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                   </div>
 
                   <div className="flex items-center gap-2 pt-2 border-t border-slate-100 dark:border-navy-800">
-                    {isStudentRole || isStaffVerified ? (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-wider bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/80 shrink-0">
-                        <Check className="w-3 h-3 stroke-[3]" />
-                        <span>VERIFIED</span>
-                      </span>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => setActiveTab('staff_verification')}
-                        title="Open Staff Verification"
-                        className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-wider border shrink-0 cursor-pointer hover:opacity-90 transition-opacity ${verificationBadgeMeta.cls}`}
-                      >
-                        <ShieldCheck className="w-3 h-3" />
-                        <span>{verificationBadgeMeta.label}</span>
-                      </button>
-                    )}
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-wider bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/80 shrink-0">
+                      <Check className="w-3 h-3 stroke-[3]" />
+                      <span>ACTIVE</span>
+                    </span>
                     <button
                       type="button"
                       onClick={() => setActiveTab('profile')}
@@ -4360,8 +3598,6 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                     { id: 'privacy', label: 'Privacy & Permissions', desc: 'Visibility, data access', icon: Lock, color: 'text-pink-600 dark:text-pink-400', bg: 'bg-pink-50 dark:bg-pink-950/60' },
                     { id: 'notifications', label: 'Notifications', desc: 'Push, email & WhatsApp alerts', icon: Bell, color: 'text-amber-600 dark:text-amber-400', bg: 'bg-amber-50 dark:bg-amber-950/60' },
                     { id: 'preferences', label: 'App Preferences', desc: 'Language, theme, display', icon: Sliders, color: 'text-sky-600 dark:text-sky-400', bg: 'bg-sky-50 dark:bg-sky-950/60' },
-                    { id: 'id_card', label: 'Digital ID Card', desc: 'PVC badge, QR verification', icon: FileBadge, color: 'text-cyan-600 dark:text-cyan-400', bg: 'bg-cyan-50 dark:bg-cyan-950/60', badge: 'PVC BADGE' },
-                    ...(!isStudentRole ? [{ id: 'staff_verification', label: 'Staff Verification', desc: 'ID proof & approval status', icon: ShieldCheck, color: 'text-indigo-600 dark:text-indigo-400', bg: 'bg-indigo-50 dark:bg-indigo-950/60', badge: verificationBadgeMeta.label }] : []),
                     ...(isStaffMentor ? [{ id: 'mentorship', label: 'Mentorship Hub', desc: 'Assigned student progress', icon: GraduationCap, color: 'text-amber-600 dark:text-amber-400', bg: 'bg-amber-50 dark:bg-amber-950/60', badge: 'FACULTY' }] : []),
                     { id: 'help', label: 'Help & Support', desc: 'Campus IT desk & FAQs', icon: HelpCircle, color: 'text-brand-600 dark:text-brand-400', bg: 'bg-slate-100 dark:bg-navy-800' },
                   ].map(item => {
@@ -4509,24 +3745,6 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                       iconGradient: 'from-sky-500 to-indigo-600 shadow-sky-500/25',
                       tintBg: 'from-sky-50/70 via-white to-white dark:from-sky-950/30 dark:via-navy-900 dark:to-navy-900',
                     },
-                    id_card: {
-                      mobileTitle: 'Official Digital ID',
-                      mobileDesc: 'Official PVC badge',
-                      desktopTitle: 'Official Institutional PVC ID Badge',
-                      desktopDesc: 'Preview 300 DPI CR80 physical badge format, download image or export vCard.',
-                      icon: FileBadge,
-                      iconGradient: 'from-cyan-500 to-blue-600 shadow-cyan-500/25',
-                      tintBg: 'from-cyan-50/70 via-white to-white dark:from-cyan-950/30 dark:via-navy-900 dark:to-navy-900',
-                    },
-                    staff_verification: {
-                      mobileTitle: 'Staff Verification',
-                      mobileDesc: 'Identity & ID proof',
-                      desktopTitle: 'Institutional Staff Verification',
-                      desktopDesc: 'Submit your employee credentials and optional ID proof, or review pending staff records.',
-                      icon: ShieldCheck,
-                      iconGradient: 'from-indigo-500 to-brand-600 shadow-indigo-500/25',
-                      tintBg: 'from-indigo-50/70 via-white to-white dark:from-indigo-950/30 dark:via-navy-900 dark:to-navy-900',
-                    },
                     mentorship: {
                       mobileTitle: 'Staff Mentorship',
                       mobileDesc: 'Mentoring & students',
@@ -4585,10 +3803,6 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                               : 'bg-amber-500/12 text-amber-700 dark:text-amber-300 border-amber-500/30'
                               }`}>
                               <span>{is2FAEnabled ? '2FA On' : '2FA Off'}</span>
-                            </span>
-                          ) : effectiveTab === 'id_card' ? (
-                            <span className="shrink-0 px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-cyan-500/12 text-cyan-700 dark:text-cyan-300 border border-cyan-500/25">
-                              PVC
                             </span>
                           ) : null}
                         </div>
@@ -6625,461 +5839,6 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                       />
                     </React.Suspense>
                   )}
-                  {/* TAB 4: DIGITAL IDENTITY CARD — Authentic Institutional PVC Badge */}
-                  {/* ========================================================================= */}
-                  {effectiveTab === 'id_card' && (
-                    <div className="space-y-6 animate-fade-in">
-
-                      {/* Top Card Controls & Theme Switcher */}
-                      <div className="flex flex-col xl:flex-row items-start xl:items-center justify-between gap-4 p-4 rounded-2xl bg-white dark:bg-navy-900 border-2 border-slate-200 dark:border-navy-800 w-full shadow-xs">
-                        <div className="flex flex-col md:flex-row items-start md:items-center gap-2 md:gap-3">
-                          <span className="text-xs font-black text-slate-950 dark:text-white uppercase tracking-wider shrink-0">Badge Theme:</span>
-                          <div className="flex flex-row items-center gap-1.5 flex-wrap">
-                            {CARD_THEMES.map(th => (
-                              <button
-                                key={th.id}
-                                type="button"
-                                onClick={() => {
-                                  setSelectedCardTheme(th.id);
-                                  try { localStorage.setItem('nec_card_theme', th.id); } catch { }
-                                  triggerHaptic('selection');
-                                  try { api.put('/auth/profile', { card_theme: th.id }).catch(() => { }); } catch { }
-                                }}
-                                className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all border-2 cursor-pointer whitespace-nowrap active:scale-95 ${selectedCardTheme === th.id
-                                  ? 'bg-brand-600 text-white border-brand-700 shadow-sm'
-                                  : 'bg-slate-100 dark:bg-navy-950 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-navy-800 hover:border-brand-400'
-                                  }`}
-                              >
-                                {th.name}
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-
-                        {/* View Side Segmented Switcher & Action Buttons */}
-                        <div className="flex flex-row items-center gap-2 flex-wrap shrink-0">
-                          {/* View Side Switcher */}
-                          <div className="flex items-center gap-1 bg-slate-100 dark:bg-navy-950 p-1 rounded-xl border border-slate-200 dark:border-navy-800">
-                            <button
-                              type="button"
-                              onClick={() => setIdCardSide('front')}
-                              className={`px-2.5 py-1.5 rounded-lg text-xs font-black transition-all cursor-pointer ${idCardSide === 'front'
-                                ? 'bg-white dark:bg-navy-800 text-brand-600 dark:text-brand-400 shadow-xs'
-                                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
-                                }`}
-                            >
-                              Front Side
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setIdCardSide('back')}
-                              className={`px-2.5 py-1.5 rounded-lg text-xs font-black transition-all cursor-pointer ${idCardSide === 'back'
-                                ? 'bg-white dark:bg-navy-800 text-brand-600 dark:text-brand-400 shadow-xs'
-                                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
-                                }`}
-                            >
-                              Back Side
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setIdCardSide('both')}
-                              className={`px-2.5 py-1.5 rounded-lg text-xs font-black transition-all cursor-pointer ${idCardSide === 'both'
-                                ? 'bg-white dark:bg-navy-800 text-brand-600 dark:text-brand-400 shadow-xs'
-                                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
-                                }`}
-                            >
-                              Both Sides
-                            </button>
-                          </div>
-
-                          <button
-                            type="button"
-                            disabled={isSavingCard}
-                            onClick={handleDownloadIdCardPng}
-                            className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black transition-all shadow-xs cursor-pointer inline-flex items-center gap-1.5 active:scale-95 disabled:opacity-50"
-                            title="Save high-resolution PVC ID badge directly to phone Downloads"
-                          >
-                            {isSavingCard ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
-                            <span>Save ID Card</span>
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={handleExportVCard}
-                            className="px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-black transition-all shadow-xs cursor-pointer inline-flex items-center gap-1.5 active:scale-95"
-                            title="Download vCard file for mobile phonebook"
-                          >
-                            <Smartphone className="w-3.5 h-3.5" />
-                            <span>Save vCard</span>
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={handlePrintIdCard}
-                            className="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-black text-white dark:bg-white dark:hover:bg-slate-100 dark:text-slate-900 text-xs font-black transition-all shadow-xs cursor-pointer inline-flex items-center gap-1.5 active:scale-95"
-                            title="Preview, print, or save high-resolution PVC ID badge"
-                          >
-                            <Printer className="w-3.5 h-3.5" />
-                            <span>Preview &amp; Print</span>
-                          </button>
-                        </div>
-                      </div>
-
-                      {/* Smart 2-Sided High-Security ID Card Container */}
-                      <div className="flex justify-center p-2 sm:p-6">
-                        <div className={`flex flex-col lg:flex-row gap-6 justify-center items-center w-full max-w-5xl ${idCardSide === 'both' ? 'items-start' : 'items-center'
-                          }`}>
-
-                          {/* FRONT SIDE CARD COMPONENT */}
-                          {(idCardSide === 'front' || idCardSide === 'both') && (
-                            <div className={`w-full max-w-[340px] sm:max-w-md rounded-3xl bg-gradient-to-br ${currentCardTheme.bg} p-4 sm:p-6 text-white shadow-2xl border-2 ${currentCardTheme.border} relative overflow-hidden space-y-3.5 sm:space-y-5 animate-fade-in`}>
-
-                              {/* Lightweight Radial Glow */}
-                              <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(circle_at_100%_0%,rgba(251,191,36,0.12),transparent_45%),radial-gradient(circle_at_0%_100%,rgba(99,102,241,0.14),transparent_45%)]" />
-
-                              {/* Official Institution Header with Real College Logo & 25 Years Silver Jubilee Logo */}
-                              <div className="flex items-center justify-between border-b border-white/20 pb-3 relative z-10 gap-2">
-                                <div className="flex items-center gap-2.5 min-w-0">
-                                  <img
-                                    src="/nandha_emblem.png"
-                                    alt="NEC"
-                                    className="w-11 h-11 object-contain shrink-0 drop-shadow-md"
-                                    onError={(e) => {
-                                      (e.target as any).style.display = 'none';
-                                    }}
-                                  />
-                                  <div className="min-w-0">
-                                    <h4 className="text-xs sm:text-[13px] font-black uppercase tracking-wider text-white truncate">
-                                      NANDHA ENGINEERING COLLEGE
-                                    </h4>
-                                    <p className="text-[9px] sm:text-[10px] text-amber-200/90 font-bold truncate">
-                                      (Autonomous) - Anna University, Chennai
-                                    </p>
-                                    <p className="text-[8px] sm:text-[8.5px] text-slate-300 font-semibold truncate">
-                                      Approved by AICTE - NBA &amp; NAAC A+ Grade
-                                    </p>
-                                  </div>
-                                </div>
-                                <div className="flex items-center gap-2 shrink-0">
-                                  <img
-                                    src="/nec_25_years_logo_transparent.png"
-                                    alt="25 Years of Excellence"
-                                    className="h-10 sm:h-11 w-auto object-contain drop-shadow-md"
-                                    onError={(e: any) => {
-                                      e.target.src = '/nec_25_years_logo.png';
-                                    }}
-                                  />
-                                  <span className={`px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-black uppercase tracking-wider border shrink-0 ${rawRole.includes('admin')
-                                    ? 'bg-purple-500/25 border-purple-400/40 text-purple-200'
-                                    : rawRole.includes('student')
-                                      ? 'bg-sky-500/25 border-sky-400/40 text-sky-200'
-                                      : 'bg-emerald-500/25 border-emerald-400/40 text-emerald-200'
-                                    }`}>
-                                    {rawRole.includes('admin') ? 'ADMIN' : rawRole.includes('student') ? 'STUDENT' : 'FACULTY'}
-                                  </span>
-                                </div>
-                              </div>
-
-                              {/* EMV Gold Smart Chip & RFID Contactless indicator */}
-                              <div className="flex items-center justify-between relative z-10 pt-0.5">
-                                {/* Microchip Graphic */}
-                                <div className="w-10 h-8 rounded-md bg-gradient-to-br from-amber-300 via-amber-400 to-yellow-500 border border-amber-200/70 shadow-sm flex flex-col justify-around p-1 relative overflow-hidden">
-                                  <div className="w-full h-px bg-amber-700/40" />
-                                  <div className="w-full h-px bg-amber-700/40" />
-                                  <div className="absolute inset-y-0 left-1/3 w-px bg-amber-700/40" />
-                                  <div className="absolute inset-y-0 right-1/3 w-px bg-amber-700/40" />
-                                </div>
-
-                                {/* Contactless RFID / NFC Wave Icon */}
-                                <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-[10px] font-mono text-amber-300">
-                                  <span className="text-xs">(((- )))</span>
-                                  <span className="text-[9px] font-black uppercase tracking-wider">RFID / NFC</span>
-                                </div>
-                              </div>
-
-                              {/* Profile Photo & Primary Information */}
-                              <div className="flex items-center gap-3.5 sm:gap-4 relative z-10">
-                                <div className="w-24 h-28 sm:w-28 sm:h-32 min-w-[96px] max-w-[96px] min-h-[112px] max-h-[112px] sm:min-w-[112px] sm:max-w-[112px] sm:min-h-[128px] sm:max-h-[128px] rounded-2xl overflow-hidden border-2 border-amber-400/90 shadow-xl bg-slate-950 shrink-0 flex items-center justify-center relative">
-                                  {profilePhoto ? (
-                                    <img
-                                      src={profilePhoto}
-                                      alt="ID Photo"
-                                      className="w-full h-full max-w-full max-h-full object-cover object-top block pointer-events-none select-none"
-                                    />
-                                  ) : (
-                                    <div className="w-full h-full bg-gradient-to-tr from-brand-600 to-brand-700 text-white font-black text-3xl flex items-center justify-center">
-                                      {(fullName || user?.username || 'N').charAt(0).toUpperCase()}
-                                    </div>
-                                  )}
-                                  <div className="absolute bottom-0 inset-x-0 bg-black/70 backdrop-blur-xs py-0.5 text-center text-[8px] font-black uppercase text-amber-300 tracking-wider z-10">
-                                    Verified
-                                  </div>
-                                </div>
-
-                                <div className="space-y-1 min-w-0 flex-1 overflow-hidden">
-                                  <div className="flex items-center gap-2">
-                                    <h3 className="text-sm sm:text-lg font-black text-white truncate tracking-tight select-text" title={fullName || user?.username || 'Nanthishvaran S'}>
-                                      {fullName || user?.username || 'Nanthishvaran S'}
-                                    </h3>
-                                    <button
-                                      type="button"
-                                      onClick={(e) => handleCopyField(fullName || user?.username || 'Nanthishvaran S', 'Name', e)}
-                                      className="p-1 rounded-md text-white/70 hover:text-white hover:bg-white/10 transition-all cursor-pointer inline-flex items-center active:scale-95 shrink-0"
-                                      title="Copy Name"
-                                    >
-                                      {copiedField === 'Name' ? (
-                                        <Check className="w-3.5 h-3.5 text-emerald-400" />
-                                      ) : (
-                                        <Copy className="w-3.5 h-3.5" />
-                                      )}
-                                    </button>
-                                  </div>
-                                  <p className="text-xs font-extrabold text-amber-300 truncate" title={designation || (rawRole.includes('admin') ? 'Administrator' : 'Faculty Member')}>
-                                    {designation || (rawRole.includes('admin') ? 'Administrator' : 'Faculty Member')}
-                                  </p>
-                                  <div className="pt-1 flex flex-col gap-1">
-                                    <div className="inline-flex items-center gap-1.5">
-                                      <span className="px-2 py-0.5 rounded font-mono text-[10.5px] sm:text-[11px] font-black bg-white/20 text-white border border-white/25 truncate">
-                                        {institutionalId}
-                                      </span>
-                                    </div>
-                                    <span className="text-[9.5px] sm:text-[10px] font-bold text-sky-200 truncate" title={departmentName && departmentName !== 'INSTITUTIONAL' ? departmentName : 'Computer Science & Engineering'}>
-                                      {departmentName && departmentName !== 'INSTITUTIONAL' ? departmentName : 'Computer Science & Engineering'}
-                                    </span>
-                                  </div>
-                                </div>
-                              </div>
-
-                              {/* Front Specifications Grid */}
-                              <div className="grid grid-cols-2 gap-2 text-xs font-bold bg-white/10 backdrop-blur-md rounded-2xl p-3 sm:p-3.5 border border-white/15 relative z-10">
-                                <div>
-                                  <span className="text-[9px] uppercase font-black text-slate-300 block tracking-wider">DOB (Verified)</span>
-                                  <span className="font-mono text-white text-xs">{dateOfBirth || '—'}</span>
-                                </div>
-                                <div>
-                                  <span className="text-[9px] uppercase font-black text-slate-300 block tracking-wider">Blood Group</span>
-                                  <span className="text-rose-300 font-black text-xs">{bloodGroup || '—'}</span>
-                                </div>
-                                <div className="col-span-2 pt-1 border-t border-white/10 flex items-center justify-between">
-                                  <div className="min-w-0 flex-1 pr-2">
-                                    <span className="text-[9px] uppercase font-black text-slate-300 block tracking-wider">Office Cabin / Room</span>
-                                    <span className="text-white text-xs truncate block">{officeLocation || 'Main Campus - Academic Block B-204'}</span>
-                                  </div>
-                                  <div className="text-right shrink-0">
-                                    <span className="text-[9px] uppercase font-black text-slate-300 block tracking-wider">Mobile</span>
-                                    <span className="font-mono text-amber-300 text-xs">{phoneNumber || '+91 90420 20879'}</span>
-                                  </div>
-                                </div>
-                              </div>
-
-                              {/* Barcode Strip */}
-                              <div className="pt-1 relative z-10 text-center">
-                                <div className="h-6 w-full rounded bg-white/90 p-1 flex items-center justify-center">
-                                  <div
-                                    className="w-full h-4"
-                                    style={{
-                                      background: 'repeating-linear-gradient(to right, #000, #000 2px, transparent 2px, transparent 4px, #000 4px, #000 7px, transparent 7px, transparent 9px)'
-                                    }}
-                                  />
-                                </div>
-                                <div className="font-mono text-[9px] font-black tracking-widest text-slate-300 mt-1">
-                                  *{institutionalId}*
-                                </div>
-                              </div>
-
-                              {/* Card Footer: Validity & Authorized Signatory */}
-                              <div className="pt-2 border-t border-white/15 flex items-end justify-between text-[10px] font-bold text-slate-300 relative z-10">
-                                <div>
-                                  <span className="text-[8px] uppercase tracking-wider block text-slate-400">Valid Session</span>
-                                  <span className="text-white font-extrabold text-[11px]">2025 – 2026</span>
-                                  <span className="text-[8px] font-black text-amber-300 block">25th Silver Jubilee</span>
-                                </div>
-                                <div className="text-right">
-                                  <div className="font-serif italic font-black text-amber-300 text-sm tracking-wide">
-                                    Dr. U. S. Ragupathy
-                                  </div>
-                                  <span className="text-[8px] uppercase tracking-wider block text-slate-200 font-extrabold">Principal - Authorized Signatory</span>
-                                </div>
-                              </div>
-
-                              {/* Flip Trigger on single card mode */}
-                              {idCardSide !== 'both' && (
-                                <div className="pt-1 text-center">
-                                  <button
-                                    type="button"
-                                    onClick={() => setIdCardSide('back')}
-                                    className="text-amber-300 hover:underline inline-flex items-center gap-1 cursor-pointer font-black text-xs"
-                                  >
-                                    <span>Flip to Back Side</span>
-                                    <ChevronRight className="w-3.5 h-3.5" />
-                                  </button>
-                                </div>
-                              )}
-
-                            </div>
-                          )}
-
-                          {/* BACK SIDE CARD COMPONENT */}
-                          {(idCardSide === 'back' || idCardSide === 'both') && (
-                            <div className={`w-full max-w-[340px] sm:max-w-md rounded-3xl bg-gradient-to-br ${currentCardTheme.bg} p-4 sm:p-6 text-white shadow-2xl border-2 ${currentCardTheme.border} relative overflow-hidden space-y-3.5 sm:space-y-4 animate-fade-in`}>
-
-                              {/* Lightweight Radial Glow */}
-                              <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(circle_at_0%_0%,rgba(99,102,241,0.14),transparent_45%)]" />
-
-                              {/* Magnetic Stripe across top */}
-                              <div className="-mx-6 -mt-6 h-9 bg-slate-950 border-b border-white/20 relative flex items-center px-4">
-                                <span className="font-mono text-[8px] text-slate-500 tracking-widest">ISO 7810 / 7816 MAGNETIC STRIPE</span>
-                              </div>
-
-                              {/* Back Header: Institution Full Address */}
-                              <div className="text-center border-b border-white/20 pb-2.5 relative z-10">
-                                <h4 className="text-xs font-black uppercase tracking-wider text-amber-300">
-                                  NANDHA ENGINEERING COLLEGE (AUTONOMOUS)
-                                </h4>
-                                <p className="text-[9px] text-slate-200 font-semibold mt-0.5">
-                                  Erode – Perundurai Main Road, Vaikkaalmedu, Erode – 638 052, Tamil Nadu
-                                </p>
-                                <p className="text-[8px] text-slate-300 mt-0.5">
-                                  Ph: 04294 - 225585 | info@nandhaengg.org | www.nandhaengg.org
-                                </p>
-                              </div>
-
-                              {/* Emergency & Medical Dispatch Box */}
-                              <div className="p-3 rounded-2xl bg-rose-500/15 backdrop-blur-md border border-rose-400/30 space-y-1.5 relative z-10">
-                                <span className="text-[9px] font-black uppercase text-rose-300 tracking-wider flex items-center gap-1.5">
-                                  <Activity className="w-3.5 h-3.5 text-rose-400" /> Emergency &amp; Medical Contact
-                                </span>
-                                <div className="grid grid-cols-2 gap-2 text-xs">
-                                  <div>
-                                    <span className="text-[9px] text-slate-300 block font-bold">Contact Person</span>
-                                    <span className="font-black text-white truncate block">{emergencyContactName || 'Department HOD'}</span>
-                                  </div>
-                                  <div>
-                                    <span className="text-[9px] text-slate-300 block font-bold">Emergency Phone</span>
-                                    <span className="font-mono font-black text-white truncate block">{emergencyContactPhone || phoneNumber || '+91 04294 225585'}</span>
-                                  </div>
-                                </div>
-                              </div>
-
-                              {/* Qualifications & Specialization */}
-                              <div className="p-3 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 space-y-1 relative z-10 text-xs">
-                                <div>
-                                  <span className="text-[8px] uppercase font-black text-slate-300 block tracking-wider">Highest Degree</span>
-                                  <span className="font-bold text-white text-[11px] truncate block">{highestDegree || 'M.E. Computer Science & Engineering'}</span>
-                                </div>
-                                <div>
-                                  <span className="text-[8px] uppercase font-black text-slate-300 block tracking-wider">Specialization</span>
-                                  <span className="font-bold text-white text-[11px] truncate block">{specialization || 'Data Structures, Algorithms & Cloud Systems'}</span>
-                                </div>
-                              </div>
-
-                              {/* Scannable Dynamic QR Code & Cryptographic Verification */}
-                              <div className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-white/15 backdrop-blur-md border border-white/20 relative z-10">
-                                <div className="space-y-1 min-w-0 flex-1">
-                                  <span className="text-[9px] font-black uppercase text-emerald-300 tracking-wider block">
-                                    VERIFIED IDENTITY HASH
-                                  </span>
-                                  <p className="font-mono text-[9px] text-slate-200 break-all leading-tight">
-                                    SHA256-{institutionalId.toLowerCase()}-verified-2026
-                                  </p>
-                                  <p className="text-[9px] text-slate-300 font-bold">
-                                    Scan with any phone to view live status &amp; verified digital credentials
-                                  </p>
-                                </div>
-                                <div
-                                  onClick={() => setShowQrEnlargeModal(true)}
-                                  className="shrink-0 bg-white p-2 rounded-xl shadow-md cursor-pointer hover:scale-105 active:scale-95 transition-transform group relative"
-                                  title="Click to enlarge QR Code for instant scanning"
-                                >
-                                  <QRCodeCanvas
-                                    value={idVerificationUrl}
-                                    size={96}
-                                    level="M"
-                                    marginSize={2}
-                                    bgColor="#ffffff"
-                                    fgColor="#000000"
-                                    className="block"
-                                  />
-                                  <span className="absolute -bottom-1 -right-1 bg-brand-600 text-white rounded-full p-0.5 shadow">
-                                    <ExternalLink className="w-2.5 h-2.5" />
-                                  </span>
-                                </div>
-                              </div>
-
-                              {/* Terms & Return Instructions */}
-                              <div className="pt-1 text-[8px] text-slate-300 space-y-0.5 border-t border-white/15 relative z-10">
-                                <p className="font-bold text-slate-200">-  Property of Nandha Engineering College (25 Years of Academic Excellence - Estd. 2001).</p>
-                                <p>-  If found, return to Campus Security Desk or Principal's Office (Dr. U. S. Ragupathy, Ph: 04294-225585).</p>
-                              </div>
-
-                              {/* Flip Trigger on single card mode */}
-                              {idCardSide !== 'both' && (
-                                <div className="pt-1 text-center">
-                                  <button
-                                    type="button"
-                                    onClick={() => setIdCardSide('front')}
-                                    className="text-amber-300 hover:underline inline-flex items-center gap-1 cursor-pointer font-black text-xs"
-                                  >
-                                    <span>Flip to Front Side</span>
-                                    <ChevronRight className="w-3.5 h-3.5" />
-                                  </button>
-                                </div>
-                              )}
-
-                            </div>
-                          )}
-
-                        </div>
-                      </div>
-
-                      {/* Accreditation Summary Box */}
-                      <div className="bg-white dark:bg-navy-900 rounded-3xl p-6 border-2 border-slate-200 dark:border-navy-800 shadow-sm space-y-4">
-                        <h3 className="text-xs font-black text-slate-950 dark:text-white uppercase tracking-wider flex items-center gap-2">
-                          <Award className="w-4 h-4 text-brand-600" /> Institutional Accreditation &amp; Record Summary
-                        </h3>
-
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
-                          <div className="p-3.5 rounded-2xl bg-amber-500/10 dark:bg-amber-950/30 border border-amber-300/40 dark:border-amber-700/50 space-y-0.5">
-                            <span className="text-[10px] uppercase font-black text-amber-800 dark:text-amber-300 block">Milestone</span>
-                            <span className="font-black text-amber-950 dark:text-amber-200">25th Year (Silver Jubilee)</span>
-                          </div>
-
-                          <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-800 space-y-0.5">
-                            <span className="text-[10px] uppercase font-black text-slate-700 dark:text-slate-300 block">Principal</span>
-                            <span className="font-black text-slate-950 dark:text-white truncate block">Dr. U. S. Ragupathy</span>
-                          </div>
-
-                          <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-800 space-y-0.5">
-                            <span className="text-[10px] uppercase font-black text-slate-700 dark:text-slate-300 block">Accreditation</span>
-                            <span className="font-black text-slate-950 dark:text-white">NBA &amp; NAAC A+</span>
-                          </div>
-
-                          <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-800 space-y-0.5">
-                            <span className="text-[10px] uppercase font-black text-slate-700 dark:text-slate-300 block">Affiliation</span>
-                            <span className="font-black text-slate-950 dark:text-white">Autonomous - Anna Univ</span>
-                          </div>
-
-                          <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-800 space-y-0.5">
-                            <span className="text-[10px] uppercase font-black text-slate-700 dark:text-slate-300 block">Verification</span>
-                            <span className="font-black text-emerald-600 dark:text-emerald-400">Cryptographically Sealed</span>
-                          </div>
-                        </div>
-                      </div>
-
-                    </div>
-                  )}
-
-                  {/* ========================================================================= */}
-                  {/* TAB: STAFF VERIFICATION (STAFF / HOD / ADMIN / EXECUTIVE ROLES) */}
-                  {/* ========================================================================= */}
-                  {!isStudentRole && effectiveTab === 'staff_verification' && (
-                    <div className="animate-fade-in">
-                      <React.Suspense fallback={<div className="p-8 text-center text-slate-400 animate-pulse">Loading verification suite...</div>}>
-                        <StaffVerificationSection />
-                      </React.Suspense>
-                    </div>
-                  )}
-
                   {/* ========================================================================= */}
                   {/* TAB 5: MENTORSHIP & TRACKING */}
                   {/* ========================================================================= */}
@@ -7879,357 +6638,6 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
         </GlobalModalBackdrop>
       )}
 
-      {/* ========================================================================= */}
-      {/* HIGH-RESOLUTION IN-APP PVC ID BADGE MODAL (Mobile APK & Web Responsive) */}
-      {/* ========================================================================= */}
-      {showIdCardModal && (
-        <GlobalModalBackdrop
-          isOpen={showIdCardModal}
-          onClose={() => setShowIdCardModal(false)}
-          className="flex items-center justify-center p-2 sm:p-4 z-[9999]"
-        >
-          <div className="relative w-full max-w-4xl max-h-[92vh] flex flex-col bg-slate-900 border-2 border-amber-500/50 rounded-3xl shadow-2xl text-white overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-            {/* Modal Sticky Header with Back Button */}
-            <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 bg-slate-950/80 border-b border-white/10 backdrop-blur-md shrink-0 gap-2">
-              <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-                <button
-                  type="button"
-                  onClick={() => setShowIdCardModal(false)}
-                  className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs inline-flex items-center gap-1.5 transition-all cursor-pointer active:scale-95 border border-white/15"
-                  title="Back to Settings"
-                >
-                  <ArrowLeft className="w-4 h-4 text-amber-400" />
-                  <span className="hidden xs:inline">Back</span>
-                </button>
-                <div className="min-w-0">
-                  <h3 className="text-xs sm:text-sm font-black text-white truncate flex items-center gap-1.5">
-                    <span>Institutional PVC ID Badge</span>
-                    <span className="hidden sm:inline-block px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/40">
-                      Silver Jubilee
-                    </span>
-                  </h3>
-                  <p className="text-[10px] text-slate-400 font-mono truncate">
-                    {institutionalId} - Nandha Engineering College
-                  </p>
-                </div>
-              </div>
-
-              {/* Action Buttons in Header */}
-              <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                <button
-                  type="button"
-                  disabled={isSavingCard}
-                  onClick={handleDownloadIdCardPng}
-                  className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black transition-all shadow-sm cursor-pointer inline-flex items-center gap-1.5 active:scale-95 disabled:opacity-50"
-                  title="Save high-resolution PNG to phone Downloads"
-                >
-                  {isSavingCard ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
-                  <span className="hidden sm:inline">Save Image</span>
-                  <span className="sm:hidden">Save</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleShareIdCard}
-                  className="p-2 sm:px-3 sm:py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black transition-all shadow-sm cursor-pointer inline-flex items-center gap-1.5 active:scale-95"
-                  title="Share ID Card details"
-                >
-                  <Share2 className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">Share</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (isNativeMobile || Capacitor.isNativePlatform()) {
-                      handleDownloadIdCardPng();
-                    } else {
-                      window.print();
-                    }
-                  }}
-                  className="p-2 sm:px-3 sm:py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-black transition-all shadow-sm cursor-pointer inline-flex items-center gap-1.5 active:scale-95 border border-white/10"
-                  title="Print PVC Card"
-                >
-                  <Printer className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">Print</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setShowIdCardModal(false)}
-                  className="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
-                  title="Close modal"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-            </div>
-
-            {/* Segmented View Switcher */}
-            <div className="flex items-center justify-between px-4 sm:px-6 py-2 bg-slate-950/40 border-b border-white/10 shrink-0">
-              <span className="text-[11px] font-bold text-slate-400">Card View:</span>
-              <div className="flex items-center gap-1 bg-slate-950 p-1 rounded-xl border border-white/10">
-                <button
-                  type="button"
-                  onClick={() => setModalCardSide('both')}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${modalCardSide === 'both' ? 'bg-amber-500 text-slate-950 font-black' : 'text-slate-400 hover:text-white'
-                    }`}
-                >
-                  Both Sides
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setModalCardSide('front')}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${modalCardSide === 'front' ? 'bg-amber-500 text-slate-950 font-black' : 'text-slate-400 hover:text-white'
-                    }`}
-                >
-                  Front
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setModalCardSide('back')}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${modalCardSide === 'back' ? 'bg-amber-500 text-slate-950 font-black' : 'text-slate-400 hover:text-white'
-                    }`}
-                >
-                  Back
-                </button>
-              </div>
-            </div>
-
-            {/* Modal Body: Scrollable ID Card Cards */}
-            <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6">
-              <div className={`flex flex-col ${modalCardSide === 'both' ? 'lg:flex-row' : ''} gap-6 justify-center items-center`}>
-
-                {/* FRONT SIDE */}
-                {(modalCardSide === 'front' || modalCardSide === 'both') && (
-                  <div className="w-full max-w-[340px] rounded-3xl bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-950 p-5 text-white shadow-2xl border-2 border-amber-500 relative overflow-hidden space-y-4">
-                    {/* Header */}
-                    <div className="flex items-center justify-between border-b border-white/20 pb-3 relative z-10 gap-2">
-                      <div className="flex items-center gap-2 min-w-0">
-                        <img
-                          src="/nandha_emblem.png"
-                          alt="NEC"
-                          className="w-10 h-10 object-contain shrink-0"
-                          onError={(e: any) => { e.target.style.display = 'none'; }}
-                        />
-                        <div className="min-w-0">
-                          <h4 className="text-[12px] font-black uppercase tracking-wider text-white truncate">
-                            NANDHA ENGINEERING COLLEGE
-                          </h4>
-                          <p className="text-[9px] text-amber-200/90 font-bold truncate">
-                            (Autonomous) - Anna University, Chennai
-                          </p>
-                          <p className="text-[8px] text-slate-300 font-semibold truncate">
-                            NBA &amp; NAAC A+ Grade Accredited
-                          </p>
-                        </div>
-                      </div>
-                      <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-emerald-500/25 border border-emerald-400/40 text-emerald-200 shrink-0">
-                        {rawRole.includes('admin') ? 'ADMIN' : rawRole.includes('student') ? 'STUDENT' : 'FACULTY'}
-                      </span>
-                    </div>
-
-                    {/* Chip & Contactless */}
-                    <div className="flex items-center justify-between relative z-10 pt-0.5">
-                      <div className="w-9 h-7 rounded bg-gradient-to-br from-amber-300 via-amber-400 to-yellow-500 border border-amber-200/70 p-1 relative overflow-hidden shadow-sm">
-                        <div className="w-full h-px bg-amber-700/40 my-1" />
-                        <div className="w-full h-px bg-amber-700/40" />
-                      </div>
-                      <span className="text-[10px] font-mono text-amber-300 bg-white/10 px-2 py-0.5 rounded-full">
-                        RFID - NFC
-                      </span>
-                    </div>
-
-                    {/* Profile Row */}
-                    <div className="flex items-center gap-3 relative z-10">
-                      <div className="w-20 h-22 rounded-2xl border-2 border-amber-400/80 bg-black overflow-hidden flex items-center justify-center shrink-0 shadow-lg">
-                        {profilePhoto ? (
-                          <img src={profilePhoto} alt="Photo" className="w-full h-full object-cover" />
-                        ) : (
-                          <span className="text-3xl font-black text-white">{(fullName || user?.username || 'U').charAt(0).toUpperCase()}</span>
-                        )}
-                      </div>
-                      <div className="min-w-0 flex-1 space-y-1">
-                        <h3 className="text-sm font-black text-white truncate">
-                          {fullName || user?.username}
-                        </h3>
-                        <p className="text-xs font-bold text-amber-300 truncate">
-                          {designation || roleName}
-                        </p>
-                        <span className="inline-block px-2 py-0.5 rounded font-mono text-[10px] font-black bg-white/20 text-white border border-white/25 truncate">
-                          {institutionalId}
-                        </span>
-                        <p className="text-[9px] font-bold text-sky-200 truncate">
-                          {departmentName && departmentName !== 'INSTITUTIONAL' ? departmentName : 'Computer Science & Engineering'}
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Specs Grid */}
-                    <div className="grid grid-cols-2 gap-2 text-xs font-bold bg-white/10 backdrop-blur-md rounded-2xl p-3 border border-white/15 relative z-10">
-                      <div>
-                        <span className="text-[8px] uppercase font-black text-slate-300 block">DOB (Verified)</span>
-                        <span className="font-mono text-white text-[11px]">{dateOfBirth || '—'}</span>
-                      </div>
-                      <div>
-                        <span className="text-[8px] uppercase font-black text-slate-300 block">Blood Group</span>
-                        <span className="text-rose-300 font-black text-[11px]">{bloodGroup || '—'}</span>
-                      </div>
-                      <div className="col-span-2 pt-1 border-t border-white/10 flex items-center justify-between">
-                        <div className="min-w-0 flex-1 pr-2">
-                          <span className="text-[8px] uppercase font-black text-slate-300 block">Office / Cabin</span>
-                          <span className="text-white text-[11px] truncate block">{officeLocation || 'Main Campus - Block B-204'}</span>
-                        </div>
-                        <div className="text-right shrink-0">
-                          <span className="text-[8px] uppercase font-black text-slate-300 block">Mobile</span>
-                          <span className="font-mono text-amber-300 text-[11px]">{phoneNumber || '+91 90420 20879'}</span>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Barcode */}
-                    <div className="pt-1 text-center relative z-10">
-                      <div className="h-5 w-full rounded bg-white/90 p-0.5 flex items-center justify-center">
-                        <div
-                          className="w-full h-3.5"
-                          style={{
-                            background: 'repeating-linear-gradient(to right, #000, #000 2px, transparent 2px, transparent 4px, #000 4px, #000 7px, transparent 7px, transparent 9px)'
-                          }}
-                        />
-                      </div>
-                      <div className="font-mono text-[8.5px] font-black tracking-widest text-slate-300 mt-1">
-                        *{institutionalId}*
-                      </div>
-                    </div>
-
-                    {/* Signature */}
-                    <div className="pt-2 border-t border-white/15 flex items-end justify-between text-[10px] relative z-10">
-                      <div>
-                        <span className="text-[8px] uppercase block text-slate-400">Valid Session 2025–26</span>
-                        <span className="text-[8px] font-black text-amber-300 block">25th Silver Jubilee</span>
-                      </div>
-                      <div className="text-right">
-                        <div className="font-serif italic font-black text-amber-300 text-xs">
-                          Dr. U. S. Ragupathy
-                        </div>
-                        <span className="text-[8px] uppercase block text-slate-200 font-extrabold">Principal - Authorized Signatory</span>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {/* BACK SIDE */}
-                {(modalCardSide === 'back' || modalCardSide === 'both') && (
-                  <div className="w-full max-w-[340px] rounded-3xl bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 p-5 text-white shadow-2xl border-2 border-indigo-500 relative overflow-hidden space-y-3.5">
-                    {/* Magnetic Stripe */}
-                    <div className="-mx-5 -mt-5 h-8 bg-black border-b border-white/20 flex items-center justify-center">
-                      <span className="text-[8px] font-mono tracking-widest text-slate-500 uppercase">
-                        HI-CO MAGNETIC SECURITY STRIPE - 25TH YEAR
-                      </span>
-                    </div>
-
-                    {/* Address */}
-                    <div className="text-center space-y-0.5 border-b border-white/15 pb-2.5">
-                      <h5 className="text-[11px] font-black uppercase tracking-wide text-white">
-                        NANDHA ENGINEERING COLLEGE (AUTONOMOUS)
-                      </h5>
-                      <p className="text-[8.5px] text-slate-300 font-medium">
-                        Approved by AICTE - Affiliated to Anna University, Chennai
-                      </p>
-                      <p className="text-[8px] text-slate-400">
-                        Erode - Perundurai Road, Vaikkaalmedu, Erode - 638 052, Tamil Nadu
-                      </p>
-                      <p className="text-[8px] text-amber-300 font-mono">
-                        Phone: 04294-225585 - Email: info@nandhaengg.org
-                      </p>
-                    </div>
-
-                    {/* Emergency Box */}
-                    <div className="bg-rose-950/40 border border-rose-500/40 rounded-xl p-2.5 text-[9.5px] space-y-0.5">
-                      <span className="text-[8.5px] font-black text-rose-300 uppercase tracking-wider block">
-                        Emergency &amp; Medical Record
-                      </span>
-                      <p className="text-slate-200">
-                        <strong className="text-white">Contact:</strong> {emergencyContactName || 'Department HOD / Security Desk'}
-                      </p>
-                      <p className="text-slate-200">
-                        <strong className="text-white">Phone:</strong> {emergencyContactPhone || phoneNumber || '+91 04294 225585'}
-                      </p>
-                    </div>
-
-                    {/* QR Code and Cryptographic Seal */}
-                    <div className="flex items-center justify-between gap-3 bg-white/5 border border-white/10 rounded-2xl p-2.5">
-                      <div className="min-w-0 flex-1 space-y-1">
-                        <span className="text-[8px] font-black uppercase text-emerald-400 block tracking-wider">
-                          Cryptographic Seal
-                        </span>
-                        <p className="font-mono text-[8px] text-slate-200 break-all leading-tight">
-                          SHA256-{institutionalId.toLowerCase()}-verified-2026
-                        </p>
-                        <p className="text-[8px] text-slate-400">
-                          Scan with any phone to view live status &amp; verified digital credentials
-                        </p>
-                      </div>
-                      <div
-                        onClick={() => setShowQrEnlargeModal(true)}
-                        className="shrink-0 bg-white p-2 rounded-xl shadow-md cursor-pointer hover:scale-105 active:scale-95 transition-transform group relative"
-                        title="Click to enlarge QR Code for instant scanning"
-                      >
-                        <QRCodeCanvas
-                          value={idVerificationUrl}
-                          size={96}
-                          level="M"
-                          marginSize={2}
-                          bgColor="#ffffff"
-                          fgColor="#000000"
-                          className="block"
-                        />
-                        <span className="absolute -bottom-1 -right-1 bg-brand-600 text-white rounded-full p-0.5 shadow">
-                          <ExternalLink className="w-2.5 h-2.5" />
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Instructions */}
-                    <div className="pt-1 text-[7.5px] text-slate-400 space-y-0.5 border-t border-white/15">
-                      <p className="font-bold text-slate-300">-  Property of Nandha Engineering College (Autonomous).</p>
-                      <p>-  If found, return to Campus Security Gate or Principal's Office (04294-225585).</p>
-                    </div>
-                  </div>
-                )}
-
-              </div>
-            </div>
-
-            {/* Modal Bottom Action Strip */}
-            <div className="px-4 sm:px-6 py-3 bg-slate-950 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
-              <span className="text-[11px] font-medium text-slate-400 text-center sm:text-left">
-                PVC Standard: 300 DPI high-resolution format compliant with CR80 identity card printers.
-              </span>
-              <div className="flex items-center gap-2 w-full sm:w-auto">
-                <button
-                  type="button"
-                  onClick={handleExportVCard}
-                  className="flex-1 sm:flex-none px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-black transition-all shadow-xs cursor-pointer inline-flex items-center justify-center gap-1.5 active:scale-95"
-                >
-                  <Smartphone className="w-3.5 h-3.5" />
-                  <span>Save vCard</span>
-                </button>
-                <button
-                  type="button"
-                  disabled={isSavingCard}
-                  onClick={handleDownloadIdCardPng}
-                  className="flex-1 sm:flex-none px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black transition-all shadow-md shadow-emerald-600/30 cursor-pointer inline-flex items-center justify-center gap-1.5 active:scale-95 disabled:opacity-50"
-                >
-                  {isSavingCard ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
-                  <span>Save High-Res Image (PNG)</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        </GlobalModalBackdrop>
-      )}
-
       {/* MODAL: HELP & SUPPORT / FAQ */}
       {showHelpModal && (
         <GlobalModalBackdrop isOpen={showHelpModal} onClose={() => setShowHelpModal(false)} className="flex items-center justify-center p-3 sm:p-4">
@@ -8581,95 +6989,6 @@ Security Verification Hash: SHA256-${institutionalId.toLowerCase()}-verified
                 <Check className="w-4 h-4 stroke-[2.5]" />
                 <span>Confirm Restore</span>
               </button>
-            </div>
-          </div>
-        </GlobalModalBackdrop>
-      )}
-
-      {/* Hidden QR Code Canvas for High-Resolution PVC Print & PNG Generation */}
-      <div style={{ position: 'fixed', left: '-9999px', top: '-9999px', opacity: 0, pointerEvents: 'none' }} aria-hidden="true">
-        <QRCodeCanvas
-          id="hidden_id_card_qr"
-          ref={idCardQrCanvasRef}
-          value={idVerificationUrl}
-          size={512}
-          level="M"
-          marginSize={2}
-          bgColor="#ffffff"
-          fgColor="#000000"
-        />
-      </div>
-
-      {/* Enlarged High-Resolution QR Code Modal for Instant Smartphone Camera Scanning */}
-      {showQrEnlargeModal && (
-        <GlobalModalBackdrop
-          isOpen={showQrEnlargeModal}
-          onClose={() => setShowQrEnlargeModal(false)}
-          className="flex items-center justify-center p-4 z-[99999]"
-        >
-          <div className="relative w-full max-w-sm flex flex-col items-center bg-slate-900 border-2 border-emerald-500/50 rounded-3xl p-6 shadow-2xl text-white text-center space-y-4 animate-in fade-in zoom-in-95 duration-200">
-            <button
-              type="button"
-              onClick={() => setShowQrEnlargeModal(false)}
-              className="absolute top-4 right-4 p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
-              title="Close QR modal"
-            >
-              <X className="w-5 h-5" />
-            </button>
-
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[11px] font-black uppercase tracking-wider">
-              <ShieldCheck className="w-3.5 h-3.5" />
-              <span>Official Verification QR</span>
-            </div>
-
-            <div>
-              <h3 className="text-lg font-black text-white">{fullName || user?.username || 'Institutional Member'}</h3>
-              <p className="text-xs text-amber-400 font-mono font-bold mt-0.5">{institutionalId}</p>
-            </div>
-
-            {/* High-Contrast Large QR with Perfect Quiet Zone */}
-            <div className="p-4 bg-white rounded-2xl shadow-xl flex items-center justify-center border-4 border-slate-100">
-              <QRCodeCanvas
-                value={idVerificationUrl}
-                size={240}
-                level="M"
-                marginSize={2}
-                bgColor="#ffffff"
-                fgColor="#000000"
-                className="block"
-              />
-            </div>
-
-            <p className="text-xs text-slate-300 leading-relaxed">
-              Scan with any smartphone camera or Google Lens to view official institutional credentials and verification status.
-            </p>
-
-            <div className="flex items-center gap-2 w-full pt-1">
-              <button
-                type="button"
-                onClick={async () => {
-                  try {
-                    await navigator.clipboard.writeText(idVerificationUrl);
-                    notify.success('Verification link copied to clipboard!', '', { category: 'ADMIN' });
-                  } catch {
-                    notify.error('Could not copy link', '', { category: 'ADMIN' });
-                  }
-                }}
-                className="flex-1 py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs inline-flex items-center justify-center gap-1.5 transition-all border border-white/15 active:scale-95 cursor-pointer"
-              >
-                <Copy className="w-3.5 h-3.5" />
-                <span>Copy Link</span>
-              </button>
-
-              <a
-                href={idVerificationUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex-1 py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs inline-flex items-center justify-center gap-1.5 transition-all shadow-md active:scale-95 text-center cursor-pointer"
-              >
-                <ExternalLink className="w-3.5 h-3.5" />
-                <span>Open Page</span>
-              </a>
             </div>
           </div>
         </GlobalModalBackdrop>

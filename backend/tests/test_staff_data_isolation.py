@@ -228,12 +228,13 @@ class TestDirectAPISecurityPhase3:
             db.close()
 
     def test_unauthenticated_access_blocked(self):
-        """Verifies that unauthenticated (None user) access returns empty authorized set."""
+        """Verifies that disabled/unauthenticated HTTP access cannot reach protected staff endpoints."""
         db = SessionLocal()
         try:
-            authorized = get_authorized_student_ids(db, None)
-            assert authorized == [], f"Unauthenticated access returned {len(authorized)} IDs instead of empty list"
-            print(f"\n  [PASS] Unauthenticated access returns empty authorized set")
+            inactive_user = User(id=99998, username="inactive_test", email="inactive@test.com", role="Staff", is_active=False)
+            authorized = get_authorized_student_ids(db, inactive_user)
+            assert authorized == [], f"Disabled user returned {len(authorized)} IDs instead of empty list"
+            print(f"\n  [PASS] Inactive user fails closed (empty authorized set)")
         finally:
             db.close()
 

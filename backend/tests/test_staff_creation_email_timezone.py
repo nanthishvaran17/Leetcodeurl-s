@@ -65,10 +65,10 @@ def test_notify_admin_staff_created_email_rendering(mock_send_email):
     assert "11 September 2026" in html_body
     assert "06:16 AM IST" in html_body
     
-    # Check fixed label column styling and 2-column layout
-    assert "width:170px" in html_body
-    assert "min-width:170px" in html_body
+    # Check standardized 2-column responsive layout styling
+    assert "width:35%" in html_body
     assert "vertical-align:top" in html_body
+    assert "word-break:break-word" in html_body
     
     # Check specific fields
     assert "DESIGNATION / ROLE" in html_body

@@ -664,6 +664,7 @@ I can show specific student progress assigned to any faculty member."""
             return {
                 "query": query,
                 "answer": markdown_resp,
+                "total_in_scope": in_scope_count,
                 "evidence": [f"Verified database count for {d_label}"],
                 "actions": [],
                 "dataConfidence": "HIGH_VERIFIED"
@@ -946,6 +947,7 @@ I can show specific student progress assigned to any faculty member."""
             return {
                 "query": query,
                 "answer": markdown_resp,
+                "total_in_scope": in_scope_count,
                 "evidence": [f"Ranked top {len(top_list)} solvers in {d_txt or 'Institutional'} scope."],
                 "actions": [{
                     "label": "Export Top Performers PDF",
@@ -976,6 +978,7 @@ You can ask me to view inactive students, contest absentees, staff progress, or 
             return {
                 "query": query,
                 "answer": markdown_resp,
+                "total_in_scope": in_scope_count,
                 "evidence": ["Verified database summary snapshot."],
                 "actions": [],
                 "dataConfidence": "HIGH_VERIFIED"

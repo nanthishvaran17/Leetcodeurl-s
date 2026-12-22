@@ -20,8 +20,8 @@ def test_truth_engine_official_green_classification():
             }
         ],
         "recentAcSubmissionList": [
-            {"title": "Two Sum", "titleSlug": "two-sum", "timestamp": 1787452200},
-            {"title": "Add Two Numbers", "titleSlug": "add-two-numbers", "timestamp": 1787452800}
+            {"title": "Two Sum", "titleSlug": "two-sum", "timestamp": 1787452200, "statusDisplay": "Accepted"},
+            {"title": "Add Two Numbers", "titleSlug": "add-two-numbers", "timestamp": 1787452800, "statusDisplay": "Accepted"}
         ]
     }
     
@@ -53,7 +53,7 @@ def test_truth_engine_virtual_yellow_classification():
             }
         ],
         "recentAcSubmissionList": [
-            {"title": "Two Sum", "titleSlug": "two-sum", "timestamp": 1787480000}
+            {"title": "Two Sum", "titleSlug": "two-sum", "timestamp": 1787480000, "statusDisplay": "Accepted"}
         ]
     }
     
@@ -72,7 +72,15 @@ def test_truth_engine_absent_red_classification():
     engine = ContestTruthEngine(db_connection=None)
     
     mock_raw_absent = {
-        "userContestRankingHistory": [],
+        "userContestRankingHistory": [
+            {
+                "contest": {"title": "Weekly Contest 516"},
+                "attended": False,
+                "problemsSolved": 0,
+                "rating": None,
+                "finishTimeInSeconds": 0
+            }
+        ],
         "recentAcSubmissionList": []
     }
     

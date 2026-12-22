@@ -171,13 +171,19 @@ class TestUniversalContestReconciliationEngine(unittest.TestCase):
     def test_10_department_reconciliation(self):
         from backend.database import SessionLocal
         from backend.models import Student
+        from backend.constants import get_test_student_exclusion_clauses, is_production_department
         from backend.services.canonical_contest_engine import build_canonical_contest_dataset
         db = SessionLocal()
         try:
-            total_roster = db.query(Student).filter((Student.is_active == True) | (Student.is_active.is_(None))).count()
             dataset = build_canonical_contest_dataset(21, db)
+            all_real = db.query(Student).filter(
+                (Student.is_active == True) | (Student.is_active.is_(None)),
+                *get_test_student_exclusion_clauses(Student),
+            ).all()
+            total_roster = sum(1 for s in all_real if not s.department or is_production_department(s.department.code, s.department.name))
             dept_map = dataset["departmentStats"]
             dept_total_sum = sum(d["total"] for d in dept_map.values())
+            self.assertEqual(dept_total_sum, len(dataset["rows"]))
             self.assertEqual(dept_total_sum, total_roster)
             self.assertGreaterEqual(len(dept_map), 1)
         finally:
@@ -187,13 +193,19 @@ class TestUniversalContestReconciliationEngine(unittest.TestCase):
     def test_11_academic_year_reconciliation(self):
         from backend.database import SessionLocal
         from backend.models import Student
+        from backend.constants import get_test_student_exclusion_clauses, is_production_department
         from backend.services.canonical_contest_engine import build_canonical_contest_dataset
         db = SessionLocal()
         try:
-            total_roster = db.query(Student).filter((Student.is_active == True) | (Student.is_active.is_(None))).count()
             dataset = build_canonical_contest_dataset(21, db)
+            all_real = db.query(Student).filter(
+                (Student.is_active == True) | (Student.is_active.is_(None)),
+                *get_test_student_exclusion_clauses(Student),
+            ).all()
+            total_roster = sum(1 for s in all_real if not s.department or is_production_department(s.department.code, s.department.name))
             year_map = dataset["yearStats"]
             year_total_sum = sum(y["total"] for y in year_map.values())
+            self.assertEqual(year_total_sum, len(dataset["rows"]))
             self.assertEqual(year_total_sum, total_roster)
         finally:
             db.close()

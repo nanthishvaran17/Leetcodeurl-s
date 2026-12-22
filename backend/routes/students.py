@@ -396,7 +396,9 @@ async def get_students(
     user_id = current_user.id if current_user else 0
     role_clean = (current_user.role or "").strip().lower() if current_user else ""
 
-    cache_key = f"students_list_v4:{user_id}:{role_clean}:{dept_id}:{department}:{dept}:{year_level}:{section_id}:{search}:{session_id}:{sort_by}:{min_solved}:{max_solved}:{verified_only}:{page}:{limit}:{paginated}:{college}"
+    from backend.database import engine as _prod_engine
+    bind_id = id(request_db.get_bind()) if request_db is not None else 0
+    cache_key = f"students_list_v5:{bind_id}:{user_id}:{role_clean}:{dept_id}:{department}:{dept}:{year_level}:{section_id}:{search}:{session_id}:{sort_by}:{min_solved}:{max_solved}:{verified_only}:{page}:{limit}:{paginated}:{college}"
     def _execute_query(db):
         import re
         from sqlalchemy import or_, and_, not_
@@ -884,9 +886,16 @@ async def get_students(
             db.close()
 
     if not current_user or role_clean in ("admin", "super admin", "super_admin", "hod"):
+        if request_db is not None and request_db.get_bind() is not _prod_engine:
+            cached_val = cache.get(cache_key)
+            if cached_val is not None:
+                return cached_val
+            val = _execute_query(request_db)
+            cache.set(cache_key, val, ttl_seconds=60, tags=["students", "leaderboard"])
+            return val
         return await cache.async_get_or_compute(cache_key, _compute, ttl_seconds=60, stale_ttl_seconds=300, tags=["students", "leaderboard"])
     else:
-        return _compute()
+        return _execute_query(request_db)
 
 @router.get("/sample-excel")
 def download_sample_student_excel():

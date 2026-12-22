@@ -156,8 +156,9 @@ def resolve_weekly_sessions(
 
         parsed_date = parse_session_date(session.session_date)
         contest_number = extract_contest_number(session)
+        sess_status = str(getattr(session, "status", "") or "").upper().strip()
 
-        if parsed_date and parsed_date <= today_ist and contest_number is not None:
+        if sess_status in FINALIZED_STATUSES and parsed_date and parsed_date <= today_ist and contest_number is not None:
             has_attendance = 1 if session.id in attended_session_ids else 0
             valid_past_or_today.append({
                 "has_attendance": has_attendance,

@@ -336,9 +336,9 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       {
         id: 'nav_account_id_card',
         type: 'navigation',
-        label: 'My Account & Digital ID Card',
-        sublabel: 'Inspect institutional digital ID, QR code pass, download PNG, or print physical card',
-        icon: QrCode,
+        label: 'Account & Profile Settings',
+        sublabel: 'Manage profile details, security & 2FA, notifications, and app preferences',
+        icon: ShieldCheck,
         category: 'Commands',
         action: () => onNavigate('account-settings')
       }

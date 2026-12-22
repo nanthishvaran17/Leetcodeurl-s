@@ -73,7 +73,7 @@ export const EditStaffModal: React.FC<EditStaffModalProps> = ({
   const [showSuspendModal, setShowSuspendModal] = useState(false);
   // Password & Security Action States
   const [isResettingPassword, setIsResettingPassword] = useState(false);
-  const [tempPasswordResult, setTempPasswordResult] = useState<{ password: string; email: string } | null>(null);
+  const [tempPasswordResult, setTempPasswordResult] = useState<{ password?: string; email: string; message?: string } | null>(null);
   const [isTerminatingSessions, setIsTerminatingSessions] = useState(false);
   const [showTerminateConfirmModal, setShowTerminateConfirmModal] = useState(false);
   const [terminateSuccessMsg, setTerminateSuccessMsg] = useState<string | null>(null);
@@ -155,18 +155,25 @@ export const EditStaffModal: React.FC<EditStaffModalProps> = ({
   useEffect(() => {
     if (staff) {
       const normalized = normalizeStaffForForm(staff);
+      const initialSections = Array.isArray(staff.assigned_sections)
+        ? staff.assigned_sections.join(', ')
+        : (staff.assigned_sections || '');
       if (normalized) {
         setFormData(normalized.formData);
         setProfilePhotoPreview(normalized.formData.profile_photo || null);
         setIsActive(normalized.isActive);
-        setAssignedSections(Array.isArray(staff.assigned_sections) ? staff.assigned_sections.join(', ') : (staff.assigned_sections || ''));
+        setAssignedSections(initialSections);
         setDobDisplay(normalized.dobDisplay);
         setAutomatedReportsEnabled(normalized.automatedReportsEnabled);
         setFormErrors({});
         setSubmitError(null);
         setTempPasswordResult(null);
+        setTerminateSuccessMsg(null);
+        const rawUpdated = staff.updated_at || staff.created_at;
+        setLastUpdatedAt(rawUpdated ? new Date(rawUpdated) : null);
         setInitialSnapshot(JSON.stringify({
           ...normalized.formData,
+          assigned_sections: initialSections,
           is_active: normalized.isActive,
           dobDisplay: normalized.dobDisplay,
           receive_email_reports: normalized.automatedReportsEnabled
@@ -342,7 +349,13 @@ export const EditStaffModal: React.FC<EditStaffModalProps> = ({
   const isGlobalRole = ['Principal', 'Management', 'Admin', 'Administrator', 'Super Admin', 'admin', 'administrator', 'super_admin'].includes(formData.role);
 
   // Check Dirty State
-  const currentSnapshot = JSON.stringify({ ...formData, is_active: isActive, dobDisplay, receive_email_reports: automatedReportsEnabled });
+  const currentSnapshot = JSON.stringify({
+    ...formData,
+    assigned_sections: assignedSections,
+    is_active: isActive,
+    dobDisplay,
+    receive_email_reports: automatedReportsEnabled
+  });
   const isDirty = initialSnapshot !== '' && currentSnapshot !== initialSnapshot;
 
   // Handle Safe Close with Unsaved Warning
@@ -394,15 +407,24 @@ export const EditStaffModal: React.FC<EditStaffModalProps> = ({
     try {
       const res = await api.post('/auth/admin/reset-staff-password', { staff_id: staff.id });
       const tempPass = res.data?.temp_password;
+      const emailDispatched = Boolean(res.data?.email_dispatched);
+      const isSuccess = res.data?.status === 'success' || Boolean(tempPass) || emailDispatched;
       const emailAddr = res.data?.email || formData.email || staff.email;
-      if (!tempPass) {
-        notify.error('Password Reset Failed', 'Server did not return a temporary password.', { category: 'SECURITY' });
+      const serverMsg = res.data?.message;
+
+      if (!isSuccess) {
+        notify.error('Password Reset Failed', serverMsg || 'Unable to reset temporary password via server.', { category: 'SECURITY' });
         return;
       }
-      setTempPasswordResult({ password: tempPass, email: emailAddr });
-      notify.info(
-        'Temporary Password Generated',
-        `New temporary credentials set and emailed to ${emailAddr}`,
+
+      setTempPasswordResult({
+        password: tempPass || undefined,
+        email: emailAddr,
+        message: serverMsg || `Temporary password generated and emailed to ${emailAddr}.`
+      });
+      notify.success(
+        'Temporary Password Sent',
+        serverMsg || `New temporary credentials set and emailed to ${emailAddr}`,
         { category: 'SECURITY' }
       );
     } catch (err: any) {
@@ -475,33 +497,40 @@ export const EditStaffModal: React.FC<EditStaffModalProps> = ({
         formattedDOB = formData.date_of_birth;
       }
 
+      const selectedManagers = (formData.reporting_managers || [])
+        .filter(id => id && id !== 'none')
+        .map(id => parseInt(id, 10))
+        .filter(n => !Number.isNaN(n));
+      const fallbackManager = (!formData.reporting_manager || formData.reporting_manager === 'none')
+        ? null
+        : parseInt(formData.reporting_manager, 10);
+      const finalManagerIds = selectedManagers.length > 0
+        ? selectedManagers
+        : (fallbackManager && !Number.isNaN(fallbackManager) ? [fallbackManager] : []);
+
       const payload = {
+        institutional_id: formData.institutional_id.trim(),
         full_name: formData.full_name.trim(),
         username: formData.username.trim(),
         email: formData.email.trim().toLowerCase(),
         phone_number: formData.phone_number.trim(),
-        designation: formData.designation ? formData.designation.trim() : undefined,
-        academic_year: isGlobalRole ? 'All Years' : (formData.academic_year || undefined),
+        designation: formData.designation ? formData.designation.trim() : '',
+        academic_year: isGlobalRole ? 'All Years' : (formData.academic_year || ''),
         assigned_sections: assignedSections.trim() || null,
-        mentoring_role: formData.mentoring_role ? formData.mentoring_role.trim() : undefined,
+        mentoring_role: formData.mentoring_role ? formData.mentoring_role.trim() : '',
         role: formData.role,
         department_id: deptIdToSend,
-        hod_department_ids: formData.hod_department_ids.length > 0 ? formData.hod_department_ids.map(id => parseInt(id, 10)) : (formData.department_id && formData.department_id !== '0' ? [parseInt(formData.department_id, 10)] : undefined),
+        hod_department_ids: isGlobalRole
+          ? []
+          : formData.hod_department_ids.length > 0
+            ? formData.hod_department_ids.map(id => parseInt(id, 10)).filter(n => !Number.isNaN(n) && n > 0)
+            : (formData.department_id && formData.department_id !== '0' ? [parseInt(formData.department_id, 10)] : []),
         is_active: isActive,
         date_of_birth: formattedDOB,
         receive_email_reports: automatedReportsEnabled,
-        reporting_manager_id: (() => {
-          const v = (formData.reporting_managers || []).filter(id => id && id !== 'none').map(id => parseInt(id, 10));
-          if (v.length > 0) return v[0];
-          return (!formData.reporting_manager || formData.reporting_manager === 'none') ? undefined : parseInt(formData.reporting_manager, 10);
-        })(),
-        reporting_manager_ids: (() => {
-          const v = (formData.reporting_managers || []).filter(id => id && id !== 'none').map(id => parseInt(id, 10));
-          if (v.length > 0) return v;
-          const s = (!formData.reporting_manager || formData.reporting_manager === 'none') ? undefined : parseInt(formData.reporting_manager, 10);
-          return s ? [s] : undefined;
-        })(),
-        profile_photo: formData.profile_photo || undefined
+        reporting_manager_id: finalManagerIds.length > 0 ? finalManagerIds[0] : null,
+        reporting_manager_ids: finalManagerIds,
+        profile_photo: formData.profile_photo || null
       };
 
       const res = await api.put(`/admin/staff/${staff.id}`, payload);
@@ -1116,7 +1145,7 @@ export const EditStaffModal: React.FC<EditStaffModalProps> = ({
                   };
 
                   const lastLoginFormatted = formatDateTime(staff?.last_login);
-                  const lastLoginIp = staff?.last_login_ip || '127.0.0.1';
+                  const lastLoginIp = staff?.last_login_ip || 'IP unavailable';
                   const lastLoginDevice = staff?.last_login_device;
                   const is2FaEnabled = Boolean(staff?.is_2fa_enabled || staff?.two_factor_enabled);
 
@@ -1215,29 +1244,38 @@ export const EditStaffModal: React.FC<EditStaffModalProps> = ({
 
                   {tempPasswordResult && (
                     <div className="mt-3 p-3.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 space-y-2 animate-fade-in">
-                      <div className="flex items-center justify-between">
+                      <div className="flex items-center justify-between gap-2">
                         <span className="text-[11px] font-black text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5">
-                          <CheckCircle className="w-3.5 h-3.5 text-emerald-500" /> Temporary Password Active
+                          <CheckCircle className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                          {tempPasswordResult.password ? 'Temporary Password Active' : 'Temporary Password Issued'}
                         </span>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            navigator.clipboard.writeText(tempPasswordResult.password);
-                            notify.info('Copied!', 'Temporary password copied to clipboard.', { category: 'SYSTEM' });
-                          }}
-                          className="px-2 py-1 text-[10px] font-bold bg-emerald-600 text-white rounded-lg hover:bg-emerald-500 transition-colors cursor-pointer"
-                        >
-                          Copy Password
-                        </button>
+                        {tempPasswordResult.password && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              navigator.clipboard.writeText(tempPasswordResult.password!);
+                              notify.info('Copied!', 'Temporary password copied to clipboard.', { category: 'SYSTEM' });
+                            }}
+                            className="px-2 py-1 text-[10px] font-bold bg-emerald-600 text-white rounded-lg hover:bg-emerald-500 transition-colors cursor-pointer shrink-0"
+                          >
+                            Copy Password
+                          </button>
+                        )}
                       </div>
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 text-xs bg-white dark:bg-navy-950 px-3 py-2.5 rounded-xl border border-emerald-100 dark:border-navy-700">
-                        <span className="font-mono font-black text-emerald-700 dark:text-emerald-300 tracking-wider">
-                          {tempPasswordResult.password}
-                        </span>
-                        <span className="text-[10px] text-slate-500 break-all sm:break-words">
-                          Dispatched to {tempPasswordResult.email}
-                        </span>
-                      </div>
+                      {tempPasswordResult.password ? (
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 text-xs bg-white dark:bg-navy-950 px-3 py-2.5 rounded-xl border border-emerald-100 dark:border-navy-700">
+                          <span className="font-mono font-black text-emerald-700 dark:text-emerald-300 tracking-wider">
+                            {tempPasswordResult.password}
+                          </span>
+                          <span className="text-[10px] text-slate-500 break-all sm:break-words">
+                            Dispatched to {tempPasswordResult.email}
+                          </span>
+                        </div>
+                      ) : (
+                        <div className="text-[11px] font-semibold text-emerald-800 dark:text-emerald-200 bg-white dark:bg-navy-950 px-3 py-2.5 rounded-xl border border-emerald-100 dark:border-navy-700 leading-relaxed">
+                          {tempPasswordResult.message} Staff member will be required to update it on next login.
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>

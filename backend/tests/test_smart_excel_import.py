@@ -162,7 +162,7 @@ def test_analyze_and_commit_import_flow():
         # Verify Student database record
         st1 = db.query(Student).filter(Student.reg_no == "TEST99901").first()
         assert st1 is not None
-        assert st1.name == "Test Student Alpha"
+        assert st1.name == "TEST STUDENT ALPHA"
         assert st1.year_level == "II Year"
 
         st2 = db.query(Student).filter(Student.reg_no == "TEST99902").first()
@@ -191,7 +191,7 @@ def test_analyze_and_commit_import_flow():
 
         db.expire_all()
         st1_updated = db.query(Student).filter(Student.reg_no == "TEST99901").first()
-        assert st1_updated.name == "Test Student Alpha Updated"  # type: ignore
+        assert st1_updated.name == "TEST STUDENT ALPHA UPDATED"  # type: ignore
 
         _cleanup()
 

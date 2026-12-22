@@ -127,13 +127,14 @@ class TestN1Queries:
 
         db = SessionLocal()
         try:
-            from sqlalchemy.orm import joinedload
+            from sqlalchemy.orm import joinedload, noload
             from backend.models import StaffFollowUp, StaffAlert
 
             reset_count()
 
             assigned_ids = faculty_assignment_service.get_faculty_assigned_student_ids(db, staff_a_id)
             students = db.query(Student).outerjoin(Student.stats).options(
+                noload(Student.department),
                 joinedload(Student.stats)
             ).filter(Student.id.in_(assigned_ids)).all()
 

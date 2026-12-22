@@ -142,7 +142,8 @@ def test_5_attended_true_zero_accepted_submissions():
         contest_end_utc=END_UTC,
         official_problems=OFFICIAL_PROBLEMS,
         ranking_history_attended=True,
-        raw_submissions=[]
+        raw_submissions=[],
+        official_problems_solved=0,
     )
     assert res.status == ContestStatus.ATTENDED_ZERO
     assert res.classification_signal == "no_submissions"

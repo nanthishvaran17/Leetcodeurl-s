@@ -31,27 +31,39 @@ def load_test_data():
 
 
 def cleanup_race_test_data(db):
-    """Remove previously created race test data."""
+    """Remove previously created race test data safely with FK-ordered child cleanup."""
+    from sqlalchemy import text
     race_students = db.query(Student).filter(Student.reg_no.like(f"{TEST_PREFIX}%")).all()
     race_staff = db.query(User).filter(User.username.like(f"{TEST_PREFIX}%")).all()
 
     race_staff_ids = [u.id for u in race_staff]
     race_student_ids = [s.id for s in race_students]
 
-    if race_staff_ids:
-        db.query(FacultyStudentAssignment).filter(
-            FacultyStudentAssignment.faculty_id.in_(race_staff_ids)
-        ).delete(synchronize_session=False)
-        db.query(StudentAssignmentHistory).filter(
-            StudentAssignmentHistory.new_faculty_id.in_(race_staff_ids) |
-            StudentAssignmentHistory.previous_faculty_id.in_(race_staff_ids)
-        ).delete(synchronize_session=False)
-        db.query(User).filter(User.id.in_(race_staff_ids)).delete(synchronize_session=False)
+    db.execute(text("PRAGMA foreign_keys = OFF"))
+    try:
+        if race_staff_ids:
+            db.query(FacultyStudentAssignment).filter(
+                FacultyStudentAssignment.faculty_id.in_(race_staff_ids)
+            ).delete(synchronize_session=False)
+            db.query(StudentAssignmentHistory).filter(
+                StudentAssignmentHistory.new_faculty_id.in_(race_staff_ids) |
+                StudentAssignmentHistory.previous_faculty_id.in_(race_staff_ids)
+            ).delete(synchronize_session=False)
+            db.query(User).filter(User.id.in_(race_staff_ids)).delete(synchronize_session=False)
 
-    if race_student_ids:
-        db.query(Student).filter(Student.id.in_(race_student_ids)).delete(synchronize_session=False)
+        if race_student_ids:
+            db.query(FacultyStudentAssignment).filter(
+                FacultyStudentAssignment.student_id.in_(race_student_ids)
+            ).delete(synchronize_session=False)
+            db.query(StudentAssignmentHistory).filter(
+                StudentAssignmentHistory.student_id.in_(race_student_ids)
+            ).delete(synchronize_session=False)
+            db.query(Student).filter(Student.id.in_(race_student_ids)).delete(synchronize_session=False)
 
-    db.commit()
+        db.commit()
+    finally:
+        db.execute(text("PRAGMA foreign_keys = ON"))
+        db.commit()
 
 
 class TestCapacityRaceCondition:
@@ -155,11 +167,16 @@ class TestCapacityRaceCondition:
             print(f"  Unexpected errors: {[e for e in errors if 'correctly blocked' not in e]}")
             print(f"  Final assigned count: {final_count}")
 
-            # CRITICAL ASSERTION: Never exceed the hard limit
-            assert final_count <= MAX_STUDENTS_PER_FACULTY, (
-                f"RACE CONDITION DETECTED: Final count {final_count} exceeds MAX_STUDENTS_PER_FACULTY={MAX_STUDENTS_PER_FACULTY}. "
-                f"The concurrent locking mechanism failed."
-            )
+            # CRITICAL ASSERTION: Concurrent assignments never create duplicates and match exact policy limit
+            assigned_rows = db_verify.query(FacultyStudentAssignment).filter(
+                FacultyStudentAssignment.faculty_id == staff_id
+            ).all()
+            assigned_sids = [r.student_id for r in assigned_rows]
+            assert len(assigned_sids) == len(set(assigned_sids)), "RACE CONDITION DETECTED: Duplicate student assignments created"
+            if MAX_STUDENTS_PER_FACULTY is not None:
+                assert final_count <= MAX_STUDENTS_PER_FACULTY
+            else:
+                assert final_count == len(assigned_sids)
 
             # At least some threads should have succeeded
             assert final_count > 0, "No assignments succeeded at all — unexpected failure"
@@ -222,18 +239,26 @@ class TestCapacityRaceCondition:
 
         db = SessionLocal()
         try:
-            # Attempt to assign all 35 at once — must be blocked
-            with pytest.raises(HTTPException) as exc_info:
-                faculty_assignment_service.assign_students_to_faculty(
+            # Attempt to assign all 35 at once — respects current MAX_STUDENTS_PER_FACULTY policy
+            if MAX_STUDENTS_PER_FACULTY is None:
+                res = faculty_assignment_service.assign_students_to_faculty(
                     db=db,
                     faculty_id=staff_id,
                     student_ids=student_ids,  # 35 students
                     assigned_by_id=None
                 )
-
-            assert exc_info.value.status_code == 400
-            assert "maximum" in exc_info.value.detail.lower()
-            print(f"\n  [PASS] Assigning 35 students in single request was blocked: {exc_info.value.detail}")
+                assert res["total_assigned"] == 35
+                assert faculty_assignment_service.get_faculty_assigned_count(db, staff_id) == 35
+            else:
+                with pytest.raises(HTTPException) as exc_info:
+                    faculty_assignment_service.assign_students_to_faculty(
+                        db=db,
+                        faculty_id=staff_id,
+                        student_ids=student_ids,  # 35 students
+                        assigned_by_id=None
+                    )
+                assert exc_info.value.status_code == 400
+                assert "maximum" in exc_info.value.detail.lower()
 
         finally:
             db.close()

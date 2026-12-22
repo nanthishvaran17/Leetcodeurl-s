@@ -397,14 +397,12 @@ def get_current_user_from_request(request: Request, db: Session) -> Optional[Use
             if cached_payload["type"] == "User":
                 user = db.query(User).filter(User.id == cached_payload["id"], User.is_active == True).first()
                 if not user:
-                    user = User(
-                        id=cached_payload["id"],
-                        username=cached_payload.get("username"),
-                        email=cached_payload.get("email"),
-                        role=cached_payload.get("role"),
-                        department_id=cached_payload.get("department_id"),
-                        is_active=True
-                    )
+                    # Fail-closed: if user was disabled or deleted in DB, purge stale auth cache immediately
+                    try:
+                        cache.delete(cache_key)
+                    except Exception:
+                        pass
+                    return None
                 if cached_payload.get("override_role"):
                     user.override_role = cached_payload["override_role"]
                 return user
@@ -2251,6 +2249,11 @@ def admin_reset_staff_password(req: AdminResetStaffPasswordRequest, background_t
     if not staff_user:
         raise HTTPException(status_code=404, detail="Staff account not found.")
     assert_not_protected_super_admin(staff_user, "have their password reset")
+    if not staff_user.email and not req.temp_password:
+        raise HTTPException(
+            status_code=400,
+            detail="Staff account does not have a registered email address to receive a temporary password."
+        )
 
     temp_pass = req.temp_password or f"NEC@{secrets.token_urlsafe(9)}"
     setattr(staff_user, "hashed_password", get_password_hash(temp_pass))
@@ -2310,12 +2313,12 @@ def admin_terminate_staff_sessions(
     Instantly revokes all active DB sessions and active login tokens for a staff account.
     Emergency response action for lost device or security breach.
     """
-    if current_user.role.lower() not in ["admin", "administrator", "super admin", "superadmin", "super_admin"]:
-        raise HTTPException(status_code=403, detail="Only Admins can terminate active staff sessions.")
+    _require_admin_user(current_user)
 
     staff_user = db.query(User).filter(User.id == req.staff_id).first()
     if not staff_user:
         raise HTTPException(status_code=404, detail="Staff account not found.")
+    assert_not_protected_super_admin(staff_user, "have their active sessions terminated")
 
     # Revoke all active sessions in AdminSession table
     now = datetime.datetime.now(datetime.timezone.utc)
@@ -2348,16 +2351,17 @@ def admin_terminate_staff_sessions(
         pass
 
     try:
-        from backend.services.notification_service import NotificationService
-        NotificationService.create_direct_notification(
-            title="Emergency Security Notice: Sessions Terminated",
-            message="An administrator has remotely terminated all active login sessions on your account due to a security action.",
-            recipient_user_ids=[str(staff_user.email)],
-            notification_type="security",
-            priority="urgent",
-            action_route="/login",
-            created_by="Administrator Security Protocol"
-        )
+        if staff_user.email:
+            from backend.services.notification_service import NotificationService
+            NotificationService.create_direct_notification(
+                title="Emergency Security Notice: Sessions Terminated",
+                message="An administrator has remotely terminated all active login sessions on your account due to a security action.",
+                recipient_user_ids=[str(staff_user.email)],
+                notification_type="security",
+                priority="urgent",
+                action_route="/login",
+                created_by="Administrator Security Protocol"
+            )
     except Exception:
         pass
 

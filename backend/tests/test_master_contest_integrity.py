@@ -283,9 +283,8 @@ def test_truth_table_not_attended_attended(db):
     assert len(cases) == 0
 
 
-@patch("backend.services.contest_integrity_service.send_email", return_value=(True, "MOCK_MSG_ID"))
-@patch("backend.services.notification_service.NotificationService.send_targeted_notification", return_value={"success": True})
-def test_truth_table_not_attended_not_attended_triggers_alert(mock_notif, mock_email, db):
+@patch("backend.services.contest_integrity_service.NotificationOutboxWorker.queue_notification", wraps=None, return_value=None)
+def test_truth_table_not_attended_not_attended_triggers_alert(mock_queue, db):
     """NOT_ATTENDED + NOT_ATTENDED -> ALERT CREATED & NOTIFICATIONS SENT"""
     student, accounts = create_student_with_accounts(db, "P304", "Student 304")
     db.add(StudentContestParticipation(
@@ -348,10 +347,9 @@ def test_truth_table_unknown_unknown(db):
 # 3. IDEMPOTENCY / RETRY VERIFICATION (NO DUPLICATE NOTIFICATIONS ON RETRY)
 # 
 
-@patch("backend.services.contest_integrity_service.send_email", return_value=(True, "MOCK_MSG_ID"))
-@patch("backend.services.notification_service.NotificationService.send_targeted_notification", return_value={"success": True})
-def test_notification_idempotency_on_multiple_reruns(mock_notif, mock_email, db):
-    """Re-running the evaluation job 3 times MUST NOT duplicate cases or notification dispatches"""
+def test_notification_idempotency_on_multiple_reruns(db):
+    """Re-running the evaluation job 3 times MUST NOT duplicate cases or outbox notification rows"""
+    from backend.models import NotificationEvent
     student, accounts = create_student_with_accounts(db, "P_IDEM", "Idempotent Student")
     db.add(StudentContestParticipation(
         student_id=student.id, contest_id="contest-500", contest_name="WC500", participation_mode=f"PUBLIC_{accounts[0].leetcode_username}",
@@ -364,24 +362,25 @@ def test_notification_idempotency_on_multiple_reruns(mock_notif, mock_email, db)
     db.commit()
 
     service = ContestIntegrityService(db)
-    
-    # Run 1
+
+    # Run 1 -> queues exactly 3 transactional outbox events (student email, staff email, staff push)
     run1_cases = service.evaluate_contest_integrity("contest-500")
     assert len(run1_cases) == 1
     case_db_id = run1_cases[0]["case_id"]
-    email_call_count_run1 = mock_email.call_count
+    outbox_count_run1 = db.query(NotificationEvent).filter_by(people_id="P_IDEM").count()
+    assert outbox_count_run1 == 3
 
-    # Run 2 (Retry)
+    # Run 2 (Retry) -> must not create duplicate outbox events
     run2_cases = service.evaluate_contest_integrity("contest-500")
     assert len(run2_cases) == 1
     assert run2_cases[0]["case_id"] == case_db_id
-    assert mock_email.call_count == email_call_count_run1 # Zero extra email dispatches!
+    assert db.query(NotificationEvent).filter_by(people_id="P_IDEM").count() == outbox_count_run1
 
-    # Run 3 (Retry)
+    # Run 3 (Retry) -> must not create duplicate outbox events
     run3_cases = service.evaluate_contest_integrity("contest-500")
     assert len(run3_cases) == 1
     assert run3_cases[0]["case_id"] == case_db_id
-    assert mock_email.call_count == email_call_count_run1 # Zero extra email dispatches!
+    assert db.query(NotificationEvent).filter_by(people_id="P_IDEM").count() == outbox_count_run1
 
     # Verify total integrity cases in DB remains exactly 1
     total_cases = db.query(IntegrityCase).filter_by(people_id="P_IDEM").count()

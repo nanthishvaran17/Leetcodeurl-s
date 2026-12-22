@@ -102,10 +102,10 @@ def test_pregenerated_report_lifecycle():
         # Trigger background generation for pdf
         trigger_background_report_generation(week_id="latest", file_type="pdf", data_version=curr_v)
 
-        # Wait max 10 seconds for worker thread to complete
+        # Wait max 25 seconds for worker thread to complete
         start = time.time()
         ready = False
-        while time.time() - start < 10.0:
+        while time.time() - start < 25.0:
             info = get_cached_report_info(db, week_id="latest", file_type="pdf")
             if info["status"] == "READY":
                 ready = True

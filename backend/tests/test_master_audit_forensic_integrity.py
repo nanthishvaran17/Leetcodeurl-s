@@ -87,33 +87,52 @@ def test_scenario_2_chronological_event_ordering():
 
 def test_scenario_3_sha256_cryptographic_integrity_chain():
     """TEST 4: Cryptographic SHA-256 hash chain verification."""
+    import time
+    import uuid
+    tag = uuid.uuid4().hex[:8]
+    a1_name = f"HASH_ACTION_1_{tag}"
+    a2_name = f"HASH_ACTION_2_{tag}"
     db: Session = SessionLocal()
     try:
         user = db.query(User).first()
         req = make_mock_request()
-        
+
         log_security_access_event(
             db=db,
             request=req,
             user=user,
-            action="HASH_ACTION_1",
+            action=a1_name,
             resource="Res 1",
             result="ALLOWED",
             debounce_seconds=0
         )
-        audit1 = db.query(AdminAuditLog).order_by(AdminAuditLog.id.desc()).first()
-        
+        audit1 = None
+        for _ in range(30):
+            db.expire_all()
+            audit1 = db.query(AdminAuditLog).filter(AdminAuditLog.action == a1_name).order_by(AdminAuditLog.id.desc()).first()
+            if audit1:
+                break
+            time.sleep(0.05)
+        assert audit1 is not None
+
         log_security_access_event(
             db=db,
             request=req,
             user=user,
-            action="HASH_ACTION_2",
+            action=a2_name,
             resource="Res 2",
             result="ALLOWED",
             debounce_seconds=0
         )
-        audit2 = db.query(AdminAuditLog).order_by(AdminAuditLog.id.desc()).first()
-        
+        audit2 = None
+        for _ in range(30):
+            db.expire_all()
+            audit2 = db.query(AdminAuditLog).filter(AdminAuditLog.action == a2_name).order_by(AdminAuditLog.id.desc()).first()
+            if audit2:
+                break
+            time.sleep(0.05)
+        assert audit2 is not None
+
         assert audit1.integrity_status == "VERIFIED"
         assert audit2.previous_event_hash == audit1.event_hash
         assert audit2.integrity_status == "VERIFIED"

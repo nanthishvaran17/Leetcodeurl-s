@@ -64,7 +64,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
     let active = true;
     api.get('/health', { timeout: 15000 }).catch(() => {
       if (active) {
-        api.get('/system-health', { timeout: 10000 }).catch(() => { });
+        api.get('/system/system-health', { timeout: 10000 }).catch(() => { });
       }
     });
     return () => { active = false; };

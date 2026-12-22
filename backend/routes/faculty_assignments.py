@@ -573,7 +573,9 @@ def get_my_mentoring_summary(
             "overall_performance": "N/A"
         }
 
+    from sqlalchemy.orm import joinedload, noload
     students = db.query(Student).outerjoin(Student.stats).options(
+        noload(Student.department),
         joinedload(Student.stats)
     ).filter(Student.id.in_(assigned_ids)).all()
 
@@ -972,7 +974,9 @@ def get_weekly_staff_report(
     from backend.models import StaffFollowUp
 
     assigned_ids = faculty_assignment_service.get_faculty_assigned_student_ids(db, int(current_user.id))  # type: ignore
+    from sqlalchemy.orm import joinedload, noload
     students = db.query(Student).outerjoin(Student.stats).options(
+        noload(Student.department),
         joinedload(Student.stats)
     ).filter(Student.id.in_(assigned_ids)).all() if assigned_ids else []
 

@@ -102,6 +102,9 @@ def generate_live_weekly_intelligence_data(
     for s in all_sessions:
         if not s or (s.contest_name or "").strip().lower() == "weekly contest test" or (s.contest_name or "").startswith("TEST_"):
             continue
+        st_upper = (getattr(s, "status", None) or "").strip().upper()
+        if st_upper in ("SCHEDULED", "UPCOMING", "FUTURE", "PREPARED", "READY"):
+            continue
         p_date = parse_session_date(s.session_date)
         if p_date and p_date <= today_date:
             valid_completed_sessions.append((p_date, _extract_contest_num(s), s))

@@ -15,7 +15,6 @@ const SecurityActivitySection = React.lazy(() => import('../components/SecurityA
 const StaffManagement = React.lazy(() => import('../components/admin/StaffManagement').then(m => ({ default: m.StaffManagement })));
 const RecycleBinSection = React.lazy(() => import('../components/admin/RecycleBinSection').then(m => ({ default: m.RecycleBinSection })));
 const AdminStaffAllocationPanel = React.lazy(() => import('../components/AdminStaffAllocationPanel').then(m => ({ default: m.AdminStaffAllocationPanel })));
-const StaffVerificationSection = React.lazy(() => import('../components/StaffVerificationSection').then(m => ({ default: m.StaffVerificationSection })));
 const MailSettingsTab = React.lazy(() => import('../components/admin/MailSettingsTab').then(m => ({ default: m.MailSettingsTab })));
 const RoleAccessControlTab = React.lazy(() => import('../components/admin/RoleAccessControlTab').then(m => ({ default: m.RoleAccessControlTab })));
 const NotificationPreferencesSection = React.lazy(() => import('../components/NotificationPreferencesSection').then(m => ({ default: m.NotificationPreferencesSection })));
@@ -993,7 +992,6 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
           >
             {[
               { id: 'staff', label: 'Staff Management', icon: Shield },
-              { id: 'staff_verification', label: 'Staff Verification', icon: UserCheck },
               ...(isSettingsAllowed ? [{ id: 'role_access', label: 'Role Access Control', icon: ShieldCheck }] : []),
               ...(isSettingsAllowed ? [{ id: 'mail_settings', label: 'Mail Settings', icon: Mail }] : []),
               { id: 'allocation', label: 'Student Allocation', icon: Layers },
@@ -1059,13 +1057,6 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
         {activeSectionFilter === 'notifications' && (
           <React.Suspense fallback={<div className="p-8 text-center text-slate-400 animate-pulse">Loading notification preferences...</div>}>
             <NotificationPreferencesSection />
-          </React.Suspense>
-        )}
-
-        {/* SECTION: STAFF VERIFICATION */}
-        {activeSectionFilter === 'staff_verification' && (
-          <React.Suspense fallback={<div className="p-8 text-center text-slate-400 animate-pulse">Loading verification suite...</div>}>
-            <StaffVerificationSection />
           </React.Suspense>
         )}
 
@@ -2838,7 +2829,7 @@ Engine: SQLite WAL Mode / PostgreSQL Deterministic Engine`;
       )}
 
       {/* 13. SECTION X — SECURITY ACTIVITY */}
-      {activeSectionFilter === 'security' && (
+      {isSettingsAllowed && activeSectionFilter === 'security' && (
         <div className="mt-8 animate-fade-in">
           <React.Suspense fallback={<div className="p-8 text-center text-slate-400 animate-pulse">Loading security activity...</div>}>
             <SecurityActivitySection />

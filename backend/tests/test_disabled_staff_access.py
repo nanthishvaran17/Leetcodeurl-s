@@ -226,13 +226,25 @@ class TestRoleRegression:
         finally:
             db.close()
 
-    def test_placement_coordinator_scope_is_global(self):
+    def test_placement_coordinator_scope_is_department_scoped(self):
+        """Placement Coordinator is a staff/department-scoped role and must not have unrestricted global access."""
         db = SessionLocal()
         try:
-            placement = User(id=99995, username="placement", email="placement@test.com", role="Placement Coordinator", is_active=True)
+            from backend.models import Department
+            dept = db.query(Department).first()
+            placement = User(
+                id=99995,
+                username="placement",
+                email="placement@test.com",
+                role="Placement Coordinator",
+                department_id=dept.id if dept else None,
+                is_active=True,
+            )
             authorized = get_authorized_student_ids(db, placement)
-            assert authorized is None, f"Placement Coordinator should have global access, got: {authorized}"
-            print(f"  [PASS] Placement Coordinator role: global access (None restriction)")
+            assert authorized is not None, "Placement Coordinator should be scoped, not global None"
+            if dept:
+                assert isinstance(authorized, list)
+            print(f"  [PASS] Placement Coordinator role: strictly department/staff-scoped ({len(authorized)} students)")
         finally:
             db.close()
 

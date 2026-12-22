@@ -25,8 +25,8 @@ class TestLiveSyncService(unittest.TestCase):
         self.db.commit()
         self.db.refresh(dept)
 
-        s1 = Student(reg_no="TEST732201", name="Test Student Alpha", department_id=dept.id, year_level="III", username="alpha_user", is_active=True)
-        s2 = Student(reg_no="TEST732202", name="Test Student Beta", department_id=dept.id, year_level="III", username="beta_user", is_active=True)
+        s1 = Student(reg_no="TEST732201", name="ARUN PRASATH", department_id=dept.id, year_level="III", username="alpha_user", is_active=True)
+        s2 = Student(reg_no="TEST732202", name="DIVYA BHARATHI", department_id=dept.id, year_level="III", username="beta_user", is_active=True)
         self.db.add_all([s1, s2])
         self.db.commit()
 

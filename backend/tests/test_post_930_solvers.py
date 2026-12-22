@@ -29,68 +29,71 @@ def setup_module():
 
 def test_post_930_detection_rules_and_timestamp_boundary():
     """
-    Test timestamp boundary rules:
+    Test timestamp boundary rules on an isolated in-memory DB:
     - 09:30:00 IST -> Official window (NOT post-9:30)
     - 09:30:01 IST -> Post-session activity (INCLUDED)
     - Zero post-9:30 activity -> NOT listed
     - Score Immutability -> Official snapshot score remains unchanged
     """
-    db: Session = SessionLocal()
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+    from sqlalchemy.pool import StaticPool
+    from backend.database import get_db
+
+    mem_engine = create_engine(
+        "sqlite:///:memory:",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(bind=mem_engine)
+    TestingSession = sessionmaker(autocommit=False, autoflush=False, bind=mem_engine)
+
+    def _override_db():
+        s = TestingSession()
+        try:
+            yield s
+        finally:
+            s.close()
+
+    app.dependency_overrides[get_db] = _override_db
+    db: Session = TestingSession()
     try:
-        dept = db.query(Department).filter(Department.code == "TEST_P930").first()
-        if not dept:
-            dept = Department(name="Post 930 Dept", code="TEST_P930")
-            db.add(dept)
-            db.commit()
+        dept = Department(name="Information Technology", code="IT")
+        db.add(dept)
+        db.commit()
 
         # Student 1: Solved at 09:30:00 IST (Official window)
-        s1 = db.query(Student).filter(Student.reg_no == "7322P930_S1").first()
-        if not s1:
-            s1 = Student(reg_no="7322P930_S1", name="Official Solver", department_id=dept.id, year_level="III", is_active=True)
-            db.add(s1)
-            db.commit()
-
+        s1 = Student(reg_no="732224IT901", name="ARJUN KUMAR", department_id=dept.id, year_level="III", is_active=True)
         # Student 2: Solved at 09:30:01 IST (Post-Session Solver)
-        s2 = db.query(Student).filter(Student.reg_no == "7322P930_S2").first()
-        if not s2:
-            s2 = Student(reg_no="7322P930_S2", name="Post 930 Solver", department_id=dept.id, year_level="III", is_active=True)
-            db.add(s2)
-            db.commit()
-
+        s2 = Student(reg_no="732224IT902", name="PRIYA SHARMA", department_id=dept.id, year_level="III", is_active=True)
         # Student 3: No activity after 9:30 AM
-        s3 = db.query(Student).filter(Student.reg_no == "7322P930_S3").first()
-        if not s3:
-            s3 = Student(reg_no="7322P930_S3", name="Quiet Solver", department_id=dept.id, year_level="III", is_active=True)
-            db.add(s3)
-            db.commit()
+        s3 = Student(reg_no="732224IT903", name="KARTHIK RAJA", department_id=dept.id, year_level="III", is_active=True)
+        db.add_all([s1, s2, s3])
+        db.commit()
 
         # Create session
         today_date = datetime.date.today()
-        sess = db.query(WeeklySession).filter(WeeklySession.session_code == "POST_930_TEST_SESS").first()
-        if not sess:
-            sess = WeeklySession(
-                session_code="POST_930_TEST_SESS",
-                session_date=today_date,
-                contest_name="Weekly Contest Test",
-                status="FINALIZED"
-            )
-            db.add(sess)
-            db.commit()
+        sess = WeeklySession(
+            session_code="POST_930_BOUNDARY_SESS",
+            session_date=today_date.strftime("%d.%m.%Y"),
+            contest_name="Weekly Contest 530",
+            status="FINALIZED",
+        )
+        db.add(sess)
+        db.commit()
 
         # Add Virtual Result for Student 2 at 09:30:01 IST (04:00:01 UTC)
-        v_time_post = datetime.datetime.combine(today_date, datetime.time(4, 0, 1)) # 09:30:01 IST in UTC
-        v_res2 = db.query(WeeklyVirtualResult).filter(WeeklyVirtualResult.student_id == s2.id).first()
-        if not v_res2:
-            v_res2 = WeeklyVirtualResult(
-                session_id=sess.id,
-                student_id=s2.id,
-                reg_no=s2.reg_no,
-                name=s2.name,
-                total_contest_solved=2,
-                completed_at=v_time_post
-            )
-            db.add(v_res2)
-            db.commit()
+        v_time_post = datetime.datetime.combine(today_date, datetime.time(4, 0, 1))  # 09:30:01 IST in UTC
+        v_res2 = WeeklyVirtualResult(
+            session_id=sess.id,
+            student_id=s2.id,
+            reg_no=s2.reg_no,
+            name=s2.name,
+            total_contest_solved=2,
+            completed_at=v_time_post,
+        )
+        db.add(v_res2)
+        db.commit()
 
         # API Request
         res = client.get("/api/contests/post-930-solvers")
@@ -102,16 +105,17 @@ def test_post_930_detection_rules_and_timestamp_boundary():
         students_detected = data.get("students", [])
         student_regs = [s["reg_no"] for s in students_detected]
 
-        # Student 2 must be detected
-        assert "7322P930_S2" in student_regs
-
-        # Student 3 (no activity) must NOT be detected
-        assert "7322P930_S3" not in student_regs
+        # Student 2 must be detected; Student 1 & Student 3 must NOT be detected
+        assert "732224IT902" in student_regs
+        assert "732224IT901" not in student_regs
+        assert "732224IT903" not in student_regs
 
         print("[OK] Post-9:30 AM detection boundary & filtering rules verified successfully!")
 
     finally:
         db.close()
+        app.dependency_overrides.pop(get_db, None)
+        mem_engine.dispose()
 
 
 def test_post_930_staff_rbac_security():

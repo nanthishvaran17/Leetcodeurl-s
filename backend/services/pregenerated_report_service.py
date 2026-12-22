@@ -272,7 +272,8 @@ def get_or_create_report(
             institution_id=institution_id,
             data_version=curr_version,
             filter_hash=filter_hash,
-            current_user=current_user
+            current_user=current_user,
+            lookup_ms=lookup_ms
         )
 
   # type: ignore
@@ -363,7 +364,8 @@ def _build_and_store_report_sync(
     institution_id: str,
     data_version: str,
     filter_hash: str,
-    current_user: Optional[Any] = None
+    current_user: Optional[Any] = None,
+    lookup_ms: Optional[float] = None
 ) -> Dict[str, Any]:
     """
     Executes actual report byte generation, saves file to storage, and registers ReportCache.
@@ -485,7 +487,7 @@ def _build_and_store_report_sync(
         "file_size_bytes": file_size,
         "mime_type": mime_type,
         "generation_time_ms": gen_time_ms,
-        "lookup_ms": gen_time_ms
+        "lookup_ms": lookup_ms if lookup_ms is not None else gen_time_ms
     }
 
 
