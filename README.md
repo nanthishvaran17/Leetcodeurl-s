@@ -1,47 +1,16 @@
 <div align="center">
 
-<img src="https://raw.githubusercontent.com/nanthishvaran17/Leetcodeurl-s/main/docs/assets/nec_25_years_logo.png" alt="Nandha Engineering College 25 Years" width="128" />
+<img src="https://raw.githubusercontent.com/nanthishvaran17/Leetcodeurl-s/main/docs/assets/nec_25_years_logo.png" alt="Nandha Engineering College 25 Years" width="96" />
 
 <br/><br/>
 
-<a href="https://nandha-leetcode.duckdns.org">
-  <img src="docs/assets/hero_header_light.svg" alt="Nandha LeetCode Tracker — Weekly Contest Intelligence · Forensic Verification · Faculty Mentorship" width="100%" />
-</a>
+<a href="https://nandha-leetcode.duckdns.org"><img src="docs/assets/hero_v3.svg" alt="Nandha LeetCode Tracker — Weekly Contest Intelligence · Forensic Verification · Faculty Mentorship" width="100%" /></a>
 
-<br/>
+<br/><br/>
 
-<p align="center">
-  <a href="https://nandha-leetcode.duckdns.org"><img alt="Live Platform" src="https://img.shields.io/badge/Live_Platform-nandha--leetcode.duckdns.org-059669?style=flat-square&logo=googlechrome&logoColor=white" /></a>
-  <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/releases/latest"><img alt="Version 4.8.0" src="https://img.shields.io/badge/Release-v4.8.0_(Build_127)-1D4ED8?style=flat-square&logo=github&logoColor=white" /></a>
-  <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/tree/main/releases/android"><img alt="Download Android APK" src="https://img.shields.io/badge/Android_APK-Download_v4.8.0-D97706?style=flat-square&logo=android&logoColor=white" /></a>
-</p>
+<p align="center"><a href="https://nandha-leetcode.duckdns.org"><img src="docs/assets/btn_portal_v3.svg" alt="Open Live Portal" width="215" /></a>&nbsp;&nbsp;<a href="https://github.com/nanthishvaran17/Leetcodeurl-s/tree/main/releases/android"><img src="docs/assets/btn_apk_v3.svg" alt="Download APK v4.8.0" width="215" /></a>&nbsp;&nbsp;<a href="https://github.com/nanthishvaran17/Leetcodeurl-s/releases/latest"><img src="docs/assets/btn_release_v3.svg" alt="Release v4.8.0 (Build 127)" width="215" /></a>&nbsp;&nbsp;<a href="#level-1-to-level-4-verification-matrix"><img src="docs/assets/btn_matrix_v3.svg" alt="Verification Matrix" width="215" /></a></p>
 
-<p align="center">
-  <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/CODE_OF_CONDUCT.md"><img alt="Code of Conduct" src="https://img.shields.io/badge/Code_of_Conduct-v2.1-0D9488?style=flat-square&logo=readthedocs&logoColor=white" /></a>
-  <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/CONTRIBUTING.md"><img alt="Contributing" src="https://img.shields.io/badge/PRs-Welcome-16A34A?style=flat-square&logo=git&logoColor=white" /></a>
-  <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/SECURITY.md"><img alt="Security Zero-Trust" src="https://img.shields.io/badge/Security-Zero_Trust-DC2626?style=flat-square&logo=shield&logoColor=white" /></a>
-  <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/LICENSE"><img alt="License MIT" src="https://img.shields.io/badge/License-MIT-4F46E5?style=flat-square&logo=opensourceinitiative&logoColor=white" /></a>
-</p>
-
-<p align="center">
-  <img alt="Python 3.12+" src="https://img.shields.io/badge/Python-3.12%2B-3776AB?style=flat-square&logo=python&logoColor=white" />
-  <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-0.115%2B-009688?style=flat-square&logo=fastapi&logoColor=white" />
-  <img alt="React 18" src="https://img.shields.io/badge/React-18.3-20232A?style=flat-square&logo=react&logoColor=61DAFB" />
-  <img alt="TypeScript 5" src="https://img.shields.io/badge/TypeScript-5.6-3178C6?style=flat-square&logo=typescript&logoColor=white" />
-  <img alt="Database" src="https://img.shields.io/badge/SQLite_WAL_%7C_PostgreSQL-336791?style=flat-square&logo=postgresql&logoColor=white" />
-  <img alt="Capacitor 7" src="https://img.shields.io/badge/Capacitor-7.0-119EFF?style=flat-square&logo=capacitor&logoColor=white" />
-  <img alt="Android APK" src="https://img.shields.io/badge/Android-API_34%2B-3DDC84?style=flat-square&logo=android&logoColor=white" />
-  <img alt="Vite 5" src="https://img.shields.io/badge/Vite-5.4-646CFF?style=flat-square&logo=vite&logoColor=white" />
-  <img alt="Docker" src="https://img.shields.io/badge/Docker-Ready-2496ED?style=flat-square&logo=docker&logoColor=white" />
-</p>
-
-<img src="docs/assets/tagline_banner_light.svg" alt="Every contest tracked. Every submission verified. Built for Nandha Engineering College." width="100%" />
-
-<br/>
-
-| 🌐 Live Production Portal | 📱 Mobile App (Android) | 🔍 Verification Engine | 🏗️ Architecture & Setup |
-| :---: | :---: | :---: | :---: |
-| [**nandha-leetcode.duckdns.org**](https://nandha-leetcode.duckdns.org) | [**Download APK v4.8.0**](https://github.com/nanthishvaran17/Leetcodeurl-s/tree/main/releases/android) | [**Level 1–4 Forensic Matrix**](#level-1-to-level-4-verification-matrix) | [**Quick Start Guide**](#quick-start--local-development) |
+<p align="center"><a href="https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/SECURITY.md"><img alt="Security Zero-Trust" src="https://img.shields.io/badge/Security-Zero_Trust-DC2626?style=flat-square&logo=shield&logoColor=white" /></a> <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/LICENSE"><img alt="License MIT" src="https://img.shields.io/badge/License-MIT-4F46E5?style=flat-square&logo=opensourceinitiative&logoColor=white" /></a> <img alt="Python 3.12+" src="https://img.shields.io/badge/Python-3.12%2B-3776AB?style=flat-square&logo=python&logoColor=white" /> <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-0.115%2B-009688?style=flat-square&logo=fastapi&logoColor=white" /> <img alt="React 18" src="https://img.shields.io/badge/React-18.3-20232A?style=flat-square&logo=react&logoColor=61DAFB" /> <img alt="TypeScript 5" src="https://img.shields.io/badge/TypeScript-5.6-3178C6?style=flat-square&logo=typescript&logoColor=white" /> <img alt="Capacitor 7" src="https://img.shields.io/badge/Capacitor-7.0-119EFF?style=flat-square&logo=capacitor&logoColor=white" /> <a href="#quick-start--local-development"><img alt="Quick Start" src="https://img.shields.io/badge/Setup-Quick_Start-0F172A?style=flat-square&logo=bookstack&logoColor=white" /></a></p>
 
 </div>
 

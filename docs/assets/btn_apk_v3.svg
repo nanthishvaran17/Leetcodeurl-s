@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="228" height="46" viewBox="0 0 228 46" role="img" aria-label="Download Android APK v4.7.9">
+  <defs>
+    <linearGradient id="shimmerApk" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#F59E0B" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#F59E0B" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#F59E0B" stop-opacity="0"/>
+      <animate attributeName="x1" values="-100%;100%;-100%" dur="3.6s" begin="0.6s" repeatCount="indefinite"/>
+      <animate attributeName="x2" values="0%;200%;0%" dur="3.6s" begin="0.6s" repeatCount="indefinite"/>
+    </linearGradient>
+    <clipPath id="baClip"><rect x="1.5" y="1.5" width="225" height="43" rx="10"/></clipPath>
+  </defs>
+  <rect x="1.5" y="1.5" width="225" height="43" rx="10" fill="#FFFFFF" stroke="#F59E0B" stroke-width="1.5">
+    <animate attributeName="stroke-opacity" values="0.65;1;0.65" dur="2.8s" begin="0.7s" repeatCount="indefinite"/>
+  </rect>
+  <rect x="1.5" y="1.5" width="225" height="43" rx="10" fill="url(#shimmerApk)" clip-path="url(#baClip)"/>
+  <g transform="translate(24, 22)">
+    <path d="M0,-6 V3 M-4,-1 L0,3.5 L4,-1" fill="none" stroke="#D97706" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <animateTransform attributeName="transform" type="translate" values="0,-1; 0,2; 0,-1" dur="2s" repeatCount="indefinite"/>
+    </path>
+    <path d="M-6,6 H6" fill="none" stroke="#D97706" stroke-width="1.8" stroke-linecap="round"/>
+  </g>
+  <text x="118" y="27" text-anchor="middle" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif" font-size="13" font-weight="700" fill="#92400E">
+    Download APK v4.8.0
+  </text>
+</svg>

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="228" height="46" viewBox="0 0 228 46" role="img" aria-label="Level 1-4 Verification Matrix">
+  <defs>
+    <linearGradient id="shimmerMat" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#6366F1" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#6366F1" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#6366F1" stop-opacity="0"/>
+      <animate attributeName="x1" values="-100%;100%;-100%" dur="3.6s" begin="1.8s" repeatCount="indefinite"/>
+      <animate attributeName="x2" values="0%;200%;0%" dur="3.6s" begin="1.8s" repeatCount="indefinite"/>
+    </linearGradient>
+    <clipPath id="bmClip"><rect x="1.5" y="1.5" width="225" height="43" rx="10"/></clipPath>
+  </defs>
+  <rect x="1.5" y="1.5" width="225" height="43" rx="10" fill="#FFFFFF" stroke="#6366F1" stroke-width="1.5">
+    <animate attributeName="stroke-opacity" values="0.65;1;0.65" dur="2.8s" begin="2.1s" repeatCount="indefinite"/>
+  </rect>
+  <rect x="1.5" y="1.5" width="225" height="43" rx="10" fill="url(#shimmerMat)" clip-path="url(#bmClip)"/>
+  <path d="M24,15 L31,18 V23 C31,27.5 27.8,30.5 24,31.8 C20.2,30.5 17,27.5 17,23 V18 Z" fill="#EEF2FF" stroke="#4F46E5" stroke-width="1.4" stroke-linejoin="round"/>
+  <polyline points="21,23 23.2,25.2 27.2,21" fill="none" stroke="#4F46E5" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="122" y="27" text-anchor="middle" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif" font-size="13" font-weight="700" fill="#3730A3">
+    Verification Matrix
+  </text>
+</svg>
