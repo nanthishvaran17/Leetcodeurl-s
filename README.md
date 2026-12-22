@@ -1,6 +1,6 @@
 <div align="center">
 
-<a href="https://nandha-leetcode.duckdns.org"><img src="docs/assets/hero_v8.svg" alt="Nandha Engineering College — Nandha LeetCode Tracker · Weekly Contest Intelligence · Forensic Verification · Faculty Mentorship" width="100%" /></a>
+<a href="https://nandha-leetcode.duckdns.org"><img src="docs/assets/hero_v9.svg" alt="Nandha Engineering College — Nandha LeetCode Tracker · Weekly Contest Intelligence · Forensic Verification · Faculty Mentorship" width="100%" /></a>
 
 <br/>
 
