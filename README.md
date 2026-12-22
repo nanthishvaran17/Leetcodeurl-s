@@ -5,7 +5,7 @@
 <br/><br/>
 
 <a href="https://nandha-leetcode.duckdns.org">
-  <img src="docs/assets/hero_header.svg" alt="Nandha LeetCode Tracker — Weekly Contest Intelligence · Forensic Verification · Faculty Mentorship" width="100%" />
+  <img src="docs/assets/hero_header_light.svg" alt="Nandha LeetCode Tracker — Weekly Contest Intelligence · Forensic Verification · Faculty Mentorship" width="100%" />
 </a>
 
 <br/>
@@ -49,7 +49,7 @@
   <img alt="Docker" src="https://img.shields.io/badge/Docker-Ready-2496ED?style=flat-square&logo=docker&logoColor=white" />
 </p>
 
-<img src="docs/assets/tagline_banner.svg" alt="Every contest tracked. Every submission verified. Built for Nandha Engineering College." width="100%" />
+<img src="docs/assets/tagline_banner_light.svg" alt="Every contest tracked. Every submission verified. Built for Nandha Engineering College." width="100%" />
 
 <br/>
 

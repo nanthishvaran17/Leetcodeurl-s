@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="52" viewBox="0 0 1200 52" role="img" aria-label="Every contest tracked. Every submission verified. Built for Nandha Engineering College.">
+  <title>Every contest tracked. Every submission verified. Built for Nandha Engineering College.</title>
+  <defs>
+    <linearGradient id="tagLineSweep" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#2563EB" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#2563EB" stop-opacity="0.8"/>
+      <stop offset="100%" stop-color="#2563EB" stop-opacity="0"/>
+      <animate attributeName="x1" values="-50%;100%;-50%" dur="6.5s" repeatCount="indefinite"/>
+      <animate attributeName="x2" values="10%;160%;10%" dur="6.5s" repeatCount="indefinite"/>
+    </linearGradient>
+  </defs>
+  <rect x="1" y="1" width="1198" height="50" rx="10" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.25"/>
+  <rect x="340" y="48.5" width="520" height="2" rx="1" fill="url(#tagLineSweep)"/>
+  <text x="600" y="31" text-anchor="middle" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif" font-size="14.5" font-weight="600" letter-spacing="0.2" fill="#334155">
+    <tspan fill="#2563EB" font-weight="700">Every contest tracked.</tspan>
+    <tspan fill="#CBD5E1">   ·   </tspan>
+    <tspan fill="#0F172A" font-weight="700">Every submission verified.</tspan>
+    <tspan fill="#CBD5E1">   ·   </tspan>
+    <tspan fill="#475569">Built for Nandha Engineering College</tspan>
+  </text>
+</svg>
