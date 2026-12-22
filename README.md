@@ -112,21 +112,32 @@ flowchart TD
 
 ## Live Production Showcase
 
-<div align="center">
-
-### Executive Analytics Command Center
-*Real-time student leaderboard, multi-metric KPI tracking, live sync engine, and podium recognition.*
-
-<img src="docs/assets/screenshots/snap_01_dashboard.png" alt="Executive Analytics Dashboard" width="95%" />
-
-<br/><br/>
-
-### 360° DSA Competency & Forensic Profile
-*Multi-axis Data Structures & Algorithms competency radar, contest rating progression curves, and activity heatmaps.*
-
-<img src="docs/assets/screenshots/snap_02_radar_profile.png" alt="360 Student Forensic Profile" width="95%" />
-
-</div>
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <b>Executive Analytics Command Center</b><br/>
+      <sub>Real-time leaderboards, KPIs &amp; department completion tracking</sub><br/><br/>
+      <img src="docs/assets/screenshots/snap_01_dashboard.png" alt="Executive Analytics Dashboard" width="100%" />
+    </td>
+    <td width="50%" align="center">
+      <b>360° DSA Competency &amp; Forensic Profile</b><br/>
+      <sub>Topic skill radar, digital student pass &amp; contest progression</sub><br/><br/>
+      <img src="docs/assets/screenshots/snap_02_radar_profile.png" alt="360 Student Forensic Profile" width="100%" />
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <b>Head-to-Head Compare Arena</b><br/>
+      <sub>Direct student-to-student &amp; cohort benchmarking</sub><br/><br/>
+      <img src="docs/assets/screenshots/snap_03_compare_arena.png" alt="Head-to-Head Compare Arena" width="100%" />
+    </td>
+    <td width="50%" align="center">
+      <b>Placement &amp; HR Candidate Finder</b><br/>
+      <sub>Filter by rating, global rank, difficulty mastery &amp; cutoff</sub><br/><br/>
+      <img src="docs/assets/screenshots/snap_04_hr_candidate_finder.png" alt="Placement HR Candidate Finder" width="100%" />
+    </td>
+  </tr>
+</table>
 
 ---
 
@@ -303,3 +314,11 @@ Yes. Under the MIT License, any institution can configure departments, roles, an
 * **Android APK (`v4.8.0`, Build 127)**: [releases/android/nandha-leetcode.apk](releases/android/nandha-leetcode.apk) · [GitHub Releases](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/latest)
 * **Windows Installer (`v4.7.3`)**: [Nandha_LeetCode_Intelligence_v4.7.3_Setup.exe](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/download/v4.7.3/Nandha_LeetCode_Intelligence_v4.7.3_Setup.exe)
 </details>
+
+---
+
+<div align="center">
+
+If this platform helps your college, coding club, or engineering team, consider giving the repository a **Star** — and share your campus setup in [GitHub Discussions](https://github.com/nanthishvaran17/Leetcodeurl-s/discussions).
+
+</div>
