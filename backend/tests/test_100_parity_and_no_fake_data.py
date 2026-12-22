@@ -873,6 +873,14 @@ def test_security_auth_share_token_and_cors_hardening():
         r_priv = client.get(f"/api/settings/server-telemetry?share_token={univ_tok}")
         assert r_priv.status_code == 401
 
+        # 5. Android Digital Asset Links for Google Password Manager credential sharing
+        r_asset = client.get("/.well-known/assetlinks.json")
+        assert r_asset.status_code == 200
+        asset_body = r_asset.json()
+        assert isinstance(asset_body, list) and len(asset_body) >= 1
+        assert "delegate_permission/common.get_login_creds" in asset_body[0]["relation"]
+        assert asset_body[0]["target"]["package_name"] == "org.nandhaengg.leetcodesync"
+
 
 def test_ai_focus_singular_topic_slugs_and_recent_submissions_upsert():
     from sqlalchemy import create_engine

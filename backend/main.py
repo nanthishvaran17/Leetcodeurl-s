@@ -418,6 +418,36 @@ async def get_ai_catalog_manifest():
     )
 
 
+ASSET_LINKS_DATA = [
+    {
+        "relation": [
+            "delegate_permission/common.handle_all_urls",
+            "delegate_permission/common.get_login_creds",
+        ],
+        "target": {
+            "namespace": "android_app",
+            "package_name": "org.nandhaengg.leetcodesync",
+            "sha256_cert_fingerprints": [
+                "C8:A3:BF:3B:44:3B:06:B6:35:64:A1:D1:00:48:3C:68:14:0D:2E:E2:FD:26:11:E8:E2:7C:EB:B8:D4:D0:96:DD"
+            ],
+        },
+    }
+]
+
+
+@app.get("/.well-known/assetlinks.json", include_in_schema=False)
+async def get_android_asset_links():
+    """Serves Android Digital Asset Links for Google Password Manager & App Links credential sharing."""
+    return JSONResponse(
+        content=ASSET_LINKS_DATA,
+        media_type="application/json",
+        headers={
+            "Cache-Control": "public, max-age=3600",
+            "Access-Control-Allow-Origin": "*",
+        },
+    )
+
+
 
 # =====================================================================
 # 2. LIGHTWEIGHT PRODUCTION HEALTH & READINESS PROBES

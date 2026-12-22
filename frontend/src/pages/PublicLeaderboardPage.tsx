@@ -15,27 +15,23 @@ interface PublicLeaderboardPageProps {
   onSelectStudent?: (student: StudentData) => void;
 }
 
+const DEPT_BADGE_STYLES: Array<[string[], string]> = [
+  [['IOT'], 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30'],
+  [['CS', 'CYBER'], 'bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/30'],
+  [['IT', 'INFORMATION'], 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30'],
+  [['AIDS', 'AI'], 'bg-teal-500/15 text-teal-600 dark:text-teal-400 border-teal-500/30'],
+  [['AGRI'], 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30'],
+  [['EEE'], 'bg-orange-500/15 text-orange-600 dark:text-orange-400 border-orange-500/30'],
+  [['ECE'], 'bg-sky-500/15 text-sky-600 dark:text-sky-400 border-sky-500/30'],
+  [['CSE'], 'bg-brand-500/15 text-brand-600 dark:text-brand-400 border-brand-500/30'],
+];
+
 const getDeptBadgeStyle = (deptCode: string) => {
   const code = (deptCode || '').toUpperCase().trim();
-  if (code.includes('IOT')) {
-    return 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30';
-  } else if (code.includes('CS') || code.includes('CYBER')) {
-    return 'bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/30';
-  } else if (code === 'IT' || code.includes('INFORMATION')) {
-    return 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30';
-  } else if (code.includes('AIDS') || code.includes('AI')) {
-    return 'bg-teal-500/15 text-teal-600 dark:text-teal-400 border-teal-500/30';
-  } else if (code.includes('AGRI')) {
-    return 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30';
-  } else if (code.includes('EEE')) {
-    return 'bg-orange-500/15 text-orange-600 dark:text-orange-400 border-orange-500/30';
-  } else if (code.includes('ECE')) {
-    return 'bg-sky-500/15 text-sky-600 dark:text-sky-400 border-sky-500/30';
-  } else if (code.includes('CSE')) {
-    return 'bg-brand-500/15 text-brand-600 dark:text-brand-400 border-brand-500/30';
-  } else {
-    return 'bg-slate-500/15 text-slate-600 dark:text-slate-300 border-slate-500/30';
-  }
+  const match = DEPT_BADGE_STYLES.find(([tokens]) =>
+    tokens.some((token) => (token === 'IT' ? code === 'IT' : code.includes(token)))
+  );
+  return match ? match[1] : 'bg-slate-500/15 text-slate-600 dark:text-slate-300 border-slate-500/30';
 };
 
 export const PublicLeaderboardPage: React.FC<PublicLeaderboardPageProps> = ({ onSelectStudent }) => {

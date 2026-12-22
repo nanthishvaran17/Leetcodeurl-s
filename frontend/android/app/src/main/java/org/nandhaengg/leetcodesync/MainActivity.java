@@ -27,6 +27,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(DocumentOpenerPlugin.class);
+        registerPlugin(CredentialManagerPlugin.class);
         super.onCreate(savedInstanceState);
         configureEdgeToEdgeStatusBar();
         configureWebViewPerformance();
@@ -48,6 +49,9 @@ public class MainActivity extends BridgeActivity {
                 // Let Chromium's native GPU compositor render directly without an extra View offscreen FBO layer
                 webView.setLayerType(android.view.View.LAYER_TYPE_NONE, null);
                 webView.setOverScrollMode(android.view.View.OVER_SCROLL_IF_CONTENT_SCROLLS);
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                    webView.setImportantForAutofill(android.view.View.IMPORTANT_FOR_AUTOFILL_YES);
+                }
                 if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
                     android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true);
                 }

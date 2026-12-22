@@ -19,7 +19,10 @@
 
 # ── AndroidX & Support Libraries ───────────────────────────
 -keep class androidx.** { *; }
+-keep class androidx.credentials.** { *; }
+-keep class com.google.android.gms.auth.** { *; }
 -dontwarn androidx.**
+-dontwarn androidx.credentials.**
 
 # ── JSON / Serialization ────────────────────────────────────
 -keepattributes *Annotation*
