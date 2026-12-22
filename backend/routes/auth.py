@@ -21,13 +21,53 @@ from sqlalchemy import or_, func
 
 from backend.database import get_db
 from backend.config import settings
-from backend.models import User, Student, AdminSession
+from backend.models import User, Student, AdminSession, Department
 from backend.schemas import UserLogin, TwoFactorChallengePayload, SendOtpRequest, VerifyOtpRequest, VerifyDobRequest, ResetPasswordSubmitRequest
 from backend.services.otp_service import create_otp_transaction, verify_otp_transaction
 from backend.security import get_real_client_ip_str as get_real_client_ip
 from backend.logger import logger
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
+
+
+def _queue_admin_staff_change_alert(
+    db: Session,
+    background_tasks: BackgroundTasks,
+    user: User,
+    source_action: str,
+    changes: Optional[List[Dict[str, str]]] = None,
+    password_changed: bool = False,
+    password_detail: Optional[str] = None,
+) -> None:
+    """Queue an Admin-only FCM/WebSocket/DB alert when a non-admin staff member updates security or profile data."""
+    role_lower = (getattr(user, "role", None) or "").strip().lower()
+    if "admin" in role_lower or role_lower == "student":
+        return
+    if not changes and not password_changed:
+        return
+    dept_label = None
+    if getattr(user, "department_id", None):
+        d_row = db.query(Department).filter(Department.id == user.department_id).first()
+        dept_label = (d_row.code or d_row.name) if d_row else None
+    staff_name = (getattr(user, "full_name", None) or "").strip() or str(user.username or "")
+    try:
+        from backend.services.notification_service import NotificationService
+        background_tasks.add_task(
+            NotificationService.notify_admin_staff_account_change,
+            staff_user_id=int(user.id),  # type: ignore[arg-type]
+            staff_name=staff_name,
+            staff_username=str(user.username or ""),
+            staff_email=getattr(user, "email", None),
+            staff_role=str(getattr(user, "role", None) or ""),
+            staff_institutional_id=getattr(user, "institutional_id", None),
+            department_name=dept_label,
+            source_action=source_action,
+            changes=changes or [],
+            password_changed=password_changed,
+            password_detail=password_detail,
+        )
+    except Exception as exc:
+        logger.warning(f"[ADMIN_STAFF_ALERT] Failed to queue {source_action} alert: {exc}")
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/token", auto_error=False)
 
@@ -1567,12 +1607,30 @@ def get_my_profile(
 def update_user_profile(
     payload: UpdateProfileRequest,
     request: Request,
+    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db)
 ):
     """Allows any logged-in staff member or admin to update their own personal details and password."""
     user = get_current_user_from_request(request, db)
     if not user:
         raise HTTPException(status_code=401, detail="Unauthenticated")
+
+    # Capture BEFORE snapshot for Admin-only staff change alerts
+    old_full_name = (getattr(user, "full_name", None) or "").strip() or (user.username or "")
+    old_dob_str = user.date_of_birth.strftime("%d/%m/%Y") if getattr(user, "date_of_birth", None) else "Not Set"
+    old_phone = (getattr(user, "phone_number", None) or "").strip() or "Not Set"
+    old_designation = (getattr(user, "designation", None) or "").strip() or "Not Set"
+    old_photo = getattr(user, "profile_photo", None) or ""
+    old_2fa = bool(getattr(user, "is_2fa_enabled", False))
+    old_meta_raw = getattr(user, "profile_metadata", None) or {}
+    if isinstance(old_meta_raw, str):
+        try:
+            old_meta_raw = json.loads(old_meta_raw)
+        except Exception:
+            old_meta_raw = {}
+    old_meta_snapshot = dict(old_meta_raw) if isinstance(old_meta_raw, dict) else {}
+    password_changed = False
+    password_len = 0
 
     if payload.full_name is not None:
         user.full_name = payload.full_name.strip()  # type: ignore
@@ -1643,6 +1701,8 @@ def update_user_profile(
             raise HTTPException(status_code=400, detail="New password must be at least 8 characters long.")
         user.hashed_password = get_password_hash(payload.new_password)  # type: ignore
         user.require_password_change = False  # type: ignore
+        password_changed = True
+        password_len = len(payload.new_password)
 
     # Process extended profile metadata
     existing_meta = getattr(user, "profile_metadata", None) or {}
@@ -1678,6 +1738,67 @@ def update_user_profile(
     from backend.cache import cache
     cache.invalidate_tag(f"user_auth_{user.id}")
     dept_scope = _get_user_dept_scope(db, user)
+
+    # Detect identity, DOB, and credential changes and alert Admin-only via FCM push + in-app notification
+    staff_changes: List[Dict[str, str]] = []
+    new_full_name = (getattr(user, "full_name", None) or "").strip() or (user.username or "")
+    new_dob_str = user.date_of_birth.strftime("%d/%m/%Y") if getattr(user, "date_of_birth", None) else "Not Set"
+    new_phone = (getattr(user, "phone_number", None) or "").strip() or "Not Set"
+    new_designation = (getattr(user, "designation", None) or "").strip() or "Not Set"
+    new_photo = getattr(user, "profile_photo", None) or ""
+    new_2fa = bool(getattr(user, "is_2fa_enabled", False))
+
+    if payload.full_name is not None and new_full_name != old_full_name:
+        staff_changes.append({"field": "Full Name", "old": old_full_name or "Not Set", "new": new_full_name})
+    if payload.date_of_birth is not None and new_dob_str != old_dob_str:
+        staff_changes.append({"field": "Date of Birth", "old": old_dob_str, "new": new_dob_str})
+    if payload.phone_number is not None and new_phone != old_phone:
+        staff_changes.append({"field": "Phone Number", "old": old_phone, "new": new_phone})
+    if payload.designation is not None and new_designation != old_designation:
+        staff_changes.append({"field": "Designation", "old": old_designation, "new": new_designation})
+    if payload.profile_photo is not None and new_photo != old_photo:
+        staff_changes.append({"field": "Profile Photo", "old": "Set" if old_photo else "None", "new": "Updated" if new_photo else "Removed"})
+    if payload.is_2fa_enabled is not None and new_2fa != old_2fa:
+        staff_changes.append({"field": "2FA Security", "old": "Enabled" if old_2fa else "Disabled", "new": "Enabled" if new_2fa else "Disabled"})
+
+    tracked_meta_labels = {
+        "office_location": "Office Location",
+        "specialization": "Specialization",
+        "leetcode_handle": "LeetCode Handle",
+    }
+    for mk, ml in tracked_meta_labels.items():
+        if getattr(payload, mk, None) is not None:
+            o_val = str(old_meta_snapshot.get(mk) or "").strip() or "Not Set"
+            n_val = str((existing_meta or {}).get(mk) or "").strip() or "Not Set"
+            if n_val != o_val:
+                staff_changes.append({"field": ml, "old": o_val, "new": n_val})
+
+    if (password_changed or staff_changes) and "admin" not in (user.role or "").strip().lower() and (user.role or "").strip().lower() != "student":
+        try:
+            from backend.services.audit_service import log_admin_action
+            desc_parts = (["Password"] if password_changed else []) + [c["field"] for c in staff_changes]
+            log_admin_action(
+                db,
+                action="STAFF_SELF_PASSWORD_CHANGED" if password_changed else "STAFF_SELF_PROFILE_UPDATED",
+                action_type="SECURITY" if password_changed else "USER_MANAGEMENT",
+                description=f"Staff '{new_full_name}' ({user.role}) updated: {', '.join(desc_parts)}",
+                current_user=user,
+                target_type="User",
+                target_id=str(user.id),
+            )
+            db.commit()
+        except Exception:
+            db.rollback()
+
+        _queue_admin_staff_change_alert(
+            db=db,
+            background_tasks=background_tasks,
+            user=user,
+            source_action="Profile Settings",
+            changes=staff_changes,
+            password_changed=password_changed,
+            password_detail=f"Changed via Profile Settings ({password_len} chars, masked & secured)" if password_changed else None,
+        )
 
     return {
         "success": True,
@@ -2184,6 +2305,16 @@ def forgot_password_reset(req: ResetPasswordSubmitRequest, background_tasks: Bac
             background_tasks.add_task(notify_password_changed, staff_email=str(user.email), staff_name=str(user.username))
         except Exception:
             pass
+
+    _queue_admin_staff_change_alert(
+        db=db,
+        background_tasks=background_tasks,
+        user=user,
+        source_action="Forgot-Password Recovery",
+        changes=[],
+        password_changed=True,
+        password_detail=f"Reset via Recovery ({len(pwd)} chars, active sessions revoked & secured)",
+    )
         
     return {"success": True, "message": "Password reset successfully. You can now sign in with your new password.", "username": user.username}
 
@@ -2196,7 +2327,7 @@ class SetupAccountRequest(BaseModel):
 
 
 @router.post("/setup-account")
-def setup_account_endpoint(req: SetupAccountRequest, db: Session = Depends(get_db)):
+def setup_account_endpoint(req: SetupAccountRequest, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
     """
     Sets up a newly invited staff member's password and profile using an account_setup JWT token.
     """
@@ -2218,6 +2349,9 @@ def setup_account_endpoint(req: SetupAccountRequest, db: Session = Depends(get_d
     if not user:
         raise HTTPException(status_code=404, detail="User account not found.")
 
+    old_name = (getattr(user, "full_name", None) or "").strip() or (user.username or "")
+    old_phone = (getattr(user, "phone_number", None) or "").strip() or "Not Set"
+
     user.hashed_password = get_password_hash(req.new_password)  # type: ignore
     user.require_password_change = False  # type: ignore
     user.is_active = True  # type: ignore
@@ -2230,6 +2364,25 @@ def setup_account_endpoint(req: SetupAccountRequest, db: Session = Depends(get_d
         )
 
     db.commit()
+    db.refresh(user)
+
+    setup_changes: List[Dict[str, str]] = []
+    new_name = (getattr(user, "full_name", None) or "").strip() or (user.username or "")
+    new_phone = (getattr(user, "phone_number", None) or "").strip() or "Not Set"
+    if req.full_name and req.full_name.strip() and new_name != old_name:
+        setup_changes.append({"field": "Full Name", "old": old_name, "new": new_name})
+    if req.phone_number is not None and new_phone != old_phone:
+        setup_changes.append({"field": "Phone Number", "old": old_phone, "new": new_phone})
+    _queue_admin_staff_change_alert(
+        db=db,
+        background_tasks=background_tasks,
+        user=user,
+        source_action="Account Setup",
+        changes=setup_changes,
+        password_changed=True,
+        password_detail=f"Initial password configured ({len(req.new_password)} chars, secured)",
+    )
+
     return {"success": True, "message": "Account setup completed successfully. You can now log in."}
 
 
@@ -2401,7 +2554,7 @@ class Verify2FARequest(BaseModel):
 
 
 @router.post("/2fa/verify")
-def verify_2fa_code(payload: Verify2FARequest, request: Request, db: Session = Depends(get_db)):
+def verify_2fa_code(payload: Verify2FARequest, request: Request, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
     user = get_current_user_from_request(request, db)
     if not user:
         raise HTTPException(status_code=401, detail="Unauthenticated")
@@ -2418,6 +2571,13 @@ def verify_2fa_code(payload: Verify2FARequest, request: Request, db: Session = D
     if totp.verify(clean_code, valid_window=2):
         setattr(user, 'is_2fa_enabled', True)
         db.commit()
+        _queue_admin_staff_change_alert(
+            db=db,
+            background_tasks=background_tasks,
+            user=user,
+            source_action="2FA Security",
+            changes=[{"field": "2FA Security", "old": "Disabled", "new": "Enabled"}],
+        )
         return {"success": True, "message": "2FA successfully enabled."}
     else:
         raise HTTPException(
@@ -2431,7 +2591,7 @@ class Disable2FARequest(BaseModel):
 
 
 @router.post("/2fa/disable")
-def disable_2fa_code(payload: Disable2FARequest, request: Request, db: Session = Depends(get_db)):
+def disable_2fa_code(payload: Disable2FARequest, request: Request, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
     user = get_current_user_from_request(request, db)
     if not user:
         raise HTTPException(status_code=401, detail="Unauthenticated")
@@ -2450,6 +2610,13 @@ def disable_2fa_code(payload: Disable2FARequest, request: Request, db: Session =
     if totp.verify(clean_code, valid_window=2):
         setattr(user, 'is_2fa_enabled', False)
         db.commit()
+        _queue_admin_staff_change_alert(
+            db=db,
+            background_tasks=background_tasks,
+            user=user,
+            source_action="2FA Security",
+            changes=[{"field": "2FA Security", "old": "Enabled", "new": "Disabled"}],
+        )
         return {"success": True, "message": "2FA successfully disabled."}
     else:
         raise HTTPException(

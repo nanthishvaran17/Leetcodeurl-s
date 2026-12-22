@@ -59,7 +59,8 @@ def _is_stale_fcm_exception(exc: Exception) -> bool:
 EVENT_CATEGORY_MAP = {
     "PROFILE_CREATED": "announcements", "PROFILE_UPDATED": "announcements", "PROFILE_APPROVED": "announcements",
     "PROFILE_REJECTED": "announcements", "ROLE_CHANGED": "announcements", "DEPARTMENT_CHANGED": "announcements",
-    "PASSWORD_CHANGED": "announcements", "PASSWORD_RESET": "announcements", "EMAIL_CHANGED": "announcements",
+    "PASSWORD_CHANGED": "security", "PASSWORD_RESET": "security", "EMAIL_CHANGED": "announcements",
+    "STAFF_PASSWORD_CHANGED": "security", "STAFF_PROFILE_UPDATED": "security", "STAFF_2FA_UPDATED": "security",
     "PHONE_CHANGED": "announcements", "ACCOUNT_ACTIVATED": "announcements", "ACCOUNT_DEACTIVATED": "announcements",
     
     "ASSIGNMENT_CREATED": "assignments", "ASSIGNMENT_UPDATED": "assignments",
@@ -128,6 +129,9 @@ EVENT_CATEGORY_MAP = {
 
 EVENT_DESTINATION_MAP = {
     "PROFILE_UPDATED": {"route": "/settings", "priority": "normal", "entity_type": "USER"},
+    "STAFF_PASSWORD_CHANGED": {"route": "/settings", "priority": "high", "entity_type": "USER"},
+    "STAFF_PROFILE_UPDATED": {"route": "/settings", "priority": "high", "entity_type": "USER"},
+    "STAFF_2FA_UPDATED": {"route": "/settings", "priority": "high", "entity_type": "USER"},
     "REPORT_GENERATED": {"route": "/reports", "priority": "normal", "entity_type": "REPORT"},
     "FILE_UPLOADED": {"route": "/messages", "priority": "normal", "entity_type": "FILE"},
     "DIRECT_MESSAGE": {"route": "/messages", "priority": "high", "entity_type": "MESSAGE"},
@@ -1130,3 +1134,97 @@ class NotificationService:
             if res.get("success"):
                 created_count += 1
         return {"success": True, "created_count": created_count}
+
+    @staticmethod
+    def notify_admin_staff_account_change(
+        staff_user_id: int,
+        staff_name: str,
+        staff_username: str,
+        staff_email: Optional[str],
+        staff_role: Optional[str],
+        staff_institutional_id: Optional[str] = None,
+        department_name: Optional[str] = None,
+        source_action: str = "Profile Settings",
+        changes: Optional[List[Dict[str, str]]] = None,
+        password_changed: bool = False,
+        password_detail: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """
+        Dispatches an Admin-only high-priority FCM push, WebSocket alert, and DB notification
+        whenever a non-admin staff user changes their password, DOB, name, phone, photo, or 2FA settings.
+        """
+        role_clean = (staff_role or "").strip()
+        role_lower = role_clean.lower()
+        if "admin" in role_lower or role_lower == "student":
+            return {"success": True, "skipped": True, "reason": "non_staff_actor"}
+
+        change_list = list(changes or [])
+        if not change_list and not password_changed:
+            return {"success": True, "skipped": True, "reason": "no_tracked_changes"}
+
+        display_name = (staff_name or staff_username or f"Staff #{staff_user_id}").strip()
+        staff_id_label = (staff_institutional_id or "").strip() or f"NEC-STAFF-{staff_user_id:03d}"
+        role_parts = [p for p in [role_clean or "Staff", (department_name or "").strip(), staff_id_label] if p]
+        staff_tag = " • ".join(role_parts)
+
+        from backend.time_utils import now_ist
+        ist_str = now_ist().strftime("%d %b %Y, %I:%M %p IST")
+
+        field_labels = [c["field"] for c in change_list if c.get("field")]
+        if password_changed and field_labels:
+            event_type = "STAFF_PASSWORD_CHANGED"
+            title = f"Staff Security & Profile Update: {display_name}"
+        elif password_changed:
+            event_type = "STAFF_PASSWORD_CHANGED"
+            title = f"Staff Password Changed: {display_name}"
+        elif field_labels == ["2FA Security"]:
+            event_type = "STAFF_2FA_UPDATED"
+            title = f"Staff 2FA Security Updated: {display_name}"
+        else:
+            event_type = "STAFF_PROFILE_UPDATED"
+            summary_fields = ", ".join(field_labels[:3])
+            if len(field_labels) > 3:
+                summary_fields += f" (+{len(field_labels) - 3})"
+            title = f"Staff {summary_fields} Updated: {display_name}"
+
+        lines = [
+            f"{display_name} ({staff_tag}) updated account via {source_action} on {ist_str}:"
+        ]
+        if password_changed:
+            safe_pwd_note = (password_detail or f"Updated via {source_action} (secured & masked)").strip()
+            lines.append(f"- Password: {safe_pwd_note}")
+        for c in change_list:
+            fld = c.get("field", "Field")
+            old_v = str(c.get("old") or "Not Set").strip()
+            new_v = str(c.get("new") or "Not Set").strip()
+            lines.append(f"- {fld}: {old_v} -> {new_v}")
+
+        body = "\n".join(lines)
+        actor_ident = (staff_email or staff_username or f"STAFF_{staff_user_id}").strip()
+        changed_summary = ", ".join((["Password"] if password_changed else []) + field_labels)
+
+        return NotificationService.emit_event(
+            event_type=event_type,
+            title=title,
+            body=body,
+            actor_user_id=actor_ident,
+            recipient_scope="ROLE",
+            recipient_target="ADMIN",
+            entity_type="USER",
+            entity_id=str(staff_user_id),
+            route="/settings",
+            priority="high",
+            event_id=f"{event_type}_USER_{staff_user_id}_{uuid.uuid4().hex[:8]}",
+            metadata={
+                "bypass_category_mute": True,
+                "admin_only": True,
+                "staff_id": str(staff_user_id),
+                "staff_name": display_name,
+                "staff_email": staff_email or "",
+                "staff_role": role_clean,
+                "source_action": source_action,
+                "changed_fields": changed_summary,
+                "password_changed": bool(password_changed),
+            },
+            send_email_notification=False,
+        )
