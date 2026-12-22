@@ -1,17 +1,22 @@
 # Nandha LeetCode Tracker — Android Release Archive
 
-Latest Release: **v4.7.9 (VersionCode 126)**  
-**Authoritative Live Sync:** December 20, 2026 (Fully Synchronized & Production Signed)  
+Latest Release: **v4.8.0 (VersionCode 127)**  
+**Authoritative Live Sync:** December 22, 2026 (Fully Synchronized & Production Signed)  
 
 ### Production Build Outputs:
 - **Play Store Bundle (AAB):** `Nandha-LeetCode-PlayStore-Release.aab` (built via GitHub Actions Release CI)
-- **Signed Release APK:** `Nandha-LeetCode-Tracker-Latest.apk` (`15,845,413` bytes / `15.85 MB`, SHA-256: `53AA8A3FBC1E2C83D006F3F673EAF09026795399CF7F224695BAD2AFC5C9997E`)
+- **Signed Release APK:** `Nandha-LeetCode-Tracker-Latest.apk` (`15,821,647` bytes / `15.82 MB`, SHA-256: `9A7355F3C3A2374F59BE9BB65B3FE38947543452A0BC97CF466E4FEFB2E1682B`)
 - **Direct Download Links:**
-  - [Nandha_LeetCode_Intelligence_v4.7.9_latest.apk (GitHub Release)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/download/v4.7.9/Nandha_LeetCode_Intelligence_v4.7.9_latest.apk)
+  - [Nandha_LeetCode_Intelligence_v4.8.0_latest.apk (GitHub Release)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/download/v4.8.0/Nandha_LeetCode_Intelligence_v4.8.0_latest.apk)
   - [Nandha-LeetCode-Tracker-Latest.apk (Git Repo)](./Nandha-LeetCode-Tracker-Latest.apk)
   - [nandha-leetcode.apk (Git Repo)](./nandha-leetcode.apk)
 
-### Changelog v4.7.9 (Latest Production — Build 126 Milestone)
+### Changelog v4.8.0 (Latest Production — Build 127 Milestone)
+- **👥 Edit Staff Persistence, Security & Session Hardening (`EditStaffModal.tsx`, `admin.py`, `auth.py`)**: Repaired Employee ID (`institutional_id`), Assigned Sections dirty-tracking & persistence, `receive_email_reports` persistence, photo removal, Reporting Manager / global-role department clearing, temporary password reset feedback & registered-email validation, and Admin-gated session termination guards.
+- **🧹 Account & Staff Settings Cleanup (`AccountProfileSettings.tsx`, `SettingsPage.tsx`, `HelpSupportHub.tsx`, `CommandPalette.tsx`)**: Removed legacy Digital ID Card & Staff Verification UI across Account Settings and Admin Staff directories.
+- **📱 Production APK v4.8.0 (Build 127)**: Built `frontend/dist`, synced Capacitor (`npx cap sync android`), compiled via Gradle `assembleRelease` (`versionCode 127`, `versionName 4.8.0`), signed with `nandha-release-key.jks` (`CN=Nandha Engineering College, OU=CSE, O=Nandha Engineering College, L=Erode, ST=Tamil Nadu, C=IN`), and synchronized across `releases/android/`, `frontend/public/`, `frontend/dist/`, `/api/download/apk`, and `/api/download/latest-apk`.
+
+### Changelog v4.7.9 (Build 126 Milestone)
 - **📱 App-Wide Mobile Native Back & Chrome/PWA `popstate` Guard (`SundayReportApprovalModal.tsx`, `useEscapeKey.ts`, `App.tsx`, `AccountProfileSettings.tsx`, `ExitAppConfirmModal.tsx`, plus 25+ Modals/Drawers/Sheets)**: Fixed the root-mounted `SundayReportApprovalModal` `useEscapeKey` guard (`isOpen && !sending`) so Back presses across all pages step back through overlays, mobile sub-tabs, and visited tabs cleanly, and double-tap Back on Home triggers the `"Press back again to exit"` toast + Exit confirmation modal cleanly.
 - **📱 Production APK v4.7.9 (Build 126)**: Built `frontend/dist`, synced Capacitor (`npx cap sync android`), compiled via Gradle `assembleRelease` (`versionCode 126`, `versionName 4.7.9`), verified APK Signature Scheme v2 (`CN=Nandha Engineering College, OU=CSE, O=Nandha Engineering College, L=Erode, ST=Tamil Nadu, C=IN`), and synchronized across `releases/android/`, `frontend/public/`, `frontend/dist/`, `/api/download/apk`, and `/api/download/latest-apk`.
 - **📊 Sunday Live Contest Report Accuracy (`contest_performance_service.py`, `reports.py`, `ReportsPage.tsx`)**: Fixed `SUNDAY_LIVE_CONTEST` title/metadata (`SUNDAY LIVE CONTEST — WEEKLY CONTEST 533`), prevented historical problem-count/rank leakage onto `NOT_ATTENDED` rows, enforced `session_date <= today_ist` and campus filters, and removed duplicate preview POST triggers.

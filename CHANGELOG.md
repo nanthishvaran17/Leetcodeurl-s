@@ -11,8 +11,8 @@
 
 [![Keep a Changelog](https://img.shields.io/badge/Changelog-Keep%20a%20Changelog%20v1.1.0-orange.svg?style=flat-square)](https://keepachangelog.com/en/1.1.0/)
 [![Semantic Versioning](https://img.shields.io/badge/SemVer-2.0.0-blue.svg?style=flat-square)](https://semver.org/spec/v2.0.0.html)
-[![Current Production Release](https://img.shields.io/badge/Release-v4.7.9-success.svg?style=flat-square)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases)
-[![Android APK](https://img.shields.io/badge/Android%20APK-v4.7.9%20Signed-green.svg?style=flat-square)](releases/android/nandha-leetcode.apk)
+[![Current Production Release](https://img.shields.io/badge/Release-v4.8.0-success.svg?style=flat-square)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases)
+[![Android APK](https://img.shields.io/badge/Android%20APK-v4.8.0%20Signed-green.svg?style=flat-square)](releases/android/nandha-leetcode.apk)
 [![Windows Setup EXE](https://img.shields.io/badge/Windows%20Setup-v4.7.3%20EXE-blueviolet.svg?style=flat-square)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/download/v4.7.3/Nandha_LeetCode_Intelligence_v4.7.3_Setup.exe)
 [![CI/CD Autopilot Pipeline](https://img.shields.io/badge/Autopilot%20CI%2FCD-Active%205--Phase-blue.svg?style=flat-square)](.github/workflows/sunday_autopilot.yml)
 
@@ -26,7 +26,7 @@
 
 ## 📑 Table of Contents
 1. [Release Philosophy & Governance](#-release-philosophy--governance)
-2. [Version 4.7.x — High-Speed Pure ASGI, Live FCM Push & Forensic Replay (Current)](#version-47x--high-speed-pure-asgi-live-fcm-push--forensic-replay-current)
+2. [Version 4.8.x – 4.7.x — High-Speed Pure ASGI, Live FCM Push & Forensic Replay (Current)](#version-48x--47x--high-speed-pure-asgi-live-fcm-push--forensic-replay-current)
 3. [Version 4.4.x - 4.0.x — Autonomous Pipelines & High-Velocity Architecture](#version-44x---40x--autonomous-pipelines--high-velocity-architecture)
 4. [Version 3.x — Departmental Dashboards & Accreditation Dossiers](#version-3x--departmental-dashboards--accreditation-dossiers)
 5. [Version 2.x — LeetCode Scraper & Contest Ingestion](#version-2x--leetcode-scraper--contest-ingestion)
@@ -40,12 +40,17 @@ All notable institutional updates, architectural milestones, bug fixes, and secu
 
 * **Formatting Standard:** Adheres strictly to [Keep a Changelog v1.1.0](https://keepachangelog.com/en/1.1.0/).
 * **Versioning Scheme:** Governed by [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) (`MAJOR.MINOR.PATCH`).
-* **Android Release Tracking:** Every minor/patch release maps to an immutable, sequentially incremented `versionCode` (Current: `versionCode 126`).
+* **Android Release Tracking:** Every minor/patch release maps to an immutable, sequentially incremented `versionCode` (Current: `versionCode 127`).
 * **Audit Trail:** Backed by cryptographically signed Git commits and automated continuous verification pipelines.
 
 ---
 
-## Version 4.7.x — High-Speed Pure ASGI, Live FCM Push & Forensic Replay (Current)
+## Version 4.8.x – 4.7.x — High-Speed Pure ASGI, Live FCM Push & Forensic Replay (Current)
+
+### [4.8.0] - 2026-12-22 (Production Release — Build 127 Milestone)
+- **👥 Edit Staff Persistence, Security & Session Hardening (`EditStaffModal.tsx`, `admin.py`, `auth.py`)**: Fixed Employee ID (`institutional_id`), `assigned_sections` dirty-tracking & persistence, `receive_email_reports` persistence, profile photo removal, Reporting Manager / global-role department clearing, temporary password reset feedback & registered-email validation, and Admin-gated session termination guards.
+- **🧹 Account & Staff Settings Streamlining (`AccountProfileSettings.tsx`, `SettingsPage.tsx`, `HelpSupportHub.tsx`, `CommandPalette.tsx`)**: Removed legacy Digital ID Card & Staff Verification UI across Account Settings and Admin Staff directories.
+- **📱 Production APK `v4.8.0` (`versionCode 127`)**: Rebuilt `frontend/dist`, synced Capacitor 7 (`npx cap sync android`), compiled & signed release APK (`15,821,647` bytes, SHA-256 `9A7355F3C3A2374F59BE9BB65B3FE38947543452A0BC97CF466E4FEFB2E1682B`) across `releases/android/`, `frontend/public/`, `frontend/dist/`, `/api/download/apk`, and `/api/download/latest-apk`.
 
 ### [4.7.9] - 2026-12-20 (Production Release — Build 123–126 Milestone)
 - **📱 App-Wide Mobile Native Back, Chrome `popstate` Guards & Exit App Flow (`SundayReportApprovalModal.tsx`, `useEscapeKey.ts`, `App.tsx`, `AccountProfileSettings.tsx`, `ReportsPage.tsx`, `ReportPreview.tsx`, `FacultyActionCenter.tsx`, `HODCommandCenter.tsx`, `HRCandidateFinderPage.tsx`, `WeeklyContestPage.tsx`, `SystemHealthPage.tsx`, `CommandPalette.tsx`, `KeyboardShortcutsModal.tsx`, `AIAssistantWidget.tsx`, `AllocationConfirmationModal.tsx`, `AppPreferencesTab.tsx`, `ExitAppConfirmModal.tsx`)**: Fixed the root-mounted `SundayReportApprovalModal` `useEscapeKey` guard (`isOpen && !sending`), connected all page modals, preview sheets, filter drawers, mobile sub-tabs, and bottom-sheet dropdowns to the global LIFO `useEscapeKey` + web `popstate` stack, synced browser tab history, and restored clean 2-tap root `"Press back again to exit"` + Exit confirmation behavior on Android.

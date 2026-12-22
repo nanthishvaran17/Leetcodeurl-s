@@ -12,8 +12,8 @@
 
 <p align="center">
   <a href="https://nandha-leetcode.duckdns.org"><img alt="Live Platform" src="https://img.shields.io/badge/Live_Platform-nandha--leetcode.duckdns.org-059669?style=flat-square&logo=googlechrome&logoColor=white" /></a>
-  <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/releases/latest"><img alt="Version 4.7.9" src="https://img.shields.io/badge/Release-v4.7.9_(Build_126)-1D4ED8?style=flat-square&logo=github&logoColor=white" /></a>
-  <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/tree/main/releases/android"><img alt="Download Android APK" src="https://img.shields.io/badge/Android_APK-Download_v4.7.9-D97706?style=flat-square&logo=android&logoColor=white" /></a>
+  <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/releases/latest"><img alt="Version 4.8.0" src="https://img.shields.io/badge/Release-v4.8.0_(Build_127)-1D4ED8?style=flat-square&logo=github&logoColor=white" /></a>
+  <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/tree/main/releases/android"><img alt="Download Android APK" src="https://img.shields.io/badge/Android_APK-Download_v4.8.0-D97706?style=flat-square&logo=android&logoColor=white" /></a>
 </p>
 
 <p align="center">
@@ -41,20 +41,25 @@
 
 | 🌐 Live Production Portal | 📱 Mobile App (Android) | 🔍 Verification Engine | 🏗️ Architecture & Setup |
 | :---: | :---: | :---: | :---: |
-| [**nandha-leetcode.duckdns.org**](https://nandha-leetcode.duckdns.org) | [**Download APK v4.7.9**](https://github.com/nanthishvaran17/Leetcodeurl-s/tree/main/releases/android) | [**Level 1–4 Forensic Matrix**](#level-1-to-level-4-verification-matrix) | [**Quick Start Guide**](#quick-start--local-development) |
+| [**nandha-leetcode.duckdns.org**](https://nandha-leetcode.duckdns.org) | [**Download APK v4.8.0**](https://github.com/nanthishvaran17/Leetcodeurl-s/tree/main/releases/android) | [**Level 1–4 Forensic Matrix**](#level-1-to-level-4-verification-matrix) | [**Quick Start Guide**](#quick-start--local-development) |
 
 </div>
 
 > [!IMPORTANT]
-> ### 📢 What's New in Version 4.7.9 (December 20, 2026 | Build 126)
-> - **📱 Mobile Navigation & Exit Flow**: Connected modals, drawers, sheets, and sub-tabs to a unified LIFO `Back` / `Escape` stack with Chrome `popstate` sync and 2-tap Android exit confirmation.
-> - **📊 Sunday Contest Matrix & Accuracy**: Fixed `SUNDAY_LIVE_CONTEST` (`WC 533`) metadata, blocked historical data leakage on `NOT_ATTENDED` rows, and upgraded the Student Matrix layout.
-> - **🔐 Biometric App Lock & Scheduler Approval**: Fixed biometric enrollment and double-prompting on launch, added `?openApproval=1` auto-open from approval emails, and signed Capacitor 7 APK `v4.7.9` (`Build 126`, `15.85 MB`).
+> ### 📢 What's New in Version 4.8.0 (December 22, 2026 | Build 127)
+> - **👥 Edit Staff Persistence & Security Hardening (`EditStaffModal.tsx`, `admin.py`, `auth.py`)**: Repaired Employee ID (`institutional_id`), Assigned Sections dirty-tracking & persistence, photo removal, Reporting Manager / global-role department clearing, temp password reset feedback, and Admin session termination guards.
+> - **🧹 Streamlined Account & Staff Settings**: Removed legacy Digital ID Card & Staff Verification UI across Account Settings and Admin Staff directories.
+> - **📱 Production APK `v4.8.0` (`Build 127`)**: Rebuilt `frontend/dist`, synced Capacitor 7, compiled & signed release APK (`15.82 MB`, `15,821,647` bytes) across `releases/android/`, `frontend/public/`, `frontend/dist/`, and `/api/download/apk`.
 >
 > *See [CHANGELOG.md](CHANGELOG.md) for the complete version history.*
 
 <details>
-<summary><b>Previous Highlights: Versions 4.7.8 – 4.6.6</b></summary>
+<summary><b>Previous Highlights: Versions 4.7.9 – 4.6.6</b></summary>
+
+#### Version 4.7.9 (Build 126)
+- **📱 Mobile Navigation & Exit Flow**: Connected modals, drawers, sheets, and sub-tabs to a unified LIFO `Back` / `Escape` stack with Chrome `popstate` sync and 2-tap Android exit confirmation.
+- **📊 Sunday Contest Matrix & Accuracy**: Fixed `SUNDAY_LIVE_CONTEST` (`WC 533`) metadata, blocked historical data leakage on `NOT_ATTENDED` rows, and upgraded the Student Matrix layout.
+- **🔐 Biometric App Lock & Scheduler Approval**: Fixed biometric enrollment and double-prompting on launch, added `?openApproval=1` auto-open from approval emails, and signed Capacitor 7 APK `v4.7.9` (`Build 126`, `15.85 MB`).
 
 #### Version 4.7.8 (Build 121–122)
 - **🛡️ Role Page Access Control & Analytics UI**: Per-role page visibility controls for all 10 institutional roles with live WebSocket sync, redesigned Student Analytics charts, and curved pill `MobileBottomNav`.
@@ -264,7 +269,7 @@ The contest window cutoff is not hardcoded; it is dynamically resolved from offi
 ### 🔐 Security, Telemetry & Multi-Platform
 * **Biometric App Lock & WebAuthn Passkeys**: Native Android Keystore biometric unlock (Fingerprint / Face ID), browser Windows Hello / Passkeys, and Google Authenticator TOTP 2FA.
 * **Live AWS EC2 Telemetry & Auto-Fix**: Real-time host storage, RAM, swap, CPU load, and OS update monitoring, paired with DB-persisted HMAC 1-click emergency repair controls.
-* **Cross-Platform Clients**: React 18 Web PWA, Capacitor 7 Native Android APK (`v4.7.9`, Build 126, 60/120 Hz touch & back-navigation stack), and Electron 44 Windows Desktop app.
+* **Cross-Platform Clients**: React 18 Web PWA, Capacitor 7 Native Android APK (`v4.8.0`, Build 127, 60/120 Hz touch & back-navigation stack), and Electron 44 Windows Desktop app.
 * **Hall of Fame 4K Kiosk Mode**: Full-screen Smart TV display mode with auto-rotating podiums and live contest countdowns for campus displays.
 
     </td>
@@ -318,7 +323,7 @@ flowchart TD
 
     subgraph Presentation ["Presentation & Client Delivery"]
         WEB["React 18 / Tailwind Web PWA"]
-        APK["Capacitor 7 Native Android App (v4.7.9)"]
+        APK["Capacitor 7 Native Android App (v4.8.0)"]
         KIOSK["4K Smart TV Kiosk Mode"]
         EXCEL["15-Sheet OpenPyXL Institutional Workbook"]
         WA["Meta WhatsApp Notification Dispatch"]
@@ -459,7 +464,7 @@ npm run build
 # Build signed Android Release APK (Capacitor 7)
 npm run build:apk
 ```
-The compiled signed APK is automatically placed in [releases/android/Nandha_LeetCode_Intelligence_v4.7.9_latest.apk](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/latest) (plus [nandha-leetcode.apk](releases/android/nandha-leetcode.apk) and [Nandha-LeetCode-Tracker-Latest.apk](releases/android/Nandha-LeetCode-Tracker-Latest.apk) in `releases/android/`).
+The compiled signed APK is automatically placed in [releases/android/Nandha_LeetCode_Intelligence_v4.8.0_latest.apk](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/latest) (plus [nandha-leetcode.apk](releases/android/nandha-leetcode.apk) and [Nandha-LeetCode-Tracker-Latest.apk](releases/android/Nandha-LeetCode-Tracker-Latest.apk) in `releases/android/`).
 
 ---
 
@@ -539,7 +544,7 @@ Leetcodeurl-s/
 | **Contributing** | Multi-Platform Development Guide & PR Rules | [CONTRIBUTING.md](https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/CONTRIBUTING.md) |
 | **Security Policy** | Zero-Trust SLAs, Disclosure & Hall of Fame | [SECURITY.md](https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/SECURITY.md) |
 | **Help & Support** | Help Desk, Mentorship & Contact Channels | [SUPPORT.md](https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/SUPPORT.md) |
-| **Changelog** | Production Release Notes (v4.7.9) | [CHANGELOG.md](https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/CHANGELOG.md) |
+| **Changelog** | Production Release Notes (v4.8.0) | [CHANGELOG.md](https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/CHANGELOG.md) |
 | **Citation** | Academic & Institutional Citation Metadata | [CITATION.cff](https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/CITATION.cff) |
 | **License** | Open-Source Permissive License | [MIT License](https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/LICENSE) |
 
@@ -568,7 +573,7 @@ Yes! The platform is licensed under the permissive **MIT License**. It features 
 <details>
 <summary><b>4. Where can I download the latest Android Mobile App (.APK) and Windows Desktop (.EXE)?</b></summary>
 
-* **Android Native App (v4.7.9, VersionCode 126):** [Direct Repo APK](releases/android/nandha-leetcode.apk) • [GitHub Releases](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/latest)
+* **Android Native App (v4.8.0, VersionCode 127):** [Direct Repo APK](releases/android/nandha-leetcode.apk) • [GitHub Releases](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/latest)
 * **Windows Desktop App (v4.7.3 Setup EXE):** [Direct EXE Installer (GitHub Releases)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/download/v4.7.3/Nandha_LeetCode_Intelligence_v4.7.3_Setup.exe) • [Windows Release Notes](https://github.com/nanthishvaran17/Leetcodeurl-s/tree/main/releases/windows)
 * **Live Cloud Web Interface:** [https://nandha-leetcode.duckdns.org](https://nandha-leetcode.duckdns.org)
 </details>

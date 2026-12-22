@@ -1,7 +1,7 @@
 {
     "name": "nandha-leetcode-intelligence-frontend",
     "private": true,
-    "version": "4.7.9",
+    "version": "4.8.0",
     "description": "Nandha LeetCode Tracker — Weekly Contest Analytics Platform",
     "author": "Nandha Engineering College",
     "main": "electron/main.cjs",
