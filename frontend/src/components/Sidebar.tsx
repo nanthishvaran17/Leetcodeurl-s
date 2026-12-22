@@ -359,11 +359,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, isOpe
                       <CollegeLogo size={30} className="w-7 h-7" />
                     </div>
                     <div className="flex flex-col min-w-0">
-                      <span className="text-sm font-bold text-slate-900 dark:text-zinc-100 tracking-tight leading-snug font-display truncate">
+                      <span className="text-[14.5px] font-bold text-slate-900 dark:text-zinc-100 tracking-tight leading-snug font-display truncate">
                         LeetCode <span className="text-brand-600 dark:text-blue-400">Tracker</span>
                       </span>
-                      <span className="text-[11px] font-medium text-slate-500 dark:text-zinc-400 truncate">
-                        Nandha Engineering College
+                      <span className="text-[10px] font-bold tracking-wider text-brand-600 dark:text-blue-400 uppercase truncate mt-0.5">
+                        Institutional Platform
                       </span>
                     </div>
                   </button>
@@ -409,13 +409,13 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, isOpe
                                 setActiveTab(item.id);
                                 if (window.innerWidth < 1024) onClose();
                               }}
-                              className={`relative w-full min-h-[38px] flex items-center justify-between px-2.5 py-2 rounded-lg text-left cursor-pointer select-none transition-colors ${isActive
-                                ? 'bg-blue-50 dark:bg-white/[0.08] text-brand-700 dark:text-white font-semibold border border-blue-200/70 dark:border-white/[0.1]'
-                                : 'text-slate-700 dark:text-zinc-300 hover:text-slate-950 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.05] border border-transparent'
+                              className={`relative w-full min-h-[40px] flex items-center justify-between px-2.5 py-2 rounded-xl text-left cursor-pointer select-none transition-colors ${isActive
+                                ? 'bg-brand-600 text-white font-semibold shadow-sm'
+                                : 'text-slate-700 dark:text-zinc-300 hover:text-slate-950 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.06]'
                                 }`}
                             >
                               <div className="flex items-center gap-2.5 min-w-0 flex-1 pr-1.5">
-                                <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-brand-600 dark:text-blue-400' : 'text-slate-500 dark:text-zinc-400'}`} />
+                                <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-white' : 'text-slate-500 dark:text-zinc-400'}`} />
                                 <span className="text-[13.5px] tracking-tight leading-tight truncate">
                                   {item.label}
                                 </span>
@@ -448,7 +448,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, isOpe
                             className="w-8 h-8 rounded-full border border-slate-300 dark:border-white/15 object-cover shrink-0 bg-white dark:bg-zinc-800"
                           />
                         ) : (
-                          <div className="w-8 h-8 rounded-full bg-slate-800 dark:bg-zinc-700 text-white font-semibold text-xs flex items-center justify-center uppercase shrink-0">
+                          <div className="w-8 h-8 rounded-full bg-brand-600 text-white font-bold text-xs flex items-center justify-center uppercase shrink-0">
                             {displayName[0]}
                           </div>
                         )}
@@ -464,7 +464,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, isOpe
                       <button
                         type="button"
                         onClick={() => setShowLogoutConfirm(true)}
-                        className="p-2 rounded-lg text-slate-500 hover:text-rose-600 dark:text-zinc-400 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors cursor-pointer shrink-0 w-8 h-8 flex items-center justify-center"
+                        className="p-2 rounded-lg text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 border border-transparent hover:border-rose-200 dark:hover:border-rose-800/50 transition-colors cursor-pointer shrink-0 w-8 h-8 flex items-center justify-center"
                         title="Sign Out"
                         aria-label="Sign Out"
                       >
@@ -473,16 +473,18 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, isOpe
                     </div>
                   )}
 
-                  <div className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/[0.07] text-xs space-y-0.5 cursor-default">
-                    <div className="flex items-center justify-between gap-2 text-[11px] font-medium text-slate-700 dark:text-zinc-300">
-                      <span className="inline-flex items-center gap-1.5 truncate">
-                        <Calendar className="w-3.5 h-3.5 text-slate-500 dark:text-zinc-400 shrink-0" />
-                        <span>Sunday Contest Window</span>
-                      </span>
-                      <span className="font-mono text-[10.5px] text-slate-600 dark:text-zinc-400 shrink-0">08:00–09:30 AM</span>
+                  <div className="px-3 py-2 rounded-xl bg-slate-900 dark:bg-[#11141A] text-white border border-emerald-500/25 text-xs space-y-1 cursor-default">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <Calendar className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                        <span className="text-white text-[11px] font-bold tracking-wide truncate">Sunday Session Window</span>
+                      </div>
                     </div>
-                    <p className="text-[10.5px] text-slate-500 dark:text-zinc-500 truncate">
-                      Nandha Engineering College, Erode
+                    <p className="text-[10.5px] text-slate-300 leading-snug font-medium">
+                      <b className="text-emerald-400 font-bold">08:00 AM – 09:30 AM IST</b> · Live sync
+                    </p>
+                    <p className="text-[9.5px] text-white font-medium tracking-wide truncate pt-0.5 border-t border-slate-800/80">
+                      Nandha Engineering College · Erode
                     </p>
                   </div>
                 </div>
