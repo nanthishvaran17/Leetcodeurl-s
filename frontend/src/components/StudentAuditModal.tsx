@@ -93,7 +93,10 @@ export const StudentAuditModal: React.FC<StudentAuditModalProps> = ({
     setLoading(true);
     setError(null);
     try {
-      const res = await api.get(`/students/${encodeURIComponent(studentId)}/audit-history`);
+      const res = await api.get(`/students/${encodeURIComponent(studentId)}/audit-history`, {
+        params: { _t: Date.now() },
+        headers: { 'Cache-Control': 'no-cache' },
+      });
       if (res.data) {
         setAuditData(res.data);
       } else {
@@ -114,6 +117,28 @@ export const StudentAuditModal: React.FC<StudentAuditModalProps> = ({
       fetchAuditData();
     }
   }, [isOpen, studentId, fetchAuditData]);
+
+  useEffect(() => {
+    if (!isOpen || !studentId) return;
+    const handleLiveStudentChange = (e: Event) => {
+      const detail = (e as CustomEvent<any>)?.detail || {};
+      const inner = detail?.latest || detail || {};
+      const targetId = inner?.student_id ?? inner?.entityId ?? inner?.id;
+      const targetReg = inner?.reg_no || inner?.data?.reg_no;
+      if (
+        (targetId != null && String(targetId) === String(studentId)) ||
+        (regNo && targetReg && String(targetReg).toUpperCase() === String(regNo).toUpperCase())
+      ) {
+        fetchAuditData();
+      }
+    };
+    window.addEventListener('student_updated', handleLiveStudentChange);
+    window.addEventListener('nec_realtime_sync', handleLiveStudentChange);
+    return () => {
+      window.removeEventListener('student_updated', handleLiveStudentChange);
+      window.removeEventListener('nec_realtime_sync', handleLiveStudentChange);
+    };
+  }, [isOpen, studentId, regNo, fetchAuditData]);
 
   const handleExportPdf = async () => {
     if (!onDownloadForensic || downloadingPdf) return;
@@ -206,21 +231,33 @@ export const StudentAuditModal: React.FC<StudentAuditModalProps> = ({
                 )}
               </div>
 
-              {stInfo.username && (
-                <div className="mt-1.5">
-                  {stInfo.leetcode_url ? (
-                    <a
-                      href={stInfo.leetcode_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.08] text-[10.5px] font-mono text-slate-300 hover:text-white transition-colors"
-                    >
-                      <span>@{stInfo.username}</span>
-                      <ExternalLink className="w-2.5 h-2.5 text-slate-400" />
-                    </a>
-                  ) : (
-                    <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-white/[0.06] border border-white/[0.08] text-[10.5px] font-mono text-slate-300">
-                      @{stInfo.username}
+              {(stInfo.username || stInfo.phone_number || stInfo.twelfth_cutoff != null) && (
+                <div className="mt-1.5 flex items-center flex-wrap gap-1.5">
+                  {stInfo.username && (
+                    stInfo.leetcode_url ? (
+                      <a
+                        href={stInfo.leetcode_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.08] text-[10.5px] font-mono text-slate-300 hover:text-white transition-colors"
+                      >
+                        <span>@{stInfo.username}</span>
+                        <ExternalLink className="w-2.5 h-2.5 text-slate-400" />
+                      </a>
+                    ) : (
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-white/[0.06] border border-white/[0.08] text-[10.5px] font-mono text-slate-300">
+                        @{stInfo.username}
+                      </span>
+                    )
+                  )}
+                  {stInfo.phone_number && (
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-white/[0.06] border border-white/[0.08] text-[10.5px] font-mono text-sky-200">
+                      Phone: {stInfo.phone_number}
+                    </span>
+                  )}
+                  {stInfo.twelfth_cutoff != null && (
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-white/[0.06] border border-white/[0.08] text-[10.5px] font-mono text-amber-200">
+                      12th Cut-off: {Number(stInfo.twelfth_cutoff).toFixed(1)}
                     </span>
                   )}
                 </div>
@@ -431,9 +468,13 @@ export const StudentAuditModal: React.FC<StudentAuditModalProps> = ({
                   <div className="bg-white dark:bg-[#0f1523] rounded-2xl border border-slate-200/90 dark:border-white/[0.08] divide-y divide-slate-100 dark:divide-white/[0.06] max-h-64 overflow-y-auto custom-scrollbar">
                     {logs.map((log: any) => {
                       const ts = formatShortDate(log.timestamp);
+                      const fieldChanges: Array<{ field: string; old: string; new: string }> = Array.isArray(log.changes) ? log.changes : [];
+                      const summaryHeadline = typeof log.details === 'string' && log.details.includes('|')
+                        ? log.details.split('|')[0].trim()
+                        : (log.details || 'Event logged successfully.');
                       return (
                         <div key={log.id} className="p-3.5 flex items-start gap-3">
-                          <div className="min-w-0 flex-1 space-y-1">
+                          <div className="min-w-0 flex-1 space-y-1.5">
                             <div className="flex items-center justify-between gap-2 flex-wrap">
                               <div className="flex items-center gap-1.5 flex-wrap">
                                 <span
@@ -444,8 +485,13 @@ export const StudentAuditModal: React.FC<StudentAuditModalProps> = ({
                                   {log.action}
                                 </span>
                                 <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                                  by <strong className="text-slate-800 dark:text-slate-200">{log.user_name || 'System'}</strong>
+                                  by <strong className="text-slate-800 dark:text-slate-200">{log.actor_name || log.user_name || 'System'}</strong>
                                 </span>
+                                {log.actor_role && (
+                                  <span className="px-1.5 py-0.5 rounded text-[9.5px] font-bold uppercase tracking-wide bg-slate-100 dark:bg-white/[0.07] text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-white/[0.08]">
+                                    {log.actor_role}
+                                  </span>
+                                )}
                               </div>
                               {ts && (
                                 <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400 shrink-0">
@@ -454,8 +500,23 @@ export const StudentAuditModal: React.FC<StudentAuditModalProps> = ({
                               )}
                             </div>
                             <p className="text-xs text-slate-700 dark:text-slate-300 break-words leading-relaxed">
-                              {log.details || 'Event logged successfully.'}
+                              {summaryHeadline}
                             </p>
+                            {fieldChanges.length > 0 && (
+                              <div className="flex flex-wrap gap-1.5 pt-0.5">
+                                {fieldChanges.map((chg, idx) => (
+                                  <span
+                                    key={`${log.id}-chg-${idx}`}
+                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-100/90 dark:bg-white/[0.05] border border-slate-200/80 dark:border-white/[0.08] text-[10.5px] font-mono text-slate-700 dark:text-slate-200"
+                                  >
+                                    <span className="font-sans font-bold text-slate-500 dark:text-slate-400">{chg.field}:</span>
+                                    <span className="text-rose-600 dark:text-rose-300 line-through">{chg.old}</span>
+                                    <span className="text-slate-400">→</span>
+                                    <span className="text-emerald-600 dark:text-emerald-300 font-bold">{chg.new}</span>
+                                  </span>
+                                ))}
+                              </div>
+                            )}
                           </div>
                         </div>
                       );

@@ -16,7 +16,7 @@ from pydantic import BaseModel, Field
 
 from backend.database import get_db
 from backend.models import (
-    Student, Department, Section, LeetCodeProfileStats, AdminAuditLog, WeeklyPublicResult,
+    Student, Department, Section, LeetCodeProfileStats, AuditLog, AdminAuditLog, WeeklyPublicResult,
     FacultyStudentAssignment, User, WeeklySession, LeetCodeTopicStats
 )
 from backend.services.faculty_assignment_service import faculty_assignment_service, MAX_STUDENTS_PER_FACULTY
@@ -132,16 +132,20 @@ def _real_dept_ids(db: Session) -> List[int]:
         if d.code and "TEST" not in d.code.upper() and d.code.upper() not in EXCLUDE_DEPT_CODES
     ]
 
-def _log_admin_action(db: Session, action: str, target_id: str, description: str, status: str = "SUCCESS"):
+def _log_admin_action(db: Session, action: str, target_id: str, description: str, status: str = "SUCCESS", actor_user: Optional[User] = None):
     try:
+        actor_name = (getattr(actor_user, "full_name", None) or getattr(actor_user, "username", None) or "Operations Staff") if actor_user else "Operations Staff"
+        actor_email = (getattr(actor_user, "email", None) or "nanthishvaran17@gmail.com") if actor_user else "nanthishvaran17@gmail.com"
+        actor_role = (getattr(actor_user, "role", None) or "admin") if actor_user else "admin"
         audit = AdminAuditLog(
             audit_id=f"CC-{datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%d%H%M%S%f')}-{secrets.token_hex(4).upper()}-{target_id[:6]}",
-            admin_name="Operations Staff",
-            admin_email="nanthishvaran17@gmail.com",
-            admin_role="admin",
+            admin_user_id=getattr(actor_user, "id", None) if actor_user else None,
+            admin_name=actor_name,
+            admin_email=actor_email,
+            admin_role=actor_role,
             action=action,
             action_type="CRUD",
-            target_type="STUDENT",
+            target_type="Student",
             target_id=str(target_id),
             description=description,
             status=status,
@@ -1912,6 +1916,19 @@ def update_student(
     if not student:
         raise HTTPException(status_code=404, detail=f"Student '{reg_no}' not found.")
 
+    old_vals = {
+        "name": student.name,
+        "department_id": student.department_id,
+        "year_level": student.year_level,
+        "section_id": student.section_id,
+        "email": student.email,
+        "phone_number": student.phone_number,
+        "username": student.username,
+        "allocation": student.allocation,
+        "accommodation": student.accommodation,
+        "twelfth_cutoff": student.twelfth_cutoff,
+    }
+
     if req.name:
         student.name = req.name.strip().title()  # type: ignore
     if req.department_id:
@@ -1937,9 +1954,42 @@ def update_student(
     if req.twelfth_cutoff is not None:
         student.twelfth_cutoff = req.twelfth_cutoff  # type: ignore
 
+    student.version = (getattr(student, "version", 1) or 1) + 1  # type: ignore
+
+    diff_labels = {
+        "name": "Name",
+        "department_id": "Department ID",
+        "year_level": "Year",
+        "section_id": "Section ID",
+        "email": "Email",
+        "phone_number": "Phone",
+        "username": "LeetCode ID",
+        "allocation": "Allocation",
+        "accommodation": "Accommodation",
+        "twelfth_cutoff": "12th Cut-off",
+    }
+    diffs = []
+    for k, lbl in diff_labels.items():
+        ov = old_vals[k]
+        nv = getattr(student, k, None)
+        o_str = str(ov) if (ov is not None and str(ov).strip() != "") else "None"
+        n_str = str(nv) if (nv is not None and str(nv).strip() != "") else "None"
+        if o_str != n_str:
+            diffs.append(f"{lbl}: '{o_str}' -> '{n_str}'")
+
+    audit_desc = f"Updated student {student.reg_no} ({student.name})"
+    if diffs:
+        audit_desc += " | " + " | ".join(diffs)
+
+    db.add(AuditLog(
+        user_id=current_user.id,
+        user_name=current_user.username,
+        action="UPDATE_STUDENT",
+        details=audit_desc,
+    ))
     db.commit()
     db.refresh(student)
-    _log_admin_action(db, "UPDATE_STUDENT", student.reg_no, f"Updated student {student.name} ({student.reg_no}) by {current_user.username}")  # type: ignore
+    _log_admin_action(db, "UPDATE_STUDENT", student.reg_no, audit_desc, actor_user=current_user)  # type: ignore
     from backend.services.realtime_sync_service import (
         publish_realtime_event,
         serialize_student_ws_payload,

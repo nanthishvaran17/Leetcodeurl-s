@@ -31,6 +31,21 @@ interface StudentIntelligenceProfileModalProps {
 
 const profileCache = new Map<number, { data: any; timestamp: number }>();
 
+if (typeof window !== 'undefined') {
+  const clearIntelCache = (e: Event) => {
+    const detail = (e as CustomEvent<any>)?.detail || {};
+    const inner = detail?.latest || detail || {};
+    const targetId = inner?.student_id ?? inner?.entityId ?? inner?.id;
+    if (targetId != null) {
+      profileCache.delete(Number(targetId));
+    } else {
+      profileCache.clear();
+    }
+  };
+  window.addEventListener('student_updated', clearIntelCache);
+  window.addEventListener('nec_realtime_sync', clearIntelCache);
+}
+
 export const StudentIntelligenceProfileModal: React.FC<StudentIntelligenceProfileModalProps> = ({
   studentId,
   initialStudent,
@@ -56,7 +71,10 @@ export const StudentIntelligenceProfileModal: React.FC<StudentIntelligenceProfil
     if (!silent) setLoading(true);
     const startTime = performance.now();
     try {
-      const res = await api.get(`/hr-candidate-finder/student-intelligence/${studentId}`);
+      const res = await api.get(`/hr-candidate-finder/student-intelligence/${studentId}`, {
+        params: { _t: Date.now() },
+        headers: { 'Cache-Control': 'no-cache' },
+      });
       const endTime = performance.now();
       const realDuration = Math.round(endTime - startTime);
       setFetchLatency(realDuration);
@@ -81,6 +99,25 @@ export const StudentIntelligenceProfileModal: React.FC<StudentIntelligenceProfil
       const hasCachedOrInitial = Boolean(profileCache.has(studentId) || initialStudent);
       fetchProfile(hasCachedOrInitial);
     }
+  }, [studentId]);
+
+  useEffect(() => {
+    if (!studentId) return;
+    const handleLiveUpdate = (e: Event) => {
+      const detail = (e as CustomEvent<any>)?.detail || {};
+      const inner = detail?.latest || detail || {};
+      const targetId = inner?.student_id ?? inner?.entityId ?? inner?.id;
+      if (targetId == null || Number(targetId) === Number(studentId)) {
+        profileCache.delete(studentId);
+        fetchProfile(true);
+      }
+    };
+    window.addEventListener('student_updated', handleLiveUpdate);
+    window.addEventListener('nec_realtime_sync', handleLiveUpdate);
+    return () => {
+      window.removeEventListener('student_updated', handleLiveUpdate);
+      window.removeEventListener('nec_realtime_sync', handleLiveUpdate);
+    };
   }, [studentId]);
 
   useScrollLock(true);

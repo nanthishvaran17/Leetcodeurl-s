@@ -1905,7 +1905,30 @@ def update_student(
     student.version = current_version + 1  # type: ignore
 
     old_username = student.username
+    old_name = student.name
+    old_reg_no = student.reg_no
+    old_email = student.email
+    old_phone = student.phone_number
+    old_inst_email = student.institutional_email
+    old_dept_name = student.department.name if getattr(student, "department", None) else (str(student.department_id) if student.department_id else None)
+    old_year_level = student.year_level
+    old_section_name = student.section.name if getattr(student, "section", None) else None
+    old_allocation = student.allocation
+    old_accommodation = student.accommodation
+    old_gender = student.gender
+    old_cutoff = student.twelfth_cutoff
+    old_college = getattr(student, "college", None)
+    old_active = student.is_active
     changes_made = {}
+    field_diffs = []
+    field_diff_map = {}
+
+    def _record_diff(label: str, key: str, old_v: Any, new_v: Any):
+        old_str = str(old_v) if (old_v is not None and str(old_v).strip() != "") else "None"
+        new_str = str(new_v) if (new_v is not None and str(new_v).strip() != "") else "None"
+        if old_str != new_str:
+            field_diffs.append(f"{label}: '{old_str}' -> '{new_str}'")
+            field_diff_map[key] = {"old": old_str, "new": new_str}
 
     # Required field & format validations
     if payload.name is not None:
@@ -2122,6 +2145,29 @@ def update_student(
             student.stats.error_message = None  # type: ignore
 
     # Commit updated URL/username to DB first before starting fetch (Requirement 17)
+    _record_diff("Name", "name", old_name, student.name)
+    _record_diff("Reg No", "reg_no", old_reg_no, student.reg_no)
+    _record_diff("Email", "email", old_email, student.email)
+    _record_diff("Phone", "phone_number", old_phone, student.phone_number)
+    _record_diff("Institutional Email", "institutional_email", old_inst_email, student.institutional_email)
+    if "department" in changes_made:
+        _record_diff("Department", "department", old_dept_name, changes_made["department"])
+    _record_diff("Year", "year_level", old_year_level, student.year_level)
+    if student.section_id:
+        from backend.models import Section as _SecModel
+        new_sec_obj = db.query(_SecModel).filter(_SecModel.id == student.section_id).first()
+        _record_diff("Section", "section", old_section_name, new_sec_obj.name if new_sec_obj else student.section_id)
+    elif old_section_name:
+        _record_diff("Section", "section", old_section_name, None)
+    _record_diff("Allocation", "allocation", old_allocation, student.allocation)
+    _record_diff("Accommodation", "accommodation", old_accommodation, student.accommodation)
+    _record_diff("Gender", "gender", old_gender, student.gender)
+    _record_diff("12th Cut-off", "twelfth_cutoff", old_cutoff, student.twelfth_cutoff)
+    _record_diff("LeetCode ID", "username", old_username, student.username)
+    _record_diff("College", "college", old_college, getattr(student, "college", None))
+    if old_active != student.is_active:
+        _record_diff("Status", "is_active", "Active" if old_active else "Inactive", "Active" if student.is_active else "Inactive")
+
     db.commit()
     db.refresh(student)
 
@@ -2149,17 +2195,40 @@ def update_student(
         background_tasks.add_task(_bg_sync_updated_student)
         logger.info(f"[UPDATE_STUDENT] Background sync queued for updated student {student.reg_no} (username={student.username})")
 
+    audit_details = f"Updated student {student.reg_no} ({student.name})"
+    if field_diffs:
+        audit_details += " | " + " | ".join(field_diffs)
+    elif username_changed:
+        audit_details += f" | LeetCode ID: '{old_username or 'None'}' -> '{student.username or 'None'}' (re-sync queued)"
+
     audit = AuditLog(
         user_id=current_user.id,
         user_name=current_user.username,
         action="UPDATE_STUDENT",
-        details=(
-            f"Updated student {student.reg_no} ({student.name})"
-            + (f" | username: '{old_username}' -> '{student.username}' (re-sync queued)" if username_changed else "")
-        )
+        details=audit_details,
     )
     db.add(audit)
     db.commit()
+
+    try:
+        from backend.services.audit_service import log_admin_action
+        log_admin_action(
+            db,
+            action="UPDATE_STUDENT",
+            action_type="STUDENT_MANAGEMENT",
+            description=audit_details,
+            current_user=current_user,
+            target_type="Student",
+            target_id=str(student.reg_no),
+            metadata_json={
+                "student_id": student.id,
+                "reg_no": student.reg_no,
+                "student_name": student.name,
+                "changes": field_diff_map,
+            },
+        )
+    except Exception as _adm_aud_err:
+        logger.debug(f"[UPDATE_STUDENT_ADMIN_AUDIT] Note: {_adm_aud_err}")
 
     # Background Post-Processing (Async Rankings & Cloud Sync) 
     if changes_made and student.email:
@@ -2248,7 +2317,14 @@ def update_student(
 def get_student_audit_history(
     student_id: str,
     db: Session = Depends(get_db),
-    current_user=Depends(require_security_access(resource_name="Student Audit History", required_roles=["admin", "super admin", "hod", "faculty", "staff"]))
+    current_user=Depends(require_security_access(
+        resource_name="Student Audit History",
+        required_roles=[
+            "admin", "super admin", "principal", "management", "director",
+            "hod", "placement coordinator", "placement_coordinator",
+            "placement officer", "placement_officer", "faculty", "staff"
+        ]
+    ))
 ):
     """
     Retrieves secure audit log history & pipeline verification state for a student.
@@ -2265,7 +2341,7 @@ def get_student_audit_history(
 
     require_staff_student_access(db, current_user, student.id)  # type: ignore
 
-    from backend.models import AuditLog
+    from backend.models import AuditLog, AdminAuditLog, User
     from sqlalchemy import or_
 
     filter_conditions = []
@@ -2278,20 +2354,132 @@ def get_student_audit_history(
 
     logs = []
     if filter_conditions:
-        logs = db.query(AuditLog).filter(or_(*filter_conditions)).order_by(AuditLog.timestamp.desc()).limit(30).all()
+        logs = db.query(AuditLog).filter(or_(*filter_conditions)).order_by(AuditLog.timestamp.desc()).limit(40).all()
 
-    st = student.stats
+    admin_logs = []
+    try:
+        adm_conds = [
+            (AdminAuditLog.target_type == "Student") & (AdminAuditLog.target_id.in_([str(student.reg_no), str(student.id)])),
+        ]
+        if student.reg_no:
+            adm_conds.append(AdminAuditLog.description.ilike(f"%{student.reg_no}%"))
+        admin_logs = db.query(AdminAuditLog).filter(or_(*adm_conds)).order_by(AdminAuditLog.id.desc()).limit(40).all()
+    except Exception:
+        admin_logs = []
 
-    history_entries = [
-        {
-            "id": l.id,
+    actor_ids = set()
+    actor_usernames = set()
+    for l in logs:
+        if getattr(l, "user_id", None):
+            actor_ids.add(l.user_id)
+        if getattr(l, "user_name", None):
+            actor_usernames.add(str(l.user_name).strip().lower())
+    for al in admin_logs:
+        if getattr(al, "admin_user_id", None):
+            actor_ids.add(al.admin_user_id)
+        if getattr(al, "admin_name", None):
+            actor_usernames.add(str(al.admin_name).strip().lower())
+
+    user_by_id = {}
+    user_by_name = {}
+    if actor_ids or actor_usernames:
+        try:
+            u_conds = []
+            if actor_ids:
+                u_conds.append(User.id.in_(list(actor_ids)))
+            if actor_usernames:
+                u_conds.append(func.lower(User.username).in_(list(actor_usernames)))
+            for u in db.query(User).filter(or_(*u_conds)).all():
+                user_by_id[u.id] = u
+                if u.username:
+                    user_by_name[str(u.username).strip().lower()] = u
+        except Exception:
+            pass
+
+    def _resolve_actor(uid, uname, fallback_role=None):
+        u = user_by_id.get(uid) if uid else None
+        if not u and uname:
+            u = user_by_name.get(str(uname).strip().lower())
+        if u:
+            return (u.full_name or u.username or uname or "System", u.role or fallback_role or "Staff")
+        return (uname or "System", fallback_role or "System")
+
+    def _parse_changes(details_str: Optional[str], meta_changes: Optional[dict] = None):
+        parsed = []
+        if isinstance(meta_changes, dict) and meta_changes:
+            label_map = {
+                "name": "Name", "reg_no": "Reg No", "email": "Email",
+                "phone_number": "Phone", "institutional_email": "Institutional Email",
+                "department": "Department", "year_level": "Year", "section": "Section",
+                "allocation": "Allocation", "accommodation": "Accommodation",
+                "gender": "Gender", "twelfth_cutoff": "12th Cut-off",
+                "username": "LeetCode ID", "college": "College", "is_active": "Status",
+            }
+            for k, v in meta_changes.items():
+                if isinstance(v, dict) and ("old" in v or "new" in v):
+                    parsed.append({"field": label_map.get(k, k), "old": str(v.get("old", "None")), "new": str(v.get("new", "None"))})
+            if parsed:
+                return parsed
+        if details_str and "|" in details_str:
+            for part in details_str.split("|")[1:]:
+                p = part.strip()
+                if ":" in p and ("->" in p or "→" in p):
+                    fld, rest = p.split(":", 1)
+                    sep = "->" if "->" in rest else "→"
+                    o_val, n_val = rest.split(sep, 1)
+                    parsed.append({
+                        "field": fld.strip(),
+                        "old": o_val.strip().strip("'"),
+                        "new": n_val.strip().strip("'"),
+                    })
+        return parsed
+
+    combined_entries = []
+    seen_sigs = set()
+    for l in logs:
+        ts = l.timestamp
+        ts_iso = ts.isoformat() if ts else None
+        actor_name, actor_role = _resolve_actor(getattr(l, "user_id", None), l.user_name)
+        ts_bucket = int(ts.timestamp()) // 3 if ts else 0
+        sig = (str(l.action or "").upper(), str(l.details or "").strip(), ts_bucket)
+        seen_sigs.add(sig)
+        combined_entries.append({
+            "id": f"audit-{l.id}",
             "action": l.action,
             "details": l.details,
             "user_name": l.user_name or "System",
-            "timestamp": l.timestamp.isoformat() if l.timestamp else None
-        }
-        for l in logs
-    ]
+            "actor_name": actor_name,
+            "actor_role": actor_role,
+            "changes": _parse_changes(l.details),
+            "timestamp": ts_iso,
+            "_sort_ts": ts.timestamp() if ts else 0,
+        })
+
+    for al in admin_logs:
+        ts = getattr(al, "event_timestamp", None) or al.created_at
+        ts_bucket = int(ts.timestamp()) // 3 if ts else 0
+        sig = (str(al.action or "").upper(), str(al.description or "").strip(), ts_bucket)
+        if sig in seen_sigs:
+            continue
+        seen_sigs.add(sig)
+        meta = getattr(al, "metadata_json", None) or {}
+        actor_name, actor_role = _resolve_actor(getattr(al, "admin_user_id", None), al.admin_name, getattr(al, "admin_role", None))
+        combined_entries.append({
+            "id": f"admin-{al.id}",
+            "action": al.action,
+            "details": al.description,
+            "user_name": al.admin_name or "System",
+            "actor_name": actor_name,
+            "actor_role": actor_role,
+            "changes": _parse_changes(al.description, meta.get("changes") if isinstance(meta, dict) else None),
+            "timestamp": ts.isoformat() if ts else None,
+            "_sort_ts": ts.timestamp() if ts else 0,
+        })
+
+    combined_entries.sort(key=lambda e: e["_sort_ts"], reverse=True)
+    history_entries = [{k: v for k, v in e.items() if k != "_sort_ts"} for e in combined_entries[:40]]
+
+    st = student.stats
 
     return {
         "success": True,
@@ -2303,6 +2491,11 @@ def get_student_audit_history(
             "leetcode_url": student.leetcode_url,
             "department": student.department.name if student.department else None,
             "year_level": student.year_level,
+            "section": student.section.name if getattr(student, "section", None) else None,
+            "phone_number": student.phone_number,
+            "twelfth_cutoff": student.twelfth_cutoff,
+            "email": student.email,
+            "institutional_email": student.institutional_email,
         },
         "stats_pipeline": {
             "sync_status": st.sync_status if st else "NOT_STARTED",

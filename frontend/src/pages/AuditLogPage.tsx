@@ -376,13 +376,19 @@ export const AuditLogPage: React.FC = () => {
     };
   }, [searchTerm, roleFilter, statusFilter, limitFilter]);
 
-  // Native Pull-to-refresh listener
+  // Native Pull-to-refresh & real-time audit listener
   useEffect(() => {
     const handlePull = () => {
       fetchLogs();
     };
     window.addEventListener('pull_to_refresh', handlePull);
-    return () => window.removeEventListener('pull_to_refresh', handlePull);
+    window.addEventListener('nec_realtime_sync', handlePull);
+    window.addEventListener('nec_staff_updated', handlePull);
+    return () => {
+      window.removeEventListener('pull_to_refresh', handlePull);
+      window.removeEventListener('nec_realtime_sync', handlePull);
+      window.removeEventListener('nec_staff_updated', handlePull);
+    };
   }, [searchTerm, roleFilter, statusFilter, limitFilter]);
 
   const fetchLogs = async (signal?: AbortSignal) => {

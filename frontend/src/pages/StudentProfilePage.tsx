@@ -172,8 +172,11 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ student,
     const targetId = resolveTargetId();
     if (!targetId) return;
     try {
-      // 1. Fetch fast student details immediately to unblock UI
-      const stRes = await api.get(`/students/${encodeURIComponent(targetId)}`);
+      // 1. Fetch fast student details immediately to unblock UI (always bypass SWR cache for latest values)
+      const stRes = await api.get(`/students/${encodeURIComponent(targetId)}`, {
+        params: { _t: Date.now() },
+        headers: { 'Cache-Control': 'no-cache' },
+      });
       if (stRes.data) {
         setDetail(stRes.data);
       }

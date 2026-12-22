@@ -455,6 +455,8 @@ api.get = async function (url: string, config?: any) {
     url.includes('/settings/my-page-access') ||
     url.includes('/settings/role-access') ||
     url.includes('/system/schedule') ||
+    url.includes('/audit-history') ||
+    url.includes('/admin/audit-logs') ||
     url.includes('/auth/') ||
     config?.responseType === 'blob'
   ) {

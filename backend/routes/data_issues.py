@@ -674,15 +674,36 @@ def repair_student_profile(
     stats.last_verified_at = datetime.datetime.now(datetime.timezone.utc)
 
     # 4. Write to Audit Log
+    repair_desc = (
+        f"Repaired LeetCode profile for {student.reg_no} ({student.name}) | "
+        f"LeetCode ID: '{old_user}' -> '{clean_user}' (Solved: {stats.total_solved})"
+    )
+    actor_uname = (getattr(current_user, "username", None) if current_user else None) or req.admin_name or "Administrator"
     audit = AuditLog(
         action="REPAIR_LEETCODE_PROFILE",
-        user_name=req.admin_name or "Administrator",
-        details=f"Updated Student {student.reg_no} ({student.name}) LeetCode username from '{old_user}' to '{clean_user}'. Solved: {stats.total_solved}.",
+        user_id=getattr(current_user, "id", None) if current_user else None,
+        user_name=actor_uname,
+        details=repair_desc,
         timestamp=datetime.datetime.now(datetime.timezone.utc)
     )
     db.add(audit)
     db.commit()
     db.refresh(student)
+
+    try:
+        from backend.services.audit_service import log_admin_action
+        log_admin_action(
+            db,
+            action="REPAIR_LEETCODE_PROFILE",
+            action_type="STUDENT_MANAGEMENT",
+            description=repair_desc,
+            current_user=current_user if hasattr(current_user, "id") else None,
+            target_type="Student",
+            target_id=str(student.reg_no),
+            metadata_json={"changes": {"username": {"old": old_user, "new": clean_user}}},
+        )
+    except Exception:
+        pass
 
     from backend.services.realtime_sync_service import (
         publish_realtime_event,
