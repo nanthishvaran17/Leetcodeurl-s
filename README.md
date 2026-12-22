@@ -60,48 +60,34 @@
 </div>
 
 > [!IMPORTANT]
-> ### 📢 What's New in Version 4.7.9 (Platform Release — December 20, 2026 | Build 126)
-> - **📱 App-Wide Mobile Native Back, Chrome `popstate` Guards & Exit App Flow (`SundayReportApprovalModal.tsx`, `useEscapeKey.ts`, `App.tsx`, `AccountProfileSettings.tsx`, `ReportsPage.tsx`, `ReportPreview.tsx`, `FacultyActionCenter.tsx`, `HODCommandCenter.tsx`, `HRCandidateFinderPage.tsx`, `WeeklyContestPage.tsx`, `SystemHealthPage.tsx`)**: Fixed the root-mounted `SundayReportApprovalModal` `useEscapeKey` guard (`isOpen && !sending`), connected all page modals, bottom-sheet dropdowns, preview sheets, filter drawers, and mobile sub-tabs to the global LIFO `useEscapeKey` + `popstate` stack, added Chrome/PWA tab history sync, and restored clean 2-tap root `"Press back again to exit"` + Exit Confirmation modal behavior on Android.
-> - **📊 Sunday Live Contest Report Accuracy & Matrix UI (`contest_performance_service.py`, `reports.py`, `ReportsPage.tsx`, `WeeklyContestPage.tsx`, `LeaderboardTable.tsx`, `FastStudentRow.tsx`)**: Fixed `SUNDAY_LIVE_CONTEST` metadata (`Weekly Contest 533`), prevented historical data leakage on `NOT_ATTENDED` rows, widened `Dept / Year` (`CSE(CS)`), upgraded Student Matrix toolbar/headers, and removed decorative UI dots.
-> - **🔐 Biometric App Lock & Scheduler Approval Link (`auth.py`, `scheduler.py`, `notifications.py`, `SundayReportApprovalModal.tsx`)**: Repaired biometric device enrollment, prevented double App Lock on cold launch, added `?openApproval=1` email approval link auto-open with critical-category mute bypass, and built/signed Capacitor 7 APK `v4.7.9` (`versionCode 126`, `15.85 MB`).
+> ### 📢 What's New in Version 4.7.9 (December 20, 2026 | Build 126)
+> - **📱 Mobile Navigation & Exit Flow**: Connected modals, drawers, sheets, and sub-tabs to a unified LIFO `Back` / `Escape` stack with Chrome `popstate` sync and 2-tap Android exit confirmation.
+> - **📊 Sunday Contest Matrix & Accuracy**: Fixed `SUNDAY_LIVE_CONTEST` (`WC 533`) metadata, blocked historical data leakage on `NOT_ATTENDED` rows, and upgraded the Student Matrix layout.
+> - **🔐 Biometric App Lock & Scheduler Approval**: Fixed biometric enrollment and double-prompting on launch, added `?openApproval=1` auto-open from approval emails, and signed Capacitor 7 APK `v4.7.9` (`Build 126`, `15.85 MB`).
 >
-> **Previous Highlights (v4.7.8 | Build 121–122):**
-> - **🛡️ Role Page Access Control (`RoleAccessControlTab.tsx`, `role_access_registry.py`, `AuthProvider.tsx`, `Sidebar.tsx`, `MobileBottomNav.tsx`)**: Added per-role page access matrix controls for all 10 institutional roles with live WebSocket + no-cache enforcement.
-> - **📊 Upgraded Student Analytics & Curved Pill Bottom Nav (`IndividualAnalyticsDashboard.tsx`, `MobileBottomNav.tsx`)**: Redesigned Difficulty Progression & Live Profile Summary charts and restored the signature `rounded-full` floating bottom island navigation bar.
->
-> **Previous Highlights (v4.7.7 | Build 120):**
-> - **🧑‍💼 Clean 3-Step Staff Creation Modal (`CreateStaffModal.tsx`, `index.css`)**: Rebuilt the staff onboarding modal into a crisp 3-step workflow (`Role & Scope`, `Identity & Contact`, `Security & Review`) with uniform `h-11` form fields, clean light/dark theme contrast, `object-cover` photo preview, and fixed-position password visibility toggles free of click-shake (`no-tap-scale` + safe `button:active` selector).
-> - **📱 Capacitor 7 Android Sync (`v4.7.7` | Build `120`)**: Rebuilt `frontend/dist`, synced updated mobile assets across all 7 Capacitor plugins into `frontend/android`, and prepared the release pipeline.
->
-> **Previous Highlights (v4.7.6 | Build 119):**
-> - **🧭 Mobile App Bar & Full-Height Sidebar Overhaul (`Navbar.tsx`, `Sidebar.tsx`, `App.tsx`)**: Anchored the mobile navigation drawer edge-to-edge (`100dvh`, `rounded-r-2xl`), fixed bottom-card scroll overlap, added distinct role/status badge colors, added an authenticated user/Sign-Out strip in the sidebar, unified mobile top-bar alignment with `CollegeLogo`, and repositioned the notification `9+` badge cleanly onto the outer corner of the bell button.
-> - **👥 HOD Mentorship & 1:20 Ratio Allocation Fix (`HODCommandCenter.tsx`, `command_center.py`)**: Returned `max_capacity: 20` and `workload_status` from `/api/command-center/faculty/workload`, fixed overloaded mentor progress bar coloring, connected **Auto-Distribute** & **Manual Assign** actions in the Pending Queue, and replaced clipped mentee scroll boxes with expandable/searchable mentee lists.
-> - **🪪 Staff Identity Verification & Management (`staff_verification.py`, `StaffVerificationSection.tsx`, `CreateStaffModal.tsx`, `AccountProfileSettings.tsx`)**: Enhanced staff verification review flows, role/department assignment controls, and Android `keystore.properties` release signing support.
->
-> **Previous Highlights (v4.7.5 | Build 118):**
-> - **🛰️ Live AWS EC2 Telemetry & In-App Restart Control (`ServerTelemetryPanel.tsx`, `SettingsPage.tsx`, `SystemHealthPage.tsx`, `settings.py`, `system_health.py`, `server_restart_service.py`)**: Surfaced live AWS EC2 storage, RAM, swap, CPU load, and OS update telemetry in Admin Settings & System Health, fixed the Firestore health check, and added an Admin-gated EC2 restart control with an in-app confirmation dialog and availability warnings.
-> - **✅ Strict Contest Rating & Zero-Fallback Accuracy (`constants.py`, `excel_exporter.py`, `weekly_performance_pdf_exporter.py`, `report_data_service.py`, `weekly_intelligence_service.py`, `hr_candidate_finder.py`, `analytics.py`, `command_center.py`, `ComparePage.tsx`, `HRCandidateFinderPage.tsx`, `StudentProfilePage.tsx`, `IDCardGenerator.tsx`)**: Enforced `resolve_authentic_contest_rating()` so unrated or unverified rows strictly render `—`/`None` in all reports, and eliminated remaining dummy fallbacks across HR Candidate Finder, Compare Arena, 360° Student Profile, and HOD Command Center.
-> - **📱 Full Signed Capacitor Android APK (`v4.7.5`, Build 118, `15.87 MB`)**: Rebuilt `frontend/dist`, synced Capacitor 7 (`npx cap sync android`), verified APK Signature Scheme v2 + `versionCode 118` (`minSdk 24`, `targetSdk 36`), and synchronized all APK download targets (`/nandha-leetcode.apk`, `/api/download/apk`, `/api/downloads/apk`).
->
-> **Post-Build 118 Maintenance (December 18, 2026):**
-> - **🧭 Admin & Staff Workflow Updates (`AdminStaffAllocationPanel.tsx`, `StaffVerificationSection.tsx`, `StaffManagement.tsx`, `SettingsPage.tsx`)**: Made student row-range selection exact by default, improved staff review and management flows, clarified account deactivation, and removed the System Configuration JSON import/export controls.
-> - **📱 Mobile Interaction Updates (`StaffActivityLogsModal.tsx`, `index.css`, `mobile-auth.html`)**: Improved the activity-log bottom sheet and drawer scrolling, and disabled pinch-to-zoom across mobile pages and drawers.
-> - **📧 Static Email Branding (`email_templates.py`, `email_service.py`)**: Uses a cached optimized PNG logo for inline email branding, with a self-hosted `/email_logo.png` fallback instead of an animated GIF.
-> - **🔐 Secure Android Release Signing (`android_apk.yml`, `build.gradle`)**: Release builds now restore the signing keystore from GitHub Actions secrets in a temporary location; signing passwords are no longer provided as workflow defaults.
->
-> **Previous Highlights (v4.7.4 | Build 117):**
-> - **✅ 100% Live LeetCode Parity & Strict Report Rating Integrity (`WC 510–532`)**: Removed legacy startup `AUTHENTIC_COUNTS` overwrite hooks in `weekly_session_manager.py`, enforced `resolve_authentic_contest_rating()` across Excel/PDF exporters and report services (`excel_exporter.py`, `weekly_performance_pdf_exporter.py`, `report_data_service.py`, `weekly_intelligence_service.py`, `constants.py`) so unrated or unverified accounts strictly render `—`/`None`, quarantined shared handles (`DATA_ERROR`), eliminated fabricated fallback defaults, and enforced canonical synthetic test-student exclusions across all dashboards and analytics.
-> - **🔔 Reliable Notification & Chat Delete + Below-Navbar Portal Toasts (`main.tsx`, `NotificationContext.tsx`, `GlobalNotificationContext.tsx`, `NotificationPanel.tsx`, `NotificationCenter.tsx`, `ConversationList.tsx`, `MessagesPage.tsx`, `notifications.py`, `messaging_service.py`)**: Fixed `ConditionalNotificationCenter` unmounting confirmation modals (`confirmAction`), wired `api` auth/CORS headers + `event_id` delete matching across broadcast WebSocket notifications, added touch `stopPropagation()`, guarded `FOR_ME` chat deletions against background polls, and routed messaging toasts into the root `document.body` portal below the mobile header.
-> - **📧 Cached Static Email Logo & Direct SMTP MIME Fix (`email_templates.py`, `email_service.py`, `emergency_alert_service.py`)**: Replaced external logo fetching with a cached optimized PNG attached as `cid:nec_logo.png`, added the self-hosted `/email_logo.png` fallback, and corrected MIME structure for attachment emails.
-> - **📱 Full Signed Capacitor Android APK (`v4.7.4`, Build 117, `15.87 MB`)**: Rebuilt `frontend/dist` and signed Release APK (`minSdk 24`, `targetSdk 36`), and prioritized git-tracked Build 117 APKs in `/api/download/apk` (`main.py`).
->
-> **Previous Highlights (v4.7.3 | Build 113):**
-> - **⚡ 95–99 GTmetrix & Lighthouse Cold-Load Performance + Pure GPU Splash/Login Animations (`App.tsx`, `LoginPage.tsx`, `AnimatedAppSplashScreen.tsx`, `login.css`, `vite.config.ts`)**: Gated Firebase & Framer Motion out of unauthenticated `/` cold loads, isolated settings/shared UI chunks, removed render-blocking CSS requests, restored the `0% → 100%` rotating-logo splash via pure GPU CSS + `rAF`, and restored staggered login transitions with `0ms` TBT.
-> - **🔒 Strict RBAC Mentee Scoping Across Live Sync, Contest Telemetry & Safe Delivery Desk (`sync.py`, `SyncStatusModal.tsx`, `LandingPage.tsx`, `EmailDeliveryTab.tsx`, `weekly_contests.py`)**: Scoped Live Synchronization Engine status, freshness telemetry, failed student lists, sync triggers, and contest notifications strictly to allocated mentees (Staff Mentors) or authorized departments (HODs), fixed single-line desktop email formatting on the Staff Mentoring Safe Delivery Desk banner, and normalized Roman year labels (`III Year`).
-> - **🚨 Emergency System Fault Alerting & 1-Click Auto-Fix Console (`system_health.py`, `emergency_alert_service.py`)**: Added DB-persisted HMAC fix/snooze/mute tokens surviving server restarts, pre-repair confirmation modal, top-first resolution summary, fault-only email triggers, and mobile-native staff-only broadcast controls (active departments only, zero students).
+> *See [CHANGELOG.md](CHANGELOG.md) for the complete version history.*
 
 <details>
-<summary><b>Previous Highlights: Version 4.7.2 (Build 112), 4.7.1 (Build 111), 4.7.0 (Build 110) & 4.6.6 (Build 106)</b></summary>
+<summary><b>Previous Highlights: Versions 4.7.8 – 4.6.6</b></summary>
+
+#### Version 4.7.8 (Build 121–122)
+- **🛡️ Role Page Access Control & Analytics UI**: Per-role page visibility controls for all 10 institutional roles with live WebSocket sync, redesigned Student Analytics charts, and curved pill `MobileBottomNav`.
+
+#### Version 4.7.7 (Build 120)
+- **🧑‍💼 3-Step Staff Onboarding Modal**: Uniform `h-11` inputs, clean theme contrast, shake-free password toggles, and synced Capacitor 7 mobile assets.
+
+#### Version 4.7.6 (Build 119)
+- **🧭 Mobile Drawer & HOD 1:20 Allocation**: Edge-to-edge `100dvh` sidebar, unified top-bar alignment, `max_capacity: 20` HOD workload tracking, and expandable mentee lists.
+
+#### Version 4.7.5 (Build 118)
+- **🛰️ AWS EC2 Telemetry & Zero-Fallback Accuracy**: Live EC2 CPU/RAM/storage panel with Admin restart control, `resolve_authentic_contest_rating()` (`—`/`None` for unrated rows), and signed APK `v4.7.5`.
+- **🧭 Post-Build 118 Maintenance**: Exact student row-range selection, static `/email_logo.png` email branding, disabled mobile pinch-to-zoom, and GitHub Actions secret keystore signing.
+
+#### Version 4.7.4 (Build 117)
+- **✅ Live LeetCode Parity (`WC 510–532`) & Notifications**: Strict live parity across exports, quarantined shared handles (`DATA_ERROR`), reliable notification/chat deletes with root portal toasts, and signed APK `v4.7.4`.
+
+#### Version 4.7.3 (Build 113)
+- **⚡ 95–99 Cold-Load Speed & RBAC Scoping**: Gated heavy SDKs from `/` cold load (`0ms` TBT), GPU splash/login animations, strict mentee/HOD sync scoping, and 1-click HMAC emergency fault auto-fix console.
 
 #### Version 4.7.2 (Build 112)
 
