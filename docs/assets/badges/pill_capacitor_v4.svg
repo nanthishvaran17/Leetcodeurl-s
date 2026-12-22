@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="98" height="26" viewBox="0 0 98 26" role="img" aria-label="Capacitor 7">
+  <defs>
+    <linearGradient id="pg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#F3F6FB"/>
+    </linearGradient>
+  </defs>
+  <rect x="0.75" y="0.75" width="96.5" height="24.5" rx="12.25" fill="url(#pg)" stroke="#D5DFEC" stroke-width="1"/>
+  <circle cx="12" cy="13" r="2.6" fill="#5856D6"/>
+  <text x="20" y="16.7" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Inter, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#1D1D1F">
+    Capacitor 7
+  </text>
+</svg>

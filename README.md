@@ -1,12 +1,12 @@
 <div align="center">
 
-<a href="https://nandha-leetcode.duckdns.org"><img src="docs/assets/hero_v10.svg" alt="Nandha Engineering College — Nandha LeetCode Tracker · Weekly Contest Intelligence · Forensic Verification · Faculty Mentorship" width="100%" /></a>
+<a href="https://nandha-leetcode.duckdns.org"><img src="docs/assets/hero_v11.svg" alt="Nandha Engineering College — Nandha LeetCode Tracker · Weekly Contest Intelligence · Forensic Verification · Faculty Mentorship" width="100%" /></a>
 
 <br/>
 
-<p align="center"><a href="https://nandha-leetcode.duckdns.org"><img src="docs/assets/btn_portal_v8.svg" alt="Open Live Portal" width="202" /></a>&nbsp;<a href="https://github.com/nanthishvaran17/Leetcodeurl-s/tree/main/releases/android"><img src="docs/assets/btn_apk_v8.svg" alt="Android APK v4.8.0" width="202" /></a>&nbsp;<a href="https://github.com/nanthishvaran17/Leetcodeurl-s/releases/latest"><img src="docs/assets/btn_release_v8.svg" alt="Release v4.8.0 (Build 127)" width="202" /></a>&nbsp;<a href="#level-1-to-level-4-verification-matrix"><img src="docs/assets/btn_matrix_v8.svg" alt="Verification Matrix" width="202" /></a></p>
+<p align="center"><a href="https://nandha-leetcode.duckdns.org"><img src="docs/assets/btn_portal_v8.svg" alt="Open Live Portal" width="198" /></a>&nbsp;<a href="https://github.com/nanthishvaran17/Leetcodeurl-s/tree/main/releases/android"><img src="docs/assets/btn_apk_v8.svg" alt="Android APK v4.8.0" width="198" /></a>&nbsp;<a href="https://github.com/nanthishvaran17/Leetcodeurl-s/releases/latest"><img src="docs/assets/btn_release_v8.svg" alt="Release v4.8.0 (Build 127)" width="198" /></a>&nbsp;<a href="#level-1-to-level-4-verification-matrix"><img src="docs/assets/btn_matrix_v8.svg" alt="Verification Matrix" width="198" /></a></p>
 
-<p align="center"><a href="https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/SECURITY.md"><img src="docs/assets/badges/pill_security_v3.svg" alt="Zero-Trust Security" /></a> <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/LICENSE"><img src="docs/assets/badges/pill_license_v3.svg" alt="MIT License" /></a> <img src="docs/assets/badges/pill_python_v3.svg" alt="Python 3.12+" /> <img src="docs/assets/badges/pill_fastapi_v3.svg" alt="FastAPI" /> <img src="docs/assets/badges/pill_react_v3.svg" alt="React 18 & TypeScript" /> <img src="docs/assets/badges/pill_capacitor_v3.svg" alt="Capacitor 7" /> <a href="#quick-start--local-development"><img src="docs/assets/badges/pill_quickstart_v3.svg" alt="Quick Start" /></a></p>
+<p align="center"><a href="https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/SECURITY.md"><img src="docs/assets/badges/pill_security_v4.svg" alt="Zero-Trust Security" /></a> <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/LICENSE"><img src="docs/assets/badges/pill_license_v4.svg" alt="MIT License" /></a> <img src="docs/assets/badges/pill_python_v4.svg" alt="Python 3.12+" /> <img src="docs/assets/badges/pill_fastapi_v4.svg" alt="FastAPI" /> <img src="docs/assets/badges/pill_react_v4.svg" alt="React 18 & TypeScript" /> <img src="docs/assets/badges/pill_capacitor_v4.svg" alt="Capacitor 7" /> <a href="#quick-start--local-development"><img src="docs/assets/badges/pill_quickstart_v4.svg" alt="Quick Start" /></a></p>
 
 </div>
 
@@ -35,6 +35,13 @@ Operating across **1,500+ active students** in 8+ engineering departments, the p
 * **Cross-Department Privacy Boundaries**: Faculty and HODs require strict cohort-level RBAC data isolation.
 
 ### System Architecture & Data Flow
+
+<div align="center">
+  <img src="docs/assets/arch_3d_flow_v1.svg" alt="Nandha LeetCode Tracker — 3D Live Telemetry Pipeline: GraphQL Fetch -> Semaphore(8) Ingestion -> Level 1-4 Forensic Audit -> PostgreSQL 16 + SHA-256 Sealing -> FastAPI & Multi-Client Delivery" width="100%" />
+</div>
+
+<details>
+<summary><b>View Text Flowchart Diagram (Mermaid)</b></summary>
 
 ```mermaid
 flowchart TD
@@ -82,6 +89,8 @@ flowchart TD
         FAC --> WA
     end
 ```
+
+</details>
 
 ---
 
