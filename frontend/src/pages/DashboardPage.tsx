@@ -91,10 +91,15 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
       clearApiCache();
       refreshAllData();
       refetchStudents();
+      if (isPrincipal) {
+        getCommandCenterDepartments().then(setCommandCenterDepts).catch(() => {});
+      }
     };
     window.addEventListener('pull_to_refresh', handlePull);
+    window.addEventListener('refresh_dashboard_summary', handlePull);
     return () => {
       window.removeEventListener('pull_to_refresh', handlePull);
+      window.removeEventListener('refresh_dashboard_summary', handlePull);
     };
   }, [refreshAllData, refetchStudents]);
 

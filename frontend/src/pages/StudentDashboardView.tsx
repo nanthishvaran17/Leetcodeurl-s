@@ -20,7 +20,13 @@ export const StudentDashboardView: React.FC = () => {
       fetchStudentProfile(true);
     };
     window.addEventListener('pull_to_refresh', handlePull);
-    return () => window.removeEventListener('pull_to_refresh', handlePull);
+    window.addEventListener('student_updated', handlePull);
+    window.addEventListener('refresh_dashboard_summary', handlePull);
+    return () => {
+      window.removeEventListener('pull_to_refresh', handlePull);
+      window.removeEventListener('student_updated', handlePull);
+      window.removeEventListener('refresh_dashboard_summary', handlePull);
+    };
   }, [user]);
 
   const fetchStudentProfile = async (forceRefresh: boolean = false) => {

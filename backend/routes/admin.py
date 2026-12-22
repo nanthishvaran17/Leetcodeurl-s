@@ -1317,29 +1317,44 @@ def create_staff_user(
     dept_display = dept_name
     all_dept_codes = [dept_name] if dept_name != "N/A" else ["INSTITUTIONAL"]
 
+    staff_payload = {
+        "id": staff_user.id,
+        "institutional_id": staff_user.institutional_id or f"NEC-STAFF-{staff_user.id:03d}",
+        "full_name": staff_user.full_name or staff_user.username,
+        "username": staff_user.username,
+        "email": staff_user.email,
+        "phone_number": staff_user.phone_number or "",
+        "designation": staff_user.designation or "",
+        "date_of_birth": staff_user.date_of_birth or "",
+        "role": staff_user.role,
+        "department_id": staff_user.department_id,
+        "hod_department_ids": payload.hod_department_ids or [],
+        "departments": all_dept_codes,
+        "department": dept_display,
+        "academic_year": staff_user.academic_year or "",
+        "mentoring_role": staff_user.mentoring_role or "",
+        "is_active": staff_user.is_active,
+        "profile_photo": getattr(staff_user, "profile_photo", None) or "",
+        "assigned_count": 0
+    }
+
+    from backend.services.realtime_sync_service import publish_realtime_event
+    publish_realtime_event(
+        db,
+        "STAFF_CREATED",
+        {
+            "staff_id": staff_user.id,
+            "entityId": staff_user.id,
+            "department_id": staff_user.department_id,
+            "data": staff_payload,
+        },
+        invalidate_user_ids=[staff_user.id],
+    )
+
     return {
         "success": True,
         "message": f"Staff account for '{staff_user.full_name}' created successfully.",
-        "staff": {
-            "id": staff_user.id,
-            "institutional_id": staff_user.institutional_id or f"NEC-STAFF-{staff_user.id:03d}",
-            "full_name": staff_user.full_name or staff_user.username,
-            "username": staff_user.username,
-            "email": staff_user.email,
-            "phone_number": staff_user.phone_number or "",
-            "designation": staff_user.designation or "",
-            "date_of_birth": staff_user.date_of_birth or "",
-            "role": staff_user.role,
-            "department_id": staff_user.department_id,
-            "hod_department_ids": payload.hod_department_ids or [],
-            "departments": all_dept_codes,
-            "department": dept_display,
-            "academic_year": staff_user.academic_year or "",
-            "mentoring_role": staff_user.mentoring_role or "",
-            "is_active": staff_user.is_active,
-            "profile_photo": getattr(staff_user, "profile_photo", None) or "",
-            "assigned_count": 0
-        }
+        "staff": staff_payload
     }
 
 
@@ -1623,30 +1638,47 @@ def update_staff_user(
             send_email_notification=False
         )
 
+    staff_payload = {
+        "id": staff_user.id,
+        "institutional_id": staff_user.institutional_id,
+        "full_name": staff_user.full_name or staff_user.username,
+        "username": staff_user.username,
+        "email": staff_user.email,
+        "phone_number": staff_user.phone_number or "",
+        "designation": staff_user.designation or "",
+        "date_of_birth": staff_user.date_of_birth or "",
+        "role": staff_user.role,
+        "department_id": staff_user.department_id,
+        "hod_department_ids": dept_ids if payload.hod_department_ids is not None else [a.department_id for a in db.query(HODDepartmentAllocation).filter(HODDepartmentAllocation.user_id == staff_user.id).all()],
+        "academic_year": staff_user.academic_year or "",
+        "assigned_sections": (staff_user.profile_metadata or {}).get("assigned_sections") or "",
+        "mentoring_role": staff_user.mentoring_role or "",
+        "is_active": staff_user.is_active,
+        "receive_email_reports": bool((staff_user.profile_metadata or {}).get("receive_email_reports", True)),
+        "reporting_manager_id": staff_user.reporting_manager_id,
+        "reporting_manager_ids": (staff_user.profile_metadata or {}).get("reporting_manager_ids") or ([staff_user.reporting_manager_id] if staff_user.reporting_manager_id else []),
+        "profile_photo": staff_user.profile_photo or ""
+    }
+
+    from backend.services.realtime_sync_service import publish_realtime_event
+    publish_realtime_event(
+        db,
+        "STAFF_UPDATED",
+        {
+            "staff_id": staff_user.id,
+            "entityId": staff_user.id,
+            "department_id": staff_user.department_id,
+            "role": staff_user.role,
+            "is_active": bool(staff_user.is_active),
+            "data": staff_payload,
+        },
+        invalidate_user_ids=[staff_user.id],
+    )
+
     return {
         "success": True,
         "message": "Staff account updated successfully.",
-        "staff": {
-            "id": staff_user.id,
-            "institutional_id": staff_user.institutional_id,
-            "full_name": staff_user.full_name or staff_user.username,
-            "username": staff_user.username,
-            "email": staff_user.email,
-            "phone_number": staff_user.phone_number or "",
-            "designation": staff_user.designation or "",
-            "date_of_birth": staff_user.date_of_birth or "",
-            "role": staff_user.role,
-            "department_id": staff_user.department_id,
-            "hod_department_ids": dept_ids if payload.hod_department_ids is not None else [a.department_id for a in db.query(HODDepartmentAllocation).filter(HODDepartmentAllocation.user_id == staff_user.id).all()],
-            "academic_year": staff_user.academic_year or "",
-            "assigned_sections": (staff_user.profile_metadata or {}).get("assigned_sections") or "",
-            "mentoring_role": staff_user.mentoring_role or "",
-            "is_active": staff_user.is_active,
-            "receive_email_reports": bool((staff_user.profile_metadata or {}).get("receive_email_reports", True)),
-            "reporting_manager_id": staff_user.reporting_manager_id,
-            "reporting_manager_ids": (staff_user.profile_metadata or {}).get("reporting_manager_ids") or ([staff_user.reporting_manager_id] if staff_user.reporting_manager_id else []),
-            "profile_photo": staff_user.profile_photo or ""
-        }
+        "staff": staff_payload
     }
 
 @router.post("/staff/{staff_id}/force-reset")
@@ -1830,6 +1862,14 @@ def delete_staff_user(
             current_user=current_user, target_type="User", target_id=str(staff_id)
         )
 
+        from backend.services.realtime_sync_service import publish_realtime_event
+        publish_realtime_event(
+            db,
+            "STAFF_DELETED",
+            {"staff_id": staff_id, "entityId": staff_id, "soft_deleted": True},
+            invalidate_user_ids=[staff_id],
+        )
+
         return {
             "success": True,
             "soft_deleted": True,
@@ -1846,6 +1886,14 @@ def delete_staff_user(
         db, action="DELETE_STAFF_ACCOUNT", action_type="USER_MANAGEMENT",
         description=f"Permanently deleted staff account {username} (ID: {staff_id})",
         current_user=current_user, target_type="User", target_id=str(staff_id)
+    )
+
+    from backend.services.realtime_sync_service import publish_realtime_event
+    publish_realtime_event(
+        db,
+        "STAFF_DELETED",
+        {"staff_id": staff_id, "entityId": staff_id, "soft_deleted": False},
+        invalidate_user_ids=[staff_id],
     )
 
     return {
@@ -2102,6 +2150,19 @@ def toggle_staff_status(
         current_user=current_user, target_type="User", target_id=str(staff.id)
     )
 
+    from backend.services.realtime_sync_service import publish_realtime_event, serialize_staff_ws_payload
+    publish_realtime_event(
+        db,
+        "STAFF_UPDATED",
+        {
+            "staff_id": staff.id,
+            "entityId": staff.id,
+            "is_active": bool(staff.is_active),
+            "data": serialize_staff_ws_payload(db, staff),
+        },
+        invalidate_user_ids=[staff.id],
+    )
+
     return {"success": True, "message": msg, "is_active": staff.is_active}
 
 
@@ -2133,7 +2194,18 @@ def approve_secondary_account(
         raise HTTPException(status_code=400, detail="Action must be 'approve' or 'reject'.")
 
     db.commit()
-    
+
+    from backend.services.realtime_sync_service import publish_realtime_event, serialize_student_ws_payload
+    publish_realtime_event(
+        db,
+        "STUDENT_UPDATED",
+        {
+            "student_id": student.id,
+            "entityId": student.id,
+            "data": serialize_student_ws_payload(student),
+        },
+    )
+
     return {"status": "success", "message": f"Secondary account {payload.action}d."}
 
 
@@ -2237,6 +2309,19 @@ def set_hod_allocations(
     except Exception:
         pass
 
+    from backend.services.realtime_sync_service import publish_realtime_event, serialize_staff_ws_payload
+    publish_realtime_event(
+        db,
+        "STAFF_UPDATED",
+        {
+            "staff_id": user_id,
+            "entityId": user_id,
+            "hod_department_ids": payload.department_ids,
+            "data": serialize_staff_ws_payload(db, hod_user),
+        },
+        invalidate_user_ids=[user_id],
+    )
+
     return {
         "success": True,
         "message": f"HOD allocation updated for {hod_user.username}.",
@@ -2278,6 +2363,18 @@ def remove_hod_allocation(
         cache.delete_pattern(f"*user_{user_id}*")
     except Exception:
         pass
+
+    from backend.services.realtime_sync_service import publish_realtime_event, serialize_staff_ws_payload
+    publish_realtime_event(
+        db,
+        "STAFF_UPDATED",
+        {
+            "staff_id": user_id,
+            "entityId": user_id,
+            "data": serialize_staff_ws_payload(db, hod_user),
+        },
+        invalidate_user_ids=[user_id],
+    )
 
     return {"success": True, "message": f"Department {dept_id} removed from HOD allocation for user {user_id}."}
 
@@ -2430,6 +2527,18 @@ def restore_deleted_staff(
         current_user=current_user, target_type="User", target_id=str(staff_id)
     )
 
+    from backend.services.realtime_sync_service import publish_realtime_event, serialize_staff_ws_payload
+    publish_realtime_event(
+        db,
+        "STAFF_UPDATED",
+        {
+            "staff_id": staff_id,
+            "entityId": staff_id,
+            "data": serialize_staff_ws_payload(db, staff_user),
+        },
+        invalidate_user_ids=[staff_id],
+    )
+
     return {
         "success": True,
         "message": f"Staff account '{staff_user.username}' restored as '{restored_role}'.",
@@ -2462,6 +2571,14 @@ def permanently_delete_staff_from_bin(
         current_user=current_user, target_type="User", target_id=str(staff_id)
     )
 
+    from backend.services.realtime_sync_service import publish_realtime_event
+    publish_realtime_event(
+        db,
+        "STAFF_DELETED",
+        {"staff_id": staff_id, "entityId": staff_id, "soft_deleted": False},
+        invalidate_user_ids=[staff_id],
+    )
+
     return {"success": True, "message": f"Staff account '{username}' permanently deleted."}
 
 
@@ -2482,6 +2599,12 @@ def _restore_students_by_ids(db: Session, student_ids: List[int], current_user: 
     )
     db.commit()
 
+    from backend.services.realtime_sync_service import (
+        invalidate_all_runtime_caches,
+        serialize_student_ws_payload,
+    )
+    invalidate_all_runtime_caches(bump_db=db)
+
     for s in students:
         try:
             from backend.services.firestore_service import update_firestore_doc
@@ -2493,7 +2616,9 @@ def _restore_students_by_ids(db: Session, student_ids: List[int], current_user: 
             connection_manager.broadcast_sync({
                 "type": "STUDENT_UPDATED",
                 "student_id": s.id,
-                "version": 999
+                "entityId": s.id,
+                "data": serialize_student_ws_payload(s),
+                "version": getattr(s, "version", 999),
             })
         except Exception:
             pass
@@ -2617,11 +2742,20 @@ def recycle_bin_bulk_action(
             description=f"Bulk restored {processed} staff account(s) from Recycle Bin",
             current_user=current_user, target_type="User", target_id=",".join(map(str, req.ids[:10]))
         )
+        from backend.services.realtime_sync_service import publish_realtime_event
+        publish_realtime_event(
+            db,
+            "STAFF_UPDATED",
+            {"staff_ids": [s.id for s in staff_rows]},
+            invalidate_user_ids=[s.id for s in staff_rows],
+        )
         return {"success": True, "count": processed, "message": f"Restored {processed} staff account(s) successfully."}
 
+    deleted_ids = []
     for s in staff_rows:
         if s.id == current_user.id or is_protected_super_admin(s.email):
             continue
+        deleted_ids.append(s.id)
         _permanent_delete_staff_cascade(db, s)
         processed += 1
 
@@ -2631,5 +2765,12 @@ def recycle_bin_bulk_action(
         db, action="BULK_PERMANENT_DELETE_STAFF", action_type="USER_MANAGEMENT",
         description=f"Bulk permanently deleted {processed} staff account(s) from Recycle Bin",
         current_user=current_user, target_type="User", target_id=",".join(map(str, req.ids[:10]))
+    )
+    from backend.services.realtime_sync_service import publish_realtime_event
+    publish_realtime_event(
+        db,
+        "STAFF_DELETED",
+        {"staff_ids": deleted_ids},
+        invalidate_user_ids=deleted_ids,
     )
     return {"success": True, "count": processed, "message": f"Permanently deleted {processed} staff account(s)."}

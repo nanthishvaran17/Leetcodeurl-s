@@ -102,6 +102,15 @@ export const RecycleBinSection: React.FC = () => {
 
   useEffect(() => {
     fetchRecycleBin();
+    const handleRealtime = (e: Event) => {
+      const detail = (e as CustomEvent<any>)?.detail;
+      const t = String(detail?.type || '');
+      if (t.startsWith('STAFF_') || t.startsWith('STUDENT_')) {
+        fetchRecycleBin(true);
+      }
+    };
+    window.addEventListener('nec_realtime_sync', handleRealtime);
+    return () => window.removeEventListener('nec_realtime_sync', handleRealtime);
   }, [isStrictAdmin]);
 
   const filteredStaff = useMemo(() => {

@@ -1,5 +1,7 @@
 import { QueryClient } from '@tanstack/react-query';
 import { studentLiveStore } from '../stores/studentLiveStore';
+import { invalidateApiCache } from './api';
+import { clearAllStudentCaches } from '../utils/rosterCache';
 
 // DEV telemetry logging — logs critical sync pipeline steps
 const DEV = import.meta.env.DEV;
@@ -22,8 +24,8 @@ export class LiveEventRouter {
     this.queryClient = queryClient;
   }
 
-  // Debounced invalidation + refetch — ensures cache re-syncs with server after batch changes
-  private debouncedInvalidate(queryKey: any[], delay: number = 300) {
+  // Debounced invalidation + refetch — ensures cache re-syncs with server immediately after changes
+  private debouncedInvalidate(queryKey: any[], delay: number = 40) {
     const keyStr = JSON.stringify(queryKey);
     if (this.invalidateTimeouts.has(keyStr)) {
       clearTimeout(this.invalidateTimeouts.get(keyStr));
@@ -38,6 +40,55 @@ export class LiveEventRouter {
     }, delay);
     
     this.invalidateTimeouts.set(keyStr, timeout);
+  }
+
+  private clearLiveFrontendCaches(scope: 'student' | 'staff' | 'all') {
+    const prefixes = [
+      '/students',
+      '/admin/staff-list',
+      '/admin/unassigned-students',
+      '/admin/recycle-bin',
+      '/faculty-assignments',
+      '/command-center',
+      '/analytics',
+      '/leaderboard',
+      '/departments',
+      '/reports',
+      '/growth',
+      '/hr-candidate-finder',
+      '/placement-eligibility',
+      '/gamification',
+      '/institutional',
+      '/data-issues',
+      '/messaging/available-recipients',
+      '/public',
+      '/auth/session',
+      '/auth/me',
+    ];
+    prefixes.forEach((p) => invalidateApiCache(p));
+
+    if (scope === 'student' || scope === 'all') {
+      try {
+        clearAllStudentCaches();
+        if (typeof localStorage !== 'undefined') {
+          localStorage.removeItem('nec_leetcode_students_cache');
+        }
+      } catch (_e) {}
+    }
+
+    if (typeof sessionStorage !== 'undefined') {
+      try {
+        Object.keys(sessionStorage).forEach((k) => {
+          if (
+            k.startsWith('nec_my_assigned_students_') ||
+            k.startsWith('nec_my_mentoring_summary_') ||
+            k.startsWith('nec_my_priority_students_')
+          ) {
+            sessionStorage.removeItem(k);
+          }
+        });
+      } catch (_e) {}
+    }
   }
 
   /**
@@ -188,12 +239,15 @@ export class LiveEventRouter {
 
     const affectedDepartments = new Set<number>();
     let shouldInvalidateStaff = false;
+    let shouldInvalidateStudents = false;
     let shouldInvalidateContests = false;
     let shouldInvalidateDashboards = false;
+    let latestRealtimeEvent: any = null;
 
     events.forEach(event => {
-      const { type, entityId, student_id, staff_id, changes, data, version, server_timestamp } = event;
-      const effectiveId = entityId || student_id || staff_id;
+      const { type, entityId, student_id, staff_id, faculty_id, changes, data, version, server_timestamp } = event;
+      const effectiveId = entityId || student_id || staff_id || faculty_id;
+      latestRealtimeEvent = event;
       
       if (server_timestamp) {
           serverTimestamps.push(server_timestamp);
@@ -201,18 +255,21 @@ export class LiveEventRouter {
 
       switch (type) {
         case 'STUDENT_CREATED':
-          if (data) {
-            // 1. Add to live store for instant render
+          this.clearLiveFrontendCaches('student');
+          if (data && data.id) {
             studentLiveStore.addStudent(data);
-            // 2. Add to RQ canonical cache so it persists across reconcile calls
             this.addToCanonicalCache(data);
-            shouldInvalidateDashboards = true;
-            if (data.department_id) affectedDepartments.add(data.department_id);
+          }
+          shouldInvalidateStudents = true;
+          shouldInvalidateDashboards = true;
+          if (data?.department_id || event.department_id) {
+            affectedDepartments.add(data?.department_id || event.department_id);
           }
           break;
 
         case 'STUDENT_UPDATED':
         case 'leaderboard_update': // legacy support
+          this.clearLiveFrontendCaches('student');
           if (effectiveId) {
             const student = studentLiveStore.getStudent(effectiveId);
             const patchData = data || changes || {};
@@ -227,15 +284,18 @@ export class LiveEventRouter {
             // Without this, SYNC_COMPLETE reconcile would overwrite WS updates with stale RQ data
             this.patchCanonicalStudent(effectiveId, patchData, version);
 
-            if (typeof window !== 'undefined' && patchData.phone_number !== undefined) {
+            if (typeof window !== 'undefined') {
               window.dispatchEvent(new CustomEvent('student_updated', {
                 detail: { id: effectiveId, ...patchData }
               }));
             }
 
+            shouldInvalidateStudents = true;
             shouldInvalidateDashboards = true;
             if (student && student.department_id) {
               affectedDepartments.add(student.department_id);
+            } else if (event.department_id || patchData.department_id) {
+              affectedDepartments.add(event.department_id || patchData.department_id);
             }
           }
           break;
@@ -283,19 +343,23 @@ export class LiveEventRouter {
           }
           break;
 
-        case 'STUDENT_DELETED':
-          if (effectiveId) {
-            const student = studentLiveStore.getStudent(effectiveId);
+        case 'STUDENT_DELETED': {
+          this.clearLiveFrontendCaches('student');
+          const idsToDelete: Array<string | number> = Array.isArray(event.student_ids) && event.student_ids.length > 0
+            ? event.student_ids
+            : (effectiveId ? [effectiveId] : []);
+          idsToDelete.forEach((delId) => {
+            const student = studentLiveStore.getStudent(delId);
             if (student && student.department_id) {
               affectedDepartments.add(student.department_id);
             }
-            // 1. Remove from live store
-            studentLiveStore.deleteStudent(effectiveId);
-            // 2. Remove from RQ canonical cache
-            this.removeFromCanonicalCache(effectiveId);
-            shouldInvalidateDashboards = true;
-          }
+            studentLiveStore.deleteStudent(delId);
+            this.removeFromCanonicalCache(delId);
+          });
+          shouldInvalidateStudents = true;
+          shouldInvalidateDashboards = true;
           break;
+        }
 
         case 'sync_progress':
           if (event.student_update && event.student_update.id) {
@@ -345,21 +409,32 @@ export class LiveEventRouter {
         case 'SYNC_COMPLETED':
         case 'IMPORT_COMPLETED':
         case 'FRIDAY_OFFICIAL_RATINGS_UPDATED':
+          this.clearLiveFrontendCaches('all');
+          shouldInvalidateStudents = true;
           shouldInvalidateDashboards = true;
           shouldInvalidateContests = true;
-          this.debouncedInvalidate(['students', 'canonical'], 100);
-          this.debouncedInvalidate(['students'], 100);
-          this.debouncedInvalidate(['departments'], 100);
-          this.debouncedInvalidate(['leaderboard'], 100);
-          this.debouncedInvalidate(['contests'], 100);
-          window.dispatchEvent(new Event('refresh_dashboard_summary'));
-          window.dispatchEvent(new Event('refresh_students_data'));
           break;
 
         case 'STAFF_CREATED':
         case 'STAFF_UPDATED':
         case 'STAFF_DELETED':
+          this.clearLiveFrontendCaches('staff');
           shouldInvalidateStaff = true;
+          shouldInvalidateDashboards = true;
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('nec_staff_updated', { detail: event }));
+          }
+          break;
+
+        case 'STAFF_ALLOCATION_UPDATED':
+        case 'DEPARTMENT_METRICS_UPDATED':
+          this.clearLiveFrontendCaches('all');
+          shouldInvalidateStaff = true;
+          shouldInvalidateStudents = true;
+          shouldInvalidateDashboards = true;
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('nec_staff_updated', { detail: event }));
+          }
           break;
           
         case 'CONTEST_RESULT_UPDATED':
@@ -374,18 +449,46 @@ export class LiveEventRouter {
 
     // Targeted invalidations only — never queryClient.invalidateQueries() with no key
     if (shouldInvalidateStaff) {
-      this.debouncedInvalidate(['staff']);
-      this.debouncedInvalidate(['users']);
+      this.debouncedInvalidate(['staffList'], 30);
+      this.debouncedInvalidate(['staff'], 30);
+      this.debouncedInvalidate(['users'], 30);
+      this.debouncedInvalidate(['unassignedStudents'], 30);
+      this.debouncedInvalidate(['mentorRoster'], 30);
+      this.debouncedInvalidate(['departments'], 30);
+      this.debouncedInvalidate(['students', 'canonical'], 50);
+    }
+
+    if (shouldInvalidateStudents) {
+      this.debouncedInvalidate(['students', 'canonical'], 40);
+      this.debouncedInvalidate(['students'], 40);
+      this.debouncedInvalidate(['students-master'], 40);
+      this.debouncedInvalidate(['student'], 40);
+      this.debouncedInvalidate(['leaderboard'], 40);
+      this.debouncedInvalidate(['departments'], 40);
+      this.debouncedInvalidate(['unassignedStudents'], 40);
+      this.debouncedInvalidate(['mentorRoster'], 40);
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new Event('refresh_students_data'));
+      }
     }
 
     if (shouldInvalidateContests) {
-      this.debouncedInvalidate(['contests']);
+      this.debouncedInvalidate(['contests'], 50);
     }
 
     if (shouldInvalidateDashboards) {
-      this.debouncedInvalidate(['dashboard', 'summary']);
-      this.debouncedInvalidate(['dashboard', 'metrics']);
-      window.dispatchEvent(new Event('refresh_dashboard_summary'));
+      this.debouncedInvalidate(['dashboard', 'summary'], 40);
+      this.debouncedInvalidate(['dashboard', 'metrics'], 40);
+      this.debouncedInvalidate(['dashboard'], 60);
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new Event('refresh_dashboard_summary'));
+      }
+    }
+
+    if (latestRealtimeEvent && typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('nec_realtime_sync', {
+        detail: { events, latest: latestRealtimeEvent, type: latestRealtimeEvent.type }
+      }));
     }
 
     affectedDepartments.forEach(deptId => {
@@ -411,8 +514,16 @@ export class LiveEventRouter {
     devLog('handleMessage:', type, event);
     
     switch (type) {
+      case 'STUDENT_CREATED':
       case 'STUDENT_BATCH_UPDATED':
       case 'STUDENT_UPDATED':
+      case 'STUDENT_DELETED':
+      case 'STAFF_CREATED':
+      case 'STAFF_UPDATED':
+      case 'STAFF_DELETED':
+      case 'STAFF_ALLOCATION_UPDATED':
+      case 'DEPARTMENT_METRICS_UPDATED':
+      case 'ROLE_ACCESS_UPDATED':
         this.handleBatch([event]);
         break;
 

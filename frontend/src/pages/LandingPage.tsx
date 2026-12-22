@@ -241,21 +241,25 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         });
       });
     } else if (data.type === 'STUDENT_UPDATED') {
+      const patch = data.data || data.changes || data;
+      const targetId = data.student_id || data.entityId || patch?.id;
       setStudents(prev => prev.map(st => {
-        if (st.id === data.student_id) {
+        if (st.id === targetId || (patch?.reg_no && st.reg_no === patch.reg_no)) {
           return {
             ...st,
-            username: data.username || st.username,
-            name: data.name || st.name,
+            ...patch,
             stats: {
               ...(st.stats || {}),
-              sync_status: data.sync_status || st.stats?.sync_status,
-              total_solved: data.total_solved !== undefined ? data.total_solved : st.stats?.total_solved
+              ...(patch?.stats || {}),
+              sync_status: patch?.sync_status || patch?.stats?.sync_status || st.stats?.sync_status,
+              total_solved: patch?.total_solved !== undefined ? patch.total_solved : (patch?.stats?.total_solved ?? st.stats?.total_solved)
             }
           };
         }
         return st;
       }));
+    } else if (data.type === 'STUDENT_CREATED' || data.type === 'STUDENT_DELETED' || data.type === 'STAFF_ALLOCATION_UPDATED') {
+      fetchFilteredStudents(true);
     } else if (data.type === 'SYNC_COMPLETED') {
       const isScoped = isFacultyRole || isFiltered;
       const targetCohortCount = (isFiltered ? sortedList : students).length;
@@ -602,7 +606,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       fetchFilteredStudents(true);
     };
     const handleSummaryRefresh = () => {
-      fetchFilteredStudents(false);
+      fetchFilteredStudents(true);
     };
     const handleAuthChange = () => {
       clearApiCache();
@@ -611,10 +615,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({
     };
     window.addEventListener('pull_to_refresh', handlePull);
     window.addEventListener('refresh_dashboard_summary', handleSummaryRefresh);
+    window.addEventListener('refresh_students_data', handleSummaryRefresh);
     window.addEventListener('nec_auth_changed', handleAuthChange);
     return () => {
       window.removeEventListener('pull_to_refresh', handlePull);
       window.removeEventListener('refresh_dashboard_summary', handleSummaryRefresh);
+      window.removeEventListener('refresh_students_data', handleSummaryRefresh);
       window.removeEventListener('nec_auth_changed', handleAuthChange);
     };
   }, [user?.id, user?.role, isFacultyRole]);

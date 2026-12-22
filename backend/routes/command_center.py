@@ -1939,47 +1939,24 @@ def update_student(
 
     db.commit()
     db.refresh(student)
-    from backend.cache import cache
-    cache.invalidate_tag("students")
-    cache.invalidate_tag("leaderboard")
-    cache.invalidate_tag("intelligence")
-    from backend.websocket_manager import connection_manager
-    connection_manager.broadcast_sync({
-        'type': 'STUDENT_UPDATED',
-        'student_id': student.id,
-        'entityId': student.id,
-        'changes': {
-            'id': student.id,
-            'name': student.name,
-            'reg_no': student.reg_no,
-            'department_id': student.department_id,
-            'year_level': student.year_level,
-            'section_id': student.section_id,
-            'email': student.email,
-            'phone_number': student.phone_number or "",
-            'username': student.username,
-            'leetcode_url': student.leetcode_url,
-            'allocation': student.allocation,
-            'accommodation': student.accommodation,
-            'twelfth_cutoff': student.twelfth_cutoff
-        },
-        'data': {
-            'id': student.id,
-            'name': student.name,
-            'reg_no': student.reg_no,
-            'department_id': student.department_id,
-            'year_level': student.year_level,
-            'section_id': student.section_id,
-            'email': student.email,
-            'phone_number': student.phone_number or "",
-            'username': student.username,
-            'leetcode_url': student.leetcode_url,
-            'allocation': student.allocation,
-            'accommodation': student.accommodation,
-            'twelfth_cutoff': student.twelfth_cutoff
-        }
-    })
     _log_admin_action(db, "UPDATE_STUDENT", student.reg_no, f"Updated student {student.name} ({student.reg_no}) by {current_user.username}")  # type: ignore
+    from backend.services.realtime_sync_service import (
+        publish_realtime_event,
+        serialize_student_ws_payload,
+    )
+    ws_payload = serialize_student_ws_payload(student)
+    publish_realtime_event(
+        db,
+        "STUDENT_UPDATED",
+        {
+            "student_id": student.id,
+            "entityId": student.id,
+            "department_id": student.department_id,
+            "changes": ws_payload,
+            "data": ws_payload,
+            "version": getattr(student, "version", 1),
+        },
+    )
     return {"success": True, "message": f"Student '{student.name}' updated successfully."}
 
 @router.delete("/students/{reg_no}")
@@ -1998,6 +1975,12 @@ def delete_student(
     student.is_active = False  # type: ignore
     db.commit()
     _log_admin_action(db, "DEACTIVATE_STUDENT", student.reg_no, f"Deactivated student {student.name} by {current_user.username}")  # type: ignore
+    from backend.services.realtime_sync_service import publish_realtime_event
+    publish_realtime_event(
+        db,
+        "STUDENT_DELETED",
+        {"student_id": student.id, "entityId": student.id, "version": 999},
+    )
     return {"success": True, "message": f"Student '{student.name}' deactivated."}
 
 @router.get("/departments")

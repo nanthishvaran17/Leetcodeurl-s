@@ -349,14 +349,18 @@ export const StudentDataIssuesPage: React.FC = () => {
     notify.success('Ledger Refreshed', 'Real-time student data issues updated.', { category: 'DATA ISSUES' });
   };
 
-  // Pull-to-refresh listener: reload summary metrics and student issues list
+  // Pull-to-refresh & live sync listener: reload summary metrics and student issues list
   useEffect(() => {
     const handlePull = () => {
       fetchSummaryData();
       fetchStudentsData();
     };
     window.addEventListener('pull_to_refresh', handlePull);
-    return () => window.removeEventListener('pull_to_refresh', handlePull);
+    window.addEventListener('refresh_students_data', handlePull);
+    return () => {
+      window.removeEventListener('pull_to_refresh', handlePull);
+      window.removeEventListener('refresh_students_data', handlePull);
+    };
   }, [selectedCollege, selectedDept, selectedYear, selectedIssue, searchQuery]);
 
   // Copy canonical URL to clipboard

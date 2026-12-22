@@ -231,7 +231,11 @@ export const GrowthIntelligencePage: React.FC = () => {
       fetchGrowthData(false);
     };
     window.addEventListener('pull_to_refresh', handlePull);
-    return () => window.removeEventListener('pull_to_refresh', handlePull);
+    window.addEventListener('refresh_students_data', handlePull);
+    return () => {
+      window.removeEventListener('pull_to_refresh', handlePull);
+      window.removeEventListener('refresh_students_data', handlePull);
+    };
   }, [period, deptFilter, yearFilter]);
 
   useEffect(() => {

@@ -117,6 +117,22 @@ export const StaffDashboardView: React.FC = () => {
 
   useEffect(() => {
     fetchMentoringData(false);
+    let syncTimer: ReturnType<typeof setTimeout> | null = null;
+    const triggerRealtimeReload = () => {
+      if (syncTimer) clearTimeout(syncTimer);
+      syncTimer = setTimeout(() => {
+        fetchMentoringData(true);
+      }, 120);
+    };
+    window.addEventListener('student_updated', triggerRealtimeReload);
+    window.addEventListener('refresh_dashboard_summary', triggerRealtimeReload);
+    window.addEventListener('nec_staff_updated', triggerRealtimeReload);
+    return () => {
+      if (syncTimer) clearTimeout(syncTimer);
+      window.removeEventListener('student_updated', triggerRealtimeReload);
+      window.removeEventListener('refresh_dashboard_summary', triggerRealtimeReload);
+      window.removeEventListener('nec_staff_updated', triggerRealtimeReload);
+    };
   }, [user?.id]);
 
   const fetchMentoringData = async (forceRefresh: boolean = false) => {
@@ -578,28 +594,28 @@ NEC LeetCode Intelligence Portal`;
   };
 
   return (
-    <div className="flex flex-col gap-3 sm:gap-6 pb-36 sm:pb-20">
+    <div className="flex flex-col gap-2.5 sm:gap-6 pb-36 sm:pb-20">
 
       <LiveContestPanel />
 
       {/* Staff Mentoring Header Banner */}
-      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-[#111622] text-white p-3.5 sm:p-7 md:p-8 shadow-sm border border-white/[0.08]">
+      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-[#111622] text-white p-3 sm:p-7 md:p-8 shadow-sm border border-white/[0.08]">
 
-        <div className="relative z-10 flex items-center justify-between flex-wrap gap-4">
-          <div className="space-y-3 flex-1 min-w-0 max-w-full">
-            <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-white/[0.06] text-slate-200 text-xs font-semibold border border-white/10 backdrop-blur-xl shadow-glass">
-              <ShieldCheck className="w-4 h-4 text-emerald-400" />
+        <div className="relative z-10 flex items-center justify-between flex-wrap gap-2 sm:gap-4">
+          <div className="space-y-1.5 sm:space-y-3 flex-1 min-w-0 max-w-full">
+            <div className="inline-flex items-center space-x-1.5 sm:space-x-2 px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full bg-white/[0.06] text-slate-200 text-[10px] sm:text-xs font-semibold border border-white/10 backdrop-blur-xl shadow-glass">
+              <ShieldCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-400" />
               <span>MY MENTORING DASHBOARD</span>
             </div>
             <AnimatedWelcomeHeading
               className="text-white uppercase max-w-full font-display font-extrabold"
               nameClassName="text-indigo-300 font-extrabold"
             />
-            <p className="text-sm md:text-base text-slate-200 font-normal pt-0.5">Faculty mentoring & student portfolio intelligence deck.</p>
-            <div className="text-xs text-slate-200 flex flex-wrap items-center gap-2 pt-0.5">
-              <span>Restricted Portfolio - Monitoring {totalAssignedCount === 0 ? '0' : totalAssignedCount} Assigned Students</span>
-              <span className="font-mono text-emerald-400 font-bold bg-emerald-500/10 px-2.5 py-0.5 rounded border border-emerald-500/20 inline-flex items-center gap-1.5">
-                <span>Last Live Sync: {lastSyncTime || 'Just now'}</span>
+            <p className="hidden sm:block text-sm md:text-base text-slate-200 font-normal pt-0.5">Faculty mentoring & student portfolio intelligence deck.</p>
+            <div className="text-[11px] sm:text-xs text-slate-200 flex flex-wrap items-center gap-1.5 sm:gap-2 pt-0.5">
+              <span>Restricted Portfolio &middot; {totalAssignedCount === 0 ? '0' : totalAssignedCount} Assigned Students</span>
+              <span className="font-mono text-emerald-400 font-bold bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20 inline-flex items-center gap-1 text-[10px] sm:text-xs">
+                <span>Sync: {lastSyncTime || 'Just now'}</span>
               </span>
             </div>
           </div>
@@ -607,7 +623,7 @@ NEC LeetCode Intelligence Portal`;
 
         {/* Live Sync Status Banner */}
         {syncStatusMsg && (
-          <div className="mt-4 p-3 rounded-2xl bg-white/[0.08] border border-white/15 text-xs font-semibold flex items-center justify-between animate-fade-in backdrop-blur-md">
+          <div className="mt-2.5 sm:mt-4 p-2.5 sm:p-3 rounded-xl sm:rounded-2xl bg-white/[0.08] border border-white/15 text-xs font-semibold flex items-center justify-between animate-fade-in backdrop-blur-md">
             <div className="flex items-center space-x-2">
               <CheckCircle2 className="w-4 h-4 text-amber-400 shrink-0" />
               <span>{syncStatusMsg}</span>
@@ -623,30 +639,30 @@ NEC LeetCode Intelligence Portal`;
         )}
       </div>
 
-      {/* Interactive Summary KPI Grid — 2026 Bento Matrix */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-7 gap-2.5 sm:gap-4 p-1">
+      {/* Interactive Summary KPI Grid — Compact 3x2 + Progress Strip on Mobile, 7-Col Bento on Desktop */}
+      <div className="grid grid-cols-3 xl:grid-cols-7 gap-2 sm:gap-4 p-0 sm:p-1">
 
         {/* 1. Assigned (All) */}
         <div
           onClick={() => handleCardFilterClick('ALL')}
           title="Click to view all assigned students"
-          className={`p-2.5 sm:p-5 rounded-xl sm:rounded-3xl border transition-all duration-200 cursor-pointer shadow-2xs hover:shadow-md hover:-translate-y-0.5 active:scale-[0.98] ${filterStatus === 'ALL'
+          className={`p-2 sm:p-5 rounded-xl sm:rounded-3xl border transition-all duration-200 cursor-pointer shadow-2xs hover:shadow-md hover:-translate-y-0.5 active:scale-[0.98] min-w-0 ${filterStatus === 'ALL'
             ? 'bg-slate-50 dark:bg-[#171E2E] border-brand-500/80 dark:border-brand-400/60 ring-1 ring-brand-500/30'
             : 'bg-white dark:bg-[#111622] border-slate-200/90 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.16]'
             }`}
         >
-          <div className="flex items-center justify-between gap-1 mb-2">
-            <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">
+          <div className="flex items-center justify-between gap-1 mb-0.5 sm:mb-2">
+            <span className="text-[9.5px] sm:text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">
               My Assigned
             </span>
           </div>
           <div className="flex items-baseline gap-1.5 flex-wrap">
-            <h3 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight font-display">
+            <h3 className="text-lg sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight font-display leading-tight">
               {totalAssignedCount}
             </h3>
-            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">Students</span>
+            <span className="hidden sm:inline text-xs font-semibold text-slate-500 dark:text-slate-400">Students</span>
           </div>
-          <div className="mt-2.5 flex items-center">
+          <div className="hidden sm:flex mt-2.5 items-center">
             <span className={`text-[9.5px] font-bold tracking-wide px-2 py-0.5 rounded-full border ${totalAssignedCount === 0
               ? 'bg-slate-500/10 text-slate-500 border-slate-500/20'
               : 'bg-brand-500/10 text-brand-600 border-brand-500/20 dark:text-brand-400'
@@ -660,22 +676,22 @@ NEC LeetCode Intelligence Portal`;
         <div
           onClick={() => handleCardFilterClick('ACTIVE')}
           title="Click to filter active solvers"
-          className={`p-2.5 sm:p-5 rounded-xl sm:rounded-3xl border transition-all duration-200 cursor-pointer shadow-2xs hover:shadow-md hover:-translate-y-0.5 active:scale-[0.98] ${filterStatus === 'ACTIVE'
+          className={`p-2 sm:p-5 rounded-xl sm:rounded-3xl border transition-all duration-200 cursor-pointer shadow-2xs hover:shadow-md hover:-translate-y-0.5 active:scale-[0.98] min-w-0 ${filterStatus === 'ACTIVE'
             ? 'bg-slate-50 dark:bg-[#171E2E] border-emerald-500/80 dark:border-emerald-400/60 ring-1 ring-emerald-500/30'
             : 'bg-white dark:bg-[#111622] border-slate-200/90 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.16]'
             }`}
         >
-          <div className="flex items-center justify-between gap-1 mb-2">
-            <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">
+          <div className="flex items-center justify-between gap-1 mb-0.5 sm:mb-2">
+            <span className="text-[9.5px] sm:text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">
               Active
             </span>
           </div>
           <div className="flex items-baseline gap-1.5 flex-wrap">
-            <h3 className="text-2xl sm:text-3xl font-extrabold text-emerald-600 dark:text-emerald-400 tracking-tight font-display">
+            <h3 className="text-lg sm:text-3xl font-extrabold text-emerald-600 dark:text-emerald-400 tracking-tight font-display leading-tight">
               {activeCount}
             </h3>
           </div>
-          <p className="mt-2.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+          <p className="hidden sm:flex mt-2.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400 items-center gap-1">
             <span>Active Solvers</span>
             {filterStatus === 'ACTIVE' && <span className="text-[10px] font-bold">(Filtered)</span>}
           </p>
@@ -688,22 +704,22 @@ NEC LeetCode Intelligence Portal`;
           onClick={() => handleCardFilterClick('COMPLETED')}
           onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleCardFilterClick('COMPLETED'); } }}
           title="Click to filter students with 100+ solved"
-          className={`p-3 sm:p-5 rounded-xl border transition-colors cursor-pointer ${filterStatus === 'COMPLETED'
+          className={`p-2 sm:p-5 rounded-xl sm:rounded-3xl border transition-all duration-200 cursor-pointer shadow-2xs hover:shadow-md hover:-translate-y-0.5 active:scale-[0.98] min-w-0 ${filterStatus === 'COMPLETED'
             ? 'bg-emerald-50/60 dark:bg-[#171E2E] border-emerald-600 dark:border-emerald-400 ring-1 ring-emerald-500/30'
-            : 'bg-white dark:bg-[#111622] border-slate-200 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.16]'
+            : 'bg-white dark:bg-[#111622] border-slate-200/90 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.16]'
             }`}
         >
-          <div className="flex items-center justify-between gap-1 mb-2">
-            <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">
+          <div className="flex items-center justify-between gap-1 mb-0.5 sm:mb-2">
+            <span className="text-[9.5px] sm:text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">
               Completed
             </span>
           </div>
           <div className="flex items-baseline gap-1.5 flex-wrap">
-            <h3 className="text-2xl sm:text-3xl font-extrabold text-emerald-600 dark:text-emerald-400 tracking-tight font-display">
+            <h3 className="text-lg sm:text-3xl font-extrabold text-emerald-600 dark:text-emerald-400 tracking-tight font-display leading-tight">
               {completedCount}
             </h3>
           </div>
-          <p className="mt-2.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400 flex items-center gap-1">
+          <p className="hidden sm:flex mt-2.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400 items-center gap-1">
             <span>Target Achieved</span>
             {filterStatus === 'COMPLETED' && <span className="text-xs font-bold">(Filtered)</span>}
           </p>
@@ -713,22 +729,22 @@ NEC LeetCode Intelligence Portal`;
         <div
           onClick={() => handleCardFilterClick('ATTENTION')}
           title="Click to filter students needing attention"
-          className={`p-2.5 sm:p-5 rounded-xl sm:rounded-3xl border transition-all duration-200 cursor-pointer shadow-2xs hover:shadow-md hover:-translate-y-0.5 active:scale-[0.98] ${filterStatus === 'ATTENTION'
+          className={`p-2 sm:p-5 rounded-xl sm:rounded-3xl border transition-all duration-200 cursor-pointer shadow-2xs hover:shadow-md hover:-translate-y-0.5 active:scale-[0.98] min-w-0 ${filterStatus === 'ATTENTION'
             ? 'bg-slate-50 dark:bg-[#171E2E] border-amber-500/80 dark:border-amber-400/60 ring-1 ring-amber-500/30'
             : 'bg-white dark:bg-[#111622] border-slate-200/90 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.16]'
             }`}
         >
-          <div className="flex items-center justify-between gap-1 mb-2">
-            <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">
+          <div className="flex items-center justify-between gap-1 mb-0.5 sm:mb-2">
+            <span className="text-[9.5px] sm:text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">
               Attention
             </span>
           </div>
           <div className="flex items-baseline gap-1.5 flex-wrap">
-            <h3 className="text-2xl sm:text-3xl font-extrabold text-amber-600 dark:text-amber-400 tracking-tight font-display">
+            <h3 className="text-lg sm:text-3xl font-extrabold text-amber-600 dark:text-amber-400 tracking-tight font-display leading-tight">
               {attentionCount}
             </h3>
           </div>
-          <p className="mt-2.5 text-xs font-semibold text-amber-600 dark:text-amber-400 flex items-center gap-1">
+          <p className="hidden sm:flex mt-2.5 text-xs font-semibold text-amber-600 dark:text-amber-400 items-center gap-1">
             <span>Needs Action</span>
             {filterStatus === 'ATTENTION' && <span className="text-[10px] font-bold">(Filtered)</span>}
           </p>
@@ -738,22 +754,22 @@ NEC LeetCode Intelligence Portal`;
         <div
           onClick={() => handleCardFilterClick('UNRESPONSIVE')}
           title="Click to filter students who haven't solved anything in a week"
-          className={`p-2.5 sm:p-5 rounded-xl sm:rounded-3xl border transition-all duration-200 cursor-pointer shadow-2xs hover:shadow-md hover:-translate-y-0.5 active:scale-[0.98] ${filterStatus === 'UNRESPONSIVE'
+          className={`p-2 sm:p-5 rounded-xl sm:rounded-3xl border transition-all duration-200 cursor-pointer shadow-2xs hover:shadow-md hover:-translate-y-0.5 active:scale-[0.98] min-w-0 ${filterStatus === 'UNRESPONSIVE'
             ? 'bg-slate-50 dark:bg-[#171E2E] border-orange-500/80 dark:border-orange-400/60 ring-1 ring-orange-500/30'
             : 'bg-white dark:bg-[#111622] border-slate-200/90 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.16]'
             }`}
         >
-          <div className="flex items-center justify-between gap-1 mb-2">
-            <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">
+          <div className="flex items-center justify-between gap-1 mb-0.5 sm:mb-2">
+            <span className="text-[9.5px] sm:text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">
               Unresponsive
             </span>
           </div>
           <div className="flex items-baseline gap-1.5 flex-wrap">
-            <h3 className="text-2xl sm:text-3xl font-extrabold text-orange-600 dark:text-orange-400 tracking-tight font-display">
+            <h3 className="text-lg sm:text-3xl font-extrabold text-orange-600 dark:text-orange-400 tracking-tight font-display leading-tight">
               {unresponsiveCount}
             </h3>
           </div>
-          <p className="mt-2.5 text-xs font-semibold text-orange-600 dark:text-orange-400 flex items-center gap-1">
+          <p className="hidden sm:flex mt-2.5 text-xs font-semibold text-orange-600 dark:text-orange-400 items-center gap-1">
             <span>7+ Days Inactive</span>
             {filterStatus === 'UNRESPONSIVE' && <span className="text-[10px] font-bold">(Filtered)</span>}
           </p>
@@ -763,22 +779,22 @@ NEC LeetCode Intelligence Portal`;
         <div
           onClick={() => handleCardFilterClick('AT_RISK')}
           title="Click to filter at-risk students"
-          className={`p-2.5 sm:p-5 rounded-xl sm:rounded-3xl border transition-all duration-200 cursor-pointer shadow-2xs hover:shadow-md hover:-translate-y-0.5 active:scale-[0.98] ${filterStatus === 'AT_RISK'
+          className={`p-2 sm:p-5 rounded-xl sm:rounded-3xl border transition-all duration-200 cursor-pointer shadow-2xs hover:shadow-md hover:-translate-y-0.5 active:scale-[0.98] min-w-0 ${filterStatus === 'AT_RISK'
             ? 'bg-slate-50 dark:bg-[#171E2E] border-rose-500/80 dark:border-rose-400/60 ring-1 ring-rose-500/30'
             : 'bg-white dark:bg-[#111622] border-slate-200/90 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.16]'
             }`}
         >
-          <div className="flex items-center justify-between gap-1 mb-2">
-            <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">
+          <div className="flex items-center justify-between gap-1 mb-0.5 sm:mb-2">
+            <span className="text-[9.5px] sm:text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">
               At Risk
             </span>
           </div>
           <div className="flex items-baseline gap-1.5 flex-wrap">
-            <h3 className="text-2xl sm:text-3xl font-extrabold text-rose-600 dark:text-rose-400 tracking-tight font-display">
+            <h3 className="text-lg sm:text-3xl font-extrabold text-rose-600 dark:text-rose-400 tracking-tight font-display leading-tight">
               {atRiskCount}
             </h3>
           </div>
-          <p className="mt-2.5 text-xs font-semibold text-rose-600 dark:text-rose-400 flex items-center gap-1">
+          <p className="hidden sm:flex mt-2.5 text-xs font-semibold text-rose-600 dark:text-rose-400 items-center gap-1">
             <span>Follow-Up</span>
             {filterStatus === 'AT_RISK' && <span className="text-[10px] font-bold">(Filtered)</span>}
           </p>
@@ -788,35 +804,39 @@ NEC LeetCode Intelligence Portal`;
         <div
           onClick={() => handleCardFilterClick('IN_PROGRESS')}
           title="Click to filter students in progress towards 100 target"
-          className={`p-2.5 sm:p-5 rounded-xl sm:rounded-3xl border transition-all duration-200 cursor-pointer shadow-2xs hover:shadow-md hover:-translate-y-0.5 active:scale-[0.98] ${filterStatus === 'IN_PROGRESS'
+          className={`col-span-3 xl:col-span-1 p-2.5 sm:p-5 rounded-xl sm:rounded-3xl border transition-all duration-200 cursor-pointer shadow-2xs hover:shadow-md hover:-translate-y-0.5 active:scale-[0.98] min-w-0 ${filterStatus === 'IN_PROGRESS'
             ? 'bg-slate-50 dark:bg-[#171E2E] border-sky-500/80 dark:border-sky-400/60 ring-1 ring-sky-500/30'
             : 'bg-white dark:bg-[#111622] border-slate-200/90 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.16]'
             }`}
         >
-          <div className="flex items-center justify-between gap-1 mb-2">
-            <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">
-              Avg Progress
-            </span>
-          </div>
-          <div className="flex items-baseline gap-1.5 flex-wrap">
-            <h3 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight font-display">
-              {targetProgressPct}%
-            </h3>
-            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">/ 100 Target</span>
-          </div>
-          <div className="mt-2 space-y-1">
-            <div className="w-full bg-slate-100 dark:bg-white/[0.08] rounded-full h-1.5 overflow-hidden">
-              <div
-                className="bg-gradient-to-r from-sky-500 to-indigo-500 h-1.5 rounded-full transition-all duration-500"
-                style={{ width: `${Math.min(Number(targetProgressPct) || 0, 100)}%` }}
-              />
+          <div className="flex items-center justify-between gap-3 xl:block">
+            <div className="flex items-baseline xl:block gap-2 min-w-0">
+              <div className="flex items-center justify-between gap-1 xl:mb-2">
+                <span className="text-[9.5px] sm:text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">
+                  Avg Progress
+                </span>
+              </div>
+              <div className="flex items-baseline gap-1.5 flex-wrap">
+                <h3 className="text-base sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight font-display leading-tight">
+                  {targetProgressPct}%
+                </h3>
+                <span className="hidden xl:inline text-xs font-semibold text-slate-500 dark:text-slate-400">/ 100 Target</span>
+              </div>
             </div>
-            <p className="text-[10px] text-slate-500 dark:text-slate-400 font-bold flex items-center justify-between">
-              <span>Goal: 100 Solved</span>
-              <span className="font-mono font-black text-indigo-600 dark:text-indigo-400">
-                {filterStatus === 'IN_PROGRESS' ? '(Filtered: <100)' : `Avg: ${avgSolvedProblems}`}
-              </span>
-            </p>
+            <div className="flex-1 max-w-[54%] xl:max-w-none xl:mt-2 space-y-1">
+              <div className="w-full bg-slate-100 dark:bg-white/[0.08] rounded-full h-1.5 overflow-hidden">
+                <div
+                  className="bg-gradient-to-r from-sky-500 to-indigo-500 h-1.5 rounded-full transition-all duration-500"
+                  style={{ width: `${Math.min(Number(targetProgressPct) || 0, 100)}%` }}
+                />
+              </div>
+              <p className="text-[10px] text-slate-500 dark:text-slate-400 font-bold flex items-center justify-between gap-2">
+                <span>Goal: 100</span>
+                <span className="font-mono font-black text-indigo-600 dark:text-indigo-400 truncate">
+                  {filterStatus === 'IN_PROGRESS' ? '(Filtered: <100)' : `Avg: ${avgSolvedProblems}`}
+                </span>
+              </p>
+            </div>
           </div>
         </div>
 

@@ -137,6 +137,12 @@ export const ComparePage: React.FC = () => {
 
   useEffect(() => {
     fetchFullCohort();
+    const handleRealtime = () => {
+      clearApiCache();
+      fetchFullCohort();
+    };
+    window.addEventListener('refresh_students_data', handleRealtime);
+    return () => window.removeEventListener('refresh_students_data', handleRealtime);
   }, []);
 
   // Fetch real topic proficiencies & verified global ranks for the two selected fighters

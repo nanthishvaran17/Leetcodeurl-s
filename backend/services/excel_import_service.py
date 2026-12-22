@@ -583,6 +583,8 @@ async def _run_excel_import_worker(job_id: str, file_bytes: bytes, triggered_by:
             cache.invalidate_tag("students")
             cache.invalidate_tag("settings")
             cache.clear()
+            from backend.services.realtime_sync_service import invalidate_all_runtime_caches
+            invalidate_all_runtime_caches(bump_db=db)
         except Exception:
             pass
 
@@ -971,6 +973,8 @@ def commit_smart_excel_import(
             cache.invalidate_tag("students")
             cache.invalidate_tag("settings")
             cache.invalidate_tag("departments")
+            from backend.services.realtime_sync_service import invalidate_all_runtime_caches
+            invalidate_all_runtime_caches(bump_db=db)
         except Exception:
             pass
 

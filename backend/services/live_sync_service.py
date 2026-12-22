@@ -1385,6 +1385,13 @@ def sync_single_student(student_id: int, db: Session, force_refresh: bool = True
         import typing
         student_obj: typing.Any = student
 
+        # Invalidate runtime caches before broadcasting WebSocket update
+        try:
+            from backend.services.realtime_sync_service import invalidate_all_runtime_caches
+            invalidate_all_runtime_caches()
+        except Exception:
+            pass
+
         # Broadcast WebSocket update  # type: ignore
         try:  # type: ignore
             dispatch_background_task(broadcast_sync_event({  # type: ignore

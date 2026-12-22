@@ -220,6 +220,13 @@ export const StaffManagement: React.FC = () => {
 
   useEffect(() => {
     fetchStaff();
+    const handleStaffSync = () => {
+      fetchStaff(true);
+    };
+    window.addEventListener('nec_staff_updated', handleStaffSync);
+    return () => {
+      window.removeEventListener('nec_staff_updated', handleStaffSync);
+    };
   }, []);
 
   const fetchStaff = async (silent = false) => {

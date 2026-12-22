@@ -193,6 +193,18 @@ class FacultyAssignmentService:
             from backend.cache import cache
             cache.invalidate_tag("students")
             cache.invalidate_tag(f"user_auth_{faculty_id}")
+            from backend.services.realtime_sync_service import publish_realtime_event
+            publish_realtime_event(
+                db,
+                "STAFF_ALLOCATION_UPDATED",
+                {
+                    "staff_id": faculty_id,
+                    "faculty_id": faculty_id,
+                    "entityId": faculty_id,
+                    "assigned_count": len(new_ids),
+                },
+                invalidate_user_ids=[faculty_id],
+            )
             new_total = FacultyAssignmentService.get_faculty_assigned_count(db, faculty_id)
             logger.info(
                 f"[FACULTY_ASSIGNMENT] Staff {faculty.username} assigned {len(students_allocated_data)} student(s). "
@@ -350,6 +362,18 @@ class FacultyAssignmentService:
         from backend.cache import cache
         cache.invalidate_tag("students")
         cache.invalidate_tag(f"user_auth_{faculty_id}")
+        from backend.services.realtime_sync_service import publish_realtime_event
+        publish_realtime_event(
+            db,
+            "STAFF_ALLOCATION_UPDATED",
+            {
+                "staff_id": faculty_id,
+                "faculty_id": faculty_id,
+                "entityId": faculty_id,
+                "unassigned_count": deleted,
+            },
+            invalidate_user_ids=[faculty_id],
+        )
         remaining = FacultyAssignmentService.get_faculty_assigned_count(db, faculty_id)
 
         if background_tasks and students_unallocated_data:
@@ -498,6 +522,17 @@ class FacultyAssignmentService:
 
         db.commit()
 
+        from backend.services.realtime_sync_service import publish_realtime_event
+        publish_realtime_event(
+            db,
+            "STAFF_ALLOCATION_UPDATED",
+            {
+                "department_id": department_id,
+                "allocated_count": total_allocated,
+            },
+            invalidate_user_ids=[fc["faculty"].id for fc in eligible_faculty],
+        )
+
         # Emit Real-time & Mobile FCM Push Notifications to all recipient faculty
         try:
             from backend.services.notification_service import NotificationService
@@ -584,6 +619,14 @@ class FacultyAssignmentService:
         ).delete(synchronize_session=False)
 
         db.commit()
+
+        from backend.services.realtime_sync_service import publish_realtime_event
+        publish_realtime_event(
+            db,
+            "STAFF_UPDATED",
+            {"staff_id": staff_id, "entityId": staff_id, "is_active": False},
+            invalidate_user_ids=[staff_id],
+        )
 
         logger.info(f"[STAFF_DISABLE] Staff {staff.username} disabled. {unassigned_count} students moved to unassigned queue.")
 

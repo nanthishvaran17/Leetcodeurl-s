@@ -365,6 +365,63 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     };
 
+    const handleRealtimeStaffEvent = async (event?: Event) => {
+      const detail = (event as CustomEvent<any> | undefined)?.detail || {};
+      const inner = detail?.latest || detail || {};
+      const evType = String(inner?.type || detail?.type || '');
+      const targetId = inner?.staff_id ?? inner?.entityId ?? inner?.faculty_id ?? inner?.id;
+      const targetIds: number[] = Array.isArray(inner?.staff_ids) ? inner.staff_ids.map(Number) : [];
+
+      let currentUid: number | null = null;
+      try {
+        const raw = localStorage.getItem('user');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed?.id != null) currentUid = Number(parsed.id);
+        }
+      } catch (_e) {}
+
+      if (!currentUid || !localStorage.getItem('token')) return;
+
+      const affectsMe =
+        (targetId != null && Number(targetId) === currentUid) ||
+        (targetIds.length > 0 && targetIds.includes(currentUid)) ||
+        evType === 'STAFF_ALLOCATION_UPDATED';
+
+      if (!affectsMe) return;
+
+      if (evType === 'STAFF_DELETED' || (evType === 'STAFF_UPDATED' && inner?.is_active === false)) {
+        logout();
+        return;
+      }
+
+      try {
+        const res = await api.get('/auth/session', {
+          params: { force_refresh: true, _t: Date.now() },
+          headers: { 'Cache-Control': 'no-cache' },
+        });
+        const sessionUser = res?.data?.user || res?.data;
+        if (sessionUser && typeof sessionUser === 'object') {
+          setUser((prev) => {
+            if (!prev) return prev;
+            const merged: AuthUser = {
+              ...prev,
+              ...sessionUser,
+              name: (sessionUser.full_name || sessionUser.name || prev.name || '').trim(),
+              displayName: (sessionUser.full_name || sessionUser.displayName || prev.displayName || '').trim(),
+            };
+            localStorage.setItem('user', JSON.stringify(merged));
+            window.dispatchEvent(new CustomEvent('nec_auth_changed', { detail: { user: merged, action: 'sync' } }));
+            return merged;
+          });
+        }
+      } catch (err: any) {
+        if (err?.response?.status === 401 || err?.response?.status === 403) {
+          logout();
+        }
+      }
+    };
+
     let lastVisibilitySyncAt = Date.now();
     const handleVisibilityPageAccessSync = () => {
       if (document.visibilityState === 'visible') {
@@ -384,6 +441,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     window.addEventListener('nec_user_profile_updated', handleProfileUpdate);
     window.addEventListener('nec_token_refreshed', handleTokenRefreshed);
     window.addEventListener('role_access_updated', handleRoleAccessUpdated);
+    window.addEventListener('nec_staff_updated', handleRealtimeStaffEvent);
     document.addEventListener('visibilitychange', handleVisibilityPageAccessSync);
     
     return () => {
@@ -391,6 +449,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       window.removeEventListener('nec_user_profile_updated', handleProfileUpdate);
       window.removeEventListener('nec_token_refreshed', handleTokenRefreshed);
       window.removeEventListener('role_access_updated', handleRoleAccessUpdated);
+      window.removeEventListener('nec_staff_updated', handleRealtimeStaffEvent);
       document.removeEventListener('visibilitychange', handleVisibilityPageAccessSync);
     };
   }, [logout]);

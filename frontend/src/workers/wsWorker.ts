@@ -78,7 +78,7 @@ const connect = (wsUrl?: string) => {
         }
 
         // Buffer and deduplicate entity events that have an ID
-        const entityId = data.entityId || data.student_id || data.staff_id || data.id;
+        const entityId = data.entityId || data.student_id || data.staff_id || data.faculty_id || data.id;
         
         if (entityId) {
           const dedupKey = `${data.type}:${entityId}`;

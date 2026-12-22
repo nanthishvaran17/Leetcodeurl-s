@@ -1185,6 +1185,21 @@ _DASHBOARD_CASCADE_PREFIXES = (
     "/api/reports",
     "/api/growth",
     "/api/admin/data-health",
+    "/api/admin/staff-list",
+    "/api/admin/unassigned-students",
+    "/api/admin/recycle-bin",
+    "/api/faculty-assignments",
+    "/api/hr-candidate-finder",
+    "/api/placement-eligibility",
+    "/api/gamification",
+    "/api/institutional-dashboards",
+    "/api/institutional",
+    "/api/contest-integrity",
+    "/api/messaging/available-recipients",
+    "/api/system/health",
+    "/api/data/freshness",
+    "/api/auth/session",
+    "/api/auth/me",
 )
 
 # Pre-encoded static security headers for zero-allocation ASGI emission
@@ -1490,7 +1505,18 @@ class UnifiedFastAPIGateway:
                 invalidation_prefix = f"/{path_parts[0]}/{path_parts[1]}" if len(path_parts) >= 2 else path
                 is_student_or_sync_mutation = any(
                     invalidation_prefix.startswith(p)
-                    for p in ("/api/students", "/api/sync", "/api/contests", "/api/sessions", "/api/data-issues", "/api/departments")
+                    for p in (
+                        "/api/students",
+                        "/api/sync",
+                        "/api/contests",
+                        "/api/sessions",
+                        "/api/data-issues",
+                        "/api/departments",
+                        "/api/admin",
+                        "/api/faculty-assignments",
+                        "/api/command-center",
+                        "/api/institutional",
+                    )
                 )
                 if is_student_or_sync_mutation:
                     keys_to_remove = [k for k in _API_MEMORY_CACHE if k.startswith(_DASHBOARD_CASCADE_PREFIXES)]

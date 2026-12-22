@@ -1680,8 +1680,19 @@ export const HODCommandCenter: React.FC = () => {
         setLastLiveTimestamp(new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true }));
       }
 
-      if (data.type === 'STAFF_ALLOCATION_UPDATED') {
-        loadScopedData(false);
+      if (
+        data.type === 'STAFF_ALLOCATION_UPDATED' ||
+        data.type === 'STAFF_CREATED' ||
+        data.type === 'STAFF_UPDATED' ||
+        data.type === 'STAFF_DELETED' ||
+        data.type === 'STUDENT_CREATED' ||
+        data.type === 'STUDENT_UPDATED' ||
+        data.type === 'STUDENT_DELETED' ||
+        data.type === 'SYNC_COMPLETED' ||
+        data.type === 'IMPORT_COMPLETED'
+      ) {
+        clearApiCache();
+        loadScopedData(false, true);
         loadStudents();
       }
 

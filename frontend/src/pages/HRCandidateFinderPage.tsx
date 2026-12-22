@@ -1017,7 +1017,11 @@ export const HRCandidateFinderPage: React.FC = () => {
       handleFind();
     };
     window.addEventListener('pull_to_refresh', handlePull);
-    return () => window.removeEventListener('pull_to_refresh', handlePull);
+    window.addEventListener('refresh_students_data', handlePull);
+    return () => {
+      window.removeEventListener('pull_to_refresh', handlePull);
+      window.removeEventListener('refresh_students_data', handlePull);
+    };
   }, [handleFind]);
 
   // Filter & sort logic

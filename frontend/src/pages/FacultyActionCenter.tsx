@@ -1678,11 +1678,17 @@ export const FacultyActionCenter: React.FC = () => {
     setSelectedStudentIds(new Set());
   }, [page, pageSize, filterPriority, filterStatus, filterDept, filterYear, filterStaff, debouncedSearch, filterOverdue, filterEscalated]);
 
-  // Pull-to-refresh listener: reload actions list and real-time KPIs
+  // Pull-to-refresh + real-time sync listener: reload actions list and real-time KPIs
   useEffect(() => {
     const handlePull = () => { loadData(); };
     window.addEventListener('pull_to_refresh', handlePull);
-    return () => window.removeEventListener('pull_to_refresh', handlePull);
+    window.addEventListener('refresh_dashboard_summary', handlePull);
+    window.addEventListener('nec_staff_updated', handlePull);
+    return () => {
+      window.removeEventListener('pull_to_refresh', handlePull);
+      window.removeEventListener('refresh_dashboard_summary', handlePull);
+      window.removeEventListener('nec_staff_updated', handlePull);
+    };
   }, [loadData]);
 
   const applyKPIFilter = (key: string, type: 'priority' | 'status' | 'overdue' | 'escalated') => {

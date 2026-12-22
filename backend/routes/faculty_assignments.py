@@ -364,6 +364,14 @@ def delete_staff_member(
     faculty.is_active = False  # type: ignore
     db.commit()
 
+    from backend.services.realtime_sync_service import publish_realtime_event
+    publish_realtime_event(
+        db,
+        "STAFF_DELETED",
+        {"staff_id": faculty_id, "entityId": faculty_id, "unassigned_count": deleted_assignments},
+        invalidate_user_ids=[faculty_id],
+    )
+
     return {
         "success": True,
         "message": f"Staff member '{faculty_name}' deleted successfully.",

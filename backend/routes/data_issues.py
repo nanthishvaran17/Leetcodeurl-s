@@ -684,6 +684,24 @@ def repair_student_profile(
     db.commit()
     db.refresh(student)
 
+    from backend.services.realtime_sync_service import (
+        publish_realtime_event,
+        serialize_student_ws_payload,
+    )
+    ws_payload = serialize_student_ws_payload(student)
+    publish_realtime_event(
+        db,
+        "STUDENT_UPDATED",
+        {
+            "student_id": student.id,
+            "entityId": student.id,
+            "department_id": student.department_id,
+            "changes": ws_payload,
+            "data": ws_payload,
+            "version": getattr(student, "version", 1),
+        },
+    )
+
     # Notify assigned faculty mentor about the issue resolution
     try:
         from backend.models import FacultyStudentAssignment
@@ -761,6 +779,12 @@ def bulk_sync_issues(
             results.append({"id": s.id, "name": s.name, "status": "FAILED", "error": str(e)})
 
     db.commit()
+    from backend.services.realtime_sync_service import publish_realtime_event
+    publish_realtime_event(
+        db,
+        "SYNC_COMPLETED",
+        {"student_ids": [s.id for s in students]},
+    )
     return {"total": len(students), "results": results}
 
 

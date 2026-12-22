@@ -349,6 +349,7 @@ export const DepartmentProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     window.addEventListener('auth_logout', handleImmediateSync);
     window.addEventListener('department_updated', handleImmediateSync);
     window.addEventListener('departments_changed', handleImmediateSync);
+    window.addEventListener('nec_staff_updated', handleImmediateSync);
 
     return () => {
       window.removeEventListener('storage', handleStorageChange);
@@ -356,6 +357,7 @@ export const DepartmentProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       window.removeEventListener('auth_logout', handleImmediateSync);
       window.removeEventListener('department_updated', handleImmediateSync);
       window.removeEventListener('departments_changed', handleImmediateSync);
+      window.removeEventListener('nec_staff_updated', handleImmediateSync);
     };
   }, [fetchDepartments]);
 

@@ -145,8 +145,8 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ student,
     const handleStudentUpdated = (e: any) => {
       const updated = e.detail;
       const tId = resolveTargetId();
-      if (updated && (String(updated.id) === String(tId) || String(updated.reg_no).toUpperCase() === String(tId).toUpperCase())) {
-        setDetail(updated);
+      if (updated && (String(updated.id) === String(tId) || (updated.reg_no && String(updated.reg_no).toUpperCase() === String(tId).toUpperCase()))) {
+        setDetail((prev: any) => (prev ? { ...prev, ...updated } : updated));
         fetchStudentDetail();
       }
     };

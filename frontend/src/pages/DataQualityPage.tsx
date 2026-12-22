@@ -162,13 +162,20 @@ export const DataQualityPage: React.FC<DataQualityPageProps> = ({ onNavigateTab,
     fetchQualityData(false);
   }, [selectedCollege, selectedDept, selectedYear]);
 
-  // Pull-to-refresh listener: re-run quality audit
+  // Pull-to-refresh & live sync listener: re-run quality audit
   useEffect(() => {
     const handlePull = () => {
       fetchQualityData(true);
     };
+    const handleRealtime = () => {
+      fetchQualityData(false);
+    };
     window.addEventListener('pull_to_refresh', handlePull);
-    return () => window.removeEventListener('pull_to_refresh', handlePull);
+    window.addEventListener('refresh_students_data', handleRealtime);
+    return () => {
+      window.removeEventListener('pull_to_refresh', handlePull);
+      window.removeEventListener('refresh_students_data', handleRealtime);
+    };
   }, [selectedCollege, selectedDept, selectedYear]);
 
   const fetchQualityData = async (force: boolean = false) => {

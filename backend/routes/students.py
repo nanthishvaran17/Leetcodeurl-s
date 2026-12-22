@@ -1015,7 +1015,21 @@ def get_student_by_email(
             ).first()
         if not student:
             return None
-        return StudentOut.model_validate(student).model_dump(mode="json")
+        db.refresh(student)
+    from backend.services.realtime_sync_service import publish_realtime_event, serialize_student_ws_payload
+    publish_realtime_event(
+        db,
+        "STUDENT_CREATED",
+        {
+            "student_id": student.id,
+            "entityId": student.id,
+            "department_id": student.department_id,
+            "version": getattr(student, "version", 1),
+            "data": serialize_student_ws_payload(student),
+        },
+    )
+
+    return StudentOut.model_validate(student).model_dump(mode="json")
 
     res = cache.get_or_compute(f"st_by_email:{clean_email}", _compute, ttl_seconds=15, tags=["students"])
     return res
@@ -1300,11 +1314,6 @@ def create_student(
     db.add(student)
     db.commit()
     db.refresh(student)
-    connection_manager.broadcast_sync({
-        'type': 'STUDENT_CREATED',
-        'student_id': student.id,
-        'version': getattr(student, 'version', 1)
-    })
 
     # Init stats row — sync_status starts as "pending" until background sync runs
     stats = LeetCodeProfileStats(
@@ -1378,6 +1387,20 @@ def create_student(
             department=dept_name,  # type: ignore
             year=student.year_level or "N/A"  # type: ignore
         )
+
+    db.refresh(student)
+    from backend.services.realtime_sync_service import publish_realtime_event, serialize_student_ws_payload
+    publish_realtime_event(
+        db,
+        "STUDENT_CREATED",
+        {
+            "student_id": student.id,
+            "entityId": student.id,
+            "department_id": student.department_id,
+            "version": getattr(student, "version", 1),
+            "data": serialize_student_ws_payload(student),
+        },
+    )
 
     return StudentOut.model_validate(student)
 
@@ -1582,6 +1605,15 @@ def _perform_bulk_delete_students(
     cache.invalidate_tag("students")
     cache.invalidate_tag("leaderboard")
     cache.invalidate_tag("analytics")
+
+    from backend.services.realtime_sync_service import invalidate_all_runtime_caches
+    invalidate_all_runtime_caches(bump_db=db)
+    connection_manager.broadcast_sync({
+        "type": "STUDENT_DELETED",
+        "student_ids": safe_student_ids,
+        "entityId": safe_student_ids[0] if safe_student_ids else None,
+        "version": 999,
+    })
 
     return {"message": msg, "count": count}
 
@@ -2092,37 +2124,12 @@ def update_student(
     # Commit updated URL/username to DB first before starting fetch (Requirement 17)
     db.commit()
     db.refresh(student)
-    
-    full_updated_data = {
-        "id": student.id,
-        "name": student.name,
-        "reg_no": student.reg_no,
-        "department_id": student.department_id,
-        "department": {"id": student.department.id, "name": student.department.name, "code": student.department.code} if student.department else None,
-        "year_level": student.year_level,
-        "section_id": student.section_id,
-        "section": student.section.name if student.section else None,
-        "username": student.username,
-        "leetcode_url": student.leetcode_url,
-        "profile_url": student.leetcode_url,
-        "email": student.email,
-        "phone_number": student.phone_number or "",
-        "institutional_email": student.institutional_email,
-        "allocation": student.allocation,
-        "accommodation": student.accommodation,
-        "twelfth_cutoff": student.twelfth_cutoff,
-        "is_active": student.is_active,
-        "version": getattr(student, 'version', 1)
-    }
 
-    connection_manager.broadcast_sync({
-        'type': 'STUDENT_UPDATED',
-        'student_id': student.id,
-        'entityId': student.id,
-        'changes': full_updated_data,
-        'data': full_updated_data,
-        'version': getattr(student, 'version', 1)
-    })
+    from backend.services.realtime_sync_service import (
+        publish_realtime_event,
+        serialize_student_ws_payload,
+    )
+    full_updated_data = serialize_student_ws_payload(student)
 
     # Trigger background verification+sync immediately after update so the profile
     # is verified without blocking the HTTP response. The background task opens its
@@ -2200,6 +2207,19 @@ def update_student(
     cache.invalidate_tag("students")
     cache.invalidate_tag("leaderboard")
     cache.invalidate_tag("intelligence")
+
+    publish_realtime_event(
+        db,
+        "STUDENT_UPDATED",
+        {
+            "student_id": student.id,
+            "entityId": student.id,
+            "department_id": student.department_id,
+            "changes": full_updated_data,
+            "data": full_updated_data,
+            "version": getattr(student, "version", 1),
+        },
+    )
 
     st_out = StudentOut.model_validate(student)
     if not current_user:
@@ -2382,6 +2402,13 @@ def delete_student(
         trigger_debounced_ranking_update()
         cache.invalidate_tag("students")
 
+        from backend.services.realtime_sync_service import publish_realtime_event
+        publish_realtime_event(
+            db,
+            "STUDENT_DELETED",
+            {"student_id": student_id, "entityId": student_id, "version": 999},
+        )
+
         return {"success": True, "message": f"Successfully deactivated student roster record {reg_no} ({name})", "reg_no": reg_no}
     else:
         bind = db.get_bind()
@@ -2458,6 +2485,13 @@ def delete_student(
         from backend.ranking import trigger_debounced_ranking_update
         trigger_debounced_ranking_update()
         cache.invalidate_tag("students")
+
+        from backend.services.realtime_sync_service import publish_realtime_event
+        publish_realtime_event(
+            db,
+            "STUDENT_DELETED",
+            {"student_id": student_id, "entityId": student_id, "version": 999},
+        )
 
         return {"success": True, "message": f"Successfully deleted student record {reg_no} ({name})", "reg_no": reg_no}
 
@@ -2622,6 +2656,24 @@ async def refresh_single_student(
         db.expire_all()
         student = db.query(Student).filter(Student.id == student_id).first()
         st = student.stats if student else None
+        if student:
+            from backend.services.realtime_sync_service import (
+                publish_realtime_event,
+                serialize_student_ws_payload,
+            )
+            ws_payload = serialize_student_ws_payload(student)
+            publish_realtime_event(
+                db,
+                "STUDENT_UPDATED",
+                {
+                    "student_id": student.id,
+                    "entityId": student.id,
+                    "department_id": student.department_id,
+                    "changes": ws_payload,
+                    "data": ws_payload,
+                    "version": getattr(student, "version", 1),
+                },
+            )
         return {
             "message": f"Refreshed stats for {result.get('name')}",
             "status": result.get("status"),
