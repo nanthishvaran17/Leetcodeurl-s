@@ -37,7 +37,7 @@ Operating across **1,500+ active students** in 8+ engineering departments, the p
 ### System Architecture & Data Flow
 
 <div align="center">
-  <img src="docs/assets/arch_3d_iso_v2.svg" alt="Nandha LeetCode Tracker — 3D Isometric Live Telemetry Architecture: GraphQL Fetch -> Semaphore(8) Ingestion -> Level 1-4 Forensic Audit -> PostgreSQL 16 + SHA-256 Sealing -> FastAPI & Multi-Device Broadcast" width="100%" />
+  <img src="docs/assets/arch_3d_iso_v3.svg" alt="Nandha LeetCode Tracker — High-Motion 3D Isometric Live Telemetry Architecture: GraphQL Fetch -> Semaphore(8) Ingestion -> Level 1-4 Forensic Audit -> PostgreSQL 16 + SHA-256 Sealing -> FastAPI & Multi-Device Broadcast" width="100%" />
 </div>
 
 ---
