@@ -137,7 +137,7 @@
 3. [Level 1 to Level 4 Verification Matrix](#level-1-to-level-4-verification-matrix)
 4. [Weekly & Biweekly Contest Autopilot](#weekly--biweekly-contest-autopilot)
 5. [Live Production Showcase](#live-production-showcase)
-6. [Core System Modules](#core-system-modules)
+6. [Core System Modules & Platform Features](#core-system-modules--platform-features)
 7. [System Architecture & Data Flow](#system-architecture--data-flow)
 8. [Evidence-First Integrity Protocol](#evidence-first-integrity-protocol)
 9. [Production Technology Stack](#production-technology-stack)
@@ -250,32 +250,54 @@ The contest window cutoff is not hardcoded; it is dynamically resolved from offi
 
 <img src="docs/assets/screenshots/snap_02_radar_profile.png" alt="360 Student Forensic Profile" width="95%" style="border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.15); margin-bottom: 28px;" />
 
----
-
-### 3. Real-Time Head-to-Head Compare Arena
-*Direct peer-to-peer benchmarking across ratings, global ranks, solved tiers (Easy/Medium/Hard), and topic proficiencies.*
-
-<img src="docs/assets/screenshots/snap_03_compare_arena.png" alt="Compare Arena" width="95%" style="border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.15); margin-bottom: 28px;" />
-
----
-
-### 4. Campus Placement & HR Candidate Intelligence Finder
-*Dedicated recruiter studio to filter high-performing candidates by rating thresholds, streak records, and problem mastery.*
-
-<img src="docs/assets/screenshots/snap_04_hr_candidate_finder.png" alt="HR Candidate Intelligence Finder" width="95%" style="border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.15); margin-bottom: 28px;" />
-
 </div>
 
 ---
 
-## Core System Modules
+## Core System Modules & Platform Features
 
+<table>
+  <tr>
+    <td width="50%" valign="top">
+
+### 🏛️ Governance & Departmental Command
 * **Management Oversight Hub**: Multi-college governance across Nandha Engineering College (NEC) and Nandha College of Technology (NCT).
-* **HOD Command Center**: Departmental isolation across 8 core engineering departments (CSE, IT, ECE, EEE, AIDS, AIML, CSE-CS, CSE-IoT), mentee workload balancing, risk-tier tracking, and faculty allocation.
-* **Faculty Action Center**: 4-tier early-intervention matrix (`Critical`, `Warning`, `Attention`, `Target Achieved`) with integrated WhatsApp template messaging for student nudging.
-* **HR Candidate Finder**: Placement recruiter studio with filters for Knight/Guardian badges, minimum solved counts, and topic specializations.
+* **HOD Command Center**: Departmental isolation across 8+ core engineering departments (CSE, IT, ECE, EEE, AIDS, AIML, CSE-CS, CSE-IoT), 1:20 mentee capacity balancing, risk-tier tracking, and faculty allocation.
+* **Role Access Control Matrix**: Per-role page visibility and permission enforcement across 10 institutional roles with real-time WebSocket + no-cache sync.
+* **Admin Staff Directory & Recycle Bin**: Full staff lifecycle management, temporary password email dispatch, session force-logout, and soft-delete restore/purge.
+
+    </td>
+    <td width="50%" valign="top">
+
+### ⚔️ Analytics, Forensics & Placement
+* **Head-to-Head Compare Arena**: Direct student-to-student and cohort-to-cohort (Department / Year / Section) benchmarking across ratings, global ranks, Easy/Medium/Hard tiers, and topic proficiencies.
+* **Campus Placement & HR Candidate Finder**: Recruiter studio filtering eligible candidates by rating thresholds, global rank, Easy/Medium/Hard mastery, 12th cutoff, batch/department/section, and exporting recruitment workbooks.
+* **Growth Intelligence & Time Machine**: Custom-window solve velocity deltas (`Today`, `7d`, `30d`, `All-Time`), biggest improvers leaderboard, and historical snapshot timeline explorer.
+* **Contest Integrity & Code Replay**: Boundary timestamp auditing, plagiarism similarity detection, and paginated official LeetCode contest code replay.
+
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+
+### 🤝 Mentoring, Messaging & Reporting
+* **Faculty Action Center**: 4-tier early-intervention matrix (`Critical`, `Warning`, `Attention`, `Target Achieved`) with integrated WhatsApp template nudges and automated daily/weekly briefings.
+* **Real-Time Institutional Messaging**: Role-aware direct chat with instant WebSocket `DELIVERED` / `READ` receipts and Firebase FCM push notifications.
+* **15-Sheet Excel & Forensic PDF Suite**: SHA-256 sealed weekly contest workbooks, management summary PDFs, `?openApproval=1` Sunday report approval links, and public QR certificate verification.
 * **Accreditation Studio**: Automated quantitative evidence generation for **NAAC Criteria 2 & 5** and **NBA Continuous Internal Evaluation (CIE)**.
-* **Hall of Fame Kiosk Mode**: Full-screen 4K TV display mode with auto-rotating podiums and live contest leaderboard countdowns for campus displays.
+
+    </td>
+    <td width="50%" valign="top">
+
+### 🔐 Security, Telemetry & Multi-Platform
+* **Biometric App Lock & WebAuthn Passkeys**: Native Android Keystore biometric unlock (Fingerprint / Face ID), browser Windows Hello / Passkeys, and Google Authenticator TOTP 2FA.
+* **Live AWS EC2 Telemetry & Auto-Fix**: Real-time host storage, RAM, swap, CPU load, and OS update monitoring, paired with DB-persisted HMAC 1-click emergency repair controls.
+* **Cross-Platform Clients**: React 18 Web PWA, Capacitor 7 Native Android APK (`v4.7.9`, Build 126, 60/120 Hz touch & back-navigation stack), and Electron 44 Windows Desktop app.
+* **Hall of Fame 4K Kiosk Mode**: Full-screen Smart TV display mode with auto-rotating podiums and live contest countdowns for campus displays.
+
+    </td>
+  </tr>
+</table>
 
 ---
 
@@ -324,7 +346,7 @@ flowchart TD
 
     subgraph Presentation ["Presentation & Client Delivery"]
         WEB["React 18 / Tailwind Web PWA"]
-        APK["Capacitor 7 Native Android App (v4.7.5)"]
+        APK["Capacitor 7 Native Android App (v4.7.9)"]
         KIOSK["4K Smart TV Kiosk Mode"]
         EXCEL["15-Sheet OpenPyXL Institutional Workbook"]
         WA["Meta WhatsApp Notification Dispatch"]
