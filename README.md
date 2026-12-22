@@ -1,16 +1,12 @@
 <div align="center">
 
-<img src="https://raw.githubusercontent.com/nanthishvaran17/Leetcodeurl-s/main/docs/assets/nec_25_years_logo.png" alt="Nandha Engineering College 25 Years" width="96" />
+<a href="https://nandha-leetcode.duckdns.org"><img src="docs/assets/hero_v5.svg" alt="Nandha Engineering College — Nandha LeetCode Tracker · Weekly Contest Intelligence · Forensic Verification · Faculty Mentorship" width="100%" /></a>
 
-<br/><br/>
+<br/>
 
-<a href="https://nandha-leetcode.duckdns.org"><img src="docs/assets/hero_v4.svg" alt="Nandha LeetCode Tracker — Weekly Contest Intelligence · Forensic Verification · Faculty Mentorship" width="100%" /></a>
+<p align="center"><a href="https://nandha-leetcode.duckdns.org"><img src="docs/assets/btn_portal_v4.svg" alt="Open Live Portal" width="196" /></a>&nbsp;&nbsp;<a href="https://github.com/nanthishvaran17/Leetcodeurl-s/tree/main/releases/android"><img src="docs/assets/btn_apk_v4.svg" alt="Download APK v4.8.0" width="196" /></a>&nbsp;&nbsp;<a href="https://github.com/nanthishvaran17/Leetcodeurl-s/releases/latest"><img src="docs/assets/btn_release_v4.svg" alt="Release v4.8.0 (Build 127)" width="196" /></a>&nbsp;&nbsp;<a href="#level-1-to-level-4-verification-matrix"><img src="docs/assets/btn_matrix_v4.svg" alt="Verification Matrix" width="196" /></a></p>
 
-<br/><br/>
-
-<p align="center"><a href="https://nandha-leetcode.duckdns.org"><img src="docs/assets/btn_portal_v3.svg" alt="Open Live Portal" width="215" /></a>&nbsp;&nbsp;<a href="https://github.com/nanthishvaran17/Leetcodeurl-s/tree/main/releases/android"><img src="docs/assets/btn_apk_v3.svg" alt="Download APK v4.8.0" width="215" /></a>&nbsp;&nbsp;<a href="https://github.com/nanthishvaran17/Leetcodeurl-s/releases/latest"><img src="docs/assets/btn_release_v3.svg" alt="Release v4.8.0 (Build 127)" width="215" /></a>&nbsp;&nbsp;<a href="#level-1-to-level-4-verification-matrix"><img src="docs/assets/btn_matrix_v3.svg" alt="Verification Matrix" width="215" /></a></p>
-
-<p align="center"><a href="https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/SECURITY.md"><img alt="Security Zero-Trust" src="https://img.shields.io/badge/Security-Zero_Trust-DC2626?style=flat-square&logo=shield&logoColor=white" /></a> <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/LICENSE"><img alt="License MIT" src="https://img.shields.io/badge/License-MIT-4F46E5?style=flat-square&logo=opensourceinitiative&logoColor=white" /></a> <img alt="Python 3.12+" src="https://img.shields.io/badge/Python-3.12%2B-3776AB?style=flat-square&logo=python&logoColor=white" /> <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-0.115%2B-009688?style=flat-square&logo=fastapi&logoColor=white" /> <img alt="React 18" src="https://img.shields.io/badge/React-18.3-20232A?style=flat-square&logo=react&logoColor=61DAFB" /> <img alt="TypeScript 5" src="https://img.shields.io/badge/TypeScript-5.6-3178C6?style=flat-square&logo=typescript&logoColor=white" /> <img alt="Capacitor 7" src="https://img.shields.io/badge/Capacitor-7.0-119EFF?style=flat-square&logo=capacitor&logoColor=white" /> <a href="#quick-start--local-development"><img alt="Quick Start" src="https://img.shields.io/badge/Setup-Quick_Start-0F172A?style=flat-square&logo=bookstack&logoColor=white" /></a></p>
+<p align="center"><a href="https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/SECURITY.md"><img src="docs/assets/badges/pill_security.svg" alt="Zero-Trust Security" /></a> <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/LICENSE"><img src="docs/assets/badges/pill_license.svg" alt="MIT License" /></a> <img src="docs/assets/badges/pill_python.svg" alt="Python 3.12+" /> <img src="docs/assets/badges/pill_fastapi.svg" alt="FastAPI 0.115+" /> <img src="docs/assets/badges/pill_react.svg" alt="React 18 & TypeScript" /> <img src="docs/assets/badges/pill_capacitor.svg" alt="Capacitor 7 APK" /> <a href="#quick-start--local-development"><img src="docs/assets/badges/pill_quickstart.svg" alt="Quick Start" /></a></p>
 
 </div>
 
@@ -18,7 +14,8 @@
 > ### 📢 What's New in Version 4.8.0 (December 22, 2026 | Build 127)
 > - **👥 Edit Staff Persistence & Security Hardening (`EditStaffModal.tsx`, `admin.py`, `auth.py`)**: Repaired Employee ID (`institutional_id`), Assigned Sections dirty-tracking & persistence, photo removal, Reporting Manager / global-role department clearing, temp password reset feedback, and Admin session termination guards.
 > - **🧹 Streamlined Account & Staff Settings**: Removed legacy Digital ID Card & Staff Verification UI across Account Settings and Admin Staff directories.
-> - **📱 Production APK `v4.8.0` (`Build 127`)**: Rebuilt `frontend/dist`, synced Capacitor 7, compiled & signed release APK (`15.82 MB`, `15,821,647` bytes) across `releases/android/`, `frontend/public/`, `frontend/dist/`, and `/api/download/apk`.
+> - **⚡ Sub-Second Multi-Role Live Sync**: Updating any staff, student, allocation, or issue immediately purges cross-role caches and pushes WebSocket patches across Admin, HOD, Staff, Student, and Principal views in under 1 second.
+> - **📱 Production APK `v4.8.0` (`Build 127`)**: Rebuilt `frontend/dist`, synced Capacitor 7, compiled & signed release APK (`15.82 MB`, `15,823,179` bytes) across `releases/android/`, `frontend/public/`, `frontend/dist/`, and `/api/download/apk`.
 >
 > *See [CHANGELOG.md](CHANGELOG.md) for the complete version history.*
 

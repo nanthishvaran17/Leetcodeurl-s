@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="212" height="60" viewBox="0 0 212 60" role="img" aria-label="Open Live Portal">
+  <defs>
+    <linearGradient id="portalBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#059669"/>
+      <stop offset="100%" stop-color="#047857"/>
+    </linearGradient>
+    <linearGradient id="portalSheen" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#FFFFFF" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+      <animate attributeName="x1" values="-120%;140%;-120%" dur="4.2s" repeatCount="indefinite"/>
+      <animate attributeName="x2" values="-20%;240%;-20%" dur="4.2s" repeatCount="indefinite"/>
+    </linearGradient>
+    <filter id="portalShadow" x="-8%" y="-10%" width="116%" height="130%">
+      <feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#059669" flood-opacity="0.24"/>
+    </filter>
+    <clipPath id="portalClip"><rect x="2" y="2" width="208" height="54" rx="12"/></clipPath>
+  </defs>
+  <g filter="url(#portalShadow)">
+    <rect x="2" y="2" width="208" height="54" rx="12" fill="url(#portalBg)" stroke="#10B981" stroke-width="1.2"/>
+    <rect x="2" y="2" width="208" height="54" rx="12" fill="url(#portalSheen)" clip-path="url(#portalClip)"/>
+  </g>
+  <!-- Left Icon Pill -->
+  <rect x="12" y="11" width="36" height="36" rx="10" fill="#FFFFFF" fill-opacity="0.16" stroke="#FFFFFF" stroke-opacity="0.25" stroke-width="1"/>
+  <circle cx="30" cy="29" r="5" fill="#A7F3D0" fill-opacity="0.35">
+    <animate attributeName="r" values="4.5;10;4.5" dur="2.1s" repeatCount="indefinite"/>
+    <animate attributeName="fill-opacity" values="0.5;0;0.5" dur="2.1s" repeatCount="indefinite"/>
+  </circle>
+  <circle cx="30" cy="29" r="4.2" fill="#ECFDF5"/>
+  <!-- Text -->
+  <text x="58" y="26" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif" font-size="13" font-weight="800" letter-spacing="-0.1" fill="#FFFFFF">
+    Open Live Portal
+  </text>
+  <text x="58" y="41" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif" font-size="10" font-weight="600" fill="#D1FAE5">
+    Live Production Web App
+  </text>
+  <!-- Arrow -->
+  <g transform="translate(190, 29)">
+    <polyline points="-3,-4 2,0 -3,4" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <animateTransform attributeName="transform" type="translate" values="190,29; 194,29; 190,29" dur="1.8s" repeatCount="indefinite"/>
+  </g>
+</svg>

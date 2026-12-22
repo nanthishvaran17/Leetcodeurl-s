@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="212" height="60" viewBox="0 0 212 60" role="img" aria-label="Release v4.8.0 Build 127">
+  <defs>
+    <linearGradient id="relBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#EFF6FF"/>
+    </linearGradient>
+    <linearGradient id="relSheen" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#2563EB" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#2563EB" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#2563EB" stop-opacity="0"/>
+      <animate attributeName="x1" values="-120%;140%;-120%" dur="4.2s" begin="1s" repeatCount="indefinite"/>
+      <animate attributeName="x2" values="-20%;240%;-20%" dur="4.2s" begin="1s" repeatCount="indefinite"/>
+    </linearGradient>
+    <filter id="relShadow" x="-8%" y="-10%" width="116%" height="130%">
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#0F172A" flood-opacity="0.06"/>
+    </filter>
+    <clipPath id="relClip"><rect x="2" y="2" width="208" height="54" rx="12"/></clipPath>
+  </defs>
+  <g filter="url(#relShadow)">
+    <rect x="2" y="2" width="208" height="54" rx="12" fill="url(#relBg)" stroke="#3B82F6" stroke-width="1.35">
+      <animate attributeName="stroke-opacity" values="0.65;1;0.65" dur="3s" begin="0.8s" repeatCount="indefinite"/>
+    </rect>
+    <rect x="2" y="2" width="208" height="54" rx="12" fill="url(#relSheen)" clip-path="url(#relClip)"/>
+  </g>
+  <!-- Left Icon Pill -->
+  <rect x="12" y="11" width="36" height="36" rx="10" fill="#DBEAFE" stroke="#93C5FD" stroke-width="1"/>
+  <circle cx="30" cy="29" r="7.5" fill="none" stroke="#1D4ED8" stroke-width="1.8"/>
+  <circle cx="30" cy="29" r="2.8" fill="#2563EB">
+    <animate attributeName="r" values="2.2;3.6;2.2" dur="2.4s" repeatCount="indefinite"/>
+  </circle>
+  <!-- Text -->
+  <text x="58" y="26" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif" font-size="13" font-weight="800" letter-spacing="-0.1" fill="#1E3A8A">
+    Release v4.8.0
+  </text>
+  <text x="58" y="41" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif" font-size="10" font-weight="600" fill="#1D4ED8">
+    Build 127 · Release Notes
+  </text>
+  <polyline points="189,25 194,29 189,33" fill="none" stroke="#2563EB" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
