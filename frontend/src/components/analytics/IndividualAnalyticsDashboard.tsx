@@ -8,7 +8,8 @@ import {
 } from 'lucide-react';
 import {
   AreaChart, Area, BarChart, Bar, ComposedChart, Line,
-  XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer
+  XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
+  ReferenceLine, LabelList
 } from 'recharts';
 
 const formatSyncTime = (iso?: string | null): string => {
@@ -142,6 +143,7 @@ export const IndividualAnalyticsDashboard: React.FC<{ studentId: number }> = ({ 
 
   const [refreshTrigger, setRefreshTrigger] = useState(0);
   const [forceLiveNext, setForceLiveNext] = useState(false);
+  const [diffChartMode, setDiffChartMode] = useState<'daily_gains' | 'tier_lines'>('daily_gains');
 
   useEffect(() => {
     let isMounted = true;
@@ -247,21 +249,139 @@ export const IndividualAnalyticsDashboard: React.FC<{ studentId: number }> = ({ 
   const validation = data?.validation || null;
 
   const solvedRange = useMemo(() => {
-    if (!trendData.length) return { min: 0, max: 0, span: 0 };
+    if (!trendData.length) return { min: 0, max: 0, span: 0, start: 0, current: 0 };
     const vals = trendData.map((d) => Number(d.total_solved ?? 0));
     const min = Math.min(...vals);
     const max = Math.max(...vals);
-    return { min, max, span: max - min };
+    return {
+      min,
+      max,
+      span: max - min,
+      start: vals[0] ?? 0,
+      current: vals[vals.length - 1] ?? 0,
+    };
   }, [trendData]);
 
   const solvedDomain: [number, number] = useMemo(() => {
     const { min, max, span } = solvedRange;
     if (span === 0) {
-      return [Math.max(0, min - 10), max + 10];
+      const low = Math.max(0, Math.floor((min - 5) / 5) * 5);
+      const high = Math.ceil((max + 10) / 5) * 5;
+      return [low, Math.max(low + 10, high)];
     }
-    const pad = Math.max(2, Math.ceil(span * 0.2));
-    return [Math.max(0, min - pad), max + pad];
+    const step = span <= 20 ? 5 : span <= 80 ? 10 : 25;
+    const low = Math.max(0, Math.floor((min - Math.ceil(span * 0.12)) / step) * step);
+    const high = Math.ceil((max + Math.ceil(span * 0.15)) / step) * step;
+    return [low, Math.max(low + step, high)];
   }, [solvedRange]);
+
+  // Clean integer Rating stats & rounded Y-axis bounds (never fractional like 1881.9)
+  const ratingMetrics = useMemo(() => {
+    const valid = ratingTrend.filter((r) => r.rating != null && !Number.isNaN(Number(r.rating)));
+    if (!valid.length) {
+      return { start: 0, current: 0, peak: 0, peakName: '', delta: 0, yMin: 1400, yMax: 1800 };
+    }
+    const nums = valid.map((r) => Number(r.rating));
+    const minVal = Math.min(...nums);
+    const maxVal = Math.max(...nums);
+    let peakItem = valid[0];
+    for (const item of valid) {
+      if (Number(item.rating) > Number(peakItem.rating)) peakItem = item;
+    }
+    const startVal = Number(valid[0].rating);
+    const endVal = Number(valid[valid.length - 1].rating);
+    const yMin = Math.max(0, Math.floor((minVal - 25) / 50) * 50);
+    const yMax = Math.ceil((maxVal + 25) / 50) * 50;
+    return {
+      start: Math.round(startVal),
+      current: Math.round(endVal),
+      peak: Math.round(Number(peakItem.rating)),
+      peakName: peakItem.short_name || peakItem.name || '',
+      delta: Math.round(endVal - startVal),
+      yMin,
+      yMax: Math.max(yMin + 50, yMax),
+    };
+  }, [ratingTrend]);
+
+  // Mark cumulative solve points where a real increase occurred so steps are obvious at a glance
+  const solveGrowthChartData = useMemo(() => {
+    return trendData.map((pt, idx) => {
+      const prev = idx > 0 ? Number(trendData[idx - 1].total_solved ?? 0) : Number(pt.total_solved ?? 0);
+      const cur = Number(pt.total_solved ?? 0);
+      return {
+        ...pt,
+        total_solved: cur,
+        gained: idx === 0 ? 0 : Math.max(0, cur - prev),
+      };
+    });
+  }, [trendData]);
+
+  // Daily Submission summary metrics (peak day + average subs per active day)
+  const activityMetrics = useMemo(() => {
+    if (!activityData.length) return { peakSubs: 0, peakDate: '', avgPerActive: '0' };
+    let peak = activityData[0];
+    let total = 0;
+    let activeDays = 0;
+    for (const row of activityData) {
+      const s = Number(row.submissions ?? 0);
+      total += s;
+      if (s > 0) activeDays += 1;
+      if (s > Number(peak.submissions ?? 0)) peak = row;
+    }
+    return {
+      peakSubs: Number(peak.submissions ?? 0),
+      peakDate: peak.date,
+      avgPerActive: activeDays > 0 ? (total / activeDays).toFixed(1) : '0',
+    };
+  }, [activityData]);
+
+  // Contest Solve & Rank bounds (never show impossible #0 rank)
+  const contestBreakdownMetrics = useMemo(() => {
+    if (!contestData.length) {
+      return { avgSolved: '0.0', bestRank: null as number | null, bestContest: '', minRank: 1, maxRank: 5000 };
+    }
+    let sumSolved = 0;
+    let bestRank: number | null = null;
+    let bestContest = '';
+    const ranks: number[] = [];
+    for (const c of contestData) {
+      sumSolved += Number(c.solved ?? 0);
+      const rk = c.rank != null ? Number(c.rank) : 0;
+      if (rk > 0) {
+        ranks.push(rk);
+        if (bestRank === null || rk < bestRank) {
+          bestRank = rk;
+          bestContest = c.short_name || c.name || '';
+        }
+      }
+    }
+    const minRk = ranks.length ? Math.max(1, Math.floor(Math.min(...ranks) * 0.75)) : 1;
+    const maxRk = ranks.length ? Math.ceil(Math.max(...ranks) * 1.15) : 5000;
+    return {
+      avgSolved: (sumSolved / contestData.length).toFixed(1),
+      bestRank,
+      bestContest,
+      minRank: minRk,
+      maxRank: Math.max(minRk + 100, maxRk),
+    };
+  }, [contestData]);
+
+  // Per-day Easy/Med/Hard gains derived from consecutive verified snapshots
+  const difficultyGainData = useMemo(() => {
+    const out: Array<{ date: string; easyDelta: number; medDelta: number; hardDelta: number; totalDelta: number }> = [];
+    for (let i = 1; i < trendData.length; i += 1) {
+      const prev = trendData[i - 1];
+      const cur = trendData[i];
+      const easyDelta = Math.max(0, Number(cur.easy ?? 0) - Number(prev.easy ?? 0));
+      const medDelta = Math.max(0, Number(cur.medium ?? 0) - Number(prev.medium ?? 0));
+      const hardDelta = Math.max(0, Number(cur.hard ?? 0) - Number(prev.hard ?? 0));
+      const totalDelta = easyDelta + medDelta + hardDelta;
+      if (totalDelta > 0) {
+        out.push({ date: cur.date, easyDelta, medDelta, hardDelta, totalDelta });
+      }
+    }
+    return out;
+  }, [trendData]);
 
   const submissionsInPeriod = validation?.submissions_in_period ?? activityData.reduce((acc, d) => acc + (d.submissions || 0), 0);
   const activeDaysInPeriod = validation?.active_days_in_period ?? activityData.filter((d) => (d.submissions || 0) > 0).length;
@@ -385,6 +505,40 @@ export const IndividualAnalyticsDashboard: React.FC<{ studentId: number }> = ({ 
             <span className="font-bold text-indigo-300">{item.rating}</span>
           </div>
         )}
+      </div>
+    );
+  };
+
+  const DifficultyGainTooltip = ({ active, payload }: TooltipProps<{ date: string; easyDelta: number; medDelta: number; hardDelta: number; totalDelta: number }>) => {
+    if (!active || !payload || !payload.length) return null;
+    const item = payload[0].payload;
+    return (
+      <div className="bg-slate-950/95 border border-slate-700/80 p-3 rounded-xl shadow-2xl text-white text-xs space-y-1.5 min-w-[180px]">
+        <div className="flex items-center justify-between gap-3 border-b border-slate-800 pb-1.5">
+          <span className="text-[10px] text-slate-400 font-mono">{formatTooltipDate(item.date)}</span>
+          <span className="font-black text-emerald-300">+{item.totalDelta} Solved</span>
+        </div>
+        <div className="flex items-center justify-between gap-4">
+          <span className="inline-flex items-center gap-1.5 text-emerald-300 font-semibold">
+            <span className="w-2 h-2 rounded-full bg-emerald-400" />
+            Easy Added
+          </span>
+          <span className="font-black text-emerald-300">+{item.easyDelta}</span>
+        </div>
+        <div className="flex items-center justify-between gap-4">
+          <span className="inline-flex items-center gap-1.5 text-amber-300 font-semibold">
+            <span className="w-2 h-2 rounded-full bg-amber-400" />
+            Medium Added
+          </span>
+          <span className="font-black text-amber-300">+{item.medDelta}</span>
+        </div>
+        <div className="flex items-center justify-between gap-4">
+          <span className="inline-flex items-center gap-1.5 text-rose-300 font-semibold">
+            <span className="w-2 h-2 rounded-full bg-rose-400" />
+            Hard Added
+          </span>
+          <span className="font-black text-rose-300">+{item.hardDelta}</span>
+        </div>
       </div>
     );
   };
@@ -593,7 +747,7 @@ export const IndividualAnalyticsDashboard: React.FC<{ studentId: number }> = ({ 
             {/* 1. Rating Trend */}
             <div className={cardShellClass}>
               {loading && !data && <CardLoader />}
-              <div className="flex items-start justify-between gap-2 mb-4 flex-wrap">
+              <div className="flex items-start justify-between gap-2 mb-3 flex-wrap">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <div className="w-8 h-8 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center shrink-0">
                     <Award className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
@@ -603,22 +757,43 @@ export const IndividualAnalyticsDashboard: React.FC<{ studentId: number }> = ({ 
                       Contest Rating Trajectory
                     </h3>
                     <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                      {validation?.rating_scope === 'recent_fallback'
-                        ? `Last ${ratingTrend.length} rated contests`
+                      {ratingTrend.length > 0
+                        ? `Across ${ratingTrend.length} official rated contests`
                         : 'Contest-by-contest rating curve'}
                     </p>
                   </div>
                 </div>
                 {data?.current_stats?.rating && (
                   <span className="text-[11px] font-black px-2.5 py-1 rounded-full bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border border-indigo-500/20 shrink-0">
-                    Rating: {Math.round(Number(data.current_stats.rating)).toLocaleString()}
+                    Current: {Math.round(Number(data.current_stats.rating)).toLocaleString()}
                   </span>
                 )}
               </div>
+
+              {ratingTrend.length > 0 && (
+                <div className="flex items-center flex-wrap gap-1.5 mb-3 text-[11px]">
+                  <span className="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 font-semibold">
+                    Start: <strong className="text-slate-900 dark:text-white">{ratingMetrics.start.toLocaleString()}</strong>
+                  </span>
+                  <span className="px-2 py-0.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 font-semibold">
+                    Peak: <strong>{ratingMetrics.peak.toLocaleString()}</strong>{ratingMetrics.peakName ? ` (${ratingMetrics.peakName})` : ''}
+                  </span>
+                  <span className={`px-2 py-0.5 rounded-lg font-bold ${
+                    ratingMetrics.delta > 0
+                      ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                      : ratingMetrics.delta < 0
+                        ? 'bg-rose-500/10 text-rose-700 dark:text-rose-300'
+                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                  }`}>
+                    Net: {ratingMetrics.delta > 0 ? `+${ratingMetrics.delta}` : ratingMetrics.delta}
+                  </span>
+                </div>
+              )}
+
               {ratingTrend.length > 0 ? (
-                <div className="w-full h-[250px] sm:h-[270px] min-w-0">
+                <div className="w-full h-[240px] sm:h-[260px] min-w-0">
                   <ResponsiveContainer width="100%" height="100%">
-                    <AreaChart data={ratingTrend} margin={{ top: 10, right: 12, left: 4, bottom: 0 }}>
+                    <AreaChart data={ratingTrend} margin={{ top: 20, right: 16, left: 4, bottom: 4 }}>
                       <defs>
                         <linearGradient id="ratingAreaGrad" x1="0" y1="0" x2="0" y2="1">
                           <stop offset="5%" stopColor="#6366f1" stopOpacity={0.28} />
@@ -630,17 +805,24 @@ export const IndividualAnalyticsDashboard: React.FC<{ studentId: number }> = ({ 
                         dataKey="short_name"
                         axisLine={false}
                         tickLine={false}
-                        tick={{ fill: '#64748b', fontSize: 11 }}
+                        tick={{ fill: '#64748b', fontSize: 11, fontWeight: 600 }}
                         dy={8}
                         minTickGap={22}
                       />
                       <YAxis
                         axisLine={false}
                         tickLine={false}
-                        width={46}
+                        width={48}
                         tick={{ fill: '#64748b', fontSize: 11 }}
-                        domain={['dataMin - 25', 'dataMax + 25']}
+                        domain={[ratingMetrics.yMin, ratingMetrics.yMax]}
+                        tickFormatter={(v) => Math.round(Number(v)).toLocaleString()}
                         allowDecimals={false}
+                      />
+                      <ReferenceLine
+                        y={ratingMetrics.peak}
+                        stroke="#6366f1"
+                        strokeDasharray="4 4"
+                        strokeOpacity={0.45}
                       />
                       <Tooltip content={<RatingTooltip />} />
                       <Area
@@ -650,10 +832,20 @@ export const IndividualAnalyticsDashboard: React.FC<{ studentId: number }> = ({ 
                         stroke="#6366f1"
                         strokeWidth={2.75}
                         fill="url(#ratingAreaGrad)"
-                        dot={{ r: 3.5, fill: '#6366f1', strokeWidth: 2, stroke: '#ffffff' }}
+                        dot={{ r: 4, fill: '#6366f1', strokeWidth: 2, stroke: '#ffffff' }}
                         activeDot={{ r: 6, strokeWidth: 0, fill: '#6366f1' }}
                         connectNulls
-                      />
+                      >
+                        {ratingTrend.length <= 10 && (
+                          <LabelList
+                            dataKey="rating"
+                            position="top"
+                            offset={8}
+                            formatter={(v: any) => (v != null ? Math.round(Number(v)).toLocaleString() : '')}
+                            style={{ fill: '#4f46e5', fontSize: 10, fontWeight: 700 }}
+                          />
+                        )}
+                      </Area>
                     </AreaChart>
                   </ResponsiveContainer>
                 </div>
@@ -663,7 +855,7 @@ export const IndividualAnalyticsDashboard: React.FC<{ studentId: number }> = ({ 
             {/* 2. Problems Solved Trend */}
             <div className={cardShellClass}>
               {loading && !data && <CardLoader />}
-              <div className="flex items-start justify-between gap-2 mb-4 flex-wrap">
+              <div className="flex items-start justify-between gap-2 mb-3 flex-wrap">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <div className="w-8 h-8 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center shrink-0">
                     <TrendingUp className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
@@ -673,7 +865,7 @@ export const IndividualAnalyticsDashboard: React.FC<{ studentId: number }> = ({ 
                       Cumulative Solve Growth
                     </h3>
                     <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                      Verified total solved over time
+                      Total LeetCode problems solved over the selected period
                     </p>
                   </div>
                 </div>
@@ -684,10 +876,25 @@ export const IndividualAnalyticsDashboard: React.FC<{ studentId: number }> = ({ 
                   {solvedInPeriod > 0 ? `+${solvedInPeriod} in period` : '0 in period'}
                 </span>
               </div>
-              {trendData.length > 0 ? (
-                <div className="w-full h-[250px] sm:h-[270px] min-w-0">
+
+              {solveGrowthChartData.length > 0 && (
+                <div className="flex items-center flex-wrap gap-1.5 mb-3 text-[11px]">
+                  <span className="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 font-semibold">
+                    Start: <strong className="text-slate-900 dark:text-white">{solvedRange.start.toLocaleString()}</strong>
+                  </span>
+                  <span className="px-2 py-0.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 font-semibold">
+                    Current: <strong>{solvedRange.current.toLocaleString()}</strong>
+                  </span>
+                  <span className="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-400 font-medium">
+                    Dots mark solve days
+                  </span>
+                </div>
+              )}
+
+              {solveGrowthChartData.length > 0 ? (
+                <div className="w-full h-[240px] sm:h-[260px] min-w-0">
                   <ResponsiveContainer width="100%" height="100%">
-                    <AreaChart data={trendData} margin={{ top: 10, right: 12, left: 4, bottom: 0 }}>
+                    <AreaChart data={solveGrowthChartData} margin={{ top: 14, right: 16, left: 4, bottom: 4 }}>
                       <defs>
                         <linearGradient id="colorSolvedGrad" x1="0" y1="0" x2="0" y2="1">
                           <stop offset="5%" stopColor="#10b981" stopOpacity={0.32} />
@@ -704,7 +911,15 @@ export const IndividualAnalyticsDashboard: React.FC<{ studentId: number }> = ({ 
                         dy={8}
                         minTickGap={28}
                       />
-                      <YAxis axisLine={false} tickLine={false} width={44} tick={{ fill: '#64748b', fontSize: 11 }} domain={solvedDomain} allowDecimals={false} />
+                      <YAxis
+                        axisLine={false}
+                        tickLine={false}
+                        width={46}
+                        tick={{ fill: '#64748b', fontSize: 11 }}
+                        domain={solvedDomain}
+                        tickFormatter={(v) => Math.round(Number(v)).toLocaleString()}
+                        allowDecimals={false}
+                      />
                       <Tooltip content={<SolvedTrendTooltip />} />
                       <Area
                         type="monotone"
@@ -714,6 +929,22 @@ export const IndividualAnalyticsDashboard: React.FC<{ studentId: number }> = ({ 
                         strokeWidth={2.75}
                         fillOpacity={1}
                         fill="url(#colorSolvedGrad)"
+                        dot={(dotProps: any) => {
+                          const { cx, cy, payload, index } = dotProps;
+                          const isJump = payload?.gained > 0 || index === solveGrowthChartData.length - 1;
+                          if (!isJump || cx == null || cy == null) return <g key={`empty-${index}`} />;
+                          return (
+                            <circle
+                              key={`dot-${index}`}
+                              cx={cx}
+                              cy={cy}
+                              r={index === solveGrowthChartData.length - 1 ? 4.5 : 3.5}
+                              fill="#10b981"
+                              stroke="#ffffff"
+                              strokeWidth={2}
+                            />
+                          );
+                        }}
                         activeDot={{ r: 5.5, strokeWidth: 2, stroke: '#ffffff', fill: '#10b981' }}
                       />
                     </AreaChart>
@@ -725,7 +956,7 @@ export const IndividualAnalyticsDashboard: React.FC<{ studentId: number }> = ({ 
             {/* 3. Submission Activity */}
             <div className={`${cardShellClass} lg:col-span-2`}>
               {loading && !data && <CardLoader />}
-              <div className="flex items-start justify-between gap-2 mb-4 flex-wrap">
+              <div className="flex items-start justify-between gap-2 mb-3 flex-wrap">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <div className="w-8 h-8 rounded-xl bg-violet-500/10 border border-violet-500/20 flex items-center justify-center shrink-0">
                     <BarChart3 className="w-4 h-4 text-violet-600 dark:text-violet-400" />
@@ -735,7 +966,7 @@ export const IndividualAnalyticsDashboard: React.FC<{ studentId: number }> = ({ 
                       Daily Submission Cadence
                     </h3>
                     <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                      Submissions logged per calendar day in selected window
+                      Each bar shows total LeetCode submissions on that date
                     </p>
                   </div>
                 </div>
@@ -746,12 +977,17 @@ export const IndividualAnalyticsDashboard: React.FC<{ studentId: number }> = ({ 
                   <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
                     {activeDaysInPeriod} Active Days
                   </span>
+                  {activityMetrics.peakSubs > 0 && (
+                    <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border border-indigo-500/20">
+                      Peak: {activityMetrics.peakSubs} ({formatChartDate(activityMetrics.peakDate)}) · Avg {activityMetrics.avgPerActive}/day
+                    </span>
+                  )}
                 </div>
               </div>
               {activityData.length > 0 && submissionsInPeriod > 0 ? (
                 <div className="w-full h-[250px] sm:h-[270px] min-w-0">
                   <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={activityData} margin={{ top: 10, right: 12, left: 2, bottom: 0 }}>
+                    <BarChart data={activityData} margin={{ top: 18, right: 12, left: 4, bottom: 0 }}>
                       <defs>
                         <linearGradient id="submissionBarGrad" x1="0" y1="0" x2="0" y2="1">
                           <stop offset="0%" stopColor="#8b5cf6" stopOpacity={0.95} />
@@ -768,9 +1004,22 @@ export const IndividualAnalyticsDashboard: React.FC<{ studentId: number }> = ({ 
                         dy={8}
                         minTickGap={28}
                       />
-                      <YAxis axisLine={false} tickLine={false} width={40} tick={{ fill: '#64748b', fontSize: 11 }} allowDecimals={false} />
+                      <YAxis
+                        axisLine={false}
+                        tickLine={false}
+                        width={42}
+                        tick={{ fill: '#64748b', fontSize: 11 }}
+                        allowDecimals={false}
+                      />
                       <Tooltip content={<ActivityTooltip />} cursor={{ fill: '#6366f1', opacity: 0.08 }} />
-                      <Bar dataKey="submissions" name="Submissions" fill="url(#submissionBarGrad)" radius={[6, 6, 0, 0]} maxBarSize={28} />
+                      <Bar dataKey="submissions" name="Submissions" fill="url(#submissionBarGrad)" radius={[6, 6, 0, 0]} maxBarSize={28}>
+                        <LabelList
+                          dataKey="submissions"
+                          position="top"
+                          formatter={(v: any) => (Number(v) > 0 ? String(v) : '')}
+                          style={{ fill: '#7c3aed', fontSize: 10, fontWeight: 700 }}
+                        />
+                      </Bar>
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
@@ -788,7 +1037,7 @@ export const IndividualAnalyticsDashboard: React.FC<{ studentId: number }> = ({ 
             {/* 4. Contest Performance */}
             <div className={`${cardShellClass} lg:col-span-2`}>
               {loading && !data && <CardLoader />}
-              <div className="flex items-start justify-between gap-2 mb-4 flex-wrap">
+              <div className="flex items-start justify-between gap-2 mb-3 flex-wrap">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <div className="w-8 h-8 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center shrink-0">
                     <Trophy className="w-4 h-4 text-amber-600 dark:text-amber-400" />
@@ -798,19 +1047,21 @@ export const IndividualAnalyticsDashboard: React.FC<{ studentId: number }> = ({ 
                       Contest Solve &amp; Rank Breakdown
                     </h3>
                     <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                      Problems solved (bars) compared with global standing (line)
+                      Bars = questions solved (out of 4) · Line = Global Rank (higher point = better rank)
                     </p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20">
                     <span className="w-2 h-2 rounded-xs bg-amber-500" />
-                    Questions Solved
+                    Avg Solved: {contestBreakdownMetrics.avgSolved} / 4
                   </span>
-                  <span className="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-500/20">
-                    <span className="w-2 h-2 rounded-full bg-rose-500" />
-                    Global Rank
-                  </span>
+                  {contestBreakdownMetrics.bestRank && (
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-500/20">
+                      <span className="w-2 h-2 rounded-full bg-rose-500" />
+                      Best Rank: #{contestBreakdownMetrics.bestRank.toLocaleString()} ({contestBreakdownMetrics.bestContest})
+                    </span>
+                  )}
                   {contestData.length > 0 && (
                     <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
                       {validation?.contest_scope === 'recent_fallback'
@@ -823,7 +1074,7 @@ export const IndividualAnalyticsDashboard: React.FC<{ studentId: number }> = ({ 
               {contestData.length > 0 ? (
                 <div className="w-full h-[250px] sm:h-[270px] min-w-0">
                   <ResponsiveContainer width="100%" height="100%">
-                    <ComposedChart data={contestData} margin={{ top: 10, right: 8, left: 2, bottom: 0 }}>
+                    <ComposedChart data={contestData} margin={{ top: 20, right: 12, left: 6, bottom: 0 }}>
                       <defs>
                         <linearGradient id="contestBarGrad" x1="0" y1="0" x2="0" y2="1">
                           <stop offset="0%" stopColor="#f59e0b" stopOpacity={0.95} />
@@ -831,21 +1082,43 @@ export const IndividualAnalyticsDashboard: React.FC<{ studentId: number }> = ({ 
                         </linearGradient>
                       </defs>
                       <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#94a3b8" opacity={0.18} />
-                      <XAxis dataKey="short_name" axisLine={false} tickLine={false} tick={{ fill: '#64748b', fontSize: 11 }} dy={8} minTickGap={18} />
-                      <YAxis yAxisId="left" axisLine={false} tickLine={false} width={32} tick={{ fill: '#64748b', fontSize: 11 }} domain={[0, 4]} allowDecimals={false} />
+                      <XAxis dataKey="short_name" axisLine={false} tickLine={false} tick={{ fill: '#64748b', fontSize: 11, fontWeight: 600 }} dy={8} minTickGap={18} />
+                      <YAxis
+                        yAxisId="left"
+                        axisLine={false}
+                        tickLine={false}
+                        width={42}
+                        tick={{ fill: '#b45309', fontSize: 11, fontWeight: 600 }}
+                        domain={[0, 4]}
+                        ticks={[0, 1, 2, 3, 4]}
+                        tickFormatter={(v) => `${v}Q`}
+                        allowDecimals={false}
+                      />
                       <YAxis
                         yAxisId="right"
                         orientation="right"
                         axisLine={false}
                         tickLine={false}
-                        width={46}
-                        tick={{ fill: '#64748b', fontSize: 10 }}
-                        tickFormatter={(v) => (v >= 1000 ? `${(v / 1000).toFixed(0)}k` : String(v))}
+                        width={50}
+                        tick={{ fill: '#e11d48', fontSize: 10, fontWeight: 600 }}
+                        domain={[contestBreakdownMetrics.minRank, contestBreakdownMetrics.maxRank]}
+                        tickFormatter={(v) => {
+                          const n = Math.max(1, Math.round(Number(v)));
+                          return n >= 1000 ? `#${(n / 1000).toFixed(1).replace(/\.0$/, '')}k` : `#${n}`;
+                        }}
                         reversed
                         allowDecimals={false}
                       />
                       <Tooltip content={<ContestPerfTooltip />} />
-                      <Bar yAxisId="left" dataKey="solved" name="Questions Solved" fill="url(#contestBarGrad)" radius={[6, 6, 0, 0]} barSize={28} />
+                      <Bar yAxisId="left" dataKey="solved" name="Questions Solved" fill="url(#contestBarGrad)" radius={[6, 6, 0, 0]} barSize={28}>
+                        <LabelList
+                          dataKey="solved"
+                          position="top"
+                          offset={6}
+                          formatter={(v: any) => (v != null ? `${v}/4` : '')}
+                          style={{ fill: '#b45309', fontSize: 10, fontWeight: 800 }}
+                        />
+                      </Bar>
                       <Line
                         yAxisId="right"
                         type="monotone"
@@ -863,70 +1136,134 @@ export const IndividualAnalyticsDashboard: React.FC<{ studentId: number }> = ({ 
               ) : <EmptyState message="No contest participation recorded for this student." />}
             </div>
 
-            {/* 5. Difficulty Progression */}
+            {/* 5. Difficulty Breakdown & Period Gains (Clear Unstacked View or Daily Gains) */}
             <div className={cardShellClass}>
               {loading && !data && <CardLoader />}
-              <div className="flex items-start justify-between gap-2 mb-4 flex-wrap">
+              <div className="flex items-start justify-between gap-2 mb-3 flex-wrap">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <div className="w-8 h-8 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center shrink-0">
                     <Layers className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                   </div>
                   <div className="min-w-0">
                     <h3 className="font-bold text-xs sm:text-sm tracking-tight text-slate-900 dark:text-white">
-                      Difficulty Progression
+                      Difficulty Breakdown
                     </h3>
                     <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                      Cumulative tier balance across period
+                      {diffChartMode === 'daily_gains' && difficultyGainData.length > 0
+                        ? 'Problems added per active day by difficulty'
+                        : 'Actual solved counts per difficulty tier (not stacked)'}
                     </p>
                   </div>
                 </div>
                 <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className="px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">
-                    +{validation?.easy_in_period ?? 0} Easy
-                  </span>
-                  <span className="px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20">
-                    +{validation?.medium_in_period ?? 0} Med
-                  </span>
-                  <span className="px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-500/20">
-                    +{validation?.hard_in_period ?? 0} Hard
-                  </span>
+                  {difficultyGainData.length > 0 && (
+                    <div className="flex items-center bg-slate-100 dark:bg-slate-800 p-0.5 rounded-lg text-[10.5px] font-semibold">
+                      <button
+                        type="button"
+                        onClick={() => setDiffChartMode('daily_gains')}
+                        className={`px-2 py-1 rounded-md transition-colors cursor-pointer ${
+                          diffChartMode === 'daily_gains'
+                            ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white font-bold shadow-2xs'
+                            : 'text-slate-600 dark:text-slate-300'
+                        }`}
+                      >
+                        Daily Gains
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDiffChartMode('tier_lines')}
+                        className={`px-2 py-1 rounded-md transition-colors cursor-pointer ${
+                          diffChartMode === 'tier_lines'
+                            ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white font-bold shadow-2xs'
+                            : 'text-slate-600 dark:text-slate-300'
+                        }`}
+                      >
+                        Total Curves
+                      </button>
+                    </div>
+                  )}
                 </div>
+              </div>
+              <div className="flex items-center gap-1.5 flex-wrap mb-3">
+                <span className="px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">
+                  Easy: {easyTotal.toLocaleString()} ({validation?.easy_in_period ? `+${validation.easy_in_period}` : '+0'})
+                </span>
+                <span className="px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20">
+                  Med: {mediumTotal.toLocaleString()} ({validation?.medium_in_period ? `+${validation.medium_in_period}` : '+0'})
+                </span>
+                <span className="px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-500/20">
+                  Hard: {hardTotal.toLocaleString()} ({validation?.hard_in_period ? `+${validation.hard_in_period}` : '+0'})
+                </span>
               </div>
               {trendData.length > 0 ? (
                 <>
-                  <div className="w-full h-[225px] sm:h-[245px] min-w-0">
+                  <div className="w-full h-[220px] sm:h-[240px] min-w-0">
                     <ResponsiveContainer width="100%" height="100%">
-                      <AreaChart data={trendData} margin={{ top: 8, right: 10, left: 2, bottom: 0 }}>
-                        <defs>
-                          <linearGradient id="diffEasyGrad" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="5%" stopColor="#10b981" stopOpacity={0.38} />
-                            <stop offset="95%" stopColor="#10b981" stopOpacity={0.05} />
-                          </linearGradient>
-                          <linearGradient id="diffMedGrad" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="5%" stopColor="#f59e0b" stopOpacity={0.38} />
-                            <stop offset="95%" stopColor="#f59e0b" stopOpacity={0.05} />
-                          </linearGradient>
-                          <linearGradient id="diffHardGrad" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="5%" stopColor="#f43f5e" stopOpacity={0.42} />
-                            <stop offset="95%" stopColor="#f43f5e" stopOpacity={0.06} />
-                          </linearGradient>
-                        </defs>
-                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#94a3b8" opacity={0.18} />
-                        <XAxis
-                          dataKey="date"
-                          tickFormatter={formatChartDate}
-                          axisLine={false}
-                          tickLine={false}
-                          tick={{ fill: '#64748b', fontSize: 11 }}
-                          dy={8}
-                          minTickGap={28}
-                        />
-                        <YAxis axisLine={false} tickLine={false} width={42} tick={{ fill: '#64748b', fontSize: 11 }} allowDecimals={false} />
-                        <Tooltip content={<DifficultyTooltip />} />
-                        <Area type="monotone" dataKey="hard" stackId="1" name="Hard" stroke="#f43f5e" strokeWidth={2} fill="url(#diffHardGrad)" />
-                        <Area type="monotone" dataKey="medium" stackId="1" name="Medium" stroke="#f59e0b" strokeWidth={2} fill="url(#diffMedGrad)" />
-                        <Area type="monotone" dataKey="easy" stackId="1" name="Easy" stroke="#10b981" strokeWidth={2} fill="url(#diffEasyGrad)" />
-                      </AreaChart>
+                      {diffChartMode === 'daily_gains' && difficultyGainData.length > 0 ? (
+                        <BarChart data={difficultyGainData} margin={{ top: 18, right: 12, left: 4, bottom: 0 }}>
+                          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#94a3b8" opacity={0.18} />
+                          <XAxis
+                            dataKey="date"
+                            tickFormatter={formatChartDate}
+                            axisLine={false}
+                            tickLine={false}
+                            tick={{ fill: '#64748b', fontSize: 11 }}
+                            dy={8}
+                            minTickGap={16}
+                          />
+                          <YAxis
+                            axisLine={false}
+                            tickLine={false}
+                            width={38}
+                            tick={{ fill: '#64748b', fontSize: 11 }}
+                            allowDecimals={false}
+                          />
+                          <Tooltip content={<DifficultyGainTooltip />} cursor={{ fill: '#6366f1', opacity: 0.06 }} />
+                          <Bar dataKey="easyDelta" stackId="gain" name="Easy Added" fill="#10b981" radius={[0, 0, 0, 0]} maxBarSize={28} />
+                          <Bar dataKey="medDelta" stackId="gain" name="Medium Added" fill="#f59e0b" radius={[0, 0, 0, 0]} maxBarSize={28} />
+                          <Bar dataKey="hardDelta" stackId="gain" name="Hard Added" fill="#f43f5e" radius={[4, 4, 0, 0]} maxBarSize={28}>
+                            <LabelList
+                              dataKey="totalDelta"
+                              position="top"
+                              offset={5}
+                              formatter={(v: any) => (Number(v) > 0 ? `+${v}` : '')}
+                              style={{ fill: '#475569', fontSize: 10, fontWeight: 800 }}
+                            />
+                          </Bar>
+                        </BarChart>
+                      ) : (
+                        <AreaChart data={trendData} margin={{ top: 12, right: 12, left: 4, bottom: 0 }}>
+                          <defs>
+                            <linearGradient id="diffEasyGrad" x1="0" y1="0" x2="0" y2="1">
+                              <stop offset="5%" stopColor="#10b981" stopOpacity={0.22} />
+                              <stop offset="95%" stopColor="#10b981" stopOpacity={0.0} />
+                            </linearGradient>
+                            <linearGradient id="diffMedGrad" x1="0" y1="0" x2="0" y2="1">
+                              <stop offset="5%" stopColor="#f59e0b" stopOpacity={0.22} />
+                              <stop offset="95%" stopColor="#f59e0b" stopOpacity={0.0} />
+                            </linearGradient>
+                            <linearGradient id="diffHardGrad" x1="0" y1="0" x2="0" y2="1">
+                              <stop offset="5%" stopColor="#f43f5e" stopOpacity={0.22} />
+                              <stop offset="95%" stopColor="#f43f5e" stopOpacity={0.0} />
+                            </linearGradient>
+                          </defs>
+                          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#94a3b8" opacity={0.18} />
+                          <XAxis
+                            dataKey="date"
+                            tickFormatter={formatChartDate}
+                            axisLine={false}
+                            tickLine={false}
+                            tick={{ fill: '#64748b', fontSize: 11 }}
+                            dy={8}
+                            minTickGap={28}
+                          />
+                          <YAxis axisLine={false} tickLine={false} width={44} tick={{ fill: '#64748b', fontSize: 11 }} allowDecimals={false} />
+                          <Tooltip content={<DifficultyTooltip />} />
+                          <Area type="monotone" dataKey="medium" name="Medium" stroke="#f59e0b" strokeWidth={2.25} fill="url(#diffMedGrad)" />
+                          <Area type="monotone" dataKey="easy" name="Easy" stroke="#10b981" strokeWidth={2.25} fill="url(#diffEasyGrad)" />
+                          <Area type="monotone" dataKey="hard" name="Hard" stroke="#f43f5e" strokeWidth={2.25} fill="url(#diffHardGrad)" />
+                        </AreaChart>
+                      )}
                     </ResponsiveContainer>
                   </div>
                   <div className="flex items-center justify-center gap-4 pt-3 mt-2 border-t border-slate-100 dark:border-slate-800/80 flex-wrap text-xs font-bold">
