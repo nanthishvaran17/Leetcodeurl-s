@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="212" height="56" viewBox="0 0 212 56" role="img" aria-label="Verification Matrix">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#F6F8FC"/>
+    </linearGradient>
+    <filter id="sd" x="-8%" y="-10%" width="116%" height="132%">
+      <feDropShadow dx="0" dy="2" stdDeviation="4" flood-color="#0F172A" flood-opacity="0.06"/>
+    </filter>
+  </defs>
+  <g filter="url(#sd)">
+    <rect x="2" y="2" width="208" height="50" rx="13" fill="url(#bg)" stroke="#D5DFEC" stroke-width="1.2"/>
+  </g>
+  <rect x="12" y="9.5" width="35" height="35" rx="9.5" fill="#EFF6FF"  stroke="#DBEAFE" stroke-width="1"/>
+  <path d="M30,19 L36,21.5 V26.5 C36,30.5 33.4,33.5 30,34.8 C26.6,33.5 24,30.5 24,26.5 V21.5 Z" fill="none" stroke="#007AFF" stroke-width="1.8" stroke-linejoin="round"/><polyline points="27.2,27 29.3,29.2 33,25.2" fill="none" stroke="#007AFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="56" y="24" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Inter, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#1D1D1F">
+    Verification Matrix
+  </text>
+  <text x="56" y="38.5" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Inter, Arial, sans-serif" font-size="10" font-weight="500" fill="#64748B">
+    L1–L4 Forensic Spec
+  </text>
+  <polyline points="190,23 195,27 190,31" fill="none" stroke="#94A3B8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

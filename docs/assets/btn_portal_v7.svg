@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="212" height="56" viewBox="0 0 212 56" role="img" aria-label="Open Live Portal">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#0A84FF"/>
+      <stop offset="100%" stop-color="#007AFF"/>
+    </linearGradient>
+    <filter id="sd" x="-8%" y="-10%" width="116%" height="132%">
+      <feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#007AFF" flood-opacity="0.22"/>
+    </filter>
+  </defs>
+  <g filter="url(#sd)">
+    <rect x="2" y="2" width="208" height="50" rx="13" fill="url(#bg)" stroke="#0070E0" stroke-width="1.2"/>
+  </g>
+  <rect x="12" y="9.5" width="35" height="35" rx="9.5" fill="#FFFFFF" fill-opacity="0.2" stroke="none" stroke-width="1"/>
+  <circle cx="30" cy="27" r="4.2" fill="#FFFFFF"/>
+  <text x="56" y="24" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Inter, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#FFFFFF">
+    Open Live Portal
+  </text>
+  <text x="56" y="38.5" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Inter, Arial, sans-serif" font-size="10" font-weight="500" fill="#DCEEFF">
+    Live Production App
+  </text>
+  <polyline points="190,23 195,27 190,31" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
