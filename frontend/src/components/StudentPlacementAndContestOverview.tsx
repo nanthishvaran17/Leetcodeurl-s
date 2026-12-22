@@ -1,6 +1,6 @@
 import React from 'react';
-import { 
-  Code, Sparkles, ExternalLink 
+import {
+  Code, ExternalLink
 } from 'lucide-react';
 
 interface RecentSubmission {
@@ -30,13 +30,13 @@ export const StudentPlacementAndContestOverview: React.FC<StudentPlacementAndCon
   return (
     <div className="space-y-6">
       {/* Recent Submissions Timeline */}
-      <div className="bg-white dark:bg-slate-900 p-5 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200/80 dark:border-white/10 shadow-xl shadow-slate-200/50 dark:shadow-black/40 relative overflow-hidden">
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center space-x-2.5">
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white shadow-md shadow-emerald-500/20">
+      <div className="bg-white dark:bg-[#111622] p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200/90 dark:border-white/[0.08] shadow-sm relative overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div className="flex items-center space-x-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white shadow-md shadow-emerald-500/20 shrink-0">
               <Code className="w-4 h-4" />
             </div>
-            <div>
+            <div className="min-w-0">
               <h3 className="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white">
                 Recent Submissions
               </h3>
@@ -46,15 +46,14 @@ export const StudentPlacementAndContestOverview: React.FC<StudentPlacementAndCon
             </div>
           </div>
 
-          <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+          <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-white/[0.06] border border-slate-200/80 dark:border-white/10 shrink-0 whitespace-nowrap">
             {recentSubmissions.length} Recent Verified
           </span>
         </div>
 
         {recentSubmissions.length === 0 ? (
-          <div className="py-8 text-center text-slate-400 text-xs">
-            <Sparkles className="w-6 h-6 mx-auto mb-1.5 opacity-30" />
-            <p>No recent submissions synced yet. Click "Sync Live" to fetch latest activity.</p>
+          <div className="py-6 text-center text-slate-500 dark:text-slate-400 text-xs font-medium">
+            <p>No recent accepted submissions available on LeetCode for this handle yet.</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">

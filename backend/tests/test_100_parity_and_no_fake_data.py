@@ -873,3 +873,68 @@ def test_security_auth_share_token_and_cors_hardening():
         r_priv = client.get(f"/api/settings/server-telemetry?share_token={univ_tok}")
         assert r_priv.status_code == 401
 
+
+def test_ai_focus_singular_topic_slugs_and_recent_submissions_upsert():
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+    from sqlalchemy.pool import StaticPool
+    from backend.database import Base
+    from backend.models import Department, Student, LeetCodeProfileStats, LeetCodeTopicStats, LeetCodeSubmission
+    from backend.routes.analytics import get_analytics_compare_students
+    from backend.services.live_sync_service import upsert_recent_submissions_for_student
+    from backend.insights import get_student_insights
+
+    engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    Session = sessionmaker(bind=engine)
+    Base.metadata.create_all(engine)
+    db = Session()
+    try:
+        dept = Department(id=1, name="CSE", code="CSE")
+        st = Student(id=10, reg_no="732224CS010", name="Focused Coder", department_id=1, year_level=3, username="focused_coder")
+        db.add_all([dept, st])
+        db.flush()
+        db.add(LeetCodeProfileStats(
+            student_id=10, total_solved=308, easy_solved=110, medium_solved=158, hard_solved=40,
+            contest_rating=1625.0, contest_sync_status="ok", sync_status="success"
+        ))
+        db.add_all([
+            LeetCodeTopicStats(student_id=10, topic_slug="array", topic_name="Array", topic_tier="fundamental", problems_solved=145),
+            LeetCodeTopicStats(student_id=10, topic_slug="string", topic_name="String", topic_tier="fundamental", problems_solved=72),
+            LeetCodeTopicStats(student_id=10, topic_slug="hash-table", topic_name="Hash Table", topic_tier="fundamental", problems_solved=60),
+            LeetCodeTopicStats(student_id=10, topic_slug="binary-search", topic_name="Binary Search", topic_tier="intermediate", problems_solved=28),
+            LeetCodeTopicStats(student_id=10, topic_slug="dynamic-programming", topic_name="Dynamic Programming", topic_tier="advanced", problems_solved=22),
+            LeetCodeTopicStats(student_id=10, topic_slug="greedy", topic_name="Greedy", topic_tier="intermediate", problems_solved=5),
+            LeetCodeTopicStats(student_id=10, topic_slug="backtracking", topic_name="Backtracking", topic_tier="advanced", problems_solved=2),
+        ])
+        db.commit()
+
+        comp = get_analytics_compare_students(ids="10", db=db, current_user=None)
+        ins = comp[0]["insights"]
+        # Singular LeetCode tags ('Array', 'String') must NOT falsely trigger 'Arrays'/'Strings' as weakest gaps
+        assert "Arrays" not in ins["focus_areas"]
+        assert "Strings" not in ins["focus_areas"]
+        assert ins["strongest_topics"][0]["topic"] == "Arrays"
+        assert ins["strongest_topics"][0]["solved"] == 145
+        assert any(d["topic"] == "Backtracking" and d["solved"] == 2 for d in ins["focus_area_details"])
+        assert "145" in ins["recommendation"]
+
+        # Empty stats should not emit hardcoded ['Arrays', 'Strings'] fallback topics
+        st_no_stats = Student(id=11, reg_no="732224CS011", name="Unsynced Student", department_id=1, year_level=3)
+        db.add(st_no_stats)
+        db.commit()
+        ins_empty = get_student_insights(db, 11)
+        assert ins_empty["focus_areas"] == []
+
+        # Recent accepted submissions upsert deduplicates cleanly
+        sample_subs = [
+            {"title_slug": "two-sum", "title": "Two Sum", "lang": "python3", "status_display": "Accepted", "submission_timestamp": 1766400000},
+            {"title_slug": "lru-cache", "title": "LRU Cache", "lang": "cpp", "status_display": "Accepted", "submission_timestamp": 1766400600},
+        ]
+        assert upsert_recent_submissions_for_student(db, 10, sample_subs) == 2
+        db.commit()
+        assert upsert_recent_submissions_for_student(db, 10, sample_subs) == 0
+        assert db.query(LeetCodeSubmission).filter(LeetCodeSubmission.student_id == 10).count() == 2
+    finally:
+        db.close()
+
+

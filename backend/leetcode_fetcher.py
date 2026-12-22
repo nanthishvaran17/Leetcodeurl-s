@@ -800,6 +800,15 @@ async def _fetch_leetcode_profile_impl(username: str, std_url: Optional[str] = N
 
         logger.info(f"[FETCHER] '{canonical_username}': {len(languages_list)} languages, {len(skills_list)} DSA topics fetched")
 
+        # Best-effort Phase E recent accepted submissions (up to 20 — never fails profile sync)
+        recent_submissions_list = []
+        try:
+            recent_subs_res = await fetch_recent_submissions(canonical_username, client=client, limit=20, retries=1)
+            if isinstance(recent_subs_res, dict) and recent_subs_res.get("status") == "ok":
+                recent_submissions_list = (recent_subs_res.get("data") or {}).get("submissions") or []
+        except Exception as sub_err:
+            logger.debug(f"[FETCHER] Optional recent submissions skipped for '{canonical_username}': {sub_err}")
+
         duration = round(time.time() - start_time, 3)
         verified_at = datetime.datetime.now(datetime.timezone.utc).isoformat()
 
@@ -835,6 +844,7 @@ async def _fetch_leetcode_profile_impl(username: str, std_url: Optional[str] = N
             "fetch_duration": duration,
             "languages": languages_list,
             "skills": skills_list,
+            "recent_submissions": recent_submissions_list,
         }
 
         # Do not cache failed contest results so subsequent calls can retry (§6)

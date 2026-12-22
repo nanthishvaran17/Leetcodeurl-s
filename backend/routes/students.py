@@ -1106,17 +1106,23 @@ def get_student_detail(student_id: str, request: Request, db: Session = Depends(
             .filter(LeetCodeProfileStats.total_solved > (student.stats.total_solved or 0)).scalar() or 0
         st_out.dept_rank = d_higher + 1
 
-    # Attach contest standings and problem stats
-    from backend.models import WeeklyPublicResult, WeeklyVirtualResult, ContestParticipation
+    # Attach contest standings and problem stats (excluding future SCHEDULED sessions)
+    from backend.models import WeeklyPublicResult, WeeklyVirtualResult, WeeklySession, ContestParticipation
     from backend.schemas import CanonicalContestOut, CanonicalProblemStatsOut
 
-    pub_count = db.query(func.count(WeeklyPublicResult.id)).filter(
+    pub_count = db.query(func.count(WeeklyPublicResult.id)).join(
+        WeeklySession, WeeklyPublicResult.session_id == WeeklySession.id
+    ).filter(
         WeeklyPublicResult.student_id == student.id,
+        WeeklySession.status != "SCHEDULED",
         WeeklyPublicResult.participation_status.in_(["PUBLIC", "PUBLIC_ATTENDED", "ATTENDED", "PUBLIC_LIVE", "PUBLIC_ATTENDED_SOLVED", "PUBLIC_ATTENDED_ZERO"])
     ).scalar() or 0
 
-    virt_count = db.query(func.count(WeeklyVirtualResult.id)).filter(
+    virt_count = db.query(func.count(WeeklyVirtualResult.id)).join(
+        WeeklySession, WeeklyVirtualResult.session_id == WeeklySession.id
+    ).filter(
         WeeklyVirtualResult.student_id == student.id,
+        WeeklySession.status != "SCHEDULED",
         WeeklyVirtualResult.participation_status.in_(["VIRTUAL", "VIRTUAL_ATTENDED", "VIRTUAL_PRACTICE"])
     ).scalar() or 0
 
@@ -1240,10 +1246,27 @@ def get_student_detail(student_id: str, request: Request, db: Session = Depends(
             {"topic": "Binary Search", "score": 0, "solved": 0},
         ]
 
-    # Fetch recent accepted submissions
+    # Fetch recent accepted submissions (lazily hydrate from live LeetCode once when DB cache is empty)
     recent_subs = db.query(LeetCodeSubmission).filter(
         LeetCodeSubmission.student_id == student.id
     ).order_by(LeetCodeSubmission.submission_timestamp.desc()).limit(8).all()
+
+    is_profile_invalid = bool(
+        student.stats and (
+            student.stats.sync_status in ("invalid_username", "invalid_profile") or
+            student.stats.status in ("INVALID_USERNAME", "INVALID_PROFILE", "404_NOT_FOUND") or
+            student.stats.error_code in ("PROFILE_NOT_FOUND", "INVALID_USERNAME")
+        )
+    )
+    if not recent_subs and not is_profile_invalid and student.username and (student.stats and (student.stats.total_solved or 0) > 0):
+        try:
+            from backend.services.live_sync_service import fetch_and_persist_recent_submissions_sync
+            if fetch_and_persist_recent_submissions_sync(db, student.id, student.username, limit=12) > 0:
+                recent_subs = db.query(LeetCodeSubmission).filter(
+                    LeetCodeSubmission.student_id == student.id
+                ).order_by(LeetCodeSubmission.submission_timestamp.desc()).limit(8).all()
+        except Exception:
+            pass
 
     st_out.recent_submissions = [
         {

@@ -5,13 +5,14 @@ Latest Release: **v4.9.0 (VersionCode 128)**
 
 ### Production Build Outputs:
 - **Play Store Bundle (AAB):** `Nandha-LeetCode-PlayStore-Release.aab` (built via GitHub Actions Release CI)
-- **Signed Release APK:** `Nandha-LeetCode-Tracker-Latest.apk` (`15,830,751` bytes / `15.83 MB`, SHA-256: `4C82EBC3B227BC1A5531EEDBA6A79FCE933A758E7DDCF824B987B8333811ABB6`)
+- **Signed Release APK:** `Nandha-LeetCode-Tracker-Latest.apk` (`15,827,148` bytes / `15.83 MB`, SHA-256: `4DA9A7FFF8D9C744804D8AE5FA2AC5A5D0F5FDDF0382351B79DE16558687B4C6`)
 - **Direct Download Links:**
   - [Nandha_LeetCode_Intelligence_v4.9.0_latest.apk (GitHub Release)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/download/v4.9.0/Nandha_LeetCode_Intelligence_v4.9.0_latest.apk)
   - [Nandha-LeetCode-Tracker-Latest.apk (Git Repo)](./Nandha-LeetCode-Tracker-Latest.apk)
   - [nandha-leetcode.apk (Git Repo)](./nandha-leetcode.apk)
 
 ### Changelog v4.9.0 (Latest Production — Build 128 Milestone)
+- **🎯 Accurate AI Focus Recommendations, Real Recent Submissions & Cleaner 360° Profile (`StudentProfilePage.tsx`, `StudentPlacementAndContestOverview.tsx`, `analytics.py`, `students.py`, `live_sync_service.py`, `leetcode_fetcher.py`, `insights.py`)**: Fixed singular LeetCode topic slug mapping (`Array`, `String`) so AI Focus never misflags high-coverage topics as 0-solved gaps, added solved counts and Strongest Verified Topics, removed the Achievement Badge Shelf and empty-state star icon/right-edge clipping, and wired `Sync Live` + profile open to persist & display genuine recent accepted LeetCode submissions.
 - **✨ First-Open "What's New & Quick Setup" Walkthrough (`WhatsNewTourModal.tsx`, `App.tsx`, `AppPreferencesTab.tsx`)**: Added an automatic first-open onboarding tour for `v4.9.0` (triggered once per version after login/unlock) highlighting new features, clickable feature locations across the app, quick settings (Theme mode, Notification chimes, Biometric App Lock), and a direct **"Go to Home Page"** completion action, plus a manual **"Open Feature Tour"** replay button in App Preferences.
 - **🎨 Matte Graphite Dark Mode & Chart Clarity (`c526f7b7`)**: Upgraded all 36 pages to a clean matte graphite dark palette, refined chart axes/labels/unstacked difficulty breakdowns, and repaired leaderboard rank sorting & modal polish.
 - **📱 Production APK v4.9.0 (Build 128)**: Built `frontend/dist`, synced Capacitor 7 (`npx cap sync android`), compiled via Gradle `assembleRelease` (`versionCode 128`, `versionName 4.9.0`), signed with release keystore, and synchronized across `releases/android/`, `frontend/public/`, `frontend/dist/`, `/api/download/apk`, and `/api/download/latest-apk`.

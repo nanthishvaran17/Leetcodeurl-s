@@ -6,7 +6,7 @@ from typing import Dict, Any, List, Optional, Tuple
 from sqlalchemy.orm import Session
 
 from backend.database import SessionLocal
-from backend.models import Student, LeetCodeProfileStats, SyncJob, SyncJobItem, WeeklySession, StudentStatSnapshot, StudentContestSnapshot, LeetCodeContestRatingHistory, GlobalSyncLock, LeetCodeLanguageStats, LeetCodeTopicStats
+from backend.models import Student, LeetCodeProfileStats, SyncJob, SyncJobItem, WeeklySession, StudentStatSnapshot, StudentContestSnapshot, LeetCodeContestRatingHistory, GlobalSyncLock, LeetCodeLanguageStats, LeetCodeTopicStats, LeetCodeSubmission
 from sqlalchemy import update, or_, and_
 from backend.leetcode_fetcher import fetch_leetcode_profile
 from backend.ranking import update_all_rankings_and_badges
@@ -1011,6 +1011,11 @@ def _process_single_student_sync(db: Session, job_id: str, student: Student, res
                 existing_t.topic_tier = s_item.get("topic_tier") or s_item.get("tier", "intermediate")
                 existing_t.fetched_at = now
 
+        # Sync recent accepted LeetCode submissions when returned by live fetch
+        raw_recent_subs = res.get("recent_submissions") or []
+        if raw_recent_subs:
+            upsert_recent_submissions_for_student(db, student.id, raw_recent_subs)
+
         # Create historical StudentContestSnapshot if contest data is present
         if res.get("recent_contest_name"):
             q_solved_int = 0
@@ -1242,6 +1247,84 @@ def _sync_active_contest_data(db: Session):
 
 _active_single_fetches: set = set()
 _single_fetch_lock = threading.Lock()
+
+def upsert_recent_submissions_for_student(db: Session, student_id: int, subs_raw: List[Dict[str, Any]]) -> int:
+    """Upsert genuine accepted LeetCode submissions into LeetCodeSubmission without duplicates."""
+    if not subs_raw:
+        return 0
+    now_dt = datetime.datetime.now(datetime.timezone.utc)
+    stored = 0
+    for sub in subs_raw:
+        if not isinstance(sub, dict):
+            continue
+        tslug = sub.get("title_slug")
+        if not tslug:
+            continue
+        raw_ts = sub.get("submission_timestamp") or sub.get("timestamp")
+        try:
+            ts_int = int(raw_ts) if raw_ts is not None else 0
+        except (TypeError, ValueError):
+            ts_int = 0
+        dt_val = datetime.datetime.fromtimestamp(ts_int, tz=datetime.timezone.utc).replace(tzinfo=None) if ts_int > 0 else now_dt.replace(tzinfo=None)
+
+        existing = db.query(LeetCodeSubmission).filter(
+            LeetCodeSubmission.student_id == student_id,
+            LeetCodeSubmission.title_slug == tslug,
+            LeetCodeSubmission.submission_timestamp == dt_val,
+        ).first()
+        if not existing:
+            db.add(LeetCodeSubmission(
+                student_id=student_id,
+                title_slug=tslug,
+                title=sub.get("title"),
+                lang=sub.get("lang"),
+                status_display=sub.get("status_display") or "Accepted",
+                runtime_display=sub.get("runtime_display"),
+                memory_display=sub.get("memory_display"),
+                submission_timestamp=dt_val,
+            ))
+            stored += 1
+        else:
+            if not existing.lang and sub.get("lang"):
+                existing.lang = sub.get("lang")
+            if not existing.runtime_display and sub.get("runtime_display"):
+                existing.runtime_display = sub.get("runtime_display")
+            if not existing.memory_display and sub.get("memory_display"):
+                existing.memory_display = sub.get("memory_display")
+            if not existing.title and sub.get("title"):
+                existing.title = sub.get("title")
+    return stored
+
+
+def fetch_and_persist_recent_submissions_sync(db: Session, student_id: int, username: str, limit: int = 20) -> int:
+    """Safely fetch live recent accepted submissions for a username and store in DB."""
+    if not username:
+        return 0
+    import concurrent.futures
+    import httpx
+    from backend.leetcode_fetcher import fetch_recent_submissions
+
+    async def _run_fetch():
+        async with httpx.AsyncClient(timeout=4.5, follow_redirects=True) as client:
+            return await fetch_recent_submissions(username, client=client, limit=limit, retries=1)
+
+    try:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=1) as executor:
+            res = executor.submit(lambda: asyncio.run(_run_fetch())).result(timeout=6.0)
+        if isinstance(res, dict) and res.get("status") == "ok":
+            subs_raw = (res.get("data") or {}).get("submissions") or []
+            if subs_raw:
+                stored = upsert_recent_submissions_for_student(db, student_id, subs_raw)
+                db.commit()
+                return stored
+    except Exception as exc:
+        logger.debug(f"[RECENT_SUBS] On-demand fetch skipped for student={student_id} @{username}: {exc}")
+        try:
+            db.rollback()
+        except Exception:
+            pass
+    return 0
+
 
 def sync_single_student(student_id: int, db: Session, force_refresh: bool = True) -> Dict[str, Any]:
     """

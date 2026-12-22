@@ -7,7 +7,6 @@ import { formatContestRating } from '../utils/ratingUtils';
 import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip, Legend } from 'recharts';
 import api, { clearApiCache } from '../services/api';
 import { SkillRadarChart } from '../components/SkillRadarChart';
-import { BadgeShelf } from '../components/BadgeShelf';
 import { DownloadState } from '../services/download/downloadTypes';
 import { ExportStatus } from '../components/ExportStatus';
 import { deriveYearLevelFromRegNo, formatDepartmentCode, deriveDepartmentFromRegNo } from '../utils/filterUtils';
@@ -887,13 +886,6 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ student,
                   )}
                 </div>
 
-                {/* Achievement Badge Shelf */}
-                <BadgeShelf
-                  solvedCount={detail?.stats?.total_solved || 0}
-                  streakCount={detail?.lc_activity?.current_streak ?? detail?.streak_count ?? 0}
-                  rating={detail?.stats?.contest_rating || 0}
-                />
-
                 {/* Problem Distribution & AI Insights */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
 
@@ -981,21 +973,46 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({ student,
                     </div>
 
                     {insights ? (
-                      <div className="space-y-3.5 text-xs relative z-10">
-                        {Array.isArray(insights.focus_areas) && insights.focus_areas.length > 0 && (
+                      <div className="space-y-4 text-xs relative z-10">
+                        {((Array.isArray(insights.focus_area_details) && insights.focus_area_details.length > 0) || (Array.isArray(insights.focus_areas) && insights.focus_areas.length > 0)) && (
                           <div>
                             <span className="text-[10px] font-black text-slate-600 dark:text-slate-300 uppercase tracking-widest">Recommended Focus Topics</span>
-                            <div className="flex flex-wrap gap-1.5 mt-2">
-                              {insights.focus_areas.map((area: string, i: number) => (
-                                <span key={i} className="px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-bold border border-indigo-200 dark:border-indigo-800/80 shadow-2xs">
-                                  {area}
+                            <div className="flex flex-wrap gap-2 mt-2">
+                              {Array.isArray(insights.focus_area_details) && insights.focus_area_details.length > 0
+                                ? insights.focus_area_details.map((item: { topic: string; solved: number }, i: number) => (
+                                    <span key={i} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-200 font-bold border border-indigo-200 dark:border-indigo-700/60">
+                                      <span>{item.topic}</span>
+                                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-md bg-indigo-100/90 dark:bg-indigo-900/80 text-indigo-800 dark:text-indigo-200">
+                                        {item.solved}
+                                      </span>
+                                    </span>
+                                  ))
+                                : insights.focus_areas.map((area: string, i: number) => (
+                                    <span key={i} className="px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-200 font-bold border border-indigo-200 dark:border-indigo-700/60">
+                                      {area}
+                                    </span>
+                                  ))}
+                            </div>
+                          </div>
+                        )}
+
+                        {Array.isArray(insights.strongest_topics) && insights.strongest_topics.length > 0 && (
+                          <div>
+                            <span className="text-[10px] font-black text-slate-600 dark:text-slate-300 uppercase tracking-widest">Strongest Verified Topics</span>
+                            <div className="flex flex-wrap gap-2 mt-2">
+                              {insights.strongest_topics.map((item: { topic: string; solved: number }, i: number) => (
+                                <span key={i} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 font-bold border border-emerald-200 dark:border-emerald-700/50">
+                                  <span>{item.topic}</span>
+                                  <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-900/70 text-emerald-800 dark:text-emerald-200">
+                                    {item.solved}
+                                  </span>
                                 </span>
                               ))}
                             </div>
                           </div>
                         )}
 
-                        <div className="p-4 rounded-2xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/5 text-slate-700 dark:text-slate-300 leading-relaxed font-medium">
+                        <div className="p-4 rounded-2xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-200 leading-relaxed font-medium">
                           {insights.recommendation}
                         </div>
                       </div>

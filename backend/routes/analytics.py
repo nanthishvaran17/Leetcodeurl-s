@@ -318,18 +318,68 @@ def get_analytics_compare_students(
         else:
             trajectory = "Foundational Phase"
 
+        focus_area_details = []
+        strongest_topics = []
+        difficulty_focus = ""
+
         if topic_rows:
-            topic_count_map = {(t.topic_name or t.topic_slug or "").lower(): (t.problems_solved or 0) for t in topic_rows}
-            core_topics = [
-                "Arrays", "Strings", "Dynamic Programming", "Tree",
-                "Graph", "Binary Search", "Greedy", "Backtracking"
+            topic_count_map = {}
+            for t in topic_rows:
+                cnt = int(t.problems_solved or 0)
+                for key in (t.topic_name, t.topic_slug):
+                    if key:
+                        k_norm = key.strip().lower()
+                        topic_count_map[k_norm] = max(topic_count_map.get(k_norm, 0), cnt)
+
+            # Match LeetCode's real singular/plural and canonical slugs so 'Array'/'String' are counted accurately
+            core_topic_aliases = [
+                ("Arrays", ("array", "arrays")),
+                ("Strings", ("string", "strings")),
+                ("Hash Table", ("hash-table", "hash table")),
+                ("Two Pointers", ("two-pointers", "two pointers", "sliding-window", "sliding window")),
+                ("Binary Search", ("binary-search", "binary search")),
+                ("Trees", ("tree", "trees", "binary-tree", "binary tree", "binary-search-tree", "binary search tree")),
+                ("Graphs", ("graph", "graphs", "depth-first-search", "breadth-first-search", "union-find", "shortest-path", "topological-sort")),
+                ("Dynamic Programming", ("dynamic-programming", "dynamic programming", "memoization")),
+                ("Greedy", ("greedy",)),
+                ("Backtracking", ("backtracking",)),
             ]
-            # Recommend the core DSA topics with lowest solved volume from real LeetCodeTopicStats
-            ranked_gaps = sorted(core_topics, key=lambda name: topic_count_map.get(name.lower(), 0))
-            focus_areas = ranked_gaps[:4]
+
+            core_coverage = [
+                {
+                    "topic": label,
+                    "solved": max((topic_count_map.get(alias, 0) for alias in aliases), default=0),
+                }
+                for label, aliases in core_topic_aliases
+            ]
+            ranked_gaps = sorted(core_coverage, key=lambda item: (item["solved"], item["topic"]))
+            focus_area_details = ranked_gaps[:4]
+            focus_areas = [item["topic"] for item in focus_area_details]
+            strongest_topics = [
+                item for item in sorted(core_coverage, key=lambda item: (-item["solved"], item["topic"]))
+                if item["solved"] > 0
+            ][:3]
+
+            w1, w2 = focus_area_details[0], focus_area_details[1]
+            if total_solved > 0:
+                med_pct = round((medium_solved / total_solved) * 100)
+                if total_solved < 80:
+                    difficulty_focus = f"Build problem-solving breadth on Easy/Medium fundamentals ({easy_solved} Easy, {medium_solved} Medium)."
+                elif medium_solved < easy_solved:
+                    difficulty_focus = f"Shift practice toward Medium problems ({med_pct}% Medium vs {easy_solved} Easy) for interview readiness."
+                elif hard_solved < max(10, int(total_solved * 0.12)):
+                    difficulty_focus = f"Strong Medium base ({medium_solved} Medium); add Hard & contest Q3/Q4 problems ({hard_solved} Hard solved)."
+                else:
+                    difficulty_focus = f"Balanced difficulty spread ({easy_solved}E / {medium_solved}M / {hard_solved}H); focus on timed contest speed."
+
+            strength_note = (
+                f" Strongest coverage: {strongest_topics[0]['topic']} ({strongest_topics[0]['solved']})."
+                if strongest_topics else ""
+            )
+            rating_note = f" Verified contest rating: {contest_rating}." if contest_rating is not None else ""
             recommendation = (
-                f"Based on your LeetCode topic profile, lowest coverage is in {focus_areas[0]} and {focus_areas[1]}. "
-                f"Focus on medium problems in these topics to balance your DSA competency."
+                f"Lowest verified coverage is in {w1['topic']} ({w1['solved']} solved) and {w2['topic']} ({w2['solved']} solved). "
+                f"{difficulty_focus}{strength_note}{rating_note}".strip()
             )
         else:
             focus_areas = []
@@ -360,6 +410,9 @@ def get_analytics_compare_students(
             "insights": {
                 "trajectory": trajectory,
                 "focus_areas": focus_areas,
+                "focus_area_details": focus_area_details,
+                "strongest_topics": strongest_topics,
+                "difficulty_focus": difficulty_focus,
                 "recommendation": recommendation
             }
         })
@@ -1865,8 +1918,12 @@ def get_contest_aggregate(
                 "top_performers": []
             }
 
-        pub_rows = db.query(WeeklyPublicResult).filter(
+        from backend.models import WeeklySession
+        pub_rows = db.query(WeeklyPublicResult).join(
+            WeeklySession, WeeklyPublicResult.session_id == WeeklySession.id
+        ).filter(
             WeeklyPublicResult.student_id == student_id,
+            WeeklySession.status != "SCHEDULED",
             WeeklyPublicResult.participation_status.in_(["PUBLIC", "PUBLIC_ATTENDED", "ATTENDED", "VIRTUAL_ATTENDED", "VIRTUAL"])
         ).all()
         if pub_rows:

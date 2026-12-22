@@ -90,9 +90,9 @@ def get_student_insights(db: Session, student_id: int) -> Dict[str, Any]:
     student = db.query(Student).filter(Student.id == student_id).first()
     if not student or not student.stats:
         return {
-            "focus_areas": ["Arrays", "Strings"],
-            "trajectory": "STABLE",
-            "recommendation": "Maintain consistent problem solving.",
+            "focus_areas": [],
+            "trajectory": "PENDING",
+            "recommendation": "Profile statistics are not synced yet.",
             "risk_profile": {
                 "risk_level": "NEEDS_ATTENTION",
                 "engagement_score": 0.0,
