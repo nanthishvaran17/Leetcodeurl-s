@@ -1,185 +1,259 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="380" viewBox="0 0 1200 380" role="img" aria-label="Nandha LeetCode Tracker — Light UI Institutional Header">
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="390" viewBox="0 0 1200 390" role="img" aria-label="Nandha LeetCode Tracker — Light UI Institutional Header">
   <title>Nandha LeetCode Tracker — Nandha Engineering College (Autonomous)</title>
   <defs>
     <!-- Soft Light Elevation Shadow for UI Card -->
-    <filter id="cardShadow" x="-10%" y="-10%" width="120%" height="128%">
-      <feDropShadow dx="0" dy="8" stdDeviation="14" flood-color="#0F172A" flood-opacity="0.06"/>
+    <filter id="cardShadow" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="10" stdDeviation="16" flood-color="#0F172A" flood-opacity="0.07"/>
       <feDropShadow dx="0" dy="2" stdDeviation="4" flood-color="#0F172A" flood-opacity="0.04"/>
     </filter>
-    <!-- Smooth Line Shimmer Gradient -->
+    <!-- Smooth Title Underline Sweep -->
     <linearGradient id="accentSweep" x1="0%" y1="0%" x2="100%" y2="0%">
       <stop offset="0%" stop-color="#2563EB" stop-opacity="0.15"/>
       <stop offset="50%" stop-color="#2563EB" stop-opacity="1"/>
       <stop offset="100%" stop-color="#0EA5E9" stop-opacity="0.15"/>
-      <animate attributeName="x1" values="-80%;100%;-80%" dur="5.5s" repeatCount="indefinite"/>
-      <animate attributeName="x2" values="20%;200%;20%" dur="5.5s" repeatCount="indefinite"/>
+      <animate attributeName="x1" values="-80%;100%;-80%" dur="5s" repeatCount="indefinite"/>
+      <animate attributeName="x2" values="20%;200%;20%" dur="5s" repeatCount="indefinite"/>
     </linearGradient>
+    <!-- Subtle Bar Glare Sheen -->
+    <linearGradient id="barSheen" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#FFFFFF" stop-opacity="0.42"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+      <animate attributeName="x1" values="-60%;140%;-60%" dur="3.4s" repeatCount="indefinite"/>
+      <animate attributeName="x2" values="-10%;190%;-10%" dur="3.4s" repeatCount="indefinite"/>
+    </linearGradient>
+    <!-- Clean Card Surface -->
     <linearGradient id="softHeaderBg" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#FFFFFF"/>
-      <stop offset="70%" stop-color="#FFFFFF"/>
+      <stop offset="72%" stop-color="#FFFFFF"/>
       <stop offset="100%" stop-color="#F8FAFC"/>
     </linearGradient>
     <clipPath id="outerClip">
-      <rect x="1" y="1" width="1198" height="378" rx="16"/>
+      <rect x="1" y="1" width="1198" height="388" rx="16"/>
     </clipPath>
   </defs>
 
   <!-- Crisp White App Surface -->
-  <rect x="1" y="1" width="1198" height="378" rx="16" fill="url(#softHeaderBg)" stroke="#E2E8F0" stroke-width="1.5"/>
+  <rect x="1" y="1" width="1198" height="388" rx="16" fill="url(#softHeaderBg)" stroke="#E2E8F0" stroke-width="1.5"/>
 
   <g clip-path="url(#outerClip)">
-    <!-- Clean 3px Institutional Cobalt Accent Rule -->
-    <rect x="0" y="0" width="1200" height="3" fill="#2563EB"/>
-    <!-- Subtle Architectural Dot Grid (Right Side Only, Very Faint) -->
-    <g fill="#CBD5E1" fill-opacity="0.35">
-      <circle cx="720" cy="48" r="1.2"/><circle cx="760" cy="48" r="1.2"/><circle cx="800" cy="48" r="1.2"/><circle cx="840" cy="48" r="1.2"/><circle cx="880" cy="48" r="1.2"/><circle cx="920" cy="48" r="1.2"/><circle cx="960" cy="48" r="1.2"/><circle cx="1000" cy="48" r="1.2"/><circle cx="1040" cy="48" r="1.2"/><circle cx="1080" cy="48" r="1.2"/><circle cx="1120" cy="48" r="1.2"/>
-      <circle cx="720" cy="88" r="1.2"/><circle cx="760" cy="88" r="1.2"/><circle cx="800" cy="88" r="1.2"/><circle cx="840" cy="88" r="1.2"/><circle cx="880" cy="88" r="1.2"/><circle cx="920" cy="88" r="1.2"/><circle cx="960" cy="88" r="1.2"/><circle cx="1000" cy="88" r="1.2"/><circle cx="1040" cy="88" r="1.2"/><circle cx="1080" cy="88" r="1.2"/><circle cx="1120" cy="88" r="1.2"/>
-      <circle cx="720" cy="308" r="1.2"/><circle cx="760" cy="308" r="1.2"/><circle cx="800" cy="308" r="1.2"/><circle cx="840" cy="308" r="1.2"/><circle cx="880" cy="308" r="1.2"/><circle cx="920" cy="308" r="1.2"/><circle cx="960" cy="308" r="1.2"/><circle cx="1000" cy="308" r="1.2"/><circle cx="1040" cy="308" r="1.2"/><circle cx="1080" cy="308" r="1.2"/><circle cx="1120" cy="308" r="1.2"/>
+    <!-- Top Institutional Blue Accent Bar with Subtle Animated Highlight -->
+    <rect x="0" y="0" width="1200" height="3.5" fill="#1D4ED8"/>
+    <rect x="0" y="0" width="380" height="3.5" fill="#38BDF8" fill-opacity="0.75">
+      <animate attributeName="x" values="-380;1200;-380" dur="6.5s" repeatCount="indefinite"/>
+    </rect>
+
+    <!-- Very Faint Architectural Dot Grid (Right Side Background) -->
+    <g fill="#CBD5E1" fill-opacity="0.32">
+      <circle cx="700" cy="40" r="1.2"/><circle cx="745" cy="40" r="1.2"/><circle cx="790" cy="40" r="1.2"/><circle cx="835" cy="40" r="1.2"/><circle cx="880" cy="40" r="1.2"/><circle cx="925" cy="40" r="1.2"/><circle cx="970" cy="40" r="1.2"/><circle cx="1015" cy="40" r="1.2"/><circle cx="1060" cy="40" r="1.2"/><circle cx="1105" cy="40" r="1.2"/><circle cx="1150" cy="40" r="1.2"/>
+      <circle cx="700" cy="85" r="1.2"/><circle cx="745" cy="85" r="1.2"/><circle cx="790" cy="85" r="1.2"/><circle cx="835" cy="85" r="1.2"/><circle cx="880" cy="85" r="1.2"/><circle cx="925" cy="85" r="1.2"/><circle cx="970" cy="85" r="1.2"/><circle cx="1015" cy="85" r="1.2"/><circle cx="1060" cy="85" r="1.2"/><circle cx="1105" cy="85" r="1.2"/><circle cx="1150" cy="85" r="1.2"/>
+      <circle cx="700" cy="340" r="1.2"/><circle cx="745" cy="340" r="1.2"/><circle cx="790" cy="340" r="1.2"/><circle cx="835" cy="340" r="1.2"/><circle cx="880" cy="340" r="1.2"/><circle cx="925" cy="340" r="1.2"/><circle cx="970" cy="340" r="1.2"/><circle cx="1015" cy="340" r="1.2"/><circle cx="1060" cy="340" r="1.2"/><circle cx="1105" cy="340" r="1.2"/><circle cx="1150" cy="340" r="1.2"/>
     </g>
   </g>
 
-  <!-- LEFT COLUMN: Clean Human-Designed Editorial Content -->
-  <g transform="translate(56, 48)">
-    <!-- Subtle Status Chip -->
-    <rect x="0" y="0" width="246" height="28" rx="14" fill="#F1F5F9" stroke="#E2E8F0" stroke-width="1"/>
-    <circle cx="17" cy="14" r="4" fill="#10B981">
-      <animate attributeName="r" values="3.4;4.8;3.4" dur="2.6s" repeatCount="indefinite"/>
-      <animate attributeName="opacity" values="1;0.45;1" dur="2.6s" repeatCount="indefinite"/>
-    </circle>
-    <text x="30" y="18" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif" font-size="11.5" font-weight="600" letter-spacing="0.8" fill="#334155">
-      LIVE · v4.7.9 · BUILD 126
-    </text>
+  <!-- LEFT COLUMN: Clean Human-Crafted Editorial UI + Smooth Coordinated Animations -->
+  <g transform="translate(52, 42)">
+    <!-- Row 1: Animated Live Status Pill + Subtle Code Mark -->
+    <g>
+      <animate attributeName="opacity" from="0.3" to="1" dur="0.5s" fill="freeze"/>
+      <rect x="0" y="0" width="240" height="28" rx="14" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+      <!-- Concentric Ripple Pulse -->
+      <circle cx="17" cy="14" r="4" fill="#10B981" fill-opacity="0.28">
+        <animate attributeName="r" values="4;8.5;4" dur="2.4s" repeatCount="indefinite"/>
+        <animate attributeName="fill-opacity" values="0.38;0;0.38" dur="2.4s" repeatCount="indefinite"/>
+      </circle>
+      <circle cx="17" cy="14" r="3.5" fill="#059669"/>
+      <text x="31" y="18" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif" font-size="11.5" font-weight="600" letter-spacing="0.8" fill="#334155">
+        LIVE · v4.7.9 · BUILD 126
+      </text>
 
-    <!-- Main Product Title -->
-    <text x="0" y="82" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif" font-size="39" font-weight="800" letter-spacing="-0.4" fill="#0F172A">
-      Nandha LeetCode
-    </text>
-    <text x="0" y="126" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif" font-size="39" font-weight="800" letter-spacing="-0.4" fill="#2563EB">
-      Tracker
-    </text>
+      <!-- Subtle Code Chip Next to Status -->
+      <rect x="250" y="0" width="128" height="28" rx="14" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1"/>
+      <polyline points="265,10 260,14 265,18" fill="none" stroke="#2563EB" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <polyline points="274,10 279,14 274,18" fill="none" stroke="#2563EB" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="287" y="18" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif" font-size="11" font-weight="700" fill="#1D4ED8">
+        REAL-TIME SYNC
+      </text>
+    </g>
+
+    <!-- Row 2: Main Title with Subtle Animated Cursor Caret -->
+    <g>
+      <animateTransform attributeName="transform" type="translate" from="0,8" to="0,0" dur="0.55s" fill="freeze"/>
+      <animate attributeName="opacity" from="0.2" to="1" dur="0.55s" fill="freeze"/>
+      <text x="0" y="80" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif" font-size="40" font-weight="800" letter-spacing="-0.5" fill="#0F172A">
+        Nandha LeetCode
+      </text>
+      <text x="0" y="126" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif" font-size="40" font-weight="800" letter-spacing="-0.5" fill="#2563EB">
+        Tracker
+      </text>
+      <!-- Subtle Blinking Cursor Next to Title -->
+      <rect x="148" y="96" width="3.5" height="32" rx="1.75" fill="#2563EB">
+        <animate attributeName="opacity" values="1;1;0;0;1" keyTimes="0;0.48;0.5;0.98;1" dur="1.4s" repeatCount="indefinite"/>
+      </rect>
+    </g>
 
     <!-- Animated Cobalt Hairline Accent Under Title -->
-    <rect x="0" y="142" width="148" height="3" rx="1.5" fill="#E2E8F0"/>
-    <rect x="0" y="142" width="148" height="3" rx="1.5" fill="url(#accentSweep)"/>
+    <rect x="0" y="142" width="170" height="3" rx="1.5" fill="#E2E8F0"/>
+    <rect x="0" y="142" width="170" height="3" rx="1.5" fill="url(#accentSweep)"/>
 
-    <!-- Concise Plain-English Purpose -->
-    <text x="0" y="176" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif" font-size="14.5" font-weight="500" fill="#475569">
-      Weekly LeetCode contest parity tracking, submission verification,
-    </text>
-    <text x="0" y="198" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif" font-size="14.5" font-weight="500" fill="#475569">
-      and role-scoped faculty mentorship for CSE(CS), CSE(IoT) &amp; IT.
-    </text>
+    <!-- Row 3: Concise Plain-English Description -->
+    <g>
+      <animate attributeName="opacity" from="0.2" to="1" dur="0.65s" fill="freeze"/>
+      <text x="0" y="175" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif" font-size="14.5" font-weight="500" fill="#475569">
+        Weekly LeetCode contest parity tracking, submission verification,
+      </text>
+      <text x="0" y="197" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif" font-size="14.5" font-weight="500" fill="#475569">
+        and role-scoped faculty mentorship for CSE(CS), CSE(IoT) &amp; IT.
+      </text>
+    </g>
 
-    <!-- Institution Name -->
-    <text x="0" y="236" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif" font-size="14.5" font-weight="700" fill="#0F172A">
+    <!-- Row 4: Institution Name -->
+    <text x="0" y="233" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif" font-size="14.5" font-weight="700" fill="#0F172A">
       Nandha Engineering College (Autonomous), Erode
     </text>
 
-    <!-- Minimal Understated Light Tags -->
-    <g transform="translate(0, 254)" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#334155">
-      <rect x="0" y="0" width="142" height="28" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
-      <text x="71" y="18" text-anchor="middle">NAAC 'A+' Grade</text>
+    <!-- Row 5: Uniform Light Accreditation Chips with Minimal Icons + Soft Sequential Highlight -->
+    <g transform="translate(0, 250)" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#334155">
+      <!-- Chip 1: NAAC -->
+      <rect x="0" y="0" width="146" height="30" rx="7" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1">
+        <animate attributeName="stroke" values="#CBD5E1;#2563EB;#CBD5E1;#CBD5E1" keyTimes="0;0.15;0.33;1" dur="6s" repeatCount="indefinite"/>
+      </rect>
+      <polygon points="18,9 20,13 24,13.5 21,16.5 21.8,20.5 18,18.5 14.2,20.5 15,16.5 12,13.5 16,13" fill="#D97706"/>
+      <text x="82" y="19" text-anchor="middle">NAAC 'A+' Grade</text>
 
-      <rect x="152" y="0" width="124" height="28" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
-      <text x="214" y="18" text-anchor="middle">AICTE Approved</text>
+      <!-- Chip 2: AICTE -->
+      <rect x="156" y="0" width="132" height="30" rx="7" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1">
+        <animate attributeName="stroke" values="#CBD5E1;#CBD5E1;#059669;#CBD5E1" keyTimes="0;0.33;0.5;0.66;1" dur="6s" repeatCount="indefinite"/>
+      </rect>
+      <circle cx="173" cy="15" r="6" fill="#D1FAE5"/>
+      <polyline points="170,15 172.3,17.2 176.5,12.8" fill="none" stroke="#059669" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="230" y="19" text-anchor="middle">AICTE Approved</text>
 
-      <rect x="286" y="0" width="196" height="28" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
-      <text x="384" y="18" text-anchor="middle">Anna University Affiliated</text>
+      <!-- Chip 3: Anna University -->
+      <rect x="298" y="0" width="198" height="30" rx="7" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1">
+        <animate attributeName="stroke" values="#CBD5E1;#CBD5E1;#2563EB;#CBD5E1" keyTimes="0;0.66;0.82;1" dur="6s" repeatCount="indefinite"/>
+      </rect>
+      <path d="M316 10 L322 13 L316 16 L310 13 Z M312 15.5 V19.5 C314 21 318 21 320 19.5 V15.5" fill="none" stroke="#2563EB" stroke-width="1.4" stroke-linejoin="round"/>
+      <text x="406" y="19" text-anchor="middle">Anna University Affiliated</text>
+    </g>
+
+    <!-- Row 6: Subtle Animated Live Heartbeat Divider on Left Base -->
+    <g transform="translate(0, 300)">
+      <line x1="0" y1="8" x2="496" y2="8" stroke="#E2E8F0" stroke-width="1"/>
+      <path d="M 0 8 L 110 8 L 118 2 L 126 14 L 134 5 L 142 8 L 496 8"
+            fill="none" stroke="#2563EB" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"
+            stroke-dasharray="58 460">
+        <animate attributeName="stroke-dashoffset" from="518" to="0" dur="4.2s" repeatCount="indefinite"/>
+      </path>
     </g>
   </g>
 
-  <!-- RIGHT COLUMN: Light App-Level UI Preview Card with Smooth Micro-Animations -->
-  <g transform="translate(650, 38)" filter="url(#cardShadow)">
-    <!-- Soft Subtle Floating Breathing Motion -->
-    <animateTransform attributeName="transform" type="translate" values="650,38; 650,34; 650,38" dur="5.2s" repeatCount="indefinite"/>
+  <!-- RIGHT COLUMN: Elevated Light App UI Console Card with Generous Spacing -->
+  <g transform="translate(642, 34)" filter="url(#cardShadow)">
+    <!-- Soft Subtle Floating Elevation Motion -->
+    <animateTransform attributeName="transform" type="translate" values="642,34; 642,30; 642,34" dur="5.2s" repeatCount="indefinite"/>
 
     <!-- Window Frame -->
-    <rect x="0" y="0" width="494" height="304" rx="14" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2"/>
+    <rect x="0" y="0" width="504" height="320" rx="14" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2"/>
 
-    <!-- App Top Bar inside Mini Window -->
-    <rect x="0" y="0" width="494" height="44" rx="14" fill="#F8FAFC"/>
-    <rect x="0" y="30" width="494" height="14" fill="#F8FAFC"/>
-    <line x1="0" y1="44" x2="494" y2="44" stroke="#E2E8F0" stroke-width="1"/>
+    <!-- App Window Top Bar -->
+    <rect x="0" y="0" width="504" height="44" rx="14" fill="#F8FAFC"/>
+    <rect x="0" y="30" width="504" height="14" fill="#F8FAFC"/>
+    <line x1="0" y1="44" x2="504" y2="44" stroke="#E2E8F0" stroke-width="1"/>
 
-    <!-- Window Controls -->
     <circle cx="20" cy="22" r="4.5" fill="#CBD5E1"/>
     <circle cx="35" cy="22" r="4.5" fill="#CBD5E1"/>
     <circle cx="50" cy="22" r="4.5" fill="#CBD5E1"/>
-    <text x="72" y="26" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#0F172A">
+    <text x="72" y="26" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif" font-size="12" font-weight="700" fill="#0F172A">
       Weekly Contest Console
     </text>
 
-    <!-- Live Sync Pill on Mini Header -->
-    <rect x="372" y="11" width="104" height="22" rx="11" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1"/>
-    <circle cx="385" cy="22" r="3" fill="#059669">
-      <animate attributeName="opacity" values="1;0.3;1" dur="2s" repeatCount="indefinite"/>
-    </circle>
-    <text x="394" y="25.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#065F46">
+    <!-- Live Sync Pill + Smoothly Rotating Sync Icon -->
+    <rect x="374" y="11" width="112" height="22" rx="11" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1"/>
+    <g transform="translate(389, 22)">
+      <path d="M-4,-1 A4.2,4.2 0 1,1 2.5,3.5" fill="none" stroke="#059669" stroke-width="1.5" stroke-linecap="round"/>
+      <polyline points="2,-4.5 4.2,-1.5 1,-0.5" fill="none" stroke="#059669" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+      <animateTransform attributeName="transform" type="rotate" from="0 0 0" to="360 0 0" dur="4s" repeatCount="indefinite" additive="sum"/>
+    </g>
+    <text x="401" y="25.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#065F46">
       Synced Live
     </text>
 
-    <!-- Row 1: Two Light Metric Tiles -->
+    <!-- Metric Row: Verified Parity & RBAC -->
     <g transform="translate(20, 62)">
-      <rect x="0" y="0" width="218" height="68" rx="10" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+      <!-- Left Metric Card + Mini Animated Sparkline -->
+      <rect x="0" y="0" width="224" height="76" rx="10" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
       <text x="14" y="22" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif" font-size="10.5" font-weight="600" fill="#64748B">
         VERIFIED PARITY
       </text>
-      <text x="14" y="48" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif" font-size="22" font-weight="800" fill="#0F172A">
+      <text x="14" y="50" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif" font-size="22" font-weight="800" fill="#0F172A">
         100% Exact
       </text>
-      <rect x="146" y="32" width="56" height="20" rx="6" fill="#EFF6FF"/>
-      <text x="174" y="45.5" text-anchor="middle" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#1D4ED8">
+      <rect x="150" y="34" width="60" height="20" rx="6" fill="#EFF6FF"/>
+      <text x="180" y="47.5" text-anchor="middle" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#1D4ED8">
         GraphQL
       </text>
+      <!-- Tiny Animated Sparkline Bottom-Left -->
+      <path d="M 14 66 L 44 63 L 72 65 L 102 59 L 136 61" fill="none" stroke="#DBEAFE" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M 14 66 L 44 63 L 72 65 L 102 59 L 136 61" fill="none" stroke="#2563EB" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="36 120">
+        <animate attributeName="stroke-dashoffset" from="156" to="0" dur="3.2s" repeatCount="indefinite"/>
+      </path>
 
-      <rect x="236" y="0" width="218" height="68" rx="10" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
-      <text x="250" y="22" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif" font-size="10.5" font-weight="600" fill="#64748B">
+      <!-- Right Metric Card -->
+      <rect x="240" y="0" width="224" height="76" rx="10" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+      <text x="254" y="22" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif" font-size="10.5" font-weight="600" fill="#64748B">
         SECURITY SCOPE
       </text>
-      <text x="250" y="48" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif" font-size="22" font-weight="800" fill="#0F172A">
+      <text x="254" y="50" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif" font-size="22" font-weight="800" fill="#0F172A">
         Zero-Trust
       </text>
-      <rect x="384" y="32" width="56" height="20" rx="6" fill="#F0FDF4"/>
-      <text x="412" y="45.5" text-anchor="middle" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#15803D">
+      <rect x="394" y="34" width="56" height="20" rx="6" fill="#F0FDF4"/>
+      <text x="422" y="47.5" text-anchor="middle" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#15803D">
         RBAC
+      </text>
+      <text x="254" y="67" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif" font-size="10" font-weight="500" fill="#64748B">
+        Mentee &amp; Department Isolated
       </text>
     </g>
 
-    <!-- Row 2: Department Solve Progress Bars with Smooth Width Animation -->
-    <g transform="translate(20, 148)">
+    <!-- Department Telemetry Bars with Smooth Fill + Glare Sweep -->
+    <g transform="translate(20, 156)">
       <text x="0" y="12" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif" font-size="11" font-weight="700" fill="#334155">
         DEPARTMENT VERIFICATION TELEMETRY
       </text>
 
-      <!-- CSE(CS) Bar -->
+      <!-- CSE(CS) -->
       <text x="0" y="38" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#1E293B">CSE (Cyber Security)</text>
-      <text x="454" y="38" text-anchor="end" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif" font-size="11" font-weight="600" fill="#2563EB">Official + Virtual</text>
-      <rect x="0" y="46" width="454" height="7" rx="3.5" fill="#F1F5F9"/>
-      <rect x="0" y="46" width="380" height="7" rx="3.5" fill="#2563EB">
-        <animate attributeName="width" values="120;380;380" dur="3.6s" keyTimes="0;0.35;1" repeatCount="indefinite"/>
+      <text x="464" y="38" text-anchor="end" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif" font-size="11" font-weight="600" fill="#2563EB">Official + Virtual</text>
+      <rect x="0" y="46" width="464" height="7" rx="3.5" fill="#F1F5F9"/>
+      <rect x="0" y="46" width="388" height="7" rx="3.5" fill="#2563EB">
+        <animate attributeName="width" values="140;388;388" dur="4s" keyTimes="0;0.32;1" repeatCount="indefinite"/>
       </rect>
+      <rect x="0" y="46" width="388" height="7" rx="3.5" fill="url(#barSheen)"/>
 
-      <!-- CSE(IoT) Bar -->
-      <text x="0" y="74" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#1E293B">CSE (IoT)</text>
-      <text x="454" y="74" text-anchor="end" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif" font-size="11" font-weight="600" fill="#0EA5E9">Q1–Q4 Timings</text>
-      <rect x="0" y="82" width="454" height="7" rx="3.5" fill="#F1F5F9"/>
-      <rect x="0" y="82" width="335" height="7" rx="3.5" fill="#0EA5E9">
-        <animate attributeName="width" values="100;335;335" dur="3.6s" keyTimes="0;0.4;1" repeatCount="indefinite"/>
+      <!-- CSE(IoT) -->
+      <text x="0" y="75" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#1E293B">CSE (IoT)</text>
+      <text x="464" y="75" text-anchor="end" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif" font-size="11" font-weight="600" fill="#0EA5E9">Q1–Q4 Timings</text>
+      <rect x="0" y="83" width="464" height="7" rx="3.5" fill="#F1F5F9"/>
+      <rect x="0" y="83" width="342" height="7" rx="3.5" fill="#0EA5E9">
+        <animate attributeName="width" values="120;342;342" dur="4s" keyTimes="0;0.38;1" repeatCount="indefinite"/>
       </rect>
+      <rect x="0" y="83" width="342" height="7" rx="3.5" fill="url(#barSheen)"/>
 
-      <!-- IT Bar -->
-      <text x="0" y="110" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#1E293B">Information Technology</text>
-      <text x="454" y="110" text-anchor="end" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif" font-size="11" font-weight="600" fill="#059669">Autopilot Active</text>
-      <rect x="0" y="118" width="454" height="7" rx="3.5" fill="#F1F5F9"/>
-      <rect x="0" y="118" width="355" height="7" rx="3.5" fill="#10B981">
-        <animate attributeName="width" values="110;355;355" dur="3.6s" keyTimes="0;0.45;1" repeatCount="indefinite"/>
+      <!-- IT -->
+      <text x="0" y="112" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#1E293B">Information Technology</text>
+      <text x="464" y="112" text-anchor="end" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif" font-size="11" font-weight="600" fill="#059669">Autopilot Active</text>
+      <rect x="0" y="120" width="464" height="7" rx="3.5" fill="#F1F5F9"/>
+      <rect x="0" y="120" width="364" height="7" rx="3.5" fill="#10B981">
+        <animate attributeName="width" values="130;364;364" dur="4s" keyTimes="0;0.44;1" repeatCount="indefinite"/>
       </rect>
+      <rect x="0" y="120" width="364" height="7" rx="3.5" fill="url(#barSheen)"/>
     </g>
 
-    <!-- Bottom Mini Card Footer -->
-    <line x1="20" y1="280" x2="474" y2="280" stroke="#F1F5F9" stroke-width="1"/>
-    <text x="20" y="295" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif" font-size="10.5" font-weight="500" fill="#64748B">
-      Web Portal · Signed Android APK · Automated Reports (Excel / PDF / Word)
+    <!-- Bottom Mini Card Footer (Balanced Margin) -->
+    <line x1="20" y1="292" x2="484" y2="292" stroke="#F1F5F9" stroke-width="1"/>
+    <text x="20" y="309" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif" font-size="10.5" font-weight="500" fill="#64748B">
+      Web Portal · Signed Android APK · Automated Excel / PDF / Word Reports
     </text>
   </g>
 </svg>

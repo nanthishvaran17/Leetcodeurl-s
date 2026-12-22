@@ -11,30 +11,16 @@
 <br/>
 
 <p align="center">
-  <a href="https://nandha-leetcode.duckdns.org">
-    <img alt="Live Platform" src="https://img.shields.io/badge/Live_Platform-nandha--leetcode.duckdns.org-059669?style=flat-square&logo=googlechrome&logoColor=white" />
-  </a>
-  <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/releases/latest">
-    <img alt="Version 4.7.9" src="https://img.shields.io/badge/Release-v4.7.9_(Build_126)-1D4ED8?style=flat-square&logo=github&logoColor=white" />
-  </a>
-  <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/tree/main/releases/android">
-    <img alt="Download Android APK" src="https://img.shields.io/badge/Android_APK-Download_v4.7.9-D97706?style=flat-square&logo=android&logoColor=white" />
-  </a>
+  <a href="https://nandha-leetcode.duckdns.org"><img alt="Live Platform" src="https://img.shields.io/badge/Live_Platform-nandha--leetcode.duckdns.org-059669?style=flat-square&logo=googlechrome&logoColor=white" /></a>
+  <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/releases/latest"><img alt="Version 4.7.9" src="https://img.shields.io/badge/Release-v4.7.9_(Build_126)-1D4ED8?style=flat-square&logo=github&logoColor=white" /></a>
+  <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/tree/main/releases/android"><img alt="Download Android APK" src="https://img.shields.io/badge/Android_APK-Download_v4.7.9-D97706?style=flat-square&logo=android&logoColor=white" /></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/CODE_OF_CONDUCT.md">
-    <img alt="Code of Conduct" src="https://img.shields.io/badge/Code_of_Conduct-v2.1-0D9488?style=flat-square&logo=readthedocs&logoColor=white" />
-  </a>
-  <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/CONTRIBUTING.md">
-    <img alt="Contributing" src="https://img.shields.io/badge/PRs-Welcome-16A34A?style=flat-square&logo=git&logoColor=white" />
-  </a>
-  <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/SECURITY.md">
-    <img alt="Security Zero-Trust" src="https://img.shields.io/badge/Security-Zero_Trust-DC2626?style=flat-square&logo=shield&logoColor=white" />
-  </a>
-  <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/LICENSE">
-    <img alt="License MIT" src="https://img.shields.io/badge/License-MIT-4F46E5?style=flat-square&logo=opensourceinitiative&logoColor=white" />
-  </a>
+  <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/CODE_OF_CONDUCT.md"><img alt="Code of Conduct" src="https://img.shields.io/badge/Code_of_Conduct-v2.1-0D9488?style=flat-square&logo=readthedocs&logoColor=white" /></a>
+  <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/CONTRIBUTING.md"><img alt="Contributing" src="https://img.shields.io/badge/PRs-Welcome-16A34A?style=flat-square&logo=git&logoColor=white" /></a>
+  <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/SECURITY.md"><img alt="Security Zero-Trust" src="https://img.shields.io/badge/Security-Zero_Trust-DC2626?style=flat-square&logo=shield&logoColor=white" /></a>
+  <a href="https://github.com/nanthishvaran17/Leetcodeurl-s/blob/main/LICENSE"><img alt="License MIT" src="https://img.shields.io/badge/License-MIT-4F46E5?style=flat-square&logo=opensourceinitiative&logoColor=white" /></a>
 </p>
 
 <p align="center">
