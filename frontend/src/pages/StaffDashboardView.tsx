@@ -122,7 +122,7 @@ export const StaffDashboardView: React.FC = () => {
       if (syncTimer) clearTimeout(syncTimer);
       syncTimer = setTimeout(() => {
         fetchMentoringData(true);
-      }, 120);
+      }, 15);
     };
     window.addEventListener('student_updated', triggerRealtimeReload);
     window.addEventListener('refresh_dashboard_summary', triggerRealtimeReload);

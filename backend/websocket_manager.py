@@ -412,19 +412,28 @@ class ConnectionManager:
         except Exception:
             pass
         
+        targets = []
         for connection in list(self.active_connections):
-            # Skip unauthenticated connections for non-public events
             ctx = self._ws_user.get(connection, {})
             if not is_public_event and not ctx.get("authenticated", False):
                 continue
+            targets.append(connection)
+
+        if not targets:
+            return
+
+        async def _send_one(conn):
             try:
-                await connection.send_text(payload)
+                await asyncio.wait_for(conn.send_text(payload), timeout=2.0)
+                return None
             except Exception as e:
                 logger.error(f"Error broadcasting to WS client: {e}")
-                disconnected.append(connection)
-        
-        for conn in disconnected:
-            self.disconnect(conn)
+                return conn
+
+        results = await asyncio.gather(*(_send_one(c) for c in targets), return_exceptions=True)
+        for conn in results:
+            if conn is not None and not isinstance(conn, BaseException):
+                self.disconnect(conn)
 
     def _run_async_safely(self, coro):
         """Thread-safe runner for async operations from synchronous or background thread callers."""

@@ -115,7 +115,18 @@ export const clearApiCache = () => {
   } catch (_e) { }
 };
 
-const CASCADE_MUTATION_RESOURCES = ['students', 'sync', 'contests', 'sessions', 'data-issues', 'departments'];
+const CASCADE_MUTATION_RESOURCES = [
+  'students',
+  'sync',
+  'contests',
+  'sessions',
+  'data-issues',
+  'departments',
+  'admin',
+  'faculty-assignments',
+  'command-center',
+  'institutional',
+];
 const CASCADE_INVALIDATION_PATHS = [
   '/students',
   '/intelligence',
@@ -128,7 +139,33 @@ const CASCADE_INVALIDATION_PATHS = [
   '/reports',
   '/growth',
   '/public',
+  '/admin/staff-list',
+  '/admin/unassigned-students',
+  '/admin/recycle-bin',
+  '/faculty-assignments',
+  '/hr-candidate-finder',
+  '/placement-eligibility',
+  '/gamification',
+  '/institutional',
+  '/data-issues',
+  '/messaging/available-recipients',
 ];
+
+export const invalidateApiCachePrefixes = (prefixes: string[]) => {
+  if (!prefixes || prefixes.length === 0) return;
+  for (const key of Array.from(responseCache.keys())) {
+    if (prefixes.some(prefix => key.includes(prefix))) {
+      responseCache.delete(key);
+    }
+  }
+  try {
+    Object.keys(sessionStorage).forEach(k => {
+      if (k.startsWith('swr_') && prefixes.some(prefix => k.includes(prefix))) {
+        sessionStorage.removeItem(k);
+      }
+    });
+  } catch (_e) { }
+};
 
 export const invalidateApiCache = (urlOrPattern?: string) => {
   if (!urlOrPattern) {

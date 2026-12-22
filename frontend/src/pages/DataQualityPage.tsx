@@ -172,9 +172,11 @@ export const DataQualityPage: React.FC<DataQualityPageProps> = ({ onNavigateTab,
     };
     window.addEventListener('pull_to_refresh', handlePull);
     window.addEventListener('refresh_students_data', handleRealtime);
+    window.addEventListener('nec_realtime_sync', handleRealtime);
     return () => {
       window.removeEventListener('pull_to_refresh', handlePull);
       window.removeEventListener('refresh_students_data', handleRealtime);
+      window.removeEventListener('nec_realtime_sync', handleRealtime);
     };
   }, [selectedCollege, selectedDept, selectedYear]);
 

@@ -8,7 +8,7 @@ let currentWsUrl: string = '';
 let retryCount: number = 0;
 let isIntentionallyClosed: boolean = false;
 
-const BATCH_WINDOW_MS = 50; // 50ms buffer window
+const BATCH_WINDOW_MS = 10; // Ultra-low 10ms micro-batching window
 
 const connect = (wsUrl?: string) => {
   if (wsUrl) {
@@ -63,7 +63,7 @@ const connect = (wsUrl?: string) => {
       try {
         const data = JSON.parse(event.data);
         
-        // Real-time notifications & messaging bypass micro-batching for instant delivery (<1ms)
+        // Real-time notifications, messaging & critical entity mutations bypass batching for instant delivery (<1ms)
         if (
           data.type === 'NEW_NOTIFICATION' ||
           data.type === 'notification' ||
@@ -71,7 +71,16 @@ const connect = (wsUrl?: string) => {
           data.type === 'MESSAGE_STATUS_UPDATE' ||
           data.type === 'TYPING_STATUS' ||
           data.type === 'MESSAGE_EDITED' ||
-          data.type === 'MESSAGE_DELETED'
+          data.type === 'MESSAGE_DELETED' ||
+          data.type === 'STAFF_CREATED' ||
+          data.type === 'STAFF_UPDATED' ||
+          data.type === 'STAFF_DELETED' ||
+          data.type === 'STAFF_ALLOCATION_UPDATED' ||
+          data.type === 'STUDENT_CREATED' ||
+          data.type === 'STUDENT_DELETED' ||
+          data.type === 'ROLE_ACCESS_UPDATED' ||
+          data.type === 'SYNC_COMPLETED' ||
+          data.type === 'IMPORT_COMPLETED'
         ) {
           self.postMessage({ type: 'WS_MESSAGE', data });
           return;

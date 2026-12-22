@@ -232,9 +232,11 @@ export const GrowthIntelligencePage: React.FC = () => {
     };
     window.addEventListener('pull_to_refresh', handlePull);
     window.addEventListener('refresh_students_data', handlePull);
+    window.addEventListener('nec_realtime_sync', handlePull);
     return () => {
       window.removeEventListener('pull_to_refresh', handlePull);
       window.removeEventListener('refresh_students_data', handlePull);
+      window.removeEventListener('nec_realtime_sync', handlePull);
     };
   }, [period, deptFilter, yearFilter]);
 

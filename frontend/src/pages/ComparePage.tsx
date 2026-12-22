@@ -142,7 +142,11 @@ export const ComparePage: React.FC = () => {
       fetchFullCohort();
     };
     window.addEventListener('refresh_students_data', handleRealtime);
-    return () => window.removeEventListener('refresh_students_data', handleRealtime);
+    window.addEventListener('nec_realtime_sync', handleRealtime);
+    return () => {
+      window.removeEventListener('refresh_students_data', handleRealtime);
+      window.removeEventListener('nec_realtime_sync', handleRealtime);
+    };
   }, []);
 
   // Fetch real topic proficiencies & verified global ranks for the two selected fighters

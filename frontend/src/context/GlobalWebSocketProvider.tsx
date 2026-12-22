@@ -140,11 +140,9 @@ export const GlobalWebSocketProvider: React.FC<{ children: React.ReactNode }> = 
             wasConnected = false;
           }
         } else if (type === 'WS_BATCH_UPDATE') {
-          requestAnimationFrame(() => {
-            eventRouter.handleBatch(updates);
-            callbacksRef.current.forEach(cb => {
-              updates.forEach((u: any) => cb(u));
-            });
+          eventRouter.handleBatch(updates);
+          callbacksRef.current.forEach(cb => {
+            updates.forEach((u: any) => cb(u));
           });
         } else if (type === 'WS_MESSAGE') {
           eventRouter.handleMessage(data);

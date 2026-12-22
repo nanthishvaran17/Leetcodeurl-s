@@ -1,6 +1,6 @@
 import { QueryClient } from '@tanstack/react-query';
 import { studentLiveStore } from '../stores/studentLiveStore';
-import { invalidateApiCache } from './api';
+import { invalidateApiCachePrefixes } from './api';
 import { clearAllStudentCaches } from '../utils/rosterCache';
 
 // DEV telemetry logging — logs critical sync pipeline steps
@@ -24,8 +24,8 @@ export class LiveEventRouter {
     this.queryClient = queryClient;
   }
 
-  // Debounced invalidation + refetch — ensures cache re-syncs with server immediately after changes
-  private debouncedInvalidate(queryKey: any[], delay: number = 40) {
+  // Debounced invalidation + refetch — executes immediately on next microtask/tick when delay is 0
+  private debouncedInvalidate(queryKey: any[], delay: number = 0) {
     const keyStr = JSON.stringify(queryKey);
     if (this.invalidateTimeouts.has(keyStr)) {
       clearTimeout(this.invalidateTimeouts.get(keyStr));
@@ -65,7 +65,7 @@ export class LiveEventRouter {
       '/auth/session',
       '/auth/me',
     ];
-    prefixes.forEach((p) => invalidateApiCache(p));
+    invalidateApiCachePrefixes(prefixes);
 
     if (scope === 'student' || scope === 'all') {
       try {
@@ -195,6 +195,21 @@ export class LiveEventRouter {
         return next;
       }
     );
+
+    // Also surgically patch paginated StudentMasterPage queries in 0ms
+    this.queryClient.setQueriesData(
+      { queryKey: ['students-master'] },
+      (prev: any) => {
+        if (!prev || !Array.isArray(prev.items)) return prev;
+        let patched = false;
+        const nextItems = prev.items.map((s: any) => {
+          if (String(s.id) !== idStr) return s;
+          patched = true;
+          return { ...s, ...changes, stats: changes.stats ? { ...(s.stats || {}), ...changes.stats } : s.stats };
+        });
+        return patched ? { ...prev, items: nextItems } : prev;
+      }
+    );
   }
 
   /**
@@ -240,6 +255,7 @@ export class LiveEventRouter {
     const affectedDepartments = new Set<number>();
     let shouldInvalidateStaff = false;
     let shouldInvalidateStudents = false;
+    let shouldInvalidateLightStudentDetails = false;
     let shouldInvalidateContests = false;
     let shouldInvalidateDashboards = false;
     let latestRealtimeEvent: any = null;
@@ -273,16 +289,33 @@ export class LiveEventRouter {
           if (effectiveId) {
             const student = studentLiveStore.getStudent(effectiveId);
             const patchData = data || changes || {};
-            
-            // 1. Patch the live store (O(1) — only re-renders the changed row)
-            studentLiveStore.updateStudent(effectiveId, {
-              ...patchData,
-              version
-            });
 
-            // 2. ALSO patch React Query canonical cache (keeps RQ as source of truth)
-            // Without this, SYNC_COMPLETE reconcile would overwrite WS updates with stale RQ data
-            this.patchCanonicalStudent(effectiveId, patchData, version);
+            if (patchData.is_active === false) {
+              studentLiveStore.deleteStudent(effectiveId);
+              this.removeFromCanonicalCache(effectiveId);
+              shouldInvalidateStudents = true;
+            } else {
+              // 1. Patch the live store (O(1) — only re-renders the changed row)
+              studentLiveStore.updateStudent(effectiveId, {
+                ...patchData,
+                version
+              });
+
+              // 2. Patch React Query canonical & master paginated caches at 0ms
+              this.patchCanonicalStudent(effectiveId, patchData, version);
+
+              const hasFullRecord = Boolean(patchData.id && patchData.reg_no && patchData.name);
+              const deptChanged = Boolean(
+                student &&
+                patchData.department_id !== undefined &&
+                Number(student.department_id) !== Number(patchData.department_id)
+              );
+              if (!hasFullRecord || deptChanged) {
+                shouldInvalidateStudents = true;
+              } else {
+                shouldInvalidateLightStudentDetails = true;
+              }
+            }
 
             if (typeof window !== 'undefined') {
               window.dispatchEvent(new CustomEvent('student_updated', {
@@ -290,7 +323,6 @@ export class LiveEventRouter {
               }));
             }
 
-            shouldInvalidateStudents = true;
             shouldInvalidateDashboards = true;
             if (student && student.department_id) {
               affectedDepartments.add(student.department_id);
@@ -449,37 +481,40 @@ export class LiveEventRouter {
 
     // Targeted invalidations only — never queryClient.invalidateQueries() with no key
     if (shouldInvalidateStaff) {
-      this.debouncedInvalidate(['staffList'], 30);
-      this.debouncedInvalidate(['staff'], 30);
-      this.debouncedInvalidate(['users'], 30);
-      this.debouncedInvalidate(['unassignedStudents'], 30);
-      this.debouncedInvalidate(['mentorRoster'], 30);
-      this.debouncedInvalidate(['departments'], 30);
-      this.debouncedInvalidate(['students', 'canonical'], 50);
+      this.debouncedInvalidate(['staffList'], 0);
+      this.debouncedInvalidate(['staff'], 0);
+      this.debouncedInvalidate(['users'], 0);
+      this.debouncedInvalidate(['unassignedStudents'], 0);
+      this.debouncedInvalidate(['mentorRoster'], 0);
+      this.debouncedInvalidate(['departments'], 0);
+      this.debouncedInvalidate(['students', 'canonical'], 10);
     }
 
     if (shouldInvalidateStudents) {
-      this.debouncedInvalidate(['students', 'canonical'], 40);
-      this.debouncedInvalidate(['students'], 40);
-      this.debouncedInvalidate(['students-master'], 40);
-      this.debouncedInvalidate(['student'], 40);
-      this.debouncedInvalidate(['leaderboard'], 40);
-      this.debouncedInvalidate(['departments'], 40);
-      this.debouncedInvalidate(['unassignedStudents'], 40);
-      this.debouncedInvalidate(['mentorRoster'], 40);
+      this.debouncedInvalidate(['students', 'canonical'], 0);
+      this.debouncedInvalidate(['students'], 0);
+      this.debouncedInvalidate(['students-master'], 0);
+      this.debouncedInvalidate(['student'], 0);
+      this.debouncedInvalidate(['leaderboard'], 0);
+      this.debouncedInvalidate(['departments'], 0);
+      this.debouncedInvalidate(['unassignedStudents'], 0);
+      this.debouncedInvalidate(['mentorRoster'], 0);
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new Event('refresh_students_data'));
       }
+    } else if (shouldInvalidateLightStudentDetails) {
+      this.debouncedInvalidate(['student'], 0);
+      this.debouncedInvalidate(['mentorRoster'], 0);
     }
 
     if (shouldInvalidateContests) {
-      this.debouncedInvalidate(['contests'], 50);
+      this.debouncedInvalidate(['contests'], 0);
     }
 
     if (shouldInvalidateDashboards) {
-      this.debouncedInvalidate(['dashboard', 'summary'], 40);
-      this.debouncedInvalidate(['dashboard', 'metrics'], 40);
-      this.debouncedInvalidate(['dashboard'], 60);
+      this.debouncedInvalidate(['dashboard', 'summary'], 0);
+      this.debouncedInvalidate(['dashboard', 'metrics'], 0);
+      this.debouncedInvalidate(['dashboard'], 10);
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new Event('refresh_dashboard_summary'));
       }

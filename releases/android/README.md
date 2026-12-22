@@ -5,7 +5,7 @@ Latest Release: **v4.8.0 (VersionCode 127)**
 
 ### Production Build Outputs:
 - **Play Store Bundle (AAB):** `Nandha-LeetCode-PlayStore-Release.aab` (built via GitHub Actions Release CI)
-- **Signed Release APK:** `Nandha-LeetCode-Tracker-Latest.apk` (`15,824,098` bytes / `15.82 MB`, SHA-256: `CEE3E7A22CA541EB14A9276DC91E34AE4DA03D1088B9507149E0A808274487C5`)
+- **Signed Release APK:** `Nandha-LeetCode-Tracker-Latest.apk` (`15,824,825` bytes / `15.82 MB`, SHA-256: `B59248A1915912624DF7590B37DC21F4D998C74ECFAC3C3C18470C24AB37B9D6`)
 - **Direct Download Links:**
   - [Nandha_LeetCode_Intelligence_v4.8.0_latest.apk (GitHub Release)](https://github.com/nanthishvaran17/Leetcodeurl-s/releases/download/v4.8.0/Nandha_LeetCode_Intelligence_v4.8.0_latest.apk)
   - [Nandha-LeetCode-Tracker-Latest.apk (Git Repo)](./Nandha-LeetCode-Tracker-Latest.apk)
