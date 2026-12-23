@@ -57,16 +57,6 @@ public class CredentialManagerPlugin extends Plugin {
         }
 
         try {
-            // Also signal Android AutofillManager if an autofill session is open
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                try {
-                    AutofillManager afm = activity.getSystemService(AutofillManager.class);
-                    if (afm != null && afm.isEnabled()) {
-                        afm.commit();
-                    }
-                } catch (Exception ignored) { }
-            }
-
             CredentialManager credentialManager = CredentialManager.create(activity);
             CreatePasswordRequest request = new CreatePasswordRequest(username, password);
             credentialManager.createCredentialAsync(

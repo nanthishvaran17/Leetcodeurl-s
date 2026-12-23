@@ -91,6 +91,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
   const [biometricLoading, setBiometricLoading] = useState(false);
   const bioAutoPromptedRef = useRef(false);
   const credPromptedRef = useRef(false);
+  const credFocusPromptedRef = useRef(false);
   const credManagerAutoFilledRef = useRef<{ username: string; password: string } | null>(null);
 
   const getAndroidCredentialManager = () => {
@@ -259,29 +260,30 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
   };
 
   const persistCredentialsForSaveAndBiometric = async (cleanUser: string, cleanPass: string, fullName?: string, accessToken?: string) => {
-    // 1. Trigger OS / Chrome / Android Password Manager "Save password?" prompt
-    try {
-      const PasswordCredentialCtor = (window as any).PasswordCredential;
-      if (rememberMe && cleanUser && cleanPass && PasswordCredentialCtor && navigator.credentials?.store) {
-        const iconUrl = typeof window !== 'undefined' && window.location?.origin
-          ? `${window.location.origin}/android-chrome-192x192.png`
-          : undefined;
-        const cred = new PasswordCredentialCtor({
-          id: cleanUser,
-          password: cleanPass,
-          name: fullName || cleanUser,
-          ...(iconUrl ? { iconURL: iconUrl } : {}),
-        });
-        await navigator.credentials.store(cred).catch(() => { });
-      }
-    } catch { }
+    // 1. Web browsers only: trigger Chrome / OS "Save password?" prompt (skip inside Capacitor localhost WebView)
+    if (!isCapacitorNative()) {
+      try {
+        const PasswordCredentialCtor = (window as any).PasswordCredential;
+        if (rememberMe && cleanUser && cleanPass && PasswordCredentialCtor && navigator.credentials?.store) {
+          const iconUrl = typeof window !== 'undefined' && window.location?.origin
+            ? `${window.location.origin}/android-chrome-192x192.png`
+            : undefined;
+          const cred = new PasswordCredentialCtor({
+            id: cleanUser,
+            password: cleanPass,
+            name: fullName || cleanUser,
+            ...(iconUrl ? { iconURL: iconUrl } : {}),
+          });
+          await navigator.credentials.store(cred).catch(() => { });
+        }
+      } catch { }
+    }
 
-    // 2. Native Android Google Password Manager (Credential Manager) Save sheet (with app icon + name)
+    // 2. Native Android Google Password Manager (Credential Manager) Save sheet (displays app icon + "Nandha LeetCode Tracker")
     if (rememberMe && cleanUser && cleanPass && isCapacitorNative()) {
       const cm = getAndroidCredentialManager();
       if (cm) {
         try {
-          cm.commitAutofill?.().catch?.(() => { });
           const prevFilled = credManagerAutoFilledRef.current;
           const isSameAsAutofilled = Boolean(
             prevFilled &&
@@ -519,6 +521,13 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
 
   const credSignInRef = useRef(handleCredentialManagerSignIn);
   credSignInRef.current = handleCredentialManagerSignIn;
+
+  const handleCredentialFieldFocus = useCallback(() => {
+    if (!isCapacitorNative()) return;
+    if (loading || biometricLoading || password || credFocusPromptedRef.current) return;
+    credFocusPromptedRef.current = true;
+    credSignInRef.current(true);
+  }, [loading, biometricLoading, password]);
 
   // Load remembered username (and purge any legacy plaintext password key) on mount
   useEffect(() => {
@@ -904,6 +913,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
         reset_token: forgotResetToken.trim(),
         new_password: newPassword
       });
+      credManagerAutoFilledRef.current = null;
+      credFocusPromptedRef.current = false;
       setForgotStep('success');
       setSuccessMsg('Your password has been successfully updated!');
     } catch (err: any) {
@@ -1370,7 +1381,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
                           </span>
                         </div>
                       ) : null}
-                      <form name="login" method="post" action="/auth/login" onSubmit={handlePasswordLogin} noValidate>
+                      <form id="loginForm" name="login" method="post" action="/auth/login" autoComplete="on" onSubmit={handlePasswordLogin} noValidate>
                         <div className="field">
                           <label htmlFor="userId">Institutional Email or User ID</label>
                           <div className="input-wrap">
@@ -1381,9 +1392,12 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
                               type="text"
                               value={username}
                               onChange={(e) => setUsername(e.target.value)}
+                              onFocus={handleCredentialFieldFocus}
                               placeholder="username or email"
                               autoComplete="username"
                               autoCapitalize="none"
+                              autoCorrect="off"
+                              enterKeyHint="next"
                               spellCheck={false}
                               required
                               disabled={loading}
@@ -1401,8 +1415,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onClose }) => {
                               type={showPassword ? "text" : "password"}
                               value={password}
                               onChange={(e) => setPassword(e.target.value)}
+                              onFocus={handleCredentialFieldFocus}
                               placeholder="••••••••"
                               autoComplete="current-password"
+                              enterKeyHint="done"
                               required
                               disabled={loading}
                             />
