@@ -91,6 +91,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               {(isAuthenticated || activeTab === "public") && (
                 <button
                   type="button"
+                  data-tour="menu"
                   onClick={() => setIsSidebarOpen(!isSidebarOpen)}
                   className="p-2 flex-shrink-0 rounded-full text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-brand-600 dark:hover:text-brand-400 transition-colors cursor-pointer w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center border border-transparent hover:border-slate-200/80 dark:hover:border-slate-700"
                   title="Toggle Navigation Menu"
@@ -134,6 +135,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               {/* Quick Search Pill (Mobile & Desktop) */}
               <button
                 type="button"
+                data-tour="search"
                 onClick={() => window.dispatchEvent(new CustomEvent('open_command_palette'))}
                 className="group flex items-center justify-center gap-1.5 h-9 sm:h-10 w-9 min-[360px]:w-auto min-[360px]:px-3 sm:px-3.5 rounded-full bg-slate-100/80 dark:bg-slate-800/80 text-slate-600 dark:text-slate-200 hover:text-brand-700 dark:hover:text-blue-300 hover:bg-blue-50/90 dark:hover:bg-blue-950/50 border border-slate-200/80 dark:border-slate-700/80 hover:border-brand-300/80 dark:hover:border-blue-800/70 transition-all cursor-pointer touch-manipulation select-none flex-shrink-0 active:scale-95"
                 title="Search Students & Commands (Ctrl+K)"
@@ -165,6 +167,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <div className="relative flex-shrink-0">
                   <button
                     type="button"
+                    data-tour="notifications"
                     data-notification-trigger="true"
                     onClick={(e) => {
                       e.stopPropagation();
@@ -202,6 +205,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <div className="hidden sm:flex items-center space-x-2 pl-2 border-l border-slate-200 dark:border-slate-700">
                   <button
                     type="button"
+                    data-tour="account-settings"
                     onClick={() => setActiveTab('account-settings')}
                     className="flex items-center space-x-2 flex-shrink-0 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer px-2 py-1 rounded-lg text-left"
                     title="Open Account & Profile Settings"

@@ -4607,9 +4607,9 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                     onClick={() => setSelectedDeptFilter(isSelected ? 'ALL' : dept.code)}
                     role="button"
                     title={`Click to filter by ${dept.name}`}
-                    className={`relative group p-3 sm:p-4 rounded-xl sm:rounded-2xl glass-panel transition-all duration-300 flex flex-col justify-between min-w-0 w-full overflow-hidden cursor-pointer active:scale-[0.98] ${isSelected
-                      ? 'border-2 border-brand-500 ring-1 ring-inset ring-brand-500/30 shadow-md bg-brand-500/10'
-                      : 'border border-slate-200/80 dark:border-navy-700/80 hover:border-brand-400 dark:hover:border-brand-500/50 hover:shadow-xs'
+                    className={`relative group p-3 sm:p-4 rounded-xl sm:rounded-2xl bg-white dark:bg-[#16191F] transition-colors duration-200 flex flex-col justify-between min-w-0 w-full overflow-hidden cursor-pointer active:scale-[0.98] ${isSelected
+                      ? 'border-2 border-brand-500/80 bg-brand-50/40 dark:bg-[#1B2230]'
+                      : 'border border-slate-200 dark:border-white/[0.08] hover:border-brand-400/70'
                       }`}
                   >
                     {/* Top gradient decorative line */}
@@ -4809,9 +4809,9 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                     <button
                       type="button"
                       onClick={() => toggleAttendanceFilter('PUBLIC_ATTENDED')}
-                      className={`p-3 sm:p-3.5 rounded-2xl bg-white/95 dark:bg-navy-900/80 text-left transition-all duration-200 hover:-translate-y-0.5 hover:shadow-sm cursor-pointer flex flex-col justify-between gap-2 relative overflow-hidden group min-w-0 w-full touch-manipulation active:scale-[0.98] ${selectedAttendanceFilter === 'PUBLIC_ATTENDED'
-                        ? 'border-2 border-emerald-500 ring-1 ring-inset ring-emerald-500/20 shadow-sm bg-emerald-50/50 dark:bg-emerald-500/15'
-                        : 'border border-slate-200/80 dark:border-navy-700/80 hover:border-emerald-500/50 shadow-2xs'
+                      className={`p-3 sm:p-3.5 rounded-2xl bg-white dark:bg-[#16191F] text-left transition-colors duration-150 cursor-pointer flex flex-col justify-between gap-2 relative overflow-hidden group min-w-0 w-full touch-manipulation active:scale-[0.98] ${selectedAttendanceFilter === 'PUBLIC_ATTENDED'
+                        ? 'border-2 border-emerald-500/80 bg-emerald-50/50 dark:bg-[#16231F]'
+                        : 'border border-slate-200 dark:border-white/[0.08] hover:border-emerald-500/50'
                         }`}
                     >
                       <div className="flex items-center justify-between gap-1.5 w-full">
@@ -4850,9 +4850,9 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                       <button
                         type="button"
                         onClick={() => toggleAttendanceFilter('VIRTUAL_ATTENDED')}
-                        className={`p-3 sm:p-3.5 rounded-2xl bg-white/95 dark:bg-navy-900/80 text-left transition-all duration-200 hover:-translate-y-0.5 hover:shadow-sm cursor-pointer flex flex-col justify-between gap-2 relative overflow-hidden group min-w-0 w-full touch-manipulation active:scale-[0.98] ${selectedAttendanceFilter === 'VIRTUAL_ATTENDED'
-                          ? 'border-2 border-purple-500 ring-1 ring-inset ring-purple-500/20 shadow-sm bg-purple-50/50 dark:bg-purple-500/15'
-                          : 'border border-slate-200/80 dark:border-navy-700/80 hover:border-purple-500/50 shadow-2xs'
+                        className={`p-3 sm:p-3.5 rounded-2xl bg-white dark:bg-[#16191F] text-left transition-colors duration-150 cursor-pointer flex flex-col justify-between gap-2 relative overflow-hidden group min-w-0 w-full touch-manipulation active:scale-[0.98] ${selectedAttendanceFilter === 'VIRTUAL_ATTENDED'
+                          ? 'border-2 border-purple-500/80 bg-purple-50/50 dark:bg-[#1E1929]'
+                          : 'border border-slate-200 dark:border-white/[0.08] hover:border-purple-500/50'
                           }`}
                       >
                         <div className="flex items-center justify-between gap-1.5 w-full">
@@ -4873,9 +4873,9 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                     <button
                       type="button"
                       onClick={() => toggleAttendanceFilter('PUBLIC_NOT_ATTENDED')}
-                      className={`p-3 sm:p-3.5 rounded-2xl bg-white/95 dark:bg-navy-900/80 text-left transition-all duration-200 hover:-translate-y-0.5 hover:shadow-sm cursor-pointer flex flex-col justify-between gap-2 relative overflow-hidden group min-w-0 w-full touch-manipulation active:scale-[0.98] ${selectedAttendanceFilter === 'PUBLIC_NOT_ATTENDED'
-                        ? 'border-2 border-rose-500 ring-1 ring-inset ring-rose-500/20 shadow-sm bg-rose-50/50 dark:bg-rose-500/15'
-                        : 'border border-slate-200/80 dark:border-navy-700/80 hover:border-rose-500/50 shadow-2xs'
+                      className={`p-3 sm:p-3.5 rounded-2xl bg-white dark:bg-[#16191F] text-left transition-colors duration-150 cursor-pointer flex flex-col justify-between gap-2 relative overflow-hidden group min-w-0 w-full touch-manipulation active:scale-[0.98] ${selectedAttendanceFilter === 'PUBLIC_NOT_ATTENDED'
+                        ? 'border-2 border-rose-500/80 bg-rose-50/50 dark:bg-[#24181C]'
+                        : 'border border-slate-200 dark:border-white/[0.08] hover:border-rose-500/50'
                         }`}
                     >
                       <div className="flex items-center justify-between gap-1.5 w-full">
@@ -4899,9 +4899,9 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                         setShowDetailedView(true);
                         setSubTab('error_board');
                       }}
-                      className={`p-3 sm:p-3.5 rounded-2xl bg-white/95 dark:bg-navy-900/80 text-left transition-all duration-200 hover:-translate-y-0.5 hover:shadow-sm cursor-pointer flex flex-col justify-between gap-2 relative overflow-hidden group min-w-0 w-full touch-manipulation active:scale-[0.98] ${selectedAttendanceFilter === 'DATA_ERROR'
-                        ? 'border-2 border-amber-500 ring-1 ring-inset ring-amber-500/20 shadow-sm bg-amber-50/50 dark:bg-amber-500/15'
-                        : 'border border-slate-200/80 dark:border-navy-700/80 hover:border-amber-500/50 shadow-2xs'
+                      className={`p-3 sm:p-3.5 rounded-2xl bg-white dark:bg-[#16191F] text-left transition-colors duration-150 cursor-pointer flex flex-col justify-between gap-2 relative overflow-hidden group min-w-0 w-full touch-manipulation active:scale-[0.98] ${selectedAttendanceFilter === 'DATA_ERROR'
+                        ? 'border-2 border-amber-500/80 bg-amber-50/50 dark:bg-[#241E16]'
+                        : 'border border-slate-200 dark:border-white/[0.08] hover:border-amber-500/50'
                         }`}
                     >
                       <div className="flex items-center justify-between gap-1.5 w-full">
@@ -4921,12 +4921,12 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
                     <button
                       type="button"
                       onClick={() => toggleAttendanceFilter('ALL_ATTENDED')}
-                      className={`p-3 sm:p-3.5 rounded-2xl bg-white/95 dark:bg-navy-900/80 text-left transition-all duration-200 hover:-translate-y-0.5 hover:shadow-sm cursor-pointer relative overflow-hidden group min-w-0 w-full touch-manipulation active:scale-[0.98] ${!showVirtualCard
+                      className={`p-3 sm:p-3.5 rounded-2xl bg-white dark:bg-[#16191F] text-left transition-colors duration-150 cursor-pointer relative overflow-hidden group min-w-0 w-full touch-manipulation active:scale-[0.98] ${!showVirtualCard
                         ? 'col-span-2 sm:col-span-1 flex items-center justify-between sm:flex-col sm:items-stretch sm:justify-between gap-2'
                         : 'flex flex-col justify-between gap-2'
                         } ${selectedAttendanceFilter === 'ALL_ATTENDED'
-                          ? 'border-2 border-indigo-500 ring-1 ring-inset ring-indigo-500/20 shadow-sm bg-indigo-50/50 dark:bg-indigo-500/15'
-                          : 'border border-slate-200/80 dark:border-navy-700/80 hover:border-indigo-500/50 shadow-2xs'
+                          ? 'border-2 border-indigo-500/80 bg-indigo-50/50 dark:bg-[#1A1D2B]'
+                          : 'border border-slate-200 dark:border-white/[0.08] hover:border-indigo-500/50'
                         }`}
                     >
                       <div className="flex items-center justify-between gap-1.5 sm:w-full">
@@ -4954,7 +4954,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
             {/* Feature Spotlight: Quick Statistics + Trend (Sparkline) + Top Performers */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 sm:gap-4">
               {/* Card 1: Quick Statistics Progress Bars */}
-              <div className="p-4 sm:p-5 rounded-2xl sm:rounded-3xl bg-white/95 dark:bg-navy-900/75 border border-slate-200/80 dark:border-white/[0.08] shadow-sm transition-all duration-200 space-y-3.5">
+              <div className="p-4 sm:p-5 rounded-2xl sm:rounded-3xl bg-white dark:bg-[#16191F] border border-slate-200 dark:border-white/[0.08] transition-colors duration-200 space-y-3.5">
                 <div className="flex items-center justify-between border-b border-slate-100 dark:border-white/[0.08] pb-2.5">
                   <h4 className="text-[11px] sm:text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white flex items-center gap-2">
                     <div className="w-6 h-6 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
@@ -5056,7 +5056,7 @@ export const WeeklyContestPage: React.FC<WeeklyContestPageProps> = ({ onSelectSt
               </div>
 
               {/* Card 3: Top Performers Spotlight */}
-              <div className="p-4 sm:p-5 rounded-2xl sm:rounded-3xl bg-white/95 dark:bg-navy-900/75 border border-slate-200/80 dark:border-white/[0.08] shadow-sm transition-all duration-200 space-y-3">
+              <div className="p-4 sm:p-5 rounded-2xl sm:rounded-3xl bg-white dark:bg-[#16191F] border border-slate-200 dark:border-white/[0.08] transition-colors duration-200 space-y-3">
                 <div className="flex items-center justify-between border-b border-slate-100 dark:border-white/[0.08] pb-2.5">
                   <h4 className="text-[11px] sm:text-xs font-black uppercase tracking-wider text-amber-600 dark:text-amber-400 flex items-center gap-2">
                     <div className="w-6 h-6 rounded-lg bg-amber-500/10 text-amber-500 flex items-center justify-center">

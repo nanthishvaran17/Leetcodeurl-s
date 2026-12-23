@@ -249,6 +249,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
             <button
               key={tab.id}
               type="button"
+              data-tour={tab.id === 'account-settings' ? 'account-settings' : undefined}
               aria-current={isActive ? 'page' : undefined}
               onMouseEnter={() => prefetchRoute(tab.id)}
               onTouchStart={() => prefetchRoute(tab.id)}

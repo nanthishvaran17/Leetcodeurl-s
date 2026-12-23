@@ -234,7 +234,7 @@ export const StudentMasterPage: React.FC<StudentMasterPageProps> = ({
   const { data: paginatedData, isLoading: isTableLoading, refetch: refetchStudents } = useQuery({
     queryKey: ['students-master', serverPage, serverPageSize, filters.department, filters.academicYear, filters.searchQuery, filters.college, departments.length],
     queryFn: async () => {
-      const params: any = { paginated: 'true', page: serverPage, limit: serverPageSize };
+      const params: any = { paginated: 'true', page: serverPage, limit: serverPageSize, sort_by: 'solved_desc' };
       if (filters.searchQuery) params.search = filters.searchQuery;
       if (filters.college && filters.college !== 'ALL') {
         params.college = filters.college;
@@ -680,8 +680,8 @@ export const StudentMasterPage: React.FC<StudentMasterPageProps> = ({
         </div>
       </div>
 
-      {/* Search & Comprehensive Responsive Filter Bar — Sticky Frosted Glass */}
-      <div className="bg-white dark:bg-navy-950 rounded-2xl p-2.5 sm:p-3.5 shadow-sm border border-slate-200 dark:border-navy-800 space-y-2 mb-3 sm:mb-4 transition-all">
+      {/* Search & Comprehensive Responsive Filter Bar — Matte Graphite Surface */}
+      <div className="bg-white dark:bg-[#16191F] rounded-2xl p-2.5 sm:p-3.5 border border-slate-200 dark:border-white/[0.08] space-y-2 mb-3 sm:mb-4 transition-colors">
         <div className="flex flex-col lg:flex-row items-stretch lg:items-center gap-3">
           {/* Search + Mobile Filter Button Container */}
           <div className="relative flex items-center gap-2 flex-1 min-w-0">
