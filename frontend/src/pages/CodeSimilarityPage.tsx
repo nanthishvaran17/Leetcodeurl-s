@@ -54,6 +54,11 @@ interface SimilarityStudentItem {
   time_seconds?: number | null;
   similarity_pct: number;
   code: string;
+  contest_languages?: {
+    q_idx: number;
+    q_label: string;
+    lang: string;
+  }[];
   review_status: 'FLAGGED' | 'QUESTION_RAISED' | 'CONFIRMED_COPY' | 'DISMISSED' | string;
   question_note: string;
   reviewed_by_name?: string | null;
@@ -129,6 +134,11 @@ interface SimilarityAnalysisResponse {
   clusters: SimilarityCluster[];
   available_departments: string[];
   available_years: string[];
+  available_languages?: {
+    lang: string;
+    submissions: number;
+    students: number;
+  }[];
 }
 
 interface ReviewModalTarget {
@@ -193,6 +203,23 @@ const matchPctBadgeClass = (pct: number): string => {
   return 'bg-brand-50 text-brand-700 border-brand-200 dark:bg-brand-950/70 dark:text-brand-300 dark:border-brand-800';
 };
 
+const LANG_BADGE_MAP: Record<string, string> = {
+  java: 'bg-orange-50 text-orange-800 border-orange-200 dark:bg-orange-950/60 dark:text-orange-300 dark:border-orange-800/80',
+  'python 3': 'bg-sky-50 text-sky-800 border-sky-200 dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-800/80',
+  python3: 'bg-sky-50 text-sky-800 border-sky-200 dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-800/80',
+  python: 'bg-sky-50 text-sky-800 border-sky-200 dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-800/80',
+  'c++': 'bg-indigo-50 text-indigo-800 border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800/80',
+  cpp: 'bg-indigo-50 text-indigo-800 border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800/80',
+  c: 'bg-slate-100 text-slate-800 border-slate-300 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700',
+  javascript: 'bg-yellow-50 text-yellow-800 border-yellow-200 dark:bg-yellow-950/60 dark:text-yellow-300 dark:border-yellow-800/80',
+  typescript: 'bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800/80',
+};
+
+const langBadgeClass = (lang?: string | null): string => {
+  const key = (lang || '').trim().toLowerCase();
+  return LANG_BADGE_MAP[key] || 'bg-slate-100 text-slate-800 border-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700';
+};
+
 const QUESTION_PRESETS = [
   'Please explain the exact time complexity and variable choices used in this submission during mentor review.',
   'Identical code structure detected across multiple students. Verify independent problem solving in viva.',
@@ -220,26 +247,44 @@ const ComparePeerSelector: React.FC<ComparePeerSelectorProps> = ({
 }) => {
   const [open, setOpen] = useState(false);
   const [peerQuery, setPeerQuery] = useState('');
-  const [isMobileView, setIsMobileView] = useState<boolean>(() =>
-    typeof window !== 'undefined' ? window.innerWidth < 640 : false
+  const [isCompactView, setIsCompactView] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 1024 : false
   );
+  const [popoverCoords, setPopoverCoords] = useState<{ top: number; left: number; width: number; maxHeight: number } | null>(null);
   const boxRef = useRef<HTMLDivElement | null>(null);
+  const portalPopoverRef = useRef<HTMLDivElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
-    const check = () => setIsMobileView(window.innerWidth < 640);
+    const check = () => setIsCompactView(window.innerWidth < 1024);
     window.addEventListener('resize', check);
     return () => window.removeEventListener('resize', check);
   }, []);
 
+  const updatePopoverPosition = useCallback(() => {
+    if (!boxRef.current) return;
+    const rect = boxRef.current.getBoundingClientRect();
+    const spaceBelow = Math.max(180, window.innerHeight - rect.bottom - 20);
+    setPopoverCoords({
+      top: rect.bottom + 6,
+      left: Math.max(12, Math.min(rect.left, window.innerWidth - rect.width - 12)),
+      width: rect.width,
+      maxHeight: Math.min(340, spaceBelow),
+    });
+  }, []);
+
   useEffect(() => {
     if (!open) return;
+    if (!isCompactView) {
+      updatePopoverPosition();
+    }
     const focusTimer = window.setTimeout(() => searchInputRef.current?.focus(), 60);
     const onDocClick = (e: MouseEvent) => {
-      if (isMobileView) return;
-      if (boxRef.current && !boxRef.current.contains(e.target as Node)) {
-        setOpen(false);
-      }
+      if (isCompactView) return;
+      const target = e.target as Node;
+      if (boxRef.current?.contains(target)) return;
+      if (portalPopoverRef.current?.contains(target)) return;
+      setOpen(false);
     };
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -247,14 +292,21 @@ const ComparePeerSelector: React.FC<ComparePeerSelectorProps> = ({
         setOpen(false);
       }
     };
+    const onReposition = () => {
+      if (!isCompactView) updatePopoverPosition();
+    };
     document.addEventListener('mousedown', onDocClick);
     document.addEventListener('keydown', onKeyDown, true);
+    window.addEventListener('resize', onReposition);
+    window.addEventListener('scroll', onReposition, true);
     return () => {
       window.clearTimeout(focusTimer);
       document.removeEventListener('mousedown', onDocClick);
       document.removeEventListener('keydown', onKeyDown, true);
+      window.removeEventListener('resize', onReposition);
+      window.removeEventListener('scroll', onReposition, true);
     };
-  }, [open, isMobileView]);
+  }, [open, isCompactView, updatePopoverPosition]);
 
   const filteredPeers = useMemo(() => {
     const q = peerQuery.trim().toLowerCase();
@@ -266,9 +318,9 @@ const ComparePeerSelector: React.FC<ComparePeerSelectorProps> = ({
     );
   }, [peers, peerQuery]);
 
-  const peerListContent = (
+  const peerListContent = (listMaxHeightClass: string) => (
     <>
-      <div className="p-2.5 border-b border-slate-200 dark:border-white/[0.08] bg-slate-50 dark:bg-[#1B1F27] flex items-center gap-2">
+      <div className="p-2.5 border-b border-slate-200 dark:border-white/[0.08] bg-slate-50 dark:bg-[#1B1F27] flex items-center gap-2 shrink-0">
         <Search size={13} className="text-slate-400 shrink-0 ml-1" />
         <input
           ref={searchInputRef}
@@ -293,7 +345,7 @@ const ComparePeerSelector: React.FC<ComparePeerSelectorProps> = ({
         </span>
       </div>
 
-      <div className="max-h-64 overflow-y-auto stylish-scrollbar py-1.5 px-1.5 space-y-1">
+      <div className={`${listMaxHeightClass} overflow-y-auto stylish-scrollbar py-1.5 px-1.5 space-y-1 flex-1 min-h-0`}>
         {filteredPeers.length === 0 ? (
           <div className="px-3 py-5 text-center text-xs text-slate-500 dark:text-slate-400">
             No matching peers found for &ldquo;{peerQuery}&rdquo;
@@ -356,18 +408,18 @@ const ComparePeerSelector: React.FC<ComparePeerSelectorProps> = ({
             return !prev;
           });
         }}
-        className={`w-full px-3 py-1.5 rounded-lg text-left bg-[#1B1F27] hover:bg-[#232834] border text-white flex items-center justify-between gap-2 transition-colors cursor-pointer ${
-          open ? 'border-brand-500 ring-2 ring-brand-500/25' : 'border-white/10'
+        className={`w-full px-3 py-1.5 rounded-lg text-left bg-slate-50 hover:bg-slate-100 dark:bg-[#1B1F27] dark:hover:bg-[#232834] border text-slate-900 dark:text-white flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+          open ? 'border-brand-500 ring-2 ring-brand-500/25' : 'border-slate-200 dark:border-white/10'
         }`}
       >
         <div className="min-w-0 flex-1">
-          <div className="text-xs font-bold text-white truncate">
+          <div className="text-xs font-bold text-slate-900 dark:text-white truncate">
             {selectedPeer
               ? `Compare with: ${selectedPeer.name} (${selectedPeer.reg_no})`
               : 'Select peer to compare'}
           </div>
           {selectedPeer && (
-            <div className="text-[11px] font-mono text-slate-400 truncate">
+            <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400 truncate">
               {selectedPeer.dept} / {selectedPeer.year} • Match {selectedPeer.similarity_pct}%
               {selectedPeer.submission_id ? ` • #${selectedPeer.submission_id}` : ''}
             </div>
@@ -375,21 +427,31 @@ const ComparePeerSelector: React.FC<ComparePeerSelectorProps> = ({
         </div>
         <ChevronDown
           size={15}
-          className={`text-slate-400 shrink-0 transition-transform duration-150 ${open ? 'rotate-180 text-brand-400' : ''}`}
+          className={`text-slate-500 dark:text-slate-400 shrink-0 transition-transform duration-150 ${open ? 'rotate-180 text-brand-600 dark:text-brand-400' : ''}`}
         />
       </button>
 
-      {open && !isMobileView && (
+      {open && !isCompactView && popoverCoords && typeof document !== 'undefined' && createPortal(
         <div
+          ref={portalPopoverRef}
           role="listbox"
-          className="absolute left-0 right-0 z-50 mt-1.5 rounded-xl bg-white dark:bg-[#16191F] border border-slate-200 dark:border-white/10 shadow-2xl overflow-hidden"
+          style={{
+            position: 'fixed',
+            top: `${popoverCoords.top}px`,
+            left: `${popoverCoords.left}px`,
+            width: `${popoverCoords.width}px`,
+            maxHeight: `${popoverCoords.maxHeight}px`,
+            zIndex: 100000000,
+          }}
+          className="rounded-xl bg-white dark:bg-[#16191F] border border-slate-200 dark:border-white/10 shadow-2xl overflow-hidden flex flex-col"
         >
-          {peerListContent}
-        </div>
+          {peerListContent('max-h-72')}
+        </div>,
+        document.body
       )}
 
-      {open && isMobileView && typeof document !== 'undefined' && createPortal(
-        <div className="fixed inset-0 z-[99999999] flex flex-col justify-end">
+      {open && isCompactView && typeof document !== 'undefined' && createPortal(
+        <div className="fixed inset-0 z-[99999999] flex flex-col justify-end sm:items-center sm:justify-center sm:p-4">
           <div
             className="fixed inset-0 bg-slate-950/85 backdrop-blur-md"
             onClick={() => setOpen(false)}
@@ -399,20 +461,20 @@ const ComparePeerSelector: React.FC<ComparePeerSelectorProps> = ({
             animate={{ y: 0 }}
             exit={{ y: '100%' }}
             transition={{ type: 'spring', damping: 30, stiffness: 350 }}
-            className="relative z-10 w-full max-h-[80vh] flex flex-col bg-white dark:bg-[#16191F] rounded-t-[28px] border-t border-slate-200 dark:border-white/[0.08] shadow-2xl overflow-hidden pb-6"
+            className="relative z-10 w-full sm:max-w-lg max-h-[82dvh] flex flex-col bg-white dark:bg-[#16191F] rounded-t-[28px] sm:rounded-2xl border-t sm:border border-slate-200 dark:border-white/[0.08] shadow-2xl overflow-hidden pb-4"
           >
-            <SwipeHandle onClose={() => setOpen(false)} className="pt-2 pb-1 shrink-0" pillClassName="bg-slate-300 dark:bg-slate-700" />
+            <SwipeHandle onClose={() => setOpen(false)} className="pt-2 pb-1 shrink-0 sm:hidden" pillClassName="bg-slate-300 dark:bg-slate-700" />
             <div className="flex items-center justify-between px-4 py-2.5 border-b border-slate-200 dark:border-white/[0.08] shrink-0">
               <span className="text-sm font-black text-slate-900 dark:text-white">Select Peer Submission</span>
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className="p-1.5 rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                className="p-1.5 rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            {peerListContent}
+            {peerListContent('max-h-[58dvh]')}
           </motion.div>
         </div>,
         document.body
@@ -435,13 +497,13 @@ const CodeSnapshotBlock: React.FC<{
   const visibleLines = !isLong || showFull ? lines : lines.slice(0, 35);
 
   return (
-    <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-[#0D1015] overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 bg-[#16191F] border-b border-slate-800">
+    <div className="rounded-xl border border-slate-200 dark:border-white/[0.08] bg-slate-50 dark:bg-[#0D1015] overflow-hidden">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 bg-white dark:bg-[#16191F] border-b border-slate-200 dark:border-white/[0.08]">
         <div className="flex items-center gap-2">
-          <span className="text-[11px] font-mono font-semibold text-slate-200">
+          <span className="text-[11px] font-mono font-semibold text-slate-800 dark:text-slate-200">
             Matched Source Snapshot • {questionLabel} ({lang})
           </span>
-          <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-slate-800 text-slate-300 border border-slate-700">
+          <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-slate-100 dark:bg-[#1B1F27] text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-white/10">
             {lines.length} lines
           </span>
         </div>
@@ -450,7 +512,7 @@ const CodeSnapshotBlock: React.FC<{
             <button
               type="button"
               onClick={() => setShowFull((prev) => !prev)}
-              className="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 cursor-pointer transition-colors"
+              className="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-[#1B1F27] dark:hover:bg-[#242934] text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-white/10 cursor-pointer transition-colors"
             >
               {showFull ? 'Collapse Lines' : `Show Full Code (${lines.length} lines)`}
             </button>
@@ -458,9 +520,9 @@ const CodeSnapshotBlock: React.FC<{
           <button
             type="button"
             onClick={onCopy}
-            className="px-2.5 py-1 rounded-md text-[11px] font-semibold text-slate-200 hover:bg-slate-800 border border-slate-700/80 flex items-center gap-1 cursor-pointer transition-colors"
+            className="px-2.5 py-1 rounded-md text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#1B1F27] border border-slate-200 dark:border-white/10 flex items-center gap-1 cursor-pointer transition-colors"
           >
-            {isCopied ? <Check size={12} className="text-emerald-400" /> : <Copy size={12} />}
+            {isCopied ? <Check size={12} className="text-emerald-600 dark:text-emerald-400" /> : <Copy size={12} />}
             <span>{isCopied ? 'Copied' : 'Copy Code'}</span>
           </button>
         </div>
@@ -469,25 +531,25 @@ const CodeSnapshotBlock: React.FC<{
       <div className="overflow-x-auto stylish-scrollbar">
         <div className="min-w-max py-3 px-2 font-mono text-[11.5px] leading-5">
           {visibleLines.map((line, idx) => (
-            <div key={idx} className="flex hover:bg-slate-800/35 px-2 rounded-xs">
-              <span className="w-9 pr-3 text-right select-none text-slate-500 text-[10.5px] shrink-0">
+            <div key={idx} className="flex hover:bg-slate-200/50 dark:hover:bg-white/[0.04] px-2 rounded-xs">
+              <span className="w-9 pr-3 text-right select-none text-slate-400 dark:text-slate-500 text-[10.5px] shrink-0">
                 {idx + 1}
               </span>
-              <span className="text-slate-100 whitespace-pre">{line || ' '}</span>
+              <span className="text-slate-900 dark:text-slate-100 whitespace-pre">{line || ' '}</span>
             </div>
           ))}
         </div>
       </div>
 
       {isLong && !showFull && (
-        <div className="px-3.5 py-2 bg-[#16191F] border-t border-slate-800 flex items-center justify-between text-[11px]">
-          <span className="text-slate-400 font-mono">
+        <div className="px-3.5 py-2 bg-white dark:bg-[#16191F] border-t border-slate-200 dark:border-white/[0.08] flex items-center justify-between text-[11px]">
+          <span className="text-slate-500 dark:text-slate-400 font-mono">
             Showing lines 1–35 of {lines.length}
           </span>
           <button
             type="button"
             onClick={() => setShowFull(true)}
-            className="font-semibold text-brand-400 hover:text-brand-300 cursor-pointer"
+            className="font-semibold text-brand-600 dark:text-brand-400 hover:text-brand-700 dark:hover:text-brand-300 cursor-pointer"
           >
             Expand remaining {lines.length - 35} lines →
           </button>
@@ -513,6 +575,7 @@ export const CodeSimilarityPage: React.FC = () => {
   const [year, setYear] = useState<string>('ALL');
   const [qIdx, setQIdx] = useState<number | null>(null);
   const [matchType, setMatchType] = useState<string>('ALL');
+  const [langFilter, setLangFilter] = useState<string>('ALL');
   const [minSimilarity, setMinSimilarity] = useState<number>(80);
   const [onlyRepeated, setOnlyRepeated] = useState<boolean>(true);
   const [reviewFilter, setReviewFilter] = useState<'ALL' | 'QUESTIONED'>('ALL');
@@ -752,12 +815,25 @@ export const CodeSimilarityPage: React.FC = () => {
   };
 
   const clusters = data?.clusters || [];
+  const availableLanguages = data?.available_languages || [];
   const visibleClusters = useMemo(() => {
-    if (reviewFilter !== 'QUESTIONED') return clusters;
-    return clusters.filter((c) =>
-      c.students.some((s) => s.review_status === 'QUESTION_RAISED' || s.review_status === 'CONFIRMED_COPY')
-    );
-  }, [clusters, reviewFilter]);
+    return clusters.filter((c) => {
+      if (
+        reviewFilter === 'QUESTIONED' &&
+        !c.students.some((s) => s.review_status === 'QUESTION_RAISED' || s.review_status === 'CONFIRMED_COPY')
+      ) {
+        return false;
+      }
+      if (langFilter !== 'ALL') {
+        const target = langFilter.toLowerCase();
+        const matchesLang =
+          (c.lang || '').toLowerCase() === target ||
+          c.students.some((s) => (s.lang || '').toLowerCase() === target);
+        if (!matchesLang) return false;
+      }
+      return true;
+    });
+  }, [clusters, reviewFilter, langFilter]);
 
   const sessionsList = data?.sessions || [];
   const questions = data?.questions || [];
@@ -887,12 +963,13 @@ export const CodeSimilarityPage: React.FC = () => {
     if (year !== 'ALL') cnt += 1;
     if (qIdx !== null) cnt += 1;
     if (matchType !== 'ALL') cnt += 1;
+    if (langFilter !== 'ALL') cnt += 1;
     if (minSimilarity !== 80) cnt += 1;
     if (reviewFilter !== 'ALL') cnt += 1;
     if (!onlyRepeated) cnt += 1;
     if (searchQuery.trim()) cnt += 1;
     return cnt;
-  }, [dept, isHodLockedSingleDept, year, qIdx, matchType, minSimilarity, reviewFilter, onlyRepeated, searchQuery]);
+  }, [dept, isHodLockedSingleDept, year, qIdx, matchType, langFilter, minSimilarity, reviewFilter, onlyRepeated, searchQuery]);
 
   const handleResetFilters = () => {
     triggerHaptic('light');
@@ -900,6 +977,7 @@ export const CodeSimilarityPage: React.FC = () => {
     setYear('ALL');
     setQIdx(null);
     setMatchType('ALL');
+    setLangFilter('ALL');
     setMinSimilarity(80);
     setReviewFilter('ALL');
     setOnlyRepeated(true);
@@ -908,12 +986,12 @@ export const CodeSimilarityPage: React.FC = () => {
 
   return (
     <div className="space-y-4 sm:space-y-5 pb-28 sm:pb-20">
-      {/* Page Header */}
-      <div className="rounded-2xl bg-white dark:bg-[#111318] border border-slate-200 dark:border-slate-800 p-4 sm:p-5">
+      {/* Page Header — Crisp Human-Crafted Surface (Light & Graphite Dark) */}
+      <div className="rounded-2xl bg-white dark:bg-[#16191F] border border-slate-200/90 dark:border-white/[0.08] p-4 sm:p-5 shadow-2xs">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div className="flex items-start gap-3.5 min-w-0">
-            <div className="w-11 h-11 rounded-xl bg-brand-600 text-white flex items-center justify-center shrink-0">
-              <Code2 size={22} />
+            <div className="w-11 h-11 rounded-xl bg-slate-900 dark:bg-[#232834] text-white border border-slate-800 dark:border-white/10 flex items-center justify-center shrink-0">
+              <Code2 size={21} />
             </div>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
@@ -921,47 +999,64 @@ export const CodeSimilarityPage: React.FC = () => {
                   Contest Code Similarity Audit
                 </h1>
                 {scopeBadgeText && (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-                    <Lock size={11} className="text-brand-600 dark:text-brand-400" />
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 dark:bg-white/[0.06] dark:text-slate-300 border border-slate-200 dark:border-white/10">
+                    <Lock size={11} className="text-slate-500 dark:text-slate-400" />
                     {scopeBadgeText}
                   </span>
                 )}
               </div>
-              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1">
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
                 Detect identical &amp; structurally cloned weekly contest solutions across students, inspect verbatim code side-by-side, raise viva questions, and export NEC evidence dossiers.
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div className="flex flex-nowrap items-center gap-2 w-full lg:w-auto shrink-0">
             {canModifyReviews && (
               <button
                 type="button"
                 onClick={handleSyncCodes}
                 disabled={syncingCodes || loading}
-                className="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-100 border border-slate-200 dark:border-slate-700 flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                className="flex-1 lg:flex-initial justify-center whitespace-nowrap h-10 px-3 sm:px-3.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200/80 text-slate-800 dark:bg-[#1B1F27] dark:hover:bg-[#232834] dark:text-slate-100 border border-slate-200 dark:border-white/10 flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
               >
-                <RefreshCw size={14} className={syncingCodes ? 'animate-spin' : ''} />
-                <span>{syncingCodes ? 'Syncing Codes...' : 'Fetch Contest Codes'}</span>
+                <RefreshCw size={13} className={`${syncingCodes ? 'animate-spin ' : ''}text-slate-600 dark:text-slate-300`} />
+                <span className="sm:hidden">{syncingCodes ? 'Syncing...' : 'Fetch Codes'}</span>
+                <span className="hidden sm:inline">{syncingCodes ? 'Syncing Codes...' : 'Fetch Contest Codes'}</span>
               </button>
             )}
             <button
               type="button"
               onClick={() => handleExport('pdf')}
               disabled={exportingFmt !== null || loading}
-              className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-brand-600 hover:bg-brand-700 text-white flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+              className="flex-1 lg:flex-initial justify-center whitespace-nowrap h-10 px-3 sm:px-4 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 dark:bg-brand-600 dark:hover:bg-brand-500 text-white flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
             >
-              <Download size={14} />
-              <span>{exportingFmt === 'pdf' ? 'Generating PDF...' : 'Download PDF'}</span>
+              <Download size={13} />
+              <span>
+                {exportingFmt === 'pdf'
+                  ? 'PDF...'
+                  : (
+                    <>
+                      <span className="hidden min-[430px]:inline">Download </span>PDF
+                    </>
+                  )}
+              </span>
             </button>
             <button
               type="button"
               onClick={() => handleExport('excel')}
               disabled={exportingFmt !== null || loading}
-              className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-white hover:bg-slate-50 text-slate-800 dark:bg-[#16191F] dark:hover:bg-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+              className="flex-1 lg:flex-initial justify-center whitespace-nowrap h-10 px-3 sm:px-4 rounded-xl text-xs font-semibold bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-[#1B1F27] dark:hover:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-500/25 flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
             >
-              <FileSpreadsheet size={14} className="text-emerald-600 dark:text-emerald-400" />
-              <span>{exportingFmt === 'excel' ? 'Exporting...' : 'Download Excel'}</span>
+              <FileSpreadsheet size={13} className="text-emerald-600 dark:text-emerald-400" />
+              <span>
+                {exportingFmt === 'excel'
+                  ? 'Excel...'
+                  : (
+                    <>
+                      <span className="hidden min-[430px]:inline">Download </span>Excel
+                    </>
+                  )}
+              </span>
             </button>
           </div>
         </div>
@@ -1253,7 +1348,7 @@ export const CodeSimilarityPage: React.FC = () => {
                 type="button"
                 onClick={() => setMatchType(mt.id)}
                 className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border cursor-pointer transition-colors ${matchType === mt.id
-                  ? 'bg-slate-900 text-white border-slate-900 dark:bg-slate-100 dark:text-slate-900 dark:border-slate-100'
+                  ? 'bg-slate-900 text-white border-slate-900 dark:bg-[#2A303D] dark:text-white dark:border-white/20'
                   : 'bg-slate-50 dark:bg-[#111318] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
                   }`}
               >
@@ -1284,6 +1379,38 @@ export const CodeSimilarityPage: React.FC = () => {
             )}
           </div>
         </div>
+
+        {availableLanguages.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mr-1">
+              Solved Languages:
+            </span>
+            <button
+              type="button"
+              onClick={() => setLangFilter('ALL')}
+              className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border cursor-pointer transition-colors ${langFilter === 'ALL'
+                ? 'bg-slate-900 text-white border-slate-900 dark:bg-slate-100 dark:text-slate-900 dark:border-slate-100'
+                : 'bg-slate-50 dark:bg-[#111318] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
+                }`}
+            >
+              All Languages
+            </button>
+            {availableLanguages.map((item) => (
+              <button
+                key={item.lang}
+                type="button"
+                onClick={() => setLangFilter((prev) => (prev === item.lang ? 'ALL' : item.lang))}
+                title={`${item.students} unique students • ${item.submissions} submissions`}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold border cursor-pointer transition-all ${langFilter === item.lang
+                  ? 'ring-2 ring-brand-500/30 shadow-2xs ' + langBadgeClass(item.lang)
+                  : langBadgeClass(item.lang) + ' opacity-85 hover:opacity-100'
+                  }`}
+              >
+                {item.lang} ({item.students} {item.students === 1 ? 'student' : 'students'})
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Main Content */}
@@ -1334,7 +1461,7 @@ export const CodeSimilarityPage: React.FC = () => {
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div className="min-w-0 flex-1 space-y-1.5">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="px-2 py-0.5 rounded-md font-mono text-[11px] font-bold bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900">
+                          <span className="px-2 py-0.5 rounded-md font-mono text-[11px] font-bold bg-slate-900 text-white dark:bg-[#262B36] dark:text-white border border-transparent dark:border-white/15">
                             {cluster.cluster_id}
                           </span>
                           <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-brand-50 text-brand-700 dark:bg-brand-950/60 dark:text-brand-300 border border-brand-200 dark:border-brand-800">
@@ -1448,18 +1575,35 @@ export const CodeSimilarityPage: React.FC = () => {
                                 </p>
                               )}
 
+                              {st.contest_languages && st.contest_languages.length > 0 && (
+                                <div className="flex flex-wrap items-center gap-1 pt-0.5">
+                                  <span className="text-[10.5px] font-semibold text-slate-500 dark:text-slate-400 mr-0.5">Solved:</span>
+                                  {st.contest_languages.map((clItem) => (
+                                    <span
+                                      key={`${st.student_id}-${clItem.q_idx}`}
+                                      className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold border ${langBadgeClass(clItem.lang)}`}
+                                    >
+                                      {clItem.q_label}: {clItem.lang}
+                                    </span>
+                                  ))}
+                                </div>
+                              )}
+
                               <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-                                <div className="flex items-center gap-1.5">
-                                  <span className={`px-2 py-0.5 rounded-md text-[11px] font-mono font-bold border ${matchPctBadgeClass(st.similarity_pct)}`}>
-                                    {st.similarity_pct}% match
+                                <div className="flex flex-wrap items-center gap-1.5 min-w-0 flex-1">
+                                  <span className={`px-2 py-0.5 rounded-md text-[11px] font-mono font-bold border whitespace-nowrap ${matchPctBadgeClass(st.similarity_pct)}`}>
+                                    {st.similarity_pct}%
+                                  </span>
+                                  <span className={`px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold border whitespace-nowrap ${langBadgeClass(st.lang || cluster.lang)}`}>
+                                    {st.lang || cluster.lang}
                                   </span>
                                   {st.submission_id && (
-                                    <span className="text-[11px] font-mono text-slate-600 dark:text-slate-300">
+                                    <span className="text-[11px] font-mono text-slate-600 dark:text-slate-300 truncate">
                                       #{st.submission_id}
                                     </span>
                                   )}
                                 </div>
-                                <div className="flex items-center gap-1.5">
+                                <div className="flex items-center gap-1.5 shrink-0">
                                   <button
                                     type="button"
                                     onClick={() =>
@@ -1469,7 +1613,7 @@ export const CodeSimilarityPage: React.FC = () => {
                                         compareStudent: cluster.students.find((other) => other.student_id !== st.student_id) || null,
                                       })
                                     }
-                                    className="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 cursor-pointer"
+                                    className="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 whitespace-nowrap cursor-pointer"
                                   >
                                     View Code
                                   </button>
@@ -1477,7 +1621,7 @@ export const CodeSimilarityPage: React.FC = () => {
                                     <button
                                       type="button"
                                       onClick={() => openReviewModal(cluster, [st])}
-                                      className="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-brand-600 hover:bg-brand-700 text-white cursor-pointer"
+                                      className="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-brand-600 hover:bg-brand-700 text-white whitespace-nowrap cursor-pointer"
                                     >
                                       Question
                                     </button>
@@ -1490,22 +1634,25 @@ export const CodeSimilarityPage: React.FC = () => {
                       </div>
 
                       {/* Desktop Table */}
-                      <div className="hidden sm:block rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#16191F] overflow-hidden">
+                      <div className="hidden sm:block rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#16191F] overflow-x-auto stylish-scrollbar">
                         <table className="w-full text-left border-collapse text-xs">
                           <thead>
                             <tr className="bg-slate-100 dark:bg-[#0D1015] border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
                               <th className="py-3 px-3 w-12 text-center">S.No</th>
                               <th className="py-3 px-3">Student</th>
-                              <th className="py-3 px-3">Dept / Year</th>
-                              <th className="py-3 px-3 text-center">Q.No</th>
-                              <th className="py-3 px-3 text-center">Match %</th>
-                              <th className="py-3 px-3">Status &amp; Faculty Question</th>
-                              <th className="py-3 px-3 pr-4 text-right">Actions</th>
+                              <th className="py-3 px-3 whitespace-nowrap">Dept / Year</th>
+                              <th className="py-3 px-3">Problem Solved</th>
+                              <th className="py-3 px-3 text-center whitespace-nowrap">Language</th>
+                              <th className="py-3 px-3 text-center whitespace-nowrap">Match %</th>
+                              <th className="py-3 px-3 text-center whitespace-nowrap">Status &amp; Faculty Question</th>
+                              <th className="py-3 px-3 text-center whitespace-nowrap">Solved Languages</th>
+                              <th className="py-3 px-3 pr-4 text-center whitespace-nowrap w-[1%]">Actions</th>
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-slate-200/80 dark:divide-slate-800">
                             {visibleStudents.map((st, idx) => {
                               const revMeta = REVIEW_BADGE_META[st.review_status] || REVIEW_BADGE_META.FLAGGED;
+                              const solvedLang = st.lang || cluster.lang;
                               return (
                                 <tr key={st.student_id} className="hover:bg-slate-50/90 dark:hover:bg-slate-800/40 transition-colors">
                                   <td className="py-3 px-3 text-center font-mono font-semibold text-slate-700 dark:text-slate-300">{idx + 1}</td>
@@ -1526,32 +1673,68 @@ export const CodeSimilarityPage: React.FC = () => {
                                       )}
                                     </div>
                                   </td>
-                                  <td className="py-3 px-3">
+                                  <td className="py-3 px-3 whitespace-nowrap">
                                     <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700">
                                       {st.dept} • {st.year}
                                     </span>
                                   </td>
-                                  <td className="py-3 px-3 text-center">
-                                    <span className="inline-flex px-2 py-0.5 rounded-md text-xs font-mono font-bold bg-brand-50 text-brand-700 dark:bg-brand-950/70 dark:text-brand-300 border border-brand-200 dark:border-brand-800">
-                                      {cluster.question_label}
-                                    </span>
+                                  <td className="py-3 px-3 max-w-[220px]">
+                                    <div className="flex items-center gap-2 min-w-0">
+                                      <span className="inline-flex px-2 py-0.5 rounded-md text-xs font-mono font-bold bg-brand-50 text-brand-700 dark:bg-brand-950/70 dark:text-brand-300 border border-brand-200 dark:border-brand-800 shrink-0">
+                                        {cluster.question_label}
+                                      </span>
+                                      <span className="text-xs font-semibold text-slate-800 dark:text-slate-100 truncate" title={cluster.problem_title}>
+                                        {cluster.problem_title}
+                                      </span>
+                                    </div>
                                   </td>
-                                  <td className="py-3 px-3 text-center">
+                                  <td className="py-3 px-3 text-center whitespace-nowrap">
+                                    <div className="inline-flex flex-col items-center gap-0.5">
+                                      <span className={`inline-flex px-2.5 py-0.5 rounded-md text-xs font-mono font-semibold border ${langBadgeClass(solvedLang)}`}>
+                                        {solvedLang}
+                                      </span>
+                                      {st.runtime_display && st.runtime_display !== '—' && (
+                                        <span className="text-[10.5px] font-mono text-slate-500 dark:text-slate-400">
+                                          {st.runtime_display}
+                                        </span>
+                                      )}
+                                    </div>
+                                  </td>
+                                  <td className="py-3 px-3 text-center whitespace-nowrap">
                                     <span className={`inline-flex px-2 py-0.5 rounded-md text-xs font-mono font-bold border ${matchPctBadgeClass(st.similarity_pct)}`}>
                                       {st.similarity_pct}%
                                     </span>
                                   </td>
-                                  <td className="py-3 px-3">
-                                    <span className={`inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${revMeta.cls}`}>
-                                      {revMeta.label}
-                                    </span>
-                                    {st.question_note && (
-                                      <p className="text-xs text-slate-800 dark:text-slate-200 mt-1 line-clamp-2 font-medium">
-                                        {st.question_note}
-                                      </p>
-                                    )}
+                                  <td className="py-3 px-3 text-center">
+                                    <div className="flex flex-col items-center justify-center">
+                                      <span className={`inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-semibold border whitespace-nowrap ${revMeta.cls}`}>
+                                        {revMeta.label}
+                                      </span>
+                                      {st.question_note && (
+                                        <p className="text-xs text-slate-800 dark:text-slate-200 mt-1 line-clamp-2 font-medium max-w-xs text-center">
+                                          {st.question_note}
+                                        </p>
+                                      )}
+                                    </div>
                                   </td>
-                                  <td className="py-3 px-3 pr-4 text-right whitespace-nowrap">
+                                  <td className="py-3 px-3 text-center">
+                                    <div className="inline-flex flex-wrap items-center justify-center gap-1 max-w-[230px]">
+                                      {(st.contest_languages && st.contest_languages.length > 0
+                                        ? st.contest_languages
+                                        : [{ q_idx: cluster.q_idx, q_label: cluster.question_label, lang: solvedLang }]
+                                      ).map((clItem) => (
+                                        <span
+                                          key={`${st.student_id}-${clItem.q_idx}`}
+                                          title={`${clItem.q_label} solved in ${clItem.lang}`}
+                                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold border whitespace-nowrap ${langBadgeClass(clItem.lang)} ${clItem.q_idx === cluster.q_idx ? 'ring-1 ring-current/30' : 'opacity-90'}`}
+                                        >
+                                          <span className="font-bold">{clItem.q_label}:</span>
+                                          <span>{clItem.lang}</span>
+                                        </span>
+                                      ))}
+                                    </div>
+                                  </td>
+                                  <td className="py-3 px-3 pr-4 text-center whitespace-nowrap w-[1%]">
                                     <div className="inline-flex items-center gap-1.5">
                                       <button
                                         type="button"
@@ -1826,7 +2009,7 @@ export const CodeSimilarityPage: React.FC = () => {
                       onClick={() => setMatchType(mt.id)}
                       className={`px-3 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer ${
                         matchType === mt.id
-                          ? 'bg-slate-900 text-white border-slate-900 dark:bg-slate-100 dark:text-slate-900 dark:border-slate-100'
+                          ? 'bg-slate-900 text-white border-slate-900 dark:bg-[#2A303D] dark:text-white dark:border-white/20'
                           : 'bg-slate-50 dark:bg-[#16191F] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800'
                       }`}
                     >
@@ -1854,21 +2037,21 @@ export const CodeSimilarityPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="flex items-center gap-2.5 p-4 border-t border-slate-200 dark:border-white/[0.08] bg-slate-50 dark:bg-[#1B1F27] shrink-0" style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom, 1rem))' }}>
+            <div className="grid grid-cols-2 gap-3 p-4 border-t border-slate-200 dark:border-white/[0.08] bg-slate-50 dark:bg-[#1B1F27] shrink-0" style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom, 1rem))' }}>
               <button
                 type="button"
                 onClick={handleResetFilters}
-                className="px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-white dark:bg-[#111318] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-white/10 flex items-center gap-1.5 cursor-pointer"
+                className="w-full h-11 px-3 rounded-xl text-xs font-semibold bg-white dark:bg-[#111318] hover:bg-slate-100 dark:hover:bg-white/[0.06] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-white/10 flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
               >
-                <RotateCcw size={13} />
+                <RotateCcw size={14} className="shrink-0" />
                 <span>Reset</span>
               </button>
               <button
                 type="button"
                 onClick={() => setIsMobileFilterOpen(false)}
-                className="flex-1 py-2.5 rounded-xl text-xs font-semibold bg-brand-600 hover:bg-brand-700 text-white cursor-pointer"
+                className="w-full h-11 px-3 rounded-xl text-xs font-semibold bg-brand-600 hover:bg-brand-700 text-white flex items-center justify-center whitespace-nowrap cursor-pointer transition-colors"
               >
-                Apply Filters ({visibleClusters.length} Clusters)
+                <span className="truncate">Apply ({visibleClusters.length} Clusters)</span>
               </button>
             </div>
             </motion.div>
@@ -1877,17 +2060,17 @@ export const CodeSimilarityPage: React.FC = () => {
         document.body
       )}
 
-      {/* Side-by-Side Code Comparison Modal */}
+      {/* Side-by-Side Code Comparison Modal (Viewport-Locked Frame, Zero Overlap) */}
       {inspectTarget && typeof document !== 'undefined' && createPortal(
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-[999999] bg-slate-950/80 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-5"
+          className="fixed inset-0 z-[999999] bg-slate-950/80 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 lg:p-6"
           onClick={(e) => e.target === e.currentTarget && setInspectTarget(null)}
         >
-          <div className="w-full max-w-6xl max-h-[94dvh] rounded-t-[26px] sm:rounded-2xl bg-white dark:bg-[#111318] border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col overflow-hidden">
-            <SwipeHandle onClose={() => setInspectTarget(null)} className="pt-2.5 pb-1 lg:hidden" pillClassName="bg-slate-300 dark:bg-slate-700 w-12 h-1.5" />
-            <div className="flex items-center justify-between px-4 py-3 sm:px-5 sm:py-3.5 border-b border-slate-200 dark:border-slate-800 shrink-0">
+          <div className="w-full sm:w-[96vw] sm:max-w-6xl h-[92dvh] sm:h-[88dvh] rounded-t-[26px] sm:rounded-2xl bg-white dark:bg-[#111318] border border-slate-200 dark:border-white/[0.08] shadow-2xl flex flex-col overflow-hidden">
+            <SwipeHandle onClose={() => setInspectTarget(null)} className="pt-2.5 pb-1 lg:hidden shrink-0" pillClassName="bg-slate-300 dark:bg-slate-700 w-12 h-1.5" />
+            <div className="flex items-center justify-between px-4 py-3 sm:px-5 sm:py-3.5 border-b border-slate-200 dark:border-white/[0.08] shrink-0">
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="px-2 py-0.5 rounded-md font-mono text-[11px] font-bold bg-brand-600 text-white">
@@ -1902,21 +2085,21 @@ export const CodeSimilarityPage: React.FC = () => {
                 type="button"
                 onClick={() => setInspectTarget(null)}
                 aria-label="Close code comparison"
-                className="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0 cursor-pointer"
+                className="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[#1B1F27] dark:hover:bg-white/[0.1] text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0 cursor-pointer"
               >
                 <X size={18} />
               </button>
             </div>
 
-            {/* Mobile Switcher Between Student 1 & Peer 2 */}
-            <div className="lg:hidden grid grid-cols-2 gap-1.5 p-2.5 bg-slate-50 dark:bg-[#0D1015] border-b border-slate-200 dark:border-slate-800 shrink-0">
+            {/* Mobile & Tablet Switcher Between Student 1 & Peer 2 */}
+            <div className="lg:hidden grid grid-cols-2 gap-2 p-2.5 bg-slate-50 dark:bg-[#0D1015] border-b border-slate-200 dark:border-white/[0.08] shrink-0">
               <button
                 type="button"
                 onClick={() => setMobileComparePane('primary')}
-                className={`px-2.5 py-2 rounded-xl text-xs font-semibold truncate border cursor-pointer ${
+                className={`w-full h-10 px-3 rounded-xl text-xs font-semibold truncate border cursor-pointer transition-colors ${
                   mobileComparePane === 'primary'
                     ? 'bg-brand-600 text-white border-brand-600'
-                    : 'bg-white dark:bg-[#16191F] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700'
+                    : 'bg-white dark:bg-[#16191F] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-white/10'
                 }`}
               >
                 1. {inspectTarget.primaryStudent.name}
@@ -1924,40 +2107,40 @@ export const CodeSimilarityPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setMobileComparePane('peer')}
-                className={`px-2.5 py-2 rounded-xl text-xs font-semibold truncate border cursor-pointer ${
+                className={`w-full h-10 px-3 rounded-xl text-xs font-semibold truncate border cursor-pointer transition-colors ${
                   mobileComparePane === 'peer'
                     ? 'bg-brand-600 text-white border-brand-600'
-                    : 'bg-white dark:bg-[#16191F] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700'
+                    : 'bg-white dark:bg-[#16191F] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-white/10'
                 }`}
               >
                 2. {inspectTarget.compareStudent ? inspectTarget.compareStudent.name : 'Matched Peer'}
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-3.5 sm:p-5 grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div className="flex-1 min-h-0 overflow-hidden p-3 sm:p-4 lg:p-5 grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4">
               {/* Pane 1: Primary Student */}
-              <div className={`${mobileComparePane === 'primary' ? 'flex' : 'hidden lg:flex'} rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden flex-col bg-[#0D1015]`}>
-                <div className="px-3.5 py-2.5 bg-[#16191F] border-b border-slate-800 flex items-center justify-between gap-2">
+              <div className={`${mobileComparePane === 'primary' ? 'flex' : 'hidden lg:flex'} h-full min-h-0 rounded-xl border border-slate-200 dark:border-white/[0.08] overflow-hidden flex-col bg-slate-50 dark:bg-[#0D1015]`}>
+                <div className="px-3.5 py-2.5 bg-white dark:bg-[#16191F] border-b border-slate-200 dark:border-white/[0.08] flex items-center justify-between gap-2 shrink-0">
                   <div className="min-w-0">
-                    <div className="text-xs font-bold text-white truncate">
+                    <div className="text-xs font-bold text-slate-900 dark:text-white truncate">
                       {inspectTarget.primaryStudent.name} ({inspectTarget.primaryStudent.reg_no})
                     </div>
-                    <div className="text-[11px] font-mono text-slate-300">
+                    <div className="text-[11px] font-mono text-slate-500 dark:text-slate-300 truncate">
                       {inspectTarget.primaryStudent.dept} / {inspectTarget.primaryStudent.year} • {inspectTarget.primaryStudent.lang} • Match {inspectTarget.primaryStudent.similarity_pct}%
                     </div>
                   </div>
-                  <span className="text-[11px] font-mono text-slate-300 shrink-0">
+                  <span className="text-[11px] font-mono text-slate-600 dark:text-slate-300 shrink-0">
                     #{inspectTarget.primaryStudent.submission_id || '—'}
                   </span>
                 </div>
-                <pre className="p-3.5 text-xs leading-relaxed font-mono text-slate-100 overflow-auto max-h-[60dvh] stylish-scrollbar">
+                <pre className="flex-1 min-h-0 p-3.5 text-xs leading-relaxed font-mono text-slate-900 dark:text-slate-100 overflow-auto stylish-scrollbar">
                   <code>{inspectTarget.primaryStudent.code}</code>
                 </pre>
               </div>
 
               {/* Pane 2: Searchable Custom Peer Student Selector */}
-              <div className={`${mobileComparePane === 'peer' ? 'flex' : 'hidden lg:flex'} rounded-xl border border-slate-200 dark:border-slate-800 flex-col bg-[#0D1015]`}>
-                <div className="px-3.5 py-2 bg-[#16191F] border-b border-slate-800 flex items-center justify-between gap-2 rounded-t-xl">
+              <div className={`${mobileComparePane === 'peer' ? 'flex' : 'hidden lg:flex'} h-full min-h-0 rounded-xl border border-slate-200 dark:border-white/[0.08] overflow-hidden flex-col bg-slate-50 dark:bg-[#0D1015]`}>
+                <div className="px-3 py-2 bg-white dark:bg-[#16191F] border-b border-slate-200 dark:border-white/[0.08] flex items-center justify-between gap-2 shrink-0">
                   {inspectTarget.cluster.students.length > 1 ? (
                     <ComparePeerSelector
                       peers={inspectTarget.cluster.students.filter(
@@ -1969,12 +2152,12 @@ export const CodeSimilarityPage: React.FC = () => {
                       }
                     />
                   ) : (
-                    <span className="text-xs font-medium text-slate-300">
+                    <span className="text-xs font-medium text-slate-600 dark:text-slate-300 py-1">
                       Matched with {inspectTarget.cluster.external_peer_count} peer(s) outside your mentor scope
                     </span>
                   )}
                 </div>
-                <pre className="p-3.5 text-xs leading-relaxed font-mono text-slate-100 overflow-auto max-h-[60dvh] stylish-scrollbar rounded-b-xl">
+                <pre className="flex-1 min-h-0 p-3.5 text-xs leading-relaxed font-mono text-slate-900 dark:text-slate-100 overflow-auto stylish-scrollbar">
                   <code>{inspectTarget.compareStudent ? inspectTarget.compareStudent.code : inspectTarget.cluster.canonical_code}</code>
                 </pre>
               </div>
